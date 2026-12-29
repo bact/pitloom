@@ -43,11 +43,11 @@ and exit 0. In the `refuse` mode (`[tool.pitloom] url-credentials =
   percent-decoded), a field that refers to another element by id
   (`createdBy`, `suppliedBy`, `from`, `to`, `subject`, ...), and every string
   of Pitloom's own provenance (annotation statement and `Metadata
-  provenance/1:` comment). A value's kind starts in its first word, so a
-  character in front of it hides nothing (`!https://user:pass@host` is
-  found); the later words of a URL field are read too. A name, a
-  description, README text or any other prose is never read (only searched
-  for a `code` or `model_key` value). A file given
+  provenance/1:` and `Source outcome/1:` comment lines). A value's kind
+  starts in its first word, so a character in front of it hides nothing
+  (`!https://user:pass@host` is found); the later words of a URL field are
+  read too. A name, a description, README text or any other prose is never
+  read (only searched for a `code` or `model_key` value). A file given
   to `embed-wheel --sbom` is the exception: every string of it is read as a
   whole value (a `name` that is a credentialed URL counts; a sentence
   holding one does not).
@@ -55,8 +55,8 @@ and exit 0. In the `refuse` mode (`[tool.pitloom] url-credentials =
   password (`https://user:pass@host`), a query parameter named like a secret
   (`token=`, `api_key=`, `password=`, ...), an access token's shape
   (`ghp_...`, `glpat-...`, `hf_...`, `AKIA...`; anywhere in Pitloom's own
-  provenance too, but not in text it copies), an scp-style address with
-  a password, or a query nested or encoded too deeply to read.
+  provenance too, but not in a description or other prose it copies), an
+  scp-style address with a password, or a query nested or encoded too deeply to read.
 - **Warned only, in either mode** (`WARNING: ... [credentials-unsafe]`,
   exit 0): a `code`, `session`, `ticket`, `sid` or `otp` parameter, another
   ending in `_key` that names no kind of secret key (`sort_key`; `api_key`

@@ -152,7 +152,7 @@ def _written_classes(text: str) -> list[_Read]:
     return found
 
 
-def _comment_values(comment: str, root: At) -> Iterator[Value]:
+def _comment_values(comment: str, root: At, tokens: bool) -> Iterator[Value]:
     """Each value of *comment*, at *root*: of each line that is
     Pitloom's provenance comment (:data:`CLAIM_COMMENT_PREFIX`), each
     entry's segments, read from its source as the annotation's entry is
@@ -170,8 +170,10 @@ def _comment_values(comment: str, root: At) -> Iterator[Value]:
     comment writer its ``;``, CR and LF escaped. The comment's reader
     passes an escaped backslash over before it undoes ``\\u003b``, so a
     source holding the literal text of that escape reads back as those six
-    characters, the annotation's value (one fingerprint)."""
+    characters, the annotation's value (one fingerprint). With *tokens*, an
+    access token in Pitloom's own text is told too."""
     outcomes = 0
+    reading = with_tokens(NOTE_READING) if tokens else NOTE_READING
     rest: list[str] = []
     for line in comment.split("\n"):
         if line.startswith(SOURCE_OUTCOME_COMMENT_PREFIX):
@@ -179,30 +181,31 @@ def _comment_values(comment: str, root: At) -> Iterator[Value]:
             at = At(At(root, SOURCE_OUTCOME_KEY), str(outcomes))
             outcomes += 1
             for path, value in keyed(at, outcome_values(text)):
-                yield path, value, with_tokens(NOTE_READING), ()
+                yield path, value, reading, ()
             continue
         if not line.startswith(CLAIM_COMMENT_PREFIX):
             rest.append(line)
             continue
         for entry in line[len(CLAIM_COMMENT_PREFIX) :].split(ENTRY_SEPARATOR):
-            yield from _entry_paths(entry, root)
+            yield from _entry_paths(entry, root, tokens)
     if rest:
         yield root, "\n".join(rest), TEXT_READING, ()
 
 
-def _entry_paths(entry: str, root: At) -> Iterator[Value]:
+def _entry_paths(entry: str, root: At, tokens: bool) -> Iterator[Value]:
     """Each value of one comment *entry*, below *root*, of a line of claim
-    strings; of a field whose value is prose, as prose."""
+    strings; of a field whose value is prose, as prose (*tokens*:
+    :func:`_comment_values`)."""
     name, sep, source = entry.partition(FIELD_SEPARATOR)
     if not sep:
-        yield root, entry, with_tokens(TEXT_READING), ()
+        yield root, entry, with_tokens(TEXT_READING) if tokens else TEXT_READING, ()
         return
     field_name = unescape_provenance_comment_part(name, field=True)
     prose = field_name in FREE_TEXT_RECORD_FIELDS
     at = At(root, field_name)
     for key, value, written in _entry_values(source):
         reading = claim_text_reading(field_name, value) if prose else NOTE_READING
-        if not is_copied_text(key, field_name):
+        if tokens and not is_copied_text((field_name, key)):
             reading = with_tokens(reading)
         others = () if written is None else (written,)
         yield At(at, key) if key else at, value, reading, others
@@ -254,7 +257,7 @@ def _string_values(
             yield found
             own = True
     elif key == "comment":
-        yield from _comment_values(node, at)
+        yield from _comment_values(node, at, not every_string)
     if every_string and not own:
         yield at, node, URL_READING, ()
     elif key in VALUE_FIELDS:

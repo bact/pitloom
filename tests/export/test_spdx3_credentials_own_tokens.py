@@ -31,8 +31,8 @@ _TOKEN = "ghp_" + "a1B2" * 9
 _NOTE = f"read with {_TOKEN}, NEIGHBOUR"
 
 
-def _statement(kind: str, **data: Any) -> dict[str, str]:
-    text = json.dumps({"schema": f"{SCHEMA_BASE}{kind}/1", **data})
+def _statement(of: str, /, **data: Any) -> dict[str, str]:
+    text = json.dumps({"schema": f"{SCHEMA_BASE}{of}/1", **data})
     return {"contentType": "application/json", "statement": text}
 
 
@@ -40,9 +40,11 @@ def _claimed(name: str, key: str, text: str = _NOTE) -> dict[str, str]:
     return _statement("fields", field={name: [{"source": "a", key: text}]})
 
 
-def _conflict(field: str, key: str) -> dict[str, str]:
-    record = {"source": "a", key: _NOTE}
-    return _statement("conflict", field=field, candidates=[record])
+def _conflict(**data: Any) -> dict[str, str]:
+    """A conflict record in the form Pitloom writes, with *data*."""
+    values = [{"source": "a", "value": "1"}, {"source": "b", "value": "2"}]
+    record = {"field": "version", "candidate": values, "kind": "conflict"}
+    return _statement("conflict", **{**record, **data})
 
 
 def _line(field: str, key: str) -> dict[str, str]:
@@ -60,14 +62,21 @@ _OWN = {
     ),
     "key": (
         _statement("fields", field={_NOTE: []}),
-        "/statement/field/read with ghp_***, NEIGHBOUR",
+        "/statement/field",
+    ),
+    "top-key": (_statement("fields", **{_NOTE: 1}), "/statement"),
+    "dataset-key": (
+        _statement("enrichment", field={f"dataset.{_NOTE}": {}}),
+        "/statement/field",
+    ),
+    "listed-note": (
+        _statement("unification", note=["a", _NOTE]),
+        "/statement/note/1",
     ),
     "outcome": (
         _statement("fields", source_outcome=[_OUTCOME]),
         "/statement/source_outcome/0/note",
     ),
-    "conflict": (_conflict("version", "value"), "/statement/candidates/0/value"),
-    "conflict-note": (_conflict("description", "note"), "/statement/candidates/0/note"),
     "enrichment": (
         _statement("enrichment", field={"name": {"value": _NOTE}}),
         "/statement/field/name/value",
@@ -88,8 +97,12 @@ _COPIED = {
     "metadata-key": _statement("artifact-metadata", metadata={_NOTE: 1}),
     "description": _claimed("description", "value"),
     "licence": _claimed("license", "written"),
+    "before": _claimed("description", "before"),
+    "after": _claimed("description", "after"),
+    "listed": _statement("fields", field={"summary": {"value": ["a", _NOTE]}}),
     "model-card": _claimed("information_about_training", "value"),
-    "conflict": _conflict("summary", "value"),
+    "hyperparameter": _claimed("hyperparameter.prompt", "value"),
+    "numbers-alone": {"comment": f"Metadata provenance/1: 1: Value: {_NOTE}"},
     "enrichment": _statement("enrichment", field={"description": {"value": _NOTE}}),
     "line": _line("description", "Value"),
     "other-comment": {"comment": _NOTE},
@@ -145,6 +158,47 @@ def test_a_token_in_copied_text_is_not(
 ) -> None:
     assert _TOKEN in json.dumps(_COPIED[place])
     assert not _said(caplog, _COPIED[place])
+
+
+@pytest.mark.parametrize("refuse", [False, True], ids=["warn", "refuse"])
+@pytest.mark.parametrize("field", ["version", "dataset_noise"])
+def test_a_token_in_a_candidate_is_stated_masked_and_refuses_nothing(
+    field: str, refuse: bool, caplog: pytest.LogCaptureFixture
+) -> None:
+    values = [{"source": "a", "value": _NOTE}, {"source": "b", "value": "2"}]
+    graph: list[dict[str, Any]] = [
+        {"type": "Annotation", **_conflict(field=field, candidate=values)}
+    ]
+    with caplog.at_level(logging.DEBUG, logger="pitloom"):
+        stated = mask_graph_values(graph)
+        check_graph_credentials(graph, CredentialPolicy(refuse=refuse), stated=stated)
+    (record,) = caplog.records
+    assert vars(record)["pitloom_code"] == "credentials-unsafe/conflict-masked"
+    assert _TOKEN not in graph[0]["statement"]
+
+
+@pytest.mark.parametrize(
+    "place", ["claim-line", "outcome-line", "entry-with-no-field", "key", "note"]
+)
+def test_a_token_in_a_given_sbom_is_told_of_once(
+    place: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    """At the place a given SBOM's other strings are, by its whole value."""
+    element, _ = _OWN[place]
+    graph = [{"spdxId": "urn:0", **element}]
+    with caplog.at_level(logging.DEBUG, logger="pitloom"):
+        check_graph_credentials(graph, CredentialPolicy(), every_string=True)
+    (record,) = caplog.records
+    value = element.get("comment", _NOTE)
+    assert fingerprint(value) in record.getMessage()
+
+
+def test_a_url_is_shown_rather_than_a_token_before_it(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    text = f"{_TOKEN} see https://u:S3CRET@h.example/x"
+    (record,) = _said(caplog, _claimed("version", "note", text))
+    assert "URL=https://***:***@h.example/x: " in record.getMessage()
 
 
 def test_the_statement_and_its_comment_line_are_told_of_once(

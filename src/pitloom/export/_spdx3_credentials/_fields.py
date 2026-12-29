@@ -17,10 +17,13 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, replace
 from functools import cache
-from typing import Any, Final
+from typing import TYPE_CHECKING, Any, Final
 
 from pitloom.core.claim import SCHEMA_BASE
 from pitloom.core.field_origin import URL_RECORD_NAMES
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 __all__ = [
     "COPIED_SCHEMA_PREFIX",
@@ -44,6 +47,7 @@ __all__ = [
     "STATEMENT_ID_KEYS",
     "STATEMENT_TEXT_READING",
     "TEXT_READING",
+    "TOKEN_READING",
     "URL_FIELDS",
     "URL_READING",
     "VALUE_FIELDS",
@@ -52,6 +56,7 @@ __all__ = [
     "is_text_name",
     "is_url_record_field",
     "is_value_key",
+    "last_key",
     "with_tokens",
 ]
 
@@ -113,6 +118,10 @@ PROSE_READING: Final = Reading()
 def with_tokens(reading: Reading) -> Reading:
     """*reading*, with :attr:`Reading.tokens`."""
     return replace(reading, tokens=True)
+
+
+#: A string in which an access token alone is looked for.
+TOKEN_READING: Final = Reading(whole=False, tokens=True)
 
 
 #: Each reference field of the SPDX 3.0.1 model (an ``ObjectProp``: an
@@ -238,24 +247,11 @@ FREE_TEXT_RECORD_FIELDS: Final = frozenset(
     {"comment", "copyright_text", "description", "license", "source_info", "summary"}
 )
 
-#: The names a record has for a field of free text (:data:`FREE_TEXT_FIELDS`):
-#: those of :data:`FREE_TEXT_RECORD_FIELDS`, and each SPDX one's own.
-_COPIED_FIELDS: Final = FREE_TEXT_RECORD_FIELDS | {
-    _snake_case(key.split("_", 1)[-1]) for key in FREE_TEXT_FIELDS - {"statement"}
-}
-
 #: The keys of Pitloom's statements that hold an id of the SBOM.
 STATEMENT_ID_KEYS: Final = frozenset({"element", "namespace", "ref", "unified"})
 #: The keys of Pitloom's statements and comment that hold a value of the
 #: field the record is of (``field``, else the key the record stands under).
 OF_FIELD_KEYS: Final = frozenset({"after", "before", "value", "written"})
-
-
-def is_copied_text(key: str, *fields: str) -> bool:
-    """Whether the string at *key* of a record of one of *fields* is text of a
-    source (a description, a licence's text), which Pitloom copies: the value
-    of a field of free text. Its ``note`` is Pitloom's own."""
-    return key in OF_FIELD_KEYS and not _COPIED_FIELDS.isdisjoint(fields)
 
 
 def _plain_key(key: str) -> str:
@@ -297,6 +293,20 @@ def is_value_key(key: str) -> bool:
     free text."""
     parts = [p for p in _KEY_PARTS_RE.split(key) if p and not p.isdigit()]
     return bool(parts) and _plain_key(parts[-1]) in _VALUE_KEYS
+
+
+def last_key(keys: Sequence[str]) -> str:
+    """The nearest of *keys*, an index of a list passed over."""
+    return next((key for key in reversed(keys) if not key.isdigit()), "")
+
+
+def is_copied_text(keys: Sequence[str]) -> bool:
+    """Whether the string at *keys* of a statement or a comment line is text
+    of a source, which Pitloom copies: the value of a field that is no name,
+    version or link (:func:`is_value_key`), or one a conflict record lists (its
+    path names no field), which states a credential masked. A ``note`` is
+    Pitloom's own."""
+    return last_key(keys) in OF_FIELD_KEYS and not any(map(is_value_key, set(keys)))
 
 
 #: The ``field`` names of a conflict record whose value is a URL: those of
