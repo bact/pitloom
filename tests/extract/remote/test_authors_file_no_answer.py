@@ -153,6 +153,7 @@ def test_a_file_not_asked_for_takes_no_place_in_the_cache(
     with one_authors_run():
         for number in range(8):
             _ask(number)
+    # pylint: disable-next=no-value-for-parameter
     assert resolve_remote_authors_file.cache_info().currsize == 3
 
 
