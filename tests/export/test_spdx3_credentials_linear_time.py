@@ -14,10 +14,11 @@ tests/core/url_masking/test_url_masking_linear_time.py (the masker alone).
 
 from __future__ import annotations
 
+import gc
 import itertools
 import json
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from unittest import mock
 
 import pytest
@@ -30,6 +31,7 @@ from pitloom.export._spdx3_credentials import (
     check_graph_credentials,
     find_graph_credentials,
 )
+from pitloom.export._spdx3_credentials._fields import KeyPath
 from pitloom.export._spdx3_credentials._places import (
     At,
     json_nodes,
@@ -87,6 +89,16 @@ def _seconds(run: Callable[[], object], times: int) -> float:
     return min(spent)
 
 
+@pytest.fixture(name="uncollected")
+def _uncollected() -> Iterator[None]:
+    """The garbage collector paused: its share grows with the heap."""
+    collecting = gc.isenabled()
+    gc.disable()
+    yield
+    if collecting:
+        gc.enable()
+
+
 def _assert_grows_linearly(make: Callable[[int], Callable[[], object]], n: int) -> None:
     """Four times the size takes at most six times as long (a quadratic run:
     sixteen). The short run is repeated until the clock, whose step is 16 ms
@@ -97,6 +109,7 @@ def _assert_grows_linearly(make: Callable[[int], Callable[[], object]], n: int) 
     assert _seconds(make(4 * n), times) <= 6 * base
 
 
+@pytest.mark.usefixtures("uncollected")
 @pytest.mark.parametrize("part", [":", ":1a"])
 def test_an_unreadable_statement_of_colons_is_checked_in_linear_time(part: str) -> None:
     def make(n: int) -> Callable[[], object]:
@@ -109,6 +122,7 @@ def test_an_unreadable_statement_of_colons_is_checked_in_linear_time(part: str) 
     _assert_grows_linearly(make, 4_000)
 
 
+@pytest.mark.usefixtures("uncollected")
 def test_a_deep_statement_is_read_in_linear_time() -> None:
     """As many strings as levels above them. Decoded here: the depth the JSON
     reader takes differs between versions."""
@@ -136,6 +150,13 @@ def test_a_key_is_masked_once_for_all_the_findings_under_it() -> None:
         assert find_graph_credentials([element])
 
     assert_linear_time(run, _many_under_one_key, 4_000)
+
+
+def test_a_path_keeps_its_first_prose_key_and_its_last_name() -> None:
+    path = KeyPath()
+    for key in ("license", "description", "0"):
+        path = path.below(key)
+    assert (path.prose, path.last) == ("license", "description")
 
 
 def test_a_place_is_one_link_below_the_one_that_holds_it() -> None:
