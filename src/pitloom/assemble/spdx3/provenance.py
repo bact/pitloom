@@ -76,7 +76,7 @@ from pitloom.core.untrusted_text import (
     escape_lone_surrogates,
 )
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
-from pitloom.messages import emit
+from pitloom.messages import CodedValueError, emit
 from pitloom.messages.claims import (
     CLAIM_INVALID_SOURCE_OUTCOME,
 )
@@ -271,6 +271,8 @@ def build_provenance_annotation(
                 escapes, subject_spdx_id
             ),
         )
+    except CodedValueError:
+        raise  # a library caller's entry that is no claim
     except ValueError as exc:
         # Every encoder, its content type and statement are Pitloom's own.
         raise InternalError(
