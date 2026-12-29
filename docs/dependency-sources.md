@@ -430,6 +430,16 @@ file (not `requirements.txt`) contains SHA-256 digests, Pitloom uses them for `v
 checksums across both online and offline builds, taking priority over
 PyPI JSON API lookups and eliminating the need for network access.
 
+### Limits of PyPI lookups
+
+A lookup takes 10 seconds at most, and eight run at once. When eight in a row
+get no answer (a timeout, a refused or dropped connection, a host name that
+does not resolve), Pitloom stops asking PyPI and says so in one `WARNING:`
+([`download-network-failed/pypi-metadata`](message-codes-network.md#download-network-failedpypi-metadata)).
+A network that blocks PyPI then costs a run about 20 seconds at most, whatever
+the number of dependencies; `--offline` costs none. The dependencies not
+looked up are still listed, without what PyPI states of them.
+
 A direct reference (`name @ URL`: a Git repository, an archive, a local
 `file:` path) is never looked up on PyPI: PyPI knows a package by name
 alone, and its project of that name may be a different package. The package

@@ -56,7 +56,6 @@ from pitloom.assemble.spdx3.deps_pypi import (
     _extract_pypi_license,
     _extract_pypi_originator,
     _extract_release_hash,
-    _fetch_pypi_release_info,
     _prefetch_pypi_release_infos,
 )
 from pitloom.assemble.spdx3.provenance import (
@@ -126,11 +125,9 @@ def _enrich_from_pypi(
         return set()
 
     version = dep_version if dep_version != UNKNOWN_VERSION else None
-    release_info = (
-        release_info_cache.get((canonicalize_name(dep_name), version))
-        if release_info_cache is not None
-        else _fetch_pypi_release_info(dep_name, version)
-    )
+    if release_info_cache is None:
+        release_info_cache = _prefetch_pypi_release_infos([(dep_name, dep_version)])
+    release_info = release_info_cache.get((canonicalize_name(dep_name), version))
     if release_info is None:
         return set()
 

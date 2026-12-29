@@ -13,6 +13,7 @@ import json
 import os
 import re
 import stat
+import time
 from importlib.metadata import PackageMetadata
 from pathlib import Path, PureWindowsPath
 from typing import TYPE_CHECKING, Any
@@ -179,8 +180,35 @@ def _download_error(url: str, exc: BaseException, timeout: float) -> CodedValueE
     )
 
 
-def _read_url(url: str, size: int, timeout: float) -> bytes:
-    """At most *size* bytes of *url*.
+#: The most bytes one read of a body in a limited time asks for.
+_READ_BYTES = 64 * 1024
+
+
+class _BodyTimeoutError(TimeoutError):
+    """A body not whole in the seconds it was given."""
+
+
+def _read_body(resp: http.client.HTTPResponse, size: int, seconds: float) -> bytes:
+    """At most *size* bytes of *resp*, one read of its socket at a time.
+
+    Raises:
+        _BodyTimeoutError: It is not whole after *seconds*, however steadily
+            it comes; a read that waits then ends at the socket's timeout.
+    """
+    until = time.monotonic() + seconds
+    parts: list[bytes] = []
+    while size > 0 and (part := resp.read1(min(size, _READ_BYTES))):
+        if time.monotonic() >= until:
+            raise _BodyTimeoutError
+        parts.append(part)
+        size -= len(part)
+    return b"".join(parts)
+
+
+def _read_url(
+    url: str, size: int, timeout: float, total_seconds: float | None = None
+) -> bytes:
+    """At most *size* bytes of *url*, the body in *total_seconds* if given.
 
     Raises:
         pitloom.messages.CodedValueError: *url*, or a redirect's target, is no
@@ -190,7 +218,12 @@ def _read_url(url: str, size: int, timeout: float) -> bytes:
     """
     try:
         with open_url(url, timeout) as resp:
-            return resp.read(size)
+            if total_seconds is None:
+                return resp.read(size)
+            try:
+                return _read_body(resp, size, total_seconds)
+            except _BodyTimeoutError as exc:
+                raise _download_error(url, exc, total_seconds) from exc
     except CodedValueError:
         raise
     except ValueError as exc:
@@ -219,6 +252,7 @@ def _read_local(source: str | Path, size: int, input_kind: str) -> bytes:
         return fh.read(size)
 
 
+# pylint: disable-next=too-many-arguments
 def fetch_json(
     source: str | Path,
     timeout: float = 30.0,
@@ -227,6 +261,7 @@ def fetch_json(
     *,
     use: str,
     input_kind: str = "PATH",
+    total_seconds: float | None = None,
 ) -> dict[str, Any]:
     """Fetch and parse JSON from a local file path or an HTTP/HTTPS URL.
 
@@ -243,6 +278,8 @@ def fetch_json(
             :data:`pitloom.messages.READ_USES`).
         input_kind: What a file that is absent is named as (one of
             :data:`pitloom.messages.INPUT_KINDS`).
+        total_seconds: The most seconds the body of a URL *source* may take
+            in all, which *timeout* does not bound; none by default.
 
     Returns:
         Parsed JSON as a ``dict``.
@@ -261,7 +298,7 @@ def fetch_json(
         url = source
     try:
         if url is not None:
-            raw = _read_url(url, max_bytes + 1, timeout)
+            raw = _read_url(url, max_bytes + 1, timeout, total_seconds)
         else:
             raw = _read_local(source, max_bytes + 1, input_kind)
     except (OSError, http.client.HTTPException) as exc:

@@ -30,7 +30,7 @@ import pytest
 from packaging.utils import canonicalize_name
 
 from pitloom.assemble import generate_project_sbom
-from pitloom.assemble.spdx3 import deps, deps_pypi
+from pitloom.assemble.spdx3 import deps_pypi
 from pitloom.assemble.spdx3.deps import add_dependencies
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
 from pitloom.export.spdx3_json import Spdx3JsonExporter
@@ -80,7 +80,6 @@ def calls_fixture(monkeypatch: pytest.MonkeyPatch) -> Calls:
         return _record(name)
 
     monkeypatch.setattr(deps_pypi, "_fetch_pypi_release_info", fetch)
-    monkeypatch.setattr(deps, "_fetch_pypi_release_info", fetch)
     return seen
 
 

@@ -1,0 +1,224 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""A PyPI that gives no answer: it is asked no more, said once, on every
+surface, and the SBOM is the one failed lookups give.
+
+See also: tests/core/test_bounded_calls.py (the bounds themselves).
+"""
+
+from __future__ import annotations
+
+import http.server
+import json
+import logging
+import socket
+import threading
+import time
+from collections.abc import Iterator
+from pathlib import Path
+from typing import cast
+
+import pytest
+
+from pitloom.assemble import generate_project_sbom
+from pitloom.assemble.spdx3 import deps_pypi
+from pitloom.core.bounded_calls import CallLimits, NoAnswerError
+from pitloom.extract._extract_utils import fetch_json
+from pitloom.messages import CodedValueError, code_of
+from pitloom.messages.network import DOWNLOAD_TIMEOUT, PYPI_NO_ANSWER
+from tests._author_routes import CREATED, isolate
+from tests._git_say_repos import printed
+from tests._loopback_server import ThreadingLoopbackHTTPServer
+from tests.assemble.embed_surfaces_shared import RUNNERS
+
+_real_fetch = deps_pypi._fetch_pypi_release_info  # pylint: disable=protected-access
+_RECORD = {"info": {"name": "demo"}}
+
+
+class _Pypi(ThreadingLoopbackHTTPServer):
+    """A PyPI whose answer about a package is the first letter of its name:
+    ``o`` its record, ``e`` HTTP 500, ``n`` HTTP 404, ``b`` no JSON, ``d`` a
+    connection dropped, ``s`` a byte of the body each 50 ms, without end."""
+
+    def __init__(self) -> None:
+        super().__init__(("127.0.0.1", 0), _Handler)
+        self.asked: list[str] = []
+        self.stopping = threading.Event()
+
+
+class _Handler(http.server.BaseHTTPRequestHandler):
+    def log_message(self, format: str, *args: object) -> None:
+        """Say nothing."""
+
+    def do_GET(self) -> None:  # pylint: disable=invalid-name
+        """Answer as the name asked for says."""
+        name = self.path.strip("/")
+        server = cast(_Pypi, self.server)
+        server.asked.append(name)
+        self.close_connection = True
+        if name[0] == "d":
+            return
+        self.send_response({"e": 500, "n": 404}.get(name[0], 200))
+        self.end_headers()
+        while name[0] == "s" and not server.stopping.wait(0.05):
+            self.wfile.write(b" ")
+            self.wfile.flush()
+        self.wfile.write(b"{" if name[0] == "b" else json.dumps(_RECORD).encode())
+
+    def handle(self) -> None:
+        """Serve; the client may have left."""
+        try:
+            super().handle()
+        except OSError:
+            pass
+
+
+def _ask_at(monkeypatch: pytest.MonkeyPatch, base: str) -> None:
+    monkeypatch.setattr(deps_pypi, "_fetch_pypi_release_info", _real_fetch)
+    monkeypatch.setattr(deps_pypi, "pypi_json_url", lambda name, _v: f"{base}/{name}")
+
+
+@pytest.fixture(name="pypi")
+def _pypi(monkeypatch: pytest.MonkeyPatch) -> Iterator[_Pypi]:
+    with _Pypi() as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        _ask_at(monkeypatch, f"http://127.0.0.1:{server.server_port}")
+        yield server
+        server.stopping.set()
+        server.shutdown()
+        thread.join()
+
+
+def _warnings(caplog: pytest.LogCaptureFixture) -> list[str]:
+    return printed(caplog, PYPI_NO_ANSWER.code)
+
+
+def _line(limit: int, number: int) -> str:
+    return (
+        f"WARNING: URL=https://pypi.org/pypi/: no answer to {limit} requests in a "
+        f"row; stopped asking, {number} dependencies without PyPI metadata; use "
+        "--offline, or run again later [download-network-failed/pypi-metadata]"
+    )
+
+
+@pytest.mark.loopback
+@pytest.mark.parametrize(
+    ("script", "asked", "lost"),
+    [
+        ("d" * 12, 8, 12),
+        ("eeeenbbbeenn", 12, 0),
+        ("ddddd" + "o" * 5 + "dd", 12, 0),
+        ("dddddddoddddddd", 15, 0),
+        ("oooo" + "d" * 12, 12, 12),
+        ("ddddddde" + "d" * 9, 16, 16),
+    ],
+    ids=["dead", "statuses", "recovers", "seven", "dies", "status-between"],
+)
+def test_eight_requests_in_a_row_without_an_answer_stop_it(
+    pypi: _Pypi,
+    caplog: pytest.LogCaptureFixture,
+    script: str,
+    asked: int,
+    lost: int,
+) -> None:
+    """Asked one at a time, in the order of *script*: each package's version
+    keeps its place, and its name says how the server answers."""
+    pairs = [(kind, f"{place:02}") for place, kind in enumerate(script)]
+    names = [f"{kind}{version}" for kind, version in pairs]
+    order = {name: f"{place:02}-{name}" for place, name in enumerate(names)}
+    # The lookups are made in the order of the names.
+    with pytest.MonkeyPatch.context() as patch, caplog.at_level(logging.WARNING):
+        base = f"http://127.0.0.1:{pypi.server_port}"
+        patch.setattr(
+            deps_pypi, "pypi_json_url", lambda name, _v: f"{base}/{name.split('-')[1]}"
+        )
+        # pylint: disable-next=protected-access
+        found = deps_pypi._prefetch_pypi_release_infos(
+            [(key, "1") for key in order.values()],
+            limits=CallLimits(1, 60.0, deps_pypi.PYPI_LIMITS.stop_after),
+        )
+    assert pypi.asked == names[:asked]
+    assert _warnings(caplog) == ([_line(8, lost)] if lost else [])
+    assert len(found) == len(script)
+    answered = {key for key, info in found.items() if info == _RECORD}
+    assert answered == {(order[n], "1") for n in names[:asked] if n[0] == "o"}
+
+
+@pytest.mark.loopback
+@pytest.mark.parametrize("kind", ["accepts", "slow", "refuses"])
+def test_a_host_that_never_answers_costs_two_rounds_at_most(
+    pypi: _Pypi,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    kind: str,
+) -> None:
+    """Never a byte, a byte at a time without end, or a closed port."""
+    limits = CallLimits(4, 0.2, 4)
+    with socket.create_server(("127.0.0.1", 0)) as mute:
+        if kind != "slow":
+            _ask_at(monkeypatch, f"http://127.0.0.1:{mute.getsockname()[1]}")
+        if kind == "refuses":
+            mute.close()
+        began = time.monotonic()
+        with caplog.at_level(logging.WARNING):
+            # pylint: disable-next=protected-access
+            found = deps_pypi._prefetch_pypi_release_infos(
+                [(f"s{place}", "1") for place in range(500)], limits=limits
+            )
+    assert time.monotonic() - began < 30  # one at a time to its limit: 25 s more
+    assert len(pypi.asked) <= limits.stop_after + limits.at_once
+    assert set(found.values()) == {None}
+    assert _warnings(caplog) == [_line(4, 500)]
+
+
+@pytest.mark.loopback
+def test_a_body_that_never_ends_is_stopped_at_its_total(pypi: _Pypi) -> None:
+    """Each byte well inside the timeout of a read; the total is the one the
+    line names."""
+    url = f"http://127.0.0.1:{pypi.server_port}/s"
+    with pytest.raises(CodedValueError) as raised:
+        fetch_json(url, timeout=30, total_seconds=0.2, use="for the Croissant document")
+    assert code_of(raised.value) == DOWNLOAD_TIMEOUT.code
+    assert "within 1 second" in str(raised.value)
+
+
+def _no_answer(_name: str, _version: str | None) -> None:
+    raise NoAnswerError
+
+
+@pytest.mark.parametrize("runner", sorted(RUNNERS))
+def test_every_surface_says_it_once(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    runner: str,
+) -> None:
+    monkeypatch.setattr(deps_pypi, "_fetch_pypi_release_info", _no_answer)
+    monkeypatch.setattr(deps_pypi, "PYPI_LIMITS", CallLimits(1, 60.0, 1))
+    RUNNERS[runner](tmp_path, monkeypatch, "", None, None, offline=False)
+    assert capsys.readouterr().err.count(f"[{PYPI_NO_ANSWER.code}]") == 1
+
+
+def test_the_sbom_is_the_one_failed_lookups_give(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """No fact and no "absent" for a dependency not asked about."""
+    isolate(tmp_path, monkeypatch)
+    names = [f"no-such-package-{place}==1" for place in range(20)]
+    (tmp_path / "demo").mkdir()
+    (tmp_path / "demo" / "__init__.py").write_text("", encoding="utf-8")
+    (tmp_path / "pyproject.toml").write_text(
+        '[project]\nname = "demo"\nversion = "1"\n'
+        f"dependencies = {json.dumps(names)}\n",
+        encoding="utf-8",
+    )
+    failed = generate_project_sbom(tmp_path, creation_metadata=CREATED)
+    assert not _warnings(caplog)
+    monkeypatch.setattr(deps_pypi, "_fetch_pypi_release_info", _no_answer)
+    silent = generate_project_sbom(tmp_path, creation_metadata=CREATED)
+    assert _warnings(caplog) == [_line(8, 20)]
+    assert silent == failed and "no-such-package-19" in silent

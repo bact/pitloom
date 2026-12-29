@@ -25,7 +25,7 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_project_sbom
-from pitloom.assemble.spdx3 import deps, deps_pypi
+from pitloom.assemble.spdx3 import deps_pypi
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectMetadata
@@ -65,7 +65,6 @@ def network_fixture(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         seen.append(name)
 
     monkeypatch.setattr(deps_pypi, "_fetch_pypi_release_info", fetch)
-    monkeypatch.setattr(deps, "_fetch_pypi_release_info", fetch)
     return seen
 
 
