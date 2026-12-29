@@ -82,6 +82,54 @@ def test_extract_input_from_layers_input_layer_missing_batch_shape_continues() -
     )
 
 
+@pytest.mark.parametrize(
+    ("layer", "shape", "at"),
+    [
+        (("InputLayer", {"batch_input_shape": [None, 3]}, None), 3, "config"),
+        (("Dense", {"batch_input_shape": [None, 3]}, None), 3, "config"),
+        # Keras 3 loads the old key over its own, and builds from the config.
+        (
+            ("InputLayer", {"batch_shape": [None, 9], "batch_input_shape": [None, 3]}),
+            *(3, "config"),
+        ),
+        (("Dense", {"batch_input_shape": [None, 3]}, [None, 9]), 3, "config"),
+        # An unknown rank is null: the next place, then the next layer.
+        (("InputLayer", {"batch_input_shape": None, "batch_shape": [None, 9]}), 9, ""),
+        (("Dense", {"batch_input_shape": None}, [None, 9]), 9, "build_config"),
+        (("InputLayer", {"batch_input_shape": None}), None, ""),
+        # A Dense's batch_shape is no key of Keras's; a nested Sequential of
+        # Keras 1 has a list as config.
+        (("Dense", {"batch_shape": [None, 9]}), None, ""),
+        (("Sequential", [{"class_name": "Dense"}], [None, 9]), 9, "build_config"),
+        (("Sequential", [{"class_name": "Dense"}]), None, ""),
+    ],
+    ids=[
+        *("input-layer", "first-layer", "both-input", "both-built"),
+        *("null-then-own", "null-then-built", "null", "not-a-key"),
+        *("nested-built", "nested"),
+    ],
+)
+def test_the_input_shape_as_keras_1_and_2_write_it(
+    layer: tuple[Any, ...], shape: int | None, at: str
+) -> None:
+    """``batch_input_shape``: Keras 1.2.2, 2.2.5 and 2.15.0 write it in
+    ``Layer.get_config`` and ``InputLayer.get_config``."""
+    name, config, *built = layer
+    entry = {"class_name": name, "config": config}
+    if built and built[0] is not None:
+        entry["build_config"] = {"input_shape": built[0]}
+    prov: dict[str, str] = {}
+    inputs = extract_input_from_layers([{"class_name": "X"}, entry], "model.h5", prov)
+    assert inputs == ([] if shape is None else [{"shape": [None, shape]}])
+    key = {
+        "config": "config/batch_input_shape",
+        "build_config": "build_config/input_shape",
+        "": "config/batch_shape",
+    }[at]
+    location = f"/@model_config#/config/layers/1/{key}"
+    assert prov == ({} if shape is None else {"input": stated("model.h5", location)})
+
+
 def test_extract_input_from_layers_no_match_returns_empty() -> None:
     layers = [{"class_name": "Dense"}, {"class_name": "Activation"}]
     prov: dict[str, str] = {}

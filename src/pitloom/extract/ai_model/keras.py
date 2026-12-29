@@ -97,10 +97,10 @@ def read_keras(model_path: Path) -> AiModelMetadata:
       :attr:`~AiModelMetadata.type_of_model`; ``config.name`` (else
       ``config.model_name``) -> :attr:`~AiModelMetadata.name`; scalar config
       entries -> hyperparameters; the number of ``config.layers`` ->
-      ``properties["layer_count"]``; the input shape (an ``InputLayer``'s
-      ``batch_shape``, else a layer's or the model's
-      ``build_config.input_shape``) -> inputs; ``compile_config``'s
-      optimizer, loss and metrics -> properties.
+      ``properties["layer_count"]``; the input shape (a layer's
+      ``batch_input_shape``, an ``InputLayer``'s ``batch_shape``, else a
+      layer's or the model's ``build_config.input_shape``) -> inputs;
+      ``compile_config``'s optimizer, loss and metrics -> properties.
 
     Args:
         model_path: Path to a ``.keras`` file.

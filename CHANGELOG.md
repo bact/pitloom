@@ -706,6 +706,8 @@ and this project adheres to
   made it is a `WARNING:`, `[wheel-sbom-conflict/held]`; it was silent ([#000])
 - A GGUF file of very many keys is read much faster: the 1,000 entries kept of
   each map get a claim, the others none on the way ([#000])
+- The input shape of a Keras 1 or 2 model (`batch_input_shape`) is recorded; it
+  was left out silently ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
