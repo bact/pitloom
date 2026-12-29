@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-28
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -26,6 +26,13 @@ index. Fixed entries are in
 
 ### P3: after 0.20.0
 
+- [ ] **`--content-type` can call a Safetensors or GGUF file `text/plain`
+  (S, 0.26.1).** Magika 1.0.3 does not know either format, and a file with a long
+  text header reads as text; 4 of our 9 test files. Pitloom's own reader knows
+  the format from its signature, but only HDF5 has a type of its own there. A
+  file Pitloom reads as a binary model must not be typed as text. Magika 2.0
+  knows both: [magika-2-adoption.md](../magika-2-adoption.md).
+  *Found 2026-12-29.*
 - [ ] **A model name or a CRFsuite label that is shortened in the middle of a
   URL's password is not masked (S, low).** The masker reads the shortened text,
   which no longer looks like a URL with a credential. Mask before shortening.
