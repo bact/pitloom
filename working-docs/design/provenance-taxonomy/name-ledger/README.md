@@ -194,6 +194,7 @@ could give would be missing above.
 | `_loom_claims` | `hyperparameter_entries` | `hyperparameter.key` |
 | `_loom_dataset_meta` | `merge_metadata` | `field.name` |
 | `assemble.spdx3._ai_package` | `package_provenance` | `key` |
+| `assemble.spdx3._conflict_written` | `named_in` | `self._field` |
 | `assemble.spdx3._dep_conflicts` | `attach_dependency_conflicts` | `held.field` |
 | `assemble.spdx3._document_conflicts` | `attach_metadata_field_conflicts` | `name` |
 | `assemble.spdx3._fragments_candidates` | `record` | `self._name` |

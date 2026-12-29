@@ -107,11 +107,26 @@ def test_a_text_is_refused_in_every_place(place: str, given: object) -> None:
     assert "my notes" not in str(raised.value)
 
 
+def _written(place: str, given: Any) -> str:
+    made = _PLACES[place](given)
+    return made.to_json() if isinstance(made, Spdx3JsonExporter) else str(made)
+
+
+@pytest.mark.parametrize("blank", ["", " "], ids=["empty", "space"])
 @pytest.mark.parametrize("place", _PLACES)
-def test_a_blank_entry_is_none(place: str) -> None:
-    made = _PLACES[place]({"keywords": ""})
-    text = made.to_json() if isinstance(made, Spdx3JsonExporter) else str(made)
-    assert "keywords" not in text
+def test_a_blank_entry_is_none(place: str, blank: str) -> None:
+    none = _written(place, {})
+    assert _written(place, {"name": blank}) == none
+    if place not in ("enrichment", "check"):  # neither writes one
+        claim = cm.claim_text(_claim("name", method="synthesized"))
+        assert _written(place, {"name": claim}) != none
+
+
+def test_a_blank_entry_of_a_list_is_none() -> None:
+    """The list is then the caller's own, as with no entry."""
+    lists = {"dependencies": ["six"], "locked_dependencies": ["six==1"]}
+    blank = _sbom(provenance={"locked_dependencies": " "}, **lists)
+    assert blank == _sbom(**lists)
 
 
 def test_the_error_names_the_model_file_and_an_unread_claim_its_rule() -> None:
@@ -136,17 +151,37 @@ def test_given_claims_and_a_cut_name() -> None:
         cut_name_entry(_WORDS)
 
 
-def test_a_claim_given_as_its_string_is_as_good_as_an_entry() -> None:
-    """The conflict of a dependency has its typed record either way."""
-    lists = {"dependencies": ["idna==3.7"], "locked_dependencies": ["idna==3.8"]}
-    claim = _claim("locked_dependencies")
+@pytest.mark.parametrize(
+    ("field", "given", "values"),
+    [
+        (
+            "locked_dependencies",
+            {"dependencies": ["idna==3.7"], "locked_dependencies": ["idna==3.8"]},
+            ["3.7", "3.8"],
+        ),
+        (
+            "locked_dependencies",
+            {"locked_dependencies": ["idna==3.7", "idna==3.8"]},
+            ["3.7", "3.8"],
+        ),
+        ("description", {"description": "a"}, ["a", "b"]),
+    ],
+    ids=["against-the-lock", "several-versions", "own-record"],
+)
+def test_a_claim_given_as_its_string_is_as_good_as_an_entry(
+    field: str, given: dict[str, Any], values: list[str]
+) -> None:
+    """A conflict has its record, and the entry its rule, either way."""
+    if field == "description":
+        given = {**given, "field_conflicts": {field: (_record(*values),)}}
     texts = [
-        _sbom(provenance={"locked_dependencies": entry}, **lists)
-        for entry in (cm.claim_text(claim), claims_entry(claim))
+        _sbom(provenance={field: entry}, **given)
+        for entry in (cm.claim_text(_claim(field)), claims_entry(_claim(field)))
     ]
     assert texts[0] == texts[1]
     (record,) = _statements(texts[0], "conflict")
-    assert [c["value"] for c in record["candidate"]] == ["3.7", "3.8"]
+    assert [c["value"] for c in record["candidate"]] == values
+    assert field != "description" or "Rule: source-order" in texts[0]
 
 
 @pytest.mark.parametrize("key", ["dependencies", "locked_dependencies"])

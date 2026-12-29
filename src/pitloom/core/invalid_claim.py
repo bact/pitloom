@@ -36,6 +36,7 @@ __all__ = [
     "contradicting_entry",
     "given_claims",
     "invalid_entry",
+    "is_no_entry",
     "refuse_text",
 ]
 
@@ -66,7 +67,7 @@ def contradicting_entry(
     )
 
 
-def _is_no_entry(entry: object) -> bool:
+def is_no_entry(entry: object) -> bool:
     """Whether *entry* states nothing: ``None`` or blank, as no entry at
     all."""
     return entry is None or (isinstance(entry, str) and not entry.strip())
@@ -81,7 +82,7 @@ def refuse_text(provenance: Mapping[str, object], file: str = "") -> None:
         pitloom.messages.CodedValueError: One is not (``claim-invalid/entry``).
     """
     for field, entry in provenance.items():
-        if isinstance(entry, (cm.ClaimText, StandInText)) or _is_no_entry(entry):
+        if isinstance(entry, (cm.ClaimText, StandInText)) or is_no_entry(entry):
             continue
         raise _text_entry(field, file)
 
@@ -105,7 +106,7 @@ def given_claims(entry: str | None, claim_field: str) -> tuple[cm.Claim, ...]:
         pitloom.messages.CodedValueError: *entry* is text, or a claim string
             that does not read whole (``claim-invalid/entry``).
     """
-    if _is_no_entry(entry):
+    if is_no_entry(entry):
         return ()
     if not isinstance(entry, cm.ClaimText):
         raise _text_entry(claim_field)

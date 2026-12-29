@@ -29,7 +29,6 @@ from typing import Final
 from pitloom.core import claim as cm
 from pitloom.core.agrees_left_out import kept_record
 from pitloom.core.claim.conflict import ordered_conflict
-from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.field_conflict import FieldConflict, broken_rules, record_of
 from pitloom.core.invalid_claim import caller_entry, given_claims
 from pitloom.core.legacy_entry import claims_entry
@@ -163,6 +162,7 @@ class StandingRules:
     of one field, stands by, for the entries of its elements."""
 
     def __init__(self, record: cm.ConflictRecord) -> None:
+        self._field = record.field
         self._stands: dict[_Place, list[tuple[int, cm.Claim]]] = {}
         met: set[cm.SourceRef] = set()
         for place, found in enumerate(record.candidates):
@@ -189,16 +189,20 @@ class StandingRules:
         """*entry*, the element's own, its claims that stand in the record
         naming the rule they stand by; as it is when it is not of claims.
         One that names a rule already keeps it."""
-        if not self._stands or not isinstance(entry, ClaimEntry):
-            return entry
-        return claims_entry(
-            held=(
-                claim
-                if claim.rule is not None
-                else replace(claim, rule=self._rule_of(claim))
-                for claim in entry.claims
-            )
+        claims = _claims_of(entry, self._field) if self._stands else ()
+        ruled = tuple(
+            claim
+            if claim.rule is not None
+            else replace(claim, rule=self._rule_of(claim))
+            for claim in claims
         )
+        return entry if ruled == claims else claims_entry(held=ruled)
+
+
+def _claims_of(entry: str, field: str) -> tuple[cm.Claim, ...]:
+    """The claims of *entry*, of *field*, given as a claim string too; none of
+    the mark of a stand-in."""
+    return given_claims(entry, field) if isinstance(entry, cm.ClaimText) else ()
 
 
 def with_rule(entry: str, record: cm.ConflictRecord) -> str:
@@ -210,9 +214,7 @@ def with_agrees(entry: str, claim: cm.Claim) -> str:
     """*entry*, the element's own, with those that agree with *claim*, the
     claim of the one value left of a conflict, on the first of its claims
     read from where *claim* was; as it is when it holds no such claim."""
-    if not isinstance(entry, ClaimEntry):
-        return entry
-    claims = list(entry.claims)
+    claims = list(_claims_of(entry, claim.field))
     for at, held in enumerate(claims):
         if _same_source(held, claim):
             claims[at] = replace(held, agrees=claim.agrees)
