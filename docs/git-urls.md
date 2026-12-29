@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-21
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -69,12 +69,12 @@ from the server's own branches and tags, longest match first.
 - Where the ref is in the query (cgit, Azure DevOps) it is exact: it is not
   split from the folder, and a `?h=` or `?id=` after a cgit page name is the ref
   whatever the folder is called (`src`, `tree`), unless the path holds a GitLab
-  (`-`) or Gitea (`src/commit|branch|tag`) marker, which makes the query stray.
-  As in cgit, the last of several `h=` or `id=` counts, and an `id=` wins over
-  an `h=`; but after a path that ends in `.git`, only `?h=` is read, and not
-  beside an `a=` or `p=` (a gitweb URL, whose `h` is an object id). `HEAD` is the
-  default branch, and `refs/heads/<branch>` and `refs/tags/<tag>` name a ref in
-  full. An empty `h=` or `id=` names no ref.
+  (`-`) or Gitea (`src|raw/commit|branch|tag`) marker, which makes the query
+  stray. As in cgit, the last of several `h=` or `id=` counts, and an `id=`
+  wins over an `h=`; but after a path that ends in `.git`, only `?h=` is read,
+  and not beside an `a=` or `p=` (a gitweb URL, whose `h` is an object id). On
+  a cgit page `HEAD` is the default branch, and `refs/heads/<branch>` and
+  `refs/tags/<tag>` name a ref in full. An empty `h=` or `id=` names no ref.
   An Azure DevOps `version` that does
   not start with `GB`, `GT` or `GC` names no ref: the default branch is read and
   an `INFO:` says so (`URL=<url>: the version names no branch, tag or commit;
@@ -86,8 +86,9 @@ from the server's own branches and tags, longest match first.
 - Any other query, or a fragment (`?ref_type=heads`, `#readme`), is ignored,
   and an `INFO:` says so (`query-no-effect`), unless it stands beside a query
   that is read.
-- A tag and a branch with one name: a `src/tag` page takes the tag, any other
-  page the branch.
+- A tag and a branch with one name: a page that says it names a tag (`src/tag`,
+  `raw/tag`, `commits/tag`, `refs/tags/`, Azure DevOps `GT`) takes the tag, any
+  other page the branch.
 - A URL whose path ends in `.git` is always a repository. GitLab's `/-/` marker is
   read first, so a group called `src` or `tree` is no problem there; elsewhere,
   for a group or project called `src`, `tree` or `blob` after the second path
@@ -132,7 +133,8 @@ from the server's own branches and tags, longest match first.
   and `loom model` and the library's Git functions refuse one with a message
   naming the right call (`pypi-url-unusable`). A link to a file on
   `files.pythonhosted.org` is a PyPI URL too: never cloned, and refused by
-  `loom wheel` and `loom project` with the release page to give instead.
+  `loom wheel`, `loom project` and `loom generate` with the release page to
+  give instead.
 - A URL names a host: one with none (`https://`, `https:///owner/repo`,
   `https://:443/owner/repo`) is refused before git runs
   ([`git-url-invalid`](message-codes-git.md#git-url-invalid), `the URL names
@@ -242,14 +244,15 @@ PyTorch, PT2, Safetensors, TensorFlow Lite, Core ML `.mlmodel`). Which command r
   (`model-ambiguous`): one `INFO:` per file names them, sorted, and you give
   the URL of one file. A folder with neither project nor model is an error
   (`project-or-model-not-found`; the error code is `git.no-project` only when
-  the repository has subprojects, which the message names; an empty or
+  the repository has subprojects, which the message names; a
   README-only repository gives `project-or-model-not-found` with no `git.*`
-  code). `loom model <url>` on such a folder says `not an AI model file of a
-  supported format` (`model-wrong-format`) instead, as for a local path that is
-  not a model. A named file with
-  a model suffix that is not in the repository, or is a link (not followed),
-  is `git.path-not-found` (`no file '<path>' in the repository at that
-  branch [input-not-found]`); for `loom model`, any named file is. `loom
+  code). `loom model <url>` on such a folder says `neither an AI model
+  directory of a supported format nor holding an AI model file of one`
+  (`model-wrong-format`) instead, as for a local folder with no model. A named
+  file with a model suffix that is not in the repository, or is a link (not
+  followed), is `git.path-not-found` (for a missing one, `no file '<path>' in
+  the repository at that branch [input-not-found]`); for `loom model`, any
+  named file is. `loom
   project <url>` on a folder with models and no project says `ERROR: loom
   project: '<url>': no Python project (pyproject.toml, setup.cfg or
   setup.py); it holds files that may be AI models ...
