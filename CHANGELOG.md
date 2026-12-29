@@ -712,6 +712,9 @@ and this project adheres to
   `[download-network-failed]` with a current curl too ([#000])
 - `loom project` and `generate_git_project_sbom()` name the Git URL of a folder
   with no project, not `<checkout>` ([#000])
+- `[project-version-missing]` for a wheel names the member by the wheel's file
+  name, not its absolute path; `generate_pypi_sbom()` is annotated as returning
+  `str` ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
