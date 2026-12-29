@@ -31,9 +31,11 @@ from pitloom.assemble.spdx3.provenance import (
     build_enrichment_annotation,
     emit_provenance,
 )
+from pitloom.core import claim as cm
 from pitloom.core.claim import CONFLICT_SCHEMA
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.export.spdx3_json import Spdx3JsonExporter
+from tests._claim_entries import file_entry
 from tests._enrichment import card_field
 
 pytestmark = pytest.mark.platform
@@ -71,7 +73,9 @@ def _conflict(tmp_path: Path) -> str:
 
 
 def _fields(_: Path) -> str:
-    provenance = {"license": "Source: setup.py | Normalized-From: MIT" + _LONE}
+    provenance: dict[str, str] = {
+        "license": cm.ClaimText(file_entry("LICENSE") + " | Note: MIT" + _LONE)
+    }
     package = spdx3.software_Package(spdxId="urn:p", name="p", creationInfo=_ci())
     annotation = emit_provenance(
         package,
@@ -113,9 +117,10 @@ def _enrichment(_: Path) -> str:
         ),
         (
             _fields,
-            '{"kind":"fields","legacy":{"license":{"normalized-from":"MIT'
+            '{"field":{"license":{"asserter":"originator","basis":"declared",'
+            '"kind":"package-file","note":"MIT'
             + _SHOWN_JSON
-            + '","source":"setup.py"}},"schema":"'
+            + '","source":"LICENSE"}},"kind":"fields","schema":"'
             + PitloomV2Encoder.schema_url
             + '"}',
         ),

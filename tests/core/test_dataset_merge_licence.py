@@ -30,6 +30,7 @@ from pitloom.core.dataset_metadata import (
 )
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages.datasets import DatasetModel
+from tests._claim_entries import file_entry
 
 _MODEL = DatasetModel(file="m.gguf")
 _FAMILY = ("family", "member")
@@ -174,7 +175,7 @@ def test_a_family_gives_way_to_its_licence(
     """The licence of the family stands, by its own source, with what goes
     with it; one ``INFO:``, no conflict."""
     caplog.set_level(logging.INFO)
-    entries = ["Source: a", "Source: b"]
+    entries = [file_entry("a"), file_entry("b")]
     refs = [
         _ref(role, license=value, provenance={"license": entry})
         for role, value, entry in zip(
@@ -185,9 +186,9 @@ def test_a_family_gives_way_to_its_licence(
     assert metadata.license == "BSD-3-Clause"
     entry = metadata.provenance["license"]
     assert isinstance(entry, ClaimEntry)
-    assert [(c.note, c.value) for c in entry.claims] == [
-        (entries[kept], None),
-        (entries[1 - kept], "BSD License"),
+    assert [(c.source and c.source.label, c.value) for c in entry.claims] == [
+        ("ab"[kept], None),
+        ("ab"[1 - kept], "BSD License"),
     ]
     assert [getattr(r, CODE_ATTR) for r in caplog.records] == [
         "license-ambiguous/family"

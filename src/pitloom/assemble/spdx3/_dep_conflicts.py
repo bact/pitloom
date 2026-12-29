@@ -28,7 +28,7 @@ from pitloom.assemble.spdx3.provenance import (
 )
 from pitloom.core.annotation_id import annotation_id
 from pitloom.core.claim import CONFLICT_KIND
-from pitloom.core.field_conflict import FieldConflict
+from pitloom.core.field_conflict import FieldConflict, record_of
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 
 __all__ = ["attach_dependency_conflicts"]
@@ -41,7 +41,8 @@ def attach_dependency_conflicts(
     exporter: Spdx3JsonExporter,
 ) -> None:
     """Add to *exporter* an Annotation on *package* for each of *conflicts*
-    that is not ``None``, in their order, each of the version of a package.
+    that is not ``None``, in their order: of its version, or of the versions
+    a lock gives one package.
     One with no whole record to write (a library caller's) is left out, with a
     ``WARNING:``
     (:func:`~pitloom.assemble.spdx3._conflict_written.record_to_write`).
@@ -51,7 +52,10 @@ def attach_dependency_conflicts(
     for conflict in conflicts:
         if conflict is None:
             continue
-        record = record_to_write(conflict, VERSION_FIELD, str(package.name))
+        held = record_of(conflict)
+        # Only a package's version has a conflict with no record.
+        field = VERSION_FIELD if held is None else held.field
+        record = record_to_write(conflict, field, str(package.name))
         if record is None:
             continue
         spdx_id = annotation_id(CONFLICT_KIND, doc_name, doc_uuid)

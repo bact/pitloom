@@ -13,7 +13,7 @@ from dataclasses import replace
 from importlib.metadata import version
 from typing import Final
 
-from pitloom.core.claim import KIND_CALLER, ClaimText, SourceRef
+from pitloom.core import claim as cm
 from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
 
@@ -45,8 +45,41 @@ def claim_entry(
     return " | ".join([*keys, "Basis: declared"])
 
 
-def words_entry(field: str, words: str, file: str = "tests/my.py") -> ClaimText:
+def words_entry(field: str, words: str, file: str = "tests/my.py") -> str:
     """The entry of *field* of the library caller *file*, whose own *words*
     say where the value is from: its claim, the words as the ``Note``."""
-    source = SourceRef(label=file, kind=KIND_CALLER)
+    source = cm.SourceRef(label=file, kind=cm.KIND_CALLER)
     return claims_entry(replace(caller_claim(field, words), source=source))
+
+
+#: The kind of the source a file name in a test stands for, by its end; any
+#: other label is a file of the package.
+_KINDS: Final[dict[str, cm.SourceKind]] = {
+    "pylock.toml": cm.KIND_LOCK_FILE,
+    ".toml": cm.KIND_MANIFEST,
+    "setup.py": cm.KIND_MANIFEST,
+    "setup.cfg": cm.KIND_MANIFEST,
+    ".lock": cm.KIND_LOCK_FILE,
+    "requirements.txt": cm.KIND_LOCK_FILE,
+    ".md": cm.KIND_CARD,
+    ".gguf": cm.KIND_ARTIFACT_CONTENT,
+}
+
+
+def file_entry(
+    label: str, location: str | None = None, *, note: str | None = None, field: str = ""
+) -> str:
+    """The entry of a value that the file *label* states at *location*: one
+    ``originator`` claim, for a test that needs an entry and not what it says."""
+    kinds = (kind for end, kind in _KINDS.items() if label.endswith(end))
+    kind: cm.SourceKind = next(kinds, cm.KIND_PACKAGE_FILE)
+    source = cm.SourceRef(label=label, kind=kind, location=location)
+    return claims_entry(
+        cm.Claim(
+            field=field,
+            source=source,
+            asserter=cm.ORIGINATOR,
+            basis=cm.DECLARED,
+            note=note,
+        )
+    )

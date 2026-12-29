@@ -28,7 +28,6 @@ from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3._fragments_flip import unescape_comment_part
 from pitloom.assemble.spdx3._provenance_comment import (
     PROVENANCE_COMMENT_PREFIX,
-    build_provenance_comment,
 )
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.provenance import (
@@ -43,7 +42,7 @@ from pitloom.core.provenance import (
     unescape_provenance_value,
 )
 from pitloom.core.untrusted_text import escape_display_controls
-from tests.provenance_helpers import old_note
+from tests.provenance_helpers import old_comment, old_note
 
 
 @pytest.mark.parametrize(
@@ -311,13 +310,11 @@ def test_two_files_a_pipe_apart_keep_their_licence_sources(tmp_path: Path) -> No
 )
 def test_notes_read_back_apart_through_the_comment(notes: list[str]) -> None:
     """Split first, each read after: a note's own ``|`` (escaped) is no
-    separator, at its edge too; read back equal from the string, from the
-    comment line (its reader) and through the fragment merge's reader."""
+    separator, at its edge too; read back equal from the string, and from the
+    comment line an earlier release wrote, by either reader."""
     value = " | ".join(old_note(note) for note in notes)
     assert provenance_notes(value) == notes
-    comment = build_provenance_comment({"f": value})
-    assert comment is not None
-    (line,) = comment.split("\n")
+    line = old_comment({"f": value})
     source = line.removeprefix(PROVENANCE_COMMENT_PREFIX + "f: ")
     assert provenance_notes(unescape_provenance_comment_part(source)) == notes
     assert provenance_notes(unescape_comment_part(source)) == notes

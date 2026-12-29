@@ -43,6 +43,7 @@ from pitloom.core.model_name_cap import (
 from pitloom.core.models import _clear_doc_counters
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._assembling import build_model
+from tests._claim_entries import file_entry
 from tests.warning_helpers import logged_warnings
 
 from .conftest import _DOC_NAME, _DOC_UUID, _make_ci
@@ -75,7 +76,7 @@ def _build(
     meta = DatasetMetadata(
         name="d",
         creator=creator,
-        provenance={DATASET_CREATOR_KEY: "Source: card"} if creator else {},
+        provenance={DATASET_CREATOR_KEY: file_entry("card")} if creator else {},
     )
     add_datasets_for_model(
         _AI,
@@ -103,7 +104,7 @@ def test_the_claim_of_a_creator_has_the_key_of_the_property() -> None:
     assert provenance_key("creator") == DATASET_CREATOR_KEY == "originated_by"
     graph = _graph(_build("Alice")[0])
     (note,) = _of_type(graph, "Annotation")
-    assert "originated_by" in json.loads(note["statement"])["legacy"]
+    assert "originated_by" in json.loads(note["statement"])["field"]
 
 
 def test_a_creator_an_enrichment_added_says_who_added_it() -> None:

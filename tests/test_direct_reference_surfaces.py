@@ -35,6 +35,7 @@ from pitloom.assemble.spdx3.deps import add_dependencies
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._author_routes import CREATED, hook_sbom, isolate
+from tests._claim_entries import file_entry
 from tests.assemble._run_record import without_run_record
 from tests.assemble.conftest import _make_ci
 from tests.assemble.embed_surfaces_shared import run_cli
@@ -222,7 +223,7 @@ def test_add_dependencies_prefetches_no_direct_reference(calls: Calls) -> None:
     exporter = Spdx3JsonExporter()
     add_dependencies(
         [_URL, _PLAIN],
-        "Source: pyproject.toml",
+        file_entry("pyproject.toml"),
         "https://example.com/demo/Package-1",
         _make_ci(),
         "demo",

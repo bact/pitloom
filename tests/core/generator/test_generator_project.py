@@ -33,6 +33,7 @@ from pitloom.core.creation import CreationMetadata, Creator
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectFile, ProjectMetadata
 from tests._assembling import build
+from tests._claim_entries import file_entry
 from tests._license_graph import license_values
 from tests.assemble.conftest import _FakeMetadata
 
@@ -220,7 +221,7 @@ description = "A simple application"
         assert "@graph" in sbom_data
 
 
-@pytest.mark.parametrize("source", ["Source: LICENSE file", "Field: license"])
+@pytest.mark.parametrize("source", [file_entry("LICENSE file"), "Field: license"])
 def test_build_main_package_declares_and_concludes_one_statement(source: str) -> None:
     """A single statement, whatever its provenance names, is declared and
     concluded on the main package, by one relationship each."""
@@ -311,7 +312,7 @@ def test_build_document_ai_model_license_adds_simple_licensing_profile() -> None
     "provenance",
     [
         {},  # the default: a LICENSE file detection
-        {"license_concluded": "Source: pyproject.toml | Field: x"},
+        {"license_concluded": file_entry("pyproject.toml", "x")},
     ],
 )
 def test_build_concluded_license_without_declared_license(

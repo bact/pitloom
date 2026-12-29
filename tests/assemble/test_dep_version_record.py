@@ -28,6 +28,7 @@ from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.field_conflict import UntypedConflict
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.lock_origin import LockOrigin, lock_provenance
+from pitloom.messages import CodedValueError
 
 
 def _list(label: str) -> cm.Claim:
@@ -43,8 +44,6 @@ _DECLARED = claims_entry(_list("pyproject.toml"))
 _LOCK = lock_provenance(LockOrigin("pylock.toml", "resolved_lockfile"))
 _PIN_FILE = lock_provenance(LockOrigin("requirements.txt", "pinned_requirements"))
 _BOTH = claims_entry(_list("pyproject.toml"), _list("requirements.txt"))
-_OLD_DECLARED = "Source: pyproject.toml | Field: dependencies"
-_OLD_LOCK = "Source: poetry.lock | Method: resolved_lockfile"
 #: The lock as a source that agrees: every facet its claim has a place for.
 _LOCK_AGREES = cm.Agreeing(
     source="pylock.toml",
@@ -200,42 +199,18 @@ def test_the_statement_is_read_back() -> None:
 @pytest.mark.parametrize(
     ("listing", "lock_entry"),
     [
-        (_OLD_DECLARED, _LOCK),
-        (_DECLARED, _OLD_LOCK),
         (_BOTH, _LOCK),
         (_DECLARED, _BOTH),
     ],
-    ids=["declared-old-form", "lock-old-form", "two-files", "two-locks"],
+    ids=["two-files", "two-locks"],
 )
 @pytest.mark.parametrize("version", ["==3.5", ">=4"], ids=["pin", "range"])
-def test_an_entry_that_keeps_no_one_claim_is_held_as_conflict_1(
+def test_an_entry_that_keeps_no_one_claim_makes_no_record(
     listing: str, lock_entry: str, version: str
 ) -> None:
-    """Which file holds the string is not known, so no candidate is made up:
-    the declared side, then the lock's, each once."""
+    """Which file holds the string is not known, so no candidate is made up."""
     group = _group([f"idna{version}", f"idna[x]{version}"])
-    assert version_conflict(group, listing, lock_entry) == UntypedConflict(
-        (
-            {"value": version.lstrip("="), "role": "declared", "source": listing},
-            {"value": "3.6", "role": "declared", "source": lock_entry},
-        )
-    )
-
-
-def test_only_a_string_that_disagrees_is_a_side_of_conflict_1() -> None:
-    held = version_conflict(_group(["idna", "idna[x]>=4"]), _DECLARED, _OLD_LOCK)
-    assert isinstance(held, UntypedConflict)
-    assert [side["value"] for side in held.candidates] == [">=4", "3.6"]
-
-
-def test_a_lock_with_no_claim_that_agrees_with_a_pin_is_a_side() -> None:
-    """No claim, so the pin's cannot name it in ``agrees``."""
-    held = version_conflict(_group(["idna==3.6", "idna[x]>=4"]), _DECLARED, _OLD_LOCK)
-    assert isinstance(held, UntypedConflict)
-    assert [(side["value"], side.get("source")) for side in held.candidates] == [
-        (">=4", _DECLARED),
-        ("3.6", _OLD_LOCK),
-    ]
+    assert version_conflict(group, listing, lock_entry) == UntypedConflict(())
 
 
 @pytest.mark.parametrize(
@@ -252,14 +227,6 @@ def test_a_locks_candidate_says_which_lock_it_supersedes(dep: str, place: int) -
     assert isinstance(entry, ClaimEntry) and entry.claims[0].note is None
 
 
-def test_a_record_that_would_lose_one_side_is_held_as_conflict_1() -> None:
-    """The lock's entry keeps no claim; the pin's and the range's do."""
-    group = _group(["idna===3.6.0", "idna[x]>=4"])
-    held = version_conflict(group, _DECLARED, _OLD_LOCK)
-    assert isinstance(held, UntypedConflict)
-    assert [side["value"] for side in held.candidates] == ["3.6.0", "3.6", ">=4"]
-
-
 def test_a_source_the_list_agrees_with_stays_named_before_the_lock() -> None:
     before = cm.Agreeing(source="setup.cfg", kind=cm.KIND_MANIFEST)
     listing = claims_entry(
@@ -270,15 +237,17 @@ def test_a_source_the_list_agrees_with_stays_named_before_the_lock() -> None:
     assert entry.claims[0].agrees == (before, _LOCK_AGREES)
 
 
-def test_a_lock_of_todays_form_is_not_named_as_agreeing() -> None:
-    entry = version_entry(_group(["idna==3.6", "idna[x]>=4"]), _DECLARED, _OLD_LOCK)
-    assert isinstance(entry, ClaimEntry)
-    assert entry.claims[0].agrees == ()
-
-
-def test_a_record_that_breaks_a_rule_is_held_as_conflict_1() -> None:
-    """A lock claim with a facet the checks refuse of the originator."""
+def test_a_lock_claim_that_breaks_a_rule_is_refused() -> None:
+    """Though the pin stands over it."""
     lock = ClaimEntry.of((dataclasses.replace(_list("a.lock"), basis=cm.MEASURED),))
-    held = version_conflict(_group(["idna==3.5"]), _DECLARED, lock)
-    assert isinstance(held, UntypedConflict)
-    assert [side["value"] for side in held.candidates] == ["3.5", "3.6"]
+    with pytest.raises(CodedValueError, match="FILE=a.lock: locked_dependencies: "):
+        version_conflict(_group(["idna==3.5"]), _DECLARED, lock)
+
+
+def test_two_ranges_written_alike_are_one_candidate() -> None:
+    """The SBOM writes a control character and its escape alike."""
+    record = _record(["idna===1*\u202e", "idna[x]===1*\\u202e"])
+    assert [label for _, label, _ in _summary(record)] == [
+        "pylock.toml",
+        "pyproject.toml",
+    ]

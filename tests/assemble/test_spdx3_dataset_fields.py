@@ -38,6 +38,7 @@ from pitloom.extract.dataset.croissant import read_croissant
 from pitloom.messages import CodedValueError
 from tests._assembling import build_model
 from tests._author_routes import CREATED
+from tests._claim_entries import file_entry, words_entry
 from tests._spdx3_validate import assert_spdx3_valid
 
 from .conftest import _DOC_NAME, _DOC_UUID, _make_ci, _make_meta
@@ -111,7 +112,7 @@ def test_build_dataset_package_unknown_type_skipped() -> None:
 
 
 _MAX_SIZE = 2**53 - 1
-_BYTES = "Source: caller | Field: byte_size"
+_BYTES = words_entry("byte_size", "counted")
 
 
 @pytest.mark.parametrize(
@@ -190,7 +191,7 @@ def test_a_size_too_large_to_write_is_not_measured() -> None:
     assert own_words is not None
     assert _CAP in own_words
     assert "Kind: caller" in own_words
-    assert "Note: " in own_words
+    assert "Note: counted" in own_words
     twice = dataclasses.replace(claim, value="9", technique=cm.TECHNIQUE_FILE_STAT)
     other = dataclasses.replace(claim, source=_card("e.json"))
     several = ClaimEntry.of((claim, twice, other))
@@ -227,12 +228,9 @@ def test_a_broken_claim_of_a_size_too_large_is_refused(
     assert "byte_size" in str(caught.value)
 
 
-def test_an_entry_that_is_not_text_is_the_callers() -> None:
-    entry = _size_entry_of({"byte_size": 5}, _MAX_SIZE + 1)  # type: ignore[dict-item]
-    assert entry is not None
-    assert _CAP in entry
-    assert "Kind: caller" in entry
-    assert "Note: " not in entry
+def test_an_entry_that_is_not_text_is_refused() -> None:
+    with pytest.raises(CodedValueError, match="byte_size: .*not a claim"):
+        _size_entry_of({"byte_size": 5}, _MAX_SIZE + 1)  # type: ignore[dict-item]
 
 
 @pytest.mark.parametrize("value", [-1, None, "many"], ids=["negative", "none", "text"])
@@ -413,7 +411,7 @@ def test_add_datasets_provenance_annotation_and_comment() -> None:
     datasets = [
         DatasetReference(
             relationship_type="trainedOn",
-            metadata=_make_meta(provenance={"name": "Source: test.json | Field: name"}),
+            metadata=_make_meta(provenance={"name": file_entry("test.json", "name")}),
         )
     ]
     add_datasets_for_model(
@@ -440,4 +438,4 @@ def test_add_datasets_provenance_annotation_and_comment() -> None:
     assert dataset_annotations[0]["contentType"] == "application/json"
     statement = json.loads(dataset_annotations[0]["statement"])
     assert statement["schema"] == "https://bact.github.io/pitloom/provenance/fields/2"
-    assert statement["legacy"]["name"]["source"] == "test.json"
+    assert statement["field"]["name"]["source"] == "test.json"

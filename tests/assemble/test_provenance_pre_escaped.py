@@ -39,25 +39,24 @@ from pitloom.assemble.spdx3.provenance import emit_provenance
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.provenance import (
     ProvenanceConfig,
-    provenance_segment,
-    provenance_source,
 )
 from pitloom.export.spdx3_json import Spdx3JsonExporter
+from tests._claim_entries import file_entry
 
 from .conftest import _DOC_NAME, _DOC_UUID, _make_ci
 
 _RLO = "\u202e"
 _SUBJECT = "urn:example#Package-1"
 #: As a reader builds them: the file name, then a key, each with U+202E.
-_BY_FILE = provenance_source(f"ev{_RLO}il.gguf")
-_BY_KEY = provenance_segment(provenance_source("m.gguf"), "Field", f"k{_RLO}")
-_PLAIN = provenance_segment(provenance_source("m.gguf"), "Field", "k")
+_BY_FILE = file_entry(f"ev{_RLO}il.gguf")
+_BY_KEY = file_entry("m.gguf", f"k{_RLO}")
+_PLAIN = file_entry("m.gguf", "k")
 
 
 def test_the_builders_leave_no_control_for_the_display_pass() -> None:
     """Not vacuous: the strings below hold the escape, not the control."""
-    assert _BY_FILE == "Source: ev\\u202eil.gguf"
-    assert _BY_KEY == "Source: m.gguf | Field: k\\u202e"
+    assert _BY_FILE.startswith("Source: ev\\u202eil.gguf | ")
+    assert " | Location: k\\u202e | " in _BY_KEY
 
 
 @pytest.mark.parametrize(

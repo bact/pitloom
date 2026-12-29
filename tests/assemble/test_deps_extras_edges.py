@@ -30,6 +30,7 @@ from pitloom.core.requirements import flatten_optional_dependencies
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract.project.pyproject import read_pyproject
 from tests._assembling import build_deployed
+from tests._claim_entries import file_entry
 from tests._code_records import coded
 from tests.assemble.conftest import _make_ci, _make_dummy_wheel
 from tests.id_registry.package_ids_base import MAIN, build_doc, make_doc
@@ -232,7 +233,7 @@ def test_completeness_kwarg_kept_on_optional_edge() -> None:
 
     add_dependencies(
         ['foo==1.0; extra == "x"'],
-        "Source: test",
+        file_entry("test"),
         "https://example.org/main",
         _make_ci(),
         "scoped-complete",

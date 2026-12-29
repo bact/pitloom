@@ -32,6 +32,7 @@ from pitloom.extract.lock import apply_locked_dependencies, cascade
 from pitloom.extract.lock.common import POETRY_LOCK_SOURCE_NAME
 from pitloom.extract.project import read_project
 from pitloom.messages.lock_files import LOCK_ORDER
+from tests._claim_entries import file_entry
 from tests._code_records import coded, has_parts
 from tests.assemble.embed_surfaces_shared import run_cli
 
@@ -131,9 +132,7 @@ def test_apply_locked_dependencies_overrides_prior_source_with_note(
             name="pkg",
             locked_dependencies=["requests==2.31.0"],
             locked_dependency_hashes={"requests": LockedHash("a" * 64)},
-            provenance={
-                "locked_dependencies": "Source: poetry.lock | Method: resolved_lockfile"
-            },
+            provenance={"locked_dependencies": file_entry("poetry.lock")},
         )
 
         with caplog.at_level(logging.WARNING):
@@ -152,17 +151,12 @@ def test_apply_locked_dependencies_overrides_prior_source_with_note(
 
 @pytest.mark.parametrize("known", [True, False])
 def test_the_previous_source_is_read_from_the_typed_origin(
-    known: bool, monkeypatch: pytest.MonkeyPatch
+    known: bool,
 ) -> None:
     """The lock result a reader recorded is ranked by its
-    :class:`~pitloom.core.lock_origin.LockOrigin`, the provenance string
-    never parsed; an origin naming no lock source is the same internal
-    error."""
-
-    def refuse(value: str) -> dict[str, str]:
-        raise AssertionError(f"provenance string read back: {value}")
-
-    monkeypatch.setattr(cascade, "parse_provenance_value", refuse)
+    :class:`~pitloom.core.lock_origin.LockOrigin`; one naming no lock source
+    (a table that has drifted) is an internal error, never a line a user
+    reads."""
     with tempfile.TemporaryDirectory() as tmp:
         _write_pylock(Path(tmp), "httpx", "0.27.0")
         metadata = ProjectMetadata(name="pkg", locked_dependencies=["a==1"])
@@ -182,11 +176,7 @@ def test_the_previous_source_is_read_from_the_typed_origin(
     ("later", "superseded"),
     [
         (None, None),
-        (
-            f"Source: {POETRY_LOCK_SOURCE_NAME} | Kind: lock-file"
-            " | Asserter: originator | Basis: declared",
-            "poetry.lock",
-        ),
+        (file_entry(POETRY_LOCK_SOURCE_NAME), "poetry.lock"),
     ],
     ids=["removed", "changed"],
 )
@@ -210,30 +200,6 @@ def test_a_lock_origin_is_not_used_once_its_string_changed(
     assert metadata.locked_dependencies_origin == LockOrigin(
         "pylock.toml", "resolved_lockfile", superseded
     )
-
-
-def test_apply_locked_dependencies_unrecognized_previous_source_is_internal() -> None:
-    """A `provenance["locked_dependencies"]` source name that doesn't
-    match any entry in `_LOCK_SOURCES` (a table that drifted from the
-    provenance writers) can't be ranked: a programming error, never a
-    line a user reads."""
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp_path = Path(tmp)
-        _write_pylock(tmp_path, "requests", "2.31.0")
-        metadata = ProjectMetadata(
-            name="pkg",
-            locked_dependencies=["mystery==1.0.0"],
-            provenance={
-                "locked_dependencies": (
-                    "Source: mystery-tool | Method: resolved_lockfile"
-                )
-            },
-        )
-
-        with pytest.raises(InternalError, match="mystery-tool"):
-            apply_locked_dependencies(metadata, tmp_path)
-
-        assert metadata.locked_dependencies == ["mystery==1.0.0"]
 
 
 def test_every_lock_source_is_in_the_documented_order() -> None:

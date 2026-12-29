@@ -34,6 +34,7 @@ from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMe
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from tests._assembling import build_model
+from tests._claim_entries import file_entry
 
 
 def _build_integrated_model() -> AiModelMetadata:
@@ -60,12 +61,9 @@ def _build_integrated_model() -> AiModelMetadata:
         base_model_relation="finetune",
         # Dataset creator attribution
         datasets=[DatasetReference(relationship_type="trainedOn", metadata=ds_meta)],
-        # The model card's own licence, read by a detection method.
+        # The model card's own licence, read by a scanner.
         provenance={
-            "license": (
-                "Source: model card scan | Field: cardData.license | "
-                "Method: spdx-license-detector"
-            )
+            "license": file_entry("README.md", "cardData.license", note="scanned"),
         },
     )
 

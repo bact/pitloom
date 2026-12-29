@@ -32,6 +32,7 @@ from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectFile, ProjectMetadata
 from pitloom.extract.project.sdist import read_sdist
 from tests._assembling import build, build_model
+from tests._claim_entries import file_entry
 from tests._code_records import coded
 from tests._license_graph import (
     dependency_graph,
@@ -369,7 +370,7 @@ def test_a_bare_deprecated_id_stays_as_written_with_a_note(raw: str) -> None:
         version="1.0",
         license_name=raw,
         license_concluded="GPL-2.0",
-        provenance={"license": "Source: pyproject.toml | Field: project.license"},
+        provenance={"license": file_entry("pyproject.toml", "project.license")},
     )
     both = project_graph(project)
     (element,) = license_elements(both)

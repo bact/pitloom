@@ -385,10 +385,10 @@ _REAL = "https://example.org/demo"
             id="claims",
         ),
         pytest.param(
-            "Source: pyproject.toml",
+            "",
             _urls_entry("PKG-INFO", "Homepage"),
             False,
-            id="static-not-claims",
+            id="static-no-entry",
         ),
         pytest.param(
             _urls_entry("pyproject.toml", "Homepage"),

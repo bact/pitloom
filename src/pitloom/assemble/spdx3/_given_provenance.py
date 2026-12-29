@@ -18,26 +18,22 @@ from collections.abc import Iterable
 
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim import ClaimText
-from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.invalid_claim import given_claims, refuse_text
 from pitloom.core.project import ProjectMetadata
 
 __all__ = ["with_claims", "with_model_claims"]
 
 
-def _typed(provenance: dict[str, str], file: str = "") -> dict[str, str]:
-    """*provenance* (of what *file* describes) with each claim a library
-    caller gives as its string (:func:`~pitloom.core.claim.claim_text`) as an
-    entry that keeps it, as a reader's does; without the blank entries, which
-    are none."""
+def _checked(provenance: dict[str, str], file: str = "") -> dict[str, str]:
+    """*provenance* (of what *file* describes) without the blank entries,
+    which are none, each other one read whole as claims. A claim string stays
+    the string it is: written again from what it reads as, a character it
+    holds escaped would be escaped twice."""
     refuse_text(provenance, file)
-    return {
-        field: ClaimEntry.of(given_claims(entry, field))
-        if isinstance(entry, ClaimText) and not isinstance(entry, ClaimEntry)
-        else entry
-        for field, entry in provenance.items()
-        if entry
-    }
+    for field, entry in provenance.items():
+        if isinstance(entry, ClaimText):
+            given_claims(entry, field)
+    return {field: entry for field, entry in provenance.items() if entry}
 
 
 def with_claims(project: ProjectMetadata) -> ProjectMetadata:
@@ -47,7 +43,7 @@ def with_claims(project: ProjectMetadata) -> ProjectMetadata:
         pitloom.messages.CodedValueError: An entry is text, or a claim string
             that does not read whole (``claim-invalid/entry``).
     """
-    return dataclasses.replace(project, provenance=_typed(project.provenance))
+    return dataclasses.replace(project, provenance=_checked(project.provenance))
 
 
 def with_model_claims(models: Iterable[AiModelMetadata]) -> list[AiModelMetadata]:
@@ -60,12 +56,12 @@ def with_model_claims(models: Iterable[AiModelMetadata]) -> list[AiModelMetadata
     return [
         dataclasses.replace(
             model,
-            provenance=_typed(model.provenance, model.shown_source),
+            provenance=_checked(model.provenance, model.shown_source),
             datasets=[
                 dataclasses.replace(
                     held,
                     metadata=dataclasses.replace(
-                        held.metadata, provenance=_typed(held.metadata.provenance)
+                        held.metadata, provenance=_checked(held.metadata.provenance)
                     ),
                 )
                 for held in model.datasets

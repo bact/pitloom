@@ -39,6 +39,7 @@ from pitloom.core.config import FragmentConfig
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ConflictCandidate
 from pitloom.export.spdx3_json import Spdx3JsonExporter
+from tests._claim_entries import file_entry
 from tests._enrichment import card_field
 from tests._license_graph import fragment_graph, write_fragment
 
@@ -86,13 +87,11 @@ def test_a_conflict_value_is_escaped_as_in_an_enrichment_or_fields_statement() -
         _ci(),
         f"{_SUBJECT}-e",
     ).statement
-    fields = PitloomV2Encoder().encode(
-        {"license": f"Source: setup.py | Normalized-From: {value}"}
-    )
+    fields = PitloomV2Encoder().encode({"license": file_entry("setup.py", note=value)})
     shown = "MIT" + _SHOWN
     assert json.loads(conflict)["candidates"][0]["value"] == shown
     assert json.loads(str(enrichment))["field"]["license"]["value"] == shown
-    assert json.loads(fields)["legacy"]["license"]["normalized-from"] == shown
+    assert json.loads(fields)["field"]["license"]["note"] == shown
     assert f'"value":"MIT{_SHOWN_JSON}"' in conflict
     assert not any(char in conflict for char in _HOSTILE)
 

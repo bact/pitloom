@@ -202,10 +202,8 @@ def test_an_installed_packages_hash_names_the_index(
     assert _hashes(found.to_json())["zz-one"] == ([_INDEXED], _INDEX_CLAIM)
 
 
-def test_a_lock_entry_with_no_claim_gives_none() -> None:
-    """A library caller's lock entry of today's form names no typed source."""
-    entry = "Source: uv.lock | Method: resolved_lockfile"
-    assert locked_hash_entry(entry, "x", LockedHash(_LOCKED)) is None
+def test_a_lock_with_no_entry_gives_no_hash_entry() -> None:
+    assert locked_hash_entry("", "x", LockedHash(_LOCKED)) is None
 
 
 @pytest.mark.parametrize(

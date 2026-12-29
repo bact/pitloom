@@ -32,6 +32,7 @@ from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich._readme_base_conflict import FILE_ONLY_NOTE
 from pitloom.enrich.readme import ReadmeEnricher
 from tests._base_model_steps import records_of
+from tests._claim_entries import words_entry
 from tests._conflicts import base_candidates
 from tests._enrichment import found_fields
 
@@ -269,13 +270,14 @@ def test_no_relation_without_a_word_and_a_card_base(
     assert any(field == "base_model_relation" for field, _ in fields) == bool(note)
 
 
-def test_a_held_entry_in_another_form_is_its_own_candidate(
+def test_a_callers_base_model_is_its_own_candidate(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """A library caller's own text is the ``Note`` of its claim: each of
-    its base models is a candidate of the SBOM author's."""
+    """Each base model of a library caller is a candidate of the SBOM
+    author's, with the note of its claim."""
+    entry = words_entry("base_model", "my notes")
     model = AiModelMetadata(
-        name="m", base_models=["org/x"], provenance={"base_model": "my notes"}
+        name="m", base_models=["org/x"], provenance={"base_model": entry}
     )
     _enrich(tmp_path, "base_model: org/a\n", model)
     candidates = list(base_candidates(model))

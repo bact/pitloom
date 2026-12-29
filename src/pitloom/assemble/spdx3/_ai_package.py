@@ -29,11 +29,13 @@ from pitloom.assemble.spdx3._provenance_artifact_metadata import (
     build_source_metadata_annotation,
 )
 from pitloom.assemble.spdx3.creation_info import to_spdx3_datetime
+from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.base_model_display import BaseIdentity
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.creation import iso_datetime_or_none
 from pitloom.core.file_hash import HexDigests
+from pitloom.core.invalid_claim import given_claims
 from pitloom.core.model_format_entry import format_entries, format_restated
 from pitloom.core.model_keys import INPUT_KEY, MODEL_FORMAT_KEY, OUTPUT_KEY
 from pitloom.core.model_name_cap import (
@@ -357,20 +359,26 @@ def finish_ai_package(
     finish_display_text(ai_model, [("", ai_pkg), *related], escapes=escapes)
 
 
+def _is_the_callers(entry: str | None) -> bool:
+    """Whether *entry* is a library caller's own claim."""
+    claims = given_claims(entry, MODEL_FORMAT_KEY)
+    return any(one.asserter in (cm.SBOM_AUTHOR, cm.AI_AGENT) for one in claims)
+
+
 def package_provenance(ai_model: AiModelMetadata) -> dict[str, str]:
     """The provenance of *ai_model*'s package: its own entries with the
     name shown (:meth:`~pitloom.core.ai_metadata.AiModelMetadata.
     resolve_name`) and the claim of how Pitloom recognised its file's format
     (:func:`~pitloom.core.model_format_entry.format_entries`), unless a
     reader recorded its own claim of the format and the format still is that
-    one, and the claim of each licence
+    one, or a library caller gave theirs, and the claim of each licence
     (:func:`~pitloom.assemble.spdx3._license_package_claims.\
 with_stated_licences`). The one provenance every
     surface writes for the package."""
     provenance = ai_model.resolve_name()[1]
     recorded = provenance.get(MODEL_FORMAT_KEY)
-    if recorded and format_restated(ai_model.format_info):
-        del provenance[MODEL_FORMAT_KEY]
+    if format_restated(ai_model.format_info) and not _is_the_callers(recorded):
+        provenance.pop(MODEL_FORMAT_KEY, None)
     for key, entry in format_entries(ai_model.format_info).items():
         provenance.setdefault(key, entry)
     return with_stated_licences(

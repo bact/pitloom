@@ -16,6 +16,8 @@ tests/test_model_format_surfaces.py (every route and surface).
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from pitloom.assemble.spdx3._ai_package import package_provenance
@@ -46,6 +48,7 @@ from pitloom.core.model_format_recognition import (
 )
 from pitloom.core.model_keys import MODEL_FORMAT_KEY
 from pitloom.extract.ai_model.format_recognition import recognise_model_format
+from tests._claim_entries import words_entry
 
 _F = AiModelFormat
 _RENAMED = "named m.gguf in the distribution"
@@ -310,12 +313,13 @@ def test_a_format_changed_after_reading_is_the_caller_s(rule: str | None) -> Non
 def test_a_reader_s_own_claim_goes_with_the_format_it_was_of() -> None:
     model = AiModelMetadata(name="m", format_info=_info(None, _F.KERAS))
     model.format_info.mark_recognised(FormatRecognition(_F.HDF5, BY_SIGNATURE))
-    reader = caller_claim("model_format", "the reader's")
+    reader = replace(caller_claim("model_format"), asserter=cm.ORIGINATOR)
     model.provenance["model_format"] = claim_entry(reader)
     assert package_provenance(model)["model_format"] == claim_entry(reader)
     model.format_info.model_format = _F.ONNX
     assert package_provenance(model)["model_format"] == claim_entry(
         caller_claim("model_format")
     )
-    model.provenance["model_format"] = "my own words"
-    assert package_provenance(model)["model_format"] == "my own words"
+    given = words_entry("model_format", "my own words")
+    model.provenance["model_format"] = given
+    assert package_provenance(model)["model_format"] == given

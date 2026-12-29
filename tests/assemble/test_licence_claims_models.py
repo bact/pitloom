@@ -28,6 +28,7 @@ from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.provenance import ProvenanceConfig
 from tests._assembling import build_model
 from tests._author_routes import CREATED
+from tests._claim_entries import file_entry, words_entry
 from tests._root_licence import APACHE_TEXT, graph_of_sbom
 from tests.assemble._licence_notes_models import (
     _dataset_directory,
@@ -261,22 +262,16 @@ _KINDS = pytest.mark.parametrize("kind", ["ai_AIPackage", "dataset_DatasetPackag
 
 
 @_KINDS
-@pytest.mark.parametrize(
-    "words", ["Source: my notes", "I asked"], ids=["source", "no-source"]
-)
-def test_a_library_callers_words_are_the_callers_claim(kind: str, words: str) -> None:
-    """Nothing is read out of the words: a licence is declared whether or
-    not they name a source."""
-    graph = _one(kind, words)
+def test_a_library_callers_words_are_the_note_of_its_claim(kind: str) -> None:
+    graph = _one(kind, words_entry("license", "I asked"))
     assert _claims(graph, kind) == [
         {
             "asserter": "sbom-author",
             "basis": "declared",
             "change": ["form"],
             "kind": "caller",
-            "location": "license",
-            "note": words,
-            "source": "tests/assemble/test_licence_claims_models.py",
+            "note": "I asked",
+            "source": "tests/my.py",
             "value": "MIT",
         }
     ]
@@ -330,8 +325,8 @@ def test_no_claim_is_made_up_where_no_script_called(
 
 @_KINDS
 def test_an_entry_with_no_licence_is_dropped(kind: str) -> None:
-    """In today's form too: nothing of the SBOM is what it states."""
-    graph = _one(kind, "Source: x", None)
+    """Nothing of the SBOM is what it states."""
+    graph = _one(kind, file_entry("x"), None)
     assert not [e for e in graph if '"license"' in e.get("statement", "")]
     assert _relationships(graph) == []
 
@@ -342,14 +337,14 @@ def test_a_datasets_family_is_a_claim_beside_its_members(order: int) -> None:
     stated = {"a.json": "BSD License", "b.json": "BSD-3-Clause"}
     datasets = []
     for source, licence in list(stated.items())[::order]:
-        entry = f"Source: {source}"
+        entry = file_entry(source)
         data = DatasetMetadata("d", license=licence, provenance={"license": entry})
         datasets.append(DatasetReference("trainedOn", metadata=data))
     model = AiModelMetadata(name="m", datasets=datasets)
     graph = graph_of_sbom(build_model(model, CREATED).to_json())
     found = _claims(graph, "dataset_DatasetPackage")
-    assert [(c["value"], c["note"]) for c in found] == [
-        ("BSD-3-Clause", "Source: b.json"),
-        ("BSD License", "Source: a.json"),
+    assert [(c["value"], c["source"]) for c in found] == [
+        ("BSD-3-Clause", "b.json"),
+        ("BSD License", "a.json"),
     ]
     assert _relationships(graph) == ["hasDeclaredLicense"]

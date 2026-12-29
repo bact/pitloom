@@ -31,6 +31,7 @@ from pitloom.core.iri import doc_namespace
 from pitloom.core.models import generate_spdx_id
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from tests._assembling import build_model
+from tests._claim_entries import file_entry
 
 from .conftest import _DOC_NAME, _DOC_UUID, _make_ci
 
@@ -190,7 +191,7 @@ def test_name_provenance_reaches_the_sbom(
         format_info=AiModelFormatInfo(
             file_name="deepcut.onnx", model_format=AiModelFormat.ONNX
         ),
-        provenance={"version": "Source: deepcut.onnx | Field: model_version"},
+        provenance={"version": file_entry("deepcut.onnx", "model_version")},
     )
     text = _ai_package_sbom_text(model, surface)
     assert "model_version" in text  # provenance is emitted at all

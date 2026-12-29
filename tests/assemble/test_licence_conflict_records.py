@@ -24,6 +24,7 @@ import pytest
 
 from pitloom.core import claim as cm
 from tests import _installed_dependency as dep
+from tests._claim_entries import words_entry
 from tests._root_licence import (
     APACHE_TEXT,
     LGPL3_TEXT,
@@ -306,12 +307,12 @@ CASES: dict[str, Case] = {
         Wanted((_by_caller(), stands("Apache-2.0", "pyproject.toml")), {}, {}, None),
     ),
     "a-caller-concludes-in-words": Case(
-        by_caller("Source: my review"),
+        by_caller(words_entry("license", "my review")),
         ["Apache-2.0"],
         ["MIT"],
         Wanted(
             (
-                _by_caller(note="Source: my review"),
+                _by_caller(note="my review"),
                 stands("Apache-2.0", "pyproject.toml"),
             ),
             {},

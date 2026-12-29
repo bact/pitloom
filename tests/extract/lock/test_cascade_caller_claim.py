@@ -15,18 +15,15 @@ from __future__ import annotations
 
 import tempfile
 from pathlib import Path
-from unittest.mock import create_autospec
 
 import pytest
 
 from pitloom.core import claim as cm
-from pitloom.core.claim.entry import ClaimEntry
-from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.lock_origin import LockOrigin
 from pitloom.core.project import ProjectMetadata
-from pitloom.core.provenance import parse_provenance_value
-from pitloom.extract.lock import apply_locked_dependencies, cascade
+from pitloom.extract.lock import apply_locked_dependencies
+from pitloom.messages import CodedValueError
 
 pytestmark = pytest.mark.platform
 
@@ -41,16 +38,12 @@ def _lock_claim(name: str) -> cm.Claim:
     )
 
 
+_NO_LOCK = "source-no-lock-file"
+
+
 @pytest.mark.parametrize("several", [False, True], ids=["one", "several"])
-def test_a_callers_claim_is_ranked_by_its_source(
-    several: bool, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The first claim of a library caller's typed entry names the earlier
-    lock; its text is not parsed."""
-    parser = create_autospec(
-        parse_provenance_value, side_effect=AssertionError("text parsed")
-    )
-    monkeypatch.setattr(cascade, "parse_provenance_value", parser)
+def test_a_callers_claim_is_ranked_by_its_source(several: bool) -> None:
+    """The first claim of a library caller's entry names the earlier lock."""
     claims = [_lock_claim("poetry.lock"), _lock_claim("mystery-tool")]
     entry = claims_entry(*claims[: 1 + several])
     metadata = ProjectMetadata(name="pkg", provenance={"locked_dependencies": entry})
@@ -66,19 +59,23 @@ def test_a_callers_claim_is_ranked_by_its_source(
     )
 
 
+_NO_SOURCE = cm.Claim(
+    field="locked_dependencies", asserter=cm.SBOM_AUTHOR, basis=cm.DECLARED
+)
+
+
 @pytest.mark.parametrize(
     ("entry", "named"),
     [
-        (claims_entry(held=[cm.Claim(field="locked_dependencies")]), "None"),
-        (cm.ClaimText("Source: mystery-tool | Basis: unknown"), "mystery-tool"),
-        (ClaimEntry.of(()), "None"),
+        (cm.claim_text(_NO_SOURCE), _NO_LOCK),
+        (claims_entry(_lock_claim("mystery-tool")), "FILE=mystery-tool.*" + _NO_LOCK),
+        (cm.ClaimText("Source: pylock.toml | Basis: unknown"), "value-not-in-list"),
+        ("Source: pylock.toml", "is not a claim"),
     ],
-    ids=["no-source", "unreadable", "no-claims"],
+    ids=["no-source", "no-lock-file", "unreadable", "text"],
 )
-def test_a_callers_claim_that_names_no_lock_is_not_passed_over(
-    entry: str, named: str
-) -> None:
+def test_a_callers_entry_that_names_no_lock_is_refused(entry: str, named: str) -> None:
     metadata = ProjectMetadata(name="pkg", provenance={"locked_dependencies": entry})
     with tempfile.TemporaryDirectory() as tmp:
-        with pytest.raises(InternalError, match=f"of the cascade: {named}"):
+        with pytest.raises(CodedValueError, match=named):
             apply_locked_dependencies(metadata, Path(tmp))

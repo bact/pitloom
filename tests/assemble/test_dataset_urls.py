@@ -24,6 +24,7 @@ from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.logging_config import CODE_ATTR
 from tests._assembling import build_model
 from tests._author_routes import CREATED
+from tests._claim_entries import file_entry
 
 _NOT_A_URL = "not a URL; skipped"
 
@@ -79,7 +80,7 @@ def test_only_a_uri_is_written(
 ) -> None:
     """*problem*: what the one line says; ``""`` is left out silently. The
     caller's own object is unchanged."""
-    meta = DatasetMetadata("d", provenance={field: "Source: notes"})
+    meta = DatasetMetadata("d", provenance={field: file_entry("notes")})
     setattr(meta, field, value)
     with caplog.at_level(logging.INFO, logger="pitloom"):
         package = _written(meta)
@@ -114,7 +115,7 @@ def test_white_space_around_a_url_is_not_written(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """The URL is still the caller's: silent, its provenance kept."""
-    said = {"download_url": "Source: notes"}
+    said = {"download_url": file_entry("notes")}
     meta = DatasetMetadata("d", download_url=" https://h/d\n", provenance=said)
     with caplog.at_level(logging.INFO, logger="pitloom"):
         package = _written(meta)

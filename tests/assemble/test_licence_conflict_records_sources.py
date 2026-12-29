@@ -33,6 +33,7 @@ from pitloom.core.field_origin import stated_claim
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project import read_project
 from tests import _installed_dependency as dep
+from tests._claim_entries import words_entry
 from tests._license_graph import project_graph
 from tests._root_licence import (
     APACHE_TEXT,
@@ -263,7 +264,7 @@ def _manifest(label: str) -> cm.SourceRef:
 def _in_both(first: ConflictCandidate) -> tuple[UntypedConflict, ...]:
     """Two conflicts a library caller records, *first* kept in each."""
     others: list[ConflictCandidate] = [
-        {"value": value, "role": "declared", "source": words}
+        {"value": value, "role": "declared", "source": words_entry("license", words)}
         for value, words in (("ISC", "my notes"), ("Zlib", "a mail"))
     ]
     return tuple(UntypedConflict((first, other)) for other in others)
@@ -273,7 +274,11 @@ def _in_both(first: ConflictCandidate) -> tuple[UntypedConflict, ...]:
 def test_a_side_of_two_conflicts_is_told_once(value: str, tmp_path: Path) -> None:
     """The one kept in both is no source that agrees, and gave way to none."""
     held = read_project(write_project(tmp_path, Sources(expression("MIT"))))[0]
-    entry = str(held.provenance["license"]) if value == "MIT" else "my tool"
+    entry = (
+        held.provenance["license"]
+        if value == "MIT"
+        else words_entry("license", "my tool")
+    )
     conflicts = _in_both({"value": value, "role": "declared", "source": entry})
     graph = project_graph(replace(held, field_conflicts={"license": conflicts}))
     ((_, record),) = licence_records(graph, main_package(graph))

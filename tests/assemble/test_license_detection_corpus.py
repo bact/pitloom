@@ -38,6 +38,7 @@ from pitloom.extract.project.sdist import read_sdist
 from pitloom.extract.remote._hub_files import HubFiles
 from pitloom.extract.remote._hub_outcomes import FileOutcomes
 from pitloom.extract.remote.huggingface_fetch import _detect_license_from_hf_files
+from tests._claim_entries import file_entry
 from tests._licence_search import first_file_licence
 from tests.fixtures.real_world import (
     REAL_WORLD_ROOT,
@@ -391,7 +392,7 @@ def test_a_hub_repository_gives_no_licence_from_a_file_after_several_texts(
     assert hub.read.call_count == 1
 
 
-_TEXT_FIELD = "Source: pyproject.toml | Field: project.license.text"
+_TEXT_FIELD = file_entry("pyproject.toml", "project.license.text")
 
 
 @pytest.mark.parametrize(

@@ -30,6 +30,7 @@ from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
 from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._assembling import build
+from tests._claim_entries import file_entry
 
 from .conftest import _make_ci
 
@@ -48,7 +49,7 @@ def test_add_dependencies_completeness_kwarg_sets_relationship_field() -> None:
 
     add_dependencies(
         ["somepkg==1.0.0"],
-        "Source: poetry.lock | Method: resolved_lockfile",
+        file_entry("poetry.lock"),
         "http://spdx.org/spdxdocs/main-pkg",
         ci,
         "completeness-set",
@@ -79,7 +80,7 @@ def test_add_dependencies_omitted_completeness_leaves_field_unset() -> None:
 
     add_dependencies(
         ["somepkg==1.0.0"],
-        "Source: pyproject.toml | Field: project.dependencies",
+        file_entry("pyproject.toml", "project.dependencies"),
         "http://spdx.org/spdxdocs/main-pkg",
         ci,
         "completeness-unset",
@@ -108,9 +109,7 @@ def test_locked_dependencies_add_transitive_only_edges() -> None:
         version="1.0.0",
         dependencies=["requests>=2.0"],
         locked_dependencies=["requests==2.31.0", "urllib3==2.2.0", "idna==3.7"],
-        provenance={
-            "locked_dependencies": "Source: poetry.lock | Method: resolved_lockfile"
-        },
+        provenance={"locked_dependencies": file_entry("poetry.lock")},
     )
     doc = DocumentModel(project=project, creation_metadata=CreationMetadata())
 
@@ -146,11 +145,7 @@ def test_pinned_requirements_transitive_edges_leave_completeness_unset() -> None
         version="1.0.0",
         dependencies=["requests>=2.0"],
         locked_dependencies=["requests==2.31.0", "urllib3==2.2.0"],
-        provenance={
-            "locked_dependencies": (
-                "Source: requirements.txt | Method: pinned_requirements"
-            )
-        },
+        provenance={"locked_dependencies": (file_entry("requirements.txt"))},
     )
     doc = DocumentModel(project=project, creation_metadata=CreationMetadata())
 

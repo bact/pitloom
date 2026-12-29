@@ -13,6 +13,7 @@ See also: test_metadata_conflict_records.py (the records of a project).
 from __future__ import annotations
 
 import json
+import logging
 from dataclasses import replace
 from datetime import datetime, timezone
 from typing import Any
@@ -28,7 +29,6 @@ from pitloom.assemble.spdx3._conflict_written import (
 from pitloom.assemble.spdx3._document_conflicts import attach_metadata_field_conflicts
 from pitloom.assemble.spdx3._main_package_provenance import with_conflict_rules
 from pitloom.assemble.spdx3.provenance import (
-    CONFLICT_SCHEMA_URL,
     build_conflict_record_annotation,
 )
 from pitloom.core import claim as cm
@@ -182,9 +182,10 @@ def _attached(conflicts: tuple[FieldConflict, ...]) -> dict[str, dict[str, Any]]
     attach_metadata_field_conflicts(
         metadata, package, _CI, "00000000-0000-0000-0000-000000000000", exporter
     )
+    sbom = json.loads(exporter.to_json())
     return {
         e["spdxId"].rpartition("#")[2]: json.loads(e["statement"])
-        for e in json.loads(exporter.to_json())["@graph"]
+        for e in sbom.get("@graph", [sbom])  # a graph of one has no key
         if e.get("type") == "Annotation"
     }
 
@@ -199,18 +200,16 @@ def test_a_claim_of_no_source_is_not_the_one_of_a_candidate() -> None:
     assert with_agrees(held, kept) != held
 
 
-def test_a_conflict_with_no_record_is_still_written() -> None:
-    """As ``conflict/1``, the ones of a field in one, beside the typed."""
-    loose = [
-        UntypedConflict(({"value": v, "role": "declared", "source": "x"},))
-        for v in ("7", "8")
-    ]
-    found = _attached((loose[0], _record(_KEPT, _CFG), loose[1]))
-    typed, untyped = (found[f"Annotation-conflict-{n}"] for n in (1, 2))
+def test_a_conflict_with_no_record_is_said_and_left_out(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The typed one beside it is written."""
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        found = _attached((UntypedConflict(()), _record(_KEPT, _CFG)))
+    (typed,) = found.values()
     assert typed["schema"] == cm.CONFLICT_SCHEMA
-    assert untyped["schema"] == CONFLICT_SCHEMA_URL
-    assert [c["value"] for c in untyped["candidates"]] == ["7", "8"]
-    assert len(found) == 2
+    (line,) = [record.getMessage() for record in caplog.records]
+    assert line.startswith("PACKAGE=p: version: conflict record breaks its rules")
 
 
 def test_a_candidate_a_merge_made_names_its_fragment() -> None:
