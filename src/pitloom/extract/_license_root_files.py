@@ -60,8 +60,6 @@ from pitloom.messages.licences import (
     LICENSE_FILE_READ,
     LICENSE_FILE_VALUE,
     LICENSE_NEAR_MISS,
-    LICENSE_NEAR_MISS_BLOCKS_LINE,
-    LICENSE_NEAR_MISS_LINE,
     LICENSE_TIE,
     LICENSE_TIE_BLOCKS_LINE,
     LICENSE_TIE_LINE,
@@ -84,6 +82,7 @@ __all__ = [
     "is_own_text",
     "outcome_of",
     "say_files",
+    "say_metadata_text",
     "say_passed_over",
     "with_blocking",
 ]
@@ -136,9 +135,16 @@ def _states_a_licence(read: RootRead) -> bool:
 
 def _is_unclear(read: RootRead) -> bool:
     """Whether *read* is a file that names licences and declares none, or is in
-    words of its own."""
+    words of its own; or a text of the metadata that is a near miss."""
+    if not read.is_of_file:
+        return _is_metadata_near_miss(read)
     names = not read.declares and read.statement.outcome in _UNREAD
-    return read.is_of_file and (names or is_own_text(read))
+    return names or is_own_text(read)
+
+
+def _is_metadata_near_miss(read: RootRead) -> bool:
+    """Whether *read* is a licence text the metadata holds, and a near miss."""
+    return not read.is_of_file and read.statement.outcome == NEAR_MISS
 
 
 def _names_one(read: RootRead) -> bool:
@@ -198,10 +204,10 @@ def custom_texts(
     """Those of *files* that are the package's own licence in words of its
     own (:func:`is_own_text`). None when one of *declared*, what else
     is declared, names a licence, even one that cannot be read (``MIT OR Foo``)
-    or tells no version (``GPL``), nor when another file names
+    or tells no version (``GPL``), or is a near miss, nor when another file names
     licences and is read as none (several texts, a notice): its licence is not
     told, and the text is not all there is."""
-    if any(map(_states_a_licence, declared)):
+    if any(_states_a_licence(r) or _is_metadata_near_miss(r) for r in declared):
         return []
     if any(read.statement.outcome in _UNREAD for read in files):
         return []
@@ -235,7 +241,8 @@ def say_files(
 ) -> Sequence[RootRead]:
     """One line for each licence file of *files*, and the one *named* by a
     ``license.file`` table, with what it gave (an ``INFO:``; a ``WARNING:`` for
-    several texts that leave the project with no concluded licence), true to
+    several texts or a near miss that leave the project with no concluded
+    licence), true to
     what the SBOM holds (*given*), once per file, text and outcome per process.
     A dependency's is said with ``-v`` only
     (:func:`~pitloom.logging_config.details_wanted`).
@@ -264,8 +271,7 @@ def _say_file(read: RootRead, files: Sequence[RootRead], given: Outcome) -> None
     elif found.outcome == SEVERAL_TEXTS:
         beside = _blocked_by(read, given)
         licences = ", ".join(found.candidates)
-        # a dependency's detail is no warning, and another source may be asked yet
-        is_open = given.concluded is None and read.package is None
+        is_open = _leaves_open(read, given)
         say_license_several_texts(
             log,
             is_open=is_open,
@@ -310,6 +316,13 @@ def _say_no_licence(read: RootRead, given: Outcome, once: str) -> None:
         say_summary(log, LICENSE_FILE_NO_LICENSE, once=once, file=file)
 
 
+def _leaves_open(read: RootRead, given: Outcome) -> bool:
+    """Whether the project of the file *read* has no concluded licence; never
+    for a dependency: its detail is no warning, and another source may be asked
+    yet."""
+    return given.concluded is None and read.package is None
+
+
 def _blocked_by(read: RootRead, given: Outcome) -> str | None:
     """The licence that would be concluded without the file *read*, when it is
     why none is."""
@@ -319,8 +332,11 @@ def _blocked_by(read: RootRead, given: Outcome) -> str | None:
 def _is_written(read: RootRead, given: Outcome) -> bool:
     """Whether the text of the file *read* is declared as it is written: a line
     (``Dual``), or words that name no licence. A longer text that names some
-    is declared for the metadata that holds it, and named by its licences."""
+    is declared for the metadata that holds it, and named by its licences, as is
+    a near miss of any length."""
     if same_words(read.text) not in given.written:
+        return False
+    if read.statement.outcome == NEAR_MISS:
         return False
     return read.statement.outcome not in _UNREAD or "\n" not in read.text.strip()
 
@@ -355,7 +371,7 @@ def _say_naming(
     declares none."""
     found, file, concluded = read.statement, read.shown, given.concluded
     if found.outcome == NEAR_MISS:
-        _say_unread(read, given, once, nearest=found.candidates[0])
+        _say_near_miss(read, given, once)
         return
     agreed = [n for n in found.candidates if concluded and holds_licence(concluded, n)]
     if agreed:
@@ -374,22 +390,68 @@ def _say_naming(
         once += f"|{beside}"
         say_license_notice(log, once=once, file=file, expression=name, beside=beside)
     else:
-        _say_unread(read, given, once, licences=", ".join(found.candidates))
+        _say_tie(read, given, once)
 
 
-def _say_unread(read: RootRead, given: Outcome, once: str, **named: Any) -> None:
-    """The line of the file *read*, a near miss (*named* ``nearest``) or a tie
-    (``licences``): no licence is read from it, and, when it leaves the
-    licence open beside a stated one, none is concluded."""
-    is_near = "nearest" in named
-    message = LICENSE_NEAR_MISS if is_near else LICENSE_TIE
-    line = LICENSE_NEAR_MISS_LINE if is_near else LICENSE_TIE_LINE
+def _say_near_miss(read: RootRead, given: Outcome, once: str) -> None:
+    """The line of the file *read*, a near miss: a ``WARNING:`` when it leaves
+    the project with no concluded licence."""
+    named: dict[str, Any] = {
+        "file": read.shown,
+        "nearest": read.statement.candidates[0],
+    }
     beside = _blocked_by(read, given)
-    once += f"|{beside}"
     if beside is not None:
-        line = LICENSE_NEAR_MISS_BLOCKS_LINE if is_near else LICENSE_TIE_BLOCKS_LINE
         named["expression"] = beside
-    emit(log, message, logging.INFO, line=line, once=once, file=read.shown, **named)
+    is_open = _leaves_open(read, given)
+    level = logging.WARNING if is_open else logging.INFO
+    emit(log, LICENSE_NEAR_MISS, level, once=f"{once}|{beside}|{is_open}", **named)
+
+
+def say_metadata_text(
+    reads: Iterable[RootRead],
+    files: Iterable[RootRead],
+    given: Outcome,
+    named: StatedLicence | None = None,
+) -> None:
+    """The line of each text among *reads*, the statements of the metadata, that
+    is a near miss and is declared as it is written (*given*); at the level of
+    a file's (:func:`_say_near_miss`). One that is the text of a file has the
+    line of that file: one of *files*, or the one *named* by a ``license.file``
+    table (:func:`say_files`)."""
+    said = {same_words(read.text) for read in files}
+    if named is not None:
+        said.add(same_words(str(named.text)))
+    for read in reads:
+        words = same_words(read.text)
+        if not _is_metadata_near_miss(read) or words not in given.written - said:
+            continue
+        if read.package is not None and not details_wanted():
+            continue
+        said.add(words)
+        subject, is_open = subject_of(read), _leaves_open(read, given)
+        emit(
+            log,
+            LICENSE_NEAR_MISS,
+            logging.WARNING if is_open else logging.INFO,
+            once=f"{subject}|{reading_key(read.shown, read.text)}|{is_open}",
+            **subject,
+            field=DECLARED_KEY,
+            nearest=read.statement.candidates[0],
+            expression=text_ref(read.licence.value),
+        )
+
+
+def _say_tie(read: RootRead, given: Outcome, once: str) -> None:
+    """The line of the file *read*, a tie: no licence is read from it, and, when
+    it leaves the licence open beside a stated one, none is concluded."""
+    licences = ", ".join(read.statement.candidates)
+    named: dict[str, Any] = {"file": read.shown, "licences": licences}
+    line, beside = LICENSE_TIE_LINE, _blocked_by(read, given)
+    if beside is not None:
+        line = LICENSE_TIE_BLOCKS_LINE
+        named["expression"] = beside
+    emit(log, LICENSE_TIE, logging.INFO, line=line, once=f"{once}|{beside}", **named)
 
 
 def say_passed_over(passed: Iterable[RootRead], instead: str, project: str) -> None:

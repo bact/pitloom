@@ -332,7 +332,9 @@ _NO_CLAIM_REASON: Final = {
         "The file holds only a notice or a part of a licence, and nothing "
         "stated agrees with it."
     ),
-    "near-miss": "The text is close to a licence and is not its text.",
+    "near-miss": (
+        "The text is closest to a licence whose whole text was not found in it."
+    ),
     "tie-unbroken": "Two licences match equally well, and nothing picks one.",
     "no-match": "What was compared matches nothing in the known set.",
     "names-no-license": "The stated value, or the text of the file, names no licence.",
@@ -356,8 +358,8 @@ _NO_CONCLUSION_REASON: Final = {
     ),
     "not-combined": "The statements do not say how their licences apply together.",
     "statement-blocks": (
-        "A statement that declares no licence names only licences that "
-        "conflict with what the others say."
+        "A statement that declares no licence is only close to one, or names "
+        "only licences that conflict with what the others say."
     ),
 }
 

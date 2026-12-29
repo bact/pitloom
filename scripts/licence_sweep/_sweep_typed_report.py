@@ -54,7 +54,7 @@ def is_variant_near_miss(record: Record) -> bool:
     operand by operand (:func:`_operands`), some operand of a candidate
     has the same id as some operand of the concluded expression once
     a trailing ``-only``, ``-or-later`` or ``+`` is removed, and is not
-    the identical id (``GPL-2.0-only`` and a near miss of
+    the identical id (``GPL-2.0-only`` and a tie of
     ``GPL-2.0-or-later``; ``MIT OR GPL-2.0-only`` likewise)."""
     concluded = record["conclusion"]["expression"]
     if not concluded:

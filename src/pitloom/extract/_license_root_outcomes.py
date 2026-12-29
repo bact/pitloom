@@ -104,13 +104,8 @@ def _value_outcomes(
         if read.source is not None
         and read.statement.path is None
         and not is_weak_licence(read.licence.value)
-        and not (_is_table(read.source) and same_words(read.text) in words)
+        and not (read.is_of_table and same_words(read.text) in words)
     ]
-
-
-def _is_table(source: cm.SourceRef) -> bool:
-    """Whether *source* is the key of a table that names a licence file."""
-    return isinstance(source.location, str) and source.location.endswith("license.file")
 
 
 def _named_pointer(named: StatedLicence | None) -> tuple[cm.SourceOutcome, ...]:

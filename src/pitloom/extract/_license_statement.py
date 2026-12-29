@@ -15,11 +15,9 @@ guessed ``-only``. What the statement alone cannot settle is an outcome,
 not a guess: a notice, a tie, a near miss, several texts.
 
 See also: :mod:`pitloom.extract._license_relation` (how two statements
-relate), :mod:`pitloom.extract._license_conclude` (the licence concluded
-from the statements of one element) and
-:mod:`pitloom.extract._license_text_match` (the reading of 0.25.2, whose
-helpers this one shares), :mod:`pitloom.extract._license_variant` (an
-id and its ``-only`` and ``-or-later`` forms) and
+relate), :mod:`pitloom.extract._license_conclude` (the licence concluded),
+:mod:`pitloom.extract._license_text_match` (helpers this one shares),
+:mod:`pitloom.extract._license_variant` (the forms of an id) and
 :mod:`pitloom.extract._license_notice` (a notice by its words).
 """
 
@@ -33,7 +31,11 @@ from typing import Final, Literal, NamedTuple
 from licenseid import Detection, LicenseDetector
 
 from pitloom.extract._license_classify import classify_license
-from pitloom.extract._license_notice import named_among, without_copyright_lines
+from pitloom.extract._license_notice import (
+    is_long_offer,
+    named_among,
+    without_copyright_lines,
+)
 from pitloom.extract._license_resolve import DeclaredResolution
 from pitloom.extract._license_text_match import (
     _MIN_LICENSE_TEXT_LENGTH,
@@ -69,7 +71,8 @@ ID: Final = "id"
 NOTICE: Final = "notice"
 #: Several licences ranked first alike, of texts the input cannot tell apart.
 TIE: Final = "tie"
-#: A match under the gate, close to the licence it names.
+#: A match close to the licence it names: one under the gate, or one over it
+#: whose text LicenseID does not find whole in the input.
 NEAR_MISS: Final = "near-miss"
 #: The texts of several licences.
 SEVERAL_TEXTS: Final = "several-texts"
@@ -255,23 +258,40 @@ def _ranked_first(rows: Sequence[Detection], gate: float) -> list[Detection]:
     )
 
 
+def _is_changed(match: Detection) -> bool:
+    """Whether *match* is a text match, no fragment, whose text LicenseID does
+    not find whole in the input (``texts``). One with no ``similarity`` is an
+    offer of licences (:func:`~pitloom.extract._license_notice.is_long_offer`)."""
+    if match.get("method") != "text" or match.get("similarity") is None:
+        return False
+    held = set(_ids(match.get("texts")) or ())
+    return held.isdisjoint(_same_text(match)) and not _fragment(match)
+
+
+def _near_miss(source: StatementSource, match: Detection) -> LicenseStatement:
+    """The near miss of *match*'s licence, named as it would be declared."""
+    named = _declared_id(match) or str(match["expression"])
+    return replace(_matched(source, match, NEAR_MISS), candidates=(named,))
+
+
 def _one_text(source: StatementSource, lead: Detection) -> LicenseStatement:
     """The statement of matches ranked first that all have *lead*'s text:
-    its declared id (:func:`_declared_id`), a tie of the ids sharing the
-    text when none names them, or a notice when the input is only a
-    fragment of the text: it names its licence and declares none
-    (:func:`_whole_notice` may)."""
+    its declared id (:func:`_declared_id`); a near miss, however high the
+    score, when the text is changed (:func:`_is_changed`); a tie of the ids
+    sharing the text when none names them; or a notice, which declares none
+    (:func:`_whole_notice` may), when the input is a fragment of the text."""
+    if _is_changed(lead):
+        return _near_miss(source, lead)
     declared = _declared_id(lead)
     if declared is None:
         return _tie(source, [lead])
     shared = _same_text(lead)
     # a text no other id shares has no other id, whatever is declared
     others = tuple(sorted(shared - {declared})) if len(shared) > 1 else ()
-    if not _fragment(lead):
-        found = _matched(source, lead, ID)
-        return replace(found, expression=declared, same_text=others)
-    notice = _matched(source, lead, NOTICE)
-    return replace(notice, candidates=(declared,), same_text=others)
+    if _fragment(lead):
+        notice = _matched(source, lead, NOTICE)
+        return replace(notice, candidates=(declared,), same_text=others)
+    return replace(_matched(source, lead, ID), expression=declared, same_text=others)
 
 
 def _whole_notice(
@@ -319,9 +339,8 @@ def _under_gate(
     results: Sequence[Detection],
     thresholds: ReadingThresholds,
 ) -> LicenseStatement:
-    """The statement when no match of *results* meets the gate: a near miss
-    naming the nearest, when its similarity reaches
-    ``near_miss_similarity``; else no match."""
+    """The statement when no match of *results* meets the gate: a near miss of
+    the nearest of ``near_miss_similarity`` or more; else no match."""
     nearest = max(
         results,
         key=lambda row: (float(row["score"]), str(row["expression"])),
@@ -330,8 +349,7 @@ def _under_gate(
     if nearest is not None:
         similarity = _number(nearest.get("similarity"))
         if similarity is not None and similarity >= thresholds.near_miss_similarity:
-            near = _matched(source, nearest, NEAR_MISS)
-            return replace(near, candidates=(str(nearest["expression"]),))
+            return _near_miss(source, nearest)
     return LicenseStatement(source.label, MATCHED, NO_MATCH, path=source.path)
 
 
@@ -341,8 +359,7 @@ def _from_results(
     several: tuple[str, ...],
     thresholds: ReadingThresholds,
 ) -> LicenseStatement:
-    """The statement LicenseID's *results* for one text give; *several*:
-    the licences it holds when they are several."""
+    """The statement of LicenseID's *results* for one text; *several*: its licences."""
     if several:
         texts = _ids(results[0].get("texts")) if results else None
         return LicenseStatement(
@@ -373,8 +390,8 @@ def _read_text(
     no hint, the variant it guesses neither taken nor said; not read when
     the database cannot be used. A notice, and a tie of fragments, is read
     again without its copyright lines
-    (:func:`_whole_notice`); a text of copyright lines only is not, and a
-    second reading that fails leaves the first as it is."""
+    (:func:`_whole_notice`), when it has other lines; a second reading that
+    fails leaves the first as it is."""
     first: list[Sequence[Detection]] = []
 
     def read(detector: LicenseDetector) -> LicenseStatement:
@@ -382,6 +399,8 @@ def _read_text(
             results = detector.detect(text)
         first.append(results)
         several = _several_licences(detector, text, results, thresholds.gate)
+        if not several and is_long_offer(results, text):
+            return _near_miss(source, results[0])
         return _from_results(source, results, several, thresholds)
 
     def whole(detector: LicenseDetector) -> LicenseStatement | None:
@@ -412,19 +431,17 @@ def read_statement(
     """Read *text*, what *source* says of a licence, alone: no other
     statement steers the reading.
 
-    ``None`` when there is no statement (*text* is ``None``). A blank
-    value, a placeholder (``UNKNOWN``, ``NOASSERTION``) and a file's text
-    too short for a licence body with no ``SPDX-License-Identifier`` tag
-    are not read. A value LicenseID reads as an id or expression is that,
-    canonical and as written (``GPLv2`` is ``GPL-2.0``, with no variant);
+    ``None`` when *text* is. A blank value, a placeholder (``UNKNOWN``,
+    ``NOASSERTION``) and a file's text too short for a licence body with no
+    ``SPDX-License-Identifier`` tag are not read. A value LicenseID reads as an
+    expression is that, canonical (``GPLv2`` is ``GPL-2.0``, with no variant);
     ``NONE`` is itself. A short value that names no licence (``BSD
     License``) is a statement with no match, when it is no file's text; so
     is a longer one of one line that matches none.
     Any other text is matched (:func:`_from_results`) under *thresholds*.
 
-    *beside_stated* changes no reading: it says that another statement
-    names a licence, so a missing database is an ``INFO:`` line, as for
-    0.25.2's second opinion."""
+    *beside_stated* changes no reading: another statement names a licence,
+    so a missing database is an ``INFO:`` line."""
     if text is None:
         return None
     classified = classify_license(text, warn=False)
