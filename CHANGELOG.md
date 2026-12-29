@@ -721,6 +721,8 @@ and this project adheres to
   `str` ([#995])
 - An access token on its own in Pitloom's provenance (a note, a source outcome,
   a comment line) is warned of or refused ([#1000])
+- The credential check of a very long or deeply nested provenance statement
+  takes linear time ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -890,6 +892,7 @@ and this project adheres to
 [#997]: https://github.com/bact/pitloom/pull/997
 [#999]: https://github.com/bact/pitloom/pull/999
 [#1000]: https://github.com/bact/pitloom/pull/1000
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

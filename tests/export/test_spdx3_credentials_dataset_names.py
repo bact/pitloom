@@ -33,7 +33,9 @@ from pitloom.assemble.spdx3.provenance import ENRICHMENT_SCHEMA_URL
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.untrusted_text import escape_display_controls
 from pitloom.export._spdx3_credentials import find_graph_credentials
-from pitloom.export._spdx3_credentials._statements import pointer_text
+from pitloom.export._spdx3_credentials._places import (
+    pointer_text,
+)
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import code_of
 from tests._author_routes import CREATED, write_wheel

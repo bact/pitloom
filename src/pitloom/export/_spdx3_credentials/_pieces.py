@@ -37,8 +37,8 @@ from pitloom.core.unkept_params import secret_value_spans
 from pitloom.core.url_masking import (
     TOKEN_RE,
     URL_AS_PATH_RE,
-    find_url_credentials,
     header_secret_spans,
+    holds_url_credentials,
     is_account_name,
     is_credential_word,
     masked_given_path,
@@ -227,7 +227,7 @@ def _words(text: str) -> Iterator[tuple[int, int, str]]:
 def _strong(value: str) -> bool:
     """Whether the detector finds a credential in *value*, not only what may
     be one."""
-    return any(not f.weak for f in find_url_credentials(value, account=True))
+    return holds_url_credentials(value, account=True)
 
 
 def _written(text: str, spans: Callable[[str], Iterator[_Span]]) -> str:

@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import json
 import re
-from typing import TYPE_CHECKING, Any, NamedTuple
+from typing import TYPE_CHECKING, Any
 
 from pitloom.core.claim import (
     CONFLICT_SCHEMA,
@@ -27,13 +27,11 @@ from pitloom.core.claim.class_problems import is_class_segment
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_keys import ENRICHED_DATASET_PREFIX
 from pitloom.core.provenance import unescape_provenance_value
-from pitloom.core.unkept_params import undo_escapes, unescaped_masked
-from pitloom.core.untrusted_text import unescape_display_controls_any
-from pitloom.core.url_masking import masked_given_path, normalised, without_url_spaces
+from pitloom.core.unkept_params import undo_escapes
+from pitloom.core.url_masking import without_url_spaces
 from pitloom.export._spdx3_credentials._fields import (
     COPIED_SCHEMA_PREFIXES,
     COPYING_SCHEMA_PREFIXES,
-    FREE_TEXT_RECORD_FIELDS,
     IDENTIFIER_READING,
     KEY_READING,
     NOTE_READING,
@@ -43,110 +41,34 @@ from pitloom.export._spdx3_credentials._fields import (
     STATEMENT_TEXT_READING,
     TEXT_READING,
     TOKEN_READING,
+    KeyPath,
     Reading,
     claim_text_reading,
-    is_copied_text,
     is_value_key,
-    last_key,
     with_tokens,
 )
 from pitloom.export._spdx3_credentials._hit import read_hit
+from pitloom.export._spdx3_credentials._places import (
+    At,
+    Paths,
+    json_nodes,
+    url_forms,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
 
 __all__ = [
-    "At",
     "Value",
-    "as_url",
-    "json_nodes",
     "keyed",
     "outcome_values",
-    "pointer_text",
     "statement_values",
 ]
-
-
-class At(NamedTuple):
-    """Where a value stands: a *key* (an index as text) as written, under
-    *parent*, ``None`` for the top. A chain, so a deep value costs one link;
-    its text is made and masked (:func:`pointer_text`) only for a line."""
-
-    parent: At | None
-    key: str
-
-    def keys(self) -> list[str]:
-        """Each key from the top down to this one."""
-        found = []
-        at: At | None = self
-        while at is not None:
-            found.append(at.key)
-            at = at.parent
-        return found[::-1]
 
 
 #: A value read: where, the text, how it is read, and the other forms of it,
 #: each read when none before it holds a credential.
 Value = tuple[At, str, Reading, tuple[str, ...]]
-
-
-def pointer_text(keys: Iterable[str], shown: dict[str, str]) -> str:
-    """The RFC 6901 pointer of *keys*, each credential in a key masked: the
-    masker of the whole line reads no URL whose ``/`` is written ``~1``,
-    and no scp-style address behind the pointer's ``/``. *shown*: each key
-    masked before in this check, filled here."""
-    parts = [""]
-    for key in keys:
-        if key not in shown:
-            masked = _masked_key(key)
-            shown[key] = masked.replace("~", "~0").replace("/", "~1")
-        parts.append(shown[key])
-    return "/".join(parts)
-
-
-def _masked_key(key: str) -> str:
-    """*key* with each credential in it masked, as it is when it holds none;
-    of an added dataset's key, ``dataset.<name>``, in the name."""
-    name = key.removeprefix(ENRICHED_DATASET_PREFIX)
-    pairs = ((read, masked_given_path(read)) for read in _forms(name))
-    shown = next((masked for read, masked in pairs if masked != read), name)
-    # What only escapes hide is masked here, before ``/`` is written ``~1``.
-    shown = unescaped_masked(shown)
-    return key if shown == name else key[: len(key) - len(name)] + shown
-
-
-def _forms(name: str) -> tuple[str, str]:
-    """The *name* of a dataset, any text of a model card, as a URL
-    (:func:`as_url`): as written and with its display escapes written back,
-    as the detector reads a value."""
-    return as_url(name), as_url(unescape_display_controls_any(name))
-
-
-def as_url(text: str) -> str:
-    """*text* as it is; an address with no scheme (``//u:p@h/d``, one
-    separator or more, ``\\`` too, as a client reads them) with one."""
-    plain = normalised(text)
-    return "https:" + plain if plain.startswith(("/", "\\")) else text
-
-
-def json_nodes(data: object, top: At) -> Iterator[tuple[At, object]]:
-    """Each ``(place, node)`` of *data*, a decoded JSON value at *top*,
-    itself first, in key order. Iterative: no nesting exhausts the stack
-    (``json.loads`` bounds the depth)."""
-    stack: list[tuple[At, object]] = [(top, data)]
-    while stack:
-        at, node = stack.pop()
-        yield at, node
-        if isinstance(node, dict):
-            stack.extend(
-                (At(at, str(key)), node[key])
-                for key in sorted(node, key=str, reverse=True)
-            )
-        elif isinstance(node, list):
-            stack.extend(
-                (At(at, str(index)), node[index])
-                for index in range(len(node) - 1, -1, -1)
-            )
 
 
 def outcome_values(text: str) -> list[tuple[str, str]]:
@@ -269,39 +191,42 @@ def _read_values(
     its ``field`` map; with *every_string*, each other key too, and a URL or
     a token anywhere in one, which reading the statement as one value would
     find. Without it, an access token is told in each but copied text
-    (:func:`~pitloom.export._spdx3_credentials._fields.is_copied_text`, and
+    (:attr:`~pitloom.export._spdx3_credentials._fields.KeyPath.copied`, and
     all of the metadata of a model). What a repeated key hides (*hidden*;
     Pitloom writes none) is read so in any SBOM, at the statement: no pointer
     names it."""
     schema = data["schema"]
     own = not every_string and not schema.startswith(COPIED_SCHEMA_PREFIXES)
     yield from _key_values(data, at, "", every_string, own)
+    paths = Paths(at)
     for top in sorted(data):
         for place, node in json_nodes(data[top], At(at, top)):
             if isinstance(node, str):
                 reading = (
                     IDENTIFIER_READING
                     if every_string
-                    else _string_reading(place.keys(), node, schema, own)
+                    else _string_reading(paths.of(place), node, schema, own)
                 )
                 parts = _string_parts(place, node, top, schema)
                 yield from ((part, one, reading, ()) for part, one in parts)
-            elif isinstance(node, dict):
+                continue
+            paths.add(place)
+            if isinstance(node, dict):
                 named = top if place.parent is at else ""
                 yield from _key_values(node, place, named, every_string, own)
     for value in hidden:
         yield from _hidden_values(value, at)
 
 
-def _string_reading(keys: list[str], text: str, schema: str, own: bool) -> Reading:
+def _string_reading(path: KeyPath, text: str, schema: str, own: bool) -> Reading:
     """:func:`_text_reading`, with an access token told too in a string of an
     *own* statement that is no copy."""
-    reading = _text_reading(keys, text, schema)
-    return with_tokens(reading) if own and not is_copied_text(keys) else reading
+    reading = _text_reading(path, text, schema)
+    return with_tokens(reading) if own and not path.copied else reading
 
 
-def _text_reading(keys: list[str], text: str, schema: str) -> Reading:
-    """How the string *text* at *keys* of a statement of *schema* is read: in
+def _text_reading(path: KeyPath, text: str, schema: str) -> Reading:
+    """How the string *text* at *path* of a statement of *schema* is read: in
     one that copies text of a source (:data:`COPYING_SCHEMA_PREFIXES`), as prose but
     where the nearest key, an index of a list passed over, holds a name, a
     version or a link
@@ -310,11 +235,10 @@ def _text_reading(keys: list[str], text: str, schema: str) -> Reading:
     is written. So is what a claim holds of a field whose value is prose
     (:data:`FREE_TEXT_RECORD_FIELDS`: a licence's text), but an expression
     (:func:`~pitloom.export._spdx3_credentials._fields.claim_text_reading`)."""
-    for key in keys:
-        if key in FREE_TEXT_RECORD_FIELDS:
-            return claim_text_reading(key, text)
+    if path.prose:
+        return claim_text_reading(path.prose, text)
     if schema.startswith(COPYING_SCHEMA_PREFIXES) and (
-        schema == CONFLICT_SCHEMA or not is_value_key(last_key(keys))
+        schema == CONFLICT_SCHEMA or not is_value_key(path.last)
     ):
         return PROSE_READING
     return NOTE_READING
@@ -418,7 +342,7 @@ def _key_values(
         if top == "field" and key.startswith(ENRICHED_DATASET_PREFIX):
             name = key.removeprefix(ENRICHED_DATASET_PREFIX)
             reading = IDENTIFIER_READING if every_string else NOTE_READING
-            yield At(at, key), name, reading, _forms(name)
+            yield At(at, key), name, reading, url_forms(name)
         else:
             reading = KEY_READING if every_string else TEXT_READING
             name = key

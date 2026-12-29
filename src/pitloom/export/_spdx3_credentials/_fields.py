@@ -17,13 +17,10 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, replace
 from functools import cache
-from typing import TYPE_CHECKING, Any, Final
+from typing import Any, Final, NamedTuple
 
 from pitloom.core.claim import SCHEMA_BASE
 from pitloom.core.field_origin import URL_RECORD_NAMES
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
 
 __all__ = [
     "COPIED_SCHEMA_PREFIXES",
@@ -38,6 +35,7 @@ __all__ = [
     "NOTE_SEPARATOR",
     "NOT_READ",
     "OF_FIELD_KEYS",
+    "KeyPath",
     "PITLOOM_SCHEMA_PREFIX",
     "PROSE_FIELDS",
     "PROSE_READING",
@@ -52,11 +50,9 @@ __all__ = [
     "URL_READING",
     "VALUE_FIELDS",
     "Reading",
-    "is_copied_text",
     "is_text_name",
     "is_url_record_field",
     "is_value_key",
-    "last_key",
     "with_tokens",
 ]
 
@@ -86,7 +82,7 @@ class Reading:
     #: (:func:`~pitloom.export._spdx3_credentials._hit.hit_alone`).
     hit_only: bool = False
     #: An access token anywhere in it is told too, by the token alone: text
-    #: Pitloom writes, none it copies (:func:`is_copied_text`).
+    #: Pitloom writes, none it copies (:attr:`KeyPath.copied`).
     tokens: bool = False
 
 
@@ -295,11 +291,6 @@ def is_value_key(key: str) -> bool:
     return bool(parts) and _plain_key(parts[-1]) in _VALUE_KEYS
 
 
-def last_key(keys: Sequence[str]) -> str:
-    """The nearest of *keys*, an index of a list passed over."""
-    return next((key for key in reversed(keys) if not key.isdigit()), "")
-
-
 #: The ``field`` names of a conflict record whose value is a URL: those of
 #: the SPDX fields read as one, less the profile, and Pitloom's own (a test
 #: compares them with the names a merge writes).
@@ -324,15 +315,36 @@ def is_url_record_field(name: str) -> bool:
     return name in _URL_RECORD_FIELDS or head == "project_url"
 
 
-def is_copied_text(keys: Sequence[str]) -> bool:
-    """Whether the string at *keys* of a statement or a comment line is text
-    of a source, which Pitloom copies: the value of a field that is no name,
-    version or link (:func:`is_value_key`, :func:`is_url_record_field`), or
-    one a conflict record lists (its path names no field), which states a
-    credential masked. A ``note`` is Pitloom's own."""
-    return last_key(keys) in OF_FIELD_KEYS and not any(
-        is_value_key(key) or is_url_record_field(key) for key in set(keys)
-    )
+class KeyPath(NamedTuple):
+    """What the keys down to an object, a list or a string of a statement or
+    a comment line say of it, made one key at a time (:meth:`below`), so a
+    deep string costs one step."""
+
+    #: The nearest key, an index of a list passed over.
+    last: str = ""
+    #: The first key that names a field of prose, ``""`` for none.
+    prose: str = ""
+    #: Whether a key names a field that holds a name, a version or a link.
+    named: bool = False
+
+    def below(self, key: str, *, string: bool = False) -> KeyPath:
+        """The path of *key* under this one; of a *string*, whose own key
+        only :attr:`last` tells of, :attr:`named` is that of what holds it."""
+        if key.isdigit():
+            return self
+        named = self.named or (
+            not string and (is_value_key(key) or is_url_record_field(key))
+        )
+        prose = self.prose or (key if key in FREE_TEXT_RECORD_FIELDS else "")
+        return KeyPath(key, prose, named)
+
+    @property
+    def copied(self) -> bool:
+        """Whether a string here is text of a source, which Pitloom copies:
+        the value of a field that is no name, version or link, or one a
+        conflict record lists (its path names no field), which states a
+        credential masked. A ``note`` is Pitloom's own."""
+        return self.last in OF_FIELD_KEYS and not self.named
 
 
 #: The ``anyURI`` fields of the SPDX 3.0.1 model not read, each with why.
