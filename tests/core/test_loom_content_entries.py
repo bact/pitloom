@@ -9,7 +9,7 @@ and size (:func:`pitloom._loom_dataset_keys.digest_evidence`,
 reader gets it: each shape, each reason, each kind of hostile text.
 
 See also: tests/core/test_loom_dataset_size.py (the evidence levels),
-tests/core/test_legacy_entry.py (the claims these strings are built from).
+tests/core/test_claim_entry.py (the claims these strings are built from).
 """
 
 from __future__ import annotations

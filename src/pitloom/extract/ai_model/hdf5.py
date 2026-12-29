@@ -61,8 +61,8 @@ from typing import Any, NamedTuple
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import TECHNIQUE_FORMAT_SIGNATURE
+from pitloom.core.claim_entry import record_claim
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import record_claim
 from pitloom.core.model_keys import (
     MODEL_FORMAT_KEY,
     MODEL_FORMAT_VERSION_KEY,

@@ -22,7 +22,7 @@ commit's own claim does.
 :func:`hub_entry` writes a claim as its entry in the claim form.
 
 See also: :mod:`pitloom.extract.remote._hub_part_claims` (the parts of
-``extra_data`` and ``extra_lists``), :mod:`pitloom.core.legacy_entry` (the
+``extra_data`` and ``extra_lists``), :mod:`pitloom.core.claim_entry` (the
 printer) and :mod:`pitloom.extract.remote.huggingface_field` (the writers).
 """
 
@@ -32,8 +32,8 @@ from collections.abc import Mapping
 from typing import Any, Final, NamedTuple
 
 from pitloom.core import claim as cm
+from pitloom.core.claim_entry import claim_entry
 from pitloom.core.invocation import TARGET_ARGUMENT, invocation_claim
-from pitloom.core.legacy_entry import claim_entry
 
 __all__ = [
     "CARD_FILE",
@@ -188,7 +188,7 @@ def hub_entry(claim: cm.Claim) -> cm.ClaimText:
 
     Raises:
         pitloom.core.internal_error.InternalError: As
-            :func:`pitloom.core.legacy_entry.claim_entry`.
+            :func:`pitloom.core.claim_entry.claim_entry`.
     """
     return claim_entry(claim)
 

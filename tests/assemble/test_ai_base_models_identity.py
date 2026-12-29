@@ -30,7 +30,7 @@ from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.base_model_key import base_model_identity
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.model_name_cap import MAX_MODEL_NAME_CHARS
 from pitloom.core.model_stub import BASE_MODEL_REF_COMMENT, BASE_MODEL_STUB_COMMENT
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id

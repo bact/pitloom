@@ -29,10 +29,10 @@ import pytest
 from pitloom.assemble import generate_model_sbom
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.core.dataset_roles import implied_dataset_role, imply_dataset_roles
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich.readme import ReadmeEnricher
 from tests._enrichment import found_fields
 from tests.core._dataset_roles_support import (

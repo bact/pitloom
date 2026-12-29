@@ -32,7 +32,7 @@ from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.base_model_statements import BaseStatement
 from pitloom.core.base_models import CARD_NO_BASE_DRAWN_NOTE
 from pitloom.core.claim.entry import entry_claims
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.claim_entry import claims_entry
 from tests._claim_entries import words_entry
 from tests._conflicts import base_candidates
 

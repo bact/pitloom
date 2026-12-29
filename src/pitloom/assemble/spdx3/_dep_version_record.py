@@ -51,6 +51,7 @@ from pitloom.assemble.spdx3.deps_installed import (
 from pitloom.assemble.spdx3.provenance import INSTALLED_DEPENDENCY_SOURCE
 from pitloom.core import claim as cm
 from pitloom.core.agrees_left_out import kept_agrees
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.dependency_claims import environment_version_claim
 from pitloom.core.field_conflict import (
     FieldConflict,
@@ -59,7 +60,6 @@ from pitloom.core.field_conflict import (
     distinct_candidates,
 )
 from pitloom.core.invalid_claim import caller_entry, given_claims, invalid_entry
-from pitloom.core.legacy_entry import claims_entry
 
 __all__ = [
     "VERSION_FIELD",

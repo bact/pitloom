@@ -40,7 +40,7 @@ _ROW_RE = re.compile(r"^\| `([a-z_-]+)`", re.M)
 #: scan cannot read (a variable, a record's attribute, text built at run
 #: time). A new file here needs a look: add its values to :data:`_DYNAMIC`.
 _UNSEEN_FILES = {
-    "core/legacy_entry.py",  # LegacyForm.method: each writer's own word
+    "core/claim_entry.py",  # LegacyForm.method: each writer's own word
 }
 #: Every ``Method`` value the scan finds in ``src/pitloom``.
 _SCANNED: list[str] = []

@@ -25,7 +25,7 @@ import pytest
 from pitloom.assemble.spdx3._license_record import without_conclusion
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import parse_conflict_statement
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project import read_project
 from tests._code_records import coded

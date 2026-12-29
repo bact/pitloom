@@ -15,8 +15,8 @@ import pytest
 from pitloom.assemble import generate
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim import LICENSE_FIELD
+from pitloom.core.claim_entry import record_claim
 from pitloom.core.enrich_config import EnrichConfig
-from pitloom.core.legacy_entry import record_claim
 from pitloom.enrich import run_enrichers
 from pitloom.enrich._readme_claims import card_claim
 from pitloom.enrich.readme import MODEL_CARD_MAX_BYTES

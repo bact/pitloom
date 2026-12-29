@@ -50,8 +50,8 @@ from pitloom.core.claim.technique_names import (
     TECHNIQUE_CONVENTIONAL_FILE_NAME,
     TECHNIQUE_FILE_EXTENSION,
 )
+from pitloom.core.claim_entry import claim_entry
 from pitloom.core.invocation import caller_claim
-from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.model_format_recognition import (
     BY_FILE_NAME,
     BY_MARKER,
@@ -190,7 +190,7 @@ def format_entries(info: _RecognisedFile) -> dict[str, cm.ClaimText]:
 
     Raises:
         pitloom.core.internal_error.InternalError: As
-            :func:`~pitloom.core.legacy_entry.claim_entry`.
+            :func:`~pitloom.core.claim_entry.claim_entry`.
     """
     claim = format_claim(info)
     return {} if claim is None else {MODEL_FORMAT_KEY: claim_entry(claim)}

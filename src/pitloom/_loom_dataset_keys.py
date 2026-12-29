@@ -28,6 +28,7 @@ from pitloom._loom_caller import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.claim.technique_names import TECHNIQUE_MERKLE_ROOT
+from pitloom.core.claim_entry import claim_entry
 from pitloom.core.dataset_hash import DatasetDigest, hash_dataset
 from pitloom.core.evidence import (
     BYTE_SIZE_FIELD,
@@ -37,7 +38,6 @@ from pitloom.core.evidence import (
 )
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.lfs_pointer import pointer_entry
 from pitloom.core.untrusted_text import escape_display_controls
 from pitloom.id_registry import (

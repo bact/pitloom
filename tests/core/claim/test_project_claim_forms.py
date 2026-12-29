@@ -8,7 +8,7 @@ mark, and the ``stand_in`` map and claim lists of a ``fields/2``
 statement.
 
 See also: ``tests/core/claim/test_fields.py`` (the statement reader),
-``tests/core/test_legacy_entry.py`` (the printers).
+``tests/core/test_claim_entry.py`` (the printers).
 """
 
 from __future__ import annotations

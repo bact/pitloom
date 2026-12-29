@@ -10,7 +10,7 @@ Four spellings are seen: a literal ``Method: <name>`` in a string that is
 not a docstring (a comment or a docstring never counts), a
 ``provenance_segment(x, "Method", <value>)`` call, and a
 ``LegacyForm(<value>)`` or ``LegacyForm(method=<value>)`` call
-(:class:`pitloom.core.legacy_entry.LegacyForm`), where *value* is a string
+(:class:`pitloom.core.claim_entry.LegacyForm`), where *value* is a string
 literal or an ``UPPER_CASE`` constant, whose value is looked up among the
 string constants of the whole tree. A value passed any other way (a
 variable, an attribute of a record) is not seen: a caller lists those by

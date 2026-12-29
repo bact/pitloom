@@ -6,7 +6,7 @@
 claims, a stand-in mark, a TOML key, a location of several keys, a table
 written per part, a backend's ``Tool``.
 
-See also: ``tests/core/test_legacy_entry.py``.
+See also: ``tests/core/test_claim_entry.py``.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core.claim import entry as ce
+from pitloom.core.claim_entry import claims_entry, stand_in_mark
 from pitloom.core.field_origin import (
     backend_tool,
     dotted_key,
@@ -27,7 +28,6 @@ from pitloom.core.field_origin import (
     table_entry,
 )
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import claims_entry, stand_in_mark
 
 _SOURCE = cm.SourceRef(label="pyproject.toml", kind=cm.KIND_MANIFEST, location="k")
 

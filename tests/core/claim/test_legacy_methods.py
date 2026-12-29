@@ -50,7 +50,7 @@ _MAPPED = {row.legacy for row in LEGACY_METHODS}
 #: The files with a ``Method`` value the scan cannot read: the same list
 #: as ``tests/test_provenance_method_rows.py``; a new file needs a look.
 _UNSEEN = {
-    "core/legacy_entry.py",
+    "core/claim_entry.py",
 }
 
 

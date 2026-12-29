@@ -27,7 +27,7 @@ from pitloom.core.claim import (
     SBOM_AUTHOR,
     SourceRef,
 )
-from pitloom.core.legacy_entry import record_claim
+from pitloom.core.claim_entry import record_claim
 from pitloom.core.licence_claims import licence_claims
 from pitloom.enrich._readme_claims import card_claim
 from pitloom.enrich.base import EnrichedField

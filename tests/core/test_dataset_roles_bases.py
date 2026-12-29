@@ -26,8 +26,8 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.base_model_key import own_name_key
 from pitloom.core.base_models import base_relations, model_bases
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.dataset_roles import RELATION_ROLES, implied_dataset_role
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract.remote.huggingface import read_huggingface
 from tests.assemble._base_lineage import context, edges, lineage

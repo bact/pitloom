@@ -26,11 +26,11 @@ from pitloom.assemble.spdx3._provenance_minimal import filter_high_signal
 from pitloom.assemble.spdx3.document import build_enrichment_fragment
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.claim_entry import claims_entry, stand_in_mark
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
 from pitloom.core.document import DocumentModel
 from pitloom.core.invalid_claim import given_claims, refuse_text
-from pitloom.core.legacy_entry import claims_entry, stand_in_mark
 from pitloom.core.model_name_entry import cut_name_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter

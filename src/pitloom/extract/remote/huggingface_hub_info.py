@@ -18,7 +18,7 @@ from collections.abc import Mapping
 from typing import Any, NamedTuple
 
 from pitloom.core import claim as cm
-from pitloom.core.legacy_entry import record_claim
+from pitloom.core.claim_entry import record_claim
 from pitloom.core.model_originators import (
     ORIGINATORS_PROVENANCE_KEY,
     SUPPLIER_PROVENANCE_KEY,

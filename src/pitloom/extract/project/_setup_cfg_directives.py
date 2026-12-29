@@ -20,9 +20,9 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from pitloom.core import claim as cm
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.field_origin import FieldOrigin, origin_source, stated_claim_entry
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.path_confine import open_inside
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.project import project_relative_or_fallback

@@ -12,7 +12,7 @@ A project-metadata writer builds a typed :class:`~pitloom.core.claim.Claim`
 file or the field again reads them here, never back out of the string.
 
 See also: :mod:`pitloom.core.lock_origin` (the same for a lock source) and
-:mod:`pitloom.core.legacy_entry`.
+:mod:`pitloom.core.claim_entry`.
 """
 
 from __future__ import annotations
@@ -26,8 +26,8 @@ from typing import Final, NamedTuple
 
 from pitloom.core import claim as cm
 from pitloom.core.claim import entry as ce
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.installed_tool import versioned_tool
-from pitloom.core.legacy_entry import claims_entry
 
 __all__ = [
     "DOWNLOAD_URL_LABELS",
@@ -172,7 +172,7 @@ def stated_claim_entry(field: str, source: cm.SourceRef) -> ce.ClaimEntry:
 
     Raises:
         pitloom.core.internal_error.InternalError: As
-            :func:`~pitloom.core.legacy_entry.claims_entry`.
+            :func:`~pitloom.core.claim_entry.claims_entry`.
     """
     return claims_entry(stated_claim(field, source))
 
@@ -188,7 +188,7 @@ def table_entry(
 
     Raises:
         pitloom.core.internal_error.InternalError: As
-            :func:`~pitloom.core.legacy_entry.claims_entry`.
+            :func:`~pitloom.core.claim_entry.claims_entry`.
     """
     claims = [
         dataclasses.replace(claim, field=project_url_field(label))

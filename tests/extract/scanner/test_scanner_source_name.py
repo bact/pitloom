@@ -21,7 +21,7 @@ import pytest
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim.entry import ClaimEntry
-from pitloom.core.legacy_entry import claims_entry, stand_in_mark
+from pitloom.core.claim_entry import claims_entry, stand_in_mark
 from pitloom.extract._model_file_read import _restore_source_name
 from pitloom.extract.scan_candidates import ModelCandidate
 

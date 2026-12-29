@@ -12,9 +12,9 @@ string of
 :func:`~pitloom.core.claim._string.claim_string`. A reader tells them
 apart by type, never by the keys of the text: a :class:`ClaimText` is a
 claim string, any other ``str`` is today's form. The one maker outside
-this package is :func:`pitloom.core.legacy_entry.claim_entry` (the
+this package is :func:`pitloom.core.claim_entry.claim_entry` (the
 content facts); the scanner relabels one through
-:func:`pitloom.core.legacy_entry.relabel_entry`.
+:func:`pitloom.core.claim_entry.relabel_entry`.
 
 See also: :mod:`pitloom.core.claim._string` (the claim string) and
 :mod:`pitloom.core.claim._fields` (the marker of a ``fields`` statement).

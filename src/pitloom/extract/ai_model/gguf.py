@@ -14,9 +14,9 @@ from typing import Any, NamedTuple
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.base_model_caller import mark_read
 from pitloom.core.claim import TECHNIQUE_CODE_LOOKUP, Claim
+from pitloom.core.claim_entry import record_claim
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import record_claim
 from pitloom.core.model_keys import (
     DATASET_KEY,
     HYPERPARAMETER_PREFIX,

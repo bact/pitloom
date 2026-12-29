@@ -28,9 +28,9 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3.provenance import emit_provenance, resolve_encoder
 from pitloom.assemble.spdx3.provenance_acquisition import DOWNLOAD_URL_FIELD
 from pitloom.core import claim
+from pitloom.core.claim_entry import claim_entry
 from pitloom.core.git_state import GitState
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.run_settings import run_record_text
 from pitloom.export.spdx3_json import Spdx3JsonExporter

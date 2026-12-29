@@ -33,10 +33,10 @@ from pitloom.assemble.spdx3.provenance import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ReadEntry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.field_conflict import (
     FieldConflict,
 )
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 

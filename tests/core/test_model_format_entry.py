@@ -31,8 +31,8 @@ from pitloom.core.claim.technique_names import (
     TECHNIQUE_CONVENTIONAL_FILE_NAME,
     TECHNIQUE_FILE_EXTENSION,
 )
+from pitloom.core.claim_entry import claim_entry
 from pitloom.core.invocation import caller_claim
-from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.model_format_entry import (
     format_claim,
     format_entries,

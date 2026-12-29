@@ -64,8 +64,8 @@ from typing import TYPE_CHECKING, Any, Final
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
+from pitloom.core.claim_entry import record_claim
 from pitloom.core.field_origin import stated_claim
-from pitloom.core.legacy_entry import record_claim
 from pitloom.core.model_keys import HYPERPARAMETER_PREFIX, property_key
 from pitloom.core.model_member import COMPANION_ROLE, MemberFile
 from pitloom.core.scalar_text import scalar_text, text_type

@@ -22,8 +22,8 @@ from pitloom.core.base_model_card import CardRelation
 from pitloom.core.base_model_conflict import base_model_conflicts
 from pitloom.core.base_model_key import own_name_key
 from pitloom.core.claim.entry import entry_claims
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.invocation import caller_claim
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.enrich.provenance_kit import _enricher
 from pitloom.enrich.readme import ReadmeEnricher
 from pitloom.extract.remote._hub_base_models import (

@@ -16,9 +16,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.field_origin import project_url_field
 from pitloom.core.invalid_claim import given_claims
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.value_strength import is_claim
 
 if TYPE_CHECKING:

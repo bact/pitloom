@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Tests for typed claims written as the old provenance entries
-(:func:`pitloom.core.legacy_entry.legacy_claim_entry`).
+(:func:`pitloom.core.claim_entry.legacy_claim_entry`).
 
 Each shape of the writers W1 to W9 (wiring-step-2/typed-claims.md) is
 written from its claim and :class:`LegacyForm` and compared with the
@@ -14,7 +14,7 @@ called exactly as that writer called them, never a function that goes
 through :func:`legacy_claim_entry` (each names the writer's function it
 mirrors). Every label also goes through empty, blank and hostile text.
 
-See also: tests/core/test_legacy_entry.py (the claim form printer),
+See also: tests/core/test_claim_entry.py (the claim form printer),
 tests/core/claim/test_text.py (the claim string marker),
 tests/assemble/test_generate_pypi_provenance.py (W9's exact pin).
 """
@@ -27,14 +27,14 @@ from collections.abc import Callable
 import pytest
 
 from pitloom.core import claim as cm
-from pitloom.core.evidence import evidence_segment
-from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import (
+from pitloom.core.claim_entry import (
     NO_FIELD,
     LegacyForm,
     LegacySource,
     legacy_claim_entry,
 )
+from pitloom.core.evidence import evidence_segment
+from pitloom.core.internal_error import InternalError
 from pitloom.core.provenance import provenance_segment, provenance_source
 from pitloom.extract.ai_model._content_claims import (
     array_length_claim,

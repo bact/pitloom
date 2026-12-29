@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Tests for typed claims written as provenance entries
-(:mod:`pitloom.core.legacy_entry`).
+(:mod:`pitloom.core.claim_entry`).
 
 Each shape of the writers W1 to W9 (wiring-step-2/typed-claims.md) is
 built as a claim; its entry is the claim string, marked
@@ -24,13 +24,13 @@ from collections.abc import Callable
 import pytest
 
 from pitloom.core import claim as cm
-from pitloom.core.evidence import Fact, record_fact
-from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import (
+from pitloom.core.claim_entry import (
     claim_entry,
     record_claim,
     states_same_fact,
 )
+from pitloom.core.evidence import Fact, record_fact
+from pitloom.core.internal_error import InternalError
 
 pytestmark = pytest.mark.platform  # lone surrogates and file-name text
 

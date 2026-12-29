@@ -33,8 +33,8 @@ from pitloom.core.claim.later_words import (
     outcome_words,
     standing,
 )
+from pitloom.core.claim_entry import claim_entry
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import claim_entry
 from tests.scripts import _claim_schemas as cs
 from tests.scripts.test_claim_schemas_later_words import _PLACES, _with
 

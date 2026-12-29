@@ -28,7 +28,7 @@ from pitloom.core.base_model_caller import mark_read
 from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.base_models import CARD_NO_BASE_DRAWN_NOTE, CARD_STATES_NO_BASE_NOTE
 from pitloom.core.claim.entry import entry_claims
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.enrich._readme_base_conflict import FILE_ONLY_NOTE
 from pitloom.enrich.readme import ReadmeEnricher
 from tests._base_model_steps import records_of

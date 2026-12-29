@@ -11,7 +11,7 @@ field names of ``onnx.proto`` joined by ``/`` from the ``ModelProto``
 (``/graph/name``), an entry of a repeated field by its index
 (``/metadata_props/2/value``). The ``Field`` text of today's entry
 (``graph.name``, ``metadata_props.model_author``) is passed through
-:class:`~pitloom.core.legacy_entry.LegacyForm`.
+:class:`~pitloom.core.claim_entry.LegacyForm`.
 
 See also: :mod:`pitloom.extract.ai_model.onnx` (the reader) and
 :mod:`pitloom.extract.ai_model._content_claims`.
@@ -24,8 +24,8 @@ import logging
 from typing import Any
 
 from pitloom.core import claim as cm
+from pitloom.core.claim_entry import record_claim
 from pitloom.core.field_origin import split_claim
-from pitloom.core.legacy_entry import record_claim
 from pitloom.core.model_keys import PROPERTY_PREFIX
 from pitloom.core.model_originators import (
     ORIGINATOR_PARTS_CAP,

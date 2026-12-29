@@ -49,9 +49,9 @@ from pitloom.core.base_models import (
     BASE_MODEL_RELATION_FIELD,
     stated_base_models,
 )
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.invalid_claim import caller_entry
 from pitloom.core.invocation import caller_claim
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.messages import emit
 from pitloom.messages.model_fields import (
     CALLER_BASES_DIFFER_LINE,

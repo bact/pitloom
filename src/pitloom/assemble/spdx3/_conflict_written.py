@@ -29,9 +29,9 @@ from pitloom.core import claim as cm
 from pitloom.core.agrees_left_out import kept_record
 from pitloom.core.claim.conflict import ordered_conflict
 from pitloom.core.claim.entry import ClaimEntry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.field_conflict import FieldConflict, broken_rules
 from pitloom.core.invalid_claim import caller_entry, given_claims
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.messages import emit
 from pitloom.messages.claims import CLAIM_INVALID_RECORD
 

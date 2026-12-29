@@ -33,7 +33,7 @@ from pitloom.assemble.spdx3._provenance_minimal import (
     comment_provenance,
 )
 from pitloom.core import claim as cm
-from pitloom.core.legacy_entry import claim_entry
+from pitloom.core.claim_entry import claim_entry
 from pitloom.core.provenance import parse_provenance_value
 from pitloom.messages import CodedValueError
 

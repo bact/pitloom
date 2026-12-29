@@ -21,10 +21,10 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._dep_claims import is_lock_listing
 from pitloom.assemble.spdx3._dep_version_record import claim_source, entry_claims_of
 from pitloom.core import claim as cm
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.field_origin import json_pointer
 from pitloom.core.invalid_claim import caller_entry
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.locked_hash import HashCandidate, LockedHash
 from pitloom.export.spdx3_json import sha256_hash
 from pitloom.extract.lock.common import is_same_version

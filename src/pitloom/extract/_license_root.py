@@ -26,9 +26,9 @@ from functools import partial
 from typing import NamedTuple
 
 from pitloom.core.claim import NO_CONCLUSION_DIFFERS, ConflictRecord, SourceOutcome
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.field_conflict import FieldConflict
 from pitloom.core.invocation import caller_claim
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.license_text_ref import text_ref
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence

@@ -33,6 +33,7 @@ from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.base_model_statements import BaseStatement
 from pitloom.core.claim.conflict import parse_conflict_statement, record_escaped
 from pitloom.core.claim.entry import entry_claims
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.document import DocumentModel
 from pitloom.core.field_conflict import (
     ConflictSide,
@@ -40,7 +41,6 @@ from pitloom.core.field_conflict import (
 )
 from pitloom.core.internal_error import InternalError
 from pitloom.core.invocation import caller_claim
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from tests._assembling import build, build_model
 from tests._author_routes import CREATED

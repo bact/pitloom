@@ -23,8 +23,8 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Final, NamedTuple
 
 from pitloom.core import claim as cm
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.field_origin import located, split_claim, stated_claim, table_entry
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.licence_list import read_list
 from pitloom.core.value_strength import overrides
 from pitloom.extract._license import classify_license

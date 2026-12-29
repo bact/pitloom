@@ -26,7 +26,7 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_caller import mark_read, with_caller_bases
 from pitloom.core.base_models import base_relations, model_bases
 from pitloom.core.claim.entry import entry_claims
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.extract.remote.huggingface import read_huggingface
 from tests._base_model_steps import Step, Steps, claims_in, met, read_model, records_of
 from tests.extract.remote.hf_patches._hf_patches_base import _patch_hf_calls

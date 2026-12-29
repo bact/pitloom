@@ -24,7 +24,7 @@ from typing import Final
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.technique_names import TECHNIQUE_COPYRIGHT_LINES
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license_detect import decode_text
 from pitloom.extract._license_file_name import pick_license_names

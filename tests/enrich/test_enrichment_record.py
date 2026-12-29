@@ -29,9 +29,9 @@ from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim import ClaimText
 from pitloom.core.claim.entry import entry_claims
+from pitloom.core.claim_entry import states_same_fact
 from pitloom.core.config import FragmentConfig
 from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
-from pitloom.core.legacy_entry import states_same_fact
 from pitloom.core.provenance import parse_provenance_value
 from pitloom.enrich.readme import ReadmeEnricher
 from pitloom.export.spdx3_json import Spdx3JsonExporter

@@ -37,9 +37,9 @@ from typing import Any
 
 from pitloom.core import claim as cm
 from pitloom.core.claim import entry as ce
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.field_origin import FieldOrigin
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.extract._core_metadata import (
     first_license,
     license_cascade,

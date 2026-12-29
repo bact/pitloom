@@ -35,10 +35,10 @@ from os.path import normcase, realpath
 from typing import Final
 
 from pitloom.core import claim as cm
+from pitloom.core.claim_entry import claim_entry
 from pitloom.core.clone_mark import in_remote_clone
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.file_identity import FileId, file_id
-from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.path_confine import open_nonblocking
 from pitloom.logging_config import loggable
 from pitloom.messages import (

@@ -19,7 +19,7 @@ Each entry keeps the old provenance ``Method`` values it replaces in
 Each claim a writer of a content fact builds names a technique from here
 (a ``TECHNIQUE_`` constant), and
 :func:`pitloom.core.claim._check.claim_problems` checks it against the
-registry (:mod:`pitloom.core.legacy_entry`). No output is in the claim
+registry (:mod:`pitloom.core.claim_entry`). No output is in the claim
 form yet.
 
 See also: :mod:`pitloom.core.claim._vocab` (the method classes and the

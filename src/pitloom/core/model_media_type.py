@@ -22,7 +22,7 @@ from typing import Final
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo
-from pitloom.core.legacy_entry import claim_entry
+from pitloom.core.claim_entry import claim_entry
 from pitloom.core.model_format_entry import format_restated
 from pitloom.core.model_format_recognition import BY_SIGNATURE
 from pitloom.core.source_path import SourceNames, listed_names
@@ -72,7 +72,7 @@ def media_type_entry(
 
     Raises:
         pitloom.core.internal_error.InternalError: As
-            :func:`~pitloom.core.legacy_entry.claim_entry`.
+            :func:`~pitloom.core.claim_entry.claim_entry`.
     """
     named = listed_names(label) if on_disk else SourceNames(label)
     return claim_entry(

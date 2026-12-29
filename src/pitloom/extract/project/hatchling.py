@@ -22,6 +22,7 @@ from typing import Any
 
 from pitloom.core import claim as cm
 from pitloom.core._project_toml import load_project_toml
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.field_origin import (
     FieldOrigin,
     backend_tool,
@@ -30,7 +31,6 @@ from pitloom.core.field_origin import (
     stated_claim,
     table_entry,
 )
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.requirements import normalize_dependency_specifier
 from pitloom.core.stated_licence import StatedLicence, stated_licences

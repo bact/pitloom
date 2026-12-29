@@ -20,7 +20,7 @@ the value. Nothing is raised: a parsed fragment can break any rule, and
 the caller decides what to do with it.
 
 Pitloom runs :func:`claim_problems` on each claim a writer builds (both
-printers of :mod:`pitloom.core.legacy_entry` refuse one with a problem),
+printers of :mod:`pitloom.core.claim_entry` refuse one with a problem),
 and :func:`default_problems` on the run record's default;
 :mod:`pitloom.core.field_conflict` and :mod:`pitloom.core.locked_conflict`
 run ``conflict_problems`` on each conflict they hold as a record.

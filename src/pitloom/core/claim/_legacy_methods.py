@@ -16,7 +16,7 @@ fits none is a :class:`LegacyUnmapped` row (in
 has one row for each way (``variant``).
 
 Its rows are read through :func:`pitloom.core.claim._legacy.legacy_lookup`
-by :func:`pitloom.core.legacy_entry.legacy_claim_entry`, the printer of
+by :func:`pitloom.core.claim_entry.legacy_claim_entry`, the printer of
 an area not yet flipped.
 
 See also: :mod:`pitloom.core.claim._legacy` (the whole mapping and its

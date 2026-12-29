@@ -22,9 +22,9 @@ from zipfile import ZipFile
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.claim import PARSED, TECHNIQUE_FORMAT_SIGNATURE
+from pitloom.core.claim_entry import record_claim
 from pitloom.core.installed_tool import installed_tool
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import record_claim
 from pitloom.core.model_keys import property_key
 from pitloom.core.quote_source import quote_source
 from pitloom.core.source_metadata import SourceMetadata, source_metadata

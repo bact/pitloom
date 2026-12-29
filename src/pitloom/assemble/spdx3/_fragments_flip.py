@@ -14,7 +14,7 @@ The rule: the claim form is kept wherever it loses nothing.
   version 2 one is kept when its ``legacy`` entries equal the version 1
   entries of those fields, and every other version 1 entry is kept by its
   claims or stand-in marks: the claims of its field state the same fact
-  (:func:`pitloom.core.legacy_entry.states_same_fact`: the same source,
+  (:func:`pitloom.core.claim_entry.states_same_fact`: the same source,
   and a legacy mapping row of the entry's ``Method`` and ``Evidence`` the
   claim agrees with; a claim that does not read whole never does), read
   through the project fields' names, labels and retired fields

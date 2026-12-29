@@ -17,6 +17,7 @@ from pathlib import Path
 
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim import Claim
+from pitloom.core.claim_entry import claim_entry
 from pitloom.core.dataset_merge import dataset_model, merge_dataset_into
 from pitloom.core.dataset_metadata import DatasetReference
 from pitloom.core.dataset_names import CARD_DATASETS_CAP, dataset_key
@@ -32,7 +33,6 @@ from pitloom.core.hub_dataset_id import (
     hub_card_datasets,
     hub_dataset_page,
 )
-from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.model_keys import ENRICHED_DATASET_PREFIX
 from pitloom.core.repeated_objects import each_once
 from pitloom.enrich._readme_claims import card_claim

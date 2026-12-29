@@ -27,7 +27,7 @@ from typing import Any, Final
 
 from pitloom.core import claim as cm
 from pitloom.core.canonical_json import canonical_json
-from pitloom.core.legacy_entry import record_claim
+from pitloom.core.claim_entry import record_claim
 from pitloom.core.model_keys import INPUT_KEY, OUTPUT_KEY, property_key
 from pitloom.core.source_metadata import (
     MAX_MODEL_ENTRIES,

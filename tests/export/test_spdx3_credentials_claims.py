@@ -21,7 +21,7 @@ import pytest
 from pitloom.assemble.spdx3 import _provenance_comment as comment_form
 from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
 from pitloom.core import claim as cm
-from pitloom.core.legacy_entry import claim_entry
+from pitloom.core.claim_entry import claim_entry
 from pitloom.export._spdx3_credentials import find_graph_credentials
 from pitloom.export._spdx3_credentials._fields import (
     CLAIM_COMMENT_PREFIX,

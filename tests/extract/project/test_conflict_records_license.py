@@ -10,7 +10,7 @@ a claim its entry keeps.
 
 See also: test_conflict_records.py (name and version, the SBOM),
 tests/core/claim/test_check_selected_declared.py (the check),
-tests/core/test_legacy_entry.py (the entry that keeps its claim).
+tests/core/test_claim_entry.py (the entry that keeps its claim).
 """
 
 from __future__ import annotations

@@ -22,7 +22,7 @@ import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
-from pitloom.core.legacy_entry import claims_entry, place_entry
+from pitloom.core.claim_entry import claims_entry, place_entry
 from pitloom.export._spdx3_credentials._statements import outcome_values
 
 _NFC = "src/pk/caf\u00e9.py"

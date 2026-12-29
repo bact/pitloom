@@ -35,6 +35,7 @@ from pitloom.assemble.spdx3._document_main_package import used_url_labels
 from pitloom.assemble.spdx3._main_authors import holds_originator
 from pitloom.core import claim as cm
 from pitloom.core.claim.technique_names import TECHNIQUE_MERKLE_ROOT
+from pitloom.core.claim_entry import claims_entry, stand_in_mark
 from pitloom.core.dependency_claims import DEPENDENCY
 from pitloom.core.document import UNKNOWN_NAME
 from pitloom.core.evidence import VERIFIED_USING_FIELD
@@ -44,7 +45,6 @@ from pitloom.core.invalid_claim import (
     caller_entry,
     given_claims,
 )
-from pitloom.core.legacy_entry import claims_entry, stand_in_mark
 from pitloom.core.project import ProjectMetadata
 
 __all__ = [

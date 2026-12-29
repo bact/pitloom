@@ -25,7 +25,7 @@ from pitloom.assemble.spdx3._dep_version_record import version_conflict, version
 from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import conflict_statement, parse_conflict_statement
 from pitloom.core.claim.entry import ClaimEntry
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.lock_origin import LockOrigin, lock_provenance
 from pitloom.messages import CodedValueError
 

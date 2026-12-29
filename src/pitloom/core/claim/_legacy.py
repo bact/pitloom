@@ -22,7 +22,7 @@ from the closed vocabularies of :mod:`pitloom.core.claim._vocab`; one
 that fits none is in :data:`UNMAPPED_LEGACY` with the reason, never
 forced. :func:`legacy_counts` gives the count of each area.
 
-:func:`pitloom.core.legacy_entry.legacy_claim_entry`, the printer of an
+:func:`pitloom.core.claim_entry.legacy_claim_entry`, the printer of an
 area not yet flipped, looks up the ``Method`` and ``Evidence`` rows
 (:func:`legacy_lookup`) to check each claim it prints against the old
 word, and :func:`pitloom.core.field_conflict.candidate_role` reads the

@@ -28,6 +28,7 @@ from __future__ import annotations
 import logging
 from typing import NamedTuple
 
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.field_conflict import ConflictSide, source_order_conflict
 from pitloom.core.field_origin import (
     DOWNLOAD_URL_LABELS,
@@ -35,7 +36,6 @@ from pitloom.core.field_origin import (
     FieldOrigin,
     project_url_field,
 )
-from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance_keys import provenance_key_for
 from pitloom.core.value_strength import is_real

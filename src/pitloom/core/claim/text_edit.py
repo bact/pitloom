@@ -15,7 +15,7 @@ escape, so writing the parsed claim again would escape its backslash a
 second time.
 
 See also: :mod:`pitloom.core.claim._text` (the marker, and the relabelling
-of a source) and :mod:`pitloom.core.legacy_entry` (the callers).
+of a source) and :mod:`pitloom.core.claim_entry` (the callers).
 """
 
 from __future__ import annotations

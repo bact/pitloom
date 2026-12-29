@@ -21,8 +21,8 @@ from pathlib import Path
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.base_model_caller import mark_read
 from pitloom.core.claim import REASON_READER_NOT_RUN, SourceRef
+from pitloom.core.claim_entry import place_entry
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import place_entry
 from pitloom.core.source_metadata import model_cap
 from pitloom.extract._format_only import format_only, own_source, set_paths
 from pitloom.extract._reader_log import capture_reader_logs
@@ -61,7 +61,7 @@ def _restore_source_name(
     as its source outcome does; a claim of a file nothing holds, by the
     file's own name.
 
-    The source only (:func:`~pitloom.core.legacy_entry.place_entry`): a
+    The source only (:func:`~pitloom.core.claim_entry.place_entry`): a
     model's own metadata may contain the same text.
     """
     target = own_source(candidate)

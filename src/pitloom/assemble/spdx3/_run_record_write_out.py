@@ -56,10 +56,10 @@ from pitloom.assemble.spdx3._run_record_values import (
 from pitloom.core import claim as cm
 from pitloom.core.annotation_id import content_annotation_id
 from pitloom.core.canonical_json import canonical_json
+from pitloom.core.claim_entry import claim_entry, composed_entry
 from pitloom.core.evidence import VERIFIED_USING_FIELD
 from pitloom.core.file_hash import hashes_text
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.legacy_entry import claim_entry, composed_entry
 from pitloom.core.provenance import escape_provenance_comment_part
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 

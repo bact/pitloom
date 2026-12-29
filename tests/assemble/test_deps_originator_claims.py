@@ -8,7 +8,7 @@ reader route (installed metadata, deployed package metadata, the PyPI JSON
 API answer held in the prefetch cache), written in the claim form.
 
 See also: test_deps_enrichment_originator_license.py (who the authors
-are), tests/core/test_legacy_entry.py (the printer).
+are), tests/core/test_claim_entry.py (the printer).
 """
 
 # pylint: disable=protected-access
@@ -31,9 +31,9 @@ from pitloom.assemble.spdx3.provenance import (
     INSTALLED_DEPENDENCY_SOURCE,
 )
 from pitloom.core import claim as cm
+from pitloom.core.claim_entry import claim_entry
 from pitloom.core.field_origin import split_claim
 from pitloom.core.internal_error import InternalError
-from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid, generate_spdx_id
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract.remote.pypi_url import PYPI_JSON_API

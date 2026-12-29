@@ -23,7 +23,7 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.base_model_caller import mark_read
 from pitloom.core.base_model_display import BaseDetail
 from pitloom.core.base_model_key import hub_model_of
-from pitloom.core.legacy_entry import claim_entry, claims_entry
+from pitloom.core.claim_entry import claim_entry, claims_entry
 from pitloom.enrich.provenance_kit import BASE_FIELD
 from pitloom.enrich.provenance_kit._kit_bases import compared_base, declared_bases
 from pitloom.enrich.provenance_kit._runner import RunResult

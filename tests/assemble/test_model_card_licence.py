@@ -26,7 +26,7 @@ import pytest
 from pitloom import __main__
 from pitloom.assemble import enrich_model, generate_model_sbom, generate_project_sbom
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.enrich.readme import ReadmeEnricher
 from tests._author_routes import hook_sbom, isolate
 from tests._enrichment import card_field, enriched_values

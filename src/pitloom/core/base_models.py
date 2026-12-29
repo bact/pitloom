@@ -39,7 +39,7 @@ from pitloom.core.base_model_fold import BaseFold, fold_bases
 from pitloom.core.base_model_key import base_model_identity
 from pitloom.core.base_model_words import StatedBase, base_strength
 from pitloom.core.claim.entry import ClaimEntry
-from pitloom.core.legacy_entry import claims_entry
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.value_strength import Strength
 from pitloom.messages.files import Cap, warn_over_cap
 
@@ -201,7 +201,7 @@ def base_models_entry(claims: Sequence[cm.Claim], *, cut: bool) -> ClaimEntry:
 
     Raises:
         pitloom.core.internal_error.InternalError: As
-            :func:`~pitloom.core.legacy_entry.claims_entry`.
+            :func:`~pitloom.core.claim_entry.claims_entry`.
     """
     kept = list(claims)
     if cut and kept:

@@ -29,10 +29,10 @@ from pitloom._loom_dataset_keys import DigestEvidence, digest_evidence
 from pitloom._loom_dataset_meta import DatasetSources
 from pitloom.core import dataset_hash
 from pitloom.core.claim import reason_class
+from pitloom.core.claim_entry import claim_entry
 from pitloom.core.dataset_hash import DatasetDigest
 from pitloom.core.dataset_metadata import DatasetMetadata
 from pitloom.core.file_hash import HexDigests
-from pitloom.core.legacy_entry import claim_entry
 from pitloom.logging_config import CODE_ATTR
 from tests._claim_entries import file_entry
 from tests._lfs import lfs_pointer_bytes

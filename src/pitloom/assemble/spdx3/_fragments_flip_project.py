@@ -40,8 +40,8 @@ from pitloom.assemble.spdx3._main_package_provenance import (
     URLS,
 )
 from pitloom.core import claim as cm
+from pitloom.core.claim_entry import states_same_fact
 from pitloom.core.field_origin import project_url_field
-from pitloom.core.legacy_entry import states_same_fact
 
 __all__ = ["claims_standing_for", "entry_kept", "same_fact"]
 
@@ -101,7 +101,7 @@ def _same_function(entry: Mapping[str, str], claim: cm.Claim) -> bool:
 def same_fact(entry: Mapping[str, str], claims: Iterable[cm.Claim]) -> bool:
     """Whether *claims*, the claim form of one field, state the fact of
     the legacy *entry*: each states it from one of its labels
-    (:func:`pitloom.core.legacy_entry.states_same_fact`), and there is
+    (:func:`pitloom.core.claim_entry.states_same_fact`), and there is
     one."""
     labels = _labels(entry)
     found = list(claims)

@@ -11,7 +11,7 @@ A :class:`ClaimProblem` names what is wrong by a stable kebab-case
 of the value checked, so a problem can be logged, counted and compared
 as it is. :data:`PROBLEM_CODES` is every code with its rule.
 
-Both printers of :mod:`pitloom.core.legacy_entry` refuse a claim with a
+Both printers of :mod:`pitloom.core.claim_entry` refuse a claim with a
 problem, and a reader of a claim string checks the problems of its parse.
 
 See also: :mod:`pitloom.core.claim._check`,
