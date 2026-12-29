@@ -69,9 +69,9 @@ _OWN = {
         _statement("enrichment", field={f"dataset.{_NOTE}": {}}),
         "/statement/field",
     ),
-    "listed-note": (
-        _statement("unification", note=["a", _NOTE]),
-        "/statement/note/1",
+    "listed": (
+        _statement("unification", fragment=["a.json", _NOTE]),
+        "/statement/fragment/1",
     ),
     "outcome": (
         _statement("fields", source_outcome=[_OUTCOME]),
@@ -81,7 +81,19 @@ _OWN = {
         _statement("enrichment", field={"name": {"value": _NOTE}}),
         "/statement/field/name/value",
     ),
-    "unification": (_statement("unification", note=_NOTE), "/statement/note"),
+    "unification": (
+        _statement("unification", criterion=_NOTE),
+        "/statement/criterion",
+    ),
+    "purl": (
+        _claimed("package_url", "value"),
+        "/statement/field/package_url/0/value",
+    ),
+    "project-url": (
+        _claimed("project_url.Docs", "value"),
+        "/statement/field/project_url.Docs/0/value",
+    ),
+    "purl-line": (_line("package_url", "Value"), "/comment/package_url/value"),
     "run": (_statement("run", setting={"a": _NOTE}), "/statement/setting/a"),
     "claim-line": (_line("version", "Note"), "/comment/version/note"),
     "prose-line": (_line("description", "Note"), "/comment/description/note"),

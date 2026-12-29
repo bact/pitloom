@@ -300,15 +300,6 @@ def last_key(keys: Sequence[str]) -> str:
     return next((key for key in reversed(keys) if not key.isdigit()), "")
 
 
-def is_copied_text(keys: Sequence[str]) -> bool:
-    """Whether the string at *keys* of a statement or a comment line is text
-    of a source, which Pitloom copies: the value of a field that is no name,
-    version or link (:func:`is_value_key`), or one a conflict record lists (its
-    path names no field), which states a credential masked. A ``note`` is
-    Pitloom's own."""
-    return last_key(keys) in OF_FIELD_KEYS and not any(map(is_value_key, set(keys)))
-
-
 #: The ``field`` names of a conflict record whose value is a URL: those of
 #: the SPDX fields read as one, less the profile, and Pitloom's own (a test
 #: compares them with the names a merge writes).
@@ -331,6 +322,17 @@ def is_url_record_field(name: str) -> bool:
     ``hyperparameter.url`` too), a URL in it ending at white space."""
     head, _, _ = name.partition(".")
     return name in _URL_RECORD_FIELDS or head == "project_url"
+
+
+def is_copied_text(keys: Sequence[str]) -> bool:
+    """Whether the string at *keys* of a statement or a comment line is text
+    of a source, which Pitloom copies: the value of a field that is no name,
+    version or link (:func:`is_value_key`, :func:`is_url_record_field`), or
+    one a conflict record lists (its path names no field), which states a
+    credential masked. A ``note`` is Pitloom's own."""
+    return last_key(keys) in OF_FIELD_KEYS and not any(
+        is_value_key(key) or is_url_record_field(key) for key in set(keys)
+    )
 
 
 #: The ``anyURI`` fields of the SPDX 3.0.1 model not read, each with why.

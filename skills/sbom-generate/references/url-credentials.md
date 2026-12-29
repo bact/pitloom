@@ -56,7 +56,8 @@ and exit 0. In the `refuse` mode (`[tool.pitloom] url-credentials =
   (`token=`, `api_key=`, `password=`, ...), an access token's shape
   (`ghp_...`, `glpat-...`, `hf_...`, `AKIA...`; anywhere in Pitloom's own
   provenance too, but not in a description or other prose it copies), an
-  scp-style address with a password, or a query nested or encoded too deeply to read.
+  scp-style address with a password, or a query nested or encoded too deeply to
+  read.
 - **Warned only, in either mode** (`WARNING: ... [credentials-unsafe]`,
   exit 0): a `code`, `session`, `ticket`, `sid` or `otp` parameter, another
   ending in `_key` that names no kind of secret key (`sort_key`; `api_key`
