@@ -721,9 +721,10 @@ and this project adheres to
   `str` ([#995])
 - An access token on its own in Pitloom's provenance (a note, a source outcome,
   a comment line) is warned of or refused ([#1000])
-- `loom id generate`, merges and environment SBOMs take less time on large input:
-  the same work is no longer repeated for each file, author or licence
-  ([#000])
+- `loom id generate`, merges and environment SBOMs no longer repeat work for each
+  file, author or licence, so large input takes less time ([#1003])
+- `loom id generate` never gives another file an id numbered above 1,000,000,000
+  that a changed file had ([#1003])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -886,7 +887,6 @@ and this project adheres to
 [#980]: https://github.com/bact/pitloom/pull/980
 [#981]: https://github.com/bact/pitloom/pull/981
 [#982]: https://github.com/bact/pitloom/pull/982
-[#000]: https://github.com/bact/pitloom/pull/000
 [#985]: https://github.com/bact/pitloom/pull/985
 [#991]: https://github.com/bact/pitloom/pull/991
 [#995]: https://github.com/bact/pitloom/pull/995
@@ -894,6 +894,7 @@ and this project adheres to
 [#997]: https://github.com/bact/pitloom/pull/997
 [#999]: https://github.com/bact/pitloom/pull/999
 [#1000]: https://github.com/bact/pitloom/pull/1000
+[#1003]: https://github.com/bact/pitloom/pull/1003
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
