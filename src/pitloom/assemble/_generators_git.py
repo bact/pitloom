@@ -157,6 +157,9 @@ def generate_git_sbom(
             model file to read
             (``model-wrong-format``, ``project-or-model-not-found``), several
             (``model-ambiguous``), or a Git LFS pointer (``lfs-pointer``).
+        FileNotFoundError: *sbom_kind* is ``"project"`` and neither the
+            folder nor one below it is a project, nor may a file of it be
+            a model (``project-not-found``).
     """
     configure_logging()
     refuse_empty_output(output_path)
@@ -320,6 +323,9 @@ def generate_git_project_sbom(
             not be fetched, or ``git.no-project``.
         pitloom.messages.CodedTypeError: *url* is no string
             (``option-invalid``, from :func:`generate_git_sbom`).
+        FileNotFoundError: The folder holds no Python project, no folder
+            below it does and no file of it may be a model
+            (``project-not-found``).
         ValueError: *url* is empty or white space only (``option-invalid``,
             from :func:`generate_git_sbom`), a Hugging Face model URL
             (``target-wrong-format``), or a malformed one

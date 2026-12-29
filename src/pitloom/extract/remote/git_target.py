@@ -30,12 +30,13 @@ from pitloom.extract.model_target import (
     say_reading_folder,
 )
 from pitloom.extract.remote._git_folder import checkout_has_file, subproject_hint
-from pitloom.extract.remote._git_say import no_target_hint_error
+from pitloom.extract.remote._git_say import no_target_hint_error, project_hint_error
 from pitloom.extract.remote._http_errors import remote_error
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.extract.remote.git import GitCheckout
 from pitloom.extract.scan_candidates import is_model_candidate_name
 from pitloom.messages import (
+    CodedFileNotFoundError,
     CodedValueError,
     code_of,
     escaped_name,
@@ -46,6 +47,8 @@ from pitloom.messages.targets import (
     INPUT_NOT_FOUND,
     MODEL_FILES_LINES,
     NO_SBOM_TARGET,
+    PROJECT_NOT_FOUND,
+    PROJECT_NOT_FOUND_LINE,
     PROJECT_NOT_FOUND_MODEL_FILES,
 )
 
@@ -99,21 +102,27 @@ def _model_like_names(folder: str) -> list[str]:
         )
 
 
-def _refuse_model_only_folder(checkout: GitCheckout, subject: str) -> None:
-    """For a project only: refuse a folder with no project config whose files
-    may be AI models, with a hint to ask for a model SBOM. A folder with
-    projects below it is left to the project read, whose failure names them
-    (:meth:`~pitloom.extract.remote.git.GitCheckout.explaining_failures`).
+def _refuse_no_project(checkout: GitCheckout, subject: str) -> None:
+    """For a project only: refuse a folder with no project config, naming it by
+    *subject*, its URL, with a hint: the projects below it, else to ask for a
+    model SBOM of its files that may be AI models.
 
     Raises:
         RemoteSourceError: ``git.no-project`` (its ``pitloom_code``
-            ``project-not-found/model-files``).
+            ``project-not-found``, or ``project-not-found/model-files``).
+        pitloom.messages.CodedFileNotFoundError: Neither hint applies
+            (``project-not-found``).
     """
     if has_project_config(checkout.folder):
         return
+    folders, others = subproject_hint(checkout.folder)
+    if folders:
+        raise project_hint_error(subject, folders, others, checkout.whole_repository)
     names = _model_like_names(checkout.folder)
-    if not names or subproject_hint(checkout.folder)[0]:
-        return
+    if not names:
+        raise CodedFileNotFoundError(
+            PROJECT_NOT_FOUND, line=PROJECT_NOT_FOUND_LINE, path=subject
+        )
     shown = ", ".join(escaped_name(name) for name in names[:_NAMES_SHOWN])
     more = len(names) - _NAMES_SHOWN
     if more > 0:
@@ -160,13 +169,15 @@ def resolve_git_target(checkout: GitCheckout, mode: str, url: str) -> SbomTarget
             file of the folder, under ``MODEL`` or, under ``AUTO``, for a
             name with a model suffix: any other name reads the folder;
             ``input-not-found``) or ``git.no-project``: a project only, of a
-            folder whose files may be models
+            folder with none but with projects in folders below
+            (``project-not-found``) or with files that may be models
             (``project-not-found/model-files``); or neither a project nor a
             model, with projects in folders below (its ``pitloom_code``
             ``project-or-model-not-found``).
         pitloom.messages.CodedValueError: as
             :func:`~pitloom.extract.model_target.resolve_sbom_target`.
-        FileNotFoundError: The project read finds no project config.
+        FileNotFoundError: A project only, of a folder with neither
+            (``project-not-found``).
         OSError: The folder cannot be listed.
     """
     subject = sanitize_url(url.strip())
@@ -174,7 +185,7 @@ def resolve_git_target(checkout: GitCheckout, mode: str, url: str) -> SbomTarget
         subject = _folder_subject(subject, checkout.file)
     named = _named_file(checkout, mode)
     if mode == PROJECT:
-        _refuse_model_only_folder(checkout, subject)
+        _refuse_no_project(checkout, subject)
     try:
         return resolve_sbom_target(
             checkout.folder,

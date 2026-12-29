@@ -710,6 +710,8 @@ and this project adheres to
   was left out silently ([#000])
 - A Git fetch that a proxy answers with an HTTP 5xx status is
   `[download-network-failed]` with a current curl too ([#000])
+- `loom project` and `generate_git_project_sbom()` name the Git URL of a folder
+  with no project, not `<checkout>` ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
