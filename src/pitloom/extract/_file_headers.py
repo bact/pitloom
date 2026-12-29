@@ -352,7 +352,7 @@ def _opens_binary_model(data: bytes, filename: str) -> bool:
     # pylint: disable-next=import-outside-toplevel
     from pitloom.extract.ai_model.format_recognition import recognise_model_format
 
-    # pylint: disable-next=import-outside-toplevel
+    # pylint: disable-next=import-outside-toplevel,cyclic-import
     from pitloom.extract.ai_model.reader import SNIFF_BYTES
 
     header = data[:SNIFF_BYTES]
