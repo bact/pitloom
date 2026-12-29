@@ -359,9 +359,10 @@ Cases to settle when it is built:
 
 Order:
 
-1. LicenseID releases the words left over. (`pyproject.toml` allows `<0.11`.)
-2. Pitloom 0.26.0: check 1, with the requirement raised to that release.
-3. Check 2 after that.
+1. LicenseID releases the words left over: done, `compare()` in 0.11.0, which
+   Pitloom 0.26.0 requires.
+2. Pitloom 0.26.0: the simple check (#982, built).
+3. Pitloom 0.26.1: the check word by word, with `compare()`.
 
 If the LicenseID release cannot come before 0.26.0, the user page has to say
 what the reader does: a text that differs in a few words is read as the

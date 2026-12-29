@@ -72,8 +72,8 @@ user to run it with a home directory set. A declared licence is still read.
 `WARNING: licenseid: <subject>: <condition>...` is a warning of LicenseID
 itself, relayed once per run. `WARNING: licenseid: database: build v14 newer:
 current v13`: a newer LicenseID built the database and this one can still
-read it; detection runs. Report the line. A database an older LicenseID
-built is refused instead (`build v7 outdated`, `[license-db-unusable]`):
+read it; detection runs. Report the line. A database of an older build
+(one that 0.10.x or older wrote) is refused instead (`build v7 outdated`, `[license-db-unusable]`):
 the preflight command rebuilds it. `INFO: licenseid: input: variant not stated: GPL-2.0; using
 GPL-2.0-only` says that a licence text (GPL, LGPL or AGPL) states no `-only` or
 `-or-later`, and which variant is concluded (`--license-variant` chooses; no
