@@ -96,7 +96,8 @@ and this project adheres to
 - Provenance statement schemas move to
   `https://bact.github.io/pitloom/provenance/`; the provenance of an SBOM or
   fragment of 0.25.2 or earlier is not read, a merge keeps it as text:
-  generate it again with 0.26.0 ([#683], [#991], [#997], [#999])
+  generate it again with 0.26.0, or accept its credentials by their new
+  fingerprints ([#683], [#991], [#997], [#999])
 - Content-fact provenance is written as claims (`fields/1` at the new address)
   with a run record in every SBOM. Claims are on `Metadata provenance/1:`,
   source outcomes on `Source outcome/1:`; renamed keys: [changes since 0.25.2]
