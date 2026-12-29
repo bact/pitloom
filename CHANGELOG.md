@@ -390,7 +390,7 @@ and this project adheres to
   names; its `model_format` claim is kept when it changes the format ([#985])
 - LicenseID 0.11.1 is required (`licenseid>=0.11.1,<0.12`): run `licenseid
   update --source packaged` after the upgrade, or no `LICENSE` file is matched
-  ([#000])
+  ([#996])
 
 ### Fixed
 
@@ -886,7 +886,7 @@ and this project adheres to
 [#985]: https://github.com/bact/pitloom/pull/985
 [#991]: https://github.com/bact/pitloom/pull/991
 [#995]: https://github.com/bact/pitloom/pull/995
-[#000]: https://github.com/bact/pitloom/pull/000
+[#996]: https://github.com/bact/pitloom/pull/996
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
