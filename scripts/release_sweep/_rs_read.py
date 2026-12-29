@@ -291,7 +291,8 @@ class _Reader:
         self._old = str(said.get("schema")).startswith(_OLD_SCHEMA)
         schema = str(said.get("schema", "")).rsplit("/", 1)[-1]
         fact = Fact("statement", subject, str(said["kind"]))
-        self.facts[fact].append(f"{said['kind']}/{schema}")
+        form = "0.25.2" if self._old else "new"
+        self.facts[fact].append(f"{form} {said['kind']}/{schema}")
         getattr(self, f"_say_{said['kind'].replace('-', '_')}", self._say_rest)(
             subject, said
         )

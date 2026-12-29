@@ -302,8 +302,8 @@ and this project adheres to
   card's list are claims (`Kind: card`) but the licence; `keywords` has none ([#886])
 - A provenance entry a library caller gives as text, or as an invalid claim,
   stops the run with `[claim-invalid/entry]`; give a claim ([#887], [#000])
-- A conflict record that a caller's claims make invalid is left out,
-  `[claim-invalid/record]`; no record is written ([#000])
+- A conflict record that a caller's claims make invalid is left out with
+  a `WARNING:`, `[claim-invalid/record]` ([#000])
 - A fragment merge no longer loses the sources in `agrees` of a conflict record
   candidate ([#887])
 - The id of a provenance annotation says its kind: `Annotation-fields-1`,

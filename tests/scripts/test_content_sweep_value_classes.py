@@ -123,7 +123,7 @@ def test_metadata_with_no_value_types_and_an_unusable_sbom(
 
 
 _OLD = {
-    "schema": "https://x/artifact-metadata/2",
+    "schema": "https://x/artifact-metadata/1",
     "kind": "artifact-metadata",
     "metadata": {"n": "1"},
     "valueTypes": {"n": "integer"},
