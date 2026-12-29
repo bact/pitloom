@@ -56,7 +56,7 @@ _KINDS = {
     ),
     "near-miss": _Kind(
         MIT_TEXT.replace(b"shall be included", b"need not be included"),
-        "closest to MIT, but not matched as its whole text; no licence read from it",
+        "closest to MIT, whose whole text was not found in it; no licence read from it",
         ", and none concluded beside MIT",
     ),
 }
@@ -145,3 +145,15 @@ def test_the_same_file_of_two_projects_has_the_level_of_each(
             metadata.license_concluded = concluded
             project_graph(metadata)
     assert [level for level, _ in _lines(caplog)] == ["INFO", "WARNING"]
+
+
+def test_the_same_near_miss_is_said_beside_each_stated_licence(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    data = _KINDS["near-miss"].data
+    for stated in ("MIT", "ISC"):
+        sources = Sources(f'license = "{stated}"\n', "", {"LICENSE": data})
+        root = write_project(tmp_path / stated, sources)
+        project_graph(read_project(root)[0])
+    ends = [line.rpartition(" ")[2] for _, line in _lines(caplog)]
+    assert ends == ["MIT", "ISC"]

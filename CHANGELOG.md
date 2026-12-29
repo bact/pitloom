@@ -378,8 +378,9 @@ and this project adheres to
   that is not valid each say so ([#967])
 - A GGUF file's own key `x.length` beside its array `x` is an `INFO:`, no longer
   a `WARNING:`: nothing is lost ([#976])
-- A licence file is read as a licence only if LicenseID finds its whole text; else
-  none is declared or concluded, `[license-ambiguous/near-miss]` ([#000])
+- A licence file close to a licence whose whole text LicenseID does not find in
+  it declares none and stops the conclusion, `[license-ambiguous/near-miss]`
+  ([#000])
 
 ### Fixed
 

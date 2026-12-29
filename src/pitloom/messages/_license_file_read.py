@@ -127,7 +127,7 @@ LICENSE_TIE: Final = Message(
 )
 
 _NEAR_MISS: Final = (
-    "FILE=%(file)s: closest to %(nearest)s, but not matched as its whole text; "
+    "FILE=%(file)s: closest to %(nearest)s, whose whole text was not found in it; "
     "no licence read from it"
 )
 #: Where one is concluded all the same, or the package is a dependency.
@@ -151,8 +151,9 @@ LICENSE_NEAR_MISS: Final = Message(
     ),
     summary="The text of a licence file is closest to a listed licence, but "
     "LicenseID does not find that licence's whole text in it. The terms may be "
-    "changed, or only a name filled in or a word respelt: Pitloom does not know "
-    "which words differ. The line names that licence, also when the "
+    "changed; or only a name is filled in or a word respelt; or the file is "
+    "another version, holds other licences too, or is a list of notices. Pitloom "
+    "does not know which words differ. The line names that licence, also when the "
     "package states it. A WARNING when the package then has no concluded "
     "licence, an INFO when it has one all the same, and for a dependency (said "
     "with -v only).",
@@ -162,10 +163,12 @@ LICENSE_NEAR_MISS: Final = Message(
     effect="weaker",
     actor="user",
     advice="Tell the user, for a WARNING, that the file is closest to the licence "
-    "named but not matched as its text, and that none is concluded. They "
-    "compare the file with that licence's text: if a change is not meant, the "
-    "author restores the original; if the terms are changed on purpose, it is "
-    "right that the SBOM concludes none. Do not say which words differ, and do "
+    "named, whose whole text was not found in it, and that none is concluded. "
+    "They compare the file with that licence's text. If no term differs, the "
+    "author can add an SPDX-License-Identifier: line with its id to the file, "
+    "which decides alone. If a change is not meant, they restore the original; "
+    "if it is, the licence is another one, stated with a LicenseRef- id in "
+    "project.license and in such a line. Do not say which words differ, and do "
     "not choose a licence for them. For an INFO there is nothing to do.",
     subject_key="FILE",
     since=_SINCE,

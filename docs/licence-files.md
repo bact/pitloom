@@ -69,31 +69,6 @@ A notice, a tie, a near miss or a file of several licences that leaves the
 conclusion open beside a stated licence says so at the end of its line
 (`, and none concluded beside MIT`).
 
-## A changed licence text
-
-A file whose text is closest to a licence is read as it only when LicenseID
-finds that licence's whole text in the file. Otherwise the file is a near miss:
-nothing is declared from it, and no licence is concluded, also when the metadata
-states the same licence, which stays declared. An `SPDX-License-Identifier:` line
-in the file still decides alone.
-
-**This does not find every changed text.** LicenseID allows small differences,
-so a file may be read as `MIT` when its terms are not:
-
-- sometimes found, in fewer than half of the changes tried: a clause changed,
-  added or removed inside the text;
-- **not found**: a few words changed (`for a small fee` for `free of charge`,
-  `never sell`), and nearly every term added before or after the text ("not for
-  commercial use").
-
-A project that changes a licence's text states so in `project.license` with a
-[`LicenseRef-` id](https://spdx.github.io/spdx-spec/v3.0.1/annexes/spdx-license-expressions/),
-not with the id of the licence it started from.
-
-A near miss may also be no change of terms: a holder's name written into the
-disclaimer of a BSD text, `don't` for `do not`, or a licence of under 40 words
-(`Fair`) beside a copyright line. Pitloom does not know which words differ.
-
 A file is the project's own terms only when its name is a licence file's
 (`LICENSE`, `COPYING`, `LICENSE-MIT`), never `NOTICE` or `AUTHORS`, and no other
 file names licences without one being read from it (several texts, a notice, a
@@ -108,3 +83,41 @@ names has its line whatever its name, also past the 32 files. Its text is
 declared, whatever its line says, also beside a licence file that states
 another. In words of its own, it leaves none concluded. Only a licence that a
 classifier or another source of the metadata names is taken instead of it.
+
+## A changed licence text
+
+A file that matches a licence's text, and is more than
+[its notice](licence-decision-rules.md#worked-examples), is read as that licence
+only when LicenseID finds its whole text in the file. Otherwise the file is a
+near miss: nothing is declared from it, and no licence is concluded, also when
+the metadata states the same licence, which stays declared.
+
+**This does not find every changed text.** LicenseID allows small differences:
+
+- a clause or a word changed, added or removed inside the text is found in fewer
+  than half of the changes tried. MIT with `for a small fee` for `free of
+  charge`, `never sell` or `hereby refused` is still read as `MIT`;
+- a term added before or after the text ("not for commercial use") is almost
+  never found;
+- a text that LicenseID ranks alike for two licences is a
+  [tie](message-codes-licences.md#license-ambiguoustie), which a stated licence
+  settles, and a Hub model's licence files are not checked for this.
+
+If the terms are changed, the licence is another one. The author states it with a
+[`LicenseRef-` id](https://spdx.github.io/spdx-spec/v3.0.1/annexes/spdx-license-expressions/)
+of their own (`LicenseRef-Acme`) in `project.license`, and in an
+`SPDX-License-Identifier:` line in the file, which decides alone: without it the
+file may still be read as `MIT`.
+
+The text of `license = {file = "..."}` or `license = {text = "..."}`, or of a
+`License` header, is still declared when it is a near miss: as a custom licence
+`LicenseRef-loom-text-...`, never as the licence it is closest to, and none is
+concluded. No line is said of a text that no file holds.
+
+A near miss may also have the licence's own terms: a holder's name in the third
+clause of a BSD text, `don't` for `do not` in Apache-2.0, or a licence of under
+40 words (`Fair`) with any other line, such as a copyright line. Or the file
+holds another version, another licence too, or a list of notices. Pitloom does
+not know which words differ. When no term is changed, an
+`SPDX-License-Identifier:` line with the licence's id makes it read as that
+licence.

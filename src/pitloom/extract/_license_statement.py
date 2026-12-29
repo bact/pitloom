@@ -257,10 +257,9 @@ def _ranked_first(rows: Sequence[Detection], gate: float) -> list[Detection]:
 
 
 def _holds_own_text(match: Detection) -> bool:
-    """Whether *match*'s text is the one text LicenseID finds whole in the
-    input (``texts``), its rule for a caller: a score hides a changed term."""
-    texts = _ids(match.get("texts")) or ()
-    return len(texts) == 1 and texts[0] in _same_text(match)
+    """Whether *match*'s text is what LicenseID finds whole in an input of one
+    text (``texts``), its rule for a caller: a score hides a changed term."""
+    return bool(_same_text(match).intersection(_ids(match.get("texts")) or ()))
 
 
 def _near_miss(source: StatementSource, match: Detection) -> LicenseStatement:
@@ -277,6 +276,8 @@ def _one_text(source: StatementSource, lead: Detection) -> LicenseStatement:
     fragment of the text: it names its licence and declares none
     (:func:`_whole_notice` may); or a near miss when LicenseID does not
     find that text whole in the input, however high its score."""
+    if lead.get("method") == "text" and not (_fragment(lead) or _holds_own_text(lead)):
+        return _near_miss(source, lead)
     declared = _declared_id(lead)
     if declared is None:
         return _tie(source, [lead])
@@ -284,8 +285,6 @@ def _one_text(source: StatementSource, lead: Detection) -> LicenseStatement:
     # a text no other id shares has no other id, whatever is declared
     others = tuple(sorted(shared - {declared})) if len(shared) > 1 else ()
     if not _fragment(lead):
-        if lead.get("method") == "text" and not _holds_own_text(lead):
-            return _near_miss(source, lead)
         found = _matched(source, lead, ID)
         return replace(found, expression=declared, same_text=others)
     notice = _matched(source, lead, NOTICE)

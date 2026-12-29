@@ -66,7 +66,9 @@ _NONE = "licence file names no licence; none read from it"
 _NOT_TEXT = "licence file is not plain UTF-8 text; no licence read from it"
 _VALUE = "licence file holds '{}', no SPDX licence; declared as written"
 _TIE = "matches several licences alike (SHL-0.5, SHL-0.51); none read from it"
-_NEAR_MIT = "closest to MIT, but not matched as its whole text; no licence read from it"
+_NEAR_MIT = (
+    "closest to MIT, whose whole text was not found in it; no licence read from it"
+)
 _SEVERAL = "holds several licences (Apache-2.0, MIT); none concluded from it"
 _BESIDE = ", and none concluded beside {}"
 

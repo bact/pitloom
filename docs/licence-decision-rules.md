@@ -65,7 +65,7 @@ whose licences a `license-ambiguous` line named:
 | `GPL-3.0-or-later`, and the GPL 3.0 text, which states no variant | `GPL-3.0-or-later`, `GPL-3.0` | `GPL-3.0-or-later` | `stated-twin` |
 | `GPLv2`, no variant stated anywhere | `GPL-2.0` | `GPL-2.0-only`, or as [`license-variant`](#the-variant-nothing-states) says | `variant-default` |
 | `Apache-2.0`, and an MIT `LICENSE` | both | none, with a `conflict` and a `WARNING:` | |
-| `MIT`, and a `LICENSE` of several licences' texts | `MIT` | none, with one `INFO:` and a `conflict` that lists the licences of the file | |
+| `MIT`, and a `LICENSE` of several licences' texts | `MIT` | none, with one `WARNING:` and a `conflict` that lists the licences of the file | |
 | `Commercial`, which names no licence, and an MIT `LICENSE` | `MIT` | `MIT`; one `INFO:` ([`metadata-no-effect/no-license-named`](message-codes-metadata-no-effect.md#metadata-no-effectno-license-named)) names the value passed over | `sole-statement` |
 | `Proprietary`, alone in its field, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` and a `WARNING:` | |
 | `GPL`, which names licences but no one SPDX licence, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` and a `WARNING:` | |
@@ -275,9 +275,9 @@ what is stated elsewhere, and its entry has no `Rule`: the rule is that of the
    only when their score is at least 0.85. A
    licence ranked below the first never wins, even when it is stated: the
    verbatim MIT text stays `MIT` beside a stated `FSL-1.1-MIT`. For a project or
-   a dependency, LicenseID must also find the licence's whole text in the file;
-   it allows small differences, so [a small change is not
-   found](licence-files.md#a-changed-licence-text) and is read as the licence.
+   a dependency, LicenseID must also find the whole text of a licence that is
+   more than a notice; it allows small differences, so [a file with a small
+   change](licence-files.md#a-changed-licence-text) is still read as the licence.
 4. **The rules below decide** among the matches ranked first.
 
 A match is a **fragment** when the file holds less than 0.8 of that

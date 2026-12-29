@@ -101,7 +101,7 @@ _CASES = {
     "near-miss": _Case(
         _NEAR,
         f"{_READ}near-miss | Reason-Class: inconclusive",
-        "closest to MIT, but not matched as its whole text",
+        "closest to MIT, whose whole text was not found in it",
     ),
     "tie-unbroken": _Case(
         _GRANT,
