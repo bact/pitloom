@@ -208,6 +208,27 @@ class ConfigLayout(NamedTuple):
 HDF5_LAYOUT = ConfigLayout()
 
 
+def _layer_input_shape(
+    layer: dict[str, Any], where: str
+) -> tuple[Any, str, str] | None:
+    """The input shape *layer*, at *where*, states, its part and its key.
+
+    Keras 1 and 2 write ``batch_input_shape`` on an ``InputLayer`` and on any
+    other layer given one. It comes first: Keras 3 loads such a file by setting
+    its own ``batch_shape`` to it. A nested model of Keras 1 has a list as
+    ``config``, which states none.
+    """
+    is_input = layer.get("class_name", "") == "InputLayer"
+    last = ("config", "batch_shape") if is_input else ("build_config", "input_shape")
+    first = ("config", "batch_input_shape")
+    has_first = is_input or isinstance(layer.get("config"), dict)
+    for part, key in (first, last) if has_first else (last,):
+        shape = member_object(layer, part, f"{where}.{part}").get(key)
+        if shape is not None:
+            return shape, part, key
+    return None
+
+
 def extract_input_from_layers(
     layers: list[Any],
     label: str,
@@ -216,39 +237,30 @@ def extract_input_from_layers(
 ) -> list[dict[str, Any]]:
     """Extract the model input shape from a Keras ``config.layers`` list.
 
-    Tries each layer in order:
-
-    - **InputLayer**: uses ``config.batch_shape``.
-    - **Other layers**: uses ``build_config.input_shape``.
+    Tries each layer in order: its ``config.batch_input_shape`` (Keras 1 and
+    2), else an ``InputLayer``'s ``config.batch_shape`` (Keras 3) or another
+    layer's ``build_config.input_shape`` (:func:`_layer_input_shape`).
 
     Args:
         layers: The ``config.layers`` list of the model config.
         label: The model file's name, as read.
-        provenance: Updated in place with the claim of ``inputs``, read at
-            the layer used (its index).
+        provenance: Updated in place with the claim of ``inputs``.
         layout: Where the model config sits.
 
     Returns:
-        A one-element list, or an empty one when no layer states a shape.
+        A list of the one shape found, or of none.
 
     Raises:
         ConfigShapeError: A layer, or its ``config`` or ``build_config``,
             reached before a shape is found is not an object.
     """
     for i, entry in enumerate(layers):
-        layer = _object(entry, f"layers[{i}]")
-        if layer.get("class_name", "") == "InputLayer":
-            part, key = "config", "batch_shape"
-        else:
-            part, key = "build_config", "input_shape"
-        shape = member_object(layer, part, f"layers[{i}].{part}").get(key)
-        if shape is not None:
-            record_model_claim(
-                provenance,
-                INPUT_KEY,
-                label,
-                layout.location("config", "layers", str(i), part, key),
-            )
+        where = f"layers[{i}]"
+        found = _layer_input_shape(_object(entry, where), where)
+        if found is not None:
+            shape, part, key = found
+            location = layout.location("config", "layers", str(i), part, key)
+            record_model_claim(provenance, INPUT_KEY, label, location)
             return [{"shape": shape}]
     return []
 
@@ -433,9 +445,8 @@ def parse_model_config_object(
     - Scalar entries of ``config`` but the layout's skipped keys
       -> *hyperparameters*
     - The number of ``config.layers`` -> ``properties["layer_count"]``
-    - The input shape: an ``InputLayer``'s ``config.batch_shape``, else a
-      layer's ``build_config.input_shape``, else the top-level
-      ``build_config.input_shape`` -> *inputs*
+    - The input shape a layer states (:func:`extract_input_from_layers`),
+      else the top-level ``build_config.input_shape`` -> *inputs*
     - Per-field claims, printed as today's entries -> *provenance*
 
     *hyperparameters*, *inputs*, *properties* and *provenance* are filled in

@@ -21,7 +21,7 @@ See also:
 
 from __future__ import annotations
 
-import functools
+import inspect
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -323,8 +323,13 @@ def generate_pypi_sbom_with_download(
         return PypiSbom(sbom=sbom, download=download, metadata=metadata)
 
 
-@functools.wraps(generate_pypi_sbom_with_download)
 def generate_pypi_sbom(url: str, **kwargs: Any) -> str:
-    """:func:`generate_pypi_sbom_with_download`, returning the SBOM alone;
-    it takes the same parameters (its signature is that function's)."""
+    """:func:`generate_pypi_sbom_with_download`, returning the SBOM alone: it
+    takes the same parameters, which :func:`inspect.signature` lists, and
+    raises the same errors."""
     return generate_pypi_sbom_with_download(url, **kwargs).sbom
+
+
+vars(generate_pypi_sbom)["__signature__"] = inspect.signature(
+    generate_pypi_sbom_with_download
+).replace(return_annotation="str")

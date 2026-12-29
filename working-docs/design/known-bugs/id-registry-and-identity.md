@@ -252,6 +252,10 @@ entries stay in the last section for history.
   and purl together (`_Group.one_release`). It needs two versions that share a
   digest. Nothing is lost, and `fragment-id-conflict` is said.
   *Found 2026-12-25, review of #931.*
+- [ ] **`registry_base_dir("")` and `registry_key_for_path(registry, "")` answer
+  an empty path (S).** They give `''` and `'.'`; the other functions of the
+  library refuse one (`option-invalid`). For 0.26.1.
+  *Found 2026-12-29, reading of the user pages.*
 
 ### Leads to verify
 

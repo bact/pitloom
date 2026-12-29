@@ -6,7 +6,7 @@
 """Which earlier SBOMs a wheel embed replaces.
 
 See also: :mod:`pitloom._embed_wheel` (the embed, which calls
-:func:`stale_sboms`).
+:func:`stale_sboms` and :func:`replaces_foreign_sbom`).
 """
 
 from __future__ import annotations
@@ -31,6 +31,7 @@ from pitloom.messages.wheel_sboms import (
     SAME_NAME_LINE,
     say_held_sbom,
 )
+from pitloom.messages.wheels import WheelRefused
 
 if TYPE_CHECKING:
     from pitloom.messages import Line
@@ -72,6 +73,9 @@ def _stem(name: str) -> str | None:
 
 #: ``software_sbomType`` values of an SBOM a re-embed supersedes.
 _REPLACEABLE_SBOM_TYPES = frozenset({"build", "analyzed"})
+
+#: The size up to which a file an embed replaces is always read.
+_REPLACED_READ_BYTES = 64 * 1024 * 1024
 
 
 def _same_name(wheel: str | None, sbom: str | None) -> bool | None:
@@ -129,6 +133,26 @@ def _kept_because(content: bytes, name: str | None, version: str | None) -> Line
     if False in same:
         return KEPT_LINE
     return NOT_COMPARABLE_LINE if None in same else None
+
+
+def replaces_foreign_sbom(
+    zf: zipfile.ZipFile, info: zipfile.ZipInfo | None, new: bytes
+) -> bool:
+    """Whether an embed of *new* overwrites a file that does not say Pitloom
+    made it (:func:`looks_like_pitloom_sbom`): *info*, the
+    member under the new SBOM's own name (``None``: there is none), whose
+    content is not *new* itself. One that cannot be read counts as one, and so
+    does one far larger than *new* (over :data:`_REPLACED_READ_BYTES` and twice
+    its size), which is not read: the embed replaces it all the same."""
+    if info is None:
+        return False
+    if info.file_size > max(_REPLACED_READ_BYTES, 2 * len(new)):
+        return True
+    try:
+        content = read_wheel_member(zf, info)
+    except WheelRefused:
+        return True
+    return content != new and not looks_like_pitloom_sbom(content)
 
 
 def stale_sboms(

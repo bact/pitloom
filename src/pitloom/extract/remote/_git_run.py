@@ -147,7 +147,8 @@ _NETWORK_FAILURE = re.compile(
     r"|early EOF|unexpected disconnect|Proxy CONNECT aborted"
     r"|RPC failed; curl \d+|RPC failed; HTTP 5\d\d"
     r"|The requested URL returned error: 5\d\d"
-    r"|Received HTTP code 5\d\d from proxy",
+    r"|Received HTTP code 5\d\d from proxy"
+    r"|CONNECT tunnel failed, response 5\d\d",
     re.IGNORECASE,
 )
 
