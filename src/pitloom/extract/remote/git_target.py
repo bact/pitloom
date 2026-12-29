@@ -30,12 +30,13 @@ from pitloom.extract.model_target import (
     say_reading_folder,
 )
 from pitloom.extract.remote._git_folder import checkout_has_file, subproject_hint
-from pitloom.extract.remote._git_say import no_target_hint_error
+from pitloom.extract.remote._git_say import no_target_hint_error, project_hint_error
 from pitloom.extract.remote._http_errors import remote_error
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.extract.remote.git import GitCheckout
 from pitloom.extract.scan_candidates import is_model_candidate_name
 from pitloom.messages import (
+    CodedFileNotFoundError,
     CodedValueError,
     code_of,
     escaped_name,
@@ -46,6 +47,8 @@ from pitloom.messages.targets import (
     INPUT_NOT_FOUND,
     MODEL_FILES_LINES,
     NO_SBOM_TARGET,
+    PROJECT_NOT_FOUND,
+    PROJECT_NOT_FOUND_LINE,
     PROJECT_NOT_FOUND_MODEL_FILES,
 )
 
@@ -99,21 +102,34 @@ def _model_like_names(folder: str) -> list[str]:
         )
 
 
-def _refuse_model_only_folder(checkout: GitCheckout, subject: str) -> None:
-    """For a project only: refuse a folder with no project config whose files
-    may be AI models, with a hint to ask for a model SBOM. A folder with
-    projects below it is left to the project read, whose failure names them
-    (:meth:`~pitloom.extract.remote.git.GitCheckout.explaining_failures`).
+def _refuse_no_project(
+    checkout: GitCheckout, subject: str, metadata_given: bool
+) -> None:
+    """For a project only: refuse a folder with no project config, naming it by
+    *subject*, its URL, with a hint: the projects below it, else to ask for a
+    model SBOM of its files that may be AI models. With *metadata_given* only
+    the last is refused: the SBOM needs no project config.
 
     Raises:
         RemoteSourceError: ``git.no-project`` (its ``pitloom_code``
-            ``project-not-found/model-files``).
+            ``project-not-found``, or ``project-not-found/model-files``).
+        pitloom.messages.CodedFileNotFoundError: Neither hint applies
+            (``project-not-found``).
     """
     if has_project_config(checkout.folder):
         return
+    folders, others = subproject_hint(checkout.folder)
+    if folders:
+        if metadata_given:
+            return
+        raise project_hint_error(subject, folders, others, checkout.whole_repository)
     names = _model_like_names(checkout.folder)
-    if not names or subproject_hint(checkout.folder)[0]:
-        return
+    if not names:
+        if metadata_given:
+            return
+        raise CodedFileNotFoundError(
+            PROJECT_NOT_FOUND, line=PROJECT_NOT_FOUND_LINE, path=subject
+        )
     shown = ", ".join(escaped_name(name) for name in names[:_NAMES_SHOWN])
     more = len(names) - _NAMES_SHOWN
     if more > 0:
@@ -138,7 +154,9 @@ def _folder_subject(subject: str, file: str) -> str:
     return subject[: -len(tail)] if subject.endswith(tail) else subject
 
 
-def resolve_git_target(checkout: GitCheckout, mode: str, url: str) -> SbomTarget:
+def resolve_git_target(
+    checkout: GitCheckout, mode: str, url: str, *, metadata_given: bool = False
+) -> SbomTarget:
     """What the SBOM of the fetched *checkout* of *url* describes under
     *mode* (:data:`~pitloom.extract.model_target.AUTO`, ``PROJECT`` or
     ``MODEL``), as :func:`~pitloom.extract.model_target.resolve_sbom_target`
@@ -155,18 +173,24 @@ def resolve_git_target(checkout: GitCheckout, mode: str, url: str) -> SbomTarget
     inside the clone (:func:`_named_file`): a name leading out of it is
     never opened, whatever its suffix.
 
+    *metadata_given*: the caller has the project's metadata, so under
+    ``PROJECT`` the folder needs no project config, unless its files look
+    like AI models with no project below them.
+
     Raises:
         RemoteSourceError: ``git.path-not-found`` (the named file is no
             file of the folder, under ``MODEL`` or, under ``AUTO``, for a
             name with a model suffix: any other name reads the folder;
             ``input-not-found``) or ``git.no-project``: a project only, of a
-            folder whose files may be models
+            folder with none but with projects in folders below
+            (``project-not-found``) or with files that may be models
             (``project-not-found/model-files``); or neither a project nor a
             model, with projects in folders below (its ``pitloom_code``
             ``project-or-model-not-found``).
         pitloom.messages.CodedValueError: as
             :func:`~pitloom.extract.model_target.resolve_sbom_target`.
-        FileNotFoundError: The project read finds no project config.
+        FileNotFoundError: A project only, of a folder with neither
+            (``project-not-found``).
         OSError: The folder cannot be listed.
     """
     subject = sanitize_url(url.strip())
@@ -174,7 +198,7 @@ def resolve_git_target(checkout: GitCheckout, mode: str, url: str) -> SbomTarget
         subject = _folder_subject(subject, checkout.file)
     named = _named_file(checkout, mode)
     if mode == PROJECT:
-        _refuse_model_only_folder(checkout, subject)
+        _refuse_no_project(checkout, subject, metadata_given)
     try:
         return resolve_sbom_target(
             checkout.folder,

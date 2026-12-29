@@ -135,7 +135,10 @@ class GitCheckout:
         """Re-raise a ``project-not-found`` failure to read :attr:`folder` as
         ``git.no-project`` naming the sub-projects below it when the folder
         holds no Python project but folders below it do (a monorepo); any
-        other failure, one with no such folders included, is untouched."""
+        other failure, one with no such folders included, is untouched. For a
+        caller who reads the folder without
+        :func:`~pitloom.extract.remote.git_target.resolve_git_target`, which
+        refuses such a folder by its URL."""
         try:
             yield
         except (RemoteSourceError, InternalError):

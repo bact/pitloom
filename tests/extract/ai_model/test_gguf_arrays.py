@@ -273,6 +273,34 @@ def test_an_array_length_is_one_entry_cut_in_file_order(
     assert len(logged_warnings(caplog)) == over
 
 
+def test_only_the_entries_the_cap_keeps_get_a_claim(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A claim for each of a header's entries took most of a read's time. The
+    capped model is the one a read that claims every entry gives."""
+    count = MAX_MODEL_ENTRIES + 50
+    # File order is not key order, and each map is over the cap.
+    body = b"".join(
+        kv(f"n{i:04d}.context_length".encode(), UINT32, struct.pack("<I", i))
+        + kv(f"s{i:04d}".encode(), UINT32, struct.pack("<I", i))
+        + array(UINT8, 1, b"\0", key=f"a{i:04d}".encode())
+        for i in reversed(range(count))
+    )
+    meta = _read(tmp_path, 3 * count, body)
+    assert len(meta.hyperparameters) == count and len(meta.properties) > 2 * count
+    prefixes = [key.partition(".")[0] for key in meta.provenance]
+    assert prefixes.count("hyperparameter") == MAX_MODEL_ENTRIES
+    assert prefixes.count("property") == MAX_MODEL_ENTRIES
+
+    monkeypatch.setattr("pitloom.extract.ai_model.gguf.MAX_MODEL_ENTRIES", 10 * count)
+    every = _read(tmp_path, 3 * count, body)
+    assert len(every.provenance) > len(meta.provenance)
+    for model in (meta, every):
+        cap_and_warn(model, AiModelFormat.GGUF, "m.gguf")
+    assert list(meta.provenance.items()) == list(every.provenance.items())
+    assert meta == every
+
+
 def _model_view(sbom: str) -> tuple[str, dict[str, Any]]:
     """The AI package's comment and its artifact-metadata statement."""
     graph = json.loads(sbom)["@graph"]

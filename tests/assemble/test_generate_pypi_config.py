@@ -14,8 +14,10 @@ tests/core/test_config.py (the config key's reader).
 
 from __future__ import annotations
 
+import inspect
 import logging
 import re
+import typing
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager
 from pathlib import Path
@@ -29,6 +31,7 @@ from pitloom.assemble import (
     generate_git_sbom,
     generate_project_sbom,
     generate_pypi_sbom,
+    generate_pypi_sbom_with_download,
     generate_wheel_sbom,
 )
 from pitloom.assemble.spdx3 import deps_pypi
@@ -352,3 +355,13 @@ def test_a_dependency_lookup_escapes_each_segment(
     monkeypatch.setattr(deps_pypi, "fetch_json", _fetch)
     _real_lookup(name, version)
     assert asked == [expected]
+
+
+def test_the_signature_is_the_other_functions_with_its_own_return_type() -> None:
+    """A caller reads the options from it; the SBOM alone is a ``str``."""
+    both = inspect.signature(generate_pypi_sbom_with_download)
+    alone = inspect.signature(generate_pypi_sbom)
+    assert (both.return_annotation, alone.return_annotation) == ("PypiSbom", "str")
+    assert list(alone.parameters.values()) == list(both.parameters.values())
+    assert typing.get_type_hints(generate_pypi_sbom)["return"] is str
+    assert generate_pypi_sbom.__name__ == "generate_pypi_sbom"

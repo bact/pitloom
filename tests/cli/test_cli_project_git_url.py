@@ -266,7 +266,9 @@ def test_a_failure_to_read_the_fetched_project_names_the_projects_below(
         _run(monkeypatch, tmp_path, "project", _URL, "-o", str(tmp_path / "o.json"))
         == 1
     )
-    assert "services/a" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert f"ERROR: loom project: '{_URL}': no Python project" in err
+    assert "(services/a)" in err and str(folder) not in err
 
 
 @pytest.mark.parametrize("command", ["project", "generate"])
