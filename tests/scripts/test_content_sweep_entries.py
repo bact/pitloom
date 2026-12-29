@@ -22,6 +22,8 @@ import pytest
 
 from pitloom.assemble.spdx3._provenance_comment import build_provenance_comment
 from pitloom.core.claim import ClaimText
+from tests._claim_entries import file_entry
+from tests.provenance_helpers import old_comment
 
 pytestmark = pytest.mark.platform
 
@@ -149,22 +151,23 @@ def test_the_reader_agrees_with_the_writer_of_the_comment(
     entries: ModuleType,
 ) -> None:
     provenance = {
-        "name": "Source: m.h5 | Field: a; b",
-        "hyperparameters.learning rate": "Source: m.h5",
-        "properties.a/b~c: d; e": "Source: m.h5 | Note: x: y",
+        "name": file_entry("m.h5", "a; b"),
+        "hyperparameters.learning rate": file_entry("m.h5"),
+        "properties.a/b~c: d; e": file_entry("m.h5", note="x: y"),
         "version": ClaimText("Source: m.h5 | Kind: artifact-content"),
     }
     found = entries.comment_line_entries(build_provenance_comment(provenance))
     assert [(form, key) for form, key, _ in found] == [
-        ("comment", "name"),
-        ("comment", "hyperparameters.learning rate"),
-        ("comment", "properties.a/b~c\\u003a d\\u003b e"),
+        ("comment/2", "name"),
+        ("comment/2", "hyperparameters.learning rate"),
+        ("comment/2", "properties.a/b~c\\u003a d\\u003b e"),
         ("comment/2", "version"),
     ]
+    said = " | Asserter: originator | Basis: declared"
     assert [text for _, _, text in found] == [
-        "Source: m.h5 | Field: a\\u003b b",
-        "Source: m.h5",
-        "Source: m.h5 | Note: x: y",
+        f"Source: m.h5 | Kind: package-file | Location: a\\u003b b{said}",
+        f"Source: m.h5 | Kind: package-file{said}",
+        f"Source: m.h5 | Kind: package-file{said} | Note: x: y",
         "Source: m.h5 | Kind: artifact-content",
     ]
 
@@ -176,10 +179,10 @@ def test_only_a_line_feed_ends_a_comment_line(
     entries: ModuleType, boundary: str
 ) -> None:
     """A line boundary of ``str.splitlines`` other than a line feed may be
-    in an entry's text (the writer escapes CR and LF only): the entry is
+    in an entry's text (the older writer escaped CR and LF only): the entry is
     whole and the entries after it are kept."""
     provenance = {"name": f"Source: a{boundary}b", "version": "Source: m"}
-    comment = str(build_provenance_comment(provenance))
+    comment = old_comment(provenance)
     assert boundary in comment
     assert entries.comment_line_entries("A note.\n" + comment) == [
         ("comment", "name", f"Source: a{boundary}b"),

@@ -30,6 +30,7 @@ from pitloom.core.models import _clear_doc_counters, compute_doc_uuid
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract._dependency_licences import DependencyLicence
+from tests._claim_entries import file_entry
 from tests._license_graph import dependency_graph, graph_of, license_targets
 from tests.assemble.conftest import _FakeMetadata, _make_ci
 from tests.provenance_helpers import licence_claims
@@ -204,7 +205,7 @@ def test_a_held_noassertion_belongs_to_one_dependency() -> None:
     ):
         add_dependencies(
             ["a==1.0", "b==1.0"],
-            "Source: pyproject.toml | Field: project.dependencies",
+            file_entry("pyproject.toml", "project.dependencies"),
             require_spdx_id(main),
             ci,
             "two-deps",

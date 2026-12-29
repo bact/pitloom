@@ -23,9 +23,9 @@ from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.model_name_cap import (
     MAX_MODEL_NAME_CHARS,
-    MODEL_NAME_CUT_NOTE,
     cap_model_name,
 )
+from tests._claim_entries import file_entry
 
 
 def _stem_entry(label: str, container: str | None = None) -> str:
@@ -60,7 +60,7 @@ def test_resolve_name_cascade(
         format_info=AiModelFormatInfo(
             file_name=file_name, model_format=AiModelFormat.ONNX
         ),
-        provenance={"version": "Source: x.onnx | Field: model_version"},
+        provenance={"version": file_entry("x.onnx", "model_version")},
     )
     before = dict(model.provenance)
     resolved, provenance = model.resolve_name()
@@ -84,7 +84,7 @@ def test_format_fallback_drops_a_blank_names_provenance() -> None:
     model = AiModelMetadata(
         name="  ",
         format_info=AiModelFormatInfo(model_format=AiModelFormat.GGUF),
-        provenance={"name": "Source: x.gguf | Field: general.name", "version": "v"},
+        provenance={"name": file_entry("x.gguf", "general.name"), "version": "v"},
     )
     assert model.resolve_name() == ("gguf", {"version": "v"})
     assert "name" in model.provenance  # the model's own map is unchanged
@@ -130,11 +130,10 @@ def test_a_stem_name_cites_the_file_as_its_claims_name_it(
 @pytest.mark.parametrize(
     ("own", "source", "cut_mark"),
     [
-        (True, "Source: m.onnx | Field: graph.name", f" | Note: {MODEL_NAME_CUT_NOTE}"),
         (True, _READ_NAME, " | Change: cut"),
         (False, None, " | Change: cut"),
     ],
-    ids=["own-name-today-s-form", "own-name-claim", "stem"],
+    ids=["own-name-claim", "stem"],
 )
 @pytest.mark.parametrize("extra", [-1, 0, 1, 2**20], ids=["1023", "1024", "1025", "1M"])
 def test_resolve_name_caps_a_long_name(
@@ -142,8 +141,7 @@ def test_resolve_name_caps_a_long_name(
 ) -> None:
     """A name or stem over the cap is cut to its start, ``...``, ``~`` and 8
     hex digits of the SHA-256 of the whole name, that many code points in
-    all, and its provenance says so (a claim by ``Change: cut``, an entry
-    of today's form, as the Hub route still writes, by a ``Note``);
+    all, and its claim says so (``Change: cut``);
     ``name`` stays as read. The registry candidates and the label see the
     same cut name."""
     long = "\u0e01" * (MAX_MODEL_NAME_CHARS + extra)  # one code point, 3 bytes
@@ -165,9 +163,7 @@ def test_resolve_name_caps_a_long_name(
     assert model.name_cut_length() == (len(long) if cut else None)
     base = source if source is not None else _stem_entry(f"{long}.onnx")
     assert provenance["name"] == base + (cut_mark if cut else "")
-    assert isinstance(provenance["name"], cm.ClaimText) == (
-        cut_mark != f" | Note: {MODEL_NAME_CUT_NOTE}"
-    )
+    assert isinstance(provenance["name"], cm.ClaimText)
     assert model.name == (f" {long} " if own else None)
     assert model.provenance == ({"name": source} if own else {})
 

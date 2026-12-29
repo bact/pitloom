@@ -18,6 +18,7 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.extract.lock.cascade import apply_locked_dependencies
 from pitloom.extract.lock.pylock import extract_pylock_dependencies
 from pitloom.extract.lock.uv import extract_uv_lock_dependencies
+from tests._claim_entries import file_entry
 from tests._code_records import coded, has_parts
 
 pytestmark = pytest.mark.skipif(
@@ -75,7 +76,7 @@ def test_cascade_warnings(caplog: pytest.LogCaptureFixture, nasty_dir: Path) -> 
     metadata = ProjectMetadata(
         name="pkg",
         locked_dependencies=["b==1"],
-        provenance={"locked_dependencies": "Source: poetry.lock | Method: x"},
+        provenance={"locked_dependencies": file_entry("poetry.lock")},
     )
     with caplog.at_level(logging.WARNING):
         apply_locked_dependencies(metadata, nasty_dir)

@@ -28,10 +28,9 @@ from pitloom.assemble.spdx3._fragments_generated import (
     generated_properties,
 )
 from pitloom.assemble.spdx3._fragments_model_names import ModelNames
+from pitloom.assemble.spdx3._provenance_comment import read_provenance_comment_line
 from pitloom.assemble.spdx3.provenance import (
     build_provenance_comment,
-    provenance_comment_line,
-    provenance_comment_parts,
 )
 from pitloom.core import claim as cm
 from pitloom.core.claim import (
@@ -44,6 +43,7 @@ from pitloom.core.claim.technique_names import GENERATED_TECHNIQUES
 from pitloom.core.provenance import PROVENANCE_PROPERTY_FIELDS
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract.ai_model import read_ai_model
+from tests._claim_entries import file_entry
 
 # pylint: disable-next=unused-import
 from tests.assemble.test_fragments_generated import (  # noqa: F401
@@ -306,11 +306,10 @@ def test_a_provenance_entry_of_an_unexpected_shape_is_read_with_care(
 def test_the_comment_reader_and_writer_agree_on_the_format() -> None:
     """The line :func:`build_provenance_comment` writes is read back part by
     part, and another line is no provenance (one reader, one writer)."""
-    line = build_provenance_comment(
-        {"description": "Source: m | Method: x", "we;ird": "a; b"}
-    )
+    entries = {"description": file_entry("m"), "we;ird": file_entry("a; b")}
+    line = build_provenance_comment(entries)
     assert line is not None
-    parts = provenance_comment_parts(line)
-    assert parts is not None and len(parts) >= 2
-    assert provenance_comment_line(parts) == line
-    assert provenance_comment_parts("Other: description: x") is None
+    found = read_provenance_comment_line(line)
+    assert found is not None and len(found.parts) == 2
+    assert found.with_parts(found.parts) == line
+    assert read_provenance_comment_line("Other: description: x") is None

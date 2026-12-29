@@ -22,7 +22,6 @@ import pytest
 
 from pitloom.assemble.spdx3._provenance_comment import (
     CLAIM_COMMENT_PREFIX,
-    PROVENANCE_COMMENT_PREFIX,
     build_provenance_comment,
 )
 from pitloom.assemble.spdx3._provenance_encoders import (
@@ -34,9 +33,9 @@ from pitloom.assemble.spdx3._provenance_minimal import (
     comment_provenance,
 )
 from pitloom.core import claim as cm
-from pitloom.core.internal_error import InternalError
 from pitloom.core.legacy_entry import claim_entry
 from pitloom.core.provenance import parse_provenance_value
+from pitloom.messages import CodedValueError
 
 _NAME = "Source: m.gguf | Field: general.name"
 _GENERATED = "Source: Pitloom generator | Method: file_name_stem"
@@ -58,14 +57,14 @@ def _count() -> cm.ClaimText:
     )
 
 
-def _provenance() -> dict[str, str]:
-    return {"name": _NAME, "description": _GENERATED, "parameter_count": _count()}
+def _old(count: str) -> dict[str, str]:
+    return {"name": _NAME, "description": _GENERATED, "parameter_count": count}
 
 
 def _v1() -> dict[str, Any]:
-    """The same map as an earlier release wrote it: every entry parsed, the
-    count in its old words."""
-    provenance = {**_provenance(), "parameter_count": _OLD_COUNT}
+    """The map as an earlier release wrote it: every entry parsed, the count
+    in its old words."""
+    provenance = _old(_OLD_COUNT)
     return {
         "schema": cm.FIELDS_SCHEMA_V1,
         "kind": "fields",
@@ -74,34 +73,28 @@ def _v1() -> dict[str, Any]:
 
 
 def _v2() -> dict[str, Any]:
-    statement: dict[str, Any] = json.loads(PitloomV2Encoder().encode(_provenance()))
+    """The count as it is written, beside a ``legacy`` map, which nothing
+    writes."""
+    count: dict[str, str] = {"parameter_count": _count()}
+    statement: dict[str, Any] = json.loads(PitloomV2Encoder().encode(count))
+    old = _old("")
+    del old["parameter_count"]
+    statement["legacy"] = {f: parse_provenance_value(s) for f, s in old.items()}
     return statement
 
 
-def test_the_writer_puts_claims_under_fields_and_the_rest_under_legacy() -> None:
-    statement = _v2()
+def test_the_writer_puts_claims_under_field() -> None:
+    statement = fields_statement(cm.FIELDS_SCHEMA_V2, {"parameter_count": _count()})
     assert statement["schema"] == cm.FIELDS_SCHEMA_V2
-    assert list(statement["field"]) == ["parameter_count"]
-    assert statement["legacy"] == {
-        "name": {"source": "m.gguf", "location": "general.name"},
-        "description": {"source": "Pitloom generator", "method": "file_name_stem"},
-    }
+    assert list(statement["field"]) == ["parameter_count"] and "legacy" not in statement
     assert not cm.parse_fields_statement_v2(statement).problems
+    assert "field" not in fields_statement(cm.FIELDS_SCHEMA_V2, {})
 
 
-@pytest.mark.parametrize(
-    ("provenance", "maps"),
-    [({"name": _NAME}, ["legacy"]), ({"parameter_count": _count()}, ["field"])],
-    ids=["legacy-only", "claims-only"],
-)
-def test_an_empty_map_is_left_out(provenance: dict[str, str], maps: list[str]) -> None:
-    statement = fields_statement(cm.FIELDS_SCHEMA_V2, provenance)
-    assert [k for k in ("field", "legacy") if k in statement] == maps
-
-
-def test_a_claim_string_that_does_not_read_is_a_programming_error() -> None:
-    with pytest.raises(InternalError):
-        fields_statement(cm.FIELDS_SCHEMA_V2, {"x": cm.ClaimText("Nope")})
+def test_an_entry_that_is_no_claim_is_refused() -> None:
+    for entry in (cm.ClaimText("Nope"), _NAME):
+        with pytest.raises(CodedValueError):
+            fields_statement(cm.FIELDS_SCHEMA_V2, {"x": entry})
 
 
 @pytest.mark.parametrize("version", [_v1, _v2], ids=["v1", "v2"])
@@ -160,12 +153,9 @@ def test_anything_else_is_no_fields_statement(statement: object) -> None:
     assert fields_annotation(statement) is None
 
 
-def test_the_comment_has_todays_line_then_the_claim_line() -> None:
-    comment = build_provenance_comment(_provenance())
-    assert comment is not None
-    old, new = comment.split("\n")
-    assert old.startswith(PROVENANCE_COMMENT_PREFIX) and "parameter_count" not in old
-    assert new == f"{CLAIM_COMMENT_PREFIX}parameter_count: {_count()}"
+def test_the_comment_is_the_claim_line() -> None:
+    comment = build_provenance_comment({"parameter_count": _count()})
+    assert comment == f"{CLAIM_COMMENT_PREFIX}parameter_count: {_count()}"
 
 
 def test_the_claim_line_holds_only_what_minimal_keeps() -> None:
@@ -173,7 +163,7 @@ def test_the_claim_line_holds_only_what_minimal_keeps() -> None:
     plain = claim_entry(
         cm.Claim(
             field="name",
-            source=cm.SourceRef(label="pyproject.toml", kind=cm.KIND_ARTIFACT_CONTENT),
+            source=cm.SourceRef(label="pyproject.toml", kind=cm.KIND_MANIFEST),
             asserter=cm.ORIGINATOR,
             basis=cm.DECLARED,
         )

@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The licence claims of a library caller: ``license_name=`` and
-``license_concluded=`` with words, a claim or nothing in ``provenance``.
+``license_concluded=`` with a claim or nothing in ``provenance``.
 
 See also: test_license_package_claims.py (the claims Pitloom's readers make)
 and tests/core/test_invalid_claim.py (the errors of a caller's entry).
@@ -28,6 +28,7 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.messages import CodedValueError
 from tests._assembling import build
+from tests._claim_entries import words_entry
 from tests._code_records import coded
 from tests._license_graph import graph_of, project_graph
 from tests._root_licence import MIT_TEXT, main_package
@@ -38,9 +39,6 @@ from ._licence_claims_shared import MATCHED, TOOL, claim_of
 pytestmark = pytest.mark.usefixtures("licenseid_db_path")
 
 _Facets = dict[str, Any]
-
-#: Words of a caller that no claim could be read from, and are none.
-_NO_CLAIM = "Source: a | Asserter: nobody"
 
 
 def _claims(
@@ -64,12 +62,10 @@ def _claims(
     ("given", "location", "note"),
     [
         ({}, "license_name", None),
-        ({"license": "Source: a wiki"}, "license_name", "Source: a wiki"),
-        ({"license": _NO_CLAIM}, "license_name", _NO_CLAIM),
         ({"license": "  "}, "license_name", None),
         ({"license": caller_claim("license", "told")}, None, "told"),
     ],
-    ids=["none", "words", "like-a-claim", "blank", "claim"],
+    ids=["none", "blank", "claim"],
 )
 @pytest.mark.parametrize("name", ["MIT", MIT_TEXT.decode()], ids=["id", "text"])
 def test_a_library_callers_licence_is_the_callers_claim(
@@ -83,11 +79,18 @@ def test_a_library_callers_licence_is_the_callers_claim(
     assert declared.get("location") == location
 
 
+_ARGUMENTS = {"license": "license_name", "license_concluded": "license_concluded"}
+
+
 @pytest.mark.parametrize("words", [None, "told"])
 def test_the_two_licences_of_a_caller_are_told_apart_by_argument(
     words: str | None,
 ) -> None:
-    given = {} if words is None else {"license": words, "license_concluded": words}
+    given = {
+        key: caller_claim(cm.LICENSE_FIELD, words, argument=argument)
+        for key, argument in _ARGUMENTS.items()
+        if words
+    }
     claims = _claims("MIT", "MIT", **given)
     assert [(c["location"], c.get("note")) for c in claims] == [
         ("license_name", words),
@@ -324,9 +327,9 @@ _UNSOUND: dict[str, cm.ClaimText] = {
     "source-missing": ClaimEntry.of(
         (cm.Claim(field="license", asserter=cm.ORIGINATOR, basis=cm.DECLARED),)
     ),
-    "value-not-in-list": cm.ClaimText(_NO_CLAIM),
+    "value-not-in-list": cm.ClaimText("Source: a | Asserter: nobody"),
     "repeated-key": cm.ClaimText("Source: a | Source: b"),
-    "no-key": cm.ClaimText(" "),
+    "no-key": cm.ClaimText("a"),
 }
 
 
@@ -337,8 +340,7 @@ _UNSOUND: dict[str, cm.ClaimText] = {
 def test_a_callers_claim_that_breaks_a_rule_is_refused_by_its_key(
     name: str, rule: str, slot: str
 ) -> None:
-    """A claim string that does not read whole too, where plain words that
-    look like one are words."""
+    """A claim string that does not read whole too."""
     entry = _UNSOUND[rule]
     with pytest.raises(CodedValueError, match=rf" {slot}: .*\({rule}\)") as raised:
         _claims(name, "MIT", **{slot: entry})
@@ -349,10 +351,15 @@ def test_a_callers_claim_that_breaks_a_rule_is_refused_by_its_key(
 def test_an_entry_of_a_licence_the_caller_does_not_give_is_dropped(
     name: str | None,
 ) -> None:
-    given = {"license": "Source: x", "license_concluded": "Source: y"}
+    given = {
+        key: words_entry(cm.LICENSE_FIELD, words)
+        for key, words in (("license", "said x"), ("license_concluded", "said y"))
+    }
     metadata = ProjectMetadata(
-        name="demo", license_name=name, provenance={**given, "version": "Source: z"}
+        name="demo",
+        license_name=name,
+        provenance=dict(given),
     )
     text = str(project_graph(metadata))
-    assert "Source: x" not in text and "Source: y" not in text
+    assert "said x" not in text and "said y" not in text
     assert _claims(name, **given) == []

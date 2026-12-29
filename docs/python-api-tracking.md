@@ -340,9 +340,8 @@ fragment of a run has no run record, so each hash it measured has an entry:
 - A file or directory gone while it was read is absent: no entry.
 
 A `byte_size` above 2^53-1 that a library caller states is not written; its
-entry names the caller (or the source a typed claim gives) and reads `Basis:
-not-measured | Reason: over-size-number-limit | Reason-Class: limit`, with the
-caller's own provenance text as `Note`.
+entry names the caller (or the source of the claim given with it) and reads
+`Basis: not-measured | Reason: over-size-number-limit | Reason-Class: limit`.
 
 ## Config
 

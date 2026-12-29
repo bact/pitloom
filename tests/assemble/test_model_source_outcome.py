@@ -33,6 +33,7 @@ from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export._spdx3_credentials import GraphFinding, find_graph_credentials
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.logging_config import CODE_ATTR
+from tests._claim_entries import file_entry
 from tests._spdx3_validate import assert_spdx3_valid
 from tests._wheel_models import write_model_wheel
 from tests.assemble.conftest import _make_ci, _make_subject
@@ -411,11 +412,10 @@ def test_each_outcome_is_a_comment_line_of_its_own() -> None:
         outcome="refused",
         reason="over-model-extract-size",
     )
-    provenance = {"name": "Source: Pitloom generator | Method: file_name_stem"}
+    provenance = {"name": file_entry("Pitloom generator")}
     comment = build_provenance_comment(provenance, [hostile, plain])
     assert comment == (
-        "Metadata provenance: name: Source: Pitloom generator | "
-        "Method: file_name_stem\n"
+        f"Metadata provenance/2: name: {provenance['name']}\n"
         "Source outcome/1: Source: a\\u007cb\\u000ac.gguf | Kind: artifact-content | "
         "Outcome: refused | Reason: reader-not-run | Reason-Class: policy\n"
         "Source outcome/1: Source: z.gguf | Kind: artifact-content | "

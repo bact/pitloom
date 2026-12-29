@@ -28,7 +28,7 @@ from pitloom.export._spdx3_credentials._fields import (
     SOURCE_OUTCOME_COMMENT_PREFIX,
 )
 from pitloom.export._spdx3_credentials._mask import mask_graph_values
-from tests.provenance_helpers import old_note
+from tests.provenance_helpers import old_note, old_statement
 
 _URL = "https://u:S3CRET@h.example/x"
 _FIELD = "parameter_count"
@@ -89,10 +89,15 @@ def test_both_forms_of_a_claim_state_one_fingerprint() -> None:
     assert [f.fingerprint for f in record] == [f.fingerprint for f in line]
 
 
-def test_an_entry_of_todays_form_is_read_under_legacy_its_notes_a_list() -> None:
+def test_an_older_entry_is_read_under_legacy_its_notes_a_list() -> None:
     dep = f"foo @ {_URL}"
     provenance = {"declared_constraint": " | ".join([old_note(dep)] * 2)}
-    found = find_graph_credentials([_annotation(provenance)])
+    element = {
+        "spdxId": "urn:n",
+        "contentType": "application/json",
+        "statement": old_statement(provenance),
+    }
+    found = find_graph_credentials([element])
     assert {f.pointer for f in found} == {
         "/statement/legacy/declared_constraint/note/0"
     }

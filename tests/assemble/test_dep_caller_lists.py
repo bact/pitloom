@@ -31,6 +31,7 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._assembling import build
 from tests._author_routes import CREATED
+from tests._claim_entries import words_entry
 
 from .conftest import _make_ci
 
@@ -73,7 +74,6 @@ def test_a_callers_lock_with_no_provenance_names_the_caller() -> None:
         assert claim == {**caller, **more}
 
     zope = found["zope", "fields"]
-    assert "legacy" not in zope
     assert sorted(zope["field"]) == ["dependency", "version"]
     for claim in zope["field"].values():
         _of_caller(claim, package="zope")
@@ -88,38 +88,39 @@ def test_a_callers_lock_with_no_provenance_names_the_caller() -> None:
 @pytest.mark.parametrize(
     ("locked", "rule"), [("4.1", None), ("3.6", cm.RULE_EXPLICIT_PIN)]
 )
-@pytest.mark.parametrize("words", ["my lock tool", "Source: my.lock"])
 def test_a_version_of_a_lock_a_caller_describes_names_the_caller(
-    words: str, locked: str, rule: str | None
+    locked: str, rule: str | None
 ) -> None:
-    """No reader wrote the words, so the version is the caller's, without
-    them; a package only the lock lists has them as its ``dependency`` entry
-    and no version claim. The conflict record keeps both sides."""
+    """The version is the caller's, without its words; a package only the
+    lock lists has them in its ``dependency`` claim."""
+    words = "my lock tool"
     found = _statements(
         [f"idna=={locked}", "zope==5"],
         dependencies=_LISTED,
-        locked_dependencies=words,
+        locked_dependencies=words_entry("locked_dependencies", words),
     )
     entry = found["idna", "fields"]
-    assert "version" not in entry.get("legacy", {})
     version = entry["field"]["version"]
-    assert Path(version.pop("source")).name == Path(__file__).name
     assert version == {
-        "asserter": cm.ORIGINATOR,
+        "source": "tests/my.py",
+        "asserter": cm.SBOM_AUTHOR,
         "basis": cm.DECLARED,
         "kind": cm.KIND_CALLER,
         "package": "idna",
         **({} if rule is None else {"rule": rule}),
     }
     assert words not in json.dumps(entry)
-    assert "locked_dependency" in found["main", "fields"]["legacy"]
-    assert list(found["zope", "fields"]["legacy"]) == ["dependency"]
-    assert "field" not in found["zope", "fields"]
+    assert "locked_dependency" in found["main", "fields"]["field"]
+    zope = found["zope", "fields"]["field"]
+    assert {key: claim.get("note") for key, claim in zope.items()} == {
+        "dependency": words,
+        "version": None,
+    }
     record = found.get(("idna", "conflict"))
     assert (record is None) is (rule is None)
     if record is not None:
-        assert record["schema"].endswith("conflict/1")
-        assert [side["value"] for side in record["candidates"]] == [">=4", "3.6"]
+        assert record["schema"].endswith("conflict/2")
+        assert [side["value"] for side in record["candidate"]] == ["3.6", ">=4"]
 
 
 def test_a_locked_package_with_no_version_has_no_version_of_the_lock() -> None:

@@ -76,8 +76,7 @@ def locked_hash_entry(lock_entry: str, package: str, locked: LockedHash) -> str 
     """The ``verified_using`` entry of *package*'s hash *locked*, from the
     lock whose entry is *lock_entry*: the claim of the lock at the digest's
     place, ``other-party`` (the lock's record of an artefact another party
-    published), ``declared``; ``None`` for an entry with no claims (a
-    library caller's of today's form)."""
+    published), ``declared``; ``None`` for an entry of another source."""
     if not is_lock_listing(lock_entry):
         return None
     return caller_entry(
@@ -91,7 +90,7 @@ def locked_hash_entry(lock_entry: str, package: str, locked: LockedHash) -> str 
                 asserter=cm.OTHER_PARTY,
                 basis=cm.DECLARED,
             )
-            for claim in entry_claims_of(lock_entry) or ()
+            for claim in entry_claims_of(lock_entry, "locked_dependencies")
         ),
         of="locked_dependencies",
     )

@@ -34,6 +34,7 @@ from pitloom.core.dataset_metadata import DatasetMetadata
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.legacy_entry import claim_entry
 from pitloom.logging_config import CODE_ATTR
+from tests._claim_entries import file_entry
 from tests._lfs import lfs_pointer_bytes
 from tests._spdx3_validate import assert_spdx3_valid
 from tests.hash_helpers import file_hashes_json
@@ -268,6 +269,15 @@ def test_a_repeat_declaration_keeps_the_first_size(project: Path) -> None:
     assert _package(graph, "big.bin")["dataset_datasetSize"] == _BIG
 
 
+#: The record of a size its card states.
+_CARD = {
+    "source": "card.md",
+    "kind": "card",
+    "asserter": "originator",
+    "basis": "declared",
+}
+
+
 @pytest.mark.parametrize(
     ("name", "size", "entry"),
     [
@@ -277,8 +287,8 @@ def test_a_repeat_declaration_keeps_the_first_size(project: Path) -> None:
             len(_SMALL),
             {"source": "t.txt", **_record("byte-count", "measured")},
         ),
-        ("p.bin", 5, {"source": "card.md"}),
-        ("huge", 5, {"source": "card.md"}),
+        ("p.bin", 5, _CARD),
+        ("huge", 5, _CARD),
     ],
     ids=["stat", "read", "pointer", "unwritable"],
 )
@@ -287,7 +297,7 @@ def test_a_stated_size_loses_to_a_measured_one(
     monkeypatch: pytest.MonkeyPatch,
     name: str,
     size: int,
-    entry: dict[str, str] | None,
+    entry: dict[str, str],
 ) -> None:
     """A source stating 5 bytes (none in loom does yet): the measured size
     and its provenance replace it (a read one has an entry too); with none
@@ -295,7 +305,7 @@ def test_a_stated_size_loses_to_a_measured_one(
 
     def merged(_: DatasetSources, named: str) -> DatasetMetadata:
         return DatasetMetadata(
-            name=named, byte_size=5, provenance={"byte_size": "Source: card.md"}
+            name=named, byte_size=5, provenance={"byte_size": file_entry("card.md")}
         )
 
     monkeypatch.setattr(DatasetSources, "merged", merged)
@@ -436,11 +446,11 @@ def test_a_stated_entry_never_replaces_the_hash_evidence(
         return DatasetMetadata(
             name=named,
             version="9",
-            provenance={"version": "Source: c", "verified_using": "Source: c"},
+            provenance={"version": file_entry("c"), "verified_using": file_entry("c")},
         )
 
     monkeypatch.setattr(DatasetSources, "merged", merged)
     fields = _fields(_run(project / "o.json", name), name)
-    assert fields["version"] == {"source": "c"}
+    assert fields["version"]["source"] == "c"
     assert fields["verified_using"]["source"] == name
     assert fields["verified_using"]["basis"] in {"not-measured", "declared"}

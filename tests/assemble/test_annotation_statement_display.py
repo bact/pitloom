@@ -50,12 +50,13 @@ from pitloom.core.provenance import ProvenanceConfig
 from pitloom.core.untrusted_text import DISPLAY_CONTROLS
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.export.spdx3_json import Spdx3JsonExporter
+from tests._claim_entries import file_entry
 from tests._enrichment import card_field
 from tests.warning_helpers import logged_warnings
 
 from .conftest import _DOC_NAME, _DOC_UUID, _make_ci
 
-_SOURCE = "Source: m.gguf"
+_SOURCE = file_entry("m.gguf")
 _SUBJECT = "urn:example#Package-1"
 
 # (key as read, key as the statement shows it)
@@ -101,7 +102,7 @@ def test_a_fields_key_is_escaped_and_still_found(key: str, shown: str) -> None:
     assert _has_control(key)
     field = f"hyperparameters.{key}"
     annotation = _annotation({field: _SOURCE, "name": _SOURCE})
-    assert set(_decoded(annotation)["legacy"]) == {f"hyperparameters.{shown}", "name"}
+    assert set(_decoded(annotation)["field"]) == {f"hyperparameters.{shown}", "name"}
     assert fields_statement_key(field) == f"hyperparameters.{shown}"
     # Read back, the entry is dropped by its name as read; the other stays.
     emptied: set[spdx3.Annotation] = set()
@@ -116,7 +117,7 @@ def test_a_fields_key_is_escaped_and_still_found(key: str, shown: str) -> None:
 def test_a_statement_without_a_control_is_unchanged() -> None:
     provenance = {"hyperparameters.a\\u202e": _SOURCE, "na\u00efve": _SOURCE}
     statement = PitloomV2Encoder().encode(provenance)
-    assert set(json.loads(statement)["legacy"]) == set(provenance)
+    assert set(json.loads(statement)["field"]) == set(provenance)
 
 
 @pytest.mark.parametrize("order", [(0, 1), (1, 0)], ids=["read-first", "read-last"])
@@ -128,14 +129,17 @@ def test_a_statement_without_a_control_is_unchanged() -> None:
 def test_two_keys_escaping_alike_are_one_entry_in_any_order(
     control: str, shown: str, kept: str, order: tuple[int, int]
 ) -> None:
-    items = [("a" + control, "Source: control"), ("a" + shown, "Source: literal")]
+    items = [
+        ("a" + control, file_entry("control")),
+        ("a" + shown, file_entry("literal")),
+    ]
     provenance = dict(items[index] for index in order)
     assert len(provenance) == 2
-    fields = json.loads(PitloomV2Encoder().encode(provenance))["legacy"]
+    fields = json.loads(PitloomV2Encoder().encode(provenance))["field"]
     # The later in RFC 8785 key order stays, whatever the order read: the
     # key with U+202E sorts after a backslash, the one with a C0 control
     # before it. Silent: an open known-bugs entry.
-    assert fields == {"a" + shown: {"source": kept}}
+    assert {key: one["source"] for key, one in fields.items()} == {"a" + shown: kept}
 
 
 def test_an_enrichment_statement_is_escaped() -> None:

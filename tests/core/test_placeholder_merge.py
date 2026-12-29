@@ -55,8 +55,8 @@ def test_a_url_label_takes_the_other_claim(
 def test_a_url_label_needs_claims_on_both_sides() -> None:
     urls, entry = _table("a", {"Homepage": "UNKNOWN", "Source": _REAL})
     other_urls, other_entry = _table("b", {"Homepage": _REAL})
-    assert filled_urls(urls, "plain", other_urls, other_entry) is None
-    assert filled_urls(urls, entry, other_urls, "plain") is None
+    assert filled_urls(urls, "", other_urls, other_entry) is None
+    assert filled_urls(urls, entry, other_urls, "") is None
     # An entry naming the table only names no label's claim.
     whole = pyproject_urls_entry("b", {})
     assert filled_urls(urls, entry, other_urls, whole) is None

@@ -33,6 +33,7 @@ from pitloom.assemble.spdx3.deps_originator import _resolve_metadata_url
 from pitloom.core.locked_hash import LockedHash
 from pitloom.core.models import _clear_doc_counters, compute_doc_uuid, generate_spdx_id
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
+from tests._claim_entries import file_entry
 
 from .conftest import _make_ci
 
@@ -115,7 +116,7 @@ def test_add_dependencies_pypi_fallback_fills_gaps_and_hash(
 
     add_dependencies(
         ["somepkg==2.0.0"],
-        "Source: pyproject.toml | Field: project.dependencies",
+        file_entry("pyproject.toml", "project.dependencies"),
         require_spdx_id(main_pkg),
         ci,
         "pypitest",
@@ -187,7 +188,7 @@ def test_add_dependencies_noassertion_when_nothing_found(
 
     add_dependencies(
         ["totallyunknownpkg>=1.0"],
-        "Source: pyproject.toml | Field: project.dependencies",
+        file_entry("pyproject.toml", "project.dependencies"),
         require_spdx_id(main_pkg),
         ci,
         "noassertion",
@@ -251,7 +252,7 @@ def test_add_dependencies_offline_skips_pypi_entirely(
 
     add_dependencies(
         ["somepkg>=1.0"],
-        "Source: pyproject.toml | Field: project.dependencies",
+        file_entry("pyproject.toml", "project.dependencies"),
         require_spdx_id(main_pkg),
         ci,
         "offlinetest",
@@ -272,8 +273,7 @@ def test_add_dependencies_offline_skips_pypi_entirely(
 def test_add_dependencies_offline_populates_hash_from_lock_file(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Unlike a PyPI-looked-up hash, a lock-file hash is available even
-    with offline=True -- see lock-hash-preservation.md."""
+    """Unlike a hash from PyPI, a lock file's is there offline too."""
     monkeypatch.setattr(deps_mod, "get_package_version", _uninstalled)
     monkeypatch.setattr(deps_mod, "get_pkg_metadata", _uninstalled)
     monkeypatch.setattr(deps_pypi, "_fetch_pypi_release_info", _uninstalled)
@@ -294,7 +294,7 @@ def test_add_dependencies_offline_populates_hash_from_lock_file(
 
     add_dependencies(
         ["somepkg==2.0.0"],
-        "Source: pyproject.toml | Field: project.dependencies",
+        file_entry("pyproject.toml", "project.dependencies"),
         require_spdx_id(main_pkg),
         ci,
         "offlinehashtest",
@@ -337,7 +337,7 @@ def test_add_dependencies_locked_hashes_given_but_no_entry_for_dependency(
 
     add_dependencies(
         ["somepkg==2.0.0"],
-        "Source: pyproject.toml | Field: project.dependencies",
+        file_entry("pyproject.toml", "project.dependencies"),
         require_spdx_id(main_pkg),
         ci,
         "nomatchhashtest",
@@ -388,7 +388,7 @@ def test_add_dependencies_lock_hash_wins_over_pypi_hash_online(
 
     add_dependencies(
         ["somepkg==2.0.0"],
-        "Source: pyproject.toml | Field: project.dependencies",
+        file_entry("pyproject.toml", "project.dependencies"),
         require_spdx_id(main_pkg),
         ci,
         "lockwinstest",
@@ -434,7 +434,7 @@ def test_add_dependencies_lock_hash_skipped_on_declared_pin_version_conflict(
 
     add_dependencies(
         ["somepkg==2.0.0"],
-        "Source: pyproject.toml | Field: project.dependencies",
+        file_entry("pyproject.toml", "project.dependencies"),
         require_spdx_id(main_pkg),
         ci,
         "pinconflicthashtest",
@@ -479,7 +479,7 @@ def test_add_dependencies_lock_hash_skipped_when_name_absent_from_locked_version
 
     add_dependencies(
         ["somepkg==2.0.0"],
-        "Source: pyproject.toml | Field: project.dependencies",
+        file_entry("pyproject.toml", "project.dependencies"),
         require_spdx_id(main_pkg),
         ci,
         "noversionhashtest",

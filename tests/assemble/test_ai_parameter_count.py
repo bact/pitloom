@@ -33,6 +33,7 @@ from pitloom.core.model_parameters import (
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import ProvenanceConfig
 from tests._assembling import build, build_model
+from tests._claim_entries import file_entry
 from tests.warning_helpers import logged_warnings
 
 _CREATION = CreationMetadata(creation_datetime="2026-01-01T00:00:00Z")
@@ -41,8 +42,8 @@ _SKIPPED = "parameter count not recorded"
 #: The line saying the format of every model built here.
 _FORMAT = "Model file format: gguf"
 _PROVENANCE = {
-    PARAMETER_COUNT_PROVENANCE_KEY: "Source: m.gguf | Field: tensor_infos",
-    "name": "Source: m.gguf | Field: general.name",
+    PARAMETER_COUNT_PROVENANCE_KEY: file_entry("m.gguf", "tensor_infos"),
+    "name": file_entry("m.gguf", "general.name"),
 }
 _Graph = list[dict[str, Any]]
 
@@ -180,7 +181,7 @@ def test_without_a_count_a_parameters_hyperparameter_stays(
 
 
 _BIASES = "Known biases: b1; b2"
-_PROV = "Metadata provenance: "
+_PROV = "Metadata provenance/2: "
 
 
 @pytest.mark.parametrize(

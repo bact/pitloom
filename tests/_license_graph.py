@@ -43,6 +43,7 @@ from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract.project.hatchling import metadata_from_hatchling
 from tests._assembling import build, build_deployed
+from tests._claim_entries import file_entry
 from tests.assemble.conftest import _FakeMetadata, _make_ci
 from tests.provenance_helpers import (
     conclusion_rules,
@@ -265,7 +266,7 @@ def dependency_graph(
     ):
         add_dependencies(
             ["dep==1.0"],
-            "Source: pyproject.toml | Field: project.dependencies",
+            file_entry("pyproject.toml", "project.dependencies"),
             require_spdx_id(main),
             ci,
             "dependency",

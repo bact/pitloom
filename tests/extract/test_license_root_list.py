@@ -29,6 +29,7 @@ from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
 from pitloom.extract._license_root import read_root_licences
 from pitloom.extract._license_root_list import noted
 from pitloom.extract._license_root_read import RootLicence
+from tests._claim_entries import file_entry, words_entry
 
 _LEFT_OUT = "classifiers left out: ISC License (ISCL), Zlib"
 _STATED = stated_licence_entry(
@@ -43,20 +44,21 @@ def test_the_classifiers_left_out_are_noted() -> None:
     assert licence.entry.claim.note == _LEFT_OUT
 
 
-def test_the_words_of_a_caller_are_kept_as_given() -> None:
-    licence = noted(RootLicence("MIT", "Source: PKG-INFO"), ["Zlib"])
-    assert licence.entry == "Source: PKG-INFO"
-
-
 _THREE = UntypedConflict(
     (
         {"value": "MIT", "role": "declared"},
-        {"value": "ISC", "role": "declared", "source": "my words"},
+        {
+            "value": "ISC",
+            "role": "declared",
+            "source": words_entry("license", "my words"),
+        },
         {"value": " ", "role": "declared"},
     )
 )
 _TWO = source_order_conflict(
-    "license", ConflictSide("MIT", ""), ConflictSide("ISC", "my words")
+    "license",
+    ConflictSide("MIT", ""),
+    ConflictSide("ISC", words_entry("license", "my words")),
 )
 
 
@@ -101,7 +103,7 @@ _OWN_CLAIM = claims_entry(
 
 
 @pytest.mark.parametrize(
-    "own", ["Source: my audit", _OWN_CLAIM], ids=["words", "claim"]
+    "own", [file_entry("my audit"), _OWN_CLAIM], ids=["words", "claim"]
 )
 def test_the_entry_a_caller_gives_with_another_licence_is_kept(own: str) -> None:
     """Also one that names the source the reader took its licence from."""

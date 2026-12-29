@@ -23,15 +23,12 @@ def licence_claims(
     entry: str, argument: str, key: str = cm.LICENSE_FIELD
 ) -> tuple[cm.Claim, ...]:
     """The claims *entry*, given under *key*, keeps, that of its licence
-    first. A plain string is a library caller's words, whatever they say: the
-    claim of the caller, who gave the licence as *argument*, with them as the
-    ``Note``.
+    first; of no entry (a blank one), the claim of the library caller, who
+    gave the licence as *argument*.
 
     Raises:
-        pitloom.messages.CodedValueError: *entry* is a caller's claim string
-            that does not read whole (``claim-invalid/entry``).
+        pitloom.messages.CodedValueError: *entry* is a caller's text, or its
+            claim string that does not read whole (``claim-invalid/entry``).
     """
-    if isinstance(entry, cm.ClaimText):
-        return given_claims(entry, key)
-    words = entry.strip() or None
-    return (caller_claim(cm.LICENSE_FIELD, words, argument=argument),)
+    claims = given_claims(entry, key)
+    return claims or (caller_claim(cm.LICENSE_FIELD, argument=argument),)

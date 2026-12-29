@@ -52,9 +52,8 @@ from pitloom.core.base_models import (
     base_relations,
     model_bases,
 )
-from pitloom.core.claim.entry import entry_claims
 from pitloom.core.claim.technique_names import TECHNIQUE_RELATION_IMPLIED
-from pitloom.core.invalid_claim import caller_entry
+from pitloom.core.invalid_claim import caller_entry, given_claims
 
 if TYPE_CHECKING:
     from pitloom.core.ai_metadata import AiModelMetadata
@@ -127,11 +126,10 @@ def _role_claim(
     (``None``: no location, as the claim's own may be another base
     model's tag). A card's relation stated of no base model is cited only
     for itself (*unapplied*), never for a drawn base model's. ``None``
-    when the relation has no claim that reads whole (a library caller's
-    own text)."""
+    when the relation has no claim (a library caller gave none)."""
     stated = model.provenance.get(BASE_MODEL_RELATION_FIELD)
-    held = entry_claims(stated) if isinstance(stated, cm.ClaimText) else None
-    held = tuple(c for c in held or () if _unapplied(c) == unapplied)
+    held = given_claims(stated, BASE_MODEL_RELATION_FIELD)
+    held = tuple(c for c in held if _unapplied(c) == unapplied)
     if not held:
         return None
     stating = _stating(held, tagged)

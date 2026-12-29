@@ -431,7 +431,7 @@ its manifest, a file it ships, an AI model file's own metadata, a model card,
 its installed metadata or licence files (the project, a `loom env` package,
 or a dependency's installed copy read for a project SBOM), its PyPI JSON API
 record -- is `hasDeclaredLicense`. So is a licence a library caller gives,
-whatever its provenance entry says. The licence Pitloom or a library caller
+whatever its provenance claim says. The licence Pitloom or a library caller
 (`license_concluded=`) concludes for the main package, and the one Pitloom
 concludes for a dependency, are `hasConcludedLicense`.
 

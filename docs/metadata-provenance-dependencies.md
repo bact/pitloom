@@ -78,7 +78,6 @@ The version claim follows the way the version was chosen
 | --- | --- |
 | an exact pin of the requirement (`six==1.0.0`) | the declared list's claim, `Method: parsed`, located at the list's key (no index of the item) |
 | the lock's version | the lock's claim, `Location: version` (a pin file names no key), `Package: <name>` |
-| the lock's version for a declared package, where a library caller describes the lock in a text of its own | the caller's claim (`Kind: caller`, the calling script as `Source`), `Package: <name>`, without the text; a package only that lock lists has the text as its `dependency` entry and no version claim |
 | the environment Pitloom runs in | `Source: installed metadata`, `Kind: environment`, `Asserter: sbom-tool`, `Method: derived`, `Technique: environment-inspection`, `Basis: measured` |
 | none | no entry, and no `software_packageVersion` (an earlier release wrote `unknown`, also for a bundled library) |
 
@@ -135,11 +134,9 @@ It is read as [any `conflict/2` record](metadata-provenance-project.md#conflicts
   file in `agrees`.
 - A dependency list, or a locked one, that a library caller gives with no
   provenance is a claim of the caller: `kind: caller`, the calling script as
-  `source`. One given with a text of the caller's own that is no claim does
-  not say where the requirement is stated, and cannot be named in `agrees`:
-  that conflict is a `conflict/1` record of
-  `dependency_version`, each candidate with a
-  [`role`](metadata-provenance.md#conflict-candidate-roles).
+  `source`. One given with several claims does not say which of them states
+  the requirement: that conflict has no record, with a `WARNING:`
+  ([`claim-invalid/record`](message-codes-claims.md#claim-invalidrecord)).
 
 A package the lock pins at several versions, for the project's dependencies or
 for its extras, is left out of the lock's versions, with a `WARNING:`

@@ -3,7 +3,7 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""A ``not_measured`` provenance entry goes when a merge gives its element
+"""A ``not-measured`` claim goes when a merge gives its element
 the value (from every Annotation and the comment, one ``INFO:`` each), stays
 when no value arrives, and the result does not depend on the fold order or
 the surface.
@@ -32,8 +32,10 @@ from pitloom.assemble.spdx3._fragments_evidence import drop_superseded_absences
 from pitloom.assemble.spdx3._provenance_encoders import PitloomV2Encoder
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.assemble.spdx3.provenance import build_provenance_comment
+from pitloom.core import claim as cm
+from pitloom.core.claim import NOT_MEASURED
+from pitloom.core.claim.technique_names import TECHNIQUE_FILE_NAME_STEM
 from pitloom.core.config import FragmentConfig
-from pitloom.core.evidence import NOT_MEASURED, evidence_segment
 from pitloom.embed import ConfigOverrides, embed_wheel_sbom
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._license_graph import fragment_graph, write_fragment
@@ -44,10 +46,40 @@ from tests.provenance_helpers import statement_entries
 _NS = "https://spdx.org/spdxdocs/base"
 _D = "https://spdx.org/spdxdocs/data#D"
 _DIGEST = "ab" * 32
-_ABSENT = f"Source: d | {evidence_segment(NOT_MEASURED, 'over-dataset-hash-size')}"
+_SOURCE = cm.SourceRef(label="d", kind=cm.KIND_ARTIFACT_CONTENT)
+_ABSENT = cm.claim_text(
+    cm.Claim(
+        field="",
+        source=_SOURCE,
+        asserter=cm.SBOM_TOOL,
+        method=cm.DERIVED,
+        technique=cm.TECHNIQUE_CONTENT_HASH,
+        basis=NOT_MEASURED,
+        reason="over-dataset-hash-size",
+    )
+)
+_NAME = cm.claim_text(
+    cm.Claim(
+        field="",
+        source=_SOURCE,
+        asserter=cm.SBOM_TOOL,
+        method=cm.SYNTHESIZED,
+        technique=TECHNIQUE_FILE_NAME_STEM,
+        basis=cm.INFERRED,
+    )
+)
+_POINTER = cm.claim_text(
+    cm.Claim(
+        field="",
+        source=cm.SourceRef(label="pointer", kind=cm.KIND_POINTER),
+        asserter=cm.ORIGINATOR,
+        technique=cm.TECHNIQUE_POINTER_OID,
+        basis=cm.DECLARED,
+    )
+)
 #: The base's provenance: the hash and the size not measured, the name read.
-_PROVENANCE = {
-    "name": "Source: d | Method: x",
+_PROVENANCE: dict[str, str] = {
+    "name": _NAME,
     "verified_using": _ABSENT,
     "byte_size": _ABSENT,
 }
@@ -175,7 +207,7 @@ def test_a_merged_value_drops_its_entry(
         assert (f"{field}: Source: d" in dataset["comment"]) is kept, field
     lines = dataset["comment"].split("\n")
     assert any(
-        line.startswith("Metadata provenance: name: Source: d") for line in lines
+        line.startswith("Metadata provenance/2: name: Source: d") for line in lines
     )
     for prop in supplied:
         assert dataset[prop] == supplied[prop]
@@ -200,7 +232,7 @@ def test_an_entry_alone_takes_its_annotation_and_line(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, note: str | None
 ) -> None:
     """A comment that was only the provenance line goes as a whole."""
-    alone = {"verified_using": _ABSENT}
+    alone: dict[str, str] = {"verified_using": _ABSENT}
     line = build_provenance_comment(alone)
     absent = [
         _dataset(comment=line if note is None else f"{note}\n{line}"),
@@ -215,13 +247,13 @@ def test_an_entry_alone_takes_its_annotation_and_line(
     assert messages == [_info("verifiedUsing", "verified_using")]
 
 
-def test_an_entry_at_another_level_stays(
+def test_an_entry_of_another_basis_stays(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """The hash arrives with its own ``declared`` provenance; only the size
     was not measured, and no size arrives: nothing goes, nothing is said."""
-    size_absent = {"byte_size": _ABSENT}
-    declared = {"verified_using": "Source: pointer | Evidence: declared"}
+    size_absent: dict[str, str] = {"byte_size": _ABSENT}
+    declared: dict[str, str] = {"verified_using": _POINTER}
     absent = [
         _dataset(comment=build_provenance_comment(size_absent)),
         _annotation(f"{_NS}#Annotation-1", size_absent),
@@ -232,7 +264,7 @@ def test_an_entry_at_another_level_stays(
     ]
     dataset, messages, _ = _merge(tmp_path, caplog, [absent, measured])
     assert dataset["@fields"] == ["byte_size", "verified_using"]
-    assert "verified_using: Source: pointer | Evidence: declared" in dataset["comment"]
+    assert f"verified_using: {_POINTER}" in dataset["comment"]
     assert "byte_size: Source: d" in dataset["comment"]
     assert not messages
 
@@ -256,12 +288,12 @@ def test_a_fragment_provenance_line_is_dropped_after_a_comment_merge(
     dataset, messages, _ = _merge(tmp_path, caplog, [measured, _absent()])
     assert dataset["comment"].split("\n") == [
         "from f0",
-        "Metadata provenance: name: Source: d | Method: x; byte_size: " + _ABSENT,
+        f"Metadata provenance/2: name: {_NAME}; byte_size: {_ABSENT}",
     ]
     assert messages == [_info("verifiedUsing", "verified_using")]
 
 
-_LINE = build_provenance_comment({"a": "x"})
+_LINE = build_provenance_comment({"a": _NAME})
 
 
 @pytest.mark.parametrize(
@@ -337,7 +369,7 @@ def test_every_surface_drops_it(
     assert dataset["verifiedUsing"][0]["hashValue"] == _DIGEST
     assert dataset["dataset_datasetSize"] == 42
     assert NOT_MEASURED not in runs[0]
-    assert "Source: d | Method: x" in dataset["comment"]
+    assert f"name: {_NAME}" in dataset["comment"]
 
 
 def test_the_merge_runs_the_drop_without_a_fragment_value(
@@ -352,10 +384,10 @@ def test_the_merge_runs_the_drop_without_a_fragment_value(
 
 def _base_with_value_and_entry(exporter: Spdx3JsonExporter) -> None:
     """Give *exporter* the dataset holding both its hash and the
-    ``not_measured`` entry for it, in comment and Annotation (as a forged
+    ``not-measured`` claim for it, in comment and Annotation (as a forged
     file name once made it)."""
     ci = _creation_info()
-    alone = {"verified_using": _ABSENT}
+    alone: dict[str, str] = {"verified_using": _ABSENT}
     exporter.object_set.add(
         spdx3.dataset_DatasetPackage(
             spdxId=_D,

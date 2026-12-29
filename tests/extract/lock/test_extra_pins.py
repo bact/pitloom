@@ -33,6 +33,7 @@ from pitloom.extract.lock import apply_locked_dependencies
 from pitloom.extract.lock._extra_pins import apply_extra_pins
 from pitloom.extract.project import read_project
 from pitloom.messages.lock_files import Said
+from tests._claim_entries import file_entry
 
 _HASH = "a" * 64
 _REG = 'source = { registry = "https://pypi.org/simple" }'
@@ -170,9 +171,7 @@ def _metadata(prior: str | None = None) -> ProjectMetadata:
     metadata = ProjectMetadata(name="demo", dependencies=list(_DECLARED))
     if prior is not None:  # applied before the cascade (`_try_read_poetry()`)
         metadata.locked_dependencies = list(_CLOSURE)
-        metadata.provenance["locked_dependencies"] = (
-            f"Source: {prior} | Method: resolved_lockfile"
-        )
+        metadata.provenance["locked_dependencies"] = file_entry(prior)
     return metadata
 
 

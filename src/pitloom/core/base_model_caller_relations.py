@@ -34,7 +34,7 @@ from pitloom.core.base_models import (
     model_bases,
     stated_bases,
 )
-from pitloom.core.claim.entry import entry_claims
+from pitloom.core.invalid_claim import given_claims
 from pitloom.core.invocation import caller_claim
 from pitloom.core.legacy_entry import claims_entry
 
@@ -50,8 +50,8 @@ __all__ = [
 
 
 def _claims_of(entry: str | None) -> tuple[cm.Claim, ...]:
-    """The claims of a provenance *entry*; none of one that is no claim."""
-    return (entry_claims(entry) or ()) if isinstance(entry, cm.ClaimText) else ()
+    """The claims of a ``base_model_relation`` *entry*, none of no entry."""
+    return given_claims(entry, BASE_MODEL_RELATION_FIELD)
 
 
 def _entry(model: AiModelMetadata) -> tuple[cm.Claim, ...]:
@@ -227,17 +227,13 @@ def settle_relations(model: AiModelMetadata) -> None:
     *model* with the caller's claim: the one the caller gave in the
     ``base_model_relation`` entry (:func:`_own_claims`; one whose ``Value`` is
     another word states another relation), else
-    :func:`~pitloom.core.invocation.caller_claim` (the caller's own words as
-    the ``Note``), added to the entry."""
+    :func:`~pitloom.core.invocation.caller_claim`, added to the entry."""
     found = callers_relations(model)
     if not found:
         return
     held = _entry(model)
     own = _own_claims(model)
-    entry = model.provenance.get(BASE_MODEL_RELATION_FIELD, "")
-    made = caller_claim(
-        BASE_MODEL_RELATION_FIELD, None if held else entry.strip() or None
-    )
+    made = caller_claim(BASE_MODEL_RELATION_FIELD)
     bases = stated_bases(model)
     for at, word in found:
         given = (

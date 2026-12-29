@@ -52,9 +52,7 @@ Nor does it read a provenance record, JSON text in an `Annotation`'s
 only if it starts with `https://bact.github.io/pitloom/provenance/` and holds
 no `..`, `?` or `#`, then validate with `jsonschema` (installed with
 spdx3-validate) against that value plus `/schema.json`. No schema here:
-`fields/1` and `https://pitloom.dev/...` of older releases, and `conflict/1`,
-which this version still writes for a library caller's list with provenance
-text it does not recognise.
+`fields/1`, `conflict/1` and `https://pitloom.dev/...` of older releases.
 
 Part of a trio with `sbom-generate` and `sbom-enrich` (install all three):
 it refers to sections of `sbom-generate`.

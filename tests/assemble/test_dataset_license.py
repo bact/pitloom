@@ -28,6 +28,7 @@ from pitloom.core.dataset_metadata import (
 from pitloom.extract.dataset import read_dataset_card
 from tests._assembling import build_model
 from tests._author_routes import CREATED
+from tests._claim_entries import file_entry, words_entry
 from tests._license_graph import text_behind
 from tests._spdx3_validate import assert_spdx3_valid
 
@@ -104,10 +105,10 @@ def test_no_licence_makes_no_element_or_relationship(licence: str | None) -> Non
 @pytest.mark.parametrize(
     "provenance",
     [
-        "Source: PyPI JSON API",  # the originator's
-        "Field: license",  # no source: the caller's
+        file_entry("PyPI JSON API"),  # the originator's
+        words_entry("license", "told"),  # the caller's
     ],
-    ids=["pypi", "no-source"],
+    ids=["pypi", "caller"],
 )
 def test_a_licence_is_declared_whatever_its_entry(provenance: str) -> None:
     graph = _graph("MIT", provenance={"license": provenance})

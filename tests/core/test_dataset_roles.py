@@ -134,8 +134,6 @@ def test_the_role_a_relation_implies(
             "Source: hub | Kind: registry | Location: #/tags/0" + IMPLIED + HUB_FT,
         ),
         (None, None),
-        ("Source: README.md | Method: yaml_frontmatter", None),
-        (str(claims_entry(RELATION)), None),
     ],
     ids=[
         "claim",
@@ -144,16 +142,13 @@ def test_the_role_a_relation_implies(
         "card-after-file",
         "tag-after-file",
         "absent",
-        "older-form",
-        "caller-text",
     ],
 )
 def test_the_role_cites_the_relation_s_claim(
     stated: str | None, claim: str | None
 ) -> None:
     """One claim per model, whatever the number of bases; none, but the
-    role still, when the relation has no claim of the claim model (a
-    library caller's own text, even in the claim form, is kept as text)."""
+    role still, when the relation has none."""
     reference = DatasetReference("trainedOn", DatasetMetadata(name="o/d"))
     imply_dataset_roles(model_with("finetune", ["o/a", "o/b"], stated), [reference])
     assert reference.relationship_type == "finetunedOn"

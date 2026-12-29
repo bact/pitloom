@@ -61,7 +61,7 @@ def _claim(**changes: Any) -> cm.Claim:
 
 def _fields() -> _Statement:
     """A ``fields`` statement with each of its four parts, as the encoder
-    writes it."""
+    writes it, but for ``legacy``."""
     measured = _claim(
         source=cm.SourceRef(label="m.bin", kind=cm.KIND_ARTIFACT_CONTENT),
         asserter=cm.SBOM_TOOL,
@@ -76,10 +76,11 @@ def _fields() -> _Statement:
         "version": stand_in_text(
             cm.StandIn(field="version", technique=cm.STAND_IN_VERSION, value="unknown")
         ),
-        "summary": "Source: pyproject.toml | Field: project.description",
     }
     text = PitloomV2Encoder().encode(provenance, (_OUTCOME,))
     statement: _Statement = json.loads(text)
+    # As the schema still allows; nothing writes it.
+    statement["legacy"] = {"summary": {"source": "pyproject.toml"}}
     return statement
 
 

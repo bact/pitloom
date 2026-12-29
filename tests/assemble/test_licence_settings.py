@@ -37,6 +37,7 @@ from pitloom.embed import ConfigOverrides, embed_wheel_sbom
 from pitloom.extract.env import Environment
 from pitloom.messages import CodedValueError, code_of
 from tests._assembling import build
+from tests._claim_entries import file_entry
 from tests._installed_dependency import DEP, INFO, install, package_id
 from tests._license_graph import graph_of
 from tests._root_licence import (
@@ -149,7 +150,7 @@ def test_the_settings_reach_a_locked_transitive_dependency(
         version="1.0",
         dependencies=["other==1.0"],
         locked_dependencies=["other==1.0", f"{DEP}==1.0"],
-        provenance={"locked_dependencies": "Source: poetry.lock"},
+        provenance={"locked_dependencies": file_entry("poetry.lock")},
     )
     doc = DocumentModel(project=project, creation_metadata=CreationMetadata())
     graph = graph_of(build(doc, offline=True, licence_settings=_BOTH_SETTINGS))

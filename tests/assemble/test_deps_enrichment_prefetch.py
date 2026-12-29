@@ -44,6 +44,7 @@ from pitloom.core.models import _clear_doc_counters, compute_doc_uuid, generate_
 from pitloom.core.project import ProjectMetadata
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract._extract_utils import fetch_json
+from tests._claim_entries import file_entry
 from tests._fake_opener import answer, fake_opener
 from tests._network import skip_on_network_error
 from tests._network_retry import retry_on_transient_server_error
@@ -175,7 +176,7 @@ def test_add_dependencies_uses_prefetch_cache_not_individual_fetches(
 
     add_dependencies(
         ["pkg-a==1.0", "pkg-b==1.0", "pkg-c==1.0"],
-        "Source: pyproject.toml | Field: project.dependencies",
+        file_entry("pyproject.toml", "project.dependencies"),
         require_spdx_id(main_pkg),
         ci,
         "prefetchtest",

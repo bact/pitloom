@@ -7,8 +7,7 @@
 
 See also: :mod:`pitloom.assemble.spdx3.provenance` for annotation builders and
 emission, :mod:`pitloom.assemble.spdx3._provenance_minimal` for the entries
-the ``minimal`` detail keeps, and
-:func:`pitloom.core.provenance.parse_provenance_value`.
+the ``minimal`` detail keeps.
 """
 
 from __future__ import annotations
@@ -32,12 +31,10 @@ from pitloom.core.claim import (
     SourceOutcome,
     claim_record,
     outcome_string,
-    parse_claim_string,
 )
-from pitloom.core.claim.class_problems import blocking
-from pitloom.core.claim.entry import ClaimEntry, StandInText
+from pitloom.core.claim.entry import StandInText
 from pitloom.core.internal_error import InternalError
-from pitloom.core.provenance import provenance_record
+from pitloom.core.invalid_claim import given_claims, refuse_text
 from pitloom.core.untrusted_text import (
     escape_display_controls,
     escape_display_controls_in_json,
@@ -209,21 +206,11 @@ def claim_entry_record(field: str, text: ClaimText) -> Any:
     several), else of the claim string parsed.
 
     Raises:
-        pitloom.core.internal_error.InternalError: *text* does not read
-            whole: every claim string is Pitloom's own
-            (:func:`pitloom.core.legacy_entry.claim_entry`).
+        pitloom.messages.CodedValueError: *text*, a library caller's, does
+            not read whole (``claim-invalid/entry``).
     """
-    if isinstance(text, ClaimEntry):
-        records = [claim_record(claim) for claim in text.claims]
-        if len(records) == 1:
-            return records[0]
-        return records
-    parsed = parse_claim_string(text, field=field)
-    broken = blocking(parsed.problems)
-    if broken:
-        codes = ", ".join(p.code for p in broken)
-        raise InternalError(f"a claim string of {field!r} does not read: {codes}")
-    return claim_record(parsed.claim)
+    records = [claim_record(claim) for claim in given_claims(text, field)]
+    return records[0] if len(records) == 1 else records
 
 
 def fields_statement(
@@ -234,26 +221,25 @@ def fields_statement(
     """*provenance* as a version 2 ``fields`` statement: each claim string
     (:class:`~pitloom.core.claim.ClaimText`) as its record under
     ``field``, each stand-in mark (:class:`~pitloom.core.claim.StandInText`)
-    under ``stand_in``, every other entry parsed
-    (:func:`~pitloom.core.provenance.provenance_record`: notes a list) under
-    ``legacy``, and each of *outcomes*, in order, as its string
+    under ``stand_in``, and each of *outcomes*, in order, as its string
     (:func:`~pitloom.core.claim.outcome_string`) in the list
-    ``source_outcome``; an empty map or list left out."""
+    ``source_outcome``; a blank entry, and an empty map or list, left out.
+
+    Raises:
+        pitloom.messages.CodedValueError: An entry, a library caller's, is
+            text (``claim-invalid/entry``).
+    """
+    refuse_text(provenance)
     claims: dict[str, Any] = {}
-    legacy: dict[str, Any] = {}
     stand_ins: dict[str, str] = {}
     for field, src in provenance.items():
         if isinstance(src, ClaimText):
             claims[field] = claim_entry_record(field, src)
         elif isinstance(src, StandInText):
             stand_ins[field] = src.technique
-        else:
-            legacy[field] = provenance_record(src)
     statement: dict[str, Any] = {"schema": schema_url, "kind": FIELDS_KIND}
     if claims:
         statement["field"] = claims
-    if legacy:
-        statement["legacy"] = legacy
     if stand_ins:
         statement[STAND_IN_MAP] = stand_ins
     if outcomes:
@@ -264,9 +250,9 @@ def fields_statement(
 # pylint: disable-next=too-few-public-methods
 class PitloomV2Encoder:
     """Pitloom's own JSON schema (the default): a ``fields/2`` statement,
-    the claims under ``field``, the entries of the areas not yet written
-    in the claim form under ``legacy`` and the source outcomes under
-    ``source_outcome`` (:func:`fields_statement`)."""
+    the claims under ``field``, the marks of stand-ins under ``stand_in``
+    and the source outcomes under ``source_outcome``
+    (:func:`fields_statement`)."""
 
     schema_id = "pitloom/2"
     schema_url = FIELDS_SCHEMA_V2

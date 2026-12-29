@@ -33,6 +33,8 @@ from pitloom.core.base_model_statements import BaseStatement
 from pitloom.core.base_models import CARD_NO_BASE_DRAWN_NOTE
 from pitloom.core.claim.entry import entry_claims
 from pitloom.core.legacy_entry import claims_entry
+from pitloom.messages import CodedValueError
+from tests._claim_entries import words_entry
 from tests._conflicts import base_candidates
 
 _CONFLICT = "model-field-conflict/card-base-models"
@@ -215,7 +217,7 @@ def test_what_the_caller_states_beside_its_base_models_stands() -> None:
 def test_a_caller_s_own_words_are_the_note(texts: list[str]) -> None:
     model = _read("org/a")
     model.base_models = texts
-    model.provenance["base_model"] = " from my paper "
+    model.provenance["base_model"] = words_entry("base_model", "from my paper")
     settle_caller_bases(model)
     entry = model.provenance["base_model"]
     assert isinstance(entry, cm.ClaimText)
@@ -292,15 +294,15 @@ def test_the_claim_of_a_dropped_base_s_relation_goes_with_it(
     assert [c.source for c in held or ()] == [c.source for c in claims]
 
 
-def test_a_relation_claim_that_is_of_no_base_or_the_caller_s_stays() -> None:
-    model = _read("org/a")
+def test_a_relation_claim_that_is_of_no_base_stays() -> None:
+    model, mine = _read("org/a"), words_entry(_FT, "my own words")
     model.provenance[_FT] = claims_entry(_CONVERTED, _UNAPPLIED)
     model.base_models = ["org/z"]
     settle_caller_bases(model)
     assert model.provenance[_FT] == claims_entry(_UNAPPLIED)
-    model.base_models, model.provenance[_FT] = ["org/y"], "my own words"
+    model.base_models, model.provenance[_FT] = ["org/y"], mine  # no relation is stated
     settle_caller_bases(model)
-    assert model.provenance[_FT] == "my own words"
+    assert _FT not in model.provenance
 
 
 def test_a_caller_after_a_recorded_conflict_repeats_no_candidate() -> None:
@@ -334,6 +336,56 @@ def test_a_claim_of_another_value_is_no_claim_of_the_base_model() -> None:
         assert first == named[0]
         assert (second.asserter, second.value) == (cm.SBOM_AUTHOR, None)
         assert second.note == cm.claim_string(named[1])
+
+
+@pytest.mark.parametrize(
+    ("value", "stated"),
+    [
+        (None, ["mine", "mine"]),
+        ("org/b", [None, "mine"]),
+        ("org/z", ["mine", "mine"]),
+    ],
+    ids=["of-each", "of-one", "of-none"],
+)
+@pytest.mark.parametrize("read", [True, False])
+def test_one_claim_for_several_base_models_is_not_lost(
+    value: str | None, stated: list[str | None], read: bool
+) -> None:
+    """``claim_text()`` gives one claim; a ``Value`` says which it is of."""
+    model = _read("org/a") if read else AiModelMetadata(name="m")
+    model.base_models = ["org/a", "org/b"]
+    claim = dataclasses.replace(_claim("k", cm.OTHER_PARTY), value=value, note="mine")
+    model.provenance["base_model"] = cm.claim_text(claim)
+    settle_caller_bases(model)
+    entry = model.provenance["base_model"]
+    assert isinstance(entry, cm.ClaimText)
+    claims = entry_claims(entry) or ()
+    assert len(claims) == 2
+    for own, note in zip(claims, stated, strict=True):
+        if value == "org/z":
+            assert (own.asserter, own.note) == (cm.SBOM_AUTHOR, cm.claim_string(claim))
+        elif note is None:
+            assert own.asserter == (cm.ORIGINATOR if read else cm.SBOM_AUTHOR)
+            assert own.note is None
+        else:
+            assert own == claim
+
+
+def test_claims_of_some_of_the_base_models_are_the_caller_s_of_each() -> None:
+    model = AiModelMetadata(name="m", base_models=["org/a", "org/b", "org/c"])
+    model.provenance["base_model"] = claims_entry(_claim("k0"), _claim("k1"))
+    settle_caller_bases(model)
+    assert [who for who, _ in _stated(model)] == ["sbom-author"] * 3
+
+
+@pytest.mark.parametrize("value", [None, "org/b"])
+def test_a_claim_for_several_base_models_keeps_the_rules(value: str | None) -> None:
+    """The others are written from it."""
+    model = AiModelMetadata(name="m", base_models=["org/a", "org/b"])
+    broken = dataclasses.replace(_claim("k", cm.AI_AGENT), value=value)
+    model.provenance["base_model"] = cm.claim_text(broken)
+    with pytest.raises(CodedValueError, match="base_model: .*asserter-basis-pair"):
+        settle_caller_bases(model)
 
 
 def test_a_list_unset_takes_what_was_read_with_it() -> None:
@@ -395,6 +447,6 @@ def test_an_entry_no_base_model_is_left_of_goes() -> None:
     """Placeholders alone: an entry the caller wrote of them is no claim
     of what stands."""
     model = AiModelMetadata(name="m", base_models=["N/A"])
-    model.provenance["base_model"] = "mine"
+    model.provenance["base_model"] = words_entry("base_model", "mine")
     settle_caller_bases(model)
     assert model.base_models is None and "base_model" not in model.provenance

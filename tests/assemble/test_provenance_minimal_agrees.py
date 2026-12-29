@@ -33,6 +33,7 @@ from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.models import _clear_doc_counters
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.export.spdx3_json import Spdx3JsonExporter
+from tests._claim_entries import file_entry
 
 from .conftest import _DOC_NAME, _DOC_UUID, _make_ci, _make_subject
 
@@ -188,7 +189,7 @@ def test_the_comment_line_holds_the_named_claim(named: bool) -> None:
 
 
 def test_an_old_form_entry_kept_beside_names_nothing() -> None:
-    legacy = "Source: LICENSE | Method: licenseid_detection"
+    legacy = file_entry("LICENSE")
     match = dataclasses.replace(_MATCH, agrees=())
     provenance = {**_provenance(match), "license": legacy}
     assert list(filter_high_signal(provenance)) == ["base_model_match", "license"]

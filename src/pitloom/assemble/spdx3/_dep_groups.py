@@ -54,6 +54,8 @@ from pitloom.assemble.spdx3.deps_installed import (
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.dependency_statements import claims_of_requirement
+from pitloom.core.invalid_claim import given_claims
+from pitloom.core.legacy_entry import claims_entry
 from pitloom.core.lock_origin import LOCKED_DEPENDENCIES, lock_conflicts
 from pitloom.core.locked_conflict import SeveralVersions, several_versions_conflicts
 from pitloom.core.marker_here import is_true_here
@@ -365,14 +367,26 @@ def _locked_conflicts(
     """The held records of the packages pinned at several versions: those
     its lock reader met (:func:`~pitloom.core.lock_origin.lock_conflicts`),
     then those of *several*, met in *metadata*'s list, from the one claim
-    of its ``locked_dependencies`` entry (none for an entry of today's
-    form, or of several claims)."""
+    of its ``locked_dependencies`` entry (none for one of several
+    claims)."""
     origin = metadata.stated_lock_origin()
     held = () if origin is None else lock_conflicts(origin)
     entry = metadata.provenance.get(LOCKED_DEPENDENCIES)
-    if several and isinstance(entry, ClaimEntry) and len(entry.claims) == 1:
-        held += several_versions_conflicts(entry.claims[0], several)
+    claims = given_claims(entry, LOCKED_DEPENDENCIES) if several else ()
+    if len(claims) == 1:
+        held += several_versions_conflicts(claims[0], several)
     return held
+
+
+def _locked_entry(metadata: ProjectMetadata) -> str:
+    """The entry of *metadata*'s locked list, ``""`` for none. A claim given as
+    its string is made one that names its field: a lock's list is told from a
+    declared one by it, once the entry is that of the list the packages are
+    from."""
+    entry = metadata.provenance.get(LOCKED_DEPENDENCIES, "")
+    if not isinstance(entry, cm.ClaimText) or isinstance(entry, ClaimEntry):
+        return entry
+    return claims_entry(held=given_claims(entry, LOCKED_DEPENDENCIES))
 
 
 def project_dependencies(
@@ -386,7 +400,7 @@ def project_dependencies(
     list :func:`group_dependencies`'d once; the records of its packages
     pinned at several versions (:func:`_locked_conflicts`), of which
     *several_versions* are those left out of its list."""
-    locked_provenance = metadata.provenance.get(LOCKED_DEPENDENCIES, "")
+    locked_provenance = _locked_entry(metadata)
     if not locked_provenance and (locked_versions or transitive_only):
         locked_provenance = caller_list_entry(LOCKED_DEPENDENCIES)
     direct = group_dependencies(
