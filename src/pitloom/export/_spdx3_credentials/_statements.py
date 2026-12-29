@@ -48,12 +48,7 @@ from pitloom.export._spdx3_credentials._fields import (
     with_tokens,
 )
 from pitloom.export._spdx3_credentials._hit import read_hit
-from pitloom.export._spdx3_credentials._places import (
-    At,
-    Paths,
-    json_nodes,
-    url_forms,
-)
+from pitloom.export._spdx3_credentials._places import At, Paths, json_nodes, url_forms
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator

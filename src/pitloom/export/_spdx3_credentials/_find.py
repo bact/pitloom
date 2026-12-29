@@ -54,11 +54,7 @@ from pitloom.export._spdx3_credentials._fields import (
     with_tokens,
 )
 from pitloom.export._spdx3_credentials._hit import hit_alone, read_hit
-from pitloom.export._spdx3_credentials._places import (
-    At,
-    json_nodes,
-    pointer_text,
-)
+from pitloom.export._spdx3_credentials._places import At, json_nodes, pointer_text
 from pitloom.export._spdx3_credentials._statements import (
     Value,
     keyed,

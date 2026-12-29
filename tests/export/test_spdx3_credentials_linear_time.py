@@ -32,13 +32,8 @@ from pitloom.export._spdx3_credentials import (
     find_graph_credentials,
 )
 from pitloom.export._spdx3_credentials._fields import KeyPath
-from pitloom.export._spdx3_credentials._places import (
-    At,
-    json_nodes,
-)
-from pitloom.export._spdx3_credentials._statements import (
-    statement_values,
-)
+from pitloom.export._spdx3_credentials._places import At, json_nodes
+from pitloom.export._spdx3_credentials._statements import statement_values
 from tests._linear_time import assert_linear_time
 
 #: The time a run takes depends on the operating system's clock and

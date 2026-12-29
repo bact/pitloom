@@ -40,9 +40,7 @@ from pitloom.export._spdx3_credentials._find import (
 )
 from pitloom.export._spdx3_credentials._hit import holds_masks_alone, url_words
 from pitloom.export._spdx3_credentials._mask import Stated
-from pitloom.export._spdx3_credentials._places import (
-    as_url,
-)
+from pitloom.export._spdx3_credentials._places import as_url
 from pitloom.messages.url_credentials import (
     refused_error,
     say_accepted,
