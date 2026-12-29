@@ -191,6 +191,19 @@ def _escape_spaces(text: str) -> str:
     return "".join(f"\\u{ord(char):04x}" for char in text)
 
 
+def _is_plain(text: str) -> bool:
+    """Whether *text* is printable ASCII with no backslash, no ``|`` and no
+    space at either end, so has nothing to escape: nearly every value is, and
+    a large project writes tens of thousands."""
+    return (
+        text.isascii()
+        and text.isprintable()
+        and "\\" not in text
+        and "|" not in text
+        and text.strip() == text
+    )
+
+
 def sanitize_provenance_text(text: str) -> str:
     """*text*, untrusted, as one value of a claim string
     (:func:`pitloom.core.claim.claim_string`) and of a source outcome's.
@@ -208,6 +221,8 @@ def sanitize_provenance_text(text: str) -> str:
     are: TAB inside the value, ``;``, ``,`` and ``:`` (only the first
     ``:`` of a segment ends its key). No length cap. Clean text comes back
     unchanged."""
+    if _is_plain(text):
+        return text
     shown = provenance_json_text(text.translate(_VALUE_ESCAPES))
     end = len(shown.rstrip())
     start = min(len(shown) - len(shown.lstrip()), end)

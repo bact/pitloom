@@ -721,6 +721,9 @@ and this project adheres to
   `str` ([#995])
 - An access token on its own in Pitloom's provenance (a note, a source outcome,
   a comment line) is warned of or refused ([#1000])
+- `loom id generate`, merges and environment SBOMs take less time on large input:
+  the same work is no longer repeated for each file, author or licence
+  ([#000])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -883,6 +886,7 @@ and this project adheres to
 [#980]: https://github.com/bact/pitloom/pull/980
 [#981]: https://github.com/bact/pitloom/pull/981
 [#982]: https://github.com/bact/pitloom/pull/982
+[#000]: https://github.com/bact/pitloom/pull/000
 [#985]: https://github.com/bact/pitloom/pull/985
 [#991]: https://github.com/bact/pitloom/pull/991
 [#995]: https://github.com/bact/pitloom/pull/995

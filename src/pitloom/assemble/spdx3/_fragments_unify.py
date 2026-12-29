@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable, Sequence
-from typing import Any, cast
+from typing import cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -46,7 +46,11 @@ from pitloom.assemble.spdx3._fragments_licenses import (
 from pitloom.assemble.spdx3._fragments_model_names import ModelNames
 from pitloom.assemble.spdx3._fragments_one_edge import HeldEdges, differs_in
 from pitloom.assemble.spdx3._fragments_package_groups import PackageGroups
-from pitloom.assemble.spdx3._fragments_props import _merge_properties, _signature
+from pitloom.assemble.spdx3._fragments_props import (
+    _merge_properties,
+    _signature,
+    canonical_order,
+)
 from pitloom.assemble.spdx3._fragments_rewrite import (
     ENVELOPE_TYPES,
     envelope_roots,
@@ -62,20 +66,6 @@ log = logging.getLogger(__name__)
 
 _HASHABLE_TYPES = HASHABLE_TYPES
 _STRUCTURAL_TYPES: tuple[type, ...] = (spdx3.Agent, spdx3.Tool)
-
-
-def _canonical_merge_key(obj: spdx3.SHACLObject) -> tuple[Any, ...]:
-    """Deterministic sort key of the objects of a set, for unification.
-
-    Canonical: this order drives :class:`_MergeIndex` construction and
-    :func:`_merge_fragment_set`'s iteration, which decides which duplicate
-    survives when :meth:`_MergeIndex.find_structural_duplicate` returns the
-    first match -- whose properties SBOM output has, not just their order.
-    Changing this key changes SBOM output content; re-verify
-    ``test_graph_element_ordering`` and
-    ``test_combined_output_is_deterministic`` after any change here."""
-    obj_id: str = getattr(obj, "_id", None) or ""
-    return (type(obj).__name__, obj_id, _signature(obj))
 
 
 def _as_element(obj: spdx3.SHACLObject) -> spdx3.Element:
@@ -118,7 +108,7 @@ class _MergeIndex:
         self.sources: dict[str, set[str]] = {}
         for source, objects in (("", self.own_objects), *fragments):
             self.note_source(source, objects)
-        self.structural: dict[type, list[spdx3.SHACLObject]] = {}
+        self.structural: dict[type, list[spdx3.Element]] = {}
         #: The base's models; :meth:`ModelNames.finish` settles their names.
         self.model_names = ModelNames(exporter, exporter.object_set.objects)
         #: The properties of those models that Pitloom generated.
@@ -149,13 +139,13 @@ class _MergeIndex:
         self.fragment_ids: set[str] = set()
         self.dropped: dict[str, str] = {}
         self.roots: list[str] = []
-        for obj in sorted(exporter.object_set.objects, key=_canonical_merge_key):
+        for obj in canonical_order(exporter.object_set.objects):
             self._index(obj)
 
     def _index(self, obj: spdx3.SHACLObject) -> None:
         self.hashes.add(obj)
         if isinstance(obj, _STRUCTURAL_TYPES):
-            self.structural.setdefault(type(obj), []).append(obj)
+            self.structural.setdefault(type(obj), []).append(_as_element(obj))
 
     def fold(self, survivor: spdx3.SHACLObject, obj: spdx3.SHACLObject) -> None:
         """Fold the fields of *obj* into *survivor*, found by a SHA-256 it
@@ -348,11 +338,15 @@ class _MergeIndex:
     def find_structural_duplicate(
         self, obj: spdx3.SHACLObject
     ) -> spdx3.SHACLObject | None:
+        """The first agent or tool kept whose content is that of *obj*. The
+        name, one part of it, is compared first: of many authors, few share
+        one."""
+        name = getattr(obj, "name", None)
+        same = [o for o in self.structural.get(type(obj), ()) if o.name == name]
+        if not same:
+            return None
         signature = _signature(obj)
-        for existing in self.structural.get(type(obj), []):
-            if _signature(existing) == signature:
-                return existing
-        return None
+        return next((o for o in same if _signature(o) == signature), None)
 
     def register(self, obj: spdx3.SHACLObject) -> None:
         """Keep *obj* in the document; one a record of its own run reaches
@@ -445,7 +439,7 @@ def _merge_fragment_set(
     envelopes: list[spdx3.SHACLObject] = []
     pending_licenses: dict[tuple[str, str], LicenseObject] = {}
 
-    objects = sorted(fragment_set.objects, key=_canonical_merge_key)
+    objects = canonical_order(fragment_set.objects)
     objects.sort(key=lookup_rank)
     index.open_ids(objects)
     index.owners.open_fragment()

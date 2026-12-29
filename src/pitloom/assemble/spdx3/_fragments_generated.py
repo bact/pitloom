@@ -133,7 +133,10 @@ class GeneratedValues:
     ) -> None:
         self._model_names = model_names
         objects = list(base)
-        annotations = [o for o in objects if isinstance(o, spdx3.Annotation)]
+        annotations: dict[str | None, list[spdx3.Annotation]] = {}
+        for obj in objects:
+            if isinstance(obj, spdx3.Annotation):
+                annotations.setdefault(_endpoint_id(obj.subject), []).append(obj)
         self._generated: dict[int, set[str]] = {}
         #: The generated value each replaced property had, by model: a later
         #: fragment that says the same is no new value.
@@ -147,8 +150,7 @@ class GeneratedValues:
             sources = [_comment_methods(obj.comment)]
             sources += [
                 _annotation_methods(annotation)
-                for annotation in annotations
-                if _endpoint_id(annotation.subject) == str(obj.spdxId)
+                for annotation in annotations.get(str(obj.spdxId), ())
             ]
             properties = generated_properties(_agreed(sources))
             if properties:

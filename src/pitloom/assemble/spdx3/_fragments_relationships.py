@@ -68,6 +68,8 @@ from pitloom.assemble.spdx3._fragments_one_edge import (
 from pitloom.assemble.spdx3._fragments_props import (
     _class_properties,
     _merge_properties,
+    canonical_order,
+    type_and_id,
 )
 from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
 from pitloom.assemble.spdx3._fragments_relationships_other import (
@@ -78,9 +80,6 @@ from pitloom.assemble.spdx3._fragments_relationships_other import (
     said_value,
 )
 from pitloom.assemble.spdx3._fragments_rewrite import rewrite_references
-from pitloom.assemble.spdx3._fragments_unify import (
-    _canonical_merge_key,
-)
 from pitloom.core.relationship_class import LIFECYCLE_TYPES
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.messages.fragment_merges import (
@@ -103,10 +102,10 @@ def _relationships(
 
     def order(rel: spdx3.Relationship) -> tuple[Any, ...]:
         spdx_id = require_spdx_id(rel)
-        return spdx_id not in own_ids, natural_id(spdx_id), _canonical_merge_key(rel)
+        return spdx_id not in own_ids, natural_id(spdx_id), type_and_id(rel)
 
     rels = [o for o in exporter.object_set.objects if isinstance(o, spdx3.Relationship)]
-    return sorted(rels, key=order)
+    return canonical_order(rels, order)
 
 
 def _first_conflict(
