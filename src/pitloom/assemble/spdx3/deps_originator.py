@@ -30,7 +30,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._deps_authors_file import (
     Attribution,
     attribution,
-    resolve_remote_authors_file,
+    authors_file_in_run,
 )
 from pitloom.assemble.spdx3._deps_license_files import (
     installed_license_files,
@@ -274,9 +274,7 @@ def get_or_create_originator_agent(
         match = re.search(r"see\s+([a-zA-Z0-9_.-]+)", str(name), re.IGNORECASE)
         filename = match.group(1) if match else "AUTHORS"
 
-        found = resolve_remote_authors_file(
-            repo_url, filename, offline, content_type_detector
-        )
+        found = authors_file_in_run(repo_url, filename, offline, content_type_detector)
 
         ref_kwargs: dict[str, Any] = {
             "externalRefType": spdx3.ExternalRefType.documentation,

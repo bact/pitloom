@@ -23,8 +23,10 @@ from __future__ import annotations
 import functools
 import inspect
 import os
+from collections.abc import Callable
+from contextlib import AbstractContextManager
 from pathlib import Path, PurePath
-from typing import Final
+from typing import Final, ParamSpec, TypeVar
 
 from pitloom._loom_caller import cwd_relative_label
 from pitloom.core import claim as cm
@@ -38,8 +40,12 @@ __all__ = [
     "caller_claim",
     "find_caller_file",
     "invocation_claim",
+    "run_within",
     "under",
 ]
+
+_P = ParamSpec("_P")
+_R = TypeVar("_R")
 
 #: The label of a value typed on the command line.
 COMMAND_LINE: Final = "command line"
@@ -47,6 +53,25 @@ COMMAND_LINE: Final = "command line"
 TARGET_ARGUMENT: Final = "target"
 #: The package directory: a frame of code under it is Pitloom's own.
 _PACKAGE_DIR: Final = Path(__file__).resolve().parents[1]
+
+
+def run_within(
+    block: Callable[[], AbstractContextManager[None]],
+) -> Callable[[Callable[_P, _R]], Callable[_P, _R]]:
+    """A decorator: each call of the function runs in a new *block*. Not
+    ``@block()``, the block as its own decorator: the frame that leaves on
+    the stack is ``contextlib``'s, which :func:`find_caller_file` would take
+    for the code that called Pitloom."""
+
+    def _decorate(function: Callable[_P, _R]) -> Callable[_P, _R]:
+        @functools.wraps(function)
+        def _in_block(*args: _P.args, **kwargs: _P.kwargs) -> _R:
+            with block():
+                return function(*args, **kwargs)
+
+        return _in_block
+
+    return _decorate
 
 
 def under(path: PurePath, root: PurePath) -> bool:

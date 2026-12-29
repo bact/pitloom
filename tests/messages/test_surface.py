@@ -31,6 +31,7 @@ import pytest
 import pitloom.messages
 from pitloom.core.config_cascade import ConfigOverrides
 from pitloom.core.internal_error import InternalError
+from pitloom.core.invocation import run_within
 from pitloom.messages import (
     MESSAGES,
     SUMMARIES,
@@ -114,7 +115,7 @@ def test_the_overrides_route_changes_the_library_s_wording_only(
 def test_the_overrides_route_ends_with_its_block_or_function() -> None:
     twins = Twins.no_hook(cli=_A, library=_B, overrides=_D)
 
-    @overrides_route()
+    @run_within(overrides_route)
     def said() -> Line:
         return twins.current()
 

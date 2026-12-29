@@ -33,8 +33,13 @@ from pitloom.assemble.spdx3._deps_authors_file import resolve_remote_authors_fil
 from pitloom.core.creation import CreationMetadata
 from tests._fake_opener import answer, fake_opener
 from tests.assemble._run_record import run_settings, without_run_record
-from tests.assemble.conftest import _FakeMetadata
-from tests.assemble.embed_surfaces_shared import RUNNERS, config_toml, demo_wheel
+from tests.assemble.conftest import _FakeMetadata, _make_dummy_wheel
+from tests.assemble.embed_surfaces_shared import (
+    RUNNERS,
+    config_toml,
+    demo_wheel,
+    run_cli,
+)
 
 _AUTHORS_HOST = "raw.githubusercontent.com"
 _AUTHORS_URL = f"https://{_AUTHORS_HOST}/example/fakedep/HEAD/AUTHORS.txt"
@@ -118,3 +123,33 @@ def test_two_detectors_give_two_sboms_and_two_run_records(tmp_path: Path) -> Non
     one, two = run_settings(auto), run_settings(extension)
     assert one["content_type_detection"] == two["content_type_detection"] == "off"
     assert {k for k in one if one[k] != two[k]} == {"content_type_detector"}
+
+
+def test_the_wheels_of_one_command_are_one_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Five wheels, each of a dependency with an authors file of its own; the
+    host gives no answer: three fetches, and one line for the other two."""
+
+    def refuse(_url: str) -> http.client.HTTPResponse:
+        raise URLError(ConnectionRefusedError("refused"))
+
+    def metadata(name: str) -> _FakeMetadata:
+        return _FakeMetadata(
+            {"Version": "1.0", "Author": "and others (see AUTHORS.txt)"},
+            project_urls=[f"Repository, https://github.com/example/{name}"],
+        )
+
+    monkeypatch.setattr(
+        "pitloom.assemble.spdx3.deps_installed.get_pkg_metadata", metadata
+    )
+    opener = fake_opener(monkeypatch, refuse)
+    monkeypatch.chdir(tmp_path)
+    wheels = [
+        _make_dummy_wheel(tmp_path / "dist", f"demo{n}", requires_dist=(f"dep{n}==1",))
+        for n in range(5)
+    ]
+    run_cli(["embed-wheel", *map(str, wheels), "--no-offline"], monkeypatch)
+    assert len([url for url in opener.urls if _AUTHORS_HOST in url]) == 3
+    said = capsys.readouterr().err
+    assert said.count("stopped asking, authors files not read: 2") == 1

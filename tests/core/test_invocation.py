@@ -16,6 +16,7 @@ Hub route).
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path, PureWindowsPath
 from types import FunctionType
@@ -25,6 +26,9 @@ import pytest
 from pitloom._loom_caller import cwd_relative_label
 from pitloom.core import claim as cm
 from pitloom.core import invocation
+from pitloom.core.config import PitloomConfig
+from pitloom.core.config_cascade import ConfigOverrides
+from pitloom.core.content_type_config import ContentTypeOverride
 from pitloom.core.internal_error import InternalError
 from pitloom.core.invocation import (
     COMMAND_LINE,
@@ -35,7 +39,9 @@ from pitloom.core.invocation import (
     invocation_claim,
     under,
 )
+from pitloom.embed import embed_wheel_sbom
 from pitloom.messages import SURFACE_CLI, SURFACE_HOOK, advice_surface
+from tests._wheel_fixtures import make_wheel
 
 pytestmark = pytest.mark.platform  # paths and frames, every OS
 
@@ -68,6 +74,37 @@ def test_a_library_call_names_its_caller(surface: str | None) -> None:
 
 def test_the_caller_is_the_first_frame_outside_the_package() -> None:
     assert Path(caller_file()) == Path(__file__)
+
+
+def test_a_script_is_the_source_of_what_it_gives_an_embed(tmp_path: Path) -> None:
+    """Not ``contextlib.py``, the frame of a block used as a decorator."""
+    project = tmp_path / "p"
+    (project / "demo").mkdir(parents=True)
+    (project / "demo" / "__init__.py").write_bytes(b"")
+    (project / "pyproject.toml").write_bytes(
+        b'[build-system]\nrequires = ["hatchling"]\n'
+        b'build-backend = "hatchling.build"\n'
+        b'[project]\nname = "demo"\nversion = "1.0"\n'
+    )
+    given = (ContentTypeOverride("demo/*", "text/x-mine"),)
+    output = tmp_path / "demo.spdx3.json"
+    embed_wheel_sbom(
+        make_wheel(tmp_path),
+        project_dir=project,
+        pitloom_config=PitloomConfig(content_type_overrides=given),
+        output_path=output,
+        overrides=ConfigOverrides(content_type=True),
+    )
+    (written,) = (
+        json.loads(element["statement"])["field"]["content_type"]
+        for element in json.loads(output.read_bytes())["@graph"]
+        if '"content_type"' in element.get("statement", "")
+        and '"kind":"fields"' in element["statement"]
+    )
+    assert (Path(written["source"]).name, written["kind"]) == (
+        Path(__file__).name,
+        cm.KIND_CALLER,
+    )
 
 
 def test_code_that_is_no_file_is_a_caller_wherever_it_runs(

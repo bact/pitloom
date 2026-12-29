@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-24
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-29
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -357,3 +357,12 @@ that hides or causes the failure it is meant to catch.
   it as "likely super-linear" every run. Only one passing long run is
   needed now, and where the guard would refuse a run at 64 times even if
   linear, the ratio is measured at 16 times (bound 80), as at the memory cap.
+
+## From #1005: the frame of a decorator (2026-12)
+
+- **A `contextmanager` used as a decorator (`@block()`) puts a `contextlib`
+  frame on the stack**, which the caller look-up took for the script: use
+  `@run_within(block)`; `tests/test_contextmanager_decorators_lint.py` holds
+  it. A spy in the test file is itself a frame outside the package, so a
+  look-up made from the spy passes on the broken code too. The release sweep
+  runs only the command line, so it never sees a library caller.

@@ -13,13 +13,11 @@ from __future__ import annotations
 
 import contextlib
 import functools
-import http.client
 import logging
 from collections.abc import Callable, Iterable, Iterator
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Any, Final, TypeAlias
-from urllib.error import HTTPError
 
 from packaging.utils import canonicalize_name
 
@@ -38,11 +36,10 @@ from pitloom.extract._license_entries import stated_licence_entry
 from pitloom.extract._redirects import RedirectUnread, lines_kept_in, say_or_keep
 from pitloom.extract.dependency_authors import dependency_originator_pairs
 from pitloom.extract.lock._hash_selection import select_sha256_hash
+from pitloom.extract.remote._http_errors import got_no_answer
 from pitloom.extract.remote.pypi_url import API_BASE, PYPI_JSON_API, pypi_json_url
-from pitloom.messages import code_of, emit, url_text
+from pitloom.messages import emit, url_text
 from pitloom.messages.network import (
-    DOWNLOAD_FAILED,
-    DOWNLOAD_TIMEOUT,
     PYPI_NO_ANSWER,
     REDIRECT_UNREAD_WARNING_LINE,
     URL_REFUSED,
@@ -189,23 +186,6 @@ def _extract_pypi_license(info: dict[str, Any], package: str) -> DependencyLicen
     return DependencyLicence(licence, stated_licence_entry(picked), stated)
 
 
-def _got_no_answer(exc: ValueError) -> bool:
-    """Whether *exc* (:func:`~pitloom.extract._extract_utils.fetch_json`)
-    says the host gave no answer: a timeout, or a connection refused, dropped
-    or never made (a certificate or a proxy that fails too). An HTTP status,
-    an error one too, is an answer, and so is one that does not read, as a
-    body cut short of its ``Content-Length`` is."""
-    code = code_of(exc)
-    if code == DOWNLOAD_TIMEOUT.code:
-        return True
-    cause = exc.__cause__
-    return (
-        code == DOWNLOAD_FAILED.code
-        and isinstance(cause, (OSError, http.client.HTTPException))
-        and not isinstance(cause, HTTPError)
-    )
-
-
 def _fetch_pypi_release_info(name: str, version: str | None) -> dict[str, Any] | None:
     """Best-effort fetch of PyPI JSON API release info for *name*, optionally
     pinned to *version* (the unversioned endpoint returns the latest
@@ -223,7 +203,7 @@ def _fetch_pypi_release_info(name: str, version: str | None) -> dict[str, Any] |
 
     Raises:
         pitloom.core.bounded_calls.NoAnswerError: PyPI gave no answer
-            (:func:`_got_no_answer`).
+            (:func:`~pitloom.extract.remote._http_errors.got_no_answer`).
     """
     url = pypi_json_url(name, version or None)
     try:
@@ -239,7 +219,7 @@ def _fetch_pypi_release_info(name: str, version: str | None) -> dict[str, Any] |
         return None
     except ValueError as exc:
         reraise_internal(exc)
-        if _got_no_answer(exc):
+        if got_no_answer(exc):
             raise NoAnswerError from exc
         return None
 
