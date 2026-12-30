@@ -17,7 +17,6 @@ import json
 import logging
 from typing import TYPE_CHECKING, Any, NamedTuple
 
-import rfc8785
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.core.canonical_json import canonical_json_indented
@@ -25,6 +24,7 @@ from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.internal_error import InternalError
 from pitloom.core.lfs_pointer import size_text
+from pitloom.core.rfc8785_text import rfc8785_text
 from pitloom.core.scalar_text import DECIMAL_PROPERTIES, decimal_text
 from pitloom.core.unkept_params import mask_value
 from pitloom.core.untrusted_text import unescape_display_controls
@@ -408,4 +408,4 @@ class Spdx3JsonExporter:
         check_graph_credentials(graph, credentials, stated=stated)
         if pretty:
             return canonical_json_indented(data)
-        return rfc8785.dumps(data).decode("utf-8")
+        return rfc8785_text(data)

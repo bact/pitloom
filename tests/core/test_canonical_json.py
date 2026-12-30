@@ -20,13 +20,13 @@ from fractions import Fraction
 import pytest
 
 from pitloom.core.canonical_json import (
-    MAX_SAFE_INTEGER,
     canonical_json,
     canonical_json_bytes,
     canonical_json_indented,
     indent_canonical,
     json_safe,
 )
+from pitloom.core.rfc8785_text import MAX_SAFE_INTEGER
 from tests.json_text_helpers import without_token_whitespace
 
 

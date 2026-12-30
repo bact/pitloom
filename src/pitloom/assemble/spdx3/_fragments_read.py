@@ -30,7 +30,6 @@ import re
 from pathlib import Path
 from typing import Any, NamedTuple
 
-import rfc8785
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._display_text_elements import escape_fragment_display_text
@@ -42,6 +41,7 @@ from pitloom.core.json_encoding import (
     proven_encoding,
 )
 from pitloom.core.path_probe import is_missing_errno, is_regular_file
+from pitloom.core.rfc8785_text import rfc8785_text
 from pitloom.core.scalar_text import DECIMAL_PROPERTIES, scalar_text
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.messages.files import (
@@ -232,7 +232,7 @@ def parse_fragment(raw: bytes, *, file: str | os.PathLike[str]) -> ParsedFragmen
     """
     data, lone = _json_of(raw)
     try:
-        rfc8785.dumps(data)
+        rfc8785_text(data)
         if lone:
             raw = json.dumps(data).encode("ascii")
         objects = spdx3.SHACLObjectSet()

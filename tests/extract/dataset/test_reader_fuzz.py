@@ -25,8 +25,8 @@ from typing import Any
 import pytest
 
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.canonical_json import MAX_SAFE_INTEGER
 from pitloom.core.dataset_metadata import DatasetMetadata
+from pitloom.core.rfc8785_text import MAX_SAFE_INTEGER
 from pitloom.enrich.readme import ReadmeEnricher
 from pitloom.extract.dataset import read_croissant, read_dataset_card
 from pitloom.extract.dataset.croissant_key import (

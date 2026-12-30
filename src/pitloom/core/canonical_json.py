@@ -26,11 +26,10 @@ import base64
 import json
 import math
 from collections.abc import Mapping
-from typing import Any, cast
-
-import rfc8785
+from typing import Any
 
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.rfc8785_text import MAX_SAFE_INTEGER, rfc8785_bytes, rfc8785_text
 from pitloom.core.scalar_text import (
     BOOLEAN,
     FLOAT,
@@ -40,9 +39,6 @@ from pitloom.core.scalar_text import (
     scalar_text,
     scalar_type,
 )
-
-#: Largest magnitude of an integer RFC 8785 serialises as a number.
-MAX_SAFE_INTEGER = 2**53 - 1
 
 
 def _json_safe_scalar(value: Any) -> object:
@@ -97,12 +93,12 @@ def json_safe(value: object) -> object:
 
 def canonical_json_bytes(value: object) -> bytes:
     """*value*, made :func:`json_safe`, as RFC 8785 UTF-8 bytes."""
-    return rfc8785.dumps(cast(Any, json_safe(value)))
+    return rfc8785_bytes(json_safe(value))
 
 
 def canonical_json(value: object) -> str:
     """*value*, made :func:`json_safe`, as RFC 8785 text."""
-    return canonical_json_bytes(value).decode("utf-8")
+    return rfc8785_text(json_safe(value))
 
 
 def json_int(text: str) -> int | float:
