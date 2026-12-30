@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -308,6 +308,12 @@ write no value today stay `no-rule`. Built (2026-12-29):
 `fragment-conflict` and the several versions of a locked package; the other
 sites write no record.
 
+**Narrowed (owner, 2026-12-30): no record for two of them**,
+`file-discovery-conflict` (members of a file set, not values of a field) and
+`dist-info-ambiguous` (nothing is read, so there is no value to list). The
+`WARNING:` stays in both. Left to build: `dataset-conflict`, ONNX's repeated key
+and `installed-metadata-ambiguous`.
+
 Not a site of this list: `registry-key-ambiguous`
 (`id_registry/_session.py` (`_info_alias_tie`), `id_registry/_generate.py`
 (`_one_file_per_key`), `id_registry/_ambiguous.py` (`say_ambiguous_keys`)), where several things share one ID
@@ -335,7 +341,8 @@ them the same way.
    [resweep-rulings.md](resweep-rulings.md), C3): the candidates that
    gave way, or that left the slot empty, are listed as `passed-over`.
    A site that drops the loser today is work for the code stage, not an
-   exception: every site in "Sites of rules 9 and 10" does.
+   exception: every site in "Sites of rules 9 and 10" does, but for the two
+   the owner excepted there.
 2. **A placeholder that gave way is never a conflict.** The standing claim
    carries `Rule: strength`, so the reader sees that a weaker statement
    existed; the placeholder itself is not listed.

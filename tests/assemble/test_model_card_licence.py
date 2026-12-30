@@ -451,6 +451,16 @@ def test_a_converter_copies_the_name_alone(
     assert _declared(graph) == sorted(["Acme License", "Apache-2.0", *named])
 
 
+def test_a_password_in_a_link_is_not_said(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    card = (_NAMED % "Acme").replace("https://", "https://bob:FAKEpw12345@")
+    graph = _graph(generate_model_sbom(_model(tmp_path, "MIT", card), enrich=True))
+    assert len(_declared(graph)) == 3
+    err = capsys.readouterr().err
+    assert _CODE in err and "FAKEpw" not in err
+
+
 def test_a_card_whose_licences_all_agree_with_the_file(tmp_path: Path) -> None:
     card = (_NAMED % "acme-license").replace("apache-2.0", "ACME license")
     graph = _graph(generate_model_sbom(_model(tmp_path, "Acme", card), enrich=True))

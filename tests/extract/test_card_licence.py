@@ -104,6 +104,20 @@ _ACME_LINK = f"Acme ({_LINK})"
         (["mit", "other"], "MIT License", None, ("mit",), (_AT,), None),
         (["other", "mit"], "MIT", None, ("mit",), (_AT,), None),
         (["other", "MIT"], "MIT", None, ("MIT",), (_AT,), None),
+        # the list states the name: once, with its link
+        (["acme", "other"], "Acme", _LINK, (_ACME_LINK,), (_AT_BOTH,), None),
+        (["other", "acme"], "Acme", _LINK, (_ACME_LINK,), (_AT_BOTH,), None),
+        (["other", "acme"], "Acme", None, ("acme",), (_AT,), None),
+        # a link that reads as another licence than the name
+        (
+            ["mit", "other"],
+            "MIT",
+            "https://www.apache.org/licenses/LICENSE-2.0",
+            ("mit", "MIT (https://www.apache.org/licenses/LICENSE-2.0)"),
+            (_AT, _AT_BOTH),
+            None,
+        ),
+        (["mit", "other"], "Acme", "LICENSE", ("mit", "Acme (LICENSE)"), None, None),
         # no name: left out as it was
         (["mit", "other"], None, _LINK, ("mit",), (_AT,), "other"),
         (["mit", "other"], " ", _LINK, ("mit",), (_AT,), "other"),

@@ -78,7 +78,7 @@ differs from the sketch of the design where the sketch could not say what is:
    Built for 0.26.1 (`extract/card_licence.py`), the text formed as for a dataset
    card. Taken, owner to confirm: a `license_link` alone names no licence;
    `[other, unknown]` stays as it is; a model file that states the name without
-   the link agrees. Not changed: an `other` in a dataset card's list.
+   the link agrees; a list that states the name too has it once, with the link. Not changed: an `other` in a dataset card's list.
 5. A dependency's licence files are not read beside a list whose every item
    names an SPDX licence; they are when an item is only a family's name.
 6. Every conflict between metadata and a licence file is a `WARNING:`, for the

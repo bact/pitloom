@@ -176,18 +176,29 @@ def _other_licence(frontmatter: Mapping[str, object], card: str) -> OtherLicence
     return OtherLicence(text, name, pointers)
 
 
+def _key_of_other(other: OtherLicence) -> str:
+    """What *other* is one licence by: its name, but with its link where the
+    name is an SPDX licence, which the link then contradicts."""
+    read = classify_license(other.name, warn=False)
+    is_expression = read is not None and read.kind == "expression"
+    return _licence_of(other.text if is_expression else other.name)
+
+
 def _by_licence(stated: Sequence[str], other: OtherLicence | None) -> dict[str, str]:
     """The licences that *stated*, the texts of a card's list, names, each
     once, by what it reads as; *other* in the place of the first ``other``,
-    but as the list spells it where the list states that licence itself."""
+    but as the list spells it where the list states that licence itself, and
+    with its link where the list states its name."""
     named: dict[str, str] = {}
-    of_other = _licence_of(other.text) if other else ""
+    of_other = _key_of_other(other) if other else ""
+    linked = other is not None and other.text != other.name
     for text in stated:
         if other and text.lower() == _OTHER:
-            named.setdefault(of_other, other.text)
+            if linked or of_other not in named:
+                named[of_other] = other.text
         elif not (is_vague_license_value(text) or is_weak_licence(text)):
             key = _licence_of(text)
-            if other and named.get(key) == other.text:
+            if other and not linked and named.get(key) == other.text:
                 named[key] = text
             named.setdefault(key, text)
     return named
