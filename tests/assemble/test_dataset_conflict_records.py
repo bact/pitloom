@@ -13,6 +13,7 @@ tests/messages/test_dataset_conflict_sites.py (the ``WARNING:``).
 
 from __future__ import annotations
 
+import copy
 import json
 import struct
 import sys
@@ -40,6 +41,7 @@ from pitloom.core.dataset_metadata import (
     provenance_key,
 )
 from pitloom.core.dataset_passed_over import PassedOver, PassedOverValues
+from pitloom.enrich._readme_datasets import add_card_datasets
 from pitloom.extract import _license_classify
 from tests._assembling import build_model
 from tests._author_routes import CREATED
@@ -153,8 +155,38 @@ def _listed(first: str, *further: str) -> dict[str, Any]:
             ["ISC coexisting", "MIT coexisting", "0BSD passed-over"],
         ),
         (("MIT", "ISC"), ("ISC", "MIT"), None),  # each is declared
+        (("mit",), ("isc",), ["MIT selected", "ISC passed-over"]),
+        (
+            ("GPL-2.0+",),
+            ("License :: OSI Approved :: MIT License",),
+            ["GPL-2.0-or-later selected", "MIT passed-over"],
+        ),
+        (
+            ("MIT", "isc"),
+            ("0bsd", "gpl-3.0-only"),
+            [
+                "ISC coexisting",
+                "MIT coexisting",
+                "0BSD passed-over",
+                "GPL-3.0-only passed-over",
+            ],
+        ),
+        (
+            ("  Own words \ud800\n",),
+            ("mit",),
+            ["Own words \ufffd selected", "MIT passed-over"],
+        ),
+        (
+            ("mit",),
+            ("a\nb", "isc"),
+            [
+                "MIT selected",
+                "ISC passed-over",
+                "LicenseRef-loom-text-7e18f737311b2dc3 passed-over",
+            ],
+        ),
     ],
-    ids=["one", "further", "several", "order"],
+    ids=["one", "further", "several", "order", "case", "old", "mixed", "text", "lines"],
 )
 def test_the_licences_not_kept_are_recorded(
     tmp_path: Path,
@@ -195,14 +227,18 @@ def test_the_values_past_the_cap_are_counted(
     assert listed == {"originated_by": ["A", "B"], "version": ["0", "1", "2"]}
     notes = [one.get("note") for key in listed for one in records[key]]
     assert notes == [None, None, "3 more value(s) of the field not listed", None, None]
-    assert "first 3 other values kept in conflict records" in caplog.text
+    assert "3 other values kept in conflict records" in caplog.text
 
 
-def test_what_two_holders_count_is_added() -> None:
+def test_what_two_holders_count_is_added(monkeypatch: pytest.MonkeyPatch) -> None:
     held, other = PassedOverValues(), PassedOverValues()
-    held.more["version"], other.more["version"] = 1, 2
+    cap = replace(passed_over_room.PASSED_OVER_CAP, limit=0)
+    monkeypatch.setattr(passed_over_room, "PASSED_OVER_CAP", cap)
+    for holder, texts in ((held, "ab"), (other, "bcdd")):
+        for text in texts:
+            holder.add(PassedOver("version", text))
     held.add_all(other)
-    assert held.more == {"version": 3}
+    assert held.more == {"version": 4}  # each value once
 
 
 def test_the_length_of_the_values_is_capped(
@@ -213,12 +249,15 @@ def test_the_length_of_the_values_is_capped(
     cap = replace(passed_over_room.PASSED_OVER_CHARS_CAP, limit=9)
     monkeypatch.setattr(passed_over_room, "PASSED_OVER_CHARS_CAP", cap)
     held, other = PassedOverValues(), PassedOverValues()
-    other.add(PassedOver("license", "MIT", further=FurtherLicences(("0BSD",), "l")))
-    other.add(PassedOver("version", "12"))
-    other.add(PassedOver("version", "123"))
+    for texts in (("0123456789", "MIT", "0BSD"), ("long", "longer")):
+        further = FurtherLicences(texts[1:], "l")
+        other.add(PassedOver("license", texts[0], further=further))
+    for version in ("12", "123", "123"):
+        other.add(PassedOver("version", version))
     held.add_all(other)
-    assert [one.text for one in held.held] == ["MIT", "12"]
-    assert (held.more, held.room.reached) == ({"version": 1}, cap)
+    assert [one.texts for one in held.held] == [("MIT", "0BSD"), ("12",)]
+    assert held.more == {"license": 3, "version": 1}
+    assert held.room.reached == cap
     _build(*(_reference("r.md", version=text * 5) for text in "abc"))
     assert "DATASET=d: larger than the 9-character conflict-record cap" in caplog.text
 
@@ -371,3 +410,104 @@ def test_the_licences_of_two_lists_are_not_compared_in_pairs(
         return len(calls)
 
     assert 0 < reads(40) <= 2 * reads(20)
+
+
+def test_a_field_not_written_has_no_record_and_takes_no_room(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    cap = replace(passed_over_room.PASSED_OVER_CAP, limit=1)
+    monkeypatch.setattr(passed_over_room, "PASSED_OVER_CAP", cap)
+    given = [
+        DatasetMetadata("d", keywords=[word], byte_size=-number, version=version)
+        for number, (word, version) in enumerate((("a", "1"), ("b", "2")), 5)
+    ]
+    given[1].byte_size = None
+    sbom = _build(*(DatasetReference("trainedOn", one) for one in given))
+    assert [one["field"] for one in _statements(sbom)[0]] == ["version"]
+    assert "conflict-record cap" not in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("sizes", "listed"),
+    [
+        ((-5, -6), None),
+        ((10**30, 6), None),
+        ((6, 10**30), None),
+        ((6, -5), None),
+        ((6, -5, 7), ["6", "7"]),
+    ],
+    ids=["negative", "over", "over-later", "negative-later", "one"],
+)
+def test_a_size_that_is_not_written_is_no_candidate(
+    sizes: tuple[int, ...], listed: list[str] | None, caplog: pytest.LogCaptureFixture
+) -> None:
+    given = [DatasetMetadata("d", byte_size=size) for size in sizes]
+    sbom = _build(*(DatasetReference("trainedOn", one) for one in given))
+    records = _statements(sbom)[0]
+    found = [[o["value"] for o in one["candidate"]] for one in records]
+    assert found == ([listed] if listed else [])
+    assert "claim-invalid" not in caplog.text
+
+
+def test_another_spelling_of_the_url_kept_is_no_candidate() -> None:
+    """A holder of another spelling was compared with another value."""
+    first, second = (
+        _reference("r.md", download_url=f"https://x.org/{n}") for n in "ab"
+    )
+    second.metadata.passed_over.add(PassedOver("download_url", "https://X.org/A"))
+    (record,), _ = _statements(_build(first, second))
+    texts = [one["value"] for one in record["candidate"]]
+    assert texts == ["https://x.org/a", "https://x.org/b"]
+
+
+def test_a_card_read_for_one_model_changes_no_other(tmp_path: Path) -> None:
+    """Two models of a library caller's that hold one reference."""
+    reference = _reference("r.md", download_url="https://x.org/a")
+    reference.metadata.name = "acme/d"
+    info = AiModelFormatInfo(model_format=AiModelFormat.GGUF)
+    one, two = (
+        AiModelMetadata(name=name, format_info=info, datasets=[reference])
+        for name in "ab"
+    )
+    before = copy.deepcopy(two.datasets)
+    page = "https://huggingface.co/datasets/acme/d"
+    add_card_datasets(one, [page], tmp_path / "README.md")
+    assert one.datasets[0].metadata.passed_over.held
+    assert two.datasets == before
+
+
+def test_the_claims_of_a_licence_passed_over_are_its_own() -> None:
+    """A claim of a caller's that names another licence is no error, as the
+    reference is not the one kept; texts given as a list are read."""
+    first, second = _reference("a.md", license="mit"), _reference("b.md", license="isc")
+    source = cm.SourceRef(label="b.md", kind=cm.KIND_CARD)
+    claim = cm.Claim(
+        field="license",
+        source=source,
+        asserter=cm.ORIGINATOR,
+        basis=cm.DECLARED,
+        value="0BSD",
+    )
+    second.metadata.provenance["license"] = claims_entry(claim)
+    texts: Any = ["zlib"]
+    second.metadata.further_licenses = FurtherLicences(texts, "card")
+    (record,), _ = _statements(_build(first, second))
+    values = [one["value"] for one in record["candidate"]]
+    assert values == ["MIT", "ISC", "Zlib"]
+
+
+def test_the_count_is_after_the_note_of_the_claim(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    cap = replace(passed_over_room.PASSED_OVER_CAP, limit=1)
+    monkeypatch.setattr(passed_over_room, "PASSED_OVER_CAP", cap)
+    first, *rest = (_reference("r.md", version=text) for text in "123")
+    source = cm.SourceRef(label="r.md", kind=cm.KIND_CARD)
+    claim = cm.Claim(
+        field="version", source=source, asserter=cm.ORIGINATOR, basis=cm.DECLARED
+    )
+    first.metadata.provenance["version"] = claims_entry(replace(claim, note="own"))
+    (record,), _ = _statements(_build(first, *rest))
+    assert (
+        record["candidate"][0]["note"] == "own; 1 more value(s) of the field not listed"
+    )

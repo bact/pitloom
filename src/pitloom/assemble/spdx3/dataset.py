@@ -36,7 +36,11 @@ from pitloom.assemble.spdx3.provenance import ProvenanceEncoder, emit_provenance
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.dataset_merge import dataset_model, merge_dataset_references
-from pitloom.core.dataset_metadata import DatasetMetadata, DatasetReference
+from pitloom.core.dataset_metadata import (
+    UNWRITTEN_DATASET_FIELDS,
+    DatasetMetadata,
+    DatasetReference,
+)
 from pitloom.core.evidence import BYTE_SIZE_FIELD
 from pitloom.core.invalid_claim import caller_entry, given_claims
 from pitloom.core.invocation import caller_claim
@@ -127,11 +131,6 @@ def set_dataset_fields(
             comment="Croissant metadata",
         )
         dataset_pkg.externalRef = [ext_ref]
-
-
-#: :class:`~pitloom.core.dataset_metadata.DatasetMetadata` fields with no
-#: SPDX 3.0.1 dataset property: never written, so their provenance is not.
-UNWRITTEN_DATASET_FIELDS = frozenset({"keywords"})
 
 
 def written_provenance(meta: DatasetMetadata) -> dict[str, str]:
@@ -369,7 +368,7 @@ def add_datasets_for_model(
             exporter,
         )
         add_dataset_conflicts(
-            conflicts.records,
+            conflicts,
             dataset_pkg,
             (element_creation_info, doc_name, doc_uuid),
             exporter,

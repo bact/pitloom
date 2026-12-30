@@ -65,8 +65,8 @@ values pages.
   line names the model by its file, or by its name when it has none.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Recorded the first reference's value; a conflict record of
-  the dataset lists the other with it. The dataset is recorded once, with the
-  relationship type of every reference.
+  the dataset can list the other with it, if the SBOM holds the field. The
+  dataset is recorded once, with the relationship type of every reference.
 - **Tell the user**: which dataset and field the references disagree on, and of
   which model; the SBOM states the first value read. They may correct the source
   that is wrong and generate again. Do not edit a source for them.

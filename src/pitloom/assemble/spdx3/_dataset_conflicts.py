@@ -15,7 +15,7 @@ See also: :mod:`pitloom.core.dataset_merge` (what stands, and the warning),
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Container, Iterator, Mapping, Sequence
 from dataclasses import replace
 from typing import Final, NamedTuple
 
@@ -24,18 +24,22 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._conflict_written import record_to_write, with_rule
 from pitloom.assemble.spdx3._display_text import StatementEscapes
 from pitloom.assemble.spdx3._license_elements import LicenceDoc, license_element
-from pitloom.assemble.spdx3._license_package_claims import with_stated_licences
+from pitloom.assemble.spdx3._license_package_claims import (
+    licence_claim_value,
+    with_stated_licences,
+)
 from pitloom.assemble.spdx3._license_record import add_licence_record
 from pitloom.assemble.spdx3.provenance import build_conflict_record_annotation
 from pitloom.core import claim as cm
 from pitloom.core.annotation_id import annotation_id
-from pitloom.core.dataset_merge import value_text
+from pitloom.core.claim_entry import claims_entry
+from pitloom.core.dataset_merge import value_text, values_differ
 from pitloom.core.dataset_metadata import (
     DatasetMetadata,
-    FurtherLicences,
     provenance_key,
 )
 from pitloom.core.dataset_passed_over import PassedOver
+from pitloom.core.evidence import BYTE_SIZE_FIELD
 from pitloom.core.field_conflict import (
     ConflictSide,
     claim_candidate,
@@ -44,8 +48,11 @@ from pitloom.core.field_conflict import (
 )
 from pitloom.core.invalid_claim import caller_entry, given_claims, is_no_entry
 from pitloom.core.invocation import called_by_script, caller_claim
+from pitloom.core.licence_claims import licence_claims
+from pitloom.core.passed_over_room import with_count
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract._license_classify import licence_identity
+from pitloom.extract.dataset.values import is_stated_count
 from pitloom.messages.files import warn_over_cap
 
 __all__ = ["add_dataset_conflicts", "dataset_conflicts"]
@@ -57,10 +64,12 @@ _VALUE_TYPES: Final[dict[type, str]] = {list: "list", int: "integer"}
 
 
 class DatasetConflicts(NamedTuple):
-    """The conflict *records* of a dataset, and its provenance *entries*."""
+    """The conflict *records* of a dataset, its provenance *entries*, and the
+    *licences* it declares, by the value of each in a claim."""
 
     records: tuple[cm.ConflictRecord, ...]
     entries: dict[str, str]
+    licences: dict[str | None, str]
 
 
 def _side(field: str, text: str, entry: str) -> ConflictSide | None:
@@ -74,17 +83,30 @@ def _side(field: str, text: str, entry: str) -> ConflictSide | None:
     return ConflictSide(text, entry)
 
 
+def _stated_over(
+    value: object, name: str, over: Sequence[PassedOver]
+) -> list[PassedOver]:
+    """Those of *over*, values of the field *name*, that state another than
+    *value*, which stands: not a size the SBOM cannot hold, nor another
+    spelling of a URL."""
+    if name == BYTE_SIZE_FIELD:
+        over = [one for one in over if one.text.isdecimal()]
+    elif name == "download_url":
+        over = [one for one in over if values_differ(name, value, one.text)]
+    return [one for one in over if one.text != value_text(value)]
+
+
 def _of_value(
-    value: object, field: str, entry: str, over: Sequence[PassedOver]
+    value: object, name: str, entry: str, over: Sequence[PassedOver]
 ) -> cm.ConflictRecord | None:
-    """The record of *field*, whose *value* that stands has *entry*, with the
-    values passed *over*; ``None`` when none of them has a claim and differs."""
+    """The record of the field *name*, whose *value* that stands has *entry*,
+    with the values passed *over*; ``None`` when none of them has a claim and
+    differs."""
+    field = provenance_key(name)
     kept = _side(field, value_text(value), entry)
-    if kept is None:
-        return None
-    sides = [_side(field, one.text, one.entry) for one in over]
-    dropped = [one for one in sides if one is not None and one.value != kept.value]
-    if not dropped:
+    sides = [_side(field, o.text, o.entry) for o in _stated_over(value, name, over)]
+    dropped = [one for one in sides if one is not None]
+    if kept is None or not dropped:
         return None
     record = ruled_conflict(field, cm.RULE_TIE_BREAK, kept, *dropped)
     value_type = _VALUE_TYPES.get(type(value))
@@ -92,37 +114,58 @@ def _of_value(
     return replace(record, candidates=typed)
 
 
-def _licences(
-    entry: str, licence: str, further: FurtherLicences | None
-) -> Iterator[tuple[str, cm.Claim]]:
-    """Each licence one reference states, with its claim; not the family's name
-    that the entry of its member has beside it."""
-    entries = with_stated_licences({cm.LICENSE_FIELD: entry}, licence, further)
-    texts = (licence, *(further.texts if further else ()))
+def _licence_texts(meta: DatasetMetadata) -> dict[str | None, str]:
+    """Each licence *meta* states, by its value in a claim."""
+    if not meta.license:
+        return {}
+    further = meta.further_licenses.texts if meta.further_licenses else ()
+    return {licence_claim_value(text): text for text in (meta.license, *further)}
+
+
+def _own_claims(one: PassedOver, values: Container[str | None]) -> str:
+    """The entry of the licences *one* states, whose claims have *values*,
+    with the claims of those only: one that names another licence (the
+    family's, that of one with no room, a caller's mistake) is left out."""
+    if is_no_entry(one.entry):
+        return one.entry
+    names = {licence_identity(text) for text in one.texts}
+    own = [
+        claim
+        for claim in licence_claims(one.entry, cm.LICENSE_FIELD)
+        if claim.value is None
+        or claim.value in values
+        or licence_identity(claim.value) in names
+    ]
+    return claims_entry(held=tuple(own)) if own else ""
+
+
+def _licences_over(one: PassedOver) -> Iterator[cm.Claim]:
+    """The claim of each licence *one* states."""
+    values = {licence_claim_value(text) for text in one.texts}
+    given = {cm.LICENSE_FIELD: _own_claims(one, values)}
+    entries = with_stated_licences(given, one.text, one.further)
     for claim in given_claims(entries.get(cm.LICENSE_FIELD), cm.LICENSE_FIELD):
-        if claim.value in texts:
-            yield claim.value, claim
+        if claim.value in values:
+            yield claim
 
 
 def _of_licence(
-    meta: DatasetMetadata, over: Sequence[PassedOver]
+    entry: str | None, texts: Container[str | None], over: Sequence[PassedOver]
 ) -> cm.ConflictRecord | None:
-    """The record of the licence of *meta*, with those of *over* that it does
-    not declare: one that stands is ``selected``, several are ``coexisting``."""
+    """The record of the licence of a dataset, whose *entry* the SBOM writes
+    and which declares *texts*, with those of *over* that it does not declare:
+    one that stands is ``selected``, several are ``coexisting``."""
     field = cm.LICENSE_FIELD
-    stands = list(
-        _licences(
-            meta.provenance.get(field, ""), str(meta.license), meta.further_licenses
-        )
-    )
+    claims = given_claims(entry, field) if entry else ()
+    stands = {str(one.value): one for one in claims if one.value in texts}
     status: cm.CandidateStatus = cm.SELECTED if len(stands) == 1 else cm.COEXISTING
-    kept = [claim_candidate(field, claim, text, status) for text, claim in stands]
-    declared = {licence_identity(text) for text, _ in stands}
+    kept = [claim_candidate(field, one, text, status) for text, one in stands.items()]
+    declared = {licence_identity(text) for text in stands}
     dropped = [
-        claim_candidate(field, claim, text, cm.PASSED_OVER)
+        claim_candidate(field, claim, str(claim.value), cm.PASSED_OVER)
         for one in over
-        for text, claim in _licences(one.entry, one.text, one.further)
-        if licence_identity(text) not in declared
+        for claim in _licences_over(one)
+        if licence_identity(str(claim.value)) not in declared
     ]
     if not (kept and dropped):
         return None
@@ -136,10 +179,8 @@ def _of_licence(
 def _counted(record: cm.ConflictRecord, more: int) -> cm.ConflictRecord:
     """*record*, whose first candidate, which stands, says in its note that
     *more* values were met; as it is with none."""
-    if not more:
-        return record
     first, *rest = record.candidates
-    claim = replace(first.claim, note=f"{more} more value(s) of the field not listed")
+    claim = with_count(first.claim, more, "the field")
     return replace(record, candidates=(replace(first, claim=claim), *rest))
 
 
@@ -155,15 +196,18 @@ def dataset_conflicts(
     values were met than are held."""
     found: list[cm.ConflictRecord] = []
     ruled = dict(entries)
+    licences = _licence_texts(meta)
     for name, over in meta.passed_over.by_field():
         key = provenance_key(name)
+        value = getattr(meta, name)
         if key in meta.provenance and key not in entries:
             continue
+        if name == BYTE_SIZE_FIELD and not is_stated_count(value):
+            continue
         if name == cm.LICENSE_FIELD:
-            record = _of_licence(meta, over)
+            record = _of_licence(entries.get(key), licences, over)
         else:
-            value = getattr(meta, name)
-            record = _of_value(value, key, entries.get(key, ""), over)
+            record = _of_value(value, name, entries.get(key, ""), over)
         if record is None:
             continue
         counted = _counted(record, meta.passed_over.more[name])
@@ -176,27 +220,29 @@ def dataset_conflicts(
     if room.reached is not None:
         cap = replace(room.reached, subject="DATASET")
         warn_over_cap(log, cap, meta.name, room.outcome)
-    return DatasetConflicts(tuple(found), ruled)
+    return DatasetConflicts(tuple(found), ruled, licences)
 
 
 def add_dataset_conflicts(
-    records: Sequence[cm.ConflictRecord],
+    conflicts: DatasetConflicts,
     package: spdx3.dataset_DatasetPackage,
     doc: LicenceDoc,
     exporter: Spdx3JsonExporter,
     *,
     escapes: StatementEscapes | None = None,
 ) -> None:
-    """Add to *exporter* the Annotation of each of *records* on the dataset
-    *package*, once its licences are declared. *doc* is the creation info,
+    """Add to *exporter* the Annotation of each record of *conflicts* on the
+    dataset *package*, once its licences are declared. *doc* is the creation info,
     document name and uuid; *escapes* notes display-escaped text."""
     creation_info, doc_name, doc_uuid = doc
     subject = require_spdx_id(package)
-    for record in records:
+    for record in conflicts.records:
         if record.field == cm.LICENSE_FIELD:
-            texts = [str(one.claim.value) for one in record.candidates if one.slot]
-            made = {text: license_element(text, doc, exporter) for text in texts}
-            refs = {text: one.spdx_id for text, one in made.items() if one is not None}
+            refs = {
+                str(value): made.spdx_id
+                for value, text in conflicts.licences.items()
+                if (made := license_element(text, doc, exporter)) is not None
+            }
             named = (subject, str(package.name))
             add_licence_record(record, refs, named, doc, exporter, escapes=escapes)
             continue

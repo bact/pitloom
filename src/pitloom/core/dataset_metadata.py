@@ -38,6 +38,10 @@ def is_placeholder(text: str) -> bool:
 #: same source: :class:`DatasetMetadata` field -> its follower.
 FOLLOWER_FIELDS: dict[str, str] = {"license": "further_licenses"}
 
+#: The :class:`DatasetMetadata` fields with no SPDX 3.0.1 dataset property:
+#: never written, so their provenance is not, and a conflict has no record.
+UNWRITTEN_DATASET_FIELDS: Final = frozenset({"keywords"})
+
 #: The provenance key of :attr:`DatasetMetadata.dataset_types`, singular as
 #: every key Pitloom writes.
 DATASET_TYPE_KEY: Final = "dataset_type"

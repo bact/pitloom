@@ -156,8 +156,8 @@ DATASET_CONFLICT: Final = Message(
     "once per model, dataset and field; the line names the model by its "
     "file, or by its name when it has none.",
     did="Recorded the first reference's value; a conflict record of the dataset "
-    "lists the other with it. The dataset is recorded once, with the "
-    "relationship type of every reference.",
+    "can list the other with it, if the SBOM holds the field. The dataset is "
+    "recorded once, with the relationship type of every reference.",
     effect="weaker",
     actor="user",
     advice="Tell the user which dataset and field the references disagree "

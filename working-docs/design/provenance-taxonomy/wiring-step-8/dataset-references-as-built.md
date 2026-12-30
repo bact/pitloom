@@ -22,10 +22,15 @@ end. Every value written stays. Taken, owner to confirm:
   reference that is declared anyway is no candidate, so two lists that differ in
   order only have the `WARNING:` and no record.
 - A list is a JSON array with `value_type` `list`, a size `integer`.
-- `keywords` has no record: no SPDX 3.0.1 element holds it.
+- `keywords` has no record: no SPDX 3.0.1 element holds it; nor has a size that
+  the SBOM cannot state, and such a size passed over is no candidate.
+- A licence is recorded as the SBOM writes it (`MIT` for `mit`). A claim of the
+  other reference that names a licence it does not state is left out, no error.
+- `loom.Dataset(...)` twice in one script makes no record: the script's one
+  collector keeps the first value before any reference is made, as before.
 - A value with no provenance is the library caller's; where no caller can be
   told there is no record, as no claim is made up.
-- At most 1,000 other values a dataset, up to 1,048,576 characters
+- At most 1,000 other values a dataset, each licence of a list one, up to 1,048,576 characters
   (`core/passed_over_room.py`), the rest counted in a `note`, with an
   `[over-cap]` `WARNING:`. Measured, 20,000 entries of one dataset in a GGUF:
   4.6 s before, 14.3 s with no cap, 5.7 s with it.

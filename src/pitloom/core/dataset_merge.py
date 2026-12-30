@@ -32,6 +32,7 @@ from pitloom.core.claim import LICENSE_FIELD
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.dataset_metadata import (
     FOLLOWER_FIELDS,
+    UNWRITTEN_DATASET_FIELDS,
     DatasetMetadata,
     DatasetReference,
     provenance_key,
@@ -54,6 +55,7 @@ __all__ = [
     "merge_dataset_into",
     "merge_dataset_references",
     "value_text",
+    "values_differ",
 ]
 
 #: Fields that identify the dataset or record where values came from; never
@@ -98,7 +100,7 @@ def _fill(target: DatasetMetadata, other: DatasetMetadata, field_name: str) -> N
         target.provenance.pop(key, None)
 
 
-def _differ(field_name: str, mine: Any, theirs: Any) -> bool:
+def values_differ(field_name: str, mine: Any, theirs: Any) -> bool:
     """Whether two set values of *field_name* state different things; the
     download location of a Hub id is spelled as its id is, and two
     spellings of one Hub dataset page (``http``/``https``, a trailing
@@ -130,7 +132,10 @@ def value_text(value: Any) -> str:
 
 
 def _pass_over(target: DatasetMetadata, other: DatasetMetadata, name: str) -> None:
-    """Hold on *target* the value of the field *name* that *other* states."""
+    """Hold on *target* the value of the field *name* that *other* states, if
+    the SBOM writes that field."""
+    if name in UNWRITTEN_DATASET_FIELDS:
+        return
     target.passed_over.add(
         PassedOver(
             name,
@@ -182,7 +187,7 @@ def _settle_family(
     which one the other narrows is not known."""
     if target.further_licenses or other.further_licenses:
         return False
-    # Lazy: the import is circular at the top level, as in _differ.
+    # Lazy: the import is circular at the top level, as in values_differ.
     # pylint: disable-next=import-outside-toplevel
     from pitloom.extract._license_family import narrowing
 
@@ -233,7 +238,7 @@ def merge_dataset_into(
             and _settle_family(target, other, model, say_on)
         ):
             continue
-        elif _differ(item.name, mine, theirs) or (
+        elif values_differ(item.name, mine, theirs) or (
             item.name == "license" and _drops_licences(target, other)
         ):
             _pass_over(target, other, item.name)
