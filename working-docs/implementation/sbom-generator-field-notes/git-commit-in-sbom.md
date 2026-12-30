@@ -83,6 +83,8 @@ there; *record* ones are from the PR or its work notes and were not run again.
   packaged, so this is by design, and a fork with equal files shares them too.
   *Run*: `loom merge` of the two gives one package with one location, warned of
   as `fragment-conflict`, and with both SWHIDs, of which no line tells.
+  *Run*: from 0.26.1 the merge keeps the SWHID of the commit its download
+  location names, with a warning, so location and SWHID agree (#1022).
   Do: decide whether an id stands for content or for origin, and say what a
   merge does with two origins of one content.
 - **New facts can move old ids.** *Read* (`test_no_other_id_moves`): the claims
