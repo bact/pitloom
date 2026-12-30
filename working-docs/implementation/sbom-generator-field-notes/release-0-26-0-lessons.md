@@ -58,8 +58,9 @@ not say" as a third outcome.
 ## 3. A skill can be tested by its answers, and the automatic judge was the weak part
 
 59 questions of a user, each with an SBOM and with or without the message lines,
-were put to a model that had the skills. Read by hand, all 59 answers were sound.
-The automatic judge agreed with 18 of the last 21; its criteria were too literal
+were put to a model that had the skills. A second reading of each answer, also by a
+language model and not by a person, found all 59 sound. The automatic judge, with
+fixed criteria, agreed with 18 of the last 21; the criteria were too literal
 and had already been rewritten once after the first round. The whole trial cost
 5.48 USD.
 
@@ -67,11 +68,12 @@ The value was not in the score. The answers showed where a line does not give th
 reader enough: a check that fails after `embed-wheel` has written did not say that
 the wheel holds its SBOM by then. Those lines were changed (#980).
 
-One run for each question, one model, one reader: this is no measure of how often
+One run for each question, one model, one automated reader: this is no measure of how often
 an answer is right.
 
 Do: read the answers for what the messages lacked; do not report the judge's
-score without a hand-read sample beside it.
+score without a sample read in full beside it. For a paper, a person has to read
+that sample.
 
 ## 4. Local full-suite green on one system is not evidence for another
 
