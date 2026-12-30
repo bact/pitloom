@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Final
 
-from pitloom.core.unkept_params import shown_masked
+from pitloom.core.shown_address import shown_address
 from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import (
     TOKEN_RE,
@@ -22,28 +22,31 @@ from pitloom.core.url_masking import (
     holds_url_credentials,
     without_url_spaces,
 )
-from pitloom.export._spdx3_credentials._fields import IDENTIFIER_READING
 from pitloom.messages import cut_name
 
 if TYPE_CHECKING:
     from pitloom.core.url_masking import Finding
     from pitloom.export._spdx3_credentials._fields import Reading
 
-__all__ = ["hit_alone", "holds_masks_alone", "read_hit", "url_words"]
+__all__ = ["holds_masks_alone", "quoted", "read_hit", "url_words"]
 
 #: What a line says in place of a credential that cannot be shown alone; of
 #: one in a statement read as text (``hit_only``), which it names.
 _UNSHOWN: Final = "(not shown)"
 _UNSHOWN_TEXT: Final = "(not shown, in a statement read as text)"
-#: What ends a URL standing in JSON, prose or a list.
-_DELIMITER_RE: Final = re.compile(r"""[\s"'`<>\\,;(){}\[\]|]+""")
-_URL_START_RE: Final = re.compile(r"(?:[A-Za-z][A-Za-z0-9+.-]{0,19}:)?//")
-#: A relative address with a parameter (``org/m?code=x``).
-_RELATIVE_RE: Final = re.compile(r"[\w.~/-]*\?[^=]*=.*")
-#: A URL cut inside its user information: a ``:`` with no port and no ``@``.
-#: The first ``:`` tells it (what follows a later one is part of what follows
-#: it), so each character is read a bounded number of times.
-_CUT_RE: Final = re.compile(r"//[^/?#@\[:]*:(?!\d*(?:[/?#]|$))[^/?#@]*(?:[/?#]|$)")
+#: What ends a URL standing in JSON, prose or a list, once its credential is
+#: past.
+_DELIMITER_RE: Final = re.compile(r"""[\s"'`<>\\,;(){}\[\]|]""")
+#: The IPv6 host of a URL: its brackets end nothing.
+_IPV6_RE: Final = re.compile(r"://\[[0-9A-Fa-f:.]*(?:%25[\w.~-]+)?\]")
+#: A user information as written, of any scheme: such a URL is not quoted.
+_UNMASKED_RE: Final = re.compile(r":[/\\]{2,}[^/\\?#\s@]*(?<!\*\*\*)@")
+#: What a relative address with a parameter starts with (``org/m?code=x``).
+_RELATIVE_RE: Final = re.compile(r"[\w.~/-]+\?[^=]*=.*")
+#: A mask, with the IPv6 host after a user information.
+_MASKED_RE: Final = re.compile(
+    r"\*\*\*(?::\*\*\*)?(?:@\[[0-9A-Fa-f:.]*(?:%25[\w.~-]+)?\])?"
+)
 
 
 #: A mask as Pitloom writes it: a whole user information, where one starts,
@@ -97,12 +100,12 @@ def _may_hold(text: str) -> bool:
 _MARK_RE: Final = re.compile(r"[^ -$&-<>?A-\[\]-~]")
 
 
-def _word_hit(read: str, every: bool) -> tuple[str, Finding] | None:
+def _word_hit(read: str, reading: Reading) -> tuple[str, Finding] | None:
     """The first word of *read* with a URL's user information or a parameter
     named like a secret in it (with *every*, an access token or an scp-style
     address with a password too), at any percent-decode depth, that is no mask
-    Pitloom wrote, alone (:func:`hit_alone`: the masker reads a URL where one
-    starts, not inside a PURL), and what is found; ``None`` for none."""
+    Pitloom wrote, alone (:func:`quoted`), and what is found; ``None`` for none."""
+    every = reading.every
     if not every and not _may_hold(read):
         return None
     kinds = {"secret", "token", "scp"} if every else {"secret"}
@@ -110,13 +113,15 @@ def _word_hit(read: str, every: bool) -> tuple[str, Finding] | None:
     for word in (*_WORD_END_RE.split(plain), *cut_urls(plain)):
         if not every and not _may_hold(word):
             continue
-        for hit in find_url_credentials(word, scp=every, account=True, embedded=True):
-            if hit.kind not in kinds or holds_masks_alone(word):
-                continue
+        found = find_url_credentials(word, scp=every, account=True, embedded=True)
+        hits = [hit for hit in found if hit.kind in kinds]
+        if hits and holds_masks_alone(word):  # asked once: it reads all of it
+            continue
+        for hit in hits:
             # A token told by its shape as written: an encoded one is told in
             # an identifier only, which is read at each decode depth.
             if hit.kind != "token" or TOKEN_RE.search(word) is not None:
-                return hit_alone(word, hit.weak, IDENTIFIER_READING), hit
+                return quoted(hit, reading), hit
     return None
 
 
@@ -137,7 +142,7 @@ def _first_hit(read: str, reading: Reading) -> tuple[str, Finding] | None:
     strong = next((hit for hit in hits if not hit.weak), None)
     if strong is not None:
         return read, strong
-    found = _word_hit(read, reading.every) if reading.words else None
+    found = _word_hit(read, reading) if reading.words else None
     if found is not None:
         return found
     token = TOKEN_RE.search(read) if reading.tokens else None
@@ -166,28 +171,39 @@ def read_hit(value: str, reading: Reading) -> tuple[str, Finding] | None:
     return weak
 
 
-def _candidate(word: str) -> str:
-    """The URL or access token in *word*, with nothing before it; ``""``."""
-    start = _URL_START_RE.search(word)
-    if start is not None:
-        url = word[start.start() :]
-        return "" if _CUT_RE.search(url) else url
-    if _RELATIVE_RE.fullmatch(word):
-        return word
-    token = TOKEN_RE.search(word)
-    return "" if token is None else token[0]
+def _quote(url: str) -> str:
+    """*url*, which may run on into other text, masked and cut: to what ends
+    a URL after its first mask, from its start or, when such an end stands
+    before the mask, from the start of the mask or of the relative address, a
+    word of its own, it is in; ``""`` for any other, as what stands between may
+    be a secret. It is cut where it is masked already, so never inside a
+    credential."""
+    shown = shown_address(url)
+    mask = _MASKED_RE.search(shown)
+    if mask is None:
+        return ""
+    end = _DELIMITER_RE.search(shown, mask.end())
+    shown = shown[: len(shown) if end is None else end.start()]
+    if _UNMASKED_RE.search(shown) is not None:
+        return ""
+    head = shown[: mask.start()]
+    if _DELIMITER_RE.search(_IPV6_RE.sub("", head)) is None:
+        return shown
+    word = _WORD_END_RE.split(head)[-1]
+    head = _DELIMITER_RE.split(word)[-1]
+    if head and (head != word or _RELATIVE_RE.fullmatch(head) is None):
+        return ""
+    return head + shown[mask.start() :]
 
 
-def hit_alone(value: str, weak: bool, reading: Reading) -> str:
-    """The first URL or access token of *value* that holds a credential of
-    that strength, masked and cut, with nothing around it: what a line shows
-    of text whose neighbours may be secrets too; else that it is not shown."""
-    for word in _DELIMITER_RE.split(without_url_spaces(value)):
-        url = _candidate(word)
-        if not url:
-            continue
-        hit = read_hit(url, reading)
-        shown = shown_masked(url if hit is None else hit[0])
-        if "***" in shown and (weak or (hit is not None and not hit[1].weak)):
-            return cut_name(shown)
+def quoted(finding: Finding, reading: Reading) -> str:
+    """The URL, address or token of *finding* alone (:func:`_quote`): what a
+    line shows of text whose neighbours may be secrets too; else that it is
+    not shown."""
+    shown = next(filter(None, map(_quote, finding.written_urls)), "")
+    if not shown and finding.kind == "token":
+        token = TOKEN_RE.search(finding.made_of[1])
+        shown = "" if token is None else shown_address(token[0])
+    if shown:
+        return cut_name(shown)
     return _UNSHOWN_TEXT if reading.hit_only else _UNSHOWN

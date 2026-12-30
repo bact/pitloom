@@ -29,6 +29,7 @@ import logging
 import os
 
 from pitloom.core.internal_error import InternalError
+from pitloom.core.shown_address import shown_address
 from pitloom.core.unkept_params import shown_masked
 from pitloom.messages._emit import CodedValueError, emit
 from pitloom.messages._field_writers import NAME_CHARACTERS, cut_masked, cut_name
@@ -203,7 +204,7 @@ def say_refused(url: str, element: str, pointer: str, fingerprint: str) -> None:
         ValueError: *fingerprint* is not ``sha256:`` and 16 to 64 lower-case
             hex digits.
     """
-    shown = shown_masked(url)
+    shown = shown_address(url)
     at = _shown_pointer(pointer)
     surface = current_surface()
     if surface == SURFACE_CLI:
@@ -281,7 +282,7 @@ def say_written(url: str, element: str, pointer: str, fingerprint: str) -> None:
         _log,
         CREDENTIALS_UNSAFE_WRITTEN,
         logging.WARNING,
-        url=shown_masked(url),
+        url=shown_address(url),
         element=element,
         pointer=_shown_pointer(pointer),
         fingerprint=fingerprint,
@@ -308,7 +309,7 @@ def say_accepted(url: str, fingerprint: str) -> None:
         CREDENTIALS_UNSAFE_ACCEPTED,
         logging.WARNING,
         line=ACCEPTED_LINE,
-        url=shown_masked(url),
+        url=shown_address(url),
         fingerprint=fingerprint,
     )
 
@@ -325,7 +326,7 @@ def say_weak(url: str, *, cut: bool = False) -> None:
         CREDENTIALS_UNSAFE,
         logging.WARNING,
         line=WEAK_LINE,
-        url=cut_name(shown_masked(url)) if cut else shown_masked(url),
+        url=cut_name(shown_address(url)) if cut else shown_address(url),
     )
 
 
@@ -340,7 +341,7 @@ def say_weak_masked(url: str, *, cut: bool = False) -> None:
         CREDENTIALS_UNSAFE_MASKED,
         logging.INFO,
         line=MASKED_LINE,
-        url=cut_name(shown_masked(url)) if cut else shown_masked(url),
+        url=cut_name(shown_address(url)) if cut else shown_address(url),
     )
 
 
@@ -356,7 +357,7 @@ def say_conflict_masked(url: str, *, written: bool = False) -> None:
         CREDENTIALS_UNSAFE_CONFLICT_MASKED,
         logging.WARNING,
         line=line,
-        url=cut_name(shown_masked(url)),
+        url=cut_name(shown_address(url)),
     )
 
 

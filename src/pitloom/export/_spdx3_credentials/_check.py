@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Any
 
 from pitloom.core.claim.memory import forget_claim_strings
 from pitloom.core.credential_policy import full_fingerprint
+from pitloom.core.shown_address import shown_address
 from pitloom.core.unkept_params import (
     SearchText,
     mask_unkept,
@@ -228,10 +229,11 @@ def _say_weak(
     masked. It names no element: one address says it once; with *cut*, a
     long one is cut."""
     address = _address(text)
-    if address not in said:
-        said.add(address)
-        say = say_weak if address in as_written else say_weak_masked
+    say = say_weak if address in as_written else say_weak_masked
+    line = f"{say.__name__} {shown_address(text)}"  # two may be shown alike
+    if said.isdisjoint((address, line)):
         say(text, cut=cut)
+    said |= {address, line}
 
 
 def _address(text: str) -> str:
