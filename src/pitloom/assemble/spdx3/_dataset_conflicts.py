@@ -17,7 +17,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import replace
-from typing import NamedTuple
+from typing import Final, NamedTuple
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -56,7 +56,7 @@ log = logging.getLogger(__name__)
 _VALUES_CAP = Cap(MAX_PASSED_OVER, "entry", "dataset-conflict", "DATASET")
 
 #: The ``value_type`` of a value that is no text, by its type.
-_VALUE_TYPES = {list: "list", int: "integer"}
+_VALUE_TYPES: Final[dict[type, str]] = {list: "list", int: "integer"}
 
 
 class DatasetConflicts(NamedTuple):
@@ -81,12 +81,14 @@ def _of_value(
     value: object, field: str, entry: str, over: Sequence[PassedOver]
 ) -> cm.ConflictRecord | None:
     """The record of *field*, whose *value* that stands has *entry*, with the
-    values passed *over*."""
+    values passed *over*; ``None`` when none of them has a claim and differs."""
     kept = _side(field, value_text(value), entry)
     if kept is None:
         return None
     sides = [_side(field, one.text, one.entry) for one in over]
     dropped = [one for one in sides if one is not None and one.value != kept.value]
+    if not dropped:
+        return None
     record = ruled_conflict(field, cm.RULE_TIE_BREAK, kept, *dropped)
     value_type = _VALUE_TYPES.get(type(value))
     typed = tuple(replace(one, value_type=value_type) for one in record.candidates)

@@ -269,3 +269,16 @@ def test_what_the_reader_passed_over_of_a_later_release(tmp_path: Path) -> None:
         (second, "passed-over"),
         (third, "passed-over"),
     ]
+
+
+@pytest.mark.parametrize("given", [0, 1], ids=["kept", "passed-over"])
+def test_no_claim_is_made_up_where_no_caller_can_be_told(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, given: int
+) -> None:
+    """One of the two values has no provenance: no record, and none is said to
+    break a rule."""
+    monkeypatch.setattr(_dataset_conflicts, "called_by_script", lambda: False)
+    references = [_reference("a.md", version="1"), _reference("b.md", version="2")]
+    references[given].metadata.provenance.clear()
+    assert _statements(_build(*references))[0] == []
+    assert "claim-invalid" not in caplog.text
