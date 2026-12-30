@@ -73,10 +73,20 @@ described there.
   password is not masked:
   [ai-models-readers-and-metadata.md](known-bugs/ai-models-readers-and-metadata.md);
   and any point of 0.26.0 above still open.
-- [ ] Security: a credential warning quotes the value by the place where it was
-  found.
-- [ ] Speed: `loom env` asks for pipdeptree's installed version once for each run,
-  not for each package (about 0.14 s of 5.9 s for 800 packages).
+- [x] Security: a credential warning quotes the value by the place where it was
+  found. *Done 2026-12-30 (#1023).*
+- [x] Speed: `loom env` asks for pipdeptree's installed version once for each run,
+  not for each package (about 0.14 s of 5.9 s for 800 packages). *Done
+  2026-12-30 (#1012).*
+- [x] A merge of two SBOMs of one package from two commits keeps one commit, with
+  a warning. *Done 2026-12-30 (#1022).*
+- [x] A dependency locked at several versions has the installed version only if
+  it is one of them:
+  [lock-of-several-versions.md](../implementation/lock-of-several-versions.md).
+  *Done 2026-12-30 (#1024).*
+- [x] A model kit scan that compared nothing says `no-reference`:
+  [no-reference.md](provenance-taxonomy/no-reference.md). *Done 2026-12-30
+  (#1025).*
 
 ## 0.26.2: performance, optimisation, resources
 
