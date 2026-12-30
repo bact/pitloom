@@ -239,7 +239,9 @@ INSTALLED_METADATA_AMBIGUOUS: Final = Message(
     summary="More than one .dist-info or .egg-info directory in the project "
     "directory names the project (an old install left beside a new one).",
     did="Used the one the line names: a .dist-info before an .egg-info, "
-    "then by name, so the same directories give the same choice.",
+    "then by name, so the same directories give the same choice. A version "
+    "that another one states, when it differs from the one that stands, is in "
+    "the conflict record of the version.",
     effect="weaker",
     actor="user",
     advice="Tell the user which directories were found and which was used, "
