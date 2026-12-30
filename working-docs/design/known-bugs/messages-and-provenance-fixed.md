@@ -197,3 +197,8 @@ release ships.
   directory or an sdist archive`, for every command and library call that reads a
   project, `embed-wheel` and `enrich --project-dir` included.
   *Found 2026-12-28, message review.*
+- [x] **One `pyproject.toml` is named two ways in one run (low, 0.26.1).** Two
+  `license-conflict` lines say `FILE=./demo/pyproject.toml` and
+  `FILE=pyproject.toml`. Use the project-relative form.
+  Fixed by #000: both say `FILE=pyproject.toml`.
+  *Found 2026-12-28, message review.*

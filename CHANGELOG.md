@@ -71,6 +71,8 @@ and this project adheres to
 - A URL with a credential inside a declared licence of one line (500 characters
   at most), such as `Acme (https://user:pw@host/x)`, is warned of; `refuse`
   refuses it ([#1023])
+- Every `[license-conflict]` line names a project's `pyproject.toml` from the
+  project's directory ([#000])
 
 ## [0.26.0] - 2026-12-30
 
