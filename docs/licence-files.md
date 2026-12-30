@@ -169,17 +169,21 @@ version 2 of the License, or (at your option) any later version", "GPLv2+",
 as the metadata could: a stated licence of the other variant is a conflict, with
 both declared and none concluded.
 
-Nothing is read, and the variant is then one that
-[nothing states](licence-decision-rules.md#the-variant-nothing-states), when:
+It is read only when everything above the title of the text is known: a heading,
+copyright lines, the notice in one of its usual forms, and the paragraphs that go
+with it (no warranty, "You should have received a copy", where the text is).
+Otherwise the variant is one that
+[nothing states](licence-decision-rules.md#the-variant-nothing-states). So
+nothing is read from:
 
-- the notice stands below the title of the text: its own "How to Apply These
-  Terms" shows one as an example;
-- it says "version 2 of the License" with neither "only" nor a later version;
-- its sentence is of no known form, such as "or a later version at the
-  discretion of the author", or "version 2 or 3 only";
-- it names another licence or version than the text, or two notices differ;
-- a word above the text tells of another work, a part, an earlier time or an
-  exception: "bundles", "includes", "based on", "documentation", "was".
+- a notice below the title: the text's own "How to Apply These Terms" shows one
+  as an example;
+- "version 2 of the License" with neither "only" nor a later version;
+- a notice with a condition, or of a part: "or a later version at the discretion
+  of the author", "when built with x", "the server is under GPLv2+";
+- a notice of another licence or version than the text, or two that differ;
+- a notice beside any other sentence, such as one on a bundled work or an
+  exception.
 
-A notice of another work with none of these words cannot be told from the
+A notice of another work that stands alone above the text cannot be told from the
 package's own. A Hub model's licence text is not read for a notice above it.
