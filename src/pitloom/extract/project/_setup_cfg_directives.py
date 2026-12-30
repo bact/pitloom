@@ -14,7 +14,6 @@ import configparser
 import logging
 import posixpath
 import re
-from collections import Counter
 from collections.abc import Callable, Sequence
 from functools import partial
 from pathlib import Path
@@ -158,18 +157,25 @@ def resolve_version_files(
     version, a comment, a byte-order mark). Credited to the file that holds
     it. A missing file is left out, silently, one not read warned of.
 
-    A file listed again is read once; of the texts that are not blank two are
-    held, as any more are no version either."""
-    copies = Counter(names)
-    stating: list[tuple[str, str]] = []
-    for name in copies:
-        text = (read_listed_file(project_dir, name, what)[1] or "").strip()
-        if text:
-            stating += [(name, text)] * min(copies[name], 2 - len(stating))
-    version = takes("\n".join(text for _, text in stating))
+    A file listed again is read once. Joined texts longer than
+    :data:`MAX_LISTED_FILE_BYTES` characters are not built and are no version,
+    with one ``WARNING:``."""
+    texts = {
+        name: read_listed_file(project_dir, name, what)[1] or ""
+        for name in dict.fromkeys(names)
+    }
+    if sum(len(texts[name]) + 1 for name in names) > MAX_LISTED_FILE_BYTES + 1:
+        cap = Cap(MAX_LISTED_FILE_BYTES, "character", "file-directive")
+        first = names[0]
+        once = _once_key(project_dir / first, what)
+        outcome = f"skipped for {what}"
+        warn_over_cap(log, cap, first, outcome, once=True, key=once)
+        return None, None
+    version = takes("\n".join(texts[name] for name in names).strip())
     if version is None:
         return None, None
-    source = directive_source(stating[0][0], "file_directive", None, project_dir)
+    stating = next(name for name in names if texts[name].strip())
+    source = directive_source(stating, "file_directive", None, project_dir)
     return version, source
 
 

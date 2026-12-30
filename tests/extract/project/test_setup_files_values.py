@@ -187,13 +187,42 @@ def test_a_version_file_listed_again_is_read_once(
     assert sorted(read) == sorted(set(listed))
 
 
-def test_two_texts_of_a_version_file_are_held_at_most(tmp_path: Path) -> None:
-    (tmp_path / "V").write_bytes(b"1.2\n")
+@pytest.mark.parametrize(
+    ("listed", "texts", "version"),
+    [
+        (["a", "b", "c"], ["1.0", "post1", "dev2"], "1.0.post1.dev2"),
+        (["a", "a", "a"], ["1"], None),
+        (["a", "b", "c"], ["1.0", "post1", "junk!"], None),
+        (["a", "b"], ["1.0 ", "post1"], None),
+        (["a", "b", "a"], ["1", "rc1"], "1rc1.post1"),
+    ],
+    ids=["three", "repeated", "junk-third", "inner-space", "order"],
+)
+def test_version_files_are_joined_as_listed(
+    listed: list[str], texts: list[str], version: str | None, tmp_path: Path
+) -> None:
+    files = dict(zip(dict.fromkeys(listed), texts, strict=True))
+    files["pyproject.toml"] = f"{_TOML}version = {{file = {listed}}}\n"
+    assert _read(tmp_path, files).version == version
+
+
+@pytest.mark.parametrize(("copies", "built"), [(2, True), (3, False)])
+def test_a_joined_version_over_the_cap_is_not_built(
+    copies: int,
+    built: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Two copies and their newline are at the cap, three are over it."""
+    monkeypatch.setattr(_setup_cfg_directives, "MAX_LISTED_FILE_BYTES", 7)
+    (tmp_path / "V").write_bytes(b"1.2")
     held: list[str] = []
-    found = _setup_cfg_directives.resolve_version_files(
-        ["V"] * 400, tmp_path, "version", held.append
+    _setup_cfg_directives.resolve_version_files(
+        ["V"] * copies, tmp_path, "version", held.append
     )
-    assert (found, held) == ((None, None), ["1.2\n1.2"])
+    assert held == (["1.2\n1.2"] if built else [])
+    assert len(caplog.messages) == (0 if built else 1)
 
 
 def test_a_description_file_listed_again_is_read_once(
