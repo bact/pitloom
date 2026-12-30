@@ -34,7 +34,7 @@ def _nothing_learnt(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 
 def _filled(objects: spdx3.SHACLObjectSet, made: list[Any]) -> dict[str, Any]:
     """The state of *objects* once *made* went through each way in and out."""
-    objects.missing_ids.update({"urn:x:0", "urn:x:gone"})
+    objects.missing_ids.update({"urn:x:0", "urn:x:1", "urn:x:gone"})
     for one in made:
         objects.add_index(one)
     states = [_state(objects)]

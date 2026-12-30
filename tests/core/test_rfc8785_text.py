@@ -136,6 +136,19 @@ def test_a_subclass_is_written_by_its_own_value(value: Any) -> None:
     assert rfc8785_bytes(value) == expected
 
 
+@pytest.mark.parametrize("first", [[], ["\ud800"], [float("nan")]], ids=ascii)
+def test_too_deep_a_value_is_refused_as_the_library_does(first: list[Any]) -> None:
+    """Which fault is said first is the library's to say."""
+    deep: list[Any] = []
+    for _ in range(3000):
+        deep = [deep]
+    with pytest.raises((RecursionError, ValueError)) as ours:
+        rfc8785_text([*first, deep])
+    with pytest.raises((RecursionError, ValueError)) as library:
+        rfc8785.dumps([*first, deep])
+    assert ours.type is library.type
+
+
 def test_plain_values_do_not_go_to_the_library(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

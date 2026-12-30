@@ -56,7 +56,7 @@ def rfc8785_text(value: object) -> str:
         text = "".join(parts)
         if not text.isascii():
             text.encode("utf-8")  # A lone surrogate has no RFC 8785 form.
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:  # The library says which.
         reraise_internal(exc)
         return _by_library(value)
     return text
