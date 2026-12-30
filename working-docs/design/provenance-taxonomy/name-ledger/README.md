@@ -222,6 +222,7 @@ could give would be missing above.
 | `core.evidence` | `record_stated` | `field` |
 | `extract._model_file_read` | `_restore_source_name` | `key` |
 | `extract._model_sidecar_facts` | `_fill` | `hyperparameter.key` |
+| `extract.ai_model._onnx_properties` | `_repeated_records` | `property.metadata_props.*item` |
 | `extract.ai_model._tflite_properties` | `tflite_properties` | `property.key` |
 | `extract.ai_model.gguf` | `_categorize_gguf_fields` | `hyperparameter.key` |
 | `extract.ai_model.gguf` | `_categorize_gguf_fields` | `property.key` |
