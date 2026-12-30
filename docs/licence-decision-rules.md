@@ -199,8 +199,8 @@ Items that name none (`other`, `unknown`, `NOASSERTION`) are left out beside
 one that does, with an `INFO:`, and kept in the provenance. An `other` beside a
 licence is declared by the card's `license_name`, if any, with the
 `license_link` (`Acme (https://acme.example/L)`); by the name alone when it is
-an SPDX licence that the link does not contradict. An `other` with no licence
-beside it stays as it is.
+an SPDX licence that the link does not contradict. An `other` alone
+stays as it is.
 
 ## What Pitloom concludes for a dependency
 

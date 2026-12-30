@@ -284,9 +284,7 @@ met, a sort by file name) (ruled 2026-11-28,
 ### Sites of rules 9 and 10
 
 Read in the code at dfa11c14 (the catalogue's "did" text was not taken
-as evidence). Only `fragment-conflict` writes a record
-([built](wiring-step-8/fragment-conflict-as-built.md)): each other
-is work for the code stage under "What is recorded", item 1.
+as evidence). For `fragment-conflict`: [as built](wiring-step-8/fragment-conflict-as-built.md).
 
 | Site | What is selected | Rule, as read | Loser recorded today |
 | --- | --- | --- | --- |
@@ -377,8 +375,7 @@ the key names of a claim record (before the ruling: a nested
 two `originator` claims that differ, both in the declared slot, and no
 concluded licence. The second candidate writes its match as `method`,
 `technique` and `tool` (ruled 2026-11-21; [asserter-licence.md](asserter-licence.md),
-"The form of a text match"). The tool's version is an illustration;
-`main` at dfa11c14 pins `licenseid>=0.10.0,<0.11` (`pyproject.toml:68`).
+"The form of a text match"). The tool's version is an illustration.
 
 ```json
 {
