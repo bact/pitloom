@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -231,6 +231,10 @@ To read one:
   kept](stated-values.md#what-is-kept-and-said)): `license` of `setup.cfg`
   before a classifier of `setup.py`. It does not say that the value is right,
   or newer.
+  With several `.dist-info`/`.egg-info` folders of the project in its directory,
+  the version of each one left out is listed too when it differs; the rule is
+  `tie-break` when the version kept is that of the folder used, picked by an
+  order of Pitloom's own (`.dist-info` first, then by name).
 - The record of a licence also lists the project's own files, and what
   Pitloom concludes: [the conflict
   record](metadata-provenance-licences.md#the-conflict-record).

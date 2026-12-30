@@ -36,6 +36,10 @@ from pitloom.extract._core_metadata import folder_metadata_source
 from pitloom.extract._license import apply_in_package_license_files
 from pitloom.extract._license_detect import read_license_sources
 from pitloom.extract.lock import apply_locked_dependencies
+from pitloom.extract.project._installed_copies import (
+    InstalledCopy,
+    record_copies_left_out,
+)
 from pitloom.extract.project._installed_reconcile import reconcile_installed_metadata
 from pitloom.extract.project._readable import refuse_unreadable_project
 from pitloom.extract.project.installed import (
@@ -366,7 +370,15 @@ def _apply_installed_metadata(
         return metadata
     source = folder_metadata_source(candidate.marker_path.name, candidate.label)
     installed = parse_marker_file(candidate.message, source, candidate.marker_path)
-    return reconcile_installed_metadata(metadata, installed, project_path, quiet=quiet)
+    merged = reconcile_installed_metadata(
+        metadata, installed, project_path, quiet=quiet
+    )
+    passed_over = [
+        InstalledCopy(one.marker_path.name, one.label, one.message)
+        for one in candidate.passed_over
+    ]
+    record_copies_left_out(merged, installed, passed_over)
+    return merged
 
 
 def resolve_project_with_lockfile(
