@@ -112,6 +112,8 @@ and this project adheres to
   project's directory ([#1036])
 - `registry_base_dir()` and `registry_key_for_path()` refuse an empty path, no
   longer read as the current directory (`[option-invalid]`) ([#1036])
+- A dependency of `setup.cfg` or `setup.py` whose version number or marker is over
+  a cap is no longer left out: the SBOM has its name, as for `[project]` ([#000])
 - An sdist Python cannot read, given as a project, is refused with a line that
   names it, and the member (`[sdist-unreadable]`) ([#000])
 
