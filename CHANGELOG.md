@@ -34,8 +34,8 @@ and this project adheres to
   ([#1016])
 - An installed folder named for one package while its `METADATA` names another
   gives a dependency only its version, if both agree
-  (`[installed-metadata-unusable/name]`) ([#000])
-- `loom env` warns of such a folder ([#000])
+  (`[installed-metadata-unusable/name]`) ([#1021])
+- `loom env` warns of such a folder ([#1021])
 - A dependency locked at several versions has the installed version only if it is
   one of them, else none (`[dependency-pin-conflict/not-locked]`) ([#000])
 
@@ -970,6 +970,7 @@ and this project adheres to
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#1017]: https://github.com/bact/pitloom/pull/1017
+[#1021]: https://github.com/bact/pitloom/pull/1021
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
