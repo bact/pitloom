@@ -7,18 +7,22 @@
 from a Git URL, or of an sdist downloaded from a PyPI URL, which Pitloom does
 not apply: the project is untrusted;
 ``config-unsafe/build-code``: the settings of its build configuration that
-would have a file discovery run the repository's own code.
+would have a file discovery run the repository's own code;
+``config-unsafe/project-code``: the same of a local project, scanned without
+``--allow-build``.
 
 See also: :func:`pitloom.assemble.generate_git_project_sbom` and
 :mod:`pitloom.cli.commands._remote` (the two routes that say the first),
 :mod:`pitloom.assemble._generators_pypi` (its PyPI line),
-:func:`pitloom.core._models_wheel_clone.warn_build_code_ignored` (the second).
+:func:`pitloom.core._models_wheel_clone.warn_build_code_ignored` (the others).
 """
 
 from __future__ import annotations
 
 from typing import Final
 
+from pitloom.messages._build import ALLOW_BUILD_NAMES
+from pitloom.messages._surface import SURFACE_CLI, SURFACE_LIBRARY, Twins
 from pitloom.messages._types import ASK_FIRST, Line, Message
 
 #: Said when no ``--config`` (``pitloom_config=``) is given, after
@@ -68,8 +72,8 @@ CONFIG_UNSAFE_BUILD_CODE: Final = Message(
     ),
     summary="The build configuration of a project fetched from a Git URL "
     "names Python code of the repository that listing the wheel's files "
-    "would run: a Hatchling metadata hook, a setuptools cmdclass or attr "
-    "version, a PDM build hook (pdm_build.py or custom-hook) or "
+    "would run: a Hatchling metadata hook, a setuptools cmdclass, "
+    "a PDM build hook (pdm_build.py or custom-hook) or "
     "run-setuptools; or a setup.cfg [global] section, which sets "
     "setuptools' own options (where it reads files from, which command code "
     "it loads). The repository is untrusted, so that code is not run and "
@@ -89,4 +93,70 @@ CONFIG_UNSAFE_BUILD_CODE: Final = Message(
     since="0.23.4",
 )
 
-ENTRIES: Final = (CONFIG_UNSAFE, CONFIG_UNSAFE_BUILD_CODE)
+
+def _project_code(surface: str) -> Line:
+    """The ``config-unsafe/project-code`` line on *surface*."""
+    return Line(
+        level="WARNING",
+        template="FILE=%(file)s: the project's own build code is not run without "
+        f"{ALLOW_BUILD_NAMES[surface]}; %(settings)s ignored, file list may miss "
+        "what it adds",
+    )
+
+
+#: The hook runs in a build the user started, whose code runs anyway.
+PROJECT_CODE_LINES: Final = Twins.no_hook(
+    cli=_project_code(SURFACE_CLI), library=_project_code(SURFACE_LIBRARY)
+)
+
+#: The settings left out after the discovery that kept them failed.
+PROJECT_CODE_FAILED_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: files listed without the project's own build code, as "
+    "listing them with it failed; %(settings)s ignored, file list may miss what "
+    "it adds",
+)
+#: The same from ``loom enrich --project-dir``, with no option to run them.
+PROJECT_CODE_NOT_OFFERED_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: the project's own build code is not run; "
+    "%(settings)s ignored, file list may miss what it adds",
+)
+
+CONFIG_UNSAFE_PROJECT_CODE: Final = Message(
+    code="config-unsafe/project-code",
+    condition="unsafe",
+    lines=(
+        *PROJECT_CODE_LINES.members,
+        PROJECT_CODE_FAILED_LINE,
+        PROJECT_CODE_NOT_OFFERED_LINE,
+    ),
+    summary="The build configuration of a local project names Python code of "
+    "the project that listing the wheel's files would run: a custom Hatchling "
+    "metadata hook, a setuptools cmdclass or command_packages, a PDM build "
+    "hook (pdm_build.py or custom-hook) or run-setuptools. Code of a scanned "
+    "project runs only with --allow-build. The line names the file that holds "
+    "the settings and the settings ignored; one line is for a "
+    "listing that failed with that code, --allow-build given, one for a "
+    "command with no such option (loom enrich --project-dir, "
+    "loom fragment list).",
+    did="Ignored those settings: the wheel's files were listed from the rest "
+    "of the build configuration, which may miss a file that code would add. "
+    "The name and other metadata are read without running that code; with "
+    "--allow-build a PDM version may come from it.",
+    effect="weaker",
+    actor="user",
+    advice="Tell the user that the project's build configuration names code "
+    "that Pitloom did not use, so the file list may miss what it would add. "
+    "When the line names --allow-build, that runs it: only for a project they "
+    "trust. Do not pass --allow-build or edit the project for them; "
+    f"{ASK_FIRST}",
+    subject_key="FILE",
+    since="0.26.0",
+)
+
+ENTRIES: Final = (
+    CONFIG_UNSAFE,
+    CONFIG_UNSAFE_BUILD_CODE,
+    CONFIG_UNSAFE_PROJECT_CODE,
+)

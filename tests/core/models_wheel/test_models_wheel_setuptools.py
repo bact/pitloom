@@ -26,6 +26,7 @@ from pitloom.core._models_wheel_setuptools import (
     discover,
 )
 from pitloom.core._models_wheel_types import IncludedFile
+from pitloom.core._project_code import ProjectCode
 from tests._symlink import case_sensitive
 
 FIXTURES = Path(__file__).parent.parent.parent / "fixtures" / "projects"
@@ -426,9 +427,8 @@ def test_load_distribution_does_not_leak_dynamic_import_across_projects(
 ) -> None:
     """Two projects processed in the same process, both resolving a
     dynamic ``attr:`` version via a real import (forced by a non-literal
-    value) and both declaring a same-named module, must each resolve
-    their OWN version -- not one cached in ``sys.modules`` from the
-    other project's earlier call."""
+    value) and both declaring a same-named module, must each resolve their
+    OWN version, not one the other's call left in ``sys.modules``."""
     project_a = tmp_path / "a"
     project_b = tmp_path / "b"
     _make_dynamic_version_project(project_a, "1.0.0")
@@ -436,12 +436,12 @@ def test_load_distribution_does_not_leak_dynamic_import_across_projects(
 
     monkeypatch.chdir(project_a)
     with _isolated_sys_modules(project_a):
-        dist_a = _load_distribution(project_a, None)
+        dist_a = _load_distribution(project_a, None, code=ProjectCode.RUN)
     assert "_probe_mod" not in sys.modules
 
     monkeypatch.chdir(project_b)
     with _isolated_sys_modules(project_b):
-        dist_b = _load_distribution(project_b, None)
+        dist_b = _load_distribution(project_b, None, code=ProjectCode.RUN)
     assert "_probe_mod" not in sys.modules
 
     assert dist_a is not None

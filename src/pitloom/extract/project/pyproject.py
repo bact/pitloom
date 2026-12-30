@@ -141,6 +141,8 @@ def read_pyproject(
     include_locked_dependencies: bool = True,
     quiet: bool = False,
     read_config: bool = True,
+    allow_build: bool | None = None,
+    version_used: bool = True,
 ) -> tuple[ProjectMetadata, PitloomConfig]:
     """Read project metadata from a ``pyproject.toml`` file.
 
@@ -156,6 +158,9 @@ def read_pyproject(
 
     Without ``read_config``, ``[tool.pitloom]`` is not parsed and the
     defaults are returned: an explicit config replaces it.
+
+    ``allow_build`` and ``version_used`` are
+    :func:`~pitloom.extract.project.read_project`'s.
 
     Raises:
         FileNotFoundError: *pyproject_path* does not exist.
@@ -192,7 +197,13 @@ def read_pyproject(
 
     said: set[str] = set()
     data, dynamic_fields, version_source, description_source = prepare_dynamic_version(
-        data, project_data, pyproject_path, quiet=quiet, said=said
+        data,
+        project_data,
+        pyproject_path,
+        quiet=quiet,
+        said=said,
+        allow_build=allow_build,
+        version_used=version_used,
     )
     data, readme_override = strip_missing_readme(project_data, pyproject_path, data)
     data = confine_readme_file(data, pyproject_path.parent, quiet=quiet)

@@ -74,8 +74,12 @@ from pitloom.messages._config_say import (
 from pitloom.messages._config_unsafe import (
     CONFIG_UNSAFE,
     CONFIG_UNSAFE_BUILD_CODE,
+    CONFIG_UNSAFE_PROJECT_CODE,
     CONFIG_UNSAFE_PYPI_LINE,
     CONFIG_UNSAFE_REMOTE_LINE,
+    PROJECT_CODE_FAILED_LINE,
+    PROJECT_CODE_LINES,
+    PROJECT_CODE_NOT_OFFERED_LINE,
 )
 from pitloom.messages._field_tables import CONFIG_USE
 
@@ -89,6 +93,7 @@ __all__ = [
     "CONFIG_UNKNOWN_KEY",
     "CONFIG_UNSAFE",
     "CONFIG_UNSAFE_BUILD_CODE",
+    "CONFIG_UNSAFE_PROJECT_CODE",
     "CONFIG_UNSAFE_PYPI_LINE",
     "CONFIG_UNSAFE_REMOTE_LINE",
     "CONFIG_USE",
@@ -107,6 +112,9 @@ __all__ = [
     "MISSING",
     "MOVED_FILE_LINE",
     "MOVED_LINE",
+    "PROJECT_CODE_FAILED_LINE",
+    "PROJECT_CODE_LINES",
+    "PROJECT_CODE_NOT_OFFERED_LINE",
     "SHOWN_CHARS",
     "SIZE_MAXIMUM",
     "SOURCE_DATE_EPOCH_INVALID",

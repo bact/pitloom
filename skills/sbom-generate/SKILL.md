@@ -55,8 +55,8 @@ ID, `http(s)` Git URL or PyPI project URL (default: the current directory). For 
   `PITLOOM_SBOM_OUTPUT_PATH=<path>`.
 - **Never add `--allow-build`** (or `BuildOptions(allow=True)` via the
   library API) unless the user asked for it in this conversation. It runs
-  the project's own PEP 517 build backend, i.e. third-party build-time
-  code. Mention it as an option; don't decide to use it yourself.
+  the project's own build code (its build backend, hooks, `cmdclass`).
+  Mention it as an option; don't decide to use it yourself.
 - **Never create, edit or pass an ID registry the user did not name** in an
   unasked run. Asked to pin ids or create one: "Pinning element ids".
   `sbom-enrich` never does this: it hands the request to this skill.

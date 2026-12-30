@@ -127,7 +127,7 @@ def test_pypa_build_missing_is_a_coded_warning_then_the_fallback_line(
     project = _uv_project(tmp_path)
     monkeypatch.setattr(bs, "find_spec", lambda _name: None)
     monkeypatch.setattr(
-        "pitloom.core._models_wheel_hatchling.discover", lambda _dir: []
+        "pitloom.core._models_wheel_hatchling.discover", lambda _dir, **_: []
     )
     with caplog.at_level(logging.INFO):
         get_wheel_files(project, build_options=BuildOptions(allow=True))

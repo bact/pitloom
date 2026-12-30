@@ -20,35 +20,40 @@ values pages.
 
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
-| [`dynamic-field-needs-build`](#dynamic-field-needs-build) | WARNING | A [project] field is dynamic and only a build computes it: a PDM version source other than a file or SCM tag (a call into the project's code), an sdist's dynamic fields when the archive holds no PKG-INFO to state them, or a version of an SCM tag (hatch-vcs, uv-dynamic-versioning, setuptools-scm, poetry-dynamic-versioning), an environment variable or a file or attribute that holds no plain one. Pitloom never runs project code to read metadata; --allow-build builds for the file list only. | 0.25.0 |
+| [`dynamic-field-needs-build`](#dynamic-field-needs-build) | WARNING | A [project] field is dynamic and only a build computes it: a PDM version source other than a file or SCM tag (a call into the project's code, a version_format, a filter in the repository's own Git settings), an sdist's dynamic fields when the archive holds no PKG-INFO to state them, or a version of an SCM tag (hatch-vcs, uv-dynamic-versioning, setuptools-scm, poetry-dynamic-versioning), an environment variable or a file or attribute that holds no plain one. Pitloom runs project code to read metadata only where the line names --allow-build (a PDM version with a version_format or such a filter); otherwise --allow-build builds for the file list only. | 0.25.0 |
 | [`dynamic-field-unusable`](#dynamic-field-unusable) | WARNING | A dynamic [project] field's backend resolver failed: pdm-backend reading the version from a file or SCM tag, or flit-core reading the version and description from the module without importing it. The failure is the resolver's. | 0.25.0 |
 
 ### `dynamic-field-needs-build`
 
 - **Level**: WARNING.
 - **Means**: A [project] field is dynamic and only a build computes it: a PDM
-  version source other than a file or SCM tag (a call into the project's code),
-  an sdist's dynamic fields when the archive holds no PKG-INFO to state them, or
-  a version of an SCM tag (hatch-vcs, uv-dynamic-versioning, setuptools-scm,
+  version source other than a file or SCM tag (a call into the project's code, a
+  version_format, a filter in the repository's own Git settings), an sdist's
+  dynamic fields when the archive holds no PKG-INFO to state them, or a version
+  of an SCM tag (hatch-vcs, uv-dynamic-versioning, setuptools-scm,
   poetry-dynamic-versioning), an environment variable or a file or attribute
-  that holds no plain one. Pitloom never runs project code to read metadata;
-  --allow-build builds for the file list only.
+  that holds no plain one. Pitloom runs project code to read metadata only where
+  the line names --allow-build (a PDM version with a version_format or such a
+  filter); otherwise --allow-build builds for the file list only.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Read the project without the value: the SBOM records no
   version (or no such field) for it.
 - **Tell the user**: which field is not recorded and why, as the line says. A
   built wheel or sdist states the value: an SBOM of it (loom wheel, an sdist
-  with PKG-INFO) records it. Do not build or run the project for them; ask
-  first, and with nobody to ask, report it only.
+  with PKG-INFO) records it. Where the line names --allow-build, a run with it
+  asks the project's code for the version: only for a project they trust. Do not
+  build or run it for them; ask first, and with nobody to ask, report it only.
 - **Lines**:
 
   ```text
   WARNING: FILE=<file>: PDM version source <value> is not resolvable without running project code; version not recorded [dynamic-field-needs-build]
+  WARNING: FILE=<file>: PDM version source <value> is not resolved without --allow-build, as it runs code of the project; version not recorded [dynamic-field-needs-build]
+  WARNING: FILE=<file>: PDM version source <value> is not resolved without BuildOptions.allow, as it runs code of the project; version not recorded [dynamic-field-needs-build]
   WARNING: FILE=<file>: dynamic <metadata-fields> not resolved without PKG-INFO; skipped [dynamic-field-needs-build]
   WARNING: FILE=<file>: dynamic version (<field>) not read without a build; the SBOM states none, one of a built wheel does [dynamic-field-needs-build]
   ```
 
-- **Since**: 0.25.0; line 3: 0.26.0
+- **Since**: 0.25.0; lines 2-3, 5: 0.26.0
 
 ### `dynamic-field-unusable`
 

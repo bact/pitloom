@@ -23,18 +23,15 @@ deliberately **not** resolved: unlike ``"file"``/``"scm"``, invoking it
 would execute project code merely to read a version number, which
 :mod:`pitloom.extract.project.setuptools` treats as out of scope for the same
 reason (its ``setup.py`` AST-scan never executes the file either). Left
-unresolved with a ``WARNING:`` instead.
+unresolved with a ``WARNING:`` instead. A ``version_format`` of the project and
+a filter in its repository's Git settings run in a real build's ``"scm"`` too:
+resolved only where the user allowed a build, and never in a Git URL's clone.
 
 **Caveat inherent to delegating to pdm-backend itself** (not specific to
 this module): simply constructing ``pdm.backend.base.Builder(project_dir)``
-already executes any project-declared ``[tool.pdm.build] custom-hook``
-file's top-level code, the same way Pitloom's Hatchling build-hook
-integration already trusts a project's own ``hatch_build.py`` -- a
-project opting into a custom PDM build hook is explicitly asking for
-code execution as part of its declared build-backend contract, unlike
-setuptools' *implicit* ``setup.py`` fallback. Accepted as consistent with
-the existing Poetry/Hatchling delegation precedent, not a new exception,
-for a local project; in a Git URL's clone the builder loads no such hook
+executes the top-level code of a project's ``[tool.pdm.build] custom-hook``
+file (``pdm_build.py``), which may set what the version is read from. The
+builder loads it only where the user allowed a build, as a real build does
 (:func:`pitloom.core._models_wheel_pdm.wheel_builder`).
 
 See also: :mod:`pitloom.core._models_wheel_pdm` (the sibling wheel
@@ -45,16 +42,21 @@ construction pattern); :mod:`pitloom.extract.project.pyproject_dynamic` (the cal
 from __future__ import annotations
 
 import logging
+import os
 import re
 import tempfile
 import uuid
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 
 from pitloom.core import claim as cm
+from pitloom.core._project_code import ProjectCode, project_code
 from pitloom.core.claim_entry import claims_entry
+from pitloom.core.clone_mark import in_remote_clone
 from pitloom.core.field_origin import backend_tool
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.vcs_ask import RepositoryFilterError, ask_for_pdm
 from pitloom.extract.project._setup_cfg_directives import (
     listed_file_readable,
     project_file_source,
@@ -65,12 +67,16 @@ from pitloom.messages.dynamic_fields import (
     DYNAMIC_FIELD_NEEDS_BUILD,
     DYNAMIC_FIELD_UNUSABLE,
     PDM_FAILED_LINE,
+    PDM_SOURCE_BUILD_LINES,
     PDM_SOURCE_LINE,
 )
 
 log = logging.getLogger(__name__)
 
 _RESOLVABLE_SOURCES = frozenset({"file", "scm"})
+#: Those that run code of the project, only where a build is allowed.
+_FORMATTED = "scm with version_format"
+_FILTERED = "scm with a filter in the Git settings"
 
 #: The label of the repository a ``source = "scm"`` version is made from
 #: (pdm-backend asks Git, else Mercurial, and does not say which, nor
@@ -143,11 +149,146 @@ def _version_file_inside(project_dir: Path, version_config: dict[str, Any]) -> b
     return listed_file_readable(project_dir, path, "tool.pdm.version.path")
 
 
+def _version_source(
+    project_dir: Path, version_config: dict[str, Any], code: ProjectCode
+) -> str | None:
+    """The source of the version that *version_config* names, else a ``path``
+    that exists; ``None`` for none, or a file out of the project. An SCM one
+    with a ``version_format``, a function of the project, is no
+    :data:`_RESOLVABLE_SOURCES`, but where the project's *code* runs or the
+    environment variable gives the version, which is not formatted."""
+    source: str | None = version_config.get("source")
+    if not source:
+        path = version_config.get("path", "")
+        source = "file" if path and (project_dir / path).exists() else None
+    if source == "file" and not _version_file_inside(project_dir, version_config):
+        return None
+    formatted = source == "scm" and "version_format" in version_config
+    if formatted and not (code.runs or os.environ.get("PDM_BUILD_SCM_VERSION")):
+        return _FORMATTED
+    return source
+
+
+def _ask_at_the_root(builder: Any, project_dir: Path) -> None:
+    """Have pdm-backend's *builder* ask Git at the root of the clone that holds
+    *project_dir*; nothing out of a clone. Git takes settings, which can name a
+    program, from the directory it is asked in: the root's are those Pitloom's
+    own clone wrote, a folder of the clone may hold others."""
+    if not in_remote_clone():
+        return
+    # pylint: disable-next=import-outside-toplevel
+    from pitloom.core._models_wheel_clone import clone_root
+
+    builder.location = Path(clone_root(project_dir))
+
+
+def _version_context(builder: Any, project_dir: Path) -> Any:
+    """The context in which pdm-backend's *builder* resolves the version of
+    *project_dir*."""
+    # pylint: disable-next=import-outside-toplevel
+    from pdm.backend.hooks.base import Context
+
+    # A plain Context, never through Builder.build_context() -- that
+    # helper mkdir()s dist_dir as a build-time side effect. Neither
+    # resolve_version_from_file nor resolve_version_from_scm reads
+    # dist_dir, so pointing it at project_dir (already on disk, never
+    # written to) keeps this a pure declarative read.
+    #
+    # build_dir is not read here either (only written by
+    # resolve_version_from_scm's write_to option, which the caller strips). It
+    # points at a path that never exists, not project_dir /
+    # ".pdm-build", so a pdm-backend that starts *reading* build_dir
+    # (e.g. caching) cannot pick up stale content from a real build,
+    # the same guard as _models_wheel_pdm.py's build_dir.
+    return Context(
+        build_dir=Path(tempfile.gettempdir()) / f"pitloom-unused-{uuid.uuid4().hex}",
+        dist_dir=project_dir,
+        kwargs={},
+        builder=builder,
+    )
+
+
+def _say_needs_build(project_dir: Path, source: str, code: ProjectCode) -> None:
+    """Say that the version's *source* is resolved by project code alone, and
+    by which option where one lets it run (*code*)."""
+    offered = code is ProjectCode.LEFT_OUT and not in_remote_clone()
+    emit(
+        log,
+        DYNAMIC_FIELD_NEEDS_BUILD,
+        logging.WARNING,
+        line=PDM_SOURCE_BUILD_LINES
+        if offered and source in (_FORMATTED, _FILTERED)
+        else PDM_SOURCE_LINE,
+        file=project_dir / "pyproject.toml",
+        value=source,
+    )
+
+
 def _add_version(said: set[str] | None) -> None:
     if said is not None:
         said.add("version")
 
 
+def _resolved(
+    project_dir: Path, source: str, version_config: dict[str, Any], code: ProjectCode
+) -> tuple[str, dict[str, Any]]:
+    """The version pdm-backend resolves from *source*, a file or an SCM, and
+    the options it took. Git is asked as in a build where the project's *code*
+    runs, else with settings that start no program.
+
+    Raises:
+        pitloom.core.vcs_ask.RepositoryFilterError: Git would start a filter
+            of the repository, and no code runs.
+    """
+    # pylint: disable-next=import-outside-toplevel
+    from pdm.backend.hooks.version import DynamicVersionBuildHook
+
+    # pylint: disable-next=import-outside-toplevel
+    from pitloom.core._models_wheel_guard import discovery_deadline, exits_fail
+
+    # pylint: disable-next=import-outside-toplevel
+    from pitloom.core._models_wheel_pdm import wheel_builder
+
+    options = {k: v for k, v in version_config.items() if k != "source"}
+    if source == "scm":
+        # resolve_version_from_scm() unconditionally writes the
+        # resolved version to context.build_dir when write_to is
+        # set -- a real disk write this pure metadata read must
+        # never trigger (the same side effect
+        # _models_wheel_pdm.py's discover() avoids by skipping
+        # initialize() entirely). Stripping write_to/write_template
+        # here still resolves the version correctly; it only
+        # suppresses the file write pdm-backend does as a side
+        # effect of resolving it.
+        options.pop("write_to", None)
+        options.pop("write_template", None)
+    with (
+        nullcontext() if code.runs else ask_for_pdm(),
+        exits_fail(),
+        discovery_deadline(project_dir, "version not recorded"),
+    ):
+        # WheelBuilder, not the plain Builder base: Builder never sets
+        # its own `target` class attribute (no default at all), and
+        # resolve_version_from_scm()'s write path (see options-stripping
+        # below) reads context.target -- accessing it on a plain Builder
+        # raises AttributeError, silently losing the resolved version
+        # for any project using `source = "scm"` together with
+        # `write_to` (a common, documented PDM idiom for auto-embedding
+        # a _version.py). WheelBuilder sets target = "wheel", same as
+        # the sibling _models_wheel_pdm.py discovery module already
+        # uses, so this attribute is always defined.
+        #
+        # Where no code runs, no line names the hooks: that of the file list does.
+        loaded = code if code.runs else ProjectCode.UNUSED
+        builder = wheel_builder(project_dir, code=loaded)
+        context = _version_context(builder, project_dir)
+        if source == "scm":
+            _ask_at_the_root(builder, project_dir)
+        resolve = getattr(DynamicVersionBuildHook(), f"resolve_version_from_{source}")
+        return str(resolve(context, **options)), options
+
+
+# pylint: disable-next=too-many-return-statements
 def resolve_pdm_dynamic_version(
     project_dir: Path,
     data: dict[str, Any],
@@ -155,6 +296,7 @@ def resolve_pdm_dynamic_version(
     *,
     quiet: bool = False,
     said: set[str] | None = None,
+    allow_build: bool | None = None,
 ) -> tuple[str | None, str | None]:
     """Resolve PDM's dynamic ``version`` field from ``[tool.pdm.version]``.
 
@@ -168,6 +310,7 @@ def resolve_pdm_dynamic_version(
     ``False``) -- for a caller re-reading the same file a second time; see
     :func:`pitloom.extract.project.read_project`'s own ``quiet``. *said*
     gets ``"version"`` when such a line tells of it, *quiet* or not.
+    *allow_build*: see :func:`pitloom.extract.project.read_project`.
     """
     if "version" not in dynamic_fields:
         return None, None
@@ -176,83 +319,23 @@ def resolve_pdm_dynamic_version(
     if not version_config:
         return None, None
 
-    source: str | None = version_config.get("source")
-    if not source:
-        path = version_config.get("path", "")
-        source = "file" if path and (project_dir / path).exists() else None
-
-    if source is None or (
-        source == "file" and not _version_file_inside(project_dir, version_config)
-    ):
+    code = project_code(allowed=allow_build)
+    source = _version_source(project_dir, version_config, code)
+    if source is None:
         return None, None
     if source not in _RESOLVABLE_SOURCES:
         _add_version(said)
         if not quiet:
-            emit(
-                log,
-                DYNAMIC_FIELD_NEEDS_BUILD,
-                logging.WARNING,
-                line=PDM_SOURCE_LINE,
-                file=project_dir / "pyproject.toml",
-                value=source,
-            )
+            _say_needs_build(project_dir, source, code)
         return None, None
 
-    # pylint: disable-next=import-outside-toplevel
-    from pdm.backend.hooks.base import Context
-
-    # pylint: disable-next=import-outside-toplevel
-    from pdm.backend.hooks.version import DynamicVersionBuildHook
-
-    # pylint: disable-next=import-outside-toplevel
-    from pitloom.core._models_wheel_pdm import wheel_builder
-
     try:
-        # WheelBuilder, not the plain Builder base: Builder never sets
-        # its own `target` class attribute (no default at all), and
-        # resolve_version_from_scm()'s write path (see options-stripping
-        # below) reads context.target -- accessing it on a plain Builder
-        # raises AttributeError, silently losing the resolved version
-        # for any project using `source = "scm"` together with
-        # `write_to` (a common, documented PDM idiom for auto-embedding
-        # a _version.py). WheelBuilder sets target = "wheel", same as
-        # the sibling _models_wheel_pdm.py discovery module already
-        # uses, so this attribute is always defined.
-        builder = wheel_builder(project_dir)
-        # A plain Context, never through Builder.build_context() -- that
-        # helper mkdir()s dist_dir as a build-time side effect. Neither
-        # resolve_version_from_file nor resolve_version_from_scm reads
-        # dist_dir, so pointing it at project_dir (already on disk, never
-        # written to) keeps this a pure declarative read.
-        #
-        # build_dir is not read here either (only written by
-        # resolve_version_from_scm's write_to option, stripped below). It
-        # points at a path that never exists, not project_dir /
-        # ".pdm-build", so a pdm-backend that starts *reading* build_dir
-        # (e.g. caching) cannot pick up stale content from a real build,
-        # the same guard as _models_wheel_pdm.py's build_dir.
-        context = Context(
-            build_dir=Path(tempfile.gettempdir())
-            / f"pitloom-unused-{uuid.uuid4().hex}",
-            dist_dir=project_dir,
-            kwargs={},
-            builder=builder,
-        )
-        options = {k: v for k, v in version_config.items() if k != "source"}
-        if source == "scm":
-            # resolve_version_from_scm() unconditionally writes the
-            # resolved version to context.build_dir when write_to is
-            # set -- a real disk write this pure metadata read must
-            # never trigger (the same side effect
-            # _models_wheel_pdm.py's discover() avoids by skipping
-            # initialize() entirely). Stripping write_to/write_template
-            # here still resolves the version correctly; it only
-            # suppresses the file write pdm-backend does as a side
-            # effect of resolving it.
-            options.pop("write_to", None)
-            options.pop("write_template", None)
-        method = getattr(DynamicVersionBuildHook(), f"resolve_version_from_{source}")
-        version = str(method(context, **options))
+        version, options = _resolved(project_dir, source, version_config, code)
+    except RepositoryFilterError:
+        _add_version(said)
+        if not quiet:
+            _say_needs_build(project_dir, _FILTERED, code)
+        return None, None
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)

@@ -19,6 +19,7 @@ from types import SimpleNamespace
 import pytest
 
 from pitloom.core import _models_wheel_clone as clone
+from pitloom.core._project_code import ProjectCode
 
 
 @pytest.mark.parametrize("error", [OSError, ValueError], ids=["os", "value"])
@@ -52,7 +53,9 @@ def test_build_code_is_said_once_per_file_and_settings(
     ]
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         for file, settings in calls:
-            clone.warn_build_code_ignored(tmp_path, file, settings)
+            clone.warn_build_code_ignored(
+                tmp_path, file, settings, ProjectCode.LEFT_OUT
+            )
     assert [r.getMessage().partition(":")[0] for r in caplog.records] == [
         "FILE=pyproject.toml",
         "FILE=setup.cfg",

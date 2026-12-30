@@ -155,6 +155,7 @@ def adopt_project_authors(
             include_license_files=False,
             quiet=quiet,
             read_config=False,
+            version_used=False,
         )
     except (OSError, ValueError) as exc:
         reraise_internal(exc)

@@ -22,6 +22,7 @@ import pytest
 
 from pitloom.core._models_wheel_lock import _DiscoveryLock
 from pitloom.core._models_wheel_types import IncludedFile
+from pitloom.core._project_code import ProjectCode
 from pitloom.core.build_options import BuildOptions
 from pitloom.core.internal_error import InternalError
 from pitloom.core.models import get_wheel_files
@@ -77,10 +78,13 @@ def test_get_wheel_files_backend_discovery_is_serialized(
     lock = threading.Lock()
 
     def _slow_discover(
-        project_dir: Path, *, pyproject_data: dict[str, object] | None = None
+        project_dir: Path,
+        *,
+        pyproject_data: dict[str, object] | None = None,
+        code: ProjectCode = ProjectCode.LEFT_OUT,
     ) -> list[IncludedFile]:
         nonlocal concurrent_calls, max_concurrent
-        del project_dir, pyproject_data
+        del project_dir, pyproject_data, code
         with lock:
             concurrent_calls += 1
             max_concurrent = max(max_concurrent, concurrent_calls)
@@ -116,7 +120,7 @@ def test_get_wheel_files_hatchling_discovery_is_not_serialized(
     lock = threading.Lock()
     overlapped = threading.Event()
 
-    def _slow_discover(project_dir: Path) -> list[IncludedFile]:
+    def _slow_discover(project_dir: Path, **_: object) -> list[IncludedFile]:
         nonlocal concurrent_calls, max_concurrent
         del project_dir
         with lock:
@@ -162,10 +166,13 @@ def test_get_wheel_files_poetry_discovery_is_not_serialized(
     overlapped = threading.Event()
 
     def _slow_discover(
-        project_dir: Path, *, pyproject_data: dict[str, object] | None = None
+        project_dir: Path,
+        *,
+        pyproject_data: dict[str, object] | None = None,
+        code: ProjectCode = ProjectCode.LEFT_OUT,
     ) -> list[IncludedFile]:
         nonlocal concurrent_calls, max_concurrent
-        del project_dir, pyproject_data
+        del project_dir, pyproject_data, code
         with lock:
             concurrent_calls += 1
             max_concurrent = max(max_concurrent, concurrent_calls)
@@ -245,9 +252,12 @@ def test_get_wheel_files_build_and_read_does_not_block_or_get_blocked(
         return [], lambda: None
 
     def _slow_writer(
-        project_dir: Path, *, pyproject_data: dict[str, object] | None = None
+        project_dir: Path,
+        *,
+        pyproject_data: dict[str, object] | None = None,
+        code: ProjectCode = ProjectCode.LEFT_OUT,
     ) -> list[IncludedFile]:
-        del project_dir, pyproject_data
+        del project_dir, pyproject_data, code
         writer_entered.set()
         if build_and_read_entered.wait(timeout=5):
             writer_saw_build_and_read.set()
@@ -300,20 +310,23 @@ def test_get_wheel_files_writer_not_starved_by_continuous_readers(
     writer_done = threading.Event()
     stop_spamming = threading.Event()
 
-    def _held_reader(project_dir: Path) -> list[IncludedFile]:
+    def _held_reader(project_dir: Path, **_: object) -> list[IncludedFile]:
         del project_dir
         release_first_reader.wait(timeout=5)
         return []
 
-    def _quick_reader(project_dir: Path) -> list[IncludedFile]:
+    def _quick_reader(project_dir: Path, **_: object) -> list[IncludedFile]:
         del project_dir
         time.sleep(0.005)
         return []
 
     def _writer(
-        project_dir: Path, *, pyproject_data: dict[str, object] | None = None
+        project_dir: Path,
+        *,
+        pyproject_data: dict[str, object] | None = None,
+        code: ProjectCode = ProjectCode.LEFT_OUT,
     ) -> list[IncludedFile]:
-        del project_dir, pyproject_data
+        del project_dir, pyproject_data, code
         writer_done.set()
         return []
 
