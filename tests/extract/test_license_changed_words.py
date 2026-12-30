@@ -459,6 +459,10 @@ _COMMENTS = {
     "box": "* {}  *",
     "goes-on": "{}\\",
     "break": "{}<br>",
+    "break-xhtml": "{}<BR />",
+    "c-string": '"{}\\n"',
+    "stars": "/* {}**/ \\",
+    "table": "|{}|",
 }
 _PARTED = {
     "header": ("for Authorization: Basic", "hunter2SECRET fee"),

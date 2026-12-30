@@ -105,7 +105,10 @@ _COMMENT_SIGNS: Final = " \t#/*;%!>|-'\".\\"
 _MARKS: Final = re.compile(r"\A[\W_]+")
 _HAS_LETTER: Final = re.compile(r"[^\W_]")
 #: What ends a line of a comment, or goes on with it on the next.
-_LINE_ENDS: Final = ("*/", "-->", "*)", "<br>", "\\")
+_LINE_ENDS: Final = ('\\n"', "*/", "-->", "*)")
+_LINE_END_MARKS: Final = " \t|*#\\"
+#: The longest tag that ends a line: ``<br />``.
+_LONGEST_TAG: Final = 6
 #: How many characters a text may have for its words to be shown: more than the
 #: longest GNU licence with a ``#`` before each line. A longer one costs time to search.
 _LONGEST_SHOWN: Final = 50_000
@@ -286,9 +289,13 @@ def _without_words_of_marks(line: str) -> str:
 
 def _without_end(line: str) -> str:
     """*line* without what ends a line of a comment: a last word that holds no
-    letter or digit, or a sign written on to the last word."""
+    letter or digit, or a sign or a short tag written on to the last word."""
+    tag = line.rfind("<") if line.endswith(">") else -1
+    if tag >= 0 and len(line) - tag <= _LONGEST_TAG:
+        line = line[:tag]
+    line = line.rstrip(_LINE_END_MARKS)
     for sign in _LINE_ENDS:
-        line = line.removesuffix(sign)
+        line = line.removesuffix(sign).rstrip(_LINE_END_MARKS)
     rest, *last = line.rsplit(None, 1) or [""]
     return rest if last and not _HAS_LETTER.search(last[0]) else line.rstrip()
 
