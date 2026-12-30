@@ -275,7 +275,7 @@ name says an order was used; the table says which.
 `tie-break` and `no-rule` meet the same case: candidates that no
 earlier rule tells apart. The first fills the slot by an order that
 says nothing of which value is right; the second leaves it empty.
-Which a site uses is ruled (below the table of sites). `tie-break` is
+Which a site uses is ruled (below the sites). `tie-break` is
 not `source-order`: a source order is the field's documented order of
 sources, a tie-break an order of the tool's own (the first reference
 met, a sort by file name) (ruled 2026-11-28,
