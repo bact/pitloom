@@ -58,7 +58,7 @@ def installed_packages_on(path: Sequence[str] | None) -> Iterator[None]:
     """Look installed packages up in the directories *path* only, in their
     order; ``None``: where the running interpreter looks. Of this thread: one
     started within looks in the latter. A package found is not looked for again
-    within it, so one installed or removed meanwhile is not seen."""
+    under that name within it: do not install or remove one meanwhile."""
     token = _PATH.set(None if path is None else tuple(path))
     found = _FOUND.set({})
     try:
