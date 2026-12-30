@@ -332,7 +332,15 @@ number.
 
 The record of a model's [base models](ai-model-formats-base-models.md#conflict-records)
 and [a dependency's version](metadata-provenance-dependencies.md#version-conflicts)
-are `conflict/1` too.
+are `conflict/1` too. So is that of each field of a dataset that two references
+of a model state differently (a file that lists it twice, a file and its card):
+the first value is `selected` by `tie-break`, each other `passed-over`. A list is
+written as a JSON array with `"value_type": "list"`, a size with `"integer"`. Of
+several licences that stand each is `coexisting`. One dataset's records list
+at most 1,000 other values (each licence of a list is one), up to 1,048,576 characters; a `WARNING:` says when
+there were more, and the `note` of the value that stands counts those of its
+field that are not listed. A field with none listed has no record, and nor has
+one the SBOM does not hold (`keywords`, a size it cannot state).
 
 A version stated as `UNKNOWN` (exactly, in upper case; surrounding white
 space is stripped) states none, in

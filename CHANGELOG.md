@@ -28,6 +28,10 @@ and this project adheres to
   of those left out are in a conflict record ([#1017])
 - An ONNX `metadata_props` key stated twice with different values has a conflict
   record of the property that lists them ([#1026])
+- A dataset that a model's references describe differently has a conflict record
+  of each such field ([#1030])
+- An `other` in a model card's `license` list is declared by the card's
+  `license_name` and `license_link`, on the Hub and with `--enrich` ([#1035])
 
 ### Changed
 
@@ -1020,6 +1024,7 @@ and this project adheres to
 [#1005]: https://github.com/bact/pitloom/pull/1005
 [#1006]: https://github.com/bact/pitloom/pull/1006
 [#1007]: https://github.com/bact/pitloom/pull/1007
+[#1035]: https://github.com/bact/pitloom/pull/1035
 [#1023]: https://github.com/bact/pitloom/pull/1023
 [#1016]: https://github.com/bact/pitloom/pull/1016
 [#1022]: https://github.com/bact/pitloom/pull/1022
@@ -1033,6 +1038,7 @@ and this project adheres to
 [#1024]: https://github.com/bact/pitloom/pull/1024
 [#1025]: https://github.com/bact/pitloom/pull/1025
 [#1026]: https://github.com/bact/pitloom/pull/1026
+[#1030]: https://github.com/bact/pitloom/pull/1030
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
