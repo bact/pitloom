@@ -54,6 +54,19 @@ release ships.
   object of another fragment of the wrong type, which the bindings refuse to
   read back, fails the merge: `reference-type-invalid`.
   *Found 2026-12-24, review of #876.*
+- [x] **Usage scan: a latin-1 coding cookie skips the file, and
+  `open(b"model.pkl")` is not matched (S).** Fixed by #602: a script is
+  decoded as Python reads it (`tokenize.detect_encoding`: its cookie or
+  byte-order mark, else UTF-8; a cookie that names no usable codec is
+  ignored and the file read as UTF-8; text that is not of the encoding the
+  cookie names says `[file-unreadable/not-declared-encoding]`), and a bytes
+  literal is a path where Python takes one: by itself or through a
+  single-assignment constant, in bytes `+` bytes and in an all-bytes
+  `os.path.join`; not in an f-string, `%`, `.format()`, `Path(...)` or a mix
+  with `str`, nor as an `open` mode. It is decoded as UTF-8
+  (`surrogateescape`), which reaches a non-ASCII directory only: a script is
+  parsed only when its text holds the model's file name, and a non-ASCII
+  name in a bytes literal is written as escapes (`b"mod\xc3\xa8le.pkl"`).
 - [x] **A fragment value loses to a generated one (S-M, fixed).** Probe: a
   Hatchling project holding a CRFsuite model, with a fragment giving the model
   another `description`; the merged SBOM kept the generated one. See the P0

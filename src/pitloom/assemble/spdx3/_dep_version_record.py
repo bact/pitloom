@@ -43,6 +43,7 @@ from typing import Final
 
 from pitloom.assemble.spdx3._conflict_written import say_not_written
 from pitloom.assemble.spdx3._dep_groups import Declared, DependencyGroup
+from pitloom.assemble.spdx3._dep_misnamed import misnamed_version_claim
 from pitloom.assemble.spdx3.deps_installed import (
     VERSION_FROM_ENVIRONMENT,
     VERSION_FROM_LOCK,
@@ -181,9 +182,14 @@ def _rule_of(standing: Declared) -> str:
     return cm.RULE_EXPLICIT_PIN
 
 
-def _installed_entry(group: DependencyGroup, rule: str | None = None) -> str:
-    """The entry of the installed version of *group*'s package, with *rule*."""
-    claim = environment_version_claim(group.name, INSTALLED_DEPENDENCY_SOURCE)
+def _installed_entry(
+    group: DependencyGroup, standing: Declared, rule: str | None
+) -> str:
+    """The entry of the installed version of *group*'s package, that of
+    *standing*, with *rule*."""
+    claim = misnamed_version_claim(standing, group.name) or environment_version_claim(
+        group.name, INSTALLED_DEPENDENCY_SOURCE
+    )
     return claims_entry(dataclasses.replace(claim, rule=rule))
 
 
@@ -224,7 +230,7 @@ def version_entry(group: DependencyGroup, listing: str, lock_entry: str) -> str 
     if standing.version_from == VERSION_FROM_LOCK:
         return lock_version_entry(lock_entry, group.name, rule)
     if standing.version_from != VERSION_FROM_PIN:
-        return _installed_entry(group, rule)
+        return _installed_entry(group, standing, rule)
     claim = _declared_claim(standing, listing)
     if claim is None:
         return None

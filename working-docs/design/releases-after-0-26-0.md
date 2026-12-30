@@ -66,8 +66,8 @@ described there.
 - [x] A changed licence text found word by word, with `compare()` of
   LicenseID 0.11 (required since 0.26.0):
   [changed-licence-words-plan.md](changed-licence-words-plan.md).
-- [ ] An installed package whose `METADATA` names another package:
-  [roadmap.md](roadmap.md).
+- [x] An installed package whose `METADATA` names another package:
+  [installed-folder-of-two-names.md](../implementation/installed-folder-of-two-names.md).
 - [ ] The known bugs marked `0.26.1`: [known-bugs.md](known-bugs.md).
 - [ ] Security: a model name or a label shortened in the middle of a URL's
   password is not masked:
