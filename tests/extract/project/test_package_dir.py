@@ -301,6 +301,11 @@ def test_no_version_where_setup_py_computes_the_folder(
         pytest.param(_cfg(f"{_FIND} %(x)s\n"), id="cfg-where-interpolation"),
         pytest.param(_toml('packages.find.where = ["a\\u0000"]\n'), id="nul"),
         pytest.param(_cfg(f"{_FIND} a\0\n"), id="cfg-nul"),
+        pytest.param(_cfg("package_dir = =a\0\n"), id="cfg-package-dir-nul"),
+        pytest.param(
+            _cfg("", "setup(package_dir={'': 'a\\0'})"), id="setup-py-package-dir-nul"
+        ),
+        pytest.param(_toml('package-dir = {"" = "a\\u0000"}\n'), id="package-dir-nul"),
     ],
 )
 def test_no_version_where_no_build_reads_one(
