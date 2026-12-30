@@ -244,8 +244,7 @@ _ESCAPED_CONTROL_RE = re.compile(r"\\[ubf]")
 
 def json_may_hold_display_controls(text: str) -> bool:
     """Whether :func:`escape_display_controls_in_json` can change *text*, which
-    is RFC 8785 text: found without decoding it. Of other JSON text it may
-    change more (``NaN``, a repeated key)."""
+    is RFC 8785 text: found without decoding it."""
     return not DISPLAY_CONTROLS.isdisjoint(text) or bool(
         _ESCAPED_CONTROL_RE.search(text)
     )
@@ -269,7 +268,7 @@ def escape_display_controls_in_json(text: str) -> str:
     try:
         data = json.loads(text, parse_int=json_int)
         shown = _escape_strings(data)
-        if shown == data:
+        if shown is data or shown == data:  # NaN is not equal to itself.
             return text
         return canonical_json(escape_lone_surrogates_in(shown)[0])
     except (ValueError, RecursionError) as exc:

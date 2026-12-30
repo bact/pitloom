@@ -38,6 +38,8 @@ and this project adheres to
   one line, no longer guessed from `__about__.py` ([#1015])
 - Python's own warnings about a project's source, such as an invalid escape,
   are no longer printed ([#1015])
+- A merged `ai_informationAboutApplication` of `NaN` stays as it is, with no
+  false warning about invisible characters
 
 ## [0.26.0] - 2026-12-30
 

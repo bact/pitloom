@@ -202,8 +202,8 @@ def test_an_integer_literal_over_any_double_is_its_text() -> None:
 
 @pytest.mark.parametrize(
     "text",
-    ['{"b": 1, "a": "x"}', "not json \u202e", "not json"],
-    ids=["json-without-a-control", "text-with-one", "text-without-one"],
+    ['{"b": 1, "a": "x"}', "not json \u202e", "not json", "NaN", '{"a": NaN}'],
+    ids=["json-without-a-control", "text-with-one", "text-without-one", "nan", "held"],
 )
 def test_the_json_form_keeps_text_without_a_control(text: str) -> None:
     """JSON with nothing to escape is kept as written, not re-serialised;
