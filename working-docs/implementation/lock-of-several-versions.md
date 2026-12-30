@@ -55,6 +55,6 @@ version, and the SBOM had the installed one, 8.5.1.
 - A pin for elsewhere of the installed release does not make a folder of two names
   give its version ([installed-folder-of-two-names.md](installed-folder-of-two-names.md)).
 - The `develop` section of `Pipfile.lock` is not looked at.
-- Not a `uv.lock` package of which one entry has no version: no list of versions
-  is kept of it.
+- An entry with no version (a directory, some from Git) is no locked version: with
+  two others stated, the installed version must be one of those.
 - Not `loom env`, a wheel or the build hook: none reads a lock.

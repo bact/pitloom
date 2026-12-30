@@ -71,6 +71,7 @@ _OVER_CAP: Final = "the version in its metadata is not read"
 _NOT_READ: Final = "it is in no directory, so no version of it is read"
 _BOTH_NAMED: Final = "the project names both"
 _PINNED: Final = "the project pins it"
+_PLACEHOLDER: Final = "the project pins it at a placeholder"
 _NO_AGREEMENT: Final = "other such directories give no version or another"
 #: Of a folder passed over for a copy installed under the dependency's own name.
 _PASSED_OVER: Final = "passed over"
@@ -267,12 +268,14 @@ def misnamed_outcomes(group: DependencyGroup) -> tuple[cm.SourceOutcome, ...]:
     version the lock does not hold is in the conflict record."""
     if group.version != UNKNOWN_VERSION:
         return ()
+    is_placeholder = group.declared[0].version_from == VERSION_FROM_PIN
+    unasked = _PLACEHOLDER if is_placeholder else _PINNED
     outcomes = [
         cm.SourceOutcome(
             source=cm.SourceRef(label=folder.label, kind=cm.KIND_ENVIRONMENT),
             outcome=cm.OUTCOME_FAILED,
             reason=REASON_SOURCE_MALFORMED,
-            note=f"{_note(folder)}; {problem or _PINNED}",
+            note=f"{_note(folder)}; {problem or unasked}",
         )
         for folder, problem in group.declared[0].folders
         if problem != _PASSED_OVER and (problem is not None or group.not_locked is None)

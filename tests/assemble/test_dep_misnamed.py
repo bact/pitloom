@@ -179,7 +179,7 @@ _CASES: dict[
         ["loom-b===UNKNOWN"],
         [_AGREED],
         {"loom-b": None},
-        {"loom-b": [_PINNED]},
+        {"loom-b": ["the project pins it at a placeholder"]},
     ),
     "pinned-elsewhere": (
         ["loom-b==1.0", "loom-b"],
