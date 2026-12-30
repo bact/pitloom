@@ -1,4 +1,6 @@
-# released-lines 0.25.2
+# released-lines 0.26.0
+access-denied	ERROR	URL=%(url)s: access denied: %(failure)s; not read
+access-denied	WARNING	URL=%(url)s: access denied: %(failure)s; %(outcome)s
 archive-member-conflict	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: also a directory of other entries; not copied
 archive-member-conflict	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: also a directory of other entries; not listed
 archive-member-conflict	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: overwritten by later entry %(later_member)s; not copied
@@ -20,6 +22,12 @@ author-invalid	WARNING	AUTHOR=%(authors)s: not one valid email address; %(entry_
 author-invalid	WARNING	AUTHOR=%(authors)s: not one valid email address; not recorded
 author-invalid	WARNING	AUTHOR_EMAIL=%(authors)s: not one valid email address; %(entry_count)s not recorded
 author-invalid	WARNING	AUTHOR_EMAIL=%(authors)s: not one valid email address; not recorded
+base-model-ambiguous	INFO	FILE=%(file)s: model %(name)s matches %(kit_model)s of the kit's reference set, the name it has itself; match not recorded
+base-model-ambiguous	WARNING	FILE=%(file)s: cannot tell from the report whether %(kit_model)s is declared base model %(base)s; recorded as a weight match
+base-model-ambiguous	WARNING	FILE=%(file)s: cannot tell that provenancekit loaded this file of its directory, not other weights beside it: %(why)s; that run's findings not recorded
+base-model-ambiguous	WARNING	FILE=%(file)s: model %(name)s matches a model the kit names by no Hugging Face model id; match not recorded
+base-model-conflict	WARNING	FILE=%(file)s: model %(name)s does not share weights with declared base model %(base)s; declared base model kept
+base-model-conflict	WARNING	FILE=%(file)s: model %(name)s shares weights with %(kit_model)s, none of its declared base models; both kept, %(base)s first
 build-code-unsafe	WARNING	DIR=%(dir)s: --allow-build runs a PEP 517 build for up to %(duration)s (--build-timeout), which executes the project's build code (build-backend %(backend)s, its static discovery failed) in Pitloom's own environment (no build isolation)
 build-code-unsafe	WARNING	DIR=%(dir)s: --allow-build runs a PEP 517 build for up to %(duration)s (--build-timeout), which executes the project's build code (build-backend %(backend)s, its static discovery failed) in an isolated build environment
 build-code-unsafe	WARNING	DIR=%(dir)s: --allow-build runs a PEP 517 build for up to %(duration)s (--build-timeout), which executes the project's build code (build-backend %(backend)s, no discovery module for it) in Pitloom's own environment (no build isolation)
@@ -39,16 +47,32 @@ build-timeout	WARNING	DIR=%(dir)s: the build timed out after %(duration)s (--bui
 build-timeout	WARNING	DIR=%(dir)s: the build timed out after %(duration)s (--build-timeout); its process tree was stopped
 build-timeout	WARNING	DIR=%(dir)s: the build timed out after %(duration)s (BuildOptions.timeout); could not confirm its process tree stopped
 build-timeout	WARNING	DIR=%(dir)s: the build timed out after %(duration)s (BuildOptions.timeout); its process tree was stopped
-caller-info-unreadable	WARNING	loom SDK: caller info not determined: %(failure)s | Field(s) affected (degraded): provenance Source (falls back to 'unknown'; Method: inspect_caller is still recorded)
+caller-info-unreadable	WARNING	loom SDK: caller info not determined: %(failure)s | Field(s) affected (skipped): provenance of the call (its script and function, and of each hyperparameter it gave)
 caller-info-unreadable	WARNING	loom SDK: caller script path not determined: %(failure)s | Field(s) affected (skipped): caller_script_path
 card-malformed	WARNING	FILE=%(file)s: %(card)s frontmatter is not valid YAML; %(failure)s
+card-malformed	WARNING	FILE=%(file)s: %(card)s frontmatter not parsed; %(failure)s
+card-malformed	WARNING	FILE=%(file)s: model card base_model is neither a text nor a list; no base model read from it
+card-malformed	WARNING	FILE=%(file)s: model card base_model lists %(number)s item(s) that are no text; left out
+card-malformed	WARNING	FILE=%(file)s: model card base_model_relation is not a text; no relation read from it
+card-malformed	WARNING	FILE=%(file)s: model card license is not a text; no license read from it
+card-malformed	WARNING	FILE=%(file)s: model card license lists %(number)s item(s) that are no text; left out
+card-malformed	WARNING	FILE=%(file)s: model card tags is neither a text nor a list; no tag read from it
+claim-invalid/agreeing-source	WARNING	FILE=%(file)s: %(claim_field)s: a source listed as agreeing breaks a rule (%(broken_rules)s); left out of the list
+claim-invalid/entry	ERROR	FILE=%(file)s: %(claim_field)s: a provenance entry breaks a rule (%(broken_rules)s); no SBOM is written
+claim-invalid/entry	ERROR	FILE=%(file)s: %(claim_field)s: a provenance entry is not a claim; no SBOM is written; make it with pitloom.core.claim.claim_text()
+claim-invalid/entry	ERROR	FILE=%(file)s: %(claim_field)s: the provenance entry states %(claimed_license)s, the licence given is %(license)s; no SBOM is written
+claim-invalid/reason-class	WARNING	FILE=%(file)s: a reason class breaks a rule (%(broken_rules)s); the class is ignored
+claim-invalid/record	WARNING	PACKAGE=%(package)s: %(claim_field)s: conflict record breaks its rules (%(broken_rules)s); not written
+claim-invalid/source-outcome	WARNING	FILE=%(file)s: source outcome breaks a rule (%(broken_rules)s); written as given
 config-invalid	ERROR	%(config_key)s: must be %(expected)s, got %(got)s
 config-invalid	ERROR	FILE=%(file)s: %(config_key)s: must be %(expected)s, got %(got)s
+config-malformed	ERROR	FILE=%(file)s: TOML not parsed; %(failure)s
 config-malformed	ERROR	FILE=%(file)s: not valid INI interpolation; %(error)s
 config-malformed	ERROR	FILE=%(file)s: not valid INI; %(failure)s
 config-malformed	ERROR	FILE=%(file)s: not valid TOML; %(failure)s
 config-malformed	ERROR	not valid INI interpolation; %(error)s
 config-malformed	ERROR	not valid INI; %(failure)s
+config-malformed	WARNING	FILE=%(file)s: TOML not parsed; %(failure)s
 config-malformed	WARNING	FILE=%(file)s: not valid INI interpolation; %(error)s
 config-malformed	WARNING	FILE=%(file)s: not valid INI; %(failure)s
 config-malformed	WARNING	FILE=%(file)s: not valid TOML; %(failure)s
@@ -58,17 +82,26 @@ config-unknown-key	ERROR	%(config_key)s: unknown keys %(entries)s; only enabled 
 config-unknown-key	WARNING	%(config_key)s: unknown key %(entry)s
 config-unknown-key	WARNING	%(config_key)s: unknown key %(entry)s; did you mean %(setting)s?
 config-unknown-key	WARNING	%(config_key)s: unknown key %(entry)s; it belongs in %(tables)s
+config-unknown-key	WARNING	%(config_key)s: unknown key %(entry)s; renamed to %(setting)s, use that key
 config-unknown-key	WARNING	FILE=%(file)s: %(config_key)s: unknown key %(entry)s
 config-unknown-key	WARNING	FILE=%(file)s: %(config_key)s: unknown key %(entry)s; did you mean %(setting)s?
 config-unknown-key	WARNING	FILE=%(file)s: %(config_key)s: unknown key %(entry)s; it belongs in %(tables)s
+config-unknown-key	WARNING	FILE=%(file)s: %(config_key)s: unknown key %(entry)s; renamed to %(setting)s, use that key
 config-unsafe	INFO	FILE=%(file)s: the downloaded sdist's own [tool.pitloom] settings are ignored (untrusted); --config or pitloom_config= applies
 config-unsafe	INFO	the repository's own [tool.pitloom] settings are ignored (untrusted); --config or pitloom_config= applies
 config-unsafe/build-code	WARNING	FILE=%(file)s: build-time code of the downloaded repository is not run; %(settings)s ignored
+config-unsafe/project-code	WARNING	FILE=%(file)s: files listed without the project's own build code, as listing them with it failed; %(settings)s ignored, file list may miss what it adds
+config-unsafe/project-code	WARNING	FILE=%(file)s: the project's own build code is not run without --allow-build; %(settings)s ignored, file list may miss what it adds
+config-unsafe/project-code	WARNING	FILE=%(file)s: the project's own build code is not run without BuildOptions.allow; %(settings)s ignored, file list may miss what it adds
+config-unsafe/project-code	WARNING	FILE=%(file)s: the project's own build code is not run; %(settings)s ignored, file list may miss what it adds
 credentials-unsafe	WARNING	URL=%(url)s: holds a code, session, ticket, sid, otp or other _key parameter or an ssh user name; the SBOM states it as written
 credentials-unsafe/accepted	WARNING	URL=%(url)s: holds a credential that %(fingerprint)s accepts; the SBOM states it as written
+credentials-unsafe/conflict-masked	WARNING	URL=%(url)s: holds a credential that a conflict record holds; the SBOM states it masked; remove it from the source
+credentials-unsafe/conflict-masked	WARNING	URL=%(url)s: holds a credential that a conflict record holds; the record states it masked, another field of the SBOM as written; remove it from the source
 credentials-unsafe/git-line-break	WARNING	URL=%(url)s: credentials holding a line break are not sent to git
 credentials-unsafe/git-userinfo	ERROR	URL=%(url)s: user information cannot be taken out of the git command line; not fetched
 credentials-unsafe/http-clear	WARNING	URL=%(url)s: credentials are sent in clear over http; use https
+credentials-unsafe/masked	INFO	URL=%(url)s: holds a code, session, ticket, sid, otp or other _key parameter; the SBOM states its value masked
 credentials-unsafe/refused	ERROR	%(number)s URL value(s) in the SBOM hold credentials; the SBOM is refused
 credentials-unsafe/refused	ERROR	URL=%(url)s: holds a credential (%(element)s %(pointer)s, %(fingerprint)s); remove it from the source, or accept this value by listing it in [tool.pitloom] %(setting)s
 credentials-unsafe/refused	ERROR	URL=%(url)s: holds a credential (%(element)s %(pointer)s, %(fingerprint)s); remove it from the source, or accept this value with %(option)s %(fingerprint)s
@@ -88,22 +121,32 @@ credentials-unsafe/written	WARNING	URL=%(url)s: holds a credential (%(element)s 
 dataset-conflict	WARNING	FILE=%(file)s DATASET=%(dataset)s FIELD=%(dataset_field)s: references differ; kept the first
 dataset-conflict	WARNING	MODEL=%(model)s DATASET=%(dataset)s FIELD=%(dataset_field)s: references differ; kept the first
 dataset-conflict/spelling	INFO	DATASET=%(dataset)s: %(dataset_spelling)s names it too; kept the first spelling
+dataset-field-invalid	WARNING	dataset metadata: SOURCE=%(dataset_source)s FIELD=%(dataset_field)s: a value of type %(dataset_value_type)s, not text, names no role; written as other
 dataset-field-invalid	WARNING	dataset metadata: SOURCE=%(dataset_source)s FIELD=%(dataset_field)s: a value of type %(dataset_value_type)s, not text; quote it to keep it as written; skipped
 dataset-field-invalid	WARNING	dataset metadata: SOURCE=%(dataset_source)s FIELD=%(dataset_field)s: a value of type %(dataset_value_type)s, not text; skipped
+dataset-field-invalid	WARNING	dataset metadata: SOURCE=%(dataset_source)s FIELD=%(dataset_field)s: blank, names no role; written as other
 dataset-field-invalid	WARNING	dataset metadata: SOURCE=%(dataset_source)s FIELD=%(dataset_field)s: not a URL; skipped
 dataset-field-invalid	WARNING	dataset metadata: SOURCE=%(dataset_source)s FIELD=%(dataset_field)s: not a whole number of zero or more; skipped
 dataset-name-missing	ERROR	FILE=%(file)s: Croissant document has no name; not read
 dataset-name-missing	ERROR	FILE=%(file)s: no dataset name: the Croissant name is a value of type %(dataset_value_type)s, not text; not read
 datetime-missing	WARNING	Merge: no fragment states a creation time; created set to %(datetime)s
-datetime-not-recordable	INFO	ARCHIVE=%(archive)s: SBOM entry dated 1980-01-01, the earliest a ZIP archive can record; the SBOM's created keeps the true date
-datetime-not-recordable	WARNING	ARCHIVE=%(archive)s: SBOM entry dated 2107-12-31, the latest a ZIP archive can record; the SBOM's created keeps the true date
+datetime-not-recordable	INFO	ARCHIVE=%(archive)s: SBOM entry dated 1980-01-01, the earliest a ZIP archive can record; the dates in the SBOM are not changed
+datetime-not-recordable	WARNING	ARCHIVE=%(archive)s: SBOM entry dated 2107-12-31, the latest a ZIP archive can record; the dates in the SBOM are not changed
 datetime-unpinned	INFO	Pitloom build hook: created and builtTime come from the clock; set SOURCE_DATE_EPOCH or creation-datetime to pin them
 dependency-name-ambiguous	INFO	PACKAGE=%(package)s: a direct reference; not looked up on PyPI
+dependency-pin-conflict	WARNING	PACKAGE=%(package)s: installed version does not satisfy the declared constraint; kept the installed %(kept)s, dropped the declared %(dropped)s
 dependency-pin-conflict	WARNING	PACKAGE=%(package)s: lock and declared exact pin disagree; kept the declared %(kept)s, dropped the locked %(dropped)s
+dependency-pin-conflict	WARNING	PACKAGE=%(package)s: locked version does not satisfy the declared constraint after its placeholder pin gave way; kept the locked %(kept)s, dropped the declared %(dropped)s
 dependency-pin-conflict	WARNING	PACKAGE=%(package)s: locked version does not satisfy the declared constraint; kept the locked %(kept)s, dropped the declared %(dropped)s
+dependency-pin-conflict/marker	INFO	PACKAGE=%(package)s: the environment marker of its declared exact pin is false here; kept the locked %(kept)s, dropped the declared %(dropped)s
+dependency-pin-conflict/placeholder	INFO	FILE=%(file)s PACKAGE=%(package)s: locked pin states no version; dropped the locked %(dropped)s
+dependency-pin-conflict/placeholder	INFO	PACKAGE=%(package)s: declared placeholder pin states no version; dropped the declared %(dropped)s
+dependency-pin-conflict/placeholder	INFO	PACKAGE=%(package)s: declared placeholder pin states no version; kept the declared %(kept)s, dropped the declared %(dropped)s
+dependency-pin-conflict/placeholder	INFO	PACKAGE=%(package)s: declared placeholder pin states no version; kept the locked %(kept)s, dropped the declared %(dropped)s
 digest-invalid	ERROR	FILE=%(file)s: SHA-256 %(measured)s does not match %(declared)s declared by %(source)s; not read
 dir-unlistable	ERROR	DIR=%(dir)s: could not list %(use)s; %(failure)s
 dir-unlistable	WARNING	DIR=%(dir)s: could not list %(use)s; %(failure)s
+dir-unlistable	WARNING	DIR=%(dir)s: could not list for file discovery; %(failure)s; the package gets no hash
 dist-info-ambiguous	ERROR	ARCHIVE=%(archive)s: several top-level .dist-info directories match the file name; wheel refused
 dist-info-ambiguous	ERROR	ARCHIVE=%(archive)s: several top-level .dist-info directories, none the one the file name names; wheel refused
 dist-info-ambiguous	ERROR	ARCHIVE=%(archive)s: the file name is not a wheel name and several top-level .dist-info directories exist; wheel refused
@@ -117,23 +160,46 @@ dist-info-missing	WARNING	ARCHIVE=%(archive)s: no top-level .dist-info directory
 download-network-failed	ERROR	URL=%(url)s: %(failure)s; not read
 download-network-failed	ERROR	git %(command)s failed: %(error)s; nothing fetched
 download-network-failed	WARNING	URL=%(url)s: %(failure)s; %(outcome)s
+download-network-failed	WARNING	URL=%(url)s: no answer to %(limit)s requests; stopped asking, authors files not read: %(number)s
+download-network-failed/pypi-metadata	WARNING	URL=%(url)s: no answer to %(limit)s requests; stopped asking, %(number)s dependencies without PyPI metadata; use --offline, or run again later
 download-timeout	ERROR	URL=%(url)s: no complete answer within %(duration)s; not read
 download-timeout	ERROR	git %(command)s did not finish within %(duration)s; stopped
 download-timeout	WARNING	URL=%(url)s: no complete answer within %(duration)s; %(outcome)s
 dynamic-field-needs-build	WARNING	FILE=%(file)s: PDM version source %(value)s is not resolvable without running project code; version not recorded
+dynamic-field-needs-build	WARNING	FILE=%(file)s: PDM version source %(value)s is not resolved without --allow-build, as it runs code of the project; version not recorded
+dynamic-field-needs-build	WARNING	FILE=%(file)s: PDM version source %(value)s is not resolved without BuildOptions.allow, as it runs code of the project; version not recorded
 dynamic-field-needs-build	WARNING	FILE=%(file)s: dynamic %(metadata_fields)s not resolved without PKG-INFO; skipped
+dynamic-field-needs-build	WARNING	FILE=%(file)s: dynamic version (%(field)s) not read without a build; the SBOM states none, one of a built wheel does
 dynamic-field-unusable	WARNING	FILE=%(file)s: Flit dynamic metadata not resolved; %(failure)s
 dynamic-field-unusable	WARNING	FILE=%(file)s: PDM dynamic version not resolved; %(failure)s
+environment-ambiguous	INFO	FILE=%(file)s: Python of the active environment, not the one Pitloom runs in; the active environment is described
+environment-unreadable	ERROR	DIR=%(dir)s: CONDA_PREFIX names it as the active environment, but %(why)s; no environment described
+environment-unreadable	ERROR	DIR=%(dir)s: VIRTUAL_ENV names it as the active environment, but %(why)s; no environment described
 environment-unreadable	ERROR	could not run pipdeptree; %(failure)s
 environment-unreadable	ERROR	pipdeptree exited with code %(exit_code)s; last output: %(output)s
+environment-unreadable	ERROR	pipdeptree is not installed in the Python that runs Pitloom; install it there (pip install pipdeptree)
 environment-unreadable	ERROR	pipdeptree output is not JSON; %(failure)s
 environment-unreadable	ERROR	pipdeptree output is not its --json list: %(why)s
+environment-unreadable	ERROR	pipdeptree output not parsed; %(failure)s
+environment-unreadable/no-python	WARNING	DIR=%(dir)s: CONDA_PREFIX names it as the active environment, but it holds no Python; passed over
+environment-unreadable/no-python	WARNING	DIR=%(dir)s: VIRTUAL_ENV names it as the active environment, but it holds no Python; passed over
+environment-unreadable/package	WARNING	PACKAGE=%(package)s: pipdeptree gives a version that holds U+FFFD; taken as not stated
+environment-unreadable/package	WARNING	PACKAGE=%(package)s: pipdeptree gives no usable name; the package is left out
+environment-unreadable/search-path	WARNING	FILE=%(file)s: Python of the active environment does not say where its packages are; their licence, author and files are not read there
 extra-gate-ambiguous	WARNING	dependency %(dependency)s: needs extras %(extra_name)s together; recorded as optional for any of them
+extra-gate-unusable	WARNING	PACKAGE=%(package)s: the extra marker of %(dependency)s cannot be isolated in full; read as optional for extras %(extra_name)s
 extra-gate-unusable	WARNING	PACKAGE=%(package)s: the extra marker of %(dependency)s cannot be isolated; recorded as required
 extra-gate-unusable	WARNING	PACKAGE=%(package)s: the extra marker of self-reference %(dependency)s cannot be isolated; the extras it requests recorded as required
 field-not-recordable	INFO	FORMAT=%(format)s FILE=%(file)s: no SPDX 3.0.1 property: %(elements)s
 field-not-recordable/fragment	WARNING	DATASET=%(dataset)s: an enrichment fragment cannot carry its download location from the model card; generate_model_sbom(enrich=True) records it
 field-not-recordable/fragment	WARNING	DATASET=%(dataset)s: an enrichment fragment cannot carry its download location from the model card; loom model --enrich records it
+field-not-recordable/fragment-base-model	WARNING	FORMAT=%(format)s FILE=%(file)s: base model %(base)s names the one the model file states as %(kept_base)s with no link; an enrichment fragment cannot add it; generate_model_sbom(enrich=True) records it
+field-not-recordable/fragment-base-model	WARNING	FORMAT=%(format)s FILE=%(file)s: base model %(base)s names the one the model file states as %(kept_base)s with no link; an enrichment fragment cannot add it; loom model --enrich records it
+field-not-recordable/fragment-base-model	WARNING	FORMAT=%(format)s FILE=%(file)s: base model %(base)s names the one the model file states as %(kept_base)s; an enrichment fragment cannot rename that package nor add its link; generate_model_sbom(enrich=True) records it
+field-not-recordable/fragment-base-model	WARNING	FORMAT=%(format)s FILE=%(file)s: base model %(base)s names the one the model file states as %(kept_base)s; an enrichment fragment cannot rename that package nor add its link; loom model --enrich records it
+field-not-recordable/fragment-base-model	WARNING	FORMAT=%(format)s FILE=%(file)s: base model %(base)s names the one the model file states as %(kept_base)s; an enrichment fragment cannot rename that package; generate_model_sbom(enrich=True) records it
+field-not-recordable/fragment-base-model	WARNING	FORMAT=%(format)s FILE=%(file)s: base model %(base)s names the one the model file states as %(kept_base)s; an enrichment fragment cannot rename that package; loom model --enrich records it
+field-not-recordable/fragment-merge	INFO	Merge: ELEMENT=%(spdx_id)s: a fragment states more of this base model than the document that describes it; not recorded: %(fields)s
 file-ambiguous	INFO	PYPI=%(name)s VERSION=%(version)s: %(number)s sdists; using %(file)s
 file-ambiguous	INFO	PYPI=%(name)s VERSION=%(version)s: %(number)s wheels match this environment; using %(file)s, the best-ranked
 file-ambiguous	INFO	PYPI=%(name)s: generate() reads the wheel; generate_pypi_sbom('%(url)s', kind='sdist') reads the sdist
@@ -141,10 +207,12 @@ file-ambiguous	INFO	PYPI=%(name)s: loom generate reads the wheel; 'loom project 
 file-discovery-conflict	WARNING	DIR=%(dir)s: two files map to wheel path %(entry)s; kept %(kept)s, dropped %(dropped)s
 file-discovery-needs-build	WARNING	DIR=%(dir)s: [tool.uv.build-backend] overrides the heuristic cannot see; pass --allow-build for an exact file list from a real build
 file-discovery-needs-build	WARNING	DIR=%(dir)s: [tool.uv.build-backend] overrides the heuristic cannot see; set BuildOptions.allow=True for an exact file list from a real build
+file-discovery-needs-build	WARNING	DIR=%(dir)s: an installed %(backend)s plugin is not run; file list read from static config may miss what it changes
 file-discovery-needs-build	WARNING	DIR=%(dir)s: build-and-read failed and file discovery not backend-aware for build-backend %(backend)s and no [project] table; file discovery unsupported
 file-discovery-needs-build	WARNING	DIR=%(dir)s: build-and-read failed and file discovery not backend-aware for build-backend %(backend)s; Hatchling heuristic used, file list may be inaccurate
 file-discovery-needs-build	WARNING	DIR=%(dir)s: file discovery not backend-aware for build-backend %(backend)s and no [project] table; file discovery unsupported
 file-discovery-needs-build	WARNING	DIR=%(dir)s: file discovery not backend-aware for build-backend %(backend)s; Hatchling heuristic used, file list may be inaccurate
+file-discovery-needs-build	WARNING	DIR=%(dir)s: no list of the files under version control; file list read from static config may be incomplete
 file-discovery-needs-build	WARNING	DIR=%(dir)s: no static %(discoverer)s config resolvable and no [project] table; file discovery unsupported
 file-discovery-needs-build	WARNING	DIR=%(dir)s: no static %(discoverer)s config resolvable; Hatchling heuristic used, file list may be inaccurate
 file-discovery-needs-build	WARNING	DIR=%(dir)s: no static version for [tool.flit.external-data] without running the module; external-data files left out
@@ -160,52 +228,94 @@ file-unreadable	ERROR	FORMAT=%(format)s FILE=%(file)s: could not read header; %(
 file-unreadable	WARNING	DIR=%(dir)s: could not read %(use)s; %(failure)s
 file-unreadable	WARNING	FILE=%(file)s: could not read %(use)s; %(failure)s
 file-unreadable	WARNING	FILE=%(file)s: could not read for %(field)s; %(failure)s
+file-unreadable	WARNING	FILE=%(file)s: could not read for file scanning; %(failure)s; the package gets no hash
 file-unreadable	WARNING	FORMAT=%(format)s FILE=%(file)s: could not read header; %(failure)s
+file-unreadable/linked-hub-repo	ERROR	DIR=%(dir)s: in a Hugging Face cache whose repository directory or blobs/ is a link; its cache files not hashed; scan the model by its real path
+file-unreadable/linked-hub-repo	WARNING	DIR=%(dir)s: in a Hugging Face cache whose repository directory or blobs/ is a link; its cache files not hashed; scan the model by its real path
 file-unreadable/not-declared-encoding	WARNING	FILE=%(file)s: could not read %(use)s; not text of the encoding its coding cookie names: %(failure)s
+file-unreadable/not-utf8	ERROR	FILE=%(file)s: SBOM is %(text_encoding)s, not UTF-8 as JSON requires; save it as UTF-8 and %(again)s it again
+file-unreadable/not-utf8	ERROR	FILE=%(file)s: SBOM is not UTF-8 as JSON requires; save it as UTF-8 and %(again)s it again
 file-unreadable/not-utf8	ERROR	FILE=%(file)s: could not read %(use)s; not UTF-8: %(failure)s
 file-unreadable/not-utf8	WARNING	FILE=%(file)s: could not read %(use)s; not UTF-8: %(failure)s
 file-unreadable/not-utf8	WARNING	FILE=%(file)s: could not read for %(field)s; not UTF-8: %(failure)s
+file-unreadable/outside-model	ERROR	FILE=%(file)s: a link out of the directory scanned; not read as a model
+file-unreadable/outside-model	ERROR	FILE=%(file)s: a link out of the model's directory; not read
+file-unreadable/outside-model	WARNING	FILE=%(file)s: a link out of the directory scanned; not read as a model
+file-unreadable/outside-model	WARNING	FILE=%(file)s: a link out of the model's directory; not read
 file-unreadable/outside-project	WARNING	FILE=%(file)s: could not read %(use)s; outside the project directory
 file-unreadable/outside-project	WARNING	FILE=%(file)s: could not read for %(field)s; outside the project directory
 file-unreadable/outside-repository	WARNING	FILE=%(file)s: outside the downloaded repository; not read
+file-unreadable/outside-repository	WARNING	FILE=%(file)s: outside the downloaded repository; not read; the package gets no hash
 file-unreadable/outside-repository	WARNING	listed files outside the downloaded repository%(count)s; not read
+file-unreadable/outside-repository	WARNING	listed files outside the downloaded repository%(count)s; not read; the package gets no hash
 file-unwritable	ERROR	FILE=%(file)s: could not write %(use)s; %(failure)s
 file-unwritable	WARNING	FILE=%(file)s: could not write %(use)s; %(failure)s
 file-unwritable/mode	WARNING	FILE=%(file)s: file mode not restored; %(failure)s
 fragment-conflict	WARNING	Merge: ELEMENT=%(spdx_id)s: %(property)s differs; kept %(kept)s, dropped %(dropped)s
 fragment-conflict	WARNING	Merge: ELEMENT=%(spdx_id)s: %(property)s key %(entry_key)s differs; kept %(kept)s, dropped %(dropped)s
+fragment-conflict/run-record	INFO	Merge: ELEMENT=%(spdx_id)s: one of %(number)s element(s) in the scopes of run records that differ, or taken out of a scope by an earlier merge; now in no scope, any value a default stood for has an entry of its own
+fragment-conflict/run-record	INFO	Merge: ELEMENT=%(spdx_id)s: one of %(number)s element(s) in the scopes of run records that differ; now in no scope, no entry written for some of their values: their defaults hold words this version does not know
 fragment-digest-invalid	WARNING	FILE=%(file)s: SHA-256 %(measured)s does not match the configured %(declared)s
 fragment-hash-conflict	WARNING	Merge: ELEMENT=%(spdx_id)s: a %(element_type)s named %(name)s has SHA-256 %(digest)s, another of that name %(other_digest)s; both kept
 fragment-id-conflict	WARNING	Merge: ELEMENT=%(spdx_id)s: id held by a %(holder_type)s, also wanted by a %(element_type)s; both kept, the later is now %(new_id)s
 fragment-id-conflict	WARNING	Merge: ELEMENT=%(spdx_id)s: id held by two %(element_type)s elements of different %(hash_algorithm)s digests; both kept, the later is now %(new_id)s
+fragment-id-conflict	WARNING	Merge: ELEMENT=%(spdx_id)s: id held by two %(element_type)s elements of different licences; both kept, the later is now %(new_id)s
+fragment-id-conflict	WARNING	Merge: ELEMENT=%(spdx_id)s: id held by two %(element_type)s elements with no digest algorithm in common; both kept, the later is now %(new_id)s
+fragment-id-conflict/reference	WARNING	Merge: ELEMENT=%(spdx_id)s: id of %(number)s elements; a reference to it from another input now names %(reference)s, not %(other_id)s; check it is the right one
+fragment-id-conflict/reference	WARNING	Merge: ELEMENT=%(spdx_id)s: id of %(number)s elements; references to it from other inputs now name %(reference)s or %(other_id)s, by file order; check each is the right one
 fragment-invalid	WARNING	FILE=%(file)s: SBOM fragment is not SPDX 3 JSON-LD Pitloom can merge (%(failure)s); not merged
 fragment-invalid	WARNING	FILE=%(file)s: SBOM fragment is not SPDX 3 JSON-LD Pitloom can merge (%(failure)s); required, so the merge will fail
 fragment-invalid	WARNING	FILE=%(file)s: SBOM fragment is not valid JSON (%(failure)s); not merged
 fragment-invalid	WARNING	FILE=%(file)s: SBOM fragment is not valid JSON (%(failure)s); required, so the merge will fail
+fragment-invalid	WARNING	FILE=%(file)s: SBOM fragment not parsed as JSON (%(failure)s); not merged
+fragment-invalid	WARNING	FILE=%(file)s: SBOM fragment not parsed as JSON (%(failure)s); required, so the merge will fail
+fragment-invalid/claim-string	WARNING	FILE=%(file)s ELEMENT=%(spdx_id)s: a claim string in a comment cannot be read (%(error)s), %(number)s such string(s) in the file; correct the comment
+fragment-invalid/provenance	WARNING	Merge: FILE=%(file)s ELEMENT=%(spdx_id)s: provenance statement holds a key its schema has not; not read
+fragment-invalid/provenance	WARNING	Merge: FILE=%(file)s ELEMENT=%(spdx_id)s: run record malformed; not adopted, no default reaches its run's elements
+fragment-invalid/provenance	WARNING	Merge: FILE=%(file)s ELEMENT=%(spdx_id)s: run record names %(number)s element(s) outside its fragment; no default reaches them from it
+fragment-invalid/provenance	WARNING	Merge: FILE=%(file)s ELEMENT=%(spdx_id)s: run record reaches none of its fragment's %(number)s hashed element(s); no default reaches them
+fragment-invalid/provenance	WARNING	Merge: FILE=%(file)s ELEMENT=%(spdx_id)s: source outcomes malformed in %(number)s provenance statement(s) of the fragment; dropped from each, the rest kept
 fragment-missing	ERROR	%(number)s required SBOM fragment(s) not merged: %(files)s; fix each as its WARNING says
 fragment-missing	ERROR	no SBOM fragment in %(path)s could be merged; fix each as its WARNING says
 fragment-unreadable	WARNING	FILE=%(file)s: SBOM fragment could not be read (%(failure)s); not merged
 fragment-unreadable	WARNING	FILE=%(file)s: SBOM fragment could not be read (%(failure)s); required, so the merge will fail
+fragment-unsupported/default	INFO	Merge: FILE=%(file)s ELEMENT=%(spdx_id)s: run record adopted; left out %(number)s default(s) this version does not know, among them: %(entries)s
+fragment-unsupported/default	INFO	Merge: FILE=%(file)s ELEMENT=%(spdx_id)s: run record adopted; left out %(number)s default(s) this version does not know: %(entries)s
+fragment-unsupported/setting	INFO	Merge: FILE=%(file)s ELEMENT=%(spdx_id)s: run record adopted; kept as written %(number)s setting(s) this version does not know, among them: %(entries)s
+fragment-unsupported/setting	INFO	Merge: FILE=%(file)s ELEMENT=%(spdx_id)s: run record adopted; kept as written %(number)s setting(s) this version does not know: %(entries)s
+fragment-unsupported/word	INFO	Merge: FILE=%(file)s ELEMENT=%(spdx_id)s: provenance merged; kept as written %(number)s word(s) this version does not know, among them: %(entries)s
+fragment-unsupported/word	INFO	Merge: FILE=%(file)s ELEMENT=%(spdx_id)s: provenance merged; kept as written %(number)s word(s) this version does not know: %(entries)s
+fragment-unsupported/word	INFO	Merge: FILE=%(file)s ELEMENT=%(spdx_id)s: provenance superseded in the merge; %(number)s word(s) this version does not know went with it, among them: %(entries)s
+fragment-unsupported/word	INFO	Merge: FILE=%(file)s ELEMENT=%(spdx_id)s: provenance superseded in the merge; %(number)s word(s) this version does not know went with it: %(entries)s
 fragment-unusable	WARNING	FILE=%(file)s: SBOM fragment is the document being merged into (%(spdx_id)s); not merged
 fragment-unusable	WARNING	FILE=%(file)s: SBOM fragment is the document being merged into (%(spdx_id)s); required, so the merge will fail
 generated-value-conflict	INFO	Merge: ELEMENT=%(spdx_id)s: %(property)s generated from the model file replaced by a fragment's; kept %(kept)s, dropped %(dropped)s
-generated-value-conflict	INFO	Merge: ELEMENT=%(spdx_id)s: %(property)s now holds a value; dropped its not_measured provenance of %(provenance_field)s
+generated-value-conflict	INFO	Merge: ELEMENT=%(spdx_id)s: %(property)s now holds a value; dropped its not-measured provenance of %(provenance_field)s
+generated-value-conflict	INFO	Merge: ELEMENT=%(spdx_id)s: licence concluded by Pitloom replaced by a fragment's; kept %(kept)s, dropped %(dropped)s
 generated-value-conflict	INFO	Merge: ELEMENT=%(spdx_id)s: name replaced by the one the fragments agree on; kept %(kept)s, dropped %(dropped)s
 git-filter-unusable	INFO	URL=%(url)s: the server rejected the blob filter; fetching without it
-git-link-unsafe	INFO	URL=%(url)s: %(number)s symbolic link(s) leading out of the repository, into its .git directory or to a directory; removed, not followed
+git-link-unsafe	WARNING	URL=%(url)s: %(number)s symbolic link(s) leading out of the repository, into its .git directory or to a directory; removed, not followed
 git-missing	ERROR	git is not installed or not on PATH; nothing fetched
 git-redirect-unusable	INFO	URL=%(url)s: could not be checked for a redirect (%(why)s); git asked directly
 git-ref-not-found	ERROR	URL=%(url)s: no branch or tag %(ref)s; a commit needs its full 40 or 64 hex digits
 git-repository-unusable	ERROR	git %(command)s: %(error)s; nothing fetched
-git-repository-unusable/empty	ERROR	URL=%(url)s: an empty repository (no commits); nothing read
+git-repository-unusable/empty	ERROR	URL=%(url)s: git found no commit on the default branch; nothing read
+git-repository-unusable/empty	ERROR	URL=%(url)s: the default branch has no commits, but the repository has other branches or tags; nothing read; give the URL of a branch or tag
+git-repository-unusable/empty	ERROR	URL=%(url)s: the server lists no branch and no tag (an empty repository, or an answer that is not a Git repository's); nothing read
+git-swhid-unusable	INFO	URL=%(url)s: the commit id is SHA-256, which a SWHID cannot hold; the commit is stated in the download location only
 git-url-invalid	ERROR	URL=%(url)s: a Hugging Face Space or kernel URL needs <area>/<owner>/<name> as its path, a dataset URL at least datasets/<name>; nothing fetched
 git-url-invalid	ERROR	URL=%(url)s: a path part decodes to ., .., an empty part, a backslash, a NUL or .git; nothing fetched
+git-url-invalid	ERROR	URL=%(url)s: holds an invisible or control character; type the repository's address without it
+git-url-invalid	ERROR	URL=%(url)s: longer than %(limit)s characters, its query and fragment aside; give the repository's clone URL
+git-url-invalid	ERROR	URL=%(url)s: not a valid URL; nothing fetched
 git-url-invalid	ERROR	URL=%(url)s: only http and https URLs are fetched (not ssh, git, file or scp-style addresses); nothing fetched
 git-url-invalid	ERROR	URL=%(url)s: the URL names a host but no repository; nothing fetched
 git-url-invalid	ERROR	URL=%(url)s: the URL names no host; nothing fetched
-git-url-invalid	ERROR	URL=%(url)s: the port is not a number; nothing fetched
+git-url-invalid	ERROR	URL=%(url)s: the port is not a number from 0 to 65535; nothing fetched
 hf-url-invalid	ERROR	URL=%(url)s: a Hugging Face site page, not a model repository
 hf-url-invalid	ERROR	URL=%(url)s: a path part decodes to . or ..; give the URL without it
+hf-url-invalid	ERROR	URL=%(url)s: holds an invisible or control character; type the model's address without it
+hf-url-invalid	ERROR	URL=%(url)s: longer than %(limit)s characters, its query and fragment aside; give the model's id
 hf-url-invalid	ERROR	URL=%(url)s: names no owner; give huggingface.co/<owner>/<name> (the Hub moved one-part models under an owner, e.g. openai-community/gpt2)
 hf-url-invalid	ERROR	URL=%(url)s: no such local path, and not a Hugging Face model ID (the Hub reserves its first part); check the path
 hf-url-invalid	ERROR	URL=%(url)s: no such local path, and not a Hugging Face model ID (the Hub reserves its first part); check the path, or give a Space or kernel as its Hub URL, huggingface.co/<area>/<owner>/<name>, a dataset as huggingface.co/datasets/<name> or longer
@@ -233,16 +343,29 @@ input-not-found	WARNING	%(input)s not found: %(path)s is not a file
 input-not-found/fragment	WARNING	FILE=%(file)s: SBOM fragment not found; not merged
 input-not-found/fragment	WARNING	FILE=%(file)s: SBOM fragment not found; required, so the merge will fail
 input-not-found/hub	ERROR	URL=%(url)s: the Hugging Face Hub knows no such model; if it is private, set HF_TOKEN to a token with access, or run 'hf auth login'
+input-not-found/hub	ERROR	target not found: %(path)s is no local path, and the Hugging Face Hub gave no usable answer about a model of that id; check the path, or give the model as its URL, %(url)s
 input-not-found/hub	ERROR	target not found: %(path)s is no local path, and the Hugging Face Hub knows no model %(url)s; if it is private, set HF_TOKEN to a token with access, or run 'hf auth login'
+input-not-found/project-model	ERROR	model file not found in the project %(dir)s: %(path)s; it may be one of the models there (%(files)s); give the project's own file
+input-not-found/project-model	INFO	model file not found as just one model of the project %(dir)s: %(path)s; taken as the first of them, FILE=%(file)s
+input-not-found/project-model	INFO	model file not found in the project %(dir)s: %(path)s; taken as the one there with the same bytes, FILE=%(file)s
 installed-metadata-ambiguous	WARNING	DIR=%(dir)s: several installed-metadata candidates (%(files)s); used %(entry)s
+installed-metadata-ambiguous/package	WARNING	FILE=%(file)s: metadata of another installed copy of %(package)s; %(entry)s in %(dir)s is described, this copy is left out
 installed-metadata-unusable	WARNING	DIR=%(dir)s: %(entry)s declares name %(name)s, not the project's; ignored
 installed-metadata-unusable	WARNING	DIR=%(dir)s: %(entry)s declares no name; ignored
 installed-metadata-unusable	WARNING	DIR=%(dir)s: %(entry)s has no %(file)s; ignored
+installed-metadata-unusable	WARNING	DIR=%(dir)s: %(entry)s is damaged, its name cannot be read; ignored
+installed-metadata-unusable	WARNING	DIR=%(dir)s: the installed metadata of %(package)s declares name %(name)s, not the dependency's; ignored
+installed-metadata-unusable/package	WARNING	FILE=%(file)s: list of installed files: %(why)s; the package is kept without its licence files
+installed-metadata-unusable/package	WARNING	FILE=%(file)s: metadata of an installed package: %(why)s; the package is kept without a licence or authors from it
+installed-metadata-unusable/package	WARNING	FILE=%(file)s: metadata of an installed package: %(why)s; the package is kept without a version, licence or authors from it
+installed-metadata-unusable/package	WARNING	FILE=%(file)s: metadata of an installed package: %(why)s; the package is left out
 interrupted	ERROR	interrupted
 interrupted	WARNING	received %(signal)s after %(activity)s; exiting after cleanup
 interrupted	WARNING	received %(signal)s during %(activity)s; exiting after cleanup
+json-malformed	ERROR	FILE=%(file)s: JSON not parsed %(use)s; %(failure)s
 json-malformed	ERROR	FILE=%(file)s: not a JSON object %(use)s
 json-malformed	ERROR	FILE=%(file)s: not valid JSON %(use)s; %(failure)s
+json-malformed	WARNING	FILE=%(file)s: JSON not parsed %(use)s; %(failure)s
 json-malformed	WARNING	FILE=%(file)s: not a JSON object %(use)s
 json-malformed	WARNING	FILE=%(file)s: not valid JSON %(use)s; %(failure)s
 json-malformed/bom	WARNING	FILE=%(file)s: SBOM starts with a byte order mark, which JSON text must not have; dropped
@@ -263,10 +386,39 @@ library-unusable	WARNING	required library API not found: poetry-core: %(error)s;
 library-unusable	WARNING	required library failed to import: %(module)s: %(error)s; content types from file extensions; reinstall %(requirement)s
 library-unusable/hatchling	ERROR	Hatchling %(version)s cannot embed an SBOM (PEP 770 needs %(minimum_version)s or later); upgrade Hatchling
 library-unusable/hatchling	ERROR	Hatchling version unknown (no package metadata found); PEP 770 needs %(minimum_version)s or later, reinstall Hatchling
-license-ambiguous	WARNING	CLASSIFIERS=%(classifiers)s: several licence classifiers; recorded as %(expression)s, assuming AND (they may offer a choice)
+license-ambiguous	INFO	CLASSIFIERS=%(classifiers)s: several licence classifiers, left out beside %(expression)s, which does not name all of them
+license-ambiguous	WARNING	CLASSIFIERS=%(classifiers)s: several licence classifiers, of which the licence field names only %(expression)s; each declared, none concluded
+license-ambiguous	WARNING	CLASSIFIERS=%(classifiers)s: several licence classifiers, which do not say whether all apply or one may be chosen; each declared, none concluded
+license-ambiguous/custom-text	INFO	FILE=%(file)s: no known licence's text; declared as %(expression)s
+license-ambiguous/custom-text	INFO	FILE=%(file)s: no known licence's text; declared as %(expression)s, none concluded
+license-ambiguous/custom-text	INFO	FILE=%(file)s: no known licence's text; none read from it, and none concluded beside %(expression)s
+license-ambiguous/family	INFO	ARCHIVE=%(archive)s: %(field)s: %(license)s names only a family of licences; used %(expression)s, a licence of it, from another source
+license-ambiguous/family	INFO	DIR=%(dir)s: %(field)s: %(license)s names only a family of licences; used %(expression)s, a licence of it, from another source
+license-ambiguous/family	INFO	FILE=%(file)s DATASET=%(dataset)s FIELD=%(dataset_field)s: %(license)s names only a family of licences; used %(expression)s, a licence of it, from another source
+license-ambiguous/family	INFO	MODEL=%(model)s DATASET=%(dataset)s FIELD=%(dataset_field)s: %(license)s names only a family of licences; used %(expression)s, a licence of it, from another source
+license-ambiguous/near-miss	INFO	FILE=%(file)s: %(field)s: closest to %(nearest)s, whose whole text was not found in it; declared as %(expression)s
+license-ambiguous/near-miss	INFO	FILE=%(file)s: closest to %(nearest)s, whose whole text was not found in it; no licence read from it
+license-ambiguous/near-miss	INFO	FILE=%(file)s: closest to %(nearest)s, whose whole text was not found in it; no licence read from it, and none concluded beside %(expression)s
+license-ambiguous/near-miss	INFO	PACKAGE=%(package)s: %(field)s: closest to %(nearest)s, whose whole text was not found in it; declared as %(expression)s, none concluded
+license-ambiguous/near-miss	WARNING	FILE=%(file)s: %(field)s: closest to %(nearest)s, whose whole text was not found in it; declared as %(expression)s, none concluded
+license-ambiguous/near-miss	WARNING	FILE=%(file)s: closest to %(nearest)s, whose whole text was not found in it; no licence read from it
+license-ambiguous/near-miss	WARNING	FILE=%(file)s: closest to %(nearest)s, whose whole text was not found in it; no licence read from it, and none concluded beside %(expression)s
 license-ambiguous/notice	INFO	FILE=%(file)s: only a notice or fragment of %(expression)s; not concluded without a stated licence that agrees
+license-ambiguous/notice	INFO	FILE=%(file)s: only a notice or fragment of %(nearest)s; not concluded, and none concluded beside %(expression)s
 license-ambiguous/several-texts	INFO	FILE=%(file)s: holds several licences (%(licences)s); none concluded from it
+license-ambiguous/several-texts	INFO	FILE=%(file)s: holds several licences (%(licences)s); none concluded from it, nor beside %(expression)s
+license-ambiguous/several-texts	WARNING	FILE=%(file)s: holds several licences (%(licences)s); none concluded from it
+license-ambiguous/several-texts	WARNING	FILE=%(file)s: holds several licences (%(licences)s); none concluded from it, nor beside %(expression)s
+license-ambiguous/tie	INFO	FILE=%(file)s: matches several licences alike (%(licences)s); none read from it
+license-ambiguous/tie	INFO	FILE=%(file)s: matches several licences alike (%(licences)s); none read from it, and none concluded beside %(expression)s
 license-conflict	WARNING	FILE=%(file)s: an SPDX license expression and License :: classifiers both state a licence; kept the expression, dropped the classifiers (PEP 639 transitional state)
+license-conflict	WARNING	FILE=%(file)s: the SPDX license expression %(expression)s does not name the licence of the classifiers %(classifiers)s; kept the expression, dropped the classifiers
+license-conflict	WARNING	PACKAGE=%(package)s: an SPDX license expression and License :: classifiers both state a licence; kept the expression, dropped the classifiers (PEP 639 transitional state)
+license-conflict	WARNING	PACKAGE=%(package)s: the SPDX license expression %(expression)s does not name the licence of the classifiers %(classifiers)s; kept the expression, dropped the classifiers
+license-conflict/license-file	WARNING	FILE=%(file)s: %(field)s: the file states %(file_license)s, %(other_path)s states %(license)s; each is declared
+license-conflict/license-file	WARNING	FILE=%(file)s: %(field)s: the file states %(file_license)s, %(source)s states %(license)s; each is declared
+license-conflict/license-file	WARNING	PACKAGE=%(package)s: %(field)s: %(path)s states %(file_license)s, %(other_path)s states %(license)s; each is declared
+license-conflict/license-file	WARNING	PACKAGE=%(package)s: %(field)s: %(path)s states %(file_license)s, the metadata states %(license)s; each is declared
 license-db-missing	INFO	licenseid database not found: %(path)s; licence text detection skipped; run 'licenseid update --source packaged'
 license-db-missing	WARNING	licenseid database not found: %(path)s; licence text detection skipped; run 'licenseid update --source packaged'
 license-db-unusable	WARNING	licenseid database cannot be used: %(failure)s; licence text detection skipped
@@ -276,6 +428,10 @@ license-expression-invalid/resolved	INFO	FIELD=%(field)s LICENSE=%(license)s: re
 license-expression-invalid/resolved	INFO	LICENSE=%(license)s: read as %(expression)s (%(steps)s)
 license-expression-malformed	WARNING	FIELD=%(field)s LICENSE=%(license)s: malformed SPDX license expression (%(license_reason)s); recorded as licence text
 license-expression-malformed	WARNING	LICENSE=%(license)s: malformed SPDX license expression (%(license_reason)s); recorded as licence text
+license-lfs-pointer	INFO	FILE=%(file)s: Git LFS pointer, not the licence text; no licence read from it
+license-lfs-pointer	WARNING	FILE=%(file)s: Git LFS pointer, not the licence text; no licence read from it; clone with git lfs, then run on the directory
+license-lfs-pointer	WARNING	FILE=%(file)s: Git LFS pointer, not the licence text; no licence read from it; run 'git lfs pull' and generate again
+license-record-invalid	WARNING	PACKAGE=%(package)s: conflict record of the licence breaks its rules (%(broken_rules)s); not written
 license-relationship-invalid	ERROR	Fragment merge left a licence relationship of the wrong type; fix the fragment
 license-relationship-invalid	WARNING	RELATIONSHIP=%(name)s: a licence relationship goes to %(target)s, which is not an AnyLicenseInfo; point it at a LicenseExpression
 license-relationship-invalid	WARNING	RELATIONSHIP=%(name)s: a licence relationship starts at %(target)s, which is not a package, file or snippet; start it at one
@@ -288,29 +444,38 @@ lock-entry-malformed	WARNING	FILE=%(file)s PACKAGE=%(package)s: %(lock_key)s is 
 lock-entry-malformed	WARNING	FILE=%(file)s PACKAGE=%(package)s: %(lock_key)s is %(value_type)s, expected a list; skipped
 lock-entry-malformed	WARNING	FILE=%(file)s PACKAGE=%(package)s: %(lock_key)s is %(value_type)s, expected a string or a list; requested extras not followed, pin kept
 lock-entry-malformed	WARNING	FILE=%(file)s PACKAGE=%(package)s: %(lock_key)s is %(value_type)s, expected a string; skipped
+lock-entry-malformed	WARNING	FILE=%(file)s PACKAGE=%(package)s: %(lock_key)s is %(value_type)s, expected a table; extras not pinned
 lock-entry-malformed	WARNING	FILE=%(file)s PACKAGE=%(package)s: %(lock_key)s is %(value_type)s, expected a table; requested extras not followed, pin kept
 lock-entry-malformed	WARNING	FILE=%(file)s PACKAGE=%(package)s: %(lock_key)s of extra %(extra_name)s is %(value_type)s, expected a list; extra not followed, pin kept
+lock-entry-malformed	WARNING	FILE=%(file)s PACKAGE=%(package)s: %(lock_key)s of extra %(extra_name)s is %(value_type)s, expected a list; extra not pinned
 lock-entry-malformed	WARNING	FILE=%(file)s PACKAGE=%(package)s: entry is %(value_type)s, expected a table; skipped
 lock-entry-malformed	WARNING	FILE=%(file)s PACKAGE=%(package)s: extra %(extra_name)s requested but not in its %(lock_key)s; extra not followed, pin kept
+lock-entry-malformed	WARNING	FILE=%(file)s PACKAGE=%(package)s: hash %(lock_value)s is not a SHA-256; hash not recorded
 lock-entry-malformed	WARNING	FILE=%(file)s PACKAGE=%(package)s: marker %(lock_value)s does not parse: %(failure)s; kept, its marker read as true
+lock-entry-malformed	WARNING	FILE=%(file)s PACKAGE=%(package)s: referenced at version %(lock_value)s, not in the lock's package table; skipped
 lock-entry-malformed	WARNING	FILE=%(file)s PACKAGE=%(package)s: referenced but not in the lock's package table; skipped
 lock-entry-malformed	WARNING	FILE=%(file)s PACKAGE=%(package)s: version %(lock_value)s is not a version specifier; skipped
 lock-entry-malformed	WARNING	FILE=%(file)s PACKAGE=%(package)s: version missing or not a version; skipped
+lock-entry-malformed	WARNING	FILE=%(file)s: %(lock_key)s is %(value_type)s, expected a table; extras not pinned
+lock-entry-malformed	WARNING	FILE=%(file)s: %(lock_key)s of extra %(extra_name)s is %(value_type)s, expected a list; extra not pinned
 lock-entry-malformed	WARNING	FILE=%(file)s: an entry of %(lock_key)s has name %(lock_value)s, not a valid package name; skipped
+lock-entry-malformed	WARNING	FILE=%(file)s: an entry of %(lock_key)s has no name; skipped
 lock-entry-malformed	WARNING	FILE=%(file)s: an entry of %(lock_key)s is %(value_type)s, expected a table; skipped
-lock-entry-unusable	WARNING	FILE=%(file)s LINE=%(line_number)s: %(package)s is a direct reference, not a pin; no pins read from it
-lock-entry-unusable	WARNING	FILE=%(file)s LINE=%(line_number)s: %(package)s is not one exact version; no pins read from it
-lock-entry-unusable	WARNING	FILE=%(file)s LINE=%(line_number)s: pip option %(lock_value)s, not a pin; no pins read from it
-lock-entry-unusable	WARNING	FILE=%(file)s PACKAGE=%(package)s: a %(source_kind)s source, not a registry version; skipped
-lock-entry-unusable	WARNING	FILE=%(file)s PACKAGE=%(package)s: its reference states a version per marker; skipped
-lock-entry-unusable	WARNING	FILE=%(file)s PACKAGE=%(package)s: version %(lock_value)s is not one exact version; skipped
+lock-entry-unsupported	WARNING	FILE=%(file)s LINE=%(line_number)s: %(package)s is a direct reference, not a pin; no pins read from it
+lock-entry-unsupported	WARNING	FILE=%(file)s LINE=%(line_number)s: %(package)s is not one exact version; no pins read from it
+lock-entry-unsupported	WARNING	FILE=%(file)s LINE=%(line_number)s: a URL or path, not a pin; no pins read from it
+lock-entry-unsupported	WARNING	FILE=%(file)s LINE=%(line_number)s: pip option %(lock_value)s, not a pin; no pins read from it
+lock-entry-unsupported	WARNING	FILE=%(file)s PACKAGE=%(package)s: source is '%(source_kind)s', not a registry version; skipped
+lock-entry-unsupported	WARNING	FILE=%(file)s PACKAGE=%(package)s: version %(lock_value)s is not one exact version; skipped
 lock-file-conflict	WARNING	two lock files hold resolved dependencies; kept %(kept)s, dropped %(dropped)s
 lock-file-malformed	WARNING	FILE=%(file)s: does not parse: %(failure)s; no pins read from it
 lock-file-malformed	WARNING	FILE=%(file)s: the project's own entry: %(lock_key)s is %(value_type)s, expected a list; no pins read from it
+lock-file-malformed	WARNING	FILE=%(file)s: top-level %(lock_key)s holds an item that is not a string; read as empty
 lock-file-malformed	WARNING	FILE=%(file)s: top-level %(lock_key)s is %(value_type)s, expected a list of strings; read as empty
 lock-file-malformed	WARNING	FILE=%(file)s: top-level %(lock_key)s is %(value_type)s, expected a list; no pins read from it
 lock-file-malformed	WARNING	FILE=%(file)s: top-level %(lock_key)s is %(value_type)s, expected a non-empty string; no pins read from it
 lock-file-malformed	WARNING	FILE=%(file)s: top-level %(lock_key)s is %(value_type)s, expected a table; no pins read from it
+lock-file-malformed	WARNING	FILE=%(file)s: top-level %(lock_key)s is blank; no pins read from it
 lock-file-malformed	WARNING	FILE=%(file)s: top-level %(lock_key)s missing; no pins read from it
 lock-file-malformed	WARNING	FILE=%(file)s: top-level value is %(value_type)s, expected an object; no pins read from it
 lock-file-unusable	WARNING	FILE=%(file)s: no entry for the project (no editable or virtual source); no pins read from it
@@ -320,10 +485,13 @@ lock-file-wrong-format	WARNING	FILE=%(file)s: %(lock_key)s %(lock_value)s is a m
 lock-file-wrong-format	WARNING	FILE=%(file)s: %(lock_key)s %(lock_value)s is newer than the version Pitloom reads; read; newer keys not read
 lock-file-wrong-format	WARNING	FILE=%(file)s: %(lock_key)s %(lock_value)s is not a major.minor version; no pins read from it
 lock-file-wrong-format	WARNING	FILE=%(file)s: format marker %(lock_key)s missing or of the wrong type; no pins read from it
+metadata-conflict	WARNING	ARCHIVE=%(archive)s: %(field)s: PKG-INFO and pyproject.toml disagree; kept %(kept)s of PKG-INFO, dropped %(dropped)s of pyproject.toml
 metadata-conflict	WARNING	DIR=%(dir)s: %(field)s: declared and installed metadata disagree; kept the declared %(kept)s, dropped the installed %(dropped)s
 metadata-conflict	WARNING	DIR=%(dir)s: %(field)s: setup.py and setup.cfg disagree; kept setup.cfg's %(kept)s, dropped setup.py's %(dropped)s
 metadata-conflict	WARNING	DIR=%(dir)s: %(field)s: setup.py and setup.cfg disagree; kept setup.py's %(kept)s, dropped setup.cfg's %(dropped)s
 metadata-conflict	WARNING	DIR=%(dir)s: names project %(project_value)s, not the wheel's %(wheel_value)s; authors from the wheel METADATA
+metadata-conflict	WARNING	FILE=%(file)s: %(field)s: the metadata states licences that differ; kept %(kept)s, dropped %(dropped)s
+metadata-conflict	WARNING	PACKAGE=%(package)s: %(field)s: the metadata states licences that differ; kept %(kept)s, dropped %(dropped)s
 metadata-invalid	ERROR	FILE=%(file)s: %(field)s has a number over %(number)s digits
 metadata-invalid	ERROR	FILE=%(file)s: %(field)s is %(got)s, expected %(expected)s
 metadata-invalid	ERROR	FILE=%(file)s: not valid [project] metadata; %(failure)s
@@ -333,6 +501,7 @@ metadata-invalid	WARNING	FILE=%(file)s: %(field)s is %(got)s, expected %(expecte
 metadata-invalid	WARNING	FILE=%(file)s: %(field)s is %(got)s, expected %(expected)s; ignored
 metadata-invalid	WARNING	FILE=%(file)s: %(field)s is not a table with 'file'; ignored
 metadata-invalid	WARNING	FILE=%(file)s: [project] has no name; read setup.cfg and setup.py instead
+metadata-invalid	WARNING	FILE=%(file)s: [project] value pyproject-metadata warns about (%(failure)s)
 metadata-invalid	WARNING	FILE=%(file)s: listed by %(field)s, not a file name; skipped
 metadata-invalid	WARNING	FILE=%(file)s: listed by %(field)s, not found; skipped
 metadata-invalid	WARNING	FILE=%(file)s: not valid [project] metadata; %(failure)s
@@ -340,18 +509,53 @@ metadata-invalid	WARNING	FILE=%(file)s: setup() keyword %(name)s has a value Pit
 metadata-invalid	WARNING	FILE=%(file)s: setup() keyword %(name)s is blank; treated as undeclared
 metadata-invalid	WARNING	FILE=%(file)s: setup() keyword %(name)s is not a literal; treated as undeclared
 metadata-invalid	WARNING	FILE=%(file)s: setup() keyword %(name)s is not read; treated as undeclared
+metadata-invalid/kept	WARNING	FILE=%(file)s: [project] value pyproject-metadata warns about (%(failure)s); kept as written
+metadata-malformed	ERROR	FILE=%(file)s: Python not parsed; %(failure)s
 metadata-malformed	ERROR	FILE=%(file)s: not valid Python; %(failure)s
 metadata-malformed	WARNING	FILE=%(file)s: %(name)s line too deeply nested to parse; skipped for %(field)s
+metadata-malformed	WARNING	FILE=%(file)s: Python not parsed; %(failure)s
 metadata-malformed	WARNING	FILE=%(file)s: not valid Python; %(failure)s
 metadata-no-effect	WARNING	FILE=%(file)s: %(field)s not read: Poetry reads [project] %(metadata_fields)s instead; ignored
 metadata-no-effect	WARNING	FILE=%(file)s: %(field)s: pip option lines %(entries)s, which setuptools does not accept; skipped
 metadata-no-effect	WARNING	FILE=%(file)s: [tool.poetry] %(entries)s not read: build-backend %(backend)s does not read them; ignored
+metadata-no-effect/caller-license	WARNING	FILE=%(file)s: %(field)s: %(license)s, set on metadata whose provenance still names %(source)s, does not replace the licence read; used %(expression)s
+metadata-no-effect/empty	INFO	DIR=%(dir)s: %(field)s: declared empty, which states nothing; used the installed value %(license)s
+metadata-no-effect/no-license-named	INFO	FILE=%(file)s: %(field)s: %(license)s names no SPDX licence; passed over for %(expression)s
+metadata-no-effect/no-license-named	INFO	PACKAGE=%(package)s: %(field)s: %(license)s names no SPDX licence; passed over for %(expression)s
+metadata-no-effect/placeholder	INFO	ARCHIVE=%(archive)s: %(field)s: stated as the placeholder %(license)s in %(source)s, which states nothing; used %(expression)s, read from %(file)s
+metadata-no-effect/placeholder	INFO	DIR=%(dir)s: %(field)s: stated as the placeholder %(license)s in %(source)s, which states nothing; used %(expression)s, read from %(file)s
+metadata-no-effect/placeholder	INFO	FILE=%(file)s: %(field)s: stated as the placeholder %(license)s, which states nothing; used %(expression)s
 model-ambiguous	ERROR	%(path)s: several AI model files%(count)s; name one file
+model-ambiguous	ERROR	%(path)s: several AI models (%(number)s files or model directories); name one
 model-ambiguous	INFO	FILE=%(file)s: one of several AI model files
+model-ambiguous	INFO	FILE=%(file)s: one of several AI models, a model directory
+model-ambiguous	INFO	FILE=%(file)s: one of several AI models, a model file
 model-ambiguous/over-cap	ERROR	%(path)s: more than %(limit)s files that could be AI models, none read; name one file
-model-field-conflict	WARNING	GGUF key %(entry)s is in the file; the length of array %(name)s is not a property
+model-config-conflict	WARNING	FILE=%(file)s: model %(name)s states config values its weights contradict: %(inconsistencies)s; declared values kept
+model-field-conflict	INFO	FORMAT=%(format)s FILE=%(file)s: GGUF key %(entry)s is in the file; the length of array %(name)s is not a property
 model-field-conflict	WARNING	ONNX metadata_props: %(number)s key(s) appear more than once; kept the last value of each: %(name)s
+model-field-conflict/base-model-path	INFO	FORMAT=%(format)s FILE=%(file)s: base model %(base)s (from %(base_source)s) is a local path; %(number)s GGUF entries are the one gguf-py writes from it, so a base model of its own
+model-field-conflict/base-model-path	INFO	FORMAT=%(format)s FILE=%(file)s: base model %(base)s (from %(base_source)s) is a local path; gguf-py writes its GGUF entry from %(kept_base)s too, so a base model of its own
+model-field-conflict/base-model-path	INFO	FORMAT=%(format)s FILE=%(file)s: base model %(base)s (from %(base_source)s) is a local path; no GGUF entry is the one gguf-py writes from it, so a base model of its own
+model-field-conflict/base-model-spelling	INFO	FORMAT=%(format)s FILE=%(file)s: base model %(base)s (from %(base_source)s) and the one from %(kept_source)s differ only in a masked value; one package and one descendantOf kept
+model-field-conflict/base-model-spelling	INFO	FORMAT=%(format)s FILE=%(file)s: base model %(base)s (from %(base_source)s) is %(kept_base)s (from %(kept_source)s) spelt another way; one package and one descendantOf kept
+model-field-conflict/base-model-spelling	INFO	FORMAT=%(format)s FILE=%(file)s: base model %(base)s (from %(base_source)s) names each of %(kept_bases)s; no package of its own
+model-field-conflict/base-model-spelling	INFO	FORMAT=%(format)s FILE=%(file)s: base model %(base)s (from %(base_source)s) names each of %(kept_bases)s; no package of its own, and its locator is on none: they take the one of %(kept_base)s
+model-field-conflict/base-model-tie	INFO	FORMAT=%(format)s FILE=%(file)s: base model %(base)s (from %(base_source)s) names each of %(kept_bases)s; joined to %(kept_base)s, the first by sort order
+model-field-conflict/base-relation-tag	INFO	FORMAT=%(format)s FILE=%(file)s: %(number)s Hub relation tag(s) name no base model the model states, the first %(base)s; not linked
+model-field-conflict/base-relation-tags	INFO	FORMAT=%(format)s FILE=%(file)s: the Hub's relation tags state two relations of %(number)s base model(s), the first %(base)s; the first tag's kept: %(kept)s
+model-field-conflict/card-base-models	WARNING	FILE=%(file)s: library caller and model source differ on %(number)s base model(s); the caller's linked, the difference recorded
+model-field-conflict/card-base-models	WARNING	FILE=%(file)s: model card and library caller differ on %(number)s base model(s); all linked, the difference recorded
+model-field-conflict/card-base-models	WARNING	FILE=%(file)s: model card and model file differ on %(number)s base model(s); all linked, the difference recorded
+model-field-conflict/card-base-models	WARNING	FILE=%(file)s: model card and the card read before it differ on %(number)s base model(s); all linked, the difference recorded
+model-field-conflict/card-dataset-role	INFO	FILE=%(file)s DATASET=%(dataset)s: model card's base_model_relation implies another role for its datasets, the model file states %(kept)s; the model file's statement kept
 model-field-invalid	WARNING	FORMAT=%(format)s FILE=%(file)s: release time is not ISO 8601; left out
+model-field-invalid/base-dot-segment	WARNING	FORMAT=%(format)s FILE=%(file)s: base model %(base)s has a . or .. path part; named as stated, not as a Hugging Face model, no locator
+model-field-invalid/base-dot-segment	WARNING	FORMAT=%(format)s FILE=%(file)s: base model %(base)s has a . or .. revision part; named as stated, not as a Hugging Face model, no locator
+model-field-invalid/base-model-record	WARNING	FILE=%(file)s: conflict record of %(provenance_field)s breaks its rules (%(broken_rules)s); not written
+model-field-invalid/base-placeholder	INFO	FILE=%(file)s: base model %(base)s names no model; left out
+model-field-invalid/base-placeholder	INFO	FILE=%(file)s: base model %(base)s states that there is none; none recorded
+model-field-invalid/base-placeholder	INFO	FILE=%(file)s: base_model_relation %(entry)s states no relation; left out
 model-field-invalid/own-base	WARNING	FORMAT=%(format)s FILE=%(file)s: base model is the model itself; no descendantOf relationship
 model-field-unreadable	WARNING	%(part)s %(error)s; kept as properties.model_config_raw | Field(s) affected (skipped): %(fields)s
 model-field-unreadable	WARNING	%(part)s %(error)s; kept as properties.model_config_raw, the first %(limit)s of %(number)s characters | Field(s) affected (skipped): %(fields)s
@@ -359,7 +563,8 @@ model-field-unreadable	WARNING	%(part)s %(error)s; reading stopped there | Field
 model-field-unreadable	WARNING	%(part)s %(error)s; the fields read before it are kept | Field(s) affected (skipped): %(fields)s
 model-field-unreadable	WARNING	%(part)s %(error)s; the other archive members are read | Field(s) affected (skipped): %(fields)s
 model-field-unreadable	WARNING	%(part)s attribute cannot be read; %(error)s | Field(s) affected (skipped): %(fields)s
-model-field-unreadable	WARNING	failed to inspect %(entry)s in %(name)s: %(error)s | Field(s) affected (skipped): %(fields)s
+model-field-unreadable	WARNING	GGUF key %(entry)s is not a count of 0 or more | Field(s) affected (skipped): %(fields)s
+model-field-unreadable	WARNING	failed to inspect %(entry)s: %(error)s | Field(s) affected (skipped): %(fields)s
 model-field-unreadable	WARNING	failed to parse PT2 extra/tags as JSON: %(error)s | Field(s) affected (degraded): %(fields)s
 model-field-unreadable	WARNING	failed to parse PT2 metadata entry %(entry)s: %(error)s | Field(s) affected (skipped): %(fields)s
 model-field-unreadable	WARNING	failed to parse PT2 model graph %(entry)s: %(error)s | Field(s) affected (skipped): %(fields)s
@@ -375,14 +580,21 @@ model-unreadable	WARNING	FORMAT=%(format)s FILE=%(file)s: %(reason)s; metadata n
 model-unreadable	WARNING	FORMAT=%(format)s FILE=%(file)s: failed to extract metadata; %(error)s
 model-wrong-format	ERROR	%(path)s: file is empty
 model-wrong-format	ERROR	%(path)s: header is not %(format)s
+model-wrong-format	ERROR	%(path)s: neither an AI model directory of a supported format nor holding an AI model file of one
+model-wrong-format	ERROR	%(path)s: not an AI model directory of a supported format
 model-wrong-format	ERROR	%(path)s: not an AI model file of a supported format
 model-wrong-format	WARNING	FORMAT=%(format)s FILE=%(file)s: header is not %(format)s; not listed as an AI model
+no-reader	INFO	FORMAT=%(format)s FILE=%(file)s: a model directory of this format is read only as one directory on disk; listed by the files in it and their hashes; no fact taken from its content
+no-reader	INFO	FORMAT=%(format)s FILE=%(file)s: no reader for this format, a directory; listed by the files in it and their hashes; no fact taken from its content
+no-reader	INFO	FORMAT=%(format)s FILE=%(file)s: no reader for this format, a directory; no fact taken from its content, the files in it not read
+no-reader	INFO	FORMAT=%(format)s FILE=%(file)s: no reader for this format; listed by its file and hashes; no fact taken from its content
+no-reader	INFO	FORMAT=%(format)s FILE=%(file)s: no reader for this format; no fact taken from its content
 offline-unusable	ERROR	URL=%(url)s: network access is forbidden (offline mode); nothing fetched
 offline-unusable	WARNING	URL=%(url)s: network access is forbidden (offline mode); %(outcome)s
 option-conflict	ERROR	%(option)s cannot be used %(when)s
-option-conflict	ERROR	ID registry: FILE=%(file)s: namespace %(namespace)s is not --namespace %(given_namespace)s (they differ in masked credentials); delete it to change the namespace
-option-conflict	ERROR	ID registry: FILE=%(file)s: namespace %(namespace)s is not --namespace %(given_namespace)s; delete it to change the namespace
-option-conflict	ERROR	ID registry: FILE=%(file)s: project root %(path)s is not %(root)s; delete it to change the project root
+option-conflict	ERROR	ID registry: FILE=%(file)s: namespace %(namespace)s is not --namespace %(given_namespace)s (they differ in masked credentials); delete it, and the ids it pins, to change the namespace
+option-conflict	ERROR	ID registry: FILE=%(file)s: namespace %(namespace)s is not --namespace %(given_namespace)s; delete it, and the ids it pins, to change the namespace
+option-conflict	ERROR	ID registry: FILE=%(file)s: project root %(path)s is not %(root)s; delete it, and the ids it pins, to change the project root
 option-conflict	ERROR	argument %(option)s: not allowed with argument %(other)s
 option-invalid	ERROR	%(option)s: must be %(expected)s, got %(got)s
 option-invalid	ERROR	ID registry: PATH %(path)s is not inside the project root %(root)s
@@ -419,7 +631,14 @@ over-cap	WARNING	FORMAT=%(format)s FILE=%(file)s: all %(number)s metadata key(s)
 over-cap	WARNING	FORMAT=%(format)s FILE=%(file)s: its metadata does not fit the %(limit)s-byte %(purpose)s cap even with no key; artifact-metadata annotation left out
 over-cap	WARNING	FORMAT=%(format)s FILE=%(file)s: larger than the %(limit)s-%(unit)s %(purpose)s cap; %(outcome)s
 over-cap	WARNING	PACKAGE=%(package)s %(key)s=%(name)s: larger than the %(limit)s-%(unit)s %(purpose)s cap; %(outcome)s
+over-cap/dataset-hash-size	WARNING	%(key)s=%(name)s: larger than the %(limit)s-byte %(cap_name)s cap; %(outcome)s
+over-cap/model-extract-size	WARNING	FORMAT=%(format)s FILE=%(file)s: larger than the %(limit)s-byte %(cap_name)s cap; %(outcome)s
+over-cap/reader-field-limit	WARNING	FORMAT=%(format)s FILE=%(file)s: larger than the %(limit)s-%(unit)s %(reader_cap)s cap; %(outcome)s
+over-cap/reader-model-limit	WARNING	FILE=%(file)s: larger than the %(limit)s-%(unit)s %(reader_cap)s cap; no fact read from it
+over-cap/reader-model-limit	WARNING	FORMAT=%(format)s FILE=%(file)s: larger than the %(limit)s-%(unit)s %(reader_cap)s cap; metadata not read
+over-cap/size-number-limit	WARNING	%(key)s=%(name)s: larger than the %(limit)s-item %(cap_name)s cap; %(outcome)s
 parameter-count-invalid	WARNING	FORMAT=%(format)s FILE=%(file)s: stated parameter count is not a non-negative integer; parameter count not recorded
+parameter-count-invalid	WARNING	an ML Program weight blob is stated with two element counts; parameter count not recorded
 parameter-count-invalid	WARNING	tensor dimension %(value)s is not a non-negative integer; parameter count not recorded
 project-name-missing	ERROR	DIR=%(dir)s: no project name in setup.cfg [metadata] or a literal setup(name=...)
 project-name-missing	ERROR	FILE=%(file)s: [metadata] has no project name
@@ -430,6 +649,7 @@ project-name-missing	WARNING	DIR=%(dir)s: no project name in setup.cfg [metadata
 project-name-missing	WARNING	FILE=%(file)s: [metadata] has no project name
 project-name-missing	WARNING	FILE=%(file)s: [project] has no name (PEP 621 requires it)
 project-name-missing	WARNING	FILE=%(file)s: neither [tool.poetry] nor [project] has a project name
+project-name-missing	WARNING	FILE=%(file)s: no project name: it has no [project] table and no [tool.poetry] settings
 project-name-missing	WARNING	FILE=%(file)s: no project name: setup(name=...) is not a string literal
 project-not-found	ERROR	%(path)s: no Python project (pyproject.toml, setup.cfg or setup.py)
 project-not-found	ERROR	%(path)s: no Python project (pyproject.toml, setup.cfg or setup.py); Python projects are in subdirectories (%(folders)s); Pitloom reads the directory in the URL only
@@ -440,6 +660,28 @@ project-or-model-not-found	ERROR	%(path)s: no Python project (pyproject.toml, se
 project-or-model-not-found	ERROR	%(path)s: no Python project (pyproject.toml, setup.cfg or setup.py) and no AI model file of a supported format; Python projects are in subdirectories (%(folders)s); give the URL of one of them
 project-or-model-not-found	ERROR	%(path)s: no Python project (pyproject.toml, setup.cfg or setup.py) and no AI model file of a supported format; name a project directory or a model file
 project-unreadable	WARNING	DIR=%(dir)s: project metadata not read; authors from the wheel METADATA; %(failure)s
+project-version-missing	INFO	FILE=%(file)s: version stated as the placeholder UNKNOWN; the SBOM states no version
+provenance-kit-missing	ERROR	provenancekit is not on PATH; no provenance scan can run
+provenance-kit-unsupported	WARNING	provenancekit %(version)s is not a version Pitloom can compare; tested with %(kit_versions)s; support unconfirmed
+provenance-kit-unsupported	WARNING	provenancekit %(version)s is not a version Pitloom was tested with (%(kit_versions)s); its report is read as that shape
+provenance-kit-unsupported	WARNING	provenancekit version could not be read; tested with %(kit_versions)s; support unconfirmed
+provenance-report-malformed	WARNING	RUN=%(run)s: output could not be parsed as JSON; %(failure)s; nothing read
+provenance-report-malformed	WARNING	RUN=%(run)s: output holds no JSON object at its top level; nothing read
+provenance-report-malformed	WARNING	RUN=%(run)s: output is not a provenancekit compare or scan report; %(report_key)s is missing or of the wrong type; nothing read
+provenance-report-malformed	WARNING	RUN=%(run)s: output nests objects and lists deeper than %(number)s levels; nothing read
+provenance-scan-no-effect	WARNING	FILE=%(file)s: not compared with declared base model %(base)s by provenancekit: %(why)s
+provenance-scan-no-effect	WARNING	FILE=%(file)s: not scanned with provenancekit: %(why)s
+provenance-scan-no-effect/offline	INFO	FILE=%(file)s: offline mode is on, and a compare from the local Hugging Face cache makes no network request; compared with declared base model %(base)s by provenancekit
+provenance-scan-unsafe	WARNING	RUN=%(run)s: a process it started still held its output %(duration)s after it exited, and may still be running
+provenance-scan-unusable	WARNING	RUN=%(run)s: could not be stopped: %(failure)s; no report read
+provenance-scan-unusable	WARNING	RUN=%(run)s: exited %(exit_code)s; no report read
+provenance-scan-unusable	WARNING	RUN=%(run)s: failed while it ran: %(failure)s; no report read
+provenance-scan-unusable	WARNING	RUN=%(run)s: its report says it computed no weight signals for the model; no match read
+provenance-scan-unusable	WARNING	RUN=%(run)s: stopped after %(duration)s, the time allowed; no report read
+provenance-scan-unusable	WARNING	RUN=%(run)s: wrote no report; nothing read
+provenance-scan-unusable/kit-command	ERROR	FILE=%(file)s: not run as the provenance kit: %(why)s
+provenance-scan-unusable/kit-command	ERROR	FILE=%(file)s: provenancekit on PATH not run as the provenance kit: %(why)s
+provenance-scan-unusable/start	ERROR	FILE=%(file)s: could not be started as the provenance kit: %(failure)s
 pypi-response-invalid	ERROR	FILE=%(file)s: PyPI declares no SHA-256 digest; not downloaded
 pypi-response-invalid	ERROR	PYPI=%(name)s: PyPI answered for project %(answered)s; not read
 pypi-response-invalid	ERROR	PYPI=%(name)s: the PyPI JSON API answer has no valid %(field)s; not read
@@ -448,7 +690,9 @@ pypi-url-invalid	ERROR	URL=%(url)s: %(name)s is not a valid project name
 pypi-url-invalid	ERROR	URL=%(url)s: %(version)s is not a PEP 440 version
 pypi-url-invalid	ERROR	URL=%(url)s: PyPI is read over https only; give the https:// URL
 pypi-url-invalid	ERROR	URL=%(url)s: a file link is not read yet; give the project or release page https://pypi.org/project/<name>/<version>/
+pypi-url-invalid	ERROR	URL=%(url)s: holds an invisible or control character; type the address without it
 pypi-url-invalid	ERROR	URL=%(url)s: holds user information; a PyPI URL is read without credentials
+pypi-url-invalid	ERROR	URL=%(url)s: longer than %(limit)s characters, its query and fragment aside; give https://pypi.org/project/<name>/
 pypi-url-invalid	ERROR	URL=%(url)s: not a PyPI project or release page; give https://pypi.org/project/<name>/ or .../<name>/<version>/
 pypi-url-invalid	ERROR	URL=%(url)s: only pypi.org is read; another index is not supported yet
 pypi-url-invalid	ERROR	URL=%(url)s: pypi.python.org is PyPI's old address; give https://pypi.org/project/<name>/
@@ -461,13 +705,16 @@ query-no-effect	INFO	URL=%(url)s: the version names no branch, tag or commit; th
 reader-unsafe	INFO	AI models in a wheel in these formats are listed without metadata, their reader not being run on a wheel's files: %(formats)s; pass --trust-model-files for a wheel you trust
 reader-unsafe	INFO	AI models in a wheel in these formats are listed without metadata, their reader not being run on a wheel's files: %(formats)s; set ConfigOverrides.trust_model_files=True for a wheel you trust
 reader-unsafe	INFO	AI models in a wheel in these formats are listed without metadata, their reader not being run on a wheel's files: %(formats)s; set trust_model_files=True for a wheel you trust
-reader-unsafe/remote	INFO	AI models from a Git URL in these formats are listed without metadata, their reader not being run on a downloaded file: %(formats)s; pass --trust-model-files for a repository you trust
-reader-unsafe/remote	INFO	AI models from a Git URL in these formats are listed without metadata, their reader not being run on a downloaded file: %(formats)s; set trust_model_files=True for a repository you trust
-reader-unsafe/remote	INFO	FILE=%(file)s: AI models in these formats are listed without metadata, their reader not being run on a downloaded file: %(formats)s; pass --trust-model-files for a release you trust
-reader-unsafe/remote	INFO	FILE=%(file)s: AI models in these formats are listed without metadata, their reader not being run on a downloaded file: %(formats)s; set trust_model_files=True for a release you trust
-reference-not-found	ERROR	%(number)s reference(s) to elements not in the merged document; regenerate the base SBOM, then run the enrichment again
-reference-not-found	WARNING	Merge: ELEMENT=%(spdx_id)s: %(property)s names %(reference)s, which is not in the merged document; regenerate the base SBOM, then run the enrichment again
+reader-unsafe/remote	INFO	AI models from a Git URL in these formats are listed without their own metadata, their reader not being run on a downloaded file: %(formats)s; pass --trust-model-files for a repository you trust
+reader-unsafe/remote	INFO	AI models from a Git URL in these formats are listed without their own metadata, their reader not being run on a downloaded file: %(formats)s; set trust_model_files=True for a repository you trust
+reader-unsafe/remote	INFO	FILE=%(file)s: AI models in these formats are listed without their own metadata, their reader not being run on a downloaded file: %(formats)s; pass --trust-model-files for a release you trust
+reader-unsafe/remote	INFO	FILE=%(file)s: AI models in these formats are listed without their own metadata, their reader not being run on a downloaded file: %(formats)s; set trust_model_files=True for a release you trust
+reference-not-found	ERROR	%(number)s reference(s) to elements not in the merged document; add or repair the file that holds them, or take out the one that names them
+reference-not-found	ERROR	%(number)s reference(s) to elements not in the merged document; take the fragment out, regenerate the base SBOM, then run the enrichment again; for a wheel's own SBOM (build hook, embed-wheel --project-dir) of a project with a lock or pin file, set use-lockfile = false in [tool.pitloom] first
+reference-not-found	WARNING	Merge: ELEMENT=%(spdx_id)s: %(property)s names %(reference)s, which is not in the merged document
 reference-not-found/dataset	WARNING	loom SDK: add_output_dataset(%(dataset)s) names input_datasets=%(dataset_input)s, which no add_input_dataset of this run declared; not linked
+reference-type-invalid	ERROR	%(number)s reference(s) to elements of the wrong type in the merged document; correct the fragments
+reference-type-invalid	WARNING	Merge: ELEMENT=%(spdx_id)s: %(property)s names %(reference)s, which is of the type %(actual_type)s, not %(reference_type)s; correct the fragment
 registry-conflict	WARNING	ID registry: %(spdx_id)s is registered for both %(entity)s and %(claimant)s; the second gets a new id
 registry-conflict/concurrent	WARNING	ID registry: another run saved %(spdx_id)s for %(element_type)s %(entity)s first; not recording it for %(claimant)s
 registry-conflict/file-set	WARNING	ID registry: FILE=%(file)s: inside dataset directory %(dir)s; left out of its Merkle root
@@ -475,7 +722,7 @@ registry-conflict/file-set	WARNING	ID registry: FILE=%(file)s: inside the projec
 registry-conflict/held	INFO	ID registry: %(element_type)s %(entity)s not imported: its id is held under %(claimant)s
 registry-conflict/spelling	WARNING	ID registry: dataset %(entity)s is pinned to %(spdx_id)s, but it is read as %(claimant)s, whose id is used
 registry-conflict/type	WARNING	ID registry: %(entity)s is held under another type; minting a new spdxId
-registry-entry-missing	WARNING	ID registry: %(element_kind)s %(entity)s not found; minting a new spdxId
+registry-entry-missing	INFO	ID registry: %(element_kind)s %(entity)s not found; minting a new spdxId
 registry-entry-missing/key-case	INFO	ID registry: model key %(entity)s has no entry recording the model's SHA-256; reused the spdxId held in another letter case as %(entities)s, which records it
 registry-entry-missing/key-case	INFO	ID registry: model key %(entity)s not found; reused the spdxId held in another letter case as %(entities)s, which records the model's SHA-256
 registry-entry-missing/key-case	WARNING	ID registry: model key %(entity)s not found; the registry holds it in another letter case as %(entities)s with no SHA-256, not looked up; minting a new spdxId; to reuse an id, rename its key to lower case and record the model's SHA-256 in its entry
@@ -539,7 +786,6 @@ registry-malformed	WARNING	ID registry: FILE=%(file)s: malformed entry: 'element
 registry-malformed	WARNING	ID registry: FILE=%(file)s: malformed entry: elements %(element_type)s is not an object
 registry-malformed	WARNING	ID registry: FILE=%(file)s: missing %(name)s
 registry-malformed	WARNING	ID registry: FILE=%(file)s: missing a valid 'namespace'
-registry-malformed	WARNING	ID registry: FILE=%(file)s: no %(name)s id left to mint in %(namespace)s
 registry-malformed	WARNING	ID registry: FILE=%(file)s: two %(element_type)s entries for %(name)s
 registry-path-key-unusable	INFO	ID registry: %(element_kind)s %(entity)s keyed by its name: %(key_reason)s
 registry-path-key-unusable	INFO	ID registry: %(number)s file(s) keyed by their path as read: %(key_reason)s
@@ -557,30 +803,52 @@ registry-unusable	WARNING	ID registry: FILE=%(file)s: project root %(path)s cann
 registry-unusable	WARNING	ID registry: FILE=%(file)s: project root %(path)s has no path relative to the file's directory; %(failure)s
 registry-wrong-format	ERROR	ID registry: FILE=%(file)s: version %(value)s, expected 4 (no migration support)
 registry-wrong-format	WARNING	ID registry: FILE=%(file)s: version %(value)s, expected 4 (no migration support)
+relationship-conflict	INFO	ELEMENT=%(spdx_id)s: relationship also stated as %(reference)s with another %(property)s; both kept
+relationship-conflict	INFO	ELEMENT=%(spdx_id)s: relationship also stated as %(reference)s with another comment; one kept, both comments on it
+relationship-conflict	INFO	ELEMENT=%(spdx_id)s: relationship of the type other also stated as %(reference)s; neither says what it is; both kept
+relationship-conflict	INFO	ELEMENT=%(spdx_id)s: relationship of the type other also stated as %(reference)s; the Annotations of the two differ; both kept
+relationship-conflict	INFO	Merge: ELEMENT=%(spdx_id)s: relationship also stated as %(reference)s with another %(property)s; both kept
+relationship-conflict	INFO	Merge: ELEMENT=%(spdx_id)s: relationship also stated as %(reference)s with another comment; one kept, both comments on it
+relationship-conflict	INFO	Merge: ELEMENT=%(spdx_id)s: relationship of the type other also stated as %(reference)s; neither says what it is; both kept
+relationship-conflict	INFO	Merge: ELEMENT=%(spdx_id)s: relationship of the type other also stated as %(reference)s; the Annotations of the two differ; both kept
+release-file-not-found	ERROR	PYPI=%(name)s VERSION=%(version)s: the release has no wheel, and no sdist Pitloom can read
 release-file-not-found	ERROR	PYPI=%(name)s VERSION=%(version)s: the release has no wheel; 'loom project %(url)s' reads its sdist
 release-file-not-found	ERROR	PYPI=%(name)s VERSION=%(version)s: the release has no wheel; generate_pypi_sbom('%(url)s', kind='sdist') reads its sdist
+release-file-not-found/compatible-wheel	ERROR	PYPI=%(name)s VERSION=%(version)s: no wheel matches this Python and platform (wheels: %(files)s), and the release has no sdist Pitloom can read
 release-file-not-found/compatible-wheel	ERROR	PYPI=%(name)s VERSION=%(version)s: no wheel matches this Python and platform (wheels: %(files)s); 'loom project %(url)s' reads its sdist
 release-file-not-found/compatible-wheel	ERROR	PYPI=%(name)s VERSION=%(version)s: no wheel matches this Python and platform (wheels: %(files)s); generate_pypi_sbom('%(url)s', kind='sdist') reads its sdist
+release-file-not-found/sdist	ERROR	PYPI=%(name)s VERSION=%(version)s: the release has no sdist, and no wheel Pitloom can read on this Python and platform
 release-file-not-found/sdist	ERROR	PYPI=%(name)s VERSION=%(version)s: the release has no sdist; 'loom wheel %(url)s' reads a wheel
 release-file-not-found/sdist	ERROR	PYPI=%(name)s VERSION=%(version)s: the release has no sdist; generate_pypi_sbom('%(url)s') reads a wheel
 release-not-found	ERROR	PYPI=%(name)s VERSION=%(version)s: no such release on PyPI
 release-not-found	ERROR	PYPI=%(name)s: no release has a wheel or sdist with a SHA-256 digest
 release-not-found	ERROR	PYPI=%(name)s: no such project on PyPI
-release-unpinned	INFO	PYPI=%(name)s VERSION=%(version)s: no version given; using the latest release
-release-unpinned/prerelease	INFO	PYPI=%(name)s VERSION=%(version)s: no version given and no stable release that is not yanked; using the newest pre-release
-release-unpinned/yanked	INFO	PYPI=%(name)s VERSION=%(version)s: no version given and every release is yanked; using the newest (yanked: %(why)s)
+release-unpinned	INFO	PYPI=%(name)s VERSION=%(version)s: no version given; using the latest stable release with a usable file that is not yanked
+release-unpinned	INFO	PYPI=%(name)s VERSION=%(version)s: no version given; using the latest stable release with a usable file that is not yanked; skipped %(skipped_version)s (no usable file)
+release-unpinned/prerelease	INFO	PYPI=%(name)s VERSION=%(version)s: no version given and no stable release has a usable file that is not yanked; using the newest pre-release that has one
+release-unpinned/prerelease	INFO	PYPI=%(name)s VERSION=%(version)s: no version given and no stable release has a usable file that is not yanked; using the newest pre-release that has one; skipped %(skipped_version)s (no usable file)
+release-unpinned/yanked	WARNING	PYPI=%(name)s VERSION=%(version)s: no version given and every release with a usable file is yanked; using the newest of them (yanked: %(why)s)
+release-unpinned/yanked	WARNING	PYPI=%(name)s VERSION=%(version)s: no version given and every release with a usable file is yanked; using the newest of them (yanked: %(why)s); skipped %(skipped_version)s (no usable file)
 release-unusable	INFO	PYPI=%(name)s VERSION=%(version)s FILE=%(file)s: the file is yanked (%(why)s); reading it anyway
+requirement-invalid	WARNING	dependency %(dependency)s (%(declared_in)s): names an extra the project does not declare: %(missing_extras)s; that extra skipped
+requirement-invalid	WARNING	dependency %(dependency)s (%(declared_in)s): names extras the project does not declare: %(missing_extras)s; those extras skipped
 requirement-invalid	WARNING	dependency %(dependency)s (%(declared_in)s): not a PEP 508 requirement; skipped
 requirement-invalid	WARNING	dependency %(dependency)s (%(declared_in)s): not convertible to PEP 508: %(failure)s; skipped
+requirement-invalid	WARNING	dependency %(dependency)s (%(declared_in)s): one of its tables is not convertible to PEP 508: %(failure)s; that table skipped
 requirement-invalid	WARNING	dependency %(dependency)s (%(declared_in)s): optional and in no extra; skipped
+requirement-invalid	WARNING	dependency %(dependency)s: its version or marker holds a URL with a credential; recorded as required, by its name alone
+requirement-invalid	WARNING	dependency %(dependency)s: its version or marker holds a URL with a credential; recorded by its name and the marker's extras alone
+requirement-invalid	WARNING	dependency %(dependency)s: not a PEP 508 requirement and names no package; not in the SBOM
 requirement-invalid	WARNING	dependency %(dependency)s: not a PEP 508 requirement; locked version %(version)s used unchecked
 requirement-invalid	WARNING	dependency %(dependency)s: not a PEP 508 requirement; recorded as required
 requirement-invalid	WARNING	extra %(extra_name)s entry %(dependency)s (%(declared_in)s): closes a cycle of self-references; skipped
 requirement-invalid	WARNING	extra %(extra_name)s entry %(dependency)s (%(declared_in)s): its marker does not parse: %(failure)s; skipped
-requirement-invalid	WARNING	extra %(extra_name)s entry %(dependency)s (%(declared_in)s): names an extra the project does not declare; skipped
+requirement-invalid	WARNING	extra %(extra_name)s entry %(dependency)s (%(declared_in)s): names an extra the project does not declare: %(missing_extras)s; that extra skipped
+requirement-invalid	WARNING	extra %(extra_name)s entry %(dependency)s (%(declared_in)s): names extras the project does not declare: %(missing_extras)s; those extras skipped
 requirement-invalid	WARNING	extra %(extra_name)s entry %(dependency)s (%(declared_in)s): not a PEP 508 requirement; skipped
 requirement-invalid	WARNING	extra %(extra_name)s entry %(dependency)s (%(declared_in)s): not a declared Poetry dependency; skipped
 requirement-unusable	WARNING	dependency %(dependency)s (%(declared_in)s): a local %(source_kind)s source, not portable; skipped
+requirement-unusable	WARNING	dependency %(dependency)s (%(declared_in)s): one of its tables is a local %(source_kind)s source, not portable; that table skipped
 sbom-invalid	ERROR	FILE=%(file)s: SBOM @graph holds an element that is not an object
 sbom-invalid	ERROR	FILE=%(file)s: SBOM @graph is not a list
 sbom-invalid	ERROR	FILE=%(file)s: SBOM cannot be read as SPDX 3; %(failure)s
@@ -595,10 +863,21 @@ sbom-name-conflict	ERROR	FILE=%(file)s: also the name, ignoring case, of sbom-fi
 sbom-name-invalid	WARNING	%(config_key)s: %(got)s is not a bare file name (white space or a trailing .spdx3.json); using %(base_name)s
 sbom-name-invalid	WARNING	%(option)s: %(got)s is not a bare file name (white space or a trailing .spdx3.json); using %(base_name)s
 sbom-wrong-format	ERROR	FILE=%(file)s: named .spdx3.json but not SPDX 3 JSON-LD
+serialization-ambiguous	INFO	FILE=%(file)s: %(number)s other serialisation(s) of this model beside it, not read (%(formats)s); listed as files of its package
+serialization-ambiguous	INFO	FILE=%(file)s: another serialisation of this model, %(files)s, is its directory's model; listed as its own model, as named
+serialization-ambiguous/in-directory	INFO	FILE=%(file)s: a file of the %(format)s model directory %(files)s; listed as its own model, as named, without the directory's other files
+serialization-ambiguous/marker	INFO	FILE=%(file)s: holds a marker of the format %(format)s beside %(files)s, whose model would list its files but gave no entry; not listed as a model, its files left as they are
+serialization-ambiguous/marker	INFO	FILE=%(file)s: holds a marker of the format %(format)s beside a model file of a format Pitloom reads, and no Hugging Face config.json makes them one model; not listed as a model, its files left as they are
+serialization-ambiguous/marker	INFO	FILE=%(file)s: holds a marker of the format %(format)s beside a model file of a format that describes itself (GGUF), which the directory's config.json does not describe; not listed as a model, its files left as they are
+serialization-ambiguous/marker	INFO	FILE=%(file)s: holds a marker of the format %(format)s but is a Python package or project directory; not listed as a model, its files left as they are
+serialization-ambiguous/nested	INFO	FILE=%(file)s: laid out as a %(format)s model directory inside the model directory %(files)s; not listed as a model, its files listed as the outer directory's
 source-date-epoch-invalid	ERROR	SOURCE_DATE_EPOCH=%(value)s: not an integer number of seconds since the Unix epoch
 source-date-epoch-invalid	ERROR	SOURCE_DATE_EPOCH=%(value)s: out of range for a date
+target-ambiguous	INFO	FILE=%(file)s: no Python project; reading this AI model directory
 target-ambiguous	INFO	FILE=%(file)s: no Python project; reading this AI model file
 target-ambiguous	INFO	FILE=%(file)s: not an AI model file; reading its directory
+target-ambiguous	INFO	FILE=%(file)s: the one AI model directory; reading it
+target-ambiguous	INFO	FILE=%(file)s: the one AI model file of a format Pitloom reads in its directory; %(number)s other model(s) there, model directories or of formats with no reader (%(files)s), are no part of its model and not listed
 target-ambiguous	INFO	FILE=%(file)s: the one AI model file; reading it
 target-ambiguous/git-page	INFO	URL=%(url)s: %(path)s is a directory, not a file; reading it
 target-ambiguous/git-page	INFO	URL=%(url)s: %(path)s is a file, not a directory; read as the file named
@@ -619,9 +898,20 @@ temp-dir-unusable	ERROR	FILE=%(file)s: could not be saved in the temporary direc
 temp-dir-unusable	WARNING	FILE=%(file)s: could not be saved in the temporary directory (%(failure)s); %(outcome)s
 temp-dir-unwritable	WARNING	DIR=%(dir)s: could not be fully removed; left in the system temp directory
 text-malformed	WARNING	ELEMENT=%(spdx_id)s: lone surrogates written as \uXXXX
+text-malformed	WARNING	FILE=%(file)s ELEMENT=%(spdx_id)s: written as another element's name; both listed
 text-malformed	WARNING	FILE=%(file)s: lone surrogates written as \uXXXX
 text-malformed	WARNING	FORMAT=%(format)s FILE=%(file)s: lone surrogates written as \uXXXX
 text-malformed	WARNING	LICENSE=%(license)s: lone surrogates replaced with U+FFFD
+text-malformed	WARNING	RUN=%(run)s: lone surrogates written as \uXXXX
+text-malformed/no-headers	WARNING	FILE=%(file)s: no header can be read; Pitloom takes no value from it
+text-malformed/no-headers	WARNING	PACKAGE=%(package)s: installed metadata: no header can be read; Pitloom takes no value from it
+text-malformed/not-utf8	WARNING	FILE=%(file)s: %(identity)s holds U+FFFD; taken as not stated
+text-malformed/not-utf8	WARNING	FILE=%(file)s: not UTF-8; what does not decode was read as U+FFFD
+text-malformed/not-utf8	WARNING	FILE=%(file)s: not UTF-8; what does not decode was read as U+FFFD; %(identity)s taken as not stated
+text-malformed/not-utf8	WARNING	PACKAGE=%(package)s: installed metadata: %(identity)s holds U+FFFD; taken as not stated
+text-malformed/not-utf8	WARNING	PACKAGE=%(package)s: installed metadata: not UTF-8; what does not decode was read as U+FFFD
+text-malformed/not-utf8	WARNING	PACKAGE=%(package)s: installed metadata: not UTF-8; what does not decode was read as U+FFFD; %(identity)s taken as not stated
+text-malformed/record	WARNING	PACKAGE=%(package)s: installed RECORD: could not be read in full; a licence file it lists may be left out
 text-malformed/registry	ERROR	ID registry: %(registry_part)s %(value)s cannot be encoded as UTF-8 (lone surrogate)
 text-malformed/registry	WARNING	ID registry: %(registry_part)s %(value)s cannot be encoded as UTF-8 (lone surrogate); skipped
 text-malformed/registry	WARNING	ID registry: PATH %(path)s: name cannot be encoded as UTF-8 (lone surrogate); not indexed
@@ -629,32 +919,50 @@ text-unsafe	WARNING	ELEMENT=%(spdx_id)s: invisible or bidi control characters wr
 text-unsafe	WARNING	FORMAT=%(format)s FILE=%(file)s: invisible or bidi control characters written as \uXXXX in %(properties)s
 text-unsafe	WARNING	Merge: ELEMENT=%(spdx_id)s FILE=%(file)s: invisible or bidi control characters written as \uXXXX in %(properties)s
 text-unsafe	WARNING	loom SDK: DATASET=%(dataset)s: invisible or bidi control characters written as \uXXXX in %(properties)s
+tool-version-unreadable	WARNING	%(module)s version could not be read; provenance names the tool without it
 url-moved	INFO	URL=%(url)s: redirects to %(target)s; followed
+url-moved/downgrade	WARNING	URL=%(url)s: redirects from https to http, %(target)s; followed without encryption, so the answer could be changed on the way
 url-moved/hf-endpoint	INFO	URL=%(url)s: the Hub HF_ENDPOINT names; Hugging Face files are fetched from it
 url-moved/hub-id	WARNING	URL=%(url)s: named by the id as given; the Hub names this model by another id, %(target)s
 url-moved/hub-id-case	INFO	URL=%(url)s: the Hub names this model %(target)s, in another letter case; named as the Hub spells it
 url-unsafe	ERROR	FILE=%(file)s: download URL %(target)s is not on %(hosts)s; not fetched
 url-unsafe	ERROR	URL=%(url)s: more than %(number)s redirects; not followed
 url-unsafe	ERROR	URL=%(url)s: redirects to %(target)s; not followed (%(why)s)
+url-unsafe	ERROR	URL=%(url)s: redirects to %(target)s; nothing read from it (only http and https are read)
 url-unsafe	WARNING	URL=%(url)s: more than %(number)s redirects; %(outcome)s
 url-unsafe	WARNING	URL=%(url)s: redirects to %(target)s; not followed (%(why)s); %(outcome)s
+url-unsafe	WARNING	URL=%(url)s: redirects to %(target)s; nothing read from it (only http and https are read); the dependency's PyPI record not used
 url-unsafe/hf-endpoint	WARNING	URL=%(url)s: HF_ENDPOINT not used (%(why)s); nothing asked of the Hub
 url-unsafe/host-spelling	ERROR	URL=%(url)s: the host is not plain ASCII, is percent-encoded or holds a character no host name holds (=, !, white space, a leading -), which git would resolve to a host the URL does not spell or read as an option; write it in ASCII (an international name in its xn-- form); nothing fetched
 usage-unparseable	WARNING	FILE=%(file)s: could not parse as Python %(python)s for usage scanning; %(failure)s
 usage-unparseable/mention	INFO	FILE=%(file)s MODEL=%(model)s: model file name found; no usage relationship recorded
 usage-unusable	WARNING	FILE=%(file)s: not scanned for usage; only a .py extension is read as Python
+validation-network-failed	ERROR	FILE=%(file)s: not checked, a file the check needs was not downloaded; no wheel was written
+validation-network-failed	ERROR	FILE=%(file)s: not checked, a file the check needs was not downloaded; spdx3-validate says why above
+validation-network-failed	ERROR	the SBOMs were not checked, a file the check needs was not downloaded; spdx3-validate says why above
+validation-network-failed/replaced	ERROR	FILE=%(file)s: not checked, what spdx.org returned is not the SPDX 3 file needed; a sign-in or proxy page may have answered
+validation-network-failed/replaced	ERROR	FILE=%(file)s: not checked, what spdx.org returned is not the SPDX 3 file needed; no wheel was written
+validation-network-failed/replaced	ERROR	the SBOMs were not checked, what spdx.org returned is not the SPDX 3 file needed; a sign-in or proxy page may have answered
 wheel-invalid	ERROR	ARCHIVE=%(archive)s ENTRY=%(member)s: NUL in member name; wheel refused
 wheel-invalid	ERROR	ARCHIVE=%(archive)s ENTRY=%(member)s: duplicate member name; wheel refused
+wheel-invalid	ERROR	ARCHIVE=%(archive)s ENTRY=%(member)s: same install name as later entry %(later_member)s; wheel refused
+wheel-name-conflict	INFO	ARCHIVE=%(archive)s: not the file name its metadata gives; the SBOM names the wheel %(name)s
+wheel-name-conflict/sdist	INFO	ARCHIVE=%(archive)s: not the file name its metadata gives; the SBOM names the sdist %(name)s
 wheel-sbom-ambiguous	ERROR	ARCHIVE=%(archive)s: %(number)s SBOMs under .dist-info/sboms/ (%(members)s); pass --sbom-filename
 wheel-sbom-ambiguous	ERROR	ARCHIVE=%(archive)s: %(number)s SBOMs under .dist-info/sboms/ (%(members)s); pass sbom_filename
 wheel-sbom-conflict	ERROR	ARCHIVE=%(archive)s: SBOM %(identity_part)s %(sbom_value)s differs from the wheel's METADATA %(wheel_value)s
+wheel-sbom-conflict	WARNING	ARCHIVE=%(archive)s: %(number)s file(s) have another hash than the SBOM states, such as %(member)s
 wheel-sbom-conflict	WARNING	ARCHIVE=%(archive)s: SBOM %(identity_part)s %(sbom_value)s differs from the wheel's METADATA %(wheel_value)s
+wheel-sbom-conflict	WARNING	ARCHIVE=%(archive)s: the SBOM states a SHA-256 of the wheel file (%(digest)s), which is not that of the file with the SBOM in it
 wheel-sbom-conflict/held	INFO	ARCHIVE=%(archive)s ENTRY=%(member)s: an earlier Pitloom SBOM of this wheel; removed
+wheel-sbom-conflict/held	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: a Pitloom SBOM whose name or version cannot be compared with this wheel's; kept
 wheel-sbom-conflict/held	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: a Pitloom SBOM, not a build or analyzed one of this wheel's name and version; kept
+wheel-sbom-conflict/held	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: a file that does not say Pitloom made it; replaced by the new SBOM of the same name
+wheel-sbom-conflict/held	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: an SBOM of the same name in another format or letter case; kept beside the new one
 wheel-sbom-missing	ERROR	ARCHIVE=%(archive)s: no SBOM under .dist-info/sboms/
 wheel-sbom-missing	ERROR	ARCHIVE=%(archive)s: no SBOM under .dist-info/sboms/ named %(sbom_filename)s
-wheel-sbom-unusable	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: SBOM format not recognised; extension not checked
 wheel-sbom-unusable	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: no validator for the SBOM's format; not validated
+wheel-sbom-unusable	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: not SPDX 3 JSON-LD; extension, name and version not checked
 wheel-sbom-unusable	WARNING	ARCHIVE=%(archive)s: SBOM %(identity_part)s not cross-checked: neither the wheel's METADATA nor the SBOM's subject states one
 wheel-sbom-unusable	WARNING	ARCHIVE=%(archive)s: SBOM %(identity_part)s not cross-checked: the SBOM's subject states none
 wheel-sbom-unusable	WARNING	ARCHIVE=%(archive)s: SBOM %(identity_part)s not cross-checked: the wheel's METADATA states none
@@ -671,5 +979,6 @@ wheel-sbom-wrong-format	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: SBOM does 
 wheel-unreadable	ERROR	ARCHIVE=%(archive)s ENTRY=%(member)s: could not read (%(exception_type)s); wheel refused
 wheel-unreadable	ERROR	ARCHIVE=%(archive)s: could not open as a ZIP archive (%(exception_type)s); wheel refused
 wheel-unusable	ERROR	ARCHIVE=%(archive)s ENTRY=%(member)s: .dist-info member under a non-conforming name; wheel refused
+wheel-unusable	ERROR	ARCHIVE=%(archive)s ENTRY=%(member)s: not in the wheel; wheel refused
 wheel-unusable/signed	ERROR	ARCHIVE=%(archive)s ENTRY=%(member)s: signs the RECORD the embed rewrites; %(option)s removes it (re-sign the wheel after); wheel refused
 wheel-unusable/signed	INFO	ARCHIVE=%(archive)s ENTRY=%(member)s: signature removed; re-sign the wheel
