@@ -32,7 +32,7 @@ release ships.
   what is wrong. (Found 2026-11-09, review of #464.)
 
 - [x] **`no-match` is said where nothing was compared with (S, 0.26.1).** Fixed
-  by #000: a scan that compared no weights, the kit's database holding no weight
+  by #1025: a scan that compared no weights, the kit's database holding no weight
   fingerprint, is `inconclusive`, `no-reference`
   ([no-reference.md](../provenance-taxonomy/no-reference.md)); what the report
   cannot prove stays `no-match`.
