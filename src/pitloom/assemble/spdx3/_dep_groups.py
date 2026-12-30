@@ -33,7 +33,8 @@ from pitloom.assemble.spdx3._dep_declared_pin import (
     _declared_pin,
     _extract_exact_pin,
 )
-from pitloom.assemble.spdx3._dep_name import named_dependencies
+from pitloom.assemble.spdx3._dep_misnamed import Fit, MisnamedFolders
+from pitloom.assemble.spdx3._dep_name import dependency_name, named_dependencies
 from pitloom.assemble.spdx3._dep_scope import DependencyScopes
 from pitloom.assemble.spdx3._dep_version_conflict import (
     VersionConflict,
@@ -49,7 +50,6 @@ from pitloom.assemble.spdx3.deps_installed import (
     VERSION_FROM_PIN,
     VersionFrom,
     caller_list_entry,
-    say_misnamed,
 )
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
@@ -106,6 +106,9 @@ class Declared:
     #: Its own claims, when its list is read from two files
     #: (:mod:`pitloom.core.dependency_statements`).
     claims: tuple[cm.Claim, ...] = ()
+    #: The installed folders of two names it could be in
+    #: (:mod:`~pitloom.assemble.spdx3._dep_misnamed`).
+    folders: tuple[Fit, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -292,6 +295,7 @@ def group_dependencies(
     *,
     locked_versions: dict[str, str] | None = None,
     claims_of: Callable[[str], tuple[cm.Claim, ...]] = lambda _: (),
+    misnamed: MisnamedFolders | None = None,
 ) -> DependencyGroups:
     """Resolve *dependencies* once (``resolve_dependency_with_conflict``,
     :mod:`pitloom.assemble.spdx3._dep_version_conflict`, which logs its
@@ -305,9 +309,9 @@ def group_dependencies(
     real version, said once (``dependency-pin-conflict/placeholder``). One
     whose exact pin is for another environment joins the package of the pin
     that applies here, when that pin stands over the lock
-    (:func:`_version_in_group`). An installed folder that is of another
-    package than its name says has one ``WARNING:``
-    (:func:`~pitloom.assemble.spdx3.deps_installed.say_misnamed`).
+    (:func:`_version_in_group`). An installed folder that is named for another
+    package than its metadata states has one ``WARNING:``, and may give a
+    version (*misnamed*, the folders of the document, its own when ``None``).
     *claims_of*: the claims of a string, none when its list's entry has them."""
     dependencies = named_dependencies(dependencies)
     scopes = DependencyScopes(dependencies, project_name)
@@ -320,9 +324,9 @@ def group_dependencies(
         for dep in dependencies
         if not scopes.is_self_reference(dep)
     )
-    resolved = _against_installed(resolved)
-    for name in dict.fromkeys(canonicalize_name(one.name) for one in resolved):
-        say_misnamed(name)
+    misnamed = MisnamedFolders() if misnamed is None else misnamed
+    resolved = _against_installed(misnamed.settle(resolved))
+    misnamed.say(resolved)
     grouped: dict[tuple[str, str], list[Declared]] = {}
     real_pins, pins_here = _real_pins(resolved), _pins_here(resolved)
     for declared in resolved:
@@ -403,6 +407,7 @@ def project_dependencies(
     locked_provenance = _locked_entry(metadata)
     if not locked_provenance and (locked_versions or transitive_only):
         locked_provenance = caller_list_entry(LOCKED_DEPENDENCIES)
+    misnamed = MisnamedFolders(filter(None, map(dependency_name, transitive_only)))
     direct = group_dependencies(
         metadata.dependencies,
         metadata.name,
@@ -412,8 +417,9 @@ def project_dependencies(
             metadata.dependency_claims,
             listing=metadata.provenance.get("dependencies", ""),
         ),
+        misnamed=misnamed,
     )
-    transitive = group_dependencies(transitive_only, metadata.name)
+    transitive = group_dependencies(transitive_only, metadata.name, misnamed=misnamed)
     return ProjectDependencies(
         direct,
         transitive,

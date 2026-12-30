@@ -269,10 +269,32 @@ cannot be opened, is not there or is empty leaves the dependency without a
 version, unless a pin or the project's lock gives it, and without a licence or
 authors from it; a `WARNING:` (`installed-metadata-unusable/package`) names the
 file. So does one for a `RECORD`, its list of files, that cannot be opened: the
-dependency is kept without its licence files. Metadata installed under the
-dependency's name that states another (`other-1.0.dist-info` with `Name:
-notother`) is ignored, with a `WARNING:` (`installed-metadata-unusable`); a
-later copy that states the dependency's own is used.
+dependency is kept without its licence files.
+
+### A folder of two names
+
+An installed folder can be named for one package while its metadata states
+another (`other-1.0.dist-info` with `Name: notother`). Which of the two is
+installed is not known, so Pitloom chooses neither, with a `WARNING:`
+([`installed-metadata-unusable/name`](message-codes-metadata.md#installed-metadata-unusablename)).
+For a project that depends on `other` or on `notother`:
+
+- a copy installed under the dependency's own name, a pin or the project's lock
+  gives the version, as without such a folder
+- else, where the folder and its metadata give one version (compared as PEP 440
+  versions: `1.0` is `1.0.0`), the dependency has that version, and no licence,
+  author or URL from the folder; the claim names both:
+
+```text
+version: Source: other-1.0.dist-info/METADATA | Kind: environment | Package: notother | Asserter: sbom-tool | Method: derived | Technique: environment-inspection | Basis: measured | Agrees: other-1.0.dist-info | Note: directory named for other 1.0, metadata states notother 1.0
+```
+
+- else it has no version, and a source outcome that says why: the two versions
+  differ, one is missing or is not a version, the project needs both names (the
+  folder can be only one of them), or several such folders do not agree
+
+`loom env` lists such a package as pipdeptree does, by the name and version its
+metadata states.
 
 ## A bundled library
 

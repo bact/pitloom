@@ -126,7 +126,52 @@ INSTALLED_METADATA_AMBIGUOUS_PACKAGE: Final = Message(
     since="0.26.0",
 )
 
+_TWO_NAMES: Final = (
+    "DIR=%(dir)s: named for %(in_folder)s, its metadata states %(in_metadata)s"
+)
+#: An installed directory that fits a project's dependency by one of its two names.
+MISNAMED_VERSION_LINE: Final = Line(
+    level="WARNING",
+    template=f"{_TWO_NAMES}; only the version is taken, for %(package)s",
+)
+MISNAMED_NOTHING_LINE: Final = Line(
+    level="WARNING", template=f"{_TWO_NAMES}; nothing is taken for %(package)s"
+)
+#: One in the environment ``loom env`` describes.
+MISNAMED_LISTED_LINE: Final = Line(
+    level="WARNING",
+    template=f"{_TWO_NAMES}; which of the two is installed is not known",
+)
+
+INSTALLED_METADATA_UNUSABLE_NAME: Final = Message(
+    code="installed-metadata-unusable/name",
+    condition="unusable",
+    lines=(MISNAMED_VERSION_LINE, MISNAMED_NOTHING_LINE, MISNAMED_LISTED_LINE),
+    summary="An installed .dist-info or .egg-info directory is named for one "
+    "package while the METADATA (PKG-INFO) in it states the name of another, so "
+    "which of the two is installed is not known. pip and uv refuse a wheel that "
+    "would leave such a directory; another installer, or a directory renamed or "
+    "edited by hand, can.",
+    did="Chose neither name. A project's dependency that one of the two names "
+    "fits, and no copy installed under its own name, no pin and no lock gives a "
+    "version, has the version when the directory and its metadata give the same "
+    "one, and nothing else from it: no licence, author or URL. It has none "
+    "when the two differ or one is missing, when the project needs both names, "
+    "or when several such directories do not agree; its provenance has a source "
+    "outcome (failed) that says which. 'loom env' lists the package as "
+    "pipdeptree does, by the name and version its metadata states.",
+    effect="weaker",
+    actor="user",
+    advice="Tell the user which directory it is, the two names, and what the SBOM "
+    "takes from it, as the line says. They find out which package it is and "
+    "reinstall that one, or remove the directory, and generate again. Do not "
+    f"reinstall or delete it for them; {ASK_FIRST}",
+    subject_key="DIR",
+    since="0.26.1",
+)
+
 ENTRIES: Final = (
     INSTALLED_METADATA_AMBIGUOUS_PACKAGE,
     INSTALLED_METADATA_UNUSABLE_PACKAGE,
+    INSTALLED_METADATA_UNUSABLE_NAME,
 )

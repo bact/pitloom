@@ -52,7 +52,6 @@ from pitloom.core.core_metadata_text import (
 from pitloom.core.installed_packages import (
     installed_distribution as distribution,
 )
-from pitloom.core.installed_packages import misnamed_folders
 from pitloom.core.invocation import caller_claim
 from pitloom.core.licence_settings import DEFAULT_LICENCE_SETTINGS, LicenceSettings
 from pitloom.core.models import build_pypi_purl
@@ -83,10 +82,7 @@ from pitloom.messages.dependencies import (
     REQUIREMENT_INVALID,
     say_declared_placeholder,
 )
-from pitloom.messages.metadata import (
-    warn_dependency_metadata_other_name,
-    warn_dependency_metadata_unread,
-)
+from pitloom.messages.metadata import warn_dependency_metadata_unread
 
 #: Where a dependency's version came from (:func:`_resolve_version`): an
 #: exact pin of its requirement, the project's lock, or the environment
@@ -130,16 +126,6 @@ def get_pkg_metadata(dep_name: str) -> email.message.Message[str, str]:
         read = read._replace(no_headers=True)
     say_core_metadata(log, read, package=dep_name)
     return email.message_from_string(read.text)
-
-
-def say_misnamed(dep_name: str) -> None:
-    """The ``WARNING:`` of each folder named for the package *dep_name* that
-    is ignored, as its metadata states the name of another
-    (:func:`~pitloom.core.installed_packages.misnamed_folders`)."""
-    for folder, stated in misnamed_folders(dep_name):
-        warn_dependency_metadata_other_name(
-            log, folder=folder, package=dep_name, stated=stated
-        )
 
 
 def get_package_version(dep_name: str) -> str | None:

@@ -18,6 +18,7 @@ See also: :mod:`pitloom.extract.env` (``loom env``, which describes another).
 from __future__ import annotations
 
 import re
+import sys
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -38,6 +39,7 @@ from pitloom.core.placeholder_words import is_placeholder_word
 __all__ = [
     "installed_distribution",
     "installed_packages_on",
+    "installed_path",
     "is_other_name",
     "misnamed_folders",
 ]
@@ -58,6 +60,12 @@ def installed_packages_on(path: Sequence[str] | None) -> Iterator[None]:
         yield
     finally:
         _PATH.reset(token)
+
+
+def installed_path() -> tuple[str, ...]:
+    """The directories an installed package is looked up in, in their order."""
+    path = _PATH.get()
+    return tuple(sys.path) if path is None else path
 
 
 def _spelt(name: str) -> str:

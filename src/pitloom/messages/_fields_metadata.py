@@ -20,7 +20,12 @@ from types import MappingProxyType
 from typing import Final
 
 from pitloom.messages._field_type import Field, one_of
-from pitloom.messages._field_writers import free_text, joined, plain_text
+from pitloom.messages._field_writers import (
+    free_name_text,
+    free_text,
+    joined,
+    plain_text,
+)
 
 #: The file discoverers a line names, as Pitloom names each one.
 DISCOVERERS: Final = ("Flit", "Hatchling", "PDM", "Poetry", "Setuptools")
@@ -58,6 +63,22 @@ METADATA_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             "<identity>",
             "what of the package's identity did not decode: "
             + ", ".join(f"`{part}`" for part in IDENTITY_PARTS),
+        ),
+        "in_folder": Field(
+            r".+",
+            free_name_text,
+            "<name-and-version>",
+            "the package an installed directory is named for, with the version in "
+            "its name, or `(no version)`; cut and escaped as a package's name is",
+            free=True,
+        ),
+        "in_metadata": Field(
+            r".+",
+            free_name_text,
+            "<name-and-version>",
+            "the package the metadata in an installed directory states, with its "
+            "version, or `(no version)`; cut and escaped as a package's name is",
+            free=True,
         ),
         "kwargs": Field(
             rf"{_KWARG}(?:, {_KWARG})*",

@@ -123,6 +123,8 @@ SAMPLES: dict[str, object] = {
     "key": "FIELD",
     "later_member": "demo\\a.py",
     "key_reason": "outside the project root",
+    "in_folder": "acme 1.0",
+    "in_metadata": "other 2.0",
     "kwargs": ["packages", "**kwargs"],
     "licences": "Apache-2.0, BSD-3-Clause",
     "license": "MIT OR",

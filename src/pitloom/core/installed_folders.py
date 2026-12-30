@@ -23,6 +23,7 @@ __all__ = [
     "entry_of",
     "files_named",
     "folder_name",
+    "folder_version",
     "is_source_egg_info",
     "metadata_files",
     "of_folder",
@@ -31,7 +32,7 @@ __all__ = [
 #: The metadata file of each kind of folder an install writes.
 _METADATA_FILE: Final = {".dist-info": "METADATA", ".egg-info": "PKG-INFO"}
 #: The project in the name of such a folder: ``acme-1.0``, ``acme-1.0-py3.8``.
-_FOLDER_NAME: Final = re.compile(r"(.+)-\d[^-]*(?:-py[\d.]+.*)?")
+_FOLDER_NAME: Final = re.compile(r"(.+)-(\d[^-]*)(?:-py[\d.]+.*)?")
 
 
 def metadata_files(folders: Iterable[str]) -> Iterator[Path]:
@@ -72,6 +73,13 @@ def of_folder(path: Path) -> str:
     stem = folder_name(path).rpartition(".")[0]
     match = _FOLDER_NAME.fullmatch(stem)
     return match[1] if match else stem
+
+
+def folder_version(path: Path) -> str | None:
+    """The version in the name of the folder of the metadata file *path*, as
+    the folder spells it; ``None`` for none."""
+    match = _FOLDER_NAME.fullmatch(folder_name(path).rpartition(".")[0])
+    return match[2] if match else None
 
 
 def is_source_egg_info(path: Path) -> bool:

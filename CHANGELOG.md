@@ -22,6 +22,13 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- A dependency found only in an installed folder whose `METADATA` names another
+  package, `[installed-metadata-unusable/name]`, by either name, has the version
+  if both give the same one, else a source outcome; `loom env` says such folders
+  ([#000])
+
 ## [0.26.0] - 2026-12-30
 
 ### Added

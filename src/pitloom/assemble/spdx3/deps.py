@@ -34,6 +34,7 @@ from pitloom.assemble.spdx3._dep_hashes import (
     trusted_lock_hash,
     write_hash,
 )
+from pitloom.assemble.spdx3._dep_misnamed import misnamed_outcomes
 from pitloom.assemble.spdx3._dep_version_record import version_conflict
 from pitloom.assemble.spdx3._package_ids import DependencyIdHits, dependency_package_id
 from pitloom.assemble.spdx3.deps_installed import (
@@ -465,7 +466,7 @@ def add_dependencies(
         emit_provenance(
             subject=dep_package,
             provenance=dep_provenance_fields,
-            source_outcome=outcomes,
+            source_outcome=(*misnamed_outcomes(group), *outcomes),
             creation_info=creation_info,
             doc_name=doc_name,
             doc_uuid=doc_uuid,

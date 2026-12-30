@@ -72,13 +72,13 @@ def _graph(tmp_path: Path, *dependencies: str) -> list[dict[str, Any]]:
     return [e for e in graph if e["type"] == "software_Package"]
 
 
-def test_metadata_of_another_package_is_ignored_and_said(
+def test_metadata_of_another_package_gives_no_detail_and_is_said(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Named twice and on the path twice, said once; nothing is taken of it."""
-    stated = _WHOLE.replace(b"Loom.Dep", b"notloom\x1b")
+    stated = _WHOLE.replace(b"Loom.Dep", b"notloom\x1b").replace(b"1.0", b"2.0")
     _install(tmp_path / "site", stated, "loom_dep-1.0.dist-info")
     monkeypatch.syspath_prepend(str(tmp_path / "site"))
     monkeypatch.syspath_prepend(str(tmp_path / "site"))
@@ -89,10 +89,10 @@ def test_metadata_of_another_package_is_ignored_and_said(
     assert "installed metadata" not in package.get("comment", "")
     assert [one for one in coded(caplog) if one[0] != "dependency-pin-conflict"] == [
         (
-            "installed-metadata-unusable",
-            f"DIR={tmp_path / 'site' / 'loom_dep-1.0.dist-info'}: the installed "
-            "metadata of loom-dep declares "
-            "name 'notloom\\x1b', not the dependency's; ignored",
+            "installed-metadata-unusable/name",
+            f"DIR={tmp_path / 'site' / 'loom_dep-1.0.dist-info'}: named for "
+            "loom_dep 1.0, its metadata states 'notloom\\x1b 2.0'; nothing is taken "
+            "for loom-dep",
         )
     ]
 
