@@ -159,12 +159,21 @@ blind set lose their licence (the study: 1.4).
   slowest file 198 ms, then 271 ms. Built texts: at most 0.21 s for the comparison
   with the rule.
 
-## When 0.26.0 is out
+## Where the time goes, and what could save it
 
-Merge `main`, then the CHANGELOG entry, under "Changed":
+Of 200 licence files, 6 match exactly and are not compared; 194 are, 185 of which
+differ in the names and the title only. `compare()` takes about 3 ms a file, 0.45 to
+0.6 s of the 6 s; the rule itself 3 ms for all, the masking 56 ms for the 7 changed
+files. `detect()` takes the rest, as before.
 
-> - A licence text with a word added, left out or changed is a near miss: no licence
->   is declared from it nor concluded; the line names the words ([#000])
+- Half of `compare()` (0.23 of 0.45 s) finds where each word stands in the file as
+  written, which only a changed text needs. An option of LicenseID to leave that out
+  would halve the cost; `compare()` is then asked again for the changed file.
+- 97 of the 200 bodies differ once the copyright lines are left out: keeping the
+  answer by the body would save about half too, but Pitloom would have to tell the
+  copyright lines itself. Not built.
+
+## Left as it is
 
 A name inside the terms where the template has none (`PSF-2.0` with another holder's)
 is dropped, and so is a typo: `students` is an unknown word too.

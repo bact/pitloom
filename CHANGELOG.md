@@ -22,6 +22,12 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- A licence text with a word of its terms added, left out or changed is a near
+  miss: no licence is read from it, none concluded; the line names the words
+  ([#000])
+
 ## [0.26.0] - 2026-12-30
 
 ### Added
@@ -932,6 +938,7 @@ and this project adheres to
 [#1005]: https://github.com/bact/pitloom/pull/1005
 [#1006]: https://github.com/bact/pitloom/pull/1006
 [#1007]: https://github.com/bact/pitloom/pull/1007
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
