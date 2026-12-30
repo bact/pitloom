@@ -73,9 +73,17 @@ def test_a_pattern_of_the_project_is_not_run(
     )
     data = {"tool": {"pdm": {"version": table}}}
     with reading_remote_clone(str(tmp_path)) if clone else nullcontext():
-        found = resolve_pdm_dynamic_version(tmp_path, data, ["version"])
+        found = resolve_pdm_dynamic_version(
+            tmp_path, data, ["version"], allow_build=False
+        )
     assert found == (None, None)
-    assert [named in r.getMessage() for r in caplog.records] == [True]
+    (line,) = [r.getMessage().partition(": ")[2] for r in caplog.records]
+    # The cause is the time, not code of the project; a clone is offered none.
+    offer = "" if clone else " without BuildOptions.allow"
+    assert line == (
+        f"PDM version source {named} is not resolved{offer}, as it can take "
+        "time without end; version not recorded"
+    )
 
 
 @pytest.mark.parametrize(

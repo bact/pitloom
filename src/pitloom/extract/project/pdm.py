@@ -69,6 +69,8 @@ from pitloom.messages.dynamic_fields import (
     DYNAMIC_FIELD_NEEDS_BUILD,
     DYNAMIC_FIELD_UNUSABLE,
     PDM_FAILED_LINE,
+    PDM_PATTERN_BUILD_LINES,
+    PDM_PATTERN_LINE,
     PDM_SOURCE_BUILD_LINES,
     PDM_SOURCE_LINE,
 )
@@ -266,13 +268,17 @@ def _say_needs_build(project_dir: Path, source: str, code: ProjectCode) -> None:
     """Say that the version's *source* is resolved by project code alone, and
     by which option where one lets it run (*code*)."""
     offered = code is ProjectCode.LEFT_OUT and not in_remote_clone()
+    if source in _PATTERN_REFUSALS:
+        line = PDM_PATTERN_BUILD_LINES if offered else PDM_PATTERN_LINE
+    elif offered and source in (_FORMATTED, _FILTERED):
+        line = PDM_SOURCE_BUILD_LINES
+    else:
+        line = PDM_SOURCE_LINE
     emit(
         log,
         DYNAMIC_FIELD_NEEDS_BUILD,
         logging.WARNING,
-        line=PDM_SOURCE_BUILD_LINES
-        if offered and source in (_FORMATTED, _FILTERED, *_PATTERN_REFUSALS)
-        else PDM_SOURCE_LINE,
+        line=line,
         file=project_dir / "pyproject.toml",
         value=source,
     )

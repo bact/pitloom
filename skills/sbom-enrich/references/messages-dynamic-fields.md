@@ -49,11 +49,14 @@ values pages.
   WARNING: FILE=<file>: PDM version source <value> is not resolvable without running project code; version not recorded [dynamic-field-needs-build]
   WARNING: FILE=<file>: PDM version source <value> is not resolved without --allow-build, as it runs code of the project; version not recorded [dynamic-field-needs-build]
   WARNING: FILE=<file>: PDM version source <value> is not resolved without BuildOptions.allow, as it runs code of the project; version not recorded [dynamic-field-needs-build]
+  WARNING: FILE=<file>: PDM version source <value> is not resolved, as it can take time without end; version not recorded [dynamic-field-needs-build]
+  WARNING: FILE=<file>: PDM version source <value> is not resolved without --allow-build, as it can take time without end; version not recorded [dynamic-field-needs-build]
+  WARNING: FILE=<file>: PDM version source <value> is not resolved without BuildOptions.allow, as it can take time without end; version not recorded [dynamic-field-needs-build]
   WARNING: FILE=<file>: dynamic <metadata-fields> not resolved without PKG-INFO; skipped [dynamic-field-needs-build]
   WARNING: FILE=<file>: dynamic version (<field>) not read without a build; the SBOM states none, one of a built wheel does [dynamic-field-needs-build]
   ```
 
-- **Since**: 0.25.0; lines 2-3, 5: 0.26.0
+- **Since**: 0.25.0; lines 2-3, 8: 0.26.0; lines 4-6: 0.26.1
 
 ### `dynamic-field-unusable`
 
