@@ -99,7 +99,9 @@ def _transport(project: Path, mark: str) -> Path:
     }.items():
         git(project, "config", key, value)
     tree = git(project, "rev-parse", "HEAD^{tree}")
-    (project / ".git" / "objects" / tree[:2] / tree[2:]).unlink()
+    missing = project / ".git" / "objects" / tree[:2] / tree[2:]
+    missing.chmod(0o600)  # Git writes it read-only: Windows would keep it.
+    missing.unlink()
     return project
 
 
@@ -345,7 +347,7 @@ def test_git_lfs_installed_in_the_repository_changes_nothing(
 
 def test_a_submodule_not_checked_out_is_passed_over(project: Path) -> None:
     _of_a_submodule(project)
-    shutil.rmtree(project / "inner")
+    (project / "inner").rename(project.parent / "elsewhere")
     assert str(_version(project)).startswith("3.1")
 
 

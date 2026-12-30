@@ -20,6 +20,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -62,8 +63,10 @@ def _swallow(what: Callable[[], object]) -> list[str]:
     return []
 
 
-def _nul() -> None:
-    subprocess.run(["git"], cwd="a\0b", check=False)
+def _own_error() -> None:
+    """The hook's own, on every system: it cannot read this ``cwd``."""
+    not_a_path: Any = 5
+    subprocess.run(["git"], cwd=not_a_path, check=False)
 
 
 def _deep() -> None:
@@ -81,11 +84,11 @@ def _past_the_cap() -> None:
     ("first", "raised", "expected", "said"),
     [
         (_module, "_CloneCode", CloneCodeRefusedError, "is not run"),
-        (_nul, "ValueError", CloneCodeRefusedError, "check that runs no code"),
+        (_own_error, "TypeError", CloneCodeRefusedError, "check that runs no code"),
         (_deep, "RecursionError", CloneCodeRefusedError, "check that runs no code"),
         (_past_the_cap, "_Expired", DiscoveryTimeoutError, "after"),
     ],
-    ids=["module", "nul", "recursion", "cap"],
+    ids=["module", "own-error", "recursion", "cap"],
 )
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def test_a_check_that_is_gone_ends_the_block(
@@ -119,7 +122,7 @@ def test_what_leaves_a_block_without_its_check(
     expected = KeyError if raised else CloneCodeRefusedError
     with reading_remote_clone(str(root)), pytest.raises(expected):
         with guard.discovery_deadline(root):
-            _swallow(_nul)
+            _swallow(_own_error)
             if raised:
                 raise raised
             _module()
