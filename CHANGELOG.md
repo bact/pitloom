@@ -1014,6 +1014,7 @@ and this project adheres to
 [#1023]: https://github.com/bact/pitloom/pull/1023
 [#1016]: https://github.com/bact/pitloom/pull/1016
 [#1022]: https://github.com/bact/pitloom/pull/1022
+[#000]: https://github.com/bact/pitloom/pull/000
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#1029]: https://github.com/bact/pitloom/pull/1029
@@ -1023,7 +1024,6 @@ and this project adheres to
 [#1025]: https://github.com/bact/pitloom/pull/1025
 [#1026]: https://github.com/bact/pitloom/pull/1026
 [#1030]: https://github.com/bact/pitloom/pull/1030
-[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
