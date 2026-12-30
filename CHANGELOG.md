@@ -28,14 +28,14 @@ and this project adheres to
   needs `--allow-build`, else no version ([#1014])
 - A setuptools `attr:` version is read as setuptools reads it: the first
   top-level literal (a tuple or number too), never a docstring, function or
-  `try:` ([#000])
+  `try:` ([#1015])
 - An `attr:` module is looked for where setuptools looks: the `package_dir` or
   `packages.find` `where` declared, else `src`; beside `setup.cfg` too with no
-  `build-backend` ([#000])
+  `build-backend` ([#1015])
 - An `attr:` value that is no PEP 440 version, or whose `package_dir` only
-  running `setup.py` tells, gives no version, with one line ([#000])
+  running `setup.py` tells, gives no version, with one line ([#1015])
 - A setuptools `attr:` or `file:` version that cannot be read is left out, with
-  one line, no longer guessed from `__about__.py` ([#000])
+  one line, no longer guessed from `__about__.py` ([#1015])
 - A `setup()` keyword that is not a literal has no value: `setup.cfg`'s, which a
   build does not use, no longer stands in for it, except for the name ([#000])
 - A `setup()` call in a function that nothing calls is not read; calls that may
@@ -57,7 +57,7 @@ and this project adheres to
 - A `[tool.pdm]`, `[tool.hatch]` or `[tool.setuptools]` version setting of the
   wrong type is ignored with one line; it ended the run ([#000])
 - Python's own warnings about a project's source, such as an invalid escape,
-  are no longer printed ([#000])
+  are no longer printed ([#1015])
 
 ## [0.26.0] - 2026-12-30
 
@@ -969,7 +969,7 @@ and this project adheres to
 [#1005]: https://github.com/bact/pitloom/pull/1005
 [#1006]: https://github.com/bact/pitloom/pull/1006
 [#1007]: https://github.com/bact/pitloom/pull/1007
-[#000]: https://github.com/bact/pitloom/pull/000
+[#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
