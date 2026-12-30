@@ -29,7 +29,7 @@ and this project adheres to
 - An ONNX `metadata_props` key stated twice with different values has a conflict
   record of the property that lists them ([#1026])
 - A dataset that a model's references describe differently has a conflict record
-  of each such field ([#000])
+  of each such field ([#1030])
 
 ### Changed
 
@@ -1020,7 +1020,7 @@ and this project adheres to
 [#1024]: https://github.com/bact/pitloom/pull/1024
 [#1025]: https://github.com/bact/pitloom/pull/1025
 [#1026]: https://github.com/bact/pitloom/pull/1026
-[#000]: https://github.com/bact/pitloom/pull/000
+[#1030]: https://github.com/bact/pitloom/pull/1030
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
