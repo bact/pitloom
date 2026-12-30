@@ -59,7 +59,9 @@ it executes third-party build-time code from the project being scanned
 - `--build-timeout DURATION` caps how long the build may run --
   see "Timing out a build" below.
 - The build's own stdout/stderr are captured to a log file rather than
-  leaking onto Pitloom's own stdout/stderr. A failed build's last output
+  leaking onto Pitloom's own stdout/stderr. Code that runs while the files are
+  listed is not: a PDM project with `run-setuptools = true` prints to stdout,
+  so write its SBOM to a file (`-o FILE`), not to `-o -`. A failed build's last output
   line is part of its `WARNING:` (`[build-failed]`, a credential in it
   masked); on failure or timeout, `loom --debug`
   also shows the end of the build output (up to 8 KiB) at `DEBUG:`. The
@@ -123,7 +125,9 @@ WARNING: FILE=pyproject.toml: the project's own build code is not run without --
 - The name and other metadata do not: Pitloom reads them without running
   code, with `--allow-build` too. A version that other code gives is then not
   recorded either: an `attr` that is no literal, Hatchling's `source = "code"`
-  or PDM's `source = "call"` (the same code, no flag in the line).
+  or PDM's `source = "call"` (the same code, no flag in the line). One case
+  is an `ERROR:` (`[metadata-invalid]`, no SBOM): a Hatchling `code` source
+  with no `expression`, whose `__version__ =` line holds no version but a call.
 - Nothing is said of a project with none of these settings, nor of a literal
   `attr` (`__version__ = "1.2"`), which is read.
 - With `--allow-build`, when listing the files with that code fails (and, but

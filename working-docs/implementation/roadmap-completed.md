@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-30
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -454,3 +454,29 @@ A fix release after 0.25.1; the frozen #589 and #618 to #621 are not in it.
   every difference traces to the CHANGELOG. The bump raised the skills'
   floor to `pitloom>=0.25.2`. See
   [pre-release-review-0.25.2.md](pre-release-review-0.25.2.md).
+
+## Shipped in 0.26.0 (2026-12-30, PRs #655 to #1006)
+
+The provenance release: typed claims in place of text, and no reader for the
+forms that 0.25.2 and earlier wrote.
+
+- [x] **Claim model**: each value has claims with a method, an asserter, a
+  source and, for what is not recorded, a reason; conflicts and unifications are
+  records of their own; schemas and term pages are published. SBOMs and
+  fragments of earlier releases are made again, not read (#991). See
+  [metadata-provenance-changes.md](../../docs/metadata-provenance-changes.md).
+- [x] **Security**: a scanned project's code runs only with `--allow-build`, and
+  never that of a Git URL's repository (#1006); redirects are held to stricter
+  rules (#967, #968).
+- [x] **Models**: TensorFlow Lite and Core ML readers (#764, #765, #857); a
+  model folder is one model with its files (#755, #759, #763); base models as
+  `descendantOf` (#758, #761, #776); `--provenance-scan` with Cisco's Model
+  Provenance Kit (#758, #850).
+- [x] **Licences**: LicenseID 0.11.1 (#996); `--license-variant` and
+  `--read-dependency-license-files` (#899).
+- [x] **Messages**: one pattern and a code for every line, each reviewed (#1000).
+- [x] **Speed**: PyPI lookups and authors files are bounded, large projects read
+  faster (#1004, #1005).
+- [x] **Pre-release review**:
+  [pre-release-review-0.26.0.md](pre-release-review-0.26.0.md). The skills need
+  `pitloom>=0.26.0`.
