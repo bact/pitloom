@@ -12,14 +12,14 @@ package_dir``; with neither, ``setup.cfg``'s ``packages = find:`` fills in its
 ``where``. Either overrides ``tool.setuptools.package-dir``, filled in by
 ``packages.find``, key by key. With nothing at all, a ``src`` directory is
 found by itself, unless the packages are listed. A module in none of these
-folders is imported: only a legacy build (no ``build-backend``) has the
-project itself on its import path.
+folders is imported: a legacy build (no ``build-backend``), and one with the
+project itself in ``backend-path``, has it on its import path.
 
-Each function answers with the folders to look in; **none where only running
-the project could tell** (a computed keyword, a ``setup.cfg`` value with
-interpolation, a ``setup.py`` or ``setup.cfg`` that cannot be read), so no
-module of another place is taken for it. Read quietly: each file's own reader
-says that it cannot be read.
+Each function answers with the folders to look in; **none where the place is
+not known** (a keyword only running the project could tell, a ``setup.cfg``
+value with interpolation, which is not read, a ``setup.py`` or ``setup.cfg``
+that cannot be read), so no module of another place is taken for it. Read
+quietly: each file's own reader says that it cannot be read.
 
 See also: :mod:`pitloom.extract.project._static_module` (the lookup).
 """
@@ -60,8 +60,8 @@ _SRC: Final[Mapping[str, str]] = {"": "src"}
 #: The backend of a build with no ``build-backend`` (PEP 517).
 _LEGACY: Final = "setuptools.build_meta:__legacy__"
 
-#: A value that only running the project could tell; and one that is a list,
-#: of items not known.
+#: A value that is not known or not read; and one that is a list, of items not
+#: known.
 _UNKNOWN: Final = object()
 _LISTED: Final = object()
 #: What returns a list, by the name ``setup.py`` calls it.
@@ -229,8 +229,15 @@ def _filled(
 def _is_legacy(pyproject: Mapping[str, Any]) -> bool:
     """Whether *pyproject*, a parsed ``pyproject.toml``, is built with the
     project itself on the import path."""
-    backend = table_at(pyproject, "build-system").get("build-backend")
-    return backend is None or backend == _LEGACY
+    build = table_at(pyproject, "build-system")
+    backend = build.get("build-backend")
+    if backend is None or backend == _LEGACY:
+        return True
+    # An in-tree backend's folder is on the import path of the build.
+    paths = build.get("backend-path")
+    return isinstance(paths, list) and any(
+        isinstance(path, str) and posixpath.normpath(path) == "." for path in paths
+    )
 
 
 def _package_dirs(

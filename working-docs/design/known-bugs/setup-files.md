@@ -75,6 +75,10 @@ gaps), and the
   (S, low).** With the version in `setup.cfg`, a `package-dir` of its own in
   `pyproject.toml` and an undeclared `src/`, setuptools reads under `src`;
   Pitloom does not. *Found 2026-12-30, from the code.*
+- [ ] **An imported `attr:` module is read through a folder that a module hides
+  (S, low).** On the import path, `pk.py` beside a `pk/` with no `__init__.py`
+  makes the build fail for `pk.ver`; Pitloom reads `pk/ver.py`.
+  *Found 2026-12-30, review.*
 
 ## Fixed
 

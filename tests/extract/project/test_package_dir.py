@@ -353,7 +353,7 @@ def test_no_version_where_no_build_reads_one(
         ),
     ],
 )
-def test_no_version_where_only_the_project_could_tell(
+def test_no_version_where_the_place_is_not_known(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, files: dict[str, str], where: str
 ) -> None:
     _write(tmp_path, files, where)
@@ -368,8 +368,9 @@ def test_no_version_where_only_the_project_could_tell(
         ("[build-system]\nrequires = []\n", True),
         (_HEAD.replace("build_meta", "build_meta:__legacy__"), True),
         (_HEAD, False),
+        ('[build-system]\nbuild-backend = "be"\nbackend-path = ["./"]\n', True),
     ],
-    ids=["no-table", "no-backend", "named", "not-legacy"],
+    ids=["no-table", "no-backend", "named", "not-legacy", "in-tree"],
 )
 @pytest.mark.parametrize(
     "options",
