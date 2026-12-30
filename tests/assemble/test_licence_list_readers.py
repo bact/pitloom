@@ -102,7 +102,7 @@ def _hub(tmp_path: Path, card: dict[str, object], files: list[str]) -> list[str]
     hub.read.side_effect = lambda _model, name, **_kwargs: tmp_path / name
     data = {"card_data": card, "hub_info": {"license_files": files}}
     # pylint: disable-next=protected-access
-    licence, further, _vague = huggingface_fetch._resolve_license(
+    licence, further, *_ = huggingface_fetch._resolve_license(
         hub, data, "a/b", {}, HubRepo("https://huggingface.co/a/b")
     )
     return [licence, *(further.texts if further else ())] if licence else []
@@ -171,6 +171,7 @@ _ONE_TEXT = {
     "core-metadata-license",
     "gguf",
     "huggingface-dataset-license-name",
+    "huggingface-model-license-name",
     "onnx",
     "pytorch-pt2",
     "safetensors",
