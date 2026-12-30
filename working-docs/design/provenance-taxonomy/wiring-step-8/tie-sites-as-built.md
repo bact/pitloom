@@ -17,7 +17,8 @@ the rulings), [fragment-conflict-as-built.md](fragment-conflict-as-built.md).
 entry; `AiModelMetadata.field_conflicts` holds it; `add_file_conflicts`
 (`assemble/spdx3/_ai_conflicts.py`) writes it. The value kept is the same as
 before: the last. Its text is too, but for a credential in it: that is written
-masked in every place, accepted or not, as of each value of a conflict record
+masked in every field, accepted or not (an id keeps it, as
+before), as of each value of a conflict record
 ([url-credentials.md](../../../../docs/url-credentials.md#values-of-a-conflict-record)).
 Taken, owner to confirm:
 
@@ -28,7 +29,8 @@ Taken, owner to confirm:
 - An empty value passed over is absent, so no candidate; an empty value that
   stands over a real one is `selected`, as the real one is lost.
 - A file's records list 1,000 other values together, up to 1,048,576 characters
-  as written (`written_chars`: a control character is nine) with the keys and the values that stand (`core/passed_over_room.py`), in file
+  as written (`written_chars`: a control character but a line break or a tab is nine)
+  with the keys and the values that stand (`core/passed_over_room.py`), in file
   order, one that has no room passed by; the rest of a
   key is counted in a `note`, and a key with none listed has no record. Measured:
   20,000 values of one key took 7.1 s with no cap (0.9 s before), 1,000 values of
