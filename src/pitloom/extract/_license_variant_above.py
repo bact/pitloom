@@ -44,6 +44,9 @@ _BARE_ID: Final = re.compile(r"([AL]?)GPL-(\d+(?:\.\d+)?)")
 _SENTENCE_END: Final = re.compile(
     r"[.!?](?=\s|$)|\n[^\w\n]*\n|\n(?=\W*licen[cs]e ur[il]\b)", re.IGNORECASE
 )
+#: The same below the title, where a sentence may go on after an empty line, but
+#: for the ``.`` of ``v. 2``.
+_STOP: Final = re.compile(r"(?<!\bv)(?<!\bver)[.!?](?=\s|$)", re.IGNORECASE)
 _WORD: Final = re.compile(r"[a-z]+|\d+(?:\.\d+)*\+?")
 
 _GNU: Final = r"(?:lesser |library |affero )?general public licen[cs]e|[al]?gplv?"
@@ -160,10 +163,13 @@ def _full(number: str) -> str:
 
 
 def _is_said_only(below: str, version: str) -> bool:
-    """Whether the words *below* the title say *version* and ``only`` near it
-    (:data:`_ONLY`): no text of these licences does."""
-    found = _ONLY.findall(_words(below))
-    return any(_full(after or before) == version for after, before in found)
+    """Whether a sentence *below* the title says *version* and ``only`` near it
+    (:data:`_ONLY`): no text of these licences has one."""
+    return any(
+        _full(after or before) == version
+        for sentence in _STOP.split(below)
+        for after, before in _ONLY.findall(_words(sentence))
+    )
 
 
 def _stated(words: str, kind: str, version: str) -> str | None:

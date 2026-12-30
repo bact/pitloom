@@ -50,6 +50,7 @@ _OR_LATER = "either version {} of the License, or\n(at your option) any later ve
         ("Under GPLv2+.", "Under version 2, not any later version.", None),
         ("Under GPLv2+.", "Demo is under GPL v. 2 only.", None),
         ("Under GPLv2+.", "Under version 2, and no later version.", None),
+        ("Under GPLv2+.", "Under version 2\n\nonly", None),
         (
             "Under GPLv2+.",
             "Only under the terms of the GNU General Public License, version 2.",
