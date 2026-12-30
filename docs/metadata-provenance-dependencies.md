@@ -293,8 +293,8 @@ version: Source: other-1.0.dist-info/METADATA | Kind: environment | Package: not
 
 - else it has no version, and a source outcome that says why: the two versions
   differ, one is missing, is not a version or is not read (it comes after the
-  cap on the headers, or the folder is in a ZIP archive), another requirement of
-  the project pins the dependency (for another environment, say), the project
+  cap on the headers, or the folder is in a ZIP archive), a requirement of the
+  project pins the dependency (for another environment, say), the project
   names both, as itself, a dependency or in its lock (the folder can be only one
   of them), or several such folders do not agree
 

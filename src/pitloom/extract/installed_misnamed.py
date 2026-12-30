@@ -21,6 +21,7 @@ import codecs
 import email
 import logging
 import os
+import re
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Final, NamedTuple
@@ -29,6 +30,7 @@ from packaging.utils import canonicalize_name
 from packaging.version import Version
 
 from pitloom.core.installed_folders import (
+    egg_as_folder,
     entry_of,
     files_named,
     folder_version,
@@ -38,7 +40,7 @@ from pitloom.core.installed_folders import (
 from pitloom.core.installed_packages import is_other_name
 from pitloom.core.pep440 import parse_version
 from pitloom.extract.installed_headers import HeaderProblem, header_block, stated_name
-from pitloom.messages.metadata import METADATA_OVER_CAP, warn_misnamed_listed
+from pitloom.messages.metadata import warn_misnamed_listed
 
 __all__ = ["Misnamed", "misnamed_at", "misnamed_in", "place_of", "say_misnamed"]
 
@@ -46,6 +48,8 @@ log = logging.getLogger(__name__)
 
 #: The metadata file in an ``.egg`` directory.
 _EGG_FILE: Final = "EGG-INFO/PKG-INFO"
+#: What an install writes as ``_`` in the version of the folder's name.
+_NOT_IN_VERSION: Final = re.compile(r"[^\w.]+")
 
 
 class Misnamed(NamedTuple):
@@ -88,14 +92,13 @@ class Misnamed(NamedTuple):
 
     @property
     def releases(self) -> tuple[Version | None, Version | None]:
-        """The two versions; an install writes the ``-`` of one (``1.0-1``) and
-        the ``!`` (``1!2.0``) as ``_`` in the folder's name."""
-        spelt = self.named_version or ""
-        named = parse_version(spelt.replace("_", "-"))
-        return (
-            named or parse_version(spelt.replace("_", "!", 1)),
-            parse_version(self.stated_version),
-        )
+        """The two versions. The folder's is the metadata's when an install writes
+        that so: ``1!2.0-1`` as ``1_2.0_1``."""
+        stated = parse_version(self.stated_version)
+        written = _NOT_IN_VERSION.sub("_", self.stated_version or "")
+        if written == self.named_version:
+            return stated, stated
+        return parse_version(self.named_version), stated
 
     def _release(self, name: str, version: str | None) -> str:
         if not self.is_read:
@@ -160,10 +163,9 @@ def _with_version(
 ) -> Misnamed:
     """*found* with the version in the header *block* of its metadata file."""
     headers = email.message_from_bytes(_bare(block))
-    over_cap = problem is not None and problem.why == METADATA_OVER_CAP
     return found._replace(
         stated_version=str(headers.get("Version", "")).strip() or None,
-        unread=problem.note if problem is not None and over_cap else "",
+        unread="" if problem is None else problem.cap,
     )
 
 
@@ -180,10 +182,10 @@ def misnamed_at(path: str, name: str, stated: str) -> Misnamed | None:
         return _read(file, stated, *header_block(file))
     if not os.path.isdir(path):
         return Misnamed(path, "", name, None, stated, None, is_read=False)
-    if not path.lower().endswith(".egg"):
+    egg = egg_as_folder(path)
+    if egg is None:
         return None
-    # Named as an install names its .egg-info: other-1.0-py3.8.
-    named = _read(Path(path).with_suffix(".egg-info"), stated, b"", None)
+    named = _read(egg, stated, b"", None)
     inside = Path(path, _EGG_FILE)
     return _with_version(
         named._replace(path=path, file=_EGG_FILE), *header_block(inside)

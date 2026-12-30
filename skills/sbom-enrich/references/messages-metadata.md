@@ -109,11 +109,11 @@ values pages.
   two names fits, and no copy installed under its own name, no pin and no lock
   gives a version, has the version when the directory and its metadata give the
   same one, and nothing else from it: no licence, author or URL. It has none
-  when the two differ, one is missing or not read, when another requirement of
-  the project pins the dependency (for another environment, say), when the
-  project names both, or when several such directories do not agree; its
-  provenance has a source outcome (failed) that says which. 'loom env' lists the
-  package as pipdeptree does, by the name and version its metadata states.
+  when the two differ, one is missing or not read, when a requirement of the
+  project pins the dependency (for another environment, say), when the project
+  names both, or when several such directories do not agree; its provenance has
+  a source outcome (failed) that says which. 'loom env' lists the package as
+  pipdeptree does, by the name and version its metadata states.
 - **Tell the user**: which directory it is, the two names, and what the SBOM
   takes from it: what a line on a dependency says, or for 'loom env' the name
   and version of the metadata. They find out which package it is and reinstall

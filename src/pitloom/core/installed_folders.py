@@ -22,6 +22,7 @@ from typing import Final
 from packaging.utils import canonicalize_name
 
 __all__ = [
+    "egg_as_folder",
     "entry_of",
     "files_named",
     "folder_name",
@@ -101,6 +102,14 @@ def folder_version(path: Path) -> str | None:
     return match[2] if match else None
 
 
+def egg_as_folder(path: str) -> Path | None:
+    """The ``.egg`` *path*, a directory or an archive, spelt as the folder an
+    install makes of it (``acme-1.0-py3.8.egg-info``), whose name holds the same;
+    ``None`` for any other path."""
+    is_egg = path.lower().endswith(".egg")
+    return Path(path).with_suffix(".egg-info") if is_egg else None
+
+
 def is_source_egg_info(path: Path) -> bool:
     """Whether the metadata file *path* is of the ``.egg-info`` a build leaves
     in a source tree, whose name has no version (``acme.egg-info``); the one of
@@ -118,9 +127,10 @@ def files_named(place: object, name: str) -> list[Path]:
     listed = _LISTED.get()
     by_name = None if listed is None else listed.get(folder)
     if by_name is None:
-        by_name = {}
+        found: dict[str, list[Path]] = {}
         for path in metadata_files([folder]):
-            by_name.setdefault(canonicalize_name(of_folder(path)), []).append(path)
+            found.setdefault(canonicalize_name(of_folder(path)), []).append(path)
+        by_name = found
         if listed is not None:
-            listed[folder] = by_name
+            listed[folder] = found
     return list(by_name.get(canonicalize_name(name), ()))

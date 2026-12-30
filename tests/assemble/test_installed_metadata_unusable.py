@@ -26,6 +26,7 @@ import pytest
 
 from pitloom import generate_project_sbom
 from pitloom.core.internal_error import InternalError
+from pitloom.core.path_confine import open_regular_file
 from pitloom.extract import installed_headers
 from pitloom.messages.metadata import (
     METADATA_NO_NAME,
@@ -104,7 +105,7 @@ def _failing(file: Path, code: int) -> Iterator[None]:
     """Each read of *file* ends in the errno *code*, as a looped link
     (``ELOOP``) or a bad disk (``EIO``) does; ``importlib.metadata`` lets
     these through."""
-    real, regular = Path.open, installed_headers.open_regular_file
+    real, regular = Path.open, open_regular_file
 
     def opened(self: Path, *args: Any, **kwargs: Any) -> Any:
         if self == file:

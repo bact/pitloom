@@ -36,7 +36,12 @@ from typing import Any, Final
 from packaging.utils import canonicalize_name
 
 from pitloom.core.core_metadata_text import distribution_name, located
-from pitloom.core.installed_folders import entry_of, files_named, of_folder
+from pitloom.core.installed_folders import (
+    egg_as_folder,
+    entry_of,
+    files_named,
+    of_folder,
+)
 from pitloom.core.placeholder_words import is_placeholder_word
 
 __all__ = [
@@ -49,7 +54,6 @@ __all__ = [
 
 #: What an install writes as ``-`` or ``_`` in the name of the folder.
 _NOT_IN_FOLDER: Final = re.compile(r"[^A-Za-z0-9.]+")
-_SLASHES: Final = "/" + os.sep
 #: Where to look; ``None``: where the running interpreter does.
 _PATH: ContextVar[tuple[str, ...] | None] = ContextVar("installed_path", default=None)
 
@@ -155,6 +159,17 @@ def _entries_named(place: Any, name: str) -> list[Any]:
     ]
 
 
+def _by_place(place: Any, name: str) -> list[Any]:
+    """*place* itself, where no folder in it is named for *name*: an ``.egg`` that
+    is, or what a finder of its own says. Python finds ``acme-kit`` for ``acme``
+    in an archive too, and there none is."""
+    egg = egg_as_folder(str(place).rstrip("/"))
+    if egg is not None:
+        is_named = canonicalize_name(of_folder(egg)) == canonicalize_name(name)
+        return [place] if is_named else []
+    return [] if isinstance(place, zipfile.Path) else [place or "unknown"]
+
+
 def misnamed_folders(name: str) -> list[tuple[str, str]]:
     """The folders :func:`installed_distribution` passes over before it finds
     *name*, as each states the name of another package: the path, and that
@@ -171,7 +186,7 @@ def misnamed_folders(name: str) -> list[tuple[str, str]]:
             for entry in _entries_named(place, name)
             if distribution_name(PathDistribution(entry)) == stated
         ]
-        for folder in entries or [place or "unknown"]:
+        for folder in entries or _by_place(place, name):
             # A folder of an archive, and the archive itself, end in a slash.
-            found[str(folder).rstrip(_SLASHES) or str(folder)] = stated
+            found[str(folder).rstrip("/").removesuffix(os.sep)] = stated
     return sorted(found.items())

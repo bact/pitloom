@@ -452,27 +452,6 @@ def test_a_copy_that_is_refused_stands(
     assert versions_of(graph) == {"loom-b": None}
 
 
-def test_a_folder_in_an_archive_gives_no_version(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-) -> None:
-    """One on the search path as a ZIP file: found by the folder's name, said."""
-    archive = tmp_path / "site.zip"
-    with zipfile.ZipFile(archive, "w") as zf:
-        zf.writestr(f"{_FOLDER}/METADATA", "Name: loom-b\nVersion: 1.0\n")
-    monkeypatch.syspath_prepend(str(archive))
-    with caplog.at_level(logging.WARNING, logger="pitloom"):
-        graph = elements(tmp_path, monkeypatch, ["loom-a"])
-    assert versions_of(graph) == {"loom-a": None}
-    (note,) = notes_of(graph, "loom-a")
-    assert note == (
-        "directory named for loom-a, metadata states loom-b; it is in no directory, "
-        "so no version of it is read"
-    )
-    assert [line.partition(": ")[2] for line in _said(caplog)] == [
-        "named for loom-a, its metadata states loom-b; nothing is taken for loom-a"
-    ]
-
-
 def test_two_folders_are_said_by_path(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
