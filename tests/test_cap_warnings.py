@@ -192,6 +192,9 @@ _ALLOWED = {
     ),
     "core/scalar_text.py:MAX_INTEGER_DIGITS": _SHOWN,
     "core/wheel_dist_info.py:MAX_NAME_CHARS": _HEURISTIC,
+    "extract/project/_static_module.py:MAX_ATTR_VERSION_CHARS": (
+        "warned by its caller, _setup_cfg_directives.py, with its own Cap of it"
+    ),
     # extract/_wheel_container.py and extract/_sdist_container.py warn with
     # their own Cap of it (wheel-name, sdist-name).
     "core/wheel_canonical_name.py:MAX_WHEEL_NAME_CHARS": (

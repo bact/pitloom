@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -256,8 +256,10 @@ of its folder (a trainer's `optimizer.pt` and the like do not):
     two releases of one name, `Mistral` at `v0.1` and at `v0.2`, are two
     base models; at most 100, with one `WARNING:` past them) are the
     model's base models. A count of 0
-    states the model has none: `--enrich` then adds no base model from its
-    card, said by one `WARNING:`. A count that is no whole number of 0 or more
+    states that there is none; a base model that the model's card names
+    (`--enrich`) is linked all the same, with one `WARNING:` that the two
+    differ, and the count is kept in the [conflict
+    record](ai-model-formats-base-models.md#conflict-records). A count that is no whole number of 0 or more
     reads none, with one `WARNING:`. Every `general.base_model.*` and
     `general.source.*` key stays a property.
 30. From the TFLite Model Metadata (`TFLITE_METADATA` buffer): `name`,

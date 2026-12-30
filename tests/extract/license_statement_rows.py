@@ -152,6 +152,7 @@ def detector_of(rows: Sequence[Detection], held: object = None) -> LicenseDetect
     detector = create_autospec(LicenseDetector, instance=True)
     detector.detect.return_value = list(rows)
     detector.texts.return_value = held
+    detector.compare.return_value = {"status": "compared", "runs": []}
     detector.db = Mock(spec=["get_license_details"])
     detector.db.get_license_details.side_effect = lambda licence_id: (
         {"norm_name": NAMES[licence_id]} if licence_id in NAMES else None

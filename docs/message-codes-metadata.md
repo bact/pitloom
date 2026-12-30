@@ -22,12 +22,13 @@ values pages.
 | --- | --- | --- | --- |
 | [`installed-metadata-ambiguous`](#installed-metadata-ambiguous) | WARNING | More than one .dist-info or .egg-info directory in the project directory names the project (an old install left beside a new one). | 0.25.0 |
 | [`installed-metadata-ambiguous/package`](#installed-metadata-ambiguouspackage) | WARNING | A package is installed more than once in the environment 'loom env' describes: in two directories of its search path (a user's and the system's), or twice in one (an old .dist-info an interrupted upgrade left). pipdeptree lists one of them, silently. | 0.26.0 |
-| [`installed-metadata-unusable`](#installed-metadata-unusable) | WARNING | A .dist-info or .egg-info directory in the project directory, read to complete the declared metadata, is not this project's: it has no METADATA (or PKG-INFO), or its metadata names no project, names another one (a renamed project, a stale install), or is damaged, so its name cannot be read (not UTF-8, no headers). One whose file cannot be opened says file-unreadable, for the project metadata. Or the .dist-info or .egg-info found by its name for a dependency installed where Pitloom runs names another package (the last line). | 0.25.0 |
+| [`installed-metadata-unusable`](#installed-metadata-unusable) | WARNING | A .dist-info or .egg-info directory in the project directory, read to complete the declared metadata, is not this project's: it has no METADATA (or PKG-INFO), or its metadata names no project, names another one (a renamed project, a stale install), or is damaged, so its name cannot be read (not UTF-8, no headers). One whose file cannot be opened says file-unreadable, for the project metadata. | 0.25.0 |
+| [`installed-metadata-unusable/name`](#installed-metadata-unusablename) | WARNING | An installed .dist-info or .egg-info directory is named for one package while the METADATA (PKG-INFO) in it states the name of another, so which of the two is installed is not known. pip and uv refuse a wheel that would leave such a directory; another installer, or a directory renamed or edited by hand, can. | 0.26.1 |
 | [`installed-metadata-unusable/package`](#installed-metadata-unusablepackage) | WARNING | The metadata file of a package installed in the environment 'loom env' describes (METADATA of its .dist-info, PKG-INFO of its .egg-info) could not be opened, is not there, or has headers that are not UTF-8 or name no package; pipdeptree omits it silently. One with headers over Pitloom's cap is named too, its cause not always known. Or the file of a dependency installed where Pitloom runs could not be opened, is not there or is empty, or its RECORD could not be opened. | 0.26.0 |
 | [`metadata-conflict`](#metadata-conflict) | WARNING | Two sources of the project's metadata give one field two real values: setup.py and setup.cfg (a setup() keyword overrides the setup.cfg option, as setuptools does), the declared metadata and an installed .dist-info or .egg-info (a stale install), an sdist's PKG-INFO and its pyproject.toml (the ARCHIVE= line), or one source's licence field and its License :: classifiers (the FILE= line; PACKAGE= for a dependency's metadata). The DIR= line with 'names project' is an embed with a project directory (embed-wheel --project-dir) whose project is not the wheel's, by PEP 503 name; it prints since 0.25.0. | 0.25.0 |
 | [`metadata-invalid`](#metadata-invalid) | ERROR, WARNING | A project metadata value is not what its format allows: a [project] that pyproject-metadata refuses (its words), a [project] or [tool.poetry] that is no table, a name that is no string, a version with a number too long to parse, a [project] with no name, a value of the wrong type, a setup() keyword Pitloom cannot read statically, a tool.setuptools.dynamic entry that is no {file = ...} table, or a requirements file a setting lists that is not there. | 0.25.0 |
 | [`metadata-invalid/kept`](#metadata-invalidkept) | WARNING | pyproject-metadata warns about a [project] value it still accepts (its words): any warning it gives while reading pyproject.toml, such as a description of several lines, an invalid extra name, or License :: classifiers beside license-files. | 0.26.0 |
-| [`metadata-malformed`](#metadata-malformed) | ERROR, WARNING | A setup.py is not Python the parser of the Python Pitloom runs on can read: a syntax error or a NUL byte; the failure is the parser's. The 'Python not parsed' line is a setup.py over a limit of the parser (nested too deeply, too long, an integer of too many digits), which may be valid Python. The nested line is the line of a module that a setup.cfg attr: directive names, too deeply nested to parse alone. | 0.25.0 |
+| [`metadata-malformed`](#metadata-malformed) | ERROR, WARNING | A setup.py is not Python the parser of the Python Pitloom runs on can read: a syntax error or a NUL byte; the failure is the parser's. The 'Python not parsed' line is a setup.py over a limit of the parser (nested too deeply, too long, an integer of too many digits), which may be valid Python; as a WARNING it can also be the module that an attr: directive (setup.cfg, tool.setuptools.dynamic) names for the version. | 0.25.0 |
 | [`project-name-missing`](#project-name-missing) | ERROR, WARNING | No project name is found where the project's build backend reads it: a Poetry project names it in neither [tool.poetry] nor [project]; a [project] table without name, and no setup.cfg or setup.py to read instead; a pyproject.toml with neither table; a setuptools project in neither setup.cfg [metadata] nor a setup(name=...) string literal (a name computed by code is not read). A setup.py that does not parse says metadata-malformed first. | 0.25.0 |
 | [`project-version-missing`](#project-version-missing) | INFO | The project states its version only as UNKNOWN, the word legacy setuptools writes for a missing one, in setup.py, setup.cfg, [tool.poetry], an sdist's PKG-INFO or pyproject.toml, a wheel's METADATA or a .dist-info or .egg-info beside the project, and no other source gives a version. The line names the first such file. | 0.26.0 |
 
@@ -38,7 +39,9 @@ values pages.
   directory names the project (an old install left beside a new one).
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Used the one the line names: a .dist-info before an
-  .egg-info, then by name, so the same directories give the same choice.
+  .egg-info, then by name, so the same directories give the same choice. A
+  version that another one states, when it differs from the one that stands, is
+  in the conflict record of the version.
 - **Tell the user**: which directories were found and which was used, as the
   line says. They remove the stale ones and generate again. Do not delete
   anything for them; ask first, and with nobody to ask, report it only.
@@ -78,16 +81,13 @@ values pages.
   (or PKG-INFO), or its metadata names no project, names another one (a renamed
   project, a stale install), or is damaged, so its name cannot be read (not
   UTF-8, no headers). One whose file cannot be opened says file-unreadable, for
-  the project metadata. Or the .dist-info or .egg-info found by its name for a
-  dependency installed where Pitloom runs names another package (the last line).
+  the project metadata.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
-- **Pitloom did**: Ignored that directory: the SBOM takes nothing from it. A
-  dependency has the version and the details of the next copy installed under
-  its own name, else none from an installed copy.
+- **Pitloom did**: Ignored that directory: the SBOM takes nothing from it.
 - **Tell the user**: which directory was ignored and why, as the line says. A
-  stale one is removed, or the project (pip install -e .) or the dependency
-  reinstalled, and the SBOM generated again. Do not delete or install anything
-  for them; ask first, and with nobody to ask, report it only.
+  stale one is removed, or the project reinstalled (pip install -e .), and the
+  SBOM generated again. Do not delete or install anything for them; ask first,
+  and with nobody to ask, report it only.
 - **Lines**:
 
   ```text
@@ -95,10 +95,40 @@ values pages.
   WARNING: DIR=<dir>: <entry> declares name <name>, not the project's; ignored [installed-metadata-unusable]
   WARNING: DIR=<dir>: <entry> declares no name; ignored [installed-metadata-unusable]
   WARNING: DIR=<dir>: <entry> is damaged, its name cannot be read; ignored [installed-metadata-unusable]
-  WARNING: DIR=<dir>: the installed metadata of <package> declares name <name>, not the dependency's; ignored [installed-metadata-unusable]
   ```
 
-- **Since**: 0.25.0; lines 4-5: 0.26.0
+- **Since**: 0.25.0; line 4: 0.26.0
+
+### `installed-metadata-unusable/name`
+
+- **Level**: WARNING.
+- **Means**: An installed .dist-info or .egg-info directory is named for one
+  package while the METADATA (PKG-INFO) in it states the name of another, so
+  which of the two is installed is not known. pip and uv refuse a wheel that
+  would leave such a directory; another installer, or a directory renamed or
+  edited by hand, can.
+- **SBOM effect**: weaker: what the SBOM says is less sure.
+- **Pitloom did**: Chose neither name. A project's dependency that one of the
+  two names fits, and no copy installed under its own name, no pin and no lock
+  gives a version, has the version when the directory and its metadata give the
+  same one, and nothing else from it: no licence, author or URL. It has none
+  when the two differ, one is missing or not read, when a requirement of the
+  project pins the dependency (for another environment, say), when the project
+  names both, or when several such directories do not agree; its provenance has
+  a source outcome (failed) that says which. 'loom env' lists the package as
+  pipdeptree does, by the name and version its metadata states.
+- **Tell the user**: which directory it is, the two names, and what the SBOM
+  takes from it: what a line on a dependency says, or for 'loom env' the name
+  and version of the metadata. They find out which package it is and reinstall
+  that one, or remove the directory, and generate again. Do not reinstall or
+  delete it for them; ask first, and with nobody to ask, report it only.
+- **Lines**:
+
+  ```text
+  WARNING: DIR=<dir>: named for <directory-package>, its metadata states <metadata-package>; only the version is taken, for <package> [installed-metadata-unusable/name]
+  WARNING: DIR=<dir>: named for <directory-package>, its metadata states <metadata-package>; nothing is taken for <package> [installed-metadata-unusable/name]
+  WARNING: DIR=<dir>: named for <directory-package>, its metadata states <metadata-package>; which of the two is installed is not known [installed-metadata-unusable/name]
+  ```
 
 ### `installed-metadata-unusable/package`
 
@@ -244,16 +274,16 @@ values pages.
 - **Means**: A setup.py is not Python the parser of the Python Pitloom runs on
   can read: a syntax error or a NUL byte; the failure is the parser's. The
   'Python not parsed' line is a setup.py over a limit of the parser (nested too
-  deeply, too long, an integer of too many digits), which may be valid Python.
-  The nested line is the line of a module that a setup.cfg attr: directive
-  names, too deeply nested to parse alone.
+  deeply, too long, an integer of too many digits), which may be valid Python;
+  as a WARNING it can also be the module that an attr: directive (setup.cfg,
+  tool.setuptools.dynamic) names for the version.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: As an ERROR, wrote nothing: the command exits 1 (the Action
   step fails), the library raises ValueError carrying the code. As a WARNING,
   read the project without it: a setup.py that does not parse while setup.cfg
   names the project leaves setup.cfg read alone; one read for pyproject.toml's
-  dynamic fields fills none of them; a nested attr: line leaves the field it was
-  read for unset, said once per file and field per process.
+  dynamic fields fills none of them; a module of an attr: directive leaves the
+  version unset, said once per file and process.
 - **Tell the user**: which file does not parse and the parser's failure, as the
   line says. They fix the syntax (setup.py runs as Python 3), try a newer Python
   for a file over a limit of the parser, or write the value as a literal, and
@@ -266,7 +296,6 @@ values pages.
   ERROR: FILE=<file>: Python not parsed; <failure> [metadata-malformed]
   WARNING: FILE=<file>: not valid Python; <failure> [metadata-malformed]
   WARNING: FILE=<file>: Python not parsed; <failure> [metadata-malformed]
-  WARNING: FILE=<file>: <name> line too deeply nested to parse; skipped for <field> [metadata-malformed]
   ```
 
 - **Since**: 0.25.0; lines 2, 4: 0.26.0

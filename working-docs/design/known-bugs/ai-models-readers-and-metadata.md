@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -290,3 +290,10 @@ index. Fixed entries are in
   2.15.0) states the shape as `config.build_input_shape`, which is passed over
   in silence. For 0.26.1.
   *Found 2026-12-29, reading of the Keras sources.*
+- [ ] **`no-match` is said where nothing was compared with (S, 0.26.2).** A
+  kit scan without a fingerprint database gives `inconclusive`, `no-match`,
+  as a real negative does: every reference score is `null` while
+  `has_weight_signals` is `true`, so `no-weight-signals` does not apply.
+  Proposal, for the owner: a reason `no-reference` where no reference score is
+  a number. *Found 2026-12-30, from captured 1.2.0 reports; the kit was not
+  run.*

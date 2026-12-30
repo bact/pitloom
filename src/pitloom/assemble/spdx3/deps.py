@@ -34,6 +34,7 @@ from pitloom.assemble.spdx3._dep_hashes import (
     trusted_lock_hash,
     write_hash,
 )
+from pitloom.assemble.spdx3._dep_misnamed import misnamed_outcomes
 from pitloom.assemble.spdx3._dep_version_record import version_conflict
 from pitloom.assemble.spdx3._package_ids import DependencyIdHits, dependency_package_id
 from pitloom.assemble.spdx3.deps_installed import (
@@ -209,14 +210,15 @@ def _finish_dependency_enrichment(
     entries: dict[str, str] | None = None,
     installed_source: str = INSTALLED_DEPENDENCY_SOURCE,
     pypi: bool = True,
+    installed: bool = True,
 ) -> tuple[SourceOutcome, ...]:
     """Apply the shared dependency-package completeness policy; the source
     outcomes of the package's licence, for its provenance.
 
     *installed_source* names the installed-metadata record: a project's
     dependency (default) or a deployed package's own (``loom env``).
-    *pypi* false reads no PyPI record, as *offline* does, for a package
-    PyPI's record of the name may not describe (a direct reference).
+    *pypi* false reads no PyPI record, as *offline* does (a direct reference,
+    which that of the name may not describe); *installed* false no installed copy.
     *entries*, the package's own provenance entries, takes those of the
     package's licences and of the hash written, if any; *lock_entry* is that
     of the lock *locked_hashes* are of."""
@@ -226,23 +228,25 @@ def _finish_dependency_enrichment(
         dep_package.software_packageUrl = purl
 
     weak, doc = WeakLicense(), (creation_info, doc_name, doc_uuid)
-    filled = _enrich_from_installed(
-        dep_name,
-        dep_package,
-        creation_info,
-        doc_name,
-        doc_uuid,
-        exporter,
-        expected_version=dep_version,
-        provenance_config=provenance_config,
-        encoder=encoder,
-        offline=offline,
-        content_type_detector=content_type_detector,
-        licence_settings=licence_settings,
-        weak=weak,
-        installed_source=installed_source,
-        entries=entries,
-    )
+    filled = set()
+    if installed:
+        filled = _enrich_from_installed(
+            dep_name,
+            dep_package,
+            creation_info,
+            doc_name,
+            doc_uuid,
+            exporter,
+            expected_version=dep_version,
+            provenance_config=provenance_config,
+            encoder=encoder,
+            offline=offline,
+            content_type_detector=content_type_detector,
+            licence_settings=licence_settings,
+            weak=weak,
+            installed_source=installed_source,
+            entries=entries,
+        )
 
     if "hash" not in filled and locked_hashes:
         locked = trusted_lock_hash(
@@ -453,6 +457,7 @@ def add_dependencies(
             lock_entry=lock_listing(dep_provenance, lock_entry),
             entries=dep_provenance_fields,
             pypi=group.on_pypi,
+            installed=group.not_locked is None,
         )
 
         exporter.add_package(dep_package)
@@ -465,7 +470,7 @@ def add_dependencies(
         emit_provenance(
             subject=dep_package,
             provenance=dep_provenance_fields,
-            source_outcome=outcomes,
+            source_outcome=(*misnamed_outcomes(group), *outcomes),
             creation_info=creation_info,
             doc_name=doc_name,
             doc_uuid=doc_uuid,

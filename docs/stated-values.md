@@ -130,6 +130,8 @@ dataset and lock file metadata, these are:
   `author`, `author_email` and the `Homepage` and `Source` URLs;
 - declared metadata against an installed `.egg-info` or `.dist-info`: version
   and licence;
+- several installed `.egg-info` or `.dist-info` folders of the project in its
+  directory: version, against the one that stands;
 - a licence field against a `License ::` classifier of one source;
 - the project's stated licence against the licence Pitloom detects in its
   files;
@@ -225,7 +227,7 @@ versions or platforms.
 | `author`, `author_email` | not the same set of names and addresses (letter case counts), unless the two files' options together name what `setup.cfg` names alone |
 | project URL | not the same text once stripped, under one label |
 | exact dependency pin | the locked version is not allowed by the pin |
-| dependency range | the locked version does not satisfy it; with no lock, the installed one |
+| dependency range | the locked version does not satisfy it; with no pin and no one locked version, the installed one |
 | lock file entries | not the same PEP 440 release |
 | dataset download URL | not the same text ignoring letter case; two spellings of one Hub dataset page agree |
 | dataset licence | not the same licence once both are read (`mit` and `MIT` agree) |
@@ -260,6 +262,7 @@ warnings for the project's other fields are printed too.
 | exact pin whose marker is false here, lock | the locked version | one `INFO:` (`dependency-pin-conflict/marker`) |
 | dataset references | the first | one `WARNING:` (`dataset-conflict`) |
 | lock file entries | neither: the package is left out of the transitive list | one `WARNING:` (`lock-entry-conflict`) |
+| lock file entries, another version installed, no pin | none | a conflict annotation and one `WARNING:` (`dependency-pin-conflict/not-locked`) |
 
 A `NONE` against a real licence is a conflict where licences are compared.
 By default a dependency's stated `NONE` is final: its licence files are not

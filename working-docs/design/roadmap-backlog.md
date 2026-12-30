@@ -227,7 +227,7 @@ Recorded findings; each is fixable on its own.
   [docs/allow-build.md](../../docs/allow-build.md).
 - **Embed and wheel scan**: signal-safe rewrite, `wheel --embed
   --sbom-basename`, more. See [embed-wheel-followups.md](embed-wheel-followups.md).
-- **setuptools config reading**: `version = attr:` crash, `file:` path
+- **setuptools config reading**: `file:` path
   confinement, untagged warnings. See [setuptools-config-followups.md](setuptools-config-followups.md).
 - **ID registry**: what v3 leaves open; dataset identity by name and version
   everywhere (needs a go-ahead). See

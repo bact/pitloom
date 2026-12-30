@@ -29,8 +29,8 @@ _SINCE: Final = "0.25.0"
 _NO_EDIT: Final = f"Do not edit the project for them; {ASK_FIRST}"
 #: What a build-only field leaves.
 _BUILD_ONLY: Final = (
-    "A built wheel or sdist states the value: an SBOM of it (loom wheel, an "
-    "sdist with PKG-INFO) records it."
+    "Where the project builds, its wheel or sdist states the value: an SBOM "
+    "of it (loom wheel, an sdist with PKG-INFO) records it."
 )
 
 #: A PDM version source only running project code resolves.
@@ -91,8 +91,8 @@ SDIST_DYNAMIC_LINE: Final = Line(
 VERSION_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: dynamic version (%(field)s) not read without a "
-    "build; the SBOM states none, one of a built wheel does",
-    since="0.26.0",
+    "build; the SBOM states none, the SBOM of a built wheel may",
+    since="0.26.1",
 )
 
 DYNAMIC_FIELD_NEEDS_BUILD: Final = Message(
@@ -113,7 +113,10 @@ DYNAMIC_FIELD_NEEDS_BUILD: Final = Message(
     "sdist's dynamic fields when the archive holds no "
     "PKG-INFO to state them, or a version of an SCM tag (hatch-vcs, "
     "uv-dynamic-versioning, setuptools-scm, poetry-dynamic-versioning), an "
-    "environment variable or a file or attribute that holds no plain one. "
+    "environment variable, a file or attribute that holds no plain one, or a "
+    "setuptools attribute whose package directory only running the project tells. "
+    "A version that the build itself refuses, such as one that is not PEP 440, "
+    "gives the same line. "
     "Pitloom runs project code to read metadata only where the line names "
     "--allow-build (a PDM version with a version_format, such a pattern or such "
     "a filter); "
@@ -183,14 +186,6 @@ INSTALLED_NAME_UNREAD_LINE: Final = Line(
     since="0.26.0",
 )
 
-#: The installed metadata found for a dependency names another package.
-DEPENDENCY_OTHER_NAME_LINE: Final = Line(
-    level="WARNING",
-    template="DIR=%(dir)s: the installed metadata of %(package)s declares name "
-    "%(name)s, not the dependency's; ignored",
-    since="0.26.0",
-)
-
 INSTALLED_METADATA_UNUSABLE: Final = Message(
     code="installed-metadata-unusable",
     condition="unusable",
@@ -199,24 +194,19 @@ INSTALLED_METADATA_UNUSABLE: Final = Message(
         OTHER_NAME_LINE,
         INSTALLED_NO_NAME_LINE,
         INSTALLED_NAME_UNREAD_LINE,
-        DEPENDENCY_OTHER_NAME_LINE,
     ),
     summary="A .dist-info or .egg-info directory in the project directory, "
     "read to complete the declared metadata, is not this project's: it has "
     "no METADATA (or PKG-INFO), or its metadata names no project, names "
     "another one (a renamed project, a stale install), or is damaged, so its "
     "name cannot be read (not UTF-8, no headers). One whose file cannot be "
-    "opened says file-unreadable, for the project metadata. Or the .dist-info "
-    "or .egg-info found by its name for a dependency installed where Pitloom "
-    "runs names another package (the last line).",
-    did="Ignored that directory: the SBOM takes nothing from it. A dependency "
-    "has the version and the details of the next copy installed under its own "
-    "name, else none from an installed copy.",
+    "opened says file-unreadable, for the project metadata.",
+    did="Ignored that directory: the SBOM takes nothing from it.",
     effect="thinner",
     actor="user",
     advice="Tell the user which directory was ignored and why, as the line "
-    "says. A stale one is removed, or the project (pip install -e .) or the "
-    "dependency reinstalled, and the SBOM generated again. Do not delete or "
+    "says. A stale one is removed, or the project reinstalled (pip install "
+    "-e .), and the SBOM generated again. Do not delete or "
     f"install anything for them; {ASK_FIRST}",
     subject_key="DIR",
     since=_SINCE,
@@ -236,7 +226,9 @@ INSTALLED_METADATA_AMBIGUOUS: Final = Message(
     summary="More than one .dist-info or .egg-info directory in the project "
     "directory names the project (an old install left beside a new one).",
     did="Used the one the line names: a .dist-info before an .egg-info, "
-    "then by name, so the same directories give the same choice.",
+    "then by name, so the same directories give the same choice. A version "
+    "that another one states, when it differs from the one that stands, is in "
+    "the conflict record of the version.",
     effect="weaker",
     actor="user",
     advice="Tell the user which directories were found and which was used, "

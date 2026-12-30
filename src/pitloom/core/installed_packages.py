@@ -17,27 +17,37 @@ See also: :mod:`pitloom.extract.env` (``loom env``, which describes another).
 
 from __future__ import annotations
 
+import os
 import re
+import sys
+import zipfile
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from importlib.metadata import (
     Distribution,
     PackageNotFoundError,
+    PathDistribution,
     distributions,
 )
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 
 from packaging.utils import canonicalize_name
 
 from pitloom.core.core_metadata_text import distribution_name, located
-from pitloom.core.installed_folders import entry_of, files_named
+from pitloom.core.installed_folders import (
+    egg_as_folder,
+    entry_of,
+    files_named,
+    of_folder,
+)
 from pitloom.core.placeholder_words import is_placeholder_word
 
 __all__ = [
     "installed_distribution",
     "installed_packages_on",
+    "installed_path",
     "is_other_name",
     "misnamed_folders",
 ]
@@ -58,6 +68,13 @@ def installed_packages_on(path: Sequence[str] | None) -> Iterator[None]:
         yield
     finally:
         _PATH.reset(token)
+
+
+def installed_path() -> tuple[str, ...]:
+    """The directories an installed package is looked up in, in their order;
+    ``""``, the current one to Python, as ``"."``."""
+    path = _PATH.get()
+    return tuple(one or os.curdir for one in (sys.path if path is None else path))
 
 
 def _spelt(name: str) -> str:
@@ -128,6 +145,31 @@ def installed_distribution(name: str) -> Distribution:
     return bare
 
 
+def _entries_named(place: Any, name: str) -> list[Any]:
+    """The path of each folder named for *name* in *place*, a directory of the
+    system or of a ZIP archive (a :class:`zipfile.Path`); none for another."""
+    if not isinstance(place, zipfile.Path):
+        return [entry_of(file) for file in files_named(place, name)]
+    wanted = canonicalize_name(name)
+    return [
+        one
+        for one in place.iterdir()
+        if one.name.endswith((".dist-info", ".egg-info"))
+        and canonicalize_name(of_folder(Path(one.name))) == wanted
+    ]
+
+
+def _by_place(place: Any, name: str) -> list[Any]:
+    """*place* itself, where no folder in it is named for *name*: an ``.egg`` that
+    is, or what a finder of its own says. Python finds ``acme-kit`` for ``acme``
+    in an archive too, and there none is."""
+    egg = egg_as_folder(str(place).rstrip("/"))
+    if egg is not None:
+        is_named = canonicalize_name(of_folder(egg)) == canonicalize_name(name)
+        return [place] if is_named else []
+    return [] if isinstance(place, zipfile.Path) else [place or "unknown"]
+
+
 def misnamed_folders(name: str) -> list[tuple[str, str]]:
     """The folders :func:`installed_distribution` passes over before it finds
     *name*, as each states the name of another package: the path, and that
@@ -141,9 +183,10 @@ def misnamed_folders(name: str) -> list[tuple[str, str]]:
         place = located(dist, "")
         entries = [
             entry
-            for entry in map(entry_of, files_named(place, name))
-            if distribution_name(Distribution.at(entry)) == stated
+            for entry in _entries_named(place, name)
+            if distribution_name(PathDistribution(entry)) == stated
         ]
-        for folder in map(str, entries) if entries else [str(place or "unknown")]:
-            found[folder] = stated
+        for folder in entries or _by_place(place, name):
+            # A folder of an archive, and the archive itself, end in a slash.
+            found[str(folder).rstrip("/").removesuffix(os.sep)] = stated
     return sorted(found.items())
