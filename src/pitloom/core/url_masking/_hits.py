@@ -77,13 +77,13 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
-from typing import Literal, NamedTuple
+from itertools import zip_longest
 
+from pitloom.core.url_masking._hit import FindingKind, Hit
 from pitloom.core.url_masking._loose import loose_urls
 from pitloom.core.url_masking._netloc import netloc_userinfos
 from pitloom.core.url_masking._normalise import (
     normalised,
-    normalised_sliced,
     split_enclosed,
     without_format,
 )
@@ -101,8 +101,9 @@ from pitloom.core.url_masking._purl_parts import (
     purl_version,
     qualifier_levels,
 )
+from pitloom.core.url_masking._runs import url_runs
 from pitloom.core.url_masking._tokens import TOKEN_RE
-from pitloom.core.url_masking._urls import WIDE_URL_START, find_urls
+from pitloom.core.url_masking._urls import WIDE_URL_START, FoundUrl, find_urls
 from pitloom.core.url_masking._userinfo import is_scp, scp_start
 
 __all__ = [
@@ -139,28 +140,6 @@ _QUERY_VALUE = re.compile(r"[?&;]([^&;#=?]*)=([^&;#]*)")
 #: A query or fragment parameter value of a URL, to the next ``&``, ``;``
 #: or ``#``.
 _ANY_PARAM_VALUE = re.compile(r"[?&;#][^&;#=?]*=([^&;#]*)")
-
-#: What a hit is: a user information or a parameter named like a secret
-#: (``secret``), an account name (``account``), a weak name (``weak``), an
-#: scp-style password (``scp``), a value nested or encoded deeper than read
-#: (``nesting``), an access token's shape (``token``).
-FindingKind = Literal["secret", "token", "scp", "nesting", "weak", "account"]
-
-
-class Hit(NamedTuple):
-    """What may be a credential, as found in a value."""
-
-    kind: FindingKind
-    #: The URL, address, token or qualifier as found (decoded, for a PURL
-    #: qualifier at a depth): it holds the credential.
-    view: str
-    #: Told, never refused (a weak name, an accepted account name).
-    weak: bool = False
-    #: What a message shows when the masker cannot mask *view* itself (a
-    #: qualifier encoded deeper than read).
-    shown: str | None = None
-    #: *view* is a slice of the value as given, so it is in it.
-    sliced: bool = False
 
 
 def _first_word_end(text: str) -> int:
@@ -204,40 +183,58 @@ def _purl_start(text: str, *, scp: bool) -> int | None:
     return found.start()
 
 
-def _url_hits(
-    url: str, *, account: bool, decode: bool = True, sliced: bool = False
-) -> list[Hit]:
+def _url_hits(url: str, *, account: bool, decode: bool = True) -> list[Hit]:
     """The hits of *url*, a value that is one URL (a URL inside it, such as
     ``?r=https://...``, is read on its own): each user information,
     parameter named like a secret or weak, and token shape; with *decode*,
     those of each query value and fragment once percent-decoded too
     (:func:`_decoded_value_hits`)."""
     hits: list[Hit] = []
-    for found in find_urls(url):
+    urls = find_urls(url)
+    runs = url_runs(url, urls)
+    for found, around in zip(urls, runs, strict=True):
         span = url[found.start : found.end]
         if found.userinfo is not None:
             hits.append(
-                Hit("account", span, weak=account, sliced=sliced)
+                Hit("account", span, weak=account, around=around)
                 if found.account
-                else Hit("secret", span, sliced=sliced)
+                else Hit("secret", span, around=around)
             )
         for param in found.params:
-            hits += _url_param_hits(url, span, param, sliced=sliced)
+            hits += (
+                hit._replace(around=around) for hit in _url_param_hits(url, span, param)
+            )
         hits += (
-            Hit("scp", value[2], sliced=sliced)
+            Hit("scp", value[2], around=around)
             for value in _QUERY_VALUE.finditer(url, found.start, found.end)
             if is_scp(value[2])
         )
         if decode:
-            hits += _decoded_value_hits(url, found.start, found.end, account=account)
-    hits += (
-        Hit("token", found.group(), sliced=sliced) for found in TOKEN_RE.finditer(url)
-    )
+            hits += (
+                hit._replace(around=around)
+                for hit in _decoded_value_hits(
+                    url, found.start, found.end, account=account
+                )
+            )
+    return hits + _token_hits(url, urls, runs)
+
+
+def _token_hits(url: str, urls: list[FoundUrl], runs: list[str]) -> list[Hit]:
+    """Each access token of *url*, in the run of *runs* (:func:`url_runs`) of the
+    one of its *urls* it stands in."""
+    hits: list[Hit] = []
+    at = -1
+    for found in TOKEN_RE.finditer(url):
+        while at + 1 < len(urls) and urls[at + 1].start <= found.start():
+            at += 1
+        inside = at >= 0 and found.end() <= urls[at].end
+        around = runs[at] if inside else None
+        hits.append(Hit("token", found.group(), around=around))
     return hits
 
 
 def _url_param_hits(
-    url: str, span: str, param: tuple[int, int, int, bool], *, sliced: bool
+    url: str, span: str, param: tuple[int, int, int, bool]
 ) -> list[Hit]:
     """The hit of *param* (:attr:`~pitloom.core.url_masking._urls.FoundUrl.params`)
     of the URL *span* of *url*; none for a secret name with an empty value
@@ -246,10 +243,10 @@ def _url_param_hits(
     if refused and not url[value:end].strip():
         return []
     if url.count("?", value, end) > MAX_QUERY_MARKS:
-        return [Hit("nesting", span, sliced=sliced)]
+        return [Hit("nesting", span)]
     if refused:
-        return [Hit("secret", span, sliced=sliced)]
-    return [Hit("weak", span, weak=True, sliced=sliced)]
+        return [Hit("secret", span)]
+    return [Hit("weak", span, weak=True)]
 
 
 def _decoded_value_hits(url: str, start: int, end: int, *, account: bool) -> list[Hit]:
@@ -320,67 +317,61 @@ def _param_hits(text: str, value: str) -> list[Hit]:
     return hits
 
 
-def _qualifier_value_hits(
-    value: str, *, scp: bool, account: bool, sliced: bool
-) -> list[Hit]:
+def _qualifier_value_hits(value: str, *, scp: bool, account: bool) -> list[Hit]:
     """The hits of a PURL qualifier value as a whole value
     (:func:`_value_hits`), or an access token when it is one."""
-    hits = _value_hits(value, scp=scp, account=account, sliced=sliced)
+    hits = _value_hits(value, scp=scp, account=account)
     token = TOKEN_RE.fullmatch(value.strip())
     if token is None:
         return hits
-    return [*hits, Hit("token", token.group(), sliced=sliced)]
+    return [*hits, Hit("token", token.group())]
 
 
-def _subpath_value_hits(
-    value: str, *, scp: bool, account: bool, sliced: bool
-) -> list[Hit]:
+def _subpath_value_hits(value: str, *, scp: bool, account: bool) -> list[Hit]:
     """The hits of a PURL subpath, a path: a whole scp-style address (with
     *scp*), else a URL anywhere in it and an access token."""
     value = value.strip()
     if scp and is_scp(value):
-        return [Hit("scp", value, sliced=sliced)]
-    return _url_hits(value, account=account, sliced=sliced)
+        return [Hit("scp", value)]
+    return _url_hits(value, account=account)
 
 
-def _value_hits(
-    value: str, *, scp: bool, account: bool, sliced: bool = False
-) -> list[Hit]:
+def _value_hits(value: str, *, scp: bool, account: bool) -> list[Hit]:
     """The hits of *value* when, as a whole (without the white space around
     it), it is a URL or (with *scp*) an scp-style address, either starting
     in its first word (this module's docstring); none for anything else."""
     value = value.strip()
     if _reads_as_url(value, scp=scp):
-        return _url_hits(value, account=account, sliced=sliced)
+        return _url_hits(value, account=account)
     if scp and is_scp(value):
-        return [Hit("scp", value, sliced=sliced)]
-    return _netloc_hits(value, sliced=sliced)
+        return [Hit("scp", value)]
+    return _netloc_hits(value)
 
 
-def _netloc_hits(text: str, *, sliced: bool) -> list[Hit]:
+def _netloc_hits(text: str) -> list[Hit]:
     """The user information of each URL of *text* with no scheme
     (``//user:password@h/x``)."""
+    starts = [start for start, _ in netloc_userinfos(text)]
+    # Each ends where the next starts: not as many copies of the text.
     return [
-        Hit("secret", text[start:], sliced=sliced)
-        for start, _ in netloc_userinfos(text)
+        Hit("secret", text[start:end])
+        for start, end in zip_longest(starts, starts[1:], fillvalue=len(text))
     ]
 
 
-def version_hits(purl: str, *, sliced: bool = False) -> list[Hit]:
+def version_hits(purl: str) -> list[Hit]:
     """The version of *purl* (:func:`purl_version`) when it is an scp-style
     address with a password, as written or at a percent-decode depth
     (``pkg:pypi/foo@alice:pw@h:o/r``)."""
     head = _PURL_HEAD_END.split(purl, maxsplit=1)[0]
-    for depth, level in enumerate(qualifier_levels(head)[0]):
+    for level in qualifier_levels(head)[0]:
         found = purl_version(level)
         if found is not None and is_scp(found[1]):
-            return [Hit("scp", found[1], sliced=sliced and depth == 0)]
+            return [Hit("scp", found[1])]
     return []
 
 
-def qualifier_hits(
-    item: str, *, scp: bool, account: bool, sliced: bool = False
-) -> list[Hit]:
+def qualifier_hits(item: str, *, scp: bool, account: bool) -> list[Hit]:
     """The hits of the PURL qualifier *item* (``key=value``): its name when
     it names a secret (or a weak one) and it has a value, its value as
     written and after each percent-decode (:func:`qualifier_levels`), and
@@ -394,7 +385,7 @@ def qualifier_hits(
         elif is_weak_name(key):
             hits.append(Hit("weak", item, weak=True, shown=shown))
     return hits + _levels_hits(
-        _qualifier_value_hits, item, value, shown, sliced, scp=scp, account=account
+        _qualifier_value_hits, item, value, shown, scp=scp, account=account
     )
 
 
@@ -403,29 +394,26 @@ def _levels_hits(
     item: str,
     value: str,
     shown: str | None,
-    sliced: bool,
     **flags: bool,
 ) -> list[Hit]:
     """The hits of *value*, a qualifier value or subpath of *item*, by
     *reader* with *flags* (``scp``, ``account``) as written and after each
     percent-decode (:func:`qualifier_levels`), each :func:`normalised`, and
     ``nesting`` (shown as *shown*, else as the masker shows *item*) when one
-    more decode would still change it. With *sliced* (*item* and *value*
-    slices of the value as given), each view as written is one too."""
+    more decode would still change it."""
     hits: list[Hit] = []
     levels, deeper = qualifier_levels(value)
     for depth, level in enumerate(levels):
         # Each depth as a reader reads it: a format character, a tab, CR
         # or LF a decode shows (``%E2%80%8B``) hides nothing there either.
-        hits += reader(normalised(level), sliced=sliced and depth == 0, **flags)
+        read = reader(normalised(level), **flags)
+        hits += read if depth == 0 else (hit._replace(around="") for hit in read)
     if deeper:
-        hits.append(Hit("nesting", item, shown=shown, sliced=sliced))
+        hits.append(Hit("nesting", item, shown=shown))
     return hits
 
 
-def subpath_hits(
-    purl: str, *, scp: bool, account: bool, sliced: bool = False
-) -> list[Hit]:
+def subpath_hits(purl: str, *, scp: bool, account: bool) -> list[Hit]:
     """The hits of what follows the first ``#`` of *purl* (its subpath, or a
     URL fragment in its last qualifier), read as a nested value at each
     decode depth; none without a ``#``."""
@@ -433,7 +421,7 @@ def subpath_hits(
     if not mark:
         return []
     return _levels_hits(
-        _subpath_value_hits, purl, subpath, None, sliced, scp=scp, account=account
+        _subpath_value_hits, purl, subpath, None, scp=scp, account=account
     )
 
 
@@ -444,49 +432,47 @@ def iter_hits(
     docstring) once :func:`normalised`, in order; with *embedded* (an
     identifier Pitloom stores, never prose), each URL and access token
     anywhere in it too (``urn:x:https://u:p@h``), as written and after each
-    percent-decode, as a PURL qualifier is read. A hit says whether its
-    view is a slice of *text* (:attr:`Hit.sliced`)."""
+    percent-decode, as a PURL qualifier is read."""
     given = text
-    text, sliced = normalised_sliced(text)
-    hits = _whole_hits(text, scp=scp, account=account, sliced=sliced)
+    text = normalised(text)
+    hits = _whole_hits(text, scp=scp, account=account)
     if embedded:
-        hits += _levels_hits(
-            _embedded_hits, text, text, None, sliced, scp=scp, account=account
-        )
+        hits += _levels_hits(_embedded_hits, text, text, None, scp=scp, account=account)
     if any(hit.kind == "secret" for hit in hits):
         return hits
     # Read as given: the masker reads a tab or a line break in a loose URL as
     # the end of a word.
     levels = qualifier_levels(given)[0] if embedded else [given]
     return hits + [
-        Hit("secret", url, sliced=depth == 0)
+        Hit("secret", url, around=None if depth == 0 else "")
         for depth, level in enumerate(levels)
         for url in loose_urls(level)
     ]
 
 
-def _embedded_hits(text: str, *, scp: bool, account: bool, sliced: bool) -> list[Hit]:
+def _embedded_hits(text: str, *, scp: bool, account: bool) -> list[Hit]:
     """The URLs and access tokens anywhere in *text*, an identifier Pitloom
     stores at one decode depth: an id built from a name percent-encodes it
     (``https:%2F%2Fu:p@h``), so each depth is read (:func:`_levels_hits`)."""
     del scp
     # Each depth of the whole text is read, so a value in it is not decoded
     # again on its own.
-    hits = _url_hits(text, account=account, decode=False, sliced=sliced)
-    return hits + _netloc_hits(text, sliced=sliced)
+    hits = _url_hits(text, account=account, decode=False)
+    return hits + _netloc_hits(text)
 
 
-def _whole_hits(text: str, *, scp: bool, account: bool, sliced: bool) -> list[Hit]:
+def _whole_hits(text: str, *, scp: bool, account: bool) -> list[Hit]:
     """The hits of *text*, :func:`normalised`, by what it is as a whole."""
     start = _purl_start(text, scp=scp)
     if start is not None:
         text = text[start:]
-        hits = version_hits(text, sliced=sliced) if scp else []
+        hits = version_hits(text) if scp else []
         for item in purl_qualifiers(text)[1]:
-            hits += qualifier_hits(item, scp=scp, account=account, sliced=sliced)
-        return hits + subpath_hits(text, scp=scp, account=account, sliced=sliced)
+            hits += qualifier_hits(item, scp=scp, account=account)
+        hits += subpath_hits(text, scp=scp, account=account)
+        return [hit._replace(around=text) for hit in hits]
     requirement = _REQUIREMENT.fullmatch(text)
     if requirement is not None:
         url = requirement["url"]
-        return _value_hits(url, scp=False, account=account, sliced=sliced)
-    return _value_hits(text, scp=scp, account=account, sliced=sliced)
+        return _value_hits(url, scp=False, account=account)
+    return _value_hits(text, scp=scp, account=account)

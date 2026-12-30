@@ -54,6 +54,9 @@ _SECRET = "s3cret"
 _TEXT = f"see https://user:{_SECRET}@h.example/x"
 _MASKED = "see https://***:***@h.example/x"
 _CODE = "credentials-unsafe/conflict-masked"
+_WRITTEN = "credentials-unsafe/written"
+#: The project whose licence text is of several lines, which has no line of its own.
+_LONG = "in-a-part-of-a-text"
 _PART = MIT_TEXT[:700]
 _TABLE = licence_text(_TEXT)
 _HEADER = f"License: {_TEXT}\n"
@@ -71,7 +74,7 @@ _SPELT = _TABLE + _classifiers(_ISC, "Apache Software License")
 _KEPT: dict[str, Build] = {
     "part-of-a-text": on_route("directory", _TABLE, LICENSE=_PART),
     # two licences that Pitloom cannot compare do not disagree
-    "in-a-part-of-a-text": on_route(
+    _LONG: on_route(
         "directory", licence_text(f"{_PART.decode()}\n{_TEXT}"), LICENSE=APACHE_TEXT
     ),
     "setup-py": with_setup_py(f"license={_TEXT!r}", "", LICENSE=_PART.decode()),
@@ -134,8 +137,11 @@ def _both(
     return graph, plain
 
 
-def _lines(caplog: pytest.LogCaptureFixture) -> list[str]:
-    found = [message for code, message in coded(caplog) if code == _CODE]
+def _lines(caplog: pytest.LogCaptureFixture, wanted: str = _CODE) -> set[str]:
+    """The lines with the code *wanted*, and none with the other of the two."""
+    said = list(coded(caplog))
+    found = {message for code, message in said if code == wanted}
+    assert not {code for code, _ in said} & ({_CODE, _WRITTEN} - {wanted})
     assert _SECRET not in caplog.text
     caplog.clear()
     return found
@@ -150,7 +156,8 @@ def test_a_record_changes_no_licence(
 ) -> None:
     """The licence elements are those the same project has without a record;
     the record itself holds the text masked, points at the element that
-    states it, and breaks no rule."""
+    states it, and breaks no rule. A licence of one line has the line of any
+    value with a credential, one of several lines that of the record."""
     caplog.set_level(logging.INFO, logger="pitloom")
     build = {**_KEPT, **_GAVE_WAY}[name]
     graph, plain = _both(build, tmp_path, monkeypatch)
@@ -159,11 +166,13 @@ def test_a_record_changes_no_licence(
     assert _SECRET not in json.dumps(record)
     assert not parse_conflict_statement(record).problems
     (side,) = [c for c in record["candidate"] if _MASKED in c["value"]]
-    (line,) = _lines(caplog)
+    written = name in _KEPT and name != _LONG
+    (line,) = _lines(caplog, _WRITTEN if written else _CODE)
     if name in _KEPT:
         by_id = {str(e.get("spdxId")): e for e in graph}
         assert _TEXT in str(license_value(text_behind(by_id, by_id[side["ref"]])))
-        assert "the record states it masked, another field of the SBOM as" in line
+        if not written:
+            assert "the record states it masked, another field of the SBOM as" in line
     else:
         assert "ref" not in side
         assert _SECRET not in json.dumps(graph)
@@ -203,20 +212,29 @@ def test_one_licence_is_in_no_dispute() -> None:
     assert disputed_texts((), [_TEXT, "MIT"]) == (_TEXT, "MIT")
 
 
-def test_the_refuse_mode_refuses_nothing_for_the_record(tmp_path: Path) -> None:
-    """A licence that states a URL is text; so is it in the record, masked."""
+@pytest.mark.parametrize("lines", [1, 2])
+def test_the_refuse_mode_refuses_nothing_for_the_record(
+    tmp_path: Path, lines: int
+) -> None:
+    """A licence of several lines that states a URL is text; so is it in the
+    record, masked. One of one line is refused for itself."""
+    text = "\n".join([_TEXT, "A second line."][:lines])
     files = {
         "pyproject.toml": '[project]\nname = "demo"\nversion = "1"\n'
-        + licence_text(_TEXT),
+        + licence_text(text),
         "LICENSE": _PART.decode(),
     }
     in_directory(files)(tmp_path)
     policy = CredentialPolicy(refuse=True)
+    if lines == 1:
+        with pytest.raises(ValueError, match="hold credentials; the SBOM is refused"):
+            generate_project_sbom(tmp_path, offline=True, credentials=policy)
+        return
     graph = graph_of_sbom(
         generate_project_sbom(tmp_path, offline=True, credentials=policy)
     )
     (record,) = _records(graph)
-    assert _MASKED in {c["value"] for c in record["candidate"]}
+    assert any(_MASKED in c["value"] for c in record["candidate"])
     assert _TEXT in json.dumps(_licences(graph))
 
 

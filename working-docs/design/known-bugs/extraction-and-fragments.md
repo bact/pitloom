@@ -328,6 +328,16 @@ the one list.
 - [ ] **"names no package" is said for a `Name` that holds U+FFFD or a
   control character (low).** `_left_out` (`extract/env_left_out.py`) gives it
   the line of a blank name.
+- [ ] **A number as a Poetry `branch`, `tag`, `rev` or `subdirectory` is taken
+  silently (low).** It goes into the requirement's URL as it is.
+  *Found 2026-12-26, review of the dependency message lines.*
+- [ ] **An installed folder of one version whose `METADATA` states another is
+  taken at `METADATA`'s, in silence (low).** `other-1.0.dist-info` with
+  `Version: 2.0`: pip and PyPA's `installer` install such a wheel, uv refuses it.
+  *Found 2026-12-30, work on [installed-folder-of-two-names.md](../../implementation/installed-folder-of-two-names.md).*
+- [ ] **A FIFO as the `METADATA` of an installed package the project needs blocks
+  the run (low).** The read in `importlib.metadata` waits for a writer.
+  *Found 2026-12-30, review of the installed folders of two names.*
 
 ## Fixed
 
@@ -428,23 +438,7 @@ release ships.
   each fragment that names it there restated the replaced value
   (`ModelNames._stated`).
   *Found 2026-12-01, round-2 review of #596.*
-- [x] **Usage scan: a latin-1 coding cookie skips the file, and
-  `open(b"model.pkl")` is not matched (S).** Fixed by #602: a script is
-  decoded as Python reads it (`tokenize.detect_encoding`: its cookie or
-  byte-order mark, else UTF-8; a cookie that names no usable codec is
-  ignored and the file read as UTF-8; text that is not of the encoding the
-  cookie names says `[file-unreadable/not-declared-encoding]`), and a bytes
-  literal is a path where Python takes one: by itself or through a
-  single-assignment constant, in bytes `+` bytes and in an all-bytes
-  `os.path.join`; not in an f-string, `%`, `.format()`, `Path(...)` or a mix
-  with `str`, nor as an `open` mode. It is decoded as UTF-8
-  (`surrogateescape`), which reaches a non-ASCII directory only: a script is
-  parsed only when its text holds the model's file name, and a non-ASCII
-  name in a bytes literal is written as escapes (`b"mod\xc3\xa8le.pkl"`).
 - [x] **Usage scan: `raise ValueError(...) from load(P)` gives no edge (S).**
   Fixed by #600: only the raised exception's call (`Raise.exc`) is a
   mention; its `from` cause is read like any other call.
   *Found 2026-11-03, review of the 0.22.1 release.*
-- [ ] **A number as a Poetry `branch`, `tag`, `rev` or `subdirectory` is taken
-  silently (low).** It goes into the requirement's URL as it is.
-  *Found 2026-12-26, review of the dependency message lines.*

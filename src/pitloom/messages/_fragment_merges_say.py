@@ -26,6 +26,7 @@ from pitloom.messages._field_writers import DescribedValue
 from pitloom.messages._fragments_merge import (
     AMBIGUOUS_REFERENCE_LINE,
     AMBIGUOUS_REFERENCES_LINE,
+    COMMITS_KEPT_LINE,
     CONCLUSION_REPLACED_LINE,
     ENTRY_CONFLICT_LINE,
     FRAGMENT_CONFLICT,
@@ -107,6 +108,24 @@ def warn_property_conflict(
         entry_key=key,
         kept=kept_text,
         dropped=dropped_text,
+    )
+
+
+def warn_commits_kept(
+    log: logging.Logger, *, spdx_id: str, prop: str, number: int, kept: str
+) -> None:
+    """The ``WARNING:`` on *log* for the element *spdx_id*, which holds SWHIDs
+    of *number* commits, *kept* the first, while its location, the property
+    *prop*, does not name exactly one of them (``fragment-conflict``)."""
+    emit(
+        log,
+        FRAGMENT_CONFLICT,
+        logging.WARNING,
+        line=COMMITS_KEPT_LINE,
+        spdx_id=spdx_id,
+        property=prop,
+        number=number,
+        kept=_value(kept),
     )
 
 

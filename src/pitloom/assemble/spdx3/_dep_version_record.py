@@ -21,6 +21,10 @@ that stood over a range, the claim names the lock in ``agrees`` (ruled
 The installed version stands over a range it does not meet where no lock
 gives one: no project pinned it, so its rule is ``source-order``.
 
+Where the lock holds the package at several versions and the installed one is
+none of them, no version stands: each is ``passed-over`` and the rule is
+``no-rule``, as in the lock's own record of the main package.
+
 The value that stands is the pin's that gave no way to the lock, where one
 did, else the standing string's; a lock's claim in the record has the
 ``Note`` of its own entry too (the lock it supersedes).
@@ -43,6 +47,8 @@ from typing import Final
 
 from pitloom.assemble.spdx3._conflict_written import say_not_written
 from pitloom.assemble.spdx3._dep_groups import Declared, DependencyGroup
+from pitloom.assemble.spdx3._dep_installed_version import NotLocked
+from pitloom.assemble.spdx3._dep_misnamed import misnamed_version_claim
 from pitloom.assemble.spdx3.deps_installed import (
     VERSION_FROM_ENVIRONMENT,
     VERSION_FROM_LOCK,
@@ -181,10 +187,11 @@ def _rule_of(standing: Declared) -> str:
     return cm.RULE_EXPLICIT_PIN
 
 
-def _installed_entry(group: DependencyGroup, rule: str | None = None) -> str:
-    """The entry of the installed version of *group*'s package, with *rule*."""
-    claim = environment_version_claim(group.name, INSTALLED_DEPENDENCY_SOURCE)
-    return claims_entry(dataclasses.replace(claim, rule=rule))
+def _installed_claim(declared: Declared, package: str) -> cm.Claim:
+    """The claim of the installed version that *declared*, of *package*, has."""
+    return misnamed_version_claim(declared, package) or environment_version_claim(
+        package, INSTALLED_DEPENDENCY_SOURCE
+    )
 
 
 def _lock_agrees(group: DependencyGroup) -> bool:
@@ -224,7 +231,8 @@ def version_entry(group: DependencyGroup, listing: str, lock_entry: str) -> str 
     if standing.version_from == VERSION_FROM_LOCK:
         return lock_version_entry(lock_entry, group.name, rule)
     if standing.version_from != VERSION_FROM_PIN:
-        return _installed_entry(group, rule)
+        installed = _installed_claim(standing, group.name)
+        return claims_entry(dataclasses.replace(installed, rule=rule))
     claim = _declared_claim(standing, listing)
     if claim is None:
         return None
@@ -268,6 +276,31 @@ def _passed_over(
         )
 
 
+def _not_locked_conflict(
+    found: NotLocked, package: str, lock_entry: str
+) -> FieldConflict | None:
+    """The record of *package*, which has no version: each of the several its
+    lock holds and the installed one, that is none of them. ``None`` where the
+    lock's entry keeps no one claim, said as in :func:`version_conflict`, which
+    raises as this does."""
+    locks = _lock_claims(lock_entry, package)
+    if len(locks) != 1:
+        say_not_written(package, VERSION_FIELD, _NOT_ONE_CLAIM)
+        return None
+    installed = _installed_claim(found.installed, package)
+    lock = caller_entry(locks[0], of=_LOCKED).claims[0]
+    sides = [(lock, version) for version in found.locked]
+    candidates = [
+        claim_candidate(VERSION_FIELD, claim, value, cm.PASSED_OVER)
+        for claim, value in (*sides, (installed, found.installed.version))
+    ]
+    return cm.ConflictRecord(
+        field=VERSION_FIELD,
+        candidates=distinct_candidates(candidates),
+        rules=((VERSION_FIELD, cm.RULE_NO_RULE),),
+    )
+
+
 def version_conflict(
     group: DependencyGroup, listing: str, lock_entry: str
 ) -> FieldConflict | None:
@@ -285,6 +318,8 @@ def version_conflict(
         pitloom.messages.CodedValueError: The claim of a side, also of one that
             gave way, breaks a rule (``claim-invalid/entry``).
     """
+    if group.not_locked is not None:
+        return _not_locked_conflict(group.not_locked, group.name, lock_entry)
     standing = group.standing
     passed = list(_passed_over(group, listing, lock_entry))
     if standing is None or not passed:

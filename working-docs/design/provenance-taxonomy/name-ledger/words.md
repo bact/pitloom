@@ -102,7 +102,7 @@ Spelt: kebab-case.
 | `read` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `method.md`: the two levels are ruled (2026-11-14), not the words; the quote is of all |
 | `synthesized` | `core.claim._vocab` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `method.md`: the two levels are ruled (2026-11-14), not the words; the quote is of all |
 
-## Word of `no-claim-reason` (7)
+## Word of `no-claim-reason` (8)
 
 Spelt: kebab-case.
 
@@ -111,6 +111,7 @@ Spelt: kebab-case.
 | `names-no-license` | `inconclusive` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [reason.md](../reason.md) |  |
 | `near-miss` | `inconclusive` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [reason.md](../reason.md) |  |
 | `no-match` | `inconclusive` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [reason.md](../reason.md) |  |
+| `no-reference` | `inconclusive` | `core.claim._vocab_outcome` | ruled, 2026-12-30 | [no-reference.md](../no-reference.md) |  |
 | `no-weight-signals` | `inconclusive` | `core.claim._vocab_outcome` | ruled, 2026-12-23 | [model-claims-replay/open-rulings/vocabulary-and-schema.md](../../../implementation/model-claims-replay/open-rulings/vocabulary-and-schema.md) |  |
 | `partial-notice` | `inconclusive` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [reason.md](../reason.md) |  |
 | `several-texts` | `inconclusive` | `core.claim._vocab_outcome` | ruled, 2026-12-08 | [reason.md](../reason.md) |  |

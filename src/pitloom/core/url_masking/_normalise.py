@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import unicodedata
 
-__all__ = ["normalised", "normalised_sliced", "split_enclosed", "without_format"]
+__all__ = ["normalised", "split_enclosed", "without_format"]
 
 #: The closing character of each pair that may enclose a whole value.
 _ENCLOSING = {"<": ">", '"': '"', "'": "'"}
@@ -41,15 +41,8 @@ def normalised(text: str) -> str:
     a space at its start (which ``urllib`` drops: ``htt\tps://u:p@h`` is
     ``https://u:p@h``), the white space around it and one pair of enclosing
     ``<>`` or quotes (``<https://...>``)."""
-    return normalised_sliced(text)[0]
-
-
-def normalised_sliced(text: str) -> tuple[str, bool]:
-    """:func:`normalised` *text*, and whether it is a slice of *text* (no
-    character was dropped inside it), so that each slice of it is in
-    *text* too."""
     plain = without_format(text).translate(_URLLIB_DELETES)
-    return split_enclosed(plain.lstrip(_URLLIB_LEADING))[1], len(plain) == len(text)
+    return split_enclosed(plain.lstrip(_URLLIB_LEADING))[1]
 
 
 def split_enclosed(text: str) -> tuple[str, str, str]:
