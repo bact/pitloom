@@ -48,6 +48,13 @@ _OR_LATER = "either version {} of the License, or\n(at your option) any later ve
         ("Under GPLv2+.", "Demo is under version 2 of the GPL only.", None),
         ("Under GPLv2+.", "Demo is only under the GPLv2.", None),
         ("Under GPLv2+.", "Under version 2, not any later version.", None),
+        ("Under GPLv2+.", "Demo is under GPL v. 2 only.", None),
+        ("Under GPLv2+.", "Under version 2, and no later version.", None),
+        (
+            "Under GPLv2+.",
+            "Only under the terms of the GNU General Public License, version 2.",
+            None,
+        ),
         ("Under GPLv2+.", "Under version 3 only.", _LATER),
         ("Under GPLv2+.", "Only Ann may say so. See version 2 of it.", _LATER),
         ("Under GPL-2.0-only.", "This program is under GPLv2+.", _ONLY),
@@ -155,6 +162,7 @@ def test_the_notice_above_a_whole_text_states_its_variant(licence: str) -> None:
         ("/*\n * Copyright (C) 2020 Ann Example\n * Under GPLv2+.\n */", _LATER),
         ("-- Copyright (C) 2020 Ann Example\n-- Under GPLv2+.", _LATER),
         ("\ufeffUnder GPLv2+.", _LATER),
+        ("\ufeff# Copyright (C) 2020 Ann Example\n# Under GPLv2+.", _LATER),
         # Quoted, doubted or a box to tick.
         ('"Under GPLv2+."', None),
         ("Under GPLv2+ (?)", None),

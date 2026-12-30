@@ -115,16 +115,15 @@ _LINK: Final = re.compile(r"<(https?://[^\s<>]{1,200})>")
 _PLAIN: Final = re.compile(r"[\sA-Za-z0-9.,;:()/+*#=_-]*")
 #: A box to tick: brackets with no word in them.
 _EMPTY: Final = re.compile(r"\([^A-Za-z0-9()]*\)")
-#: A version with ``only``, or ``not any later``, a few words after or before it.
+#: A version with ``only``, or ``no later``, at most 16 words after or before it.
+_SOME: Final = r"(?:[^ ]+ ){0,16}?"
 _ONLY: Final = re.compile(
-    rf"{_VERSION.pattern}(?= (?:[a-z]+ ){{0,7}}(?:only\b|not (?:any|a|or) "
+    rf"{_VERSION.pattern}(?= {_SOME}(?:only\b|(?:not|no) (?:(?:any|a|or) )?"
     r"(?:later|newer|higher)\b))"
-    rf"|\bonly (?:[a-z]+ ){{0,7}}(?:version|v|[al]?gplv?|licen[cs]es?) ({_NUMBER})\b"
+    rf"|\bonly (?={_SOME}(?:version|v|[al]?gplv?|licen[cs]es?) ({_NUMBER})\b)"
 )
-#: The byte order mark of a file, and the sign of a comment that a line starts with.
-_SIGN: Final = re.compile(
-    r"\A\ufeff|^[ \t]*(?:#+|//+|/\*+|\*+/?|--+)(?=\s|$)", re.MULTILINE
-)
+#: The sign of a comment that a line starts with.
+_SIGN: Final = re.compile(r"^[ \t]*(?:#+|//+|/\*+|\*+/?|--+)(?=\s|$)", re.MULTILINE)
 
 
 def _words(text: str) -> str:
@@ -133,7 +132,7 @@ def _words(text: str) -> str:
 
 def _without_copyright(text: str) -> str:
     """*text* without its copyright lines, nor the signs of a comment."""
-    text = _SIGN.sub("", text)
+    text = _SIGN.sub("", text.removeprefix("\ufeff"))
     return "\n".join(
         line
         for line in without_copyright_lines(text).splitlines()
@@ -161,13 +160,10 @@ def _full(number: str) -> str:
 
 
 def _is_said_only(below: str, version: str) -> bool:
-    """Whether a sentence *below* the title says *version* and ``only``
-    (:data:`_ONLY`): no text of these licences has one."""
-    return any(
-        _full(after or before) == version
-        for sentence in _SENTENCE_END.split(below)
-        for after, before in _ONLY.findall(_words(sentence))
-    )
+    """Whether the words *below* the title say *version* and ``only`` near it
+    (:data:`_ONLY`): no text of these licences does."""
+    found = _ONLY.findall(_words(below))
+    return any(_full(after or before) == version for after, before in found)
 
 
 def _stated(words: str, kind: str, version: str) -> str | None:

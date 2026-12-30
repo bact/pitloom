@@ -184,7 +184,7 @@ nothing is read from:
   has to say "this program" (or package, library and the like) or name nothing,
   as a name may be one of a part;
 - a notice of another licence or version than the text, or two that differ; or one
-  of a later version with a sentence below the title that says "only" of that version;
+  of a later version with "only" said of that version below the title;
 - a notice beside any other line, such as a heading (`Demo 1.3`), a sentence on a
   bundled work or an exception;
 - a notice in quotation marks, with a `?` or behind a box to tick.
