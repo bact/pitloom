@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from typing import Final
 
 from pitloom.core.claim import SourceOutcome
+from pitloom.core.dataset_passed_over import PassedOverValues
 from pitloom.core.value_strength import is_placeholder as _is_placeholder
 
 #: Package comment for a dataset or model whose source lists several licences.
@@ -157,6 +158,9 @@ class DatasetMetadata:
     # request that failed, a lookup not made), in the order tried; written
     # in the provenance statement's list ``source_outcome``.
     source_outcome: list[SourceOutcome] = field(default_factory=list)
+
+    # What other references to this dataset state that differs.
+    passed_over: PassedOverValues = field(default_factory=PassedOverValues)
 
 
 @dataclass

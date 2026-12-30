@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-22
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -258,7 +258,7 @@ warnings for the project's other fields are printed too.
 | exact pin, lock | the declared pin | a conflict annotation and one `WARNING:` (`dependency-pin-conflict`) |
 | range, lock | the locked version | the same |
 | exact pin whose marker is false here, lock | the locked version | one `INFO:` (`dependency-pin-conflict/marker`) |
-| dataset references | the first | one `WARNING:` (`dataset-conflict`) |
+| dataset references | the first | one `WARNING:` (`dataset-conflict`) and a [conflict record](metadata-provenance-project.md#conflicts) |
 | lock file entries | neither: the package is left out of the transitive list | one `WARNING:` (`lock-entry-conflict`) |
 
 A `NONE` against a real licence is a conflict where licences are compared.

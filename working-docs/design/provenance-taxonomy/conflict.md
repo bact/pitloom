@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -291,7 +291,7 @@ is work for the code stage under "What is recorded", item 1.
 
 | Site | What is selected | Rule, as read | Loser recorded today |
 | --- | --- | --- | --- |
-| `dataset-conflict`: `core/dataset_merge.py` (`merge_dataset_into`) | two references of a model to one dataset that set one field to different values: the value of the reference merged first (the order of first appearance) stays | `tie-break` | no: one `WARNING:`, the other value dropped |
+| `dataset-conflict`: `core/dataset_merge.py` (`merge_dataset_into`) | two references of a model to one dataset that set one field to different values: the value of the reference merged first (the order of first appearance) stays | `tie-break` | yes, and one `WARNING:` |
 | `fragment-conflict`: `assemble/spdx3/_fragments_props.py` (`_merge_scalar`, `_merge_colliding_entry`) | a property, or a dictionary key, set twice: the value merged first stays (the project's own element, then the fragments in merge order; `loom merge` merges its files sorted by name, `assemble/spdx3/_fragments_read.py`, `fragment_files`) | `source-order` (rule 5), also between configured fragments; `tie-break` between two files of `loom merge` | yes, and one `WARNING:` naming kept and dropped |
 | `installed-metadata-ambiguous`: `extract/project/installed.py` (`_sort_key`, `_discover_candidate`) | several in-tree `.dist-info`/`.egg-info` of the project: `.dist-info` before `.egg-info`, then by marker path | `source-order` (the kind), then `tie-break` (the path) | no: one `WARNING:` listing the candidates |
 | `file-discovery-conflict`: `core/_models_wheel_setuptools.py` (`_dedupe_by_distribution_path`) | two source files of one wheel path: the first found stays | `tie-break` (the discovery order). A member of a file set, not a field's value | no: one `WARNING:` |

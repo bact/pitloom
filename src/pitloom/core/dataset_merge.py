@@ -9,8 +9,9 @@ with all its roles.
 Two references name one dataset when :func:`~pitloom.core.dataset_names.
 dataset_key` gives the same key. The first reference's values win; a later
 one only fills a field the first leaves unset, with that field's provenance.
-A field both set to different values keeps the first, with one warning per
-field and model (:class:`~pitloom.messages.datasets.DatasetModel`), a field
+A field both set to different values keeps the first and holds the other
+(:attr:`~pitloom.core.dataset_metadata.DatasetMetadata.passed_over`), with one
+warning per field and model (:class:`~pitloom.messages.datasets.DatasetModel`), a field
 a reference's route already said
 (:attr:`~pitloom.core.dataset_metadata.DatasetReference.said_conflicts`)
 not again. A list or text field is unset when empty:
@@ -27,6 +28,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import LICENSE_FIELD
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.dataset_metadata import (
@@ -36,6 +38,7 @@ from pitloom.core.dataset_metadata import (
     provenance_key,
 )
 from pitloom.core.dataset_names import dataset_key, log_one_dataset
+from pitloom.core.dataset_passed_over import PassedOver
 from pitloom.core.hub_dataset_id import hub_dataset_page
 from pitloom.core.invocation import called_by_script
 from pitloom.core.licence_claims import licence_claims
@@ -50,11 +53,14 @@ __all__ = [
     "dataset_model",
     "merge_dataset_into",
     "merge_dataset_references",
+    "value_text",
 ]
 
 #: Fields that identify the dataset or record where values came from; never
 #: filled or compared field by field.
-_NOT_MERGED = frozenset({"name", "provenance"}) | frozenset(FOLLOWER_FIELDS.values())
+_NOT_MERGED = frozenset(
+    {"name", "provenance", "passed_over", "source_outcome", *FOLLOWER_FIELDS.values()}
+)
 
 
 @dataclass
@@ -113,6 +119,24 @@ def _differ(field_name: str, mine: Any, theirs: Any) -> bool:
             return False
         return str(mine).casefold() != str(theirs).casefold()
     return bool(mine != theirs)
+
+
+def value_text(value: Any) -> str:
+    """*value* of a dataset's field, not unset, as a conflict record states
+    it: a text as it is, any other (a list, a number) as JSON."""
+    return value if isinstance(value, str) else canonical_json(value)
+
+
+def _pass_over(target: DatasetMetadata, other: DatasetMetadata, name: str) -> None:
+    """Hold on *target* the value of the field *name* that *other* states."""
+    target.passed_over.add(
+        PassedOver(
+            name,
+            value_text(getattr(other, name)),
+            other.provenance.get(provenance_key(name), ""),
+            other.further_licenses if name == LICENSE_FIELD else None,
+        )
+    )
 
 
 def _drops_licences(target: DatasetMetadata, other: DatasetMetadata) -> bool:
@@ -187,8 +211,10 @@ def merge_dataset_into(
     *model* to the same dataset; warn once of each field (not in *warned*,
     which this updates) both set to different values: the first is kept,
     but for a licence that names only a family the other is a licence of
-    (:func:`_settle_family`). Further licences only *other* lists are a
-    difference of the licence: they are dropped.
+    (:func:`_settle_family`). *target* holds each value not kept, that of a
+    field warned of before too, and those *other* holds; and the
+    outcomes of the sources of both. Further licences only
+    *other* lists are a difference of the licence: they are dropped.
     The warning is logged on *say_on* (a model reader passes its own
     logger, so a model scan relays it naming the model's stable path)."""
     for item in dataclasses.fields(DatasetMetadata):
@@ -199,15 +225,23 @@ def merge_dataset_into(
             continue
         if _is_unset(mine):
             _fill(target, other, item.name)
-        elif item.name in warned:
-            continue  # said to conflict, the first kept
-        elif item.name == "license" and _settle_family(target, other, model, say_on):
+        elif (
+            item.name == "license"
+            and item.name not in warned
+            and _settle_family(target, other, model, say_on)
+        ):
             continue
         elif _differ(item.name, mine, theirs) or (
             item.name == "license" and _drops_licences(target, other)
         ):
-            warned.add(item.name)
-            warn_dataset_conflict(say_on, model, target.name, item.name)
+            _pass_over(target, other, item.name)
+            if item.name not in warned:
+                warned.add(item.name)
+                warn_dataset_conflict(say_on, model, target.name, item.name)
+    target.passed_over.add_all(other.passed_over)
+    target.source_outcome += [
+        one for one in other.source_outcome if one not in target.source_outcome
+    ]
 
 
 def _said_conflicts(references: list[DatasetReference]) -> dict[str, set[str]]:

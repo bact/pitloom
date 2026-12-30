@@ -1,0 +1,34 @@
+---
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+Created: 2026-12-30
+Last-Modified: 2026-12-30
+---
+
+# Conflict records of a dataset's references, as built
+
+See also: [conflict.md](../conflict.md#sites-of-rules-9-and-10) (the site and
+the ruling).
+
+`dataset-conflict`: `core/dataset_merge.py` holds each value it does not keep
+(`DatasetMetadata.passed_over`, `core/dataset_passed_over.py`), through the merge
+in a GGUF reader, in `--enrich` and in the assembler;
+`assemble/spdx3/_dataset_conflicts.py` makes the records from what stands at the
+end. Every value written stays. Taken, owner to confirm:
+
+- The licence too: one that stands is `selected` in `license_declared` by
+  `tie-break`; of several, each is `coexisting`. A licence of the other
+  reference that is declared anyway is no candidate, so two lists that differ in
+  order only have the `WARNING:` and no record.
+- A list is a JSON array with `value_type` `list`, a size `integer`.
+- `keywords` has no record: no SPDX 3.0.1 element holds it.
+- A value with no provenance is the library caller's; where no caller can be
+  told there is no record, as no claim is made up.
+- At most 1,000 other values a dataset, the rest counted in a `note`, with an
+  `[over-cap]` `WARNING:`. Measured, 20,000 entries of one dataset in a GGUF:
+  4.6 s before, 14.3 s with no cap, 5.7 s with it.
+
+Found beside it: the outcomes of the sources of two references were compared as
+a field, one side lost with a `dataset-conflict` of `source_outcome`. They are
+joined now.

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -249,7 +249,12 @@ number.
 
 The record of a model's [base models](ai-model-formats-base-models.md#conflict-records)
 and [a dependency's version](metadata-provenance-dependencies.md#version-conflicts)
-are `conflict/1` too.
+are `conflict/1` too. So is that of each field of a dataset that two references
+of a model state differently (a file that lists it twice, a file and its card):
+the first value is `selected` by `tie-break`, each other `passed-over`. A list is
+written as a JSON array with `"value_type": "list"`, a size with `"integer"`. Of
+several licences that stand each is `coexisting`. One dataset's records list at
+most 1,000 other values; a `note` counts the rest.
 
 A version stated as `UNKNOWN` (exactly, in upper case; surrounding white
 space is stripped) states none, in

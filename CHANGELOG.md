@@ -22,6 +22,11 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- A dataset that a model's references describe differently has a conflict record
+  of each such field ([#1015])
+
 ## [0.26.0] - 2026-12-30
 
 ### Added
@@ -932,6 +937,7 @@ and this project adheres to
 [#1005]: https://github.com/bact/pitloom/pull/1005
 [#1006]: https://github.com/bact/pitloom/pull/1006
 [#1007]: https://github.com/bact/pitloom/pull/1007
+[#1015]: https://github.com/bact/pitloom/pull/1015
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

@@ -1,0 +1,236 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""References of a model to one dataset that state a field differently: the
+first value stands, as before, and one ``conflict/1`` record of the dataset
+lists the others.
+
+See also: tests/core/test_dataset_merge.py (which value stands),
+tests/messages/test_dataset_conflict_sites.py (the ``WARNING:``).
+"""
+
+from __future__ import annotations
+
+import json
+import struct
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from pitloom.assemble import generate_model_sbom
+from pitloom.assemble.spdx3 import _dataset_conflicts
+from pitloom.core import claim as cm
+from pitloom.core import dataset_passed_over
+from pitloom.core.ai_metadata import (
+    AiModelFormat,
+    AiModelFormatInfo,
+    AiModelMetadata,
+)
+from pitloom.core.claim_entry import claims_entry
+from pitloom.core.dataset_metadata import (
+    DatasetMetadata,
+    DatasetReference,
+    FurtherLicences,
+    provenance_key,
+)
+from tests._assembling import build_model
+from tests._author_routes import CREATED
+from tests._spdx3_validate import assert_spdx3_valid
+from tests.extract.ai_model.gguf_builders import STRING, UINT32, gguf_file, kv, string
+
+pytestmark = pytest.mark.platform
+
+
+def _reference(card: str, **fields: Any) -> DatasetReference:
+    """A reference to the dataset ``d`` whose *fields* the file *card* states."""
+    meta = DatasetMetadata(name="d", **fields)
+    for name in fields:
+        if name == "further_licenses":
+            continue
+        key = provenance_key(name)
+        source = cm.SourceRef(label=card, kind=cm.KIND_CARD, location=f"#/{name}")
+        claim = cm.Claim(
+            field=key, source=source, asserter=cm.ORIGINATOR, basis=cm.DECLARED
+        )
+        meta.provenance[key] = claims_entry(claim)
+    return DatasetReference("trainedOn", meta)
+
+
+def _statements(sbom: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """The conflict records of the one dataset, and its claims."""
+    graph = json.loads(sbom)["@graph"]
+    (package,) = [e for e in graph if e["type"] == "dataset_DatasetPackage"]
+    found = [
+        json.loads(e["statement"])
+        for e in graph
+        if e["type"] == "Annotation" and e["subject"] == package["spdxId"]
+    ]
+    claims = [one["field"] for one in found if one["kind"] == "fields"]
+    return [o for o in found if o["kind"] == "conflict"], (claims or [{}])[0]
+
+
+def _build(*references: DatasetReference) -> str:
+    info = AiModelFormatInfo(model_format=AiModelFormat.GGUF)
+    model = AiModelMetadata(name="m", format_info=info, datasets=list(references))
+    return build_model(model, CREATED).to_json()
+
+
+def _sides(record: dict[str, Any]) -> list[tuple[str, str, str]]:
+    return [(o["value"], o["status"], o["source"]) for o in record["candidate"]]
+
+
+@pytest.mark.parametrize(
+    ("field", "values", "texts", "value_type"),
+    [
+        ("version", ("1", "2", "3"), ("1", "2", "3"), None),
+        ("creator", ("Ann", "Bob"), ("Ann", "Bob"), None),
+        ("byte_size", (5, 6), ("5", "6"), "integer"),
+        ("dataset_types", (["text"], ["audio"]), ('["text"]', '["audio"]'), "list"),
+        ("known_bias", (["x", "y"], ["x"]), ('["x","y"]', '["x"]'), "list"),
+    ],
+    ids=["version", "creator", "size", "types", "bias"],
+)
+def test_each_value_not_kept_is_recorded(
+    tmp_path: Path,
+    field: str,
+    values: tuple[Any, ...],
+    texts: tuple[str, ...],
+    value_type: str | None,
+) -> None:
+    sbom = _build(*(_reference(f"{n}.md", **{field: v}) for n, v in enumerate(values)))
+    (record,), claims = _statements(sbom)
+    statuses = ["selected"] + ["passed-over"] * (len(texts) - 1)
+    files = [f"{number}.md" for number in range(len(texts))]
+    assert _sides(record) == list(zip(texts, statuses, files, strict=True))
+    assert {one.get("value_type") for one in record["candidate"]} == {value_type}
+    key = provenance_key(field)
+    assert (record["field"], record["rule"]) == (key, {key: "tie-break"})
+    assert claims[key]["rule"] == "tie-break"
+    path = tmp_path / "o.json"
+    path.write_text(sbom, "utf-8")
+    assert_spdx3_valid(path)
+
+
+@pytest.mark.parametrize(
+    ("field", "values"),
+    [
+        ("version", ("1", "1")),
+        ("version", ("1", None)),
+        ("version", ("1", "unknown")),
+        ("license", ("mit", "MIT")),
+        ("license", ("BSD License", "BSD-3-Clause")),
+        ("keywords", (["a"], ["b"])),  # no element holds them
+    ],
+    ids=["same", "absent", "placeholder", "spelling", "family", "unwritten"],
+)
+def test_no_difference_no_record(field: str, values: tuple[Any, ...]) -> None:
+    sbom = _build(*(_reference("r.md", **{field: v}) for v in values if v))
+    assert _statements(sbom)[0] == []
+
+
+def _listed(first: str, *further: str) -> dict[str, Any]:
+    more = FurtherLicences(further, "dataset card") if further else None
+    return {"license": first, **({"further_licenses": more} if more else {})}
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "expected"),
+    [
+        (("MIT",), ("ISC",), ["MIT selected", "ISC passed-over"]),
+        (("MIT",), ("MIT", "ISC"), ["MIT selected", "ISC passed-over"]),
+        (
+            ("MIT", "ISC"),
+            ("0BSD", "isc"),
+            ["ISC coexisting", "MIT coexisting", "0BSD passed-over"],
+        ),
+        (("MIT", "ISC"), ("ISC", "MIT"), None),  # each is declared
+    ],
+    ids=["one", "further", "several", "order"],
+)
+def test_the_licences_not_kept_are_recorded(
+    tmp_path: Path,
+    first: tuple[str, ...],
+    second: tuple[str, ...],
+    expected: list[str] | None,
+) -> None:
+    sbom = _build(
+        _reference("a.md", **_listed(*first)), _reference("b.md", **_listed(*second))
+    )
+    records = _statements(sbom)[0]
+    if expected is None:
+        assert records == []
+        return
+    (record,) = records
+    got = [f"{o['value']} {o['status']}" for o in record["candidate"]]
+    assert sorted(got) == sorted(expected)
+    assert record["rule"] == {"license_declared": "tie-break"}
+    ids = {e.get("spdxId") for e in json.loads(sbom)["@graph"]}
+    stands = [o for o in record["candidate"] if "slot" in o]
+    assert stands and all(one["ref"] in ids for one in stands)
+    path = tmp_path / "o.json"
+    path.write_text(sbom, "utf-8")
+    assert_spdx3_valid(path)
+
+
+def test_the_values_past_the_cap_are_counted(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The cap is on the values of all fields of the dataset together."""
+    monkeypatch.setattr(dataset_passed_over, "MAX_PASSED_OVER", 3)
+    monkeypatch.setattr(_dataset_conflicts, "MAX_PASSED_OVER", 3)
+    versions = [_reference("r.md", version=str(n)) for n in range(6)]
+    creators = [_reference("r.md", creator=name) for name in "AB"]
+    sbom = _build(*creators, *versions)
+    records = {one["field"]: one["candidate"] for one in _statements(sbom)[0]}
+    listed = {key: [o["value"] for o in found] for key, found in records.items()}
+    assert listed == {"originated_by": ["A", "B"], "version": ["0", "1", "2"]}
+    notes = [one.get("note") for key in listed for one in records[key]]
+    assert notes == [None, None, "3 more value(s) of the field not listed", None, None]
+    assert "first 3 other values kept in conflict records" in caplog.text
+
+
+def _gguf(*values: tuple[str, str]) -> bytes:
+    """A GGUF naming the dataset ``d`` once per version and URL of *values*."""
+
+    def text(key: str, value: str) -> bytes:
+        return kv(key.encode(), STRING, string(value))
+
+    pairs = [kv(b"general.dataset.count", UINT32, struct.pack("<I", len(values)))]
+    for index, (version, url) in enumerate(values):
+        entry = f"general.dataset.{index}"
+        pairs += [text(f"{entry}.name", "d"), text(f"{entry}.version", version)]
+        pairs.append(text(f"{entry}.repo_url", url))
+    return gguf_file(0, len(pairs), b"".join(pairs))
+
+
+def test_a_file_that_lists_a_dataset_thrice(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Two of them the reader folds, being of one version; the third the
+    assembler does. A credential is masked."""
+    pytest.importorskip("gguf")
+    model = tmp_path / "m.gguf"
+    base = "https://x.org"
+    secret = "https://bob:FAKEpw12345@x.org/b"
+    model.write_bytes(_gguf(("1", f"{base}/a"), ("1", secret), ("2", f"{base}/c")))
+    sbom = generate_model_sbom(model, creation_metadata=CREATED)
+    records = {one["field"]: one for one in _statements(sbom)[0]}
+    assert [o["value"] for o in records["version"]["candidate"]] == ["1", "2"]
+    urls = [o["value"] for o in records["download_url"]["candidate"]]
+    assert (urls[0], sorted(urls[1:])) == (
+        f"{base}/a",
+        ["https://***:***@x.org/b", f"{base}/c"],
+    )
+    assert "FAKEpw" not in sbom + capsys.readouterr().err
+
+
+def test_a_value_whose_source_is_not_given_is_the_callers() -> None:
+    """A library caller's reference with no provenance."""
+    versions = [DatasetMetadata("d", version=text) for text in "12"]
+    sbom = _build(*(DatasetReference("trainedOn", one) for one in versions))
+    (record,), _ = _statements(sbom)
+    assert {one["kind"] for one in record["candidate"]} == {"caller"}
+    assert [one["value"] for one in record["candidate"]] == ["1", "2"]

@@ -18,6 +18,10 @@ from pitloom.assemble.spdx3._agents import (
     generic_agent,
 )
 from pitloom.assemble.spdx3._ai_package import cap_related_name
+from pitloom.assemble.spdx3._dataset_conflicts import (
+    add_dataset_conflicts,
+    dataset_conflicts,
+)
 from pitloom.assemble.spdx3._display_text import (
     DATASET,
     DATASET_CREATOR,
@@ -301,7 +305,8 @@ def add_datasets_for_model(
 
     References to one dataset (:mod:`pitloom.core.dataset_merge`) give one
     package, its elements built once; a conflict between them names
-    *ai_model* (:func:`dataset_model`).
+    *ai_model* (:func:`dataset_model`), and is recorded on the package
+    (:mod:`pitloom.assemble.spdx3._dataset_conflicts`).
 
     Each dataset's name and creator name is cut as *ai_model*'s own name
     is, with the warning naming *ai_model*
@@ -333,9 +338,10 @@ def add_datasets_for_model(
         dataset_pkg.name = cap_related_name(meta.name, "dataset name", ai_model)
         exporter.object_set.add(dataset_pkg)
         created.append((DATASET, dataset_pkg))
+        conflicts = dataset_conflicts(meta, written_provenance(meta))
         emit_provenance(
             subject=dataset_pkg,
-            provenance=written_provenance(meta),
+            provenance=conflicts.entries,
             creation_info=element_creation_info,
             doc_name=doc_name,
             doc_uuid=doc_uuid,
@@ -361,6 +367,13 @@ def add_datasets_for_model(
             meta,
             (element_creation_info, doc_name, doc_uuid),
             exporter,
+        )
+        add_dataset_conflicts(
+            conflicts.records,
+            dataset_pkg,
+            (element_creation_info, doc_name, doc_uuid),
+            exporter,
+            escapes=escapes,
         )
         _warn_unstated_roles(dataset.relationship_types, meta.name)
         created += _add_dataset_relationships(
