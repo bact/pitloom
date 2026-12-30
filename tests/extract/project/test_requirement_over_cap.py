@@ -12,17 +12,19 @@ listed files), tests/core/test_pep508.py (the caps).
 from __future__ import annotations
 
 import json
-import time
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
 from pitloom.core.clone_mark import reading_remote_clone
-from pitloom.extract.project import read_project
+from pitloom.extract.project import _requirements_files, read_project
 from pitloom.extract.project._requirements_files import (
     pep508_only,
+    requirements_and_options,
     setup_cfg_requirement_lines,
 )
+from tests._linear_time import assert_linear_time
 from tests._wheel_fixtures import run_cli
 
 _DIGITS = "a==1." + "1" * 700
@@ -119,12 +121,55 @@ def test_text_over_a_cap_that_names_no_package_is_left_out(text: str) -> None:
     assert pep508_only([text, "b"], "f", quiet=True) == ["b"]
 
 
+def _parts(first: str, part: str) -> Callable[[int], str]:
+    """A one-line value of about a length: *first*, then *part* repeated."""
+    return lambda size: first + part * (size // len(part))
+
+
+_OVER = f"a==1.{_LONG}"
+
+
+@pytest.mark.parametrize(
+    "make",
+    [
+        _parts(_OVER, ";x y0"),
+        _parts(_OVER, ";python_version<'4' and "),
+        _parts("a", f";python_version<'3.{_LONG}'"),
+        _parts("", f"{_OVER};x y0;"),
+    ],
+    ids=["words", "markers", "over-cap-markers", "over-cap-items"],
+)
+def test_a_one_line_value_is_split_in_linear_time(make: Callable[[int], str]) -> None:
+    assert_linear_time(setup_cfg_requirement_lines, make, short=8_000)
+
+
 @pytest.mark.parametrize("run", ["a.", "a ", " ", "a[", "a[]", "(", "=", "a("])
 def test_a_long_run_of_one_shape_is_told_in_linear_time(run: str) -> None:
-    text = f"a{run * 20_000}! {_LONG}"
-    start = time.monotonic()
-    pep508_only([text], "f", quiet=True)
-    assert time.monotonic() - start < 5
+    make = _parts("a", run)
+    assert_linear_time(
+        lambda text: pep508_only([text], "f", quiet=True),
+        lambda size: f"{make(size)}! {_LONG}",
+        short=8_000,
+    )
+
+
+def test_a_clones_listed_lines_are_told_in_linear_time() -> None:
+    make = _parts("", f"{_OVER}; x y0\n")
+
+    def told(text: str) -> None:
+        for line in requirements_and_options(text)[0]:
+            _requirements_files._is_kept(line)  # pylint: disable=protected-access
+
+    assert_linear_time(told, make, short=8_000)
+
+
+def test_an_item_over_a_cap_takes_one_marker_at_most() -> None:
+    value = f"{_OVER}; b>=2; c"
+    assert setup_cfg_requirement_lines(value) == [_OVER, "b>=2", "c"]
+    value = f"{_OVER}; os_name == 'x' and ; os_name == 'y' and ; b>=2; c"
+    lines = setup_cfg_requirement_lines(value)
+    assert lines == [f"{_OVER}; os_name == 'x' and", "os_name == 'y' and", "b>=2", "c"]
+    assert pep508_only(lines, "f", quiet=True) == [lines[0], "b>=2", "c"]
 
 
 def test_a_listed_file_of_a_clone_keeps_the_name_too(tmp_path: Path) -> None:

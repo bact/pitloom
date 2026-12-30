@@ -143,14 +143,18 @@ def _cut_continuation(parts: list[str]) -> None:
 def _split_one_line(value: str) -> list[str]:
     """*value* split on ``;``, a part that is a marker of the requirement
     before it (``six; python_version < "3"``) and no requirement itself kept
-    with it."""
+    with it. One over a cap, which no parse says is whole, takes one part at
+    most: a requirement has one marker."""
     items: list[str] = []
+    open_item = False  # whether the last item may take a part
     for part in value.split(";"):
-        joined = f"{items[-1]};{part}" if items else ""
-        if items and not _is_kept(part) and _is_kept(joined):
+        joined = f"{items[-1]};{part}" if open_item else ""
+        if open_item and not _is_kept(part) and _is_kept(joined):
             items[-1] = joined
+            open_item = not is_over_cap(joined)
         else:
             items.append(part)
+            open_item = True
     return items
 
 
