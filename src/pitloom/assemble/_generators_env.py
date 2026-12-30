@@ -37,6 +37,7 @@ from pitloom.extract.env_left_out import (
     say_versions_left_out,
     search_path,
 )
+from pitloom.extract.installed_misnamed import say_misnamed
 from pitloom.id_registry import IdRegistry, resolve_registry
 from pitloom.logging_config import configure_logging
 
@@ -123,6 +124,7 @@ def generate_env_sbom(
     left_out = packages_left_out(environment.tree, folders, environment.unnamed)
     with installed_packages_on(path):
         say_other_copies(environment.tree, folders)
+        say_misnamed(folders)
         say_versions_left_out(environment.unversioned)
         exporter = build_deployed(
             doc,

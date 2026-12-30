@@ -100,9 +100,9 @@ the table of prefixes.
   `source-date-epoch-invalid`
 - [Project metadata](messages-metadata.md): `installed-metadata-ambiguous`,
   `installed-metadata-ambiguous/package`, `installed-metadata-unusable`,
-  `installed-metadata-unusable/package`, `metadata-conflict`,
-  `metadata-invalid`, `metadata-invalid/kept`, `metadata-malformed`,
-  `project-name-missing`, `project-version-missing`
+  `installed-metadata-unusable/name`, `installed-metadata-unusable/package`,
+  `metadata-conflict`, `metadata-invalid`, `metadata-invalid/kept`,
+  `metadata-malformed`, `project-name-missing`, `project-version-missing`
 - [Dynamic project fields](messages-dynamic-fields.md):
   `dynamic-field-needs-build`, `dynamic-field-unusable`
 - [Metadata with no effect](messages-metadata-no-effect.md):
