@@ -300,6 +300,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
     "project-name-missing": (
         "no project name",
         "has a project name",
+        "names it 'unknown'",
     ),
     "project-version-missing": ("stated as the placeholder UNKNOWN",),
     "project-not-found": (
