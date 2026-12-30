@@ -36,7 +36,9 @@ _STATEMENTS = {
     "unread": '{{"n":' + "9" * 5000 + "," + _FIELDS,
 }
 #: What a line shows in place of the credential.
-_MASKED_RE = re.compile(r"\*\*\*@h|token=\*\*\*|\(not shown, in a state")
+_MASKED_RE = re.compile(
+    r"\*\*\*@h|(?:token|download_url)=\*\*\*|\(not shown, in a state"
+)
 _HOLDERS = ["location", *_STATEMENTS]
 
 

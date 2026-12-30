@@ -77,9 +77,9 @@ the table of prefixes.
   `source-date-epoch-invalid`
 - [Project metadata](message-codes-metadata.md): `installed-metadata-ambiguous`,
   `installed-metadata-ambiguous/package`, `installed-metadata-unusable`,
-  `installed-metadata-unusable/package`, `metadata-conflict`,
-  `metadata-invalid`, `metadata-invalid/kept`, `metadata-malformed`,
-  `project-name-missing`, `project-version-missing`
+  `installed-metadata-unusable/name`, `installed-metadata-unusable/package`,
+  `metadata-conflict`, `metadata-invalid`, `metadata-invalid/kept`,
+  `metadata-malformed`, `project-name-missing`, `project-version-missing`
 - [Dynamic project fields](message-codes-dynamic-fields.md):
   `dynamic-field-needs-build`, `dynamic-field-unusable`
 - [Metadata with no effect](message-codes-metadata-no-effect.md):
@@ -111,11 +111,11 @@ the table of prefixes.
   `lock-file-malformed`, `lock-file-unusable`, `lock-file-wrong-format`
 - [Dependencies](message-codes-dependencies.md): `dependency-name-ambiguous`,
   `dependency-pin-conflict`, `dependency-pin-conflict/marker`,
-  `dependency-pin-conflict/placeholder`, `environment-ambiguous`,
-  `environment-unreadable`, `environment-unreadable/no-python`,
-  `environment-unreadable/package`, `environment-unreadable/search-path`,
-  `extra-gate-ambiguous`, `extra-gate-unusable`, `requirement-invalid`,
-  `requirement-unusable`
+  `dependency-pin-conflict/not-locked`, `dependency-pin-conflict/placeholder`,
+  `environment-ambiguous`, `environment-unreadable`,
+  `environment-unreadable/no-python`, `environment-unreadable/package`,
+  `environment-unreadable/search-path`, `extra-gate-ambiguous`,
+  `extra-gate-unusable`, `requirement-invalid`, `requirement-unusable`
 - [PyPI](message-codes-pypi.md): `digest-invalid`, `file-ambiguous`,
   `pypi-response-invalid`, `pypi-url-invalid`, `pypi-url-unusable`,
   `release-file-not-found`, `release-file-not-found/compatible-wheel`,

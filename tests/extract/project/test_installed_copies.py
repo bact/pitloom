@@ -122,6 +122,24 @@ def test_the_versions_left_out_are_recorded(
     assert_spdx3_valid(path)
 
 
+@pytest.mark.parametrize("version", [None, "1.0"], ids=["tie", "own"])
+def test_a_folder_of_another_package_is_no_copy(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], version: str | None
+) -> None:
+    """Named for the project, first or last in the order, its ``METADATA`` that
+    of another: left out before the versions are compared, with one line."""
+    root = _project(tmp_path, version, d1=_V1, d2=_V2, d0=_V3, d3=_V3)
+    for folder in ("p-0.dist-info", "p-3.dist-info"):
+        (root / folder / "METADATA").write_text(f"Name: loom-other\n{_V3}\n", "utf-8")
+    sbom = generate_project_sbom(root, creation_metadata=CREATED, offline=True)
+    written, (record,), _claim = _written(sbom)
+    assert written == "1.0"
+    assert [one["value"] for one in record["candidate"]] == ["1.0", "2.0"]
+    assert "loom-other" not in sbom and '"3.0"' not in sbom
+    err = capsys.readouterr().err
+    assert err.count("[installed-metadata-unusable") == 2
+
+
 @pytest.mark.parametrize("used", ["Summary: s", "Version: UNKNOWN"])
 def test_no_version_that_stands_no_record(tmp_path: Path, used: str) -> None:
     """The folder used states none: that of a folder left out is not taken."""

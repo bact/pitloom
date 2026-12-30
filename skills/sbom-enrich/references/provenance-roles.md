@@ -171,6 +171,9 @@ generate that SBOM again. Find it by `kind` and `schema`, never by its id
   (`UNKNOWN`, `NOASSERTION`), and each candidate is a value to report.
 - A `locked_dependency` record is of the package its candidates name in
   `package`: the lock has it at several versions, and none is kept.
+- A dependency's `version` record with no `selected` value (`no-rule`): the
+  versions its lock has and the installed one, which is none of them. The
+  package has no version: report them all, choose none.
 - In a `license` record a candidate with `slot` `license_declared` is a licence
   the element declares, several as `coexisting`; `license_concluded` is the one
   concluded, and `no_conclusion` says why there is none. A candidate with

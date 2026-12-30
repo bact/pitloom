@@ -26,7 +26,9 @@ When a lock file is present:
 
 - Direct dependencies declared with version ranges (e.g. `requests>=2.0`)
   resolve to their exact locked version rather than falling back to host
-  environment introspection.
+  environment introspection. One the lock holds at several versions (one per
+  environment marker) has the installed version only if that is a locked one, else
+  none (`dependency-pin-conflict/not-locked`).
 - Transitive dependencies from the lock file are emitted as SPDX 3
   `software_Package` elements connected via `dependsOn` relationships with
   lifecycle scope `runtime`.

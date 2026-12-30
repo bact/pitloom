@@ -328,7 +328,8 @@ def test_broken_text_hides_no_code_value(
     form: str, value: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     said = _run([_statement(_broken(form, value))], caplog)
-    assert any("?code=***" in line and "as written" in line for line in said)
+    assert any(": holds a code" in line and "as written" in line for line in said)
+    assert not any(_S in line for line in said)
 
 
 def test_a_password_with_a_space_in_broken_text_is_no_worse_than_whole(

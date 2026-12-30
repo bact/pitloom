@@ -30,6 +30,7 @@ from typing import Final
 from pitloom.messages._dependency_pins import (
     DEPENDENCY_PIN_CONFLICT,
     DEPENDENCY_PIN_NOT_HERE,
+    DEPENDENCY_PIN_NOT_LOCKED,
     DEPENDENCY_PIN_PLACEHOLDER,
 )
 from pitloom.messages._types import ASK_FIRST, Line, Message
@@ -360,6 +361,7 @@ ENTRIES: Final = (
     DEPENDENCY_PIN_CONFLICT,
     DEPENDENCY_PIN_PLACEHOLDER,
     DEPENDENCY_PIN_NOT_HERE,
+    DEPENDENCY_PIN_NOT_LOCKED,
     REQUIREMENT_UNUSABLE,
     EXTRA_GATE_AMBIGUOUS,
     EXTRA_GATE_UNUSABLE,

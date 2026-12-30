@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-28
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -47,9 +47,10 @@ are not detected, so keep such credentials out of URLs:
   (`https%3A%2F%2Fu%3Ap%40host%2Fx`).
 - A `user:password@host:path` address in a comment, a name or a licence
   expression (`MIT OR u:p@host:o/r`).
-- A licence that states a URL inside a sentence (`See https://u:p@host/x`): it
-  is prose. A licence that is a URL, or an expression with one
-  (`MIT OR https://u:p@host/x`), is found.
+- A URL inside the text of a licence of several lines, or of one line of more
+  than 500 characters: it is prose. One in a shorter licence of one line
+  (`See https://u:p@host/x`, `Acme (https://u:p@host/x)`) or in an expression
+  (`MIT OR https://u:p@host/x`) is found.
 - The form with no `//` of any other scheme (`svn:u:p@host`), one with a tab or
   a line break in it, and a user name alone before a host with no `.`
   (`https:TOKEN@host`, as in `http:parser@2.9`). `https:u:p@host` is found.
@@ -58,7 +59,12 @@ are not detected, so keep such credentials out of URLs:
   as a host and a wrong port.
 - A `setup.cfg` extras line that starts with an scp-style address
   (`u:p@host:o/r = foo`): `configparser` reads it as an extra `u`.
-- An scp-style address whose user is a bare token (`TOKEN@host:o/r`).
+- An scp-style address whose user is a bare token (`TOKEN@host:o/r`), or whose
+  password holds a `/`, or a `:` after letters, digits, `.`, `-` or `_` only
+  (`user:a:b@host:o/r`).
+- What follows an `@` as written in a password with a `/`, `:`, quote or space
+  after it (`https://user:P@ss/word@host/x`): `ss` reads as the host. Write the
+  `@` as `%40`.
 - A credential in a query value or fragment percent-encoded more than five
   times (a redirect chain may encode an ordinary URL that often, so it is not
   flagged); a message prints such a value as `***`.

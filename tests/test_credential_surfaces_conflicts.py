@@ -217,14 +217,9 @@ def test_the_refuse_mode_still_refuses(
     refused = _run(monkeypatch, *argv, "-o", "o.json", "--refuse-url-credentials")
     seen = capsys.readouterr()
     assert _SECRET not in seen.out + seen.err
-    # Prose was never refused: only a value that is, whole, a URL is.
-    if route.startswith(("merge", "model")) or route == "setuptools":
-        assert refused == 1
-        assert not (tmp_path / "o.json").exists()
-        assert "[credentials-unsafe/refused]" in seen.err
-    else:
-        assert refused == 0
-        assert _SECRET not in (tmp_path / "o.json").read_text("utf-8")
+    assert refused == 1
+    assert not (tmp_path / "o.json").exists()
+    assert "[credentials-unsafe/refused]" in seen.err
 
 
 def test_a_value_the_user_accepts_is_still_masked(

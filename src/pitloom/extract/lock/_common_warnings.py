@@ -129,20 +129,24 @@ def several_versions_names(
     found: Iterable[SeveralVersions],
 ) -> tuple[SeveralVersions, ...]:
     """*found* (:func:`several_versions_entries`), each package once by its
-    PEP 503 name (the first noted), sorted by that name."""
+    PEP 503 name (the first noted with pins, else the first), sorted by that
+    name."""
     first: dict[str, SeveralVersions] = {}
-    for several in found:
+    for several in sorted(found, key=lambda one: not one.versions):
         first.setdefault(canonicalize_name(several.package), several)
     return tuple(first[key] for key in sorted(first))
 
 
-def note_several_versions(package: str, versions: tuple[str, ...]) -> None:
+def note_several_versions(
+    package: str, versions: tuple[str, ...], others: tuple[str, ...] = ()
+) -> None:
     """Note that the lock pins *package* at the releases *versions* (one
-    each, :func:`pitloom.extract.lock.common.distinct_versions`) in the list
+    each, :func:`pitloom.extract.lock.common.distinct_versions`), and holds
+    *others* that are no pin of the project's, in the list
     :func:`several_versions_entries` opened; nothing when none is open."""
     found = _SEVERAL.get()
     if found is not None:
-        found.append(SeveralVersions(package, versions))
+        found.append(SeveralVersions(package, versions, others))
 
 
 def warn_conflicting_versions(

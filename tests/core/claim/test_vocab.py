@@ -55,7 +55,7 @@ _FINAL_WORDS = frozenset(
 
 #: The words of model provenance that are final (owner, 2026-12-17;
 #: relation-implied 2026-12-20; the two comparisons 2026-12-21; the last
-#: six 2026-12-23).
+#: six 2026-12-23; no-reference 2026-12-30).
 _FINAL_MODEL_WORDS = frozenset(
     {
         "companion-file",
@@ -68,6 +68,7 @@ _FINAL_MODEL_WORDS = frozenset(
         "conventional-file-name",
         "inconclusive",
         "no-weight-signals",
+        "no-reference",
         "reader-not-run",
         "tool-missing",
         "access-denied",

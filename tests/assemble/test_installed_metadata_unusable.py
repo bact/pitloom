@@ -16,7 +16,8 @@ from __future__ import annotations
 import errno
 import json
 import logging
-from contextlib import AbstractContextManager, nullcontext
+from collections.abc import Iterator
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -25,6 +26,8 @@ import pytest
 
 from pitloom import generate_project_sbom
 from pitloom.core.internal_error import InternalError
+from pitloom.core.path_confine import open_regular_file
+from pitloom.extract import installed_headers
 from pitloom.messages.metadata import (
     METADATA_NO_NAME,
     METADATA_NOT_UTF8,
@@ -72,13 +75,13 @@ def _graph(tmp_path: Path, *dependencies: str) -> list[dict[str, Any]]:
     return [e for e in graph if e["type"] == "software_Package"]
 
 
-def test_metadata_of_another_package_is_ignored_and_said(
+def test_metadata_of_another_package_gives_no_detail_and_is_said(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Named twice and on the path twice, said once; nothing is taken of it."""
-    stated = _WHOLE.replace(b"Loom.Dep", b"notloom\x1b")
+    stated = _WHOLE.replace(b"Loom.Dep", b"notloom\x1b").replace(b"1.0", b"2.0")
     _install(tmp_path / "site", stated, "loom_dep-1.0.dist-info")
     monkeypatch.syspath_prepend(str(tmp_path / "site"))
     monkeypatch.syspath_prepend(str(tmp_path / "site"))
@@ -89,26 +92,36 @@ def test_metadata_of_another_package_is_ignored_and_said(
     assert "installed metadata" not in package.get("comment", "")
     assert [one for one in coded(caplog) if one[0] != "dependency-pin-conflict"] == [
         (
-            "installed-metadata-unusable",
-            f"DIR={tmp_path / 'site' / 'loom_dep-1.0.dist-info'}: the installed "
-            "metadata of loom-dep declares "
-            "name 'notloom\\x1b', not the dependency's; ignored",
+            "installed-metadata-unusable/name",
+            f"DIR={tmp_path / 'site' / 'loom_dep-1.0.dist-info'}: named for "
+            "loom_dep 1.0, its metadata states 'notloom\\x1b 2.0'; nothing is taken "
+            "for loom-dep",
         )
     ]
 
 
-def _failing(file: Path, code: int) -> AbstractContextManager[Any]:
+@contextmanager
+def _failing(file: Path, code: int) -> Iterator[None]:
     """Each read of *file* ends in the errno *code*, as a looped link
     (``ELOOP``) or a bad disk (``EIO``) does; ``importlib.metadata`` lets
     these through."""
-    real = Path.open
+    real, regular = Path.open, open_regular_file
 
     def opened(self: Path, *args: Any, **kwargs: Any) -> Any:
         if self == file:
             raise OSError(code, "no", str(self))
         return real(self, *args, **kwargs)
 
-    return mock.patch.object(Path, "open", opened)
+    def opened_regular(path: Path) -> Any:
+        if path == file:
+            raise OSError(code, "no", str(path))
+        return regular(path)
+
+    with (
+        mock.patch.object(Path, "open", opened),
+        mock.patch.object(installed_headers, "open_regular_file", opened_regular),
+    ):
+        yield
 
 
 #: What the file holds, how the read of it ends, and what the line says is
