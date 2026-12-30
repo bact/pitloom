@@ -18,6 +18,7 @@ build settings that name code).
 
 from __future__ import annotations
 
+import itertools
 import logging
 import os
 import re
@@ -329,6 +330,9 @@ def test_each_backend_that_runs_no_code_has_the_cap_too(
     backend: str,
 ) -> None:
     monkeypatch.setattr(guard, "DISCOVERY_SECONDS", 0.0)
+    # It moves at each call: that of Windows can stand still for a whole listing.
+    clock = SimpleNamespace(monotonic=itertools.count().__next__)
+    monkeypatch.setattr(guard, "time", clock)
     api = "buildapi" if backend == "flit_core" else "api"
     (tmp_path / "demo").mkdir()
     (tmp_path / "demo" / "__init__.py").write_bytes(b'"""D."""\n')
