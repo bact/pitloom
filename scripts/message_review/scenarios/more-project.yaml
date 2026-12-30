@@ -38,7 +38,7 @@
 
 - id: licence-notice
   problem: LICENSE holds the Apache 2.0 notice beside words of its own, and the metadata states no licence.
-  docs: [metadata-provenance-licence-claims.md#a-source-that-gave-no-licence, licence-decision-rules.md#worked-examples, message-codes-licences.md#license-ambiguousnotice]
+  docs: [metadata-provenance-licence-claims.md#a-source-that-gave-no-licence, licence-decision-examples.md#worked-examples, message-codes-licences.md#license-ambiguousnotice]
   input:
     demo: {}
     files:
@@ -73,7 +73,7 @@
 
 - id: licence-notice-part
   problem: None. LICENSE holds the first sentence of the Apache 2.0 notice and nothing more.
-  docs: [licence-decision-rules.md#worked-examples, licence-files.md#what-is-said-of-each-file]
+  docs: [licence-decision-examples.md#worked-examples, licence-files.md#what-is-said-of-each-file]
   input:
     demo: {}
     files:
@@ -142,10 +142,9 @@
     files: {demo/pyproject.toml: "[tool.poetry]\nversion = \"0.1\"\n", demo/demo/__init__.py: "X = 1\n"}
   run: project demo
   on: [cli, library]
+  exit: 1
   lines:
-    - {code: project-name-missing, level: WARNING, has: ["neither [tool.poetry] nor [project]"]}
-  counts: {files: 1, packages: 1}
-  package: {version: null, declared: [], concluded: [], licence_from: [], hashed: true}
+    - {code: project-name-missing, level: ERROR, has: ["neither [tool.poetry] nor [project]"]}
 
 - id: summary-two-lines
   problem: The description has two lines, which pyproject-metadata warns about.

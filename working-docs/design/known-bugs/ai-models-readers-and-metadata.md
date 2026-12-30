@@ -270,6 +270,6 @@ index. Fixed entries are in
   `maxn` 0 (no n-grams) that declares about 2**31 empty entries passes the
   size check and the walk reads every one: slow, though bounded in memory.
   Cap the walk (entries or time) as the layout check does for subword units.
-  *Done 2026-12-28 (#000): at most 30,000,000 entries walked (fastText's
+  *Done 2026-12-28 (#974): at most 30,000,000 entries walked (fastText's
   own `MAX_VOCAB_SIZE`), about 1 s a million.*
   *Found 2026-12-02, review of #634.*

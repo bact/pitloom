@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -27,7 +27,7 @@ A project can state its licence in several places: its metadata
 `codemeta.json`). The metadata is one statement and each file another;
 Pitloom reads each alone and records each as `hasDeclaredLicense`: all are
 the project's own statements, however they were read. Which files, for each subject, is in
-[Sources per subject](licence-decision-rules.md#sources-per-subject). A
+[Sources per subject](licence-decision-examples.md#sources-per-subject). A
 file's text is matched against known SPDX licences via LicenseID
 (`method: matched`, `technique: license-text`).
 
@@ -174,7 +174,8 @@ the card and the file
 ([`license-conflict/license-file`](message-codes-licence-conflicts.md#license-conflictlicense-file)).
 
 The two do not differ when they are spellings of one licence (`CreativeML Open
-RAIL-M` and `creativeml-openrail-m`), when one names the
+RAIL-M` and `creativeml-openrail-m`), when the file states the card's
+`license_name` without its link, when one names the
 family of the other or a term of it (`MIT` beside `MIT OR Apache-2.0`), or when
 one is a placeholder (`unknown`, `other`): the model file's stands alone, or the
 card's when the file has the placeholder. A merge changes nothing that the

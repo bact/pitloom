@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -32,8 +32,12 @@ ruling pages: corrections are made in place; what it added is marked
 > for `loom merge`. The `/2` and `/3` markers below are now at 1 on the
 > present host, `conflict/1` below means the 0.25.2 shape, and nothing reads
 > 0.25.2 forms, the credential check included
-> ([removal](wiring-step-9/removal.md)). Left: the other sites of 8.4, and
-> slice 16's release.
+> ([removal](wiring-step-9/removal.md)); slice 16's release is 0.26.0
+> (2026-12-30). The three sites of 8.4 left then are built for 0.26.1:
+> `dataset-conflict` (#1030), ONNX's repeated key (#1026) and
+> `installed-metadata-ambiguous` (#1017). Two get no record
+> (owner, 2026-12-30): `file-discovery-conflict` and the `dist-info-ambiguous`
+> `WARNING:` ([conflict.md](conflict.md#sites-of-rules-9-and-10)).
 
 ## Status of every planned item
 
@@ -51,10 +55,10 @@ ruling pages: corrections are made in place; what it added is marked
 | 8.3a `unification/2` | done, #703 | `provenance.py:66` |
 | 8.3b `artifact-metadata/3` | built | [as built](wiring-step-8/artifact-metadata-as-built.md) |
 | 8.3c `enrichment/2` | built | [as built](wiring-step-8/enrichment-record-as-built.md); the card's licence and dataset keep their old entries on the element (7.3) |
-| 8.4 a record at selections with none | `fragment-conflict` built ([as built](wiring-step-8/fragment-conflict-as-built.md)), the other sites left | `tie-break` is written by `loom merge` alone |
+| 8.4 a record at selections with none | `fragment-conflict` built ([as built](wiring-step-8/fragment-conflict-as-built.md)), and three sites for 0.26.1; two get none (above) | `tie-break` is written by `loom merge` alone |
 | 8.5 one run-record scope per element | built | [as built](wiring-step-8/one-run-record-scope-as-built.md) |
 | Q13 b, key `eligibility_rule` | built (slice 2), held, not written | [as built](wiring-step-8/candidate-holds-claim-as-built.md) |
-| Q14 B, Q18 B | built, branch `conflict-record-rulings` (slice 1) | on `main` `selected-in-declared-slot` is unconditional (`core/claim/_check_conflict.py:60`); the branch allows it where the record names a rule for the slot; output-neutral; three points left (slices 7a, 10) |
+| Q14 B, Q18 B | built and written (slices 1, 3b, 7a, 10) | [as built](wiring-step-8/rulings-14-18-as-built.md); `selected` in the declared slot where the record names a rule for it |
 | Q15; Q16; "UNKNOWN never conflicts" | done, #732; #795; #796, #797, #800 | Q15 c (a file name): A, as built ([question 10](steps-8-and-9-remaining/questions.md)) |
 | Q17 B | built with it (slice 2), written since 7a | the same page |
 | the role of a candidate from its claim | done, #775 | goes with `conflict/1`: `conflict/2` has no `role` |
@@ -306,8 +310,8 @@ offline, though the SBOMs differ.
 - **7b, 8.4.** `fragment-conflict` first (`_fragments_props.py`; no area's
   files), before the release ([built](wiring-step-8/fragment-conflict-as-built.md));
   then `dataset-conflict`, ONNX's repeated key,
-  `installed-metadata-ambiguous`, `file-discovery-conflict`, the two with no
-  value (`no-rule`), and a measured value against a stated one: one PR per
+  `installed-metadata-ambiguous` (`file-discovery-conflict` and
+  `dist-info-ambiguous` get no record: owner, 2026-12-30), and a measured value against a stated one: one PR per
   area, after the release if ruled so (question 14). The value written stays
   (ruled: Q5 A).
 - **Must fail without it:** 7a: the marker; the `selected` candidate prints

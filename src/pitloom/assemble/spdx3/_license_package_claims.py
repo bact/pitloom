@@ -22,7 +22,7 @@ relationships of the same licences) and :mod:`pitloom.extract._license_root`
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import replace
 from typing import Final
 
@@ -41,7 +41,11 @@ from pitloom.core.invocation import called_by_script
 from pitloom.core.licence_claims import licence_claims
 from pitloom.core.license_text_ref import text_ref
 from pitloom.extract._license_change import ValueChange, value_change
-from pitloom.extract._license_classify import ClassifiedLicense, same_licence
+from pitloom.extract._license_classify import (
+    ClassifiedLicense,
+    licence_identity,
+    same_licence,
+)
 from pitloom.extract._license_compare import same_place
 from pitloom.extract._license_resolve import resolve_value
 from pitloom.extract._license_root import (
@@ -92,6 +96,13 @@ def _shown(licence: ClassifiedLicense) -> str:
     if licence.kind != "text" or element_name(value) == value:
         return value
     return text_ref(value)
+
+
+def licence_claim_value(text: str) -> str | None:
+    """The value of a claim of the licence that *text* states; ``None`` when it
+    states none."""
+    licence = recorded_licence(text)
+    return None if licence is None else _shown(licence)
 
 
 def _is_of(claim: cm.Claim, licence: ClassifiedLicense) -> bool:
@@ -288,6 +299,30 @@ def with_licence_claims(
     return held
 
 
+def _finder(
+    stated: Sequence[tuple[str, ClassifiedLicense]],
+) -> Callable[[str], Collection[int]]:
+    """What finds, for the value of a claim, the places in *stated* it is of,
+    as :func:`_is_of` compares them, by a key: a card can list thousands, each
+    with its claim. The very text a claim gives comes first: a classifier and
+    its name are one licence by that comparison."""
+    written: dict[str, list[int]] = {}
+    shown: dict[str, list[int]] = {}
+    known: dict[str | None, list[int]] = {}
+    for at, (text, licence) in enumerate(stated):
+        written.setdefault(text, []).append(at)
+        shown.setdefault(_shown(licence), []).append(at)
+        known.setdefault(licence_identity(licence.value), []).append(at)
+
+    def find(given: str) -> Collection[int]:
+        return written.get(given) or {
+            *shown.get(given, ()),
+            *known.get(licence_identity(given), ()),
+        }
+
+    return find
+
+
 def _shared_out(
     claims: tuple[cm.Claim, ...], values: Iterable[str]
 ) -> tuple[RootLicence, ...]:
@@ -301,14 +336,19 @@ def _shared_out(
     """
     read = [(value, recorded_licence(value)) for value in values]
     stated = [(value, licence) for value, licence in read if licence is not None]
+    places_of = _finder(stated)
+    claims_of: list[list[cm.Claim]] = [[] for _ in stated]
     for claim in claims:
-        if claim.value is None or any(_is_of(claim, one) for _, one in stated):
-            continue
-        listed = ", ".join(licence.value for _, licence in stated)
-        raise contradicting_entry(cm.LICENSE_FIELD, claim, listed)
+        places: Collection[int] = range(len(stated))
+        if claim.value is not None:
+            places = places_of(claim.value)
+            if not places:
+                listed = ", ".join(licence.value for _, licence in stated)
+                raise contradicting_entry(cm.LICENSE_FIELD, claim, listed)
+        for at in places:
+            claims_of[at].append(claim)
     found: list[RootLicence] = []
-    for value, licence in stated:
-        own = [c for c in claims if c.value is None or _is_of(c, licence)]
+    for (value, _), own in zip(stated, claims_of, strict=True):
         if not own and called_by_script():
             own = [*licence_claims("", cm.LICENSE_FIELD)]
         found += (RootLicence(value, claims_entry(held=(one,))) for one in own)
@@ -329,7 +369,7 @@ def with_stated_licences(
     no entry is that of a library caller, who gave the licence as
     ``license``. No claim is made up when it has no entry and no
     caller's script can be told, and none is left when it states no licence.
-    The licences *beside*, which another source states, have its claim.
+    The licences *beside*, which another source states, have its claims.
 
     Raises:
         pitloom.messages.CodedValueError: As :func:`package_licence_entry`.
@@ -345,6 +385,8 @@ def with_stated_licences(
     else:
         stated = (RootLicence(licence, claims_entry(held=claims)),)
     if beside:
-        entry = claims_entry(held=(beside.claim,))
-        stated += tuple(RootLicence(text, entry) for text in beside.differing)
+        stated += tuple(
+            RootLicence(text, claims_entry(held=(claim,)))
+            for text, claim in beside.differing_claims
+        )
     return with_licence_claims(entries, RootLicences(stated))

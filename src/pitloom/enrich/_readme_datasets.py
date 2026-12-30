@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable
+from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
 
 from pitloom.core.ai_metadata import AiModelMetadata
@@ -117,7 +119,11 @@ def add_card_datasets(
     # pylint: disable-next=import-outside-toplevel,cyclic-import
     from pitloom.extract.dataset.caller_urls import with_usable_urls
 
-    model.datasets[:] = with_usable_urls(model.datasets)
+    # Copies: another model of a library caller's can hold the same references.
+    model.datasets[:] = [
+        replace(one, metadata=deepcopy(one.metadata))
+        for one in with_usable_urls(model.datasets)
+    ]
     claims = _DatasetClaims(card_path.name, texts)
     card = CardDatasetSource(locate_ids=False, claims=claims.entry)
     named = [texts] if isinstance(texts, str) else [t for t in texts if t is not None]

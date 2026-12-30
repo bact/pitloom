@@ -49,14 +49,17 @@ _MASKED_RE: Final = re.compile(
 )
 
 
-#: A mask as Pitloom writes it: a whole user information, where one starts,
+#: A mask as Pitloom writes it: a whole user information, where one starts (its
+#: ``@`` may be percent-encoded, as in a PURL, once or more, with no ``@`` after it),
 #: or the whole value of a parameter (its delimiters may be percent-encoded),
 #: with the punctuation and white space (also display-escaped) that end the
 #: value in text. A ``;`` ends the value of a parameter one opened; of another
 #: it is a character. A name is read from a delimiter to the next, so the time
 #: is linear.
 _WRITTEN_MASK_RE: Final = re.compile(
-    r"(?:\A|(?<=/)|(?<=%2[Ff])|(?<=:\\)|(?<=:\\\\))\*\*\*:\*\*\*@"
+    r"(?:\A|(?<=/)|(?<=%2[Ff])|(?<=:\\)|(?<=:\\\\))\*\*\*:\*\*\*"
+    r"(?:@|%(?:25)*40"
+    r"(?![^\s&@%]*(?:%(?!(?:25)*40)[^\s&@%]*)*(?:@|%(?:25)*40)))"
     r"|(?:(?P<semi>(?<=;)|(?<=%3[Bb]))|(?<=[?&#])|(?<=%3[Ff])|(?<=%2[36]))"
     r"(?P<name>(?:[^?&;#=%\s]|%(?!3[BbDdFf]|2[36]))+)(?:=|%3[Dd])\*\*\*"
     r"[:.,)\]'\"]*"

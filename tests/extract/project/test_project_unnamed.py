@@ -3,23 +3,27 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""One ``project-name-missing`` ``WARNING:`` for a project whose SBOM is
-written with no name.
+"""One ``project-name-missing`` ``WARNING:`` for a project, sdist or wheel
+whose SBOM is written with no name.
 
-See also: tests/extract/project/test_project_name_required.py (a ``[project]``
-table with no name, refused).
+See also: tests/extract/project/test_project_name_required.py (a project
+refused for it).
 """
 
 from __future__ import annotations
 
+import io
 import json
 import logging
+import tarfile
+import zipfile
 from pathlib import Path
 
 import pytest
 
-from pitloom.assemble import generate_project_sbom
+from pitloom.assemble import generate_project_sbom, generate_wheel_sbom
 from pitloom.core.config import PitloomConfig
+from pitloom.core.document import UNKNOWN_NAME
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project import read_project
 from pitloom.extract.project._project_unnamed import warn_project_unnamed
@@ -29,7 +33,11 @@ from tests._wheel_fixtures import run_cli
 pytestmark = pytest.mark.platform  # FILE= paths in the lines
 
 _CODE = "project-name-missing"
-_POETRY = '[tool.poetry]\nversion = "1.0"\n'
+_SETUPTOOLS = '[build-system]\nrequires = ["setuptools"]\n'
+#: Poetry's settings beside another backend, which does not read them.
+_POETRY = _SETUPTOOLS + '[tool.poetry]\nversion = "1.0"\n'
+_NO_PACKAGE = "[tool.poetry]\npackage-mode = false\n"
+_SETUP_PY = 'from setuptools import setup\nsetup(name="demo", version="1")\n'
 _LOCK = (
     '[[package]]\nname = "requests"\nversion = "2.31.0"\ngroups = ["main"]\n'
     '[metadata]\nlock-version = "2.1"\n'
@@ -52,11 +60,17 @@ def _project(root: Path, text: str, **others: str) -> Path:
     ("text", "others", "why"),
     [
         (_POETRY, {}, _NO_NAME),
-        ("[tool.poetry]\npackage-mode = false\n", {}, _NO_NAME),
+        (_NO_PACKAGE, {}, _NO_NAME),
         # The read of the lock says the same: still one line.
         (
-            _POETRY + "[tool.pitloom]\nuse-lockfile = true\n",
+            _NO_PACKAGE + "[tool.pitloom]\nuse-lockfile = true\n",
             {"poetry_lock": _LOCK},
+            _NO_NAME,
+        ),
+        # Nothing of [tool.poetry] but its lock is read: said with a name too.
+        (
+            _NO_PACKAGE + "[tool.pitloom]\nuse-lockfile = true\n",
+            {"poetry_lock": _LOCK, "setup_py": _SETUP_PY},
             _NO_NAME,
         ),
         ("", {}, _NO_TABLE),
@@ -69,6 +83,7 @@ def _project(root: Path, text: str, **others: str) -> Path:
         "poetry",
         "package-mode",
         "lock",
+        "lock-setup-py-names",
         "empty",
         "build-system",
         "empty-poetry",
@@ -150,3 +165,67 @@ def test_metadata_given_beside_a_broken_pyproject_still_gives_an_sbom(
         offline=True,
     )
     assert out.is_file()
+
+
+_SDIST_LINE = (
+    "no project name read from PKG-INFO or the [project] table of "
+    f"pyproject.toml; the SBOM names it '{UNKNOWN_NAME}'"
+)
+_CORE = "Metadata-Version: 2.1\nVersion: 1\n"
+
+
+def _sdist(path: Path, members: dict[str, str]) -> Path:
+    with tarfile.open(path, "w:gz") as tar:
+        for name, text in {"x.py": "", **members}.items():
+            info = tarfile.TarInfo(f"x-1/{name}")
+            info.size = len(text.encode())
+            tar.addfile(info, io.BytesIO(text.encode()))
+    return path
+
+
+@pytest.mark.parametrize(
+    ("members", "named"),
+    [
+        ({}, False),
+        ({"PKG-INFO": _CORE}, False),
+        ({"PKG-INFO": _CORE + "Name: UNKNOWN\n"}, False),
+        ({"pyproject.toml": _POETRY}, False),
+        ({"PKG-INFO": _CORE + "Name: unknown\n"}, True),
+        ({"pyproject.toml": '[project]\nname = "x"\n'}, True),
+    ],
+    ids=["bare", "no-name", "placeholder", "poetry", "named-unknown", "pyproject"],
+)
+def test_an_sdist_with_no_name_is_said_once(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    members: dict[str, str],
+    *,
+    named: bool,
+) -> None:
+    sdist = _sdist(tmp_path / "x-1.tar.gz", members)
+    out = tmp_path / "o.json"
+    generate_project_sbom(sdist, output_path=out, offline=True)
+    said = [ln for ln in capsys.readouterr().err.splitlines() if _CODE in ln]
+    line = f"WARNING: ARCHIVE='{sdist.name}': {_SDIST_LINE} [{_CODE}]"
+    assert said == ([] if named else [line])
+    graph = json.loads(out.read_text(encoding="utf-8"))["@graph"]
+    names = {e.get("name") for e in graph if e["type"] == "software_Package"}
+    assert (UNKNOWN_NAME in names) is ("pyproject.toml" not in members or not named)
+
+
+@pytest.mark.parametrize("name", [None, "unknown"], ids=["absent", "stated"])
+def test_a_wheel_with_no_name_is_said_once(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], name: str | None
+) -> None:
+    wheel = tmp_path / "x-1-py3-none-any.whl"
+    with zipfile.ZipFile(wheel, "w") as archive:
+        archive.writestr("x.py", "")
+        stated = _CORE + (f"Name: {name}\n" if name else "")
+        archive.writestr("x-1.dist-info/METADATA", stated)
+    generate_wheel_sbom(wheel, output_path=tmp_path / "o.json", offline=True)
+    said = [ln for ln in capsys.readouterr().err.splitlines() if _CODE in ln]
+    line = (
+        f"WARNING: ARCHIVE='{wheel.name}': no project name in its METADATA; "
+        f"the SBOM names it '{UNKNOWN_NAME}' [{_CODE}]"
+    )
+    assert said == ([] if name else [line])

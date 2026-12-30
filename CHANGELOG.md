@@ -28,6 +28,10 @@ and this project adheres to
   of those left out are in a conflict record ([#1017])
 - An ONNX `metadata_props` key stated twice with different values has a conflict
   record of the property that lists them ([#1026])
+- A dataset that a model's references describe differently has a conflict record
+  of each such field ([#1030])
+- An `other` in a model card's `license` list is declared by the card's
+  `license_name` and `license_link`, on the Hub and with `--enrich` ([#1035])
 
 ### Changed
 
@@ -42,6 +46,13 @@ and this project adheres to
   one of them, else none (`[dependency-pin-conflict/not-locked]`) ([#1024])
 - A Model Provenance Kit scan that compared no weights, its fingerprints not
   installed, is recorded `no-reference`, no longer `no-match` ([#1025])
+- A Poetry project with no name, or no `[project]` table and a build backend
+  that needs a name, is an error (`[project-name-missing]`); not with
+  `package-mode = false` ([#1036])
+- An sdist or a wheel that states no name gets a warning; its SBOM names it
+  `unknown` as before ([#1036])
+- A file that is no sdist, given as a project, is `[input-not-found]`, no longer
+  `[project-not-found]`, on the command line and in the library ([#1036])
 
 ### Fixed
 
@@ -95,6 +106,12 @@ and this project adheres to
 - "Or any later version" or "only" in a notice above a whole GPL, LGPL or AGPL
   text is read: such a package concludes `GPL-2.0-or-later`, no longer
   `GPL-2.0-only`; metadata that states the other is a conflict ([#1029])
+- The line on a PDM version source left to a build is said only where no other
+  source, such as an unpacked sdist's `PKG-INFO`, gives the version ([#1032])
+- Every `[license-conflict]` line names a project's `pyproject.toml` from the
+  project's directory ([#1036])
+- `registry_base_dir()` and `registry_key_for_path()` refuse an empty path, no
+  longer read as the current directory (`[option-invalid]`) ([#1036])
 - A value that is shortened (a model name, a CRFsuite label, a licence name, a
   model card description) is no longer cut inside a URL credential ([#000])
 - A model whose parameter count is missing for a malformed or unknown tensor
@@ -1013,18 +1030,22 @@ and this project adheres to
 [#1005]: https://github.com/bact/pitloom/pull/1005
 [#1006]: https://github.com/bact/pitloom/pull/1006
 [#1007]: https://github.com/bact/pitloom/pull/1007
+[#1035]: https://github.com/bact/pitloom/pull/1035
 [#1023]: https://github.com/bact/pitloom/pull/1023
 [#1016]: https://github.com/bact/pitloom/pull/1016
 [#1022]: https://github.com/bact/pitloom/pull/1022
+[#1032]: https://github.com/bact/pitloom/pull/1032
 [#000]: https://github.com/bact/pitloom/pull/000
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#1029]: https://github.com/bact/pitloom/pull/1029
 [#1017]: https://github.com/bact/pitloom/pull/1017
+[#1036]: https://github.com/bact/pitloom/pull/1036
 [#1021]: https://github.com/bact/pitloom/pull/1021
 [#1024]: https://github.com/bact/pitloom/pull/1024
 [#1025]: https://github.com/bact/pitloom/pull/1025
 [#1026]: https://github.com/bact/pitloom/pull/1026
+[#1030]: https://github.com/bact/pitloom/pull/1030
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

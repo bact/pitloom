@@ -127,6 +127,23 @@ def _model_card(tmp: Path) -> None:
     assert sorted(_local(model, enrich=True)) == ["Apache-2.0", "MIT"]
 
 
+def _model_license_name(tmp: Path) -> None:
+    named = {"license_name": "Acme", "license_link": "LICENSE.md"}
+    page = "https://www.apache.org/licenses/LICENSE-2.0"
+    spdx = {"license_name": "apache-2.0", "license_link": page}
+    other = {"license_name": "isc", "license_link": page}
+    cases: list[tuple[object, dict[str, str], list[str]]] = [
+        (["mit", "other"], named, ["MIT", "Acme (LICENSE.md)"]),
+        (["mit", "other"], spdx, ["MIT", "Apache-2.0"]),
+        (["mit", "other"], other, ["MIT", f"isc ({page})"]),
+        (["mit", "unknown"], named, ["MIT"]),
+        ("other", named, []),
+    ]
+    for number, (stated, keys, declared) in enumerate(cases):
+        graph = _hub_graph(tmp / str(number), {"license": stated, **keys})
+        assert sorted(_licences(graph, "ai_AIPackage")) == sorted(declared), number
+
+
 def _run_loom(tmp: Path, **arguments: Any) -> list[dict[str, Any]]:
     """The graph of a ``loom`` run, in *tmp*, that adds the dataset
     ``data``."""
@@ -235,8 +252,16 @@ CASES: Final[dict[str, Case]] = {
     "huggingface-model-card": (
         "read on the Hub; in a local folder with `--enrich`, declared beside "
         "the licence of the model file where the two differ. An item that names none "
-        "(`other`, `unknown`) is left out beside one that does",
+        "(`other`, `unknown`) is left out beside one that does, but for an `other` "
+        "that `license_name` names",
         _model_card,
+    ),
+    "huggingface-model-license-name": (
+        "read when the list of licences has an `other` beside a licence, in a card "
+        "read as above: the name with the link (`Acme (LICENSE.md)`), or the name "
+        "alone when it is an SPDX licence that the link does not contradict; an "
+        "`other` alone stays as it is",
+        _model_license_name,
     ),
     "huggingface-dataset-card": (
         "read for a dataset that a Hub model lists, and for a dataset directory "
