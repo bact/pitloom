@@ -349,5 +349,5 @@ release ships.
   file the user named should be an error before the wheel is written.
   *Found 2026-10-28, 0.21.0 release review.*
 - [x] **PDM's `[dynamic-field-needs-build]` line says "version not recorded"
-  where another source gives the version (low).** Fixed in 0.26.1 (#000): said
+  where another source gives the version (low).** Fixed in 0.26.1 (#1032): said
   when the SBOM is made, as `VERSION_LINE` is. *Found 2026-12-29, review.*
