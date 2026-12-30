@@ -21,7 +21,8 @@ the matching library can tell, and what it costs),
 Work of 2026-12-22 to 2026-12-30, released in Pitloom 0.26.0 (2026-12-30).
 **Checked today** means run on 2026-12-30 with `loom project` of `main` b7b230c5f
 and LicenseID 0.11.1 (SPDX License List 3.29.0), on a small made-up project.
-Other figures name their source and were not measured again.
+Other figures name their source and were not measured again. The inventories and
+reviews named here were made by automated readers (language models), not by people.
 
 ## 1. Declared and concluded
 
@@ -146,9 +147,10 @@ Other figures name their source and were not measured again.
 
 ## 5. Faults that green tests did not show
 
-- **Not each licence file speaks for the package.** `NOTICE`, `AUTHORS`
-  and `LICENSE-3RD-PARTY` do not, though some are listed as `License-File` by default. `FONT-LICENSE.txt` still counts, and
-  costs the conclusion: Pitloom cannot tell what it covers (#864, #910).
+- **Not each licence file speaks for the package.** `NOTICE`, `AUTHORS` and
+  `LICENSE-3RD-PARTY` do not, though some are listed as `License-File` by default.
+  `FONT-LICENSE.txt` still counts, and costs the conclusion: Pitloom cannot tell what
+  it covers (#864, #910).
   Do: decide by name what a file is about, before reading what it says.
 - **Two runs number their licences alike.** A merge gave a package the licence of
   another SBOM, because two licence elements had one `spdxId` (#941). Each SBOM alone

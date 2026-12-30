@@ -26,6 +26,12 @@ Work of 2026-12-29 and 2026-12-30, with LicenseID 0.11.1 and SPDX License List
 
 **Checked today** means run on 2026-12-30 with `loom project` on a made-up project.
 
+**Who judged.** No person labelled a file or wrote a test text for the figures below.
+The labels, the made-up restrictions and edits, and the reviews of the word check are
+by automated readers (language models), each working apart from the others where the
+text says so. A paper needs a person to label the 64 files of set 1 and the 57 of set
+2 again.
+
 ## 1. The problem: a score cannot see a changed term
 
 - **MIT "for a small fee" is recorded as MIT.** With `free of charge` replaced, 0.26.0
@@ -73,11 +79,12 @@ shares are of 2,854 and of 3,498. Set 1 shaped the excuses for form, so only set
 tests them. All files are of wheels: sdists, models and other ecosystems were not
 measured.
 
-- **Half of what it drops is good.** In set 2, two labellings made apart called 29 to
-  31 of the 57 good files (0.8 to 0.9% of the set). They agree on "good or not" for 53
-  of 57, but on the *kind* of difference for 47. Neither is a lawyer's, and nobody
-  settled the four that differ: **provisional** for a paper.
-  Do: label twice, apart, and report the agreement.
+- **Half of what it drops is good.** In set 2, two automated readers (language models,
+  not people), neither of which saw the other's labels, called 29 to 31 of the 57 good
+  files (0.8 to 0.9% of the set). They agree on "good or not" for 53 of 57, but on the
+  *kind* of difference for 47. Nobody settled the four that differ. **Provisional**: a person has to redo the 57 files, and
+  the 64 of set 1, before a paper uses the figure.
+  Do: label twice, apart, report the agreement, and say who or what labelled.
 - **The commonest real change is one missing phrase.** 16 Apache-2.0 files (9 and 7)
   lack `reasonable and customary use in`, the exception for trade marks. The files
   belong to unrelated projects; that they come from one bad copy is a guess, not
@@ -88,8 +95,8 @@ measured.
   one; the Tomorrow Open Source licence, read as `Pixar` in 3 wheels. Each is
   recorded as the plain licence by 0.26.0's rule.
   Do: treat a wrong permissive licence as worse than none.
-- **Names are half of the good files lost** (15 to 17 of 29 to 31 in set 2): another holder's
-  name in the `PSF-2.0` text, or a name inside the terms where the template has
+- **Names are half of the good files lost** (15 to 17 of 29 to 31 in set 2): another
+  holder's name in the `PSF-2.0` text, or a name inside the terms where the template has
   none.
   Do: expect authors to edit a licence wherever it names someone.
 - **The template can hide its own blank.** 7 of the 6,352 files are
@@ -99,14 +106,14 @@ measured.
   Do: test a template whose last word is a blank.
 - **What stands beside the terms stays unfound.** MIT followed by "This software shall
   not be used for any commercial purpose." reads as MIT in both states (checked
-  today). A list of phrases found 13 of 40 restrictions written by someone who had
-  not seen it. Not built, as no page could promise more than that.
+  today). A list of phrases found 13 of 40 restrictions, written by an automated
+  reader that had not seen the list. Not built, as no page could promise more than that.
   Do: measure a word list on sentences its author did not write.
 
 ## 3. The excuses are where the errors are
 
 Each excuse that saves good files opens a hole. What the reviews of the word check
-found, with every test green:
+(by automated readers) found, with every test green:
 
 - **An address.** Old addresses of the Free Software Foundation are excused. So
   `to any USA person` passed for `to any person`, until an added address needed a
@@ -130,8 +137,8 @@ found, with every test green:
   matters for a text in the metadata only: a file over 262,144 bytes is not read at
   all (checked today). Runs of spaces are now made one.
 
-A reviewer's own texts, made against the final rule: 77 of 82 changes found, 33 of 40
-harmless edits kept. The first figure shows that a determined author gets through.
+Texts made by an automated reviewer against the final rule: 77 of 82 changes found, 33
+of 40 harmless edits kept. The first figure shows that a determined author gets through.
 Do: have each excuse attacked by someone who did not write it, and keep every attack
 as a test. Do not present the check as a defence against intent.
 
