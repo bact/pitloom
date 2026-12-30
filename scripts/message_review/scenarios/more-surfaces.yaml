@@ -43,6 +43,29 @@
   outcome:
     - {source: acme_two-2.0.dist-info/METADATA, outcome: failed, reason: source-malformed, class: fault, note: not UTF-8}
 
+- id: project-installed-directory-of-two-names
+  problem: The only installed directory that fits a dependency is named for it, and its METADATA states another package and version.
+  docs: [metadata-provenance-dependencies.md#a-folder-of-two-names, message-codes-metadata.md#installed-metadata-unusablename]
+  stand_in: {environment: site}
+  input:
+    demo: {project: 'dependencies = ["loom-a"]'}
+    files:
+      demo/README.md: "Demo\n"
+      site/loom_a-1.0.dist-info/METADATA: "Metadata-Version: 2.1\nName: loom-b\nVersion: 2.0\nLicense-Expression: MIT\n"
+  run: project demo
+  on: [cli, library]
+  counts: {files: 1, packages: 2}
+  package:
+    version: "0.1"
+    declared: []
+    concluded: []
+    licence_from: []
+    hashed: true
+  lines:
+    - {code: installed-metadata-unusable/name, level: WARNING, has: [loom_a 1.0, loom-b 2.0, nothing is taken for loom-a]}
+  outcome:
+    - {source: loom_a-1.0.dist-info/METADATA, outcome: failed, reason: source-malformed, class: fault, note: 'directory named for loom_a 1.0, metadata states loom-b 2.0; the two versions differ'}
+
 - id: env-nul-in-name-and-version
   problem: The Name of one installed package, and the Version of another, hold a NUL.
   docs: [metadata-provenance-dependencies.md#a-package-of-an-environment, dependency-sources.md]

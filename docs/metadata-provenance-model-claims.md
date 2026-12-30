@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -160,6 +160,21 @@ Lite model's `buffer_count`.
 A value derived from several things is no stronger than the weakest of
 them. So `Basis: measured` marks only what Pitloom saw of the file
 itself; a parameter count is as right as the shapes the file states.
+
+## A key an ONNX file states twice
+
+An ONNX file can hold one `metadata_props` key several times. The last value
+stands, as protobuf keeps it, for the property and for a field read from it (the
+licence of `model_license`). When the values differ, one
+[`conflict/1` record](metadata-provenance-project.md#conflicts) of the property
+(`property.metadata_props.model_license`) lists them: the last `selected` by
+`source-order`, each other one `passed-over`, with its own `Location`. An empty
+value left out is not listed. A file's records list 1,000 other values
+together, up to 1,048,576 characters with the keys and the values that stand; a
+`WARNING:` says when there were more. The `note` of the value that stands counts
+those of its key that are not listed. A key with none listed has no record and no
+note, and nor has one past the limit on a model's properties: the warnings alone
+tell of it.
 
 ## Where in the file: `Location`
 

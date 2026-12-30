@@ -109,7 +109,10 @@ from pitloom.enrich.provenance_kit._kit_folder import (
     kit_folder,
 )
 from pitloom.enrich.provenance_kit._kit_loaded import unattributed
-from pitloom.enrich.provenance_kit._kit_reference import reference_set
+from pitloom.enrich.provenance_kit._kit_reference import (
+    holds_fingerprints,
+    reference_set,
+)
 from pitloom.enrich.provenance_kit._kit_result import RunResult
 from pitloom.enrich.provenance_kit._kit_start import (
     PROBE_ARGUMENT,
@@ -299,6 +302,14 @@ class KitRunner:
             reference_set(executable),
             None if refused is None else refused.why,
         )
+
+    def holds_fingerprints(self) -> bool | None:
+        """Whether the kit's database holds a weight fingerprint for a scan
+        to compare with (:func:`._kit_reference.holds_fingerprints`), looked
+        at now: asked after a scan, so that a download that ended during it
+        counts. ``None`` (not known) for a kit Pitloom was not tested with:
+        it may keep its fingerprints another way."""
+        return None if self.unsupported else holds_fingerprints(self.executable)
 
     def results_for(
         self, model: AiModelMetadata, model_dir: Path | None

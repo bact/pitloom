@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-28
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -399,6 +399,9 @@ the class `inconclusive` and the outcome `inconclusive` go together. This
 replaces, for the class only, "not a seventh class of reason" of 2026-12-08
 [above](#found-and-ruled-2026-12-08-a-reading-that-gives-no-claim); the two
 lists of reasons stay two.
+
+An eighth no-claim reason, `no-reference`, was ruled 2026-12-30:
+[no-reference.md](no-reference.md).
 
 **To be confirmed by the owner:** the classes of `tool-not-applicable`
 (`unable`) and `over-hub-timeout` (`limit`), as built.

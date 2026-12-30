@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The one ``WARNING:`` of an installed package whose metadata file cannot be
-used (``installed-metadata-unusable/package``).
+used (``installed-metadata-unusable/package``), or whose folder is named for
+another (``installed-metadata-unusable/name``).
 
 See also: :mod:`pitloom.messages._installed_package` (the entry) and
 :mod:`pitloom.messages.metadata` (the public names).
@@ -14,6 +15,7 @@ from __future__ import annotations
 
 import logging
 import os
+from collections.abc import Sequence
 
 from pitloom.core.internal_error import InternalError
 from pitloom.messages._emit import emit
@@ -22,16 +24,16 @@ from pitloom.messages._installed_package import (
     DEPENDENCY_RECORD_LINE,
     DEPENDENCY_VERSION_ONLY_LINE,
     INSTALLED_METADATA_AMBIGUOUS_PACKAGE,
+    INSTALLED_METADATA_UNUSABLE_NAME,
     INSTALLED_METADATA_UNUSABLE_PACKAGE,
     METADATA_REFUSED,
+    MISNAMED_LISTED_LINE,
+    MISNAMED_NOTHING_LINE,
+    MISNAMED_VERSION_LINE,
     OTHER_COPY_LINE,
     PACKAGE_LEFT_OUT_LINE,
     PACKAGE_PROBLEMS,
     UNREAD_PROBLEMS,
-)
-from pitloom.messages._metadata_dynamic import (
-    DEPENDENCY_OTHER_NAME_LINE,
-    INSTALLED_METADATA_UNUSABLE,
 )
 
 
@@ -125,18 +127,41 @@ def warn_other_copy(
     )
 
 
-def warn_dependency_metadata_other_name(
-    log: logging.Logger, *, folder: str, package: str, stated: str
+def warn_misnamed_dependency(
+    log: logging.Logger,
+    *,
+    folder: str,
+    in_folder: str,
+    in_metadata: str,
+    packages: Sequence[str],
+    version_taken: bool,
 ) -> None:
-    """The ``WARNING:`` on *log* that the metadata installed in *folder* for
-    the dependency *package* is ignored, as the name it states, *stated*, is
-    another package's (``installed-metadata-unusable``)."""
+    """The ``WARNING:`` on *log* that the installed *folder* is named for one
+    package (*in_folder*, with its version) and its metadata states another
+    (*in_metadata*), and whether the dependencies *packages*, which one of the
+    two names fits, take the version."""
     emit(
         log,
-        INSTALLED_METADATA_UNUSABLE,
+        INSTALLED_METADATA_UNUSABLE_NAME,
         logging.WARNING,
-        line=DEPENDENCY_OTHER_NAME_LINE,
+        line=MISNAMED_VERSION_LINE if version_taken else MISNAMED_NOTHING_LINE,
         dir=folder,
-        package=package,
-        name=stated,
+        in_folder=in_folder,
+        in_metadata=in_metadata,
+        package=" and ".join(packages),
+    )
+
+
+def warn_misnamed_listed(
+    log: logging.Logger, *, folder: str, in_folder: str, in_metadata: str
+) -> None:
+    """The same of a *folder* in the environment ``loom env`` describes."""
+    emit(
+        log,
+        INSTALLED_METADATA_UNUSABLE_NAME,
+        logging.WARNING,
+        line=MISNAMED_LISTED_LINE,
+        dir=folder,
+        in_folder=in_folder,
+        in_metadata=in_metadata,
     )

@@ -144,6 +144,10 @@ _ALLOWED = {
     "enrich/provenance_kit/_kit_cache.py:_REF_MAX_BYTES": (
         "a format rule: a ref holds a 40-hex commit"
     ),
+    "enrich/provenance_kit/_kit_reference.py:_MAX_NAMES": (
+        "a search bound: past it, whether anything was compared is not known, "
+        "and the reason is the wider no-match"
+    ),
     "enrich/provenance_kit/_shape.py:REPORT_DEPTH_MAX": (
         "over it: the output is no report, said by provenance-report-malformed"
     ),
@@ -188,6 +192,9 @@ _ALLOWED = {
     ),
     "core/scalar_text.py:MAX_INTEGER_DIGITS": _SHOWN,
     "core/wheel_dist_info.py:MAX_NAME_CHARS": _HEURISTIC,
+    "extract/project/_static_module.py:MAX_ATTR_VERSION_CHARS": (
+        "warned by its caller, _setup_cfg_directives.py, with its own Cap of it"
+    ),
     # extract/_wheel_container.py and extract/_sdist_container.py warn with
     # their own Cap of it (wheel-name, sdist-name).
     "core/wheel_canonical_name.py:MAX_WHEEL_NAME_CHARS": (

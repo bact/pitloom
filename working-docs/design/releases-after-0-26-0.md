@@ -65,20 +65,30 @@ described there.
   ONNX file, for several installed copies of a project, and for two references
   to one dataset (8.4; 7.3c, 7.3d and Q14 were built in 0.26.0):
   [steps-8-and-9-remaining.md](provenance-taxonomy/steps-8-and-9-remaining.md).
-- [ ] A changed licence text found word by word, with `compare()` of
+- [x] A changed licence text found word by word, with `compare()` of
   LicenseID 0.11 (required since 0.26.0):
-  [altered-licence-texts.md](altered-licence-texts.md).
-- [ ] An installed package whose `METADATA` names another package:
-  [roadmap.md](roadmap.md).
+  [changed-licence-words-plan.md](changed-licence-words-plan.md).
+- [x] An installed package whose `METADATA` names another package:
+  [installed-folder-of-two-names.md](../implementation/installed-folder-of-two-names.md).
 - [ ] The known bugs marked `0.26.1`: [known-bugs.md](known-bugs.md).
 - [ ] Security: a model name or a label shortened in the middle of a URL's
   password is not masked:
   [ai-models-readers-and-metadata.md](known-bugs/ai-models-readers-and-metadata.md);
   and any point of 0.26.0 above still open.
-- [ ] Security: a credential warning quotes the value by the place where it was
-  found.
-- [ ] Speed: `loom env` asks for pipdeptree's installed version once for each run,
-  not for each package (about 0.14 s of 5.9 s for 800 packages).
+- [x] Security: a credential warning quotes the value by the place where it was
+  found. *Done 2026-12-30 (#1023).*
+- [x] Speed: `loom env` asks for pipdeptree's installed version once for each run,
+  not for each package (about 0.14 s of 5.9 s for 800 packages). *Done
+  2026-12-30 (#1012).*
+- [x] A merge of two SBOMs of one package from two commits keeps one commit, with
+  a warning. *Done 2026-12-30 (#1022).*
+- [x] A dependency locked at several versions has the installed version only if
+  it is one of them:
+  [lock-of-several-versions.md](../implementation/lock-of-several-versions.md).
+  *Done 2026-12-30 (#1024).*
+- [x] A model kit scan that compared nothing says `no-reference`:
+  [no-reference.md](provenance-taxonomy/no-reference.md). *Done 2026-12-30
+  (#1025).*
 
 ## 0.26.2: performance, optimisation, resources
 
@@ -145,8 +155,10 @@ for each tool. The Model Provenance Kit and Magika are its first two users.
   model's header, with no import from the rest, in place of whole-library reads.
   They may become a package of their own (owner, 2026-12-29):
   plan and order in [model-readers-plan.md](model-readers-plan.md).
-- [ ] More of Core ML (slices 2 to 4):
-  [coreml-mlpackage-reader.md](coreml-mlpackage-reader.md).
+- [ ] Core ML and OpenVINO, the next formats to support (owner, 2026-12-30; the
+  release is a proposal):
+  [next-formats-coreml-openvino.md](next-formats-coreml-openvino.md), with
+  slices 2 to 4 of [coreml-mlpackage-reader.md](coreml-mlpackage-reader.md).
 - [ ] A check on model type words: [model-family-check.md](model-family-check.md);
   the base models of a base model, asked of the Hub:
   [base-model-lineage-fetch.md](base-model-lineage-fetch.md).

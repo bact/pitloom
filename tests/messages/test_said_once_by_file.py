@@ -12,7 +12,6 @@ See also: tests/test_logging_config.py (``once_path``).
 
 from __future__ import annotations
 
-import ast
 import errno
 import json
 import logging
@@ -34,7 +33,8 @@ from pitloom.extract._model_directory_disk import child_directories
 from pitloom.extract._model_link_out import say_outside
 from pitloom.extract.ai_model.directory_formats import Marker, MarkerOverCap
 from pitloom.extract.lock._lock_io import warn_unreadable_lock_file
-from pitloom.extract.project import _setup_cfg_directives
+from pitloom.extract.project import _setup_cfg_directives, _static_module
+from pitloom.extract.project._package_dir import PackageDirs
 from pitloom.messages._fragments_say import say_words_superseded, say_words_unknown
 from tests._unreadable import refused
 
@@ -48,9 +48,8 @@ _MARKER = Marker("saved_model.pb", True)
 
 
 def _setup_cfg_nested(at: Path) -> None:
-    with mock.patch.object(_setup_cfg_directives, "ast", spec=ast) as parser:
-        parser.parse.side_effect = RecursionError
-        _setup_cfg_directives.resolve_attr_directive("m.v", at, "t")
+    with mock.patch.object(_static_module, "parse_source", side_effect=RecursionError):
+        _setup_cfg_directives.resolve_attr_directive("m.v", at, "t", PackageDirs([{}]))
 
 
 def _wheel_marker(at: Path) -> None:
@@ -103,9 +102,6 @@ _SAYERS: dict[str, Callable[[Path], object]] = {
     "reason-class": lambda at: warn_bad_reason_class([_BAD_CLASS], _NAME, at),
     "setup-cfg-file": lambda at: _setup_cfg_directives.read_listed_file(at, _NAME, "t"),
     "setup-cfg-nested": _setup_cfg_nested,
-    "setup-cfg-long": lambda at: _setup_cfg_directives.resolve_attr_directive(
-        "long.v", at, "t"
-    ),
     "marker": lambda at: recognise_said(
         "m", mock.Mock(side_effect=MarkerOverCap(_MARKER)), "m", at / "m"
     ),
@@ -130,7 +126,6 @@ def test_a_file_of_another_directory_is_another_file(
         directory.mkdir()
         (directory / _NAME).write_bytes(b"")
         (directory / "m.py").write_bytes(b"v = '1'\n")
-        (directory / "long.py").write_bytes(b"v = '" + b"1" * 300 + b"'\n")
         if moves:
             monkeypatch.chdir(directory)
         with refused(directory / _NAME, monkeypatch):

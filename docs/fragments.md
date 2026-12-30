@@ -57,7 +57,8 @@ reaches none of its fragment's hashed files or models, those with no entry of th
 naming only packages) is adopted, but warned the same way when no record of
 the fragment reaches one. Every such line
 names the fragment's file (`FILE=`) before `ELEMENT=`. A kept licence keeps its own `name`
-and `comment`. Fields merge into the kept element: lists as a union,
+and `comment`. Fields merge into the kept element: lists as a union
+(but for [the `swhid`s of two commits](#sboms-of-two-commits)),
 `ai_hyperparameter` and `ai_metric` entries by key (a missing value is
 filled, a differing one is dropped with a
 `WARNING: Merge: ELEMENT=<spdx-id>: <property> key <entry-key> differs; kept <kept>, dropped <dropped> [fragment-conflict]`),
@@ -133,6 +134,25 @@ Merging an SBOM again, in any order, keeps one record of a field: the one it
 has when it learns nothing new, else a new one with every value. A record a
 build made of its own sources (no candidate has a `fragment`) stays as it is
 beside it, and may select another value than the element now has.
+
+### SBOMs of two commits
+
+Two SBOMs of one package can be of two Git commits: the ids of the elements do
+not hold the commit, so equal packaged files give equal ids. The merged element
+keeps the external identifiers of type `swhid` of one commit, the one its
+`software_downloadLocation` names, whichever file has it, with a
+`WARNING: Merge: ELEMENT=<spdx-id>: externalIdentifier key 'swhid' differs; kept <kept>, dropped <dropped> [fragment-conflict]`
+for each one dropped. When the location names none of the commits, or several,
+or there is none, every `swhid` stays, with
+`WARNING: Merge: ELEMENT=<spdx-id>: software_downloadLocation does not tell which of <number> commits is meant; the swhid of each kept, the first <kept> [fragment-conflict]`.
+A `swhid` of a directory, file, release or snapshot always stays, as does one
+of the kept commit in another repository.
+
+Only the `swhid`s are compared. When the file whose location is kept has no
+`swhid`, as for a repository of SHA-256 commit ids, a `swhid` of another commit
+in one other file stays beside that location, with the line of the location's
+conflict alone; with those of two or more other commits, each stays, with the
+line above.
 
 ### Annotations and provenance of one element
 

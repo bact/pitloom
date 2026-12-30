@@ -39,8 +39,10 @@ Runs that gave no claim leave one source outcome: ``failed`` when a run
 gave no report, reason ``tool-failed`` when it did not finish properly,
 ``tool-incompatible`` when its output is no report Pitloom reads; else
 ``inconclusive``, reason ``no-weight-signals`` for a report of no weight
-signals, else ``no-match``, unless a confirmed match was left unrecorded (one
-named by no Hub id, or by the model's own name: each said by its line):
+signals, ``no-reference`` when a scan had no reference to compare the
+weights with (:func:`~._kit_inconclusive.no_claim_reason`), else ``no-match``,
+unless a confirmed match was left unrecorded (one named by no Hub id, or by
+the model's own name: each said by its line):
 the runs did match, so nothing says they did not. Its ``Note`` names the
 runs in fixed words; beside a claim, only the runs that failed, as
 ``failed``. A run not started leaves one more, ``refused``, beside any
@@ -51,7 +53,8 @@ scanned, a base model not compared). A run made and not tied to the
 model's file leaves none.
 
 See also: :mod:`pitloom.core.kit_report` (what a run reported),
-:mod:`pitloom.enrich.provenance_kit._runner` (the runs) and
+:mod:`pitloom.enrich.provenance_kit._runner` (the runs),
+:mod:`pitloom.enrich.provenance_kit._kit_outcome` (the outcomes) and
 :mod:`pitloom.assemble.spdx3._ai_weight_match` (assembly).
 """
 
@@ -70,9 +73,7 @@ from pitloom.core.base_model_display import statement_hub_id
 from pitloom.core.base_model_key import hub_model_of
 from pitloom.core.base_model_statements import BaseStatement, settled_claims
 from pitloom.core.base_models import stated_base_models
-from pitloom.core.claim import outcome_names as on
 from pitloom.core.claim.entry import ClaimEntry
-from pitloom.core.claim.outcome_names import REASON_TOOL_FAILED
 from pitloom.core.claim.technique_names import (
     TECHNIQUE_ARCHITECTURE_COMPARISON,
     TECHNIQUE_WEIGHT_COMPARISON,
@@ -95,9 +96,12 @@ from pitloom.enrich.provenance_kit._kit_bases import (
     declared_statements,
 )
 from pitloom.enrich.provenance_kit._kit_executable import KIT_PROGRAM
-from pitloom.enrich.provenance_kit._runner import FAILED_NO_SIGNALS as NO_SIGNALS
-from pitloom.enrich.provenance_kit._runner import UNFINISHED, KitRunner, RunResult
-from pitloom.extract._format_only import source_outcome
+from pitloom.enrich.provenance_kit._kit_inconclusive import has_untied_compare
+from pitloom.enrich.provenance_kit._kit_outcome import (
+    no_claim_outcome,
+    not_run_outcome,
+)
+from pitloom.enrich.provenance_kit._runner import KitRunner, RunResult
 from pitloom.messages.provenance_match import (
     say_own_name,
     say_unconfirmed,
@@ -336,7 +340,7 @@ class ProvenanceKitEnricher:
                 warn_unattributed(log, model.shown_source, why)
         ran = [r for r in results if r.not_run is None and r.unattributed is None]
         not_run = [
-            _not_run_outcome(model, result)
+            not_run_outcome(model, result)
             for result in results
             if result.not_run is not None
         ]
@@ -352,9 +356,15 @@ class ProvenanceKitEnricher:
             )
         failed = [r for r in ran if r.failure is not None]
         given = failed if found.claims else ran
-        outcome = _outcome(model, given, matched=found.unrecorded) if given else None
-        if outcome is not None:
-            model.source_outcome.append(outcome)
+        if given:
+            outcome = no_claim_outcome(
+                model,
+                given,
+                matched=found.unrecorded,
+                fingerprints=self._runner.holds_fingerprints,
+                untied_compare=has_untied_compare(results),
+            )
+            model.source_outcome += () if outcome is None else (outcome,)
         model.source_outcome += not_run
         if not found.claims:
             return EnrichmentResult(self.name)
@@ -429,58 +439,4 @@ def _record_conflict(model: AiModelMetadata, differing: cm.Claim) -> None:
     model.base_model_conflicts += (
         BaseStatement(base, claim, detail),
         BaseStatement(differing.value or "", differing),
-    )
-
-
-def _not_run_outcome(model: AiModelMetadata, result: RunResult) -> cm.SourceOutcome:
-    """The outcome of the run *result* of *model* that was not started:
-    ``refused``, with its reason
-    (:attr:`~._runner.RunResult.reason`); its note names the run and why, in
-    fixed words (:attr:`~._runner.RunResult.not_run`)."""
-    info = model.format_info
-    return source_outcome(
-        model.source_name,
-        cm.OUTCOME_REFUSED,
-        result.reason,
-        info.container,
-        f"{KIT_TOOL} {result.kind}: {result.not_run}",
-        listed=info.source_listed,
-    )
-
-
-def _outcome(
-    model: AiModelMetadata, results: list[RunResult], *, matched: bool
-) -> cm.SourceOutcome | None:
-    """The outcome of the kit's runs for *model* that gave no claim:
-    ``failed`` when one gave no report, reason ``tool-failed`` when the
-    first that failed did not finish properly
-    (:data:`~._runner.UNFINISHED`), else ``tool-incompatible``; else
-    ``inconclusive``, ``no-weight-signals`` when a report says it computed
-    none, else ``no-match``; its note names each run and, for one that
-    gave nothing, why, in fixed words. ``None`` when no run failed and a
-    confirmed match was left unrecorded (*matched*): no outcome says that
-    truly."""
-    info = model.format_info
-    told = [r.failure for r in results if r.failure is not None]
-    failures = [f for f in told if f != NO_SIGNALS]
-    if matched and not told:
-        return None
-    if not failures:
-        reason = on.NO_CLAIM_NO_WEIGHT_SIGNALS if told else cm.NO_CLAIM_NO_MATCH
-    elif failures[0] in UNFINISHED:
-        reason = REASON_TOOL_FAILED
-    else:
-        reason = cm.REASON_TOOL_INCOMPATIBLE
-    note = "; ".join(
-        f"{KIT_TOOL} {result.kind}"
-        + ("" if result.failure is None else f": {result.failure}")
-        for result in results
-    )
-    return source_outcome(
-        model.source_name,
-        cm.OUTCOME_FAILED if failures else cm.OUTCOME_INCONCLUSIVE,
-        reason,
-        info.container,
-        note,
-        listed=info.source_listed,
     )

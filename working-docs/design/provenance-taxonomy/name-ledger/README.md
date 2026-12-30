@@ -131,7 +131,7 @@ then run it by hand.
 | Word of `eligibility-rule` | [words.md](words.md) | 1 | 1 | 0 | 0 | 0 |
 | Word of `grade` | [words.md](words.md) | 2 | 2 | 0 | 0 | 0 |
 | Word of `method-class` | [words.md](words.md) | 5 | 5 | 0 | 0 | 0 |
-| Word of `no-claim-reason` | [words.md](words.md) | 7 | 7 | 0 | 0 | 0 |
+| Word of `no-claim-reason` | [words.md](words.md) | 8 | 8 | 0 | 0 | 0 |
 | Word of `no-conclusion-reason` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `outcome` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `reason` | [words.md](words.md) | 27 | 25 | 1 | 1 | 0 |
@@ -140,7 +140,7 @@ then run it by hand.
 | Word of `source-kind` | [words.md](words.md) | 19 | 19 | 0 | 0 | 0 |
 | Word of `stand-in-technique` | [words.md](words.md) | 4 | 3 | 1 | 0 | 0 |
 | Word of `technique` | [words.md](words.md) | 40 | 40 | 0 | 0 | 0 |
-| Every name |  | 481 | 469 | 2 | 2 | 8 |
+| Every name |  | 482 | 470 | 2 | 2 | 8 |
 
 ## Names that break the naming rule
 

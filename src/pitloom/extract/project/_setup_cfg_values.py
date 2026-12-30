@@ -34,6 +34,14 @@ def split_cfg_list(raw: str) -> list[str]:
     return [item for item in _LIST_SEPARATOR.split(raw) if item]
 
 
+def cfg_list_items(value: str) -> list[str]:
+    """A list-valued ``setup.cfg`` option as setuptools reads it
+    (``ConfigHandler._parse_list``): one item per line when *value* has a
+    newline, else comma-separated; items stripped, blanks left out."""
+    items = value.splitlines() if "\n" in value else value.split(",")
+    return [item.strip() for item in items if item.strip()]
+
+
 def _bool_val(v: str) -> bool | None:
     """An INI boolean spelling as a ``bool``, else ``None``."""
     v = v.strip().lower()

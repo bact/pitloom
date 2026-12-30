@@ -24,13 +24,52 @@ and this project adheres to
 
 ### Added
 
+- Several `.dist-info`/`.egg-info` folders of one project: the differing versions
+  of those left out are in a conflict record ([#1017])
+- An ONNX `metadata_props` key stated twice with different values has a conflict
+  record of the property that lists them ([#1026])
+- A dataset that a model's references describe differently has a conflict record
+  of each such field ([#000])
 - An `other` in a model card's `license` list is declared by the card's
   `license_name` and `license_link`, on the Hub and with `--enrich` ([#000])
+
+### Changed
+
+- A licence text with a word of its terms added, left out or changed is a near
+  miss: no licence is read from it, none concluded; the line names the words
+  ([#1016])
+- An installed folder named for one package while its `METADATA` names another
+  gives a dependency only its version, if both agree
+  (`[installed-metadata-unusable/name]`) ([#1021])
+- `loom env` warns of such a folder ([#1021])
+- A dependency locked at several versions has the installed version only if it is
+  one of them, else none (`[dependency-pin-conflict/not-locked]`) ([#1024])
+- A Model Provenance Kit scan that compared no weights, its fingerprints not
+  installed, is recorded `no-reference`, no longer `no-match` ([#1025])
 
 ### Fixed
 
 - A PDM `pattern`, `tag_regex` or Mercurial `tag_filter` of the project's own
   needs `--allow-build`, else no version ([#1014])
+- A setuptools `attr:` version is read as setuptools reads it: the first
+  top-level literal (a tuple or number too), never a docstring, function or
+  `try:` ([#1015])
+- An `attr:` module is looked for where setuptools looks: the `package_dir` or
+  `packages.find` `where` declared, else `src`; beside `setup.cfg` too with no
+  `build-backend` ([#1015])
+- An `attr:` value that is no PEP 440 version, or whose `package_dir` only
+  running `setup.py` tells, gives no version, with one line ([#1015])
+- A setuptools `attr:` or `file:` version that cannot be read is left out, with
+  one line, no longer guessed from `__about__.py` ([#1015])
+- Python's own warnings about a project's source, such as an invalid escape,
+  are no longer printed ([#1015])
+- A merge of two SBOMs of one package read from two Git commits keeps the
+  `swhid` of the commit its download location names, with a warning ([#1022])
+- The lines on a URL credential show the address that holds it, masked, and none of
+  the text beside it; the id of an element is cut at 500 characters ([#1023])
+- A URL with a credential inside a declared licence of one line (500 characters
+  at most), such as `Acme (https://user:pw@host/x)`, is warned of; `refuse`
+  refuses it ([#1023])
 
 ## [0.26.0] - 2026-12-30
 
@@ -942,7 +981,16 @@ and this project adheres to
 [#1005]: https://github.com/bact/pitloom/pull/1005
 [#1006]: https://github.com/bact/pitloom/pull/1006
 [#1007]: https://github.com/bact/pitloom/pull/1007
+[#1023]: https://github.com/bact/pitloom/pull/1023
+[#1016]: https://github.com/bact/pitloom/pull/1016
+[#1022]: https://github.com/bact/pitloom/pull/1022
+[#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
+[#1017]: https://github.com/bact/pitloom/pull/1017
+[#1021]: https://github.com/bact/pitloom/pull/1021
+[#1024]: https://github.com/bact/pitloom/pull/1024
+[#1025]: https://github.com/bact/pitloom/pull/1025
+[#1026]: https://github.com/bact/pitloom/pull/1026
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 

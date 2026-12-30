@@ -20,20 +20,24 @@ See also: :mod:`pitloom.assemble.spdx3._package_ids` (the lookups),
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass, replace
+from collections.abc import Callable, Iterator, Sequence
+from dataclasses import dataclass
 from functools import partial
-from typing import NamedTuple, cast
+from typing import NamedTuple
 
-from packaging.requirements import Requirement
-from packaging.specifiers import SpecifierSet
 from packaging.utils import canonicalize_name
 
 from pitloom.assemble.spdx3._dep_declared_pin import (
     _declared_pin,
-    _extract_exact_pin,
 )
-from pitloom.assemble.spdx3._dep_name import named_dependencies
+from pitloom.assemble.spdx3._dep_installed_version import (
+    NotLocked,
+    applies_here,
+    by_name,
+    held_to_the_project,
+)
+from pitloom.assemble.spdx3._dep_misnamed import Fit, MisnamedFolders
+from pitloom.assemble.spdx3._dep_name import dependency_name, named_dependencies
 from pitloom.assemble.spdx3._dep_scope import DependencyScopes
 from pitloom.assemble.spdx3._dep_version_conflict import (
     VersionConflict,
@@ -41,7 +45,6 @@ from pitloom.assemble.spdx3._dep_version_conflict import (
 )
 from pitloom.assemble.spdx3._deps_pin_checks import (
     is_placeholder_pin,
-    satisfies_constraint,
 )
 from pitloom.assemble.spdx3.deps_installed import (
     VERSION_FROM_ENVIRONMENT,
@@ -49,7 +52,6 @@ from pitloom.assemble.spdx3.deps_installed import (
     VERSION_FROM_PIN,
     VersionFrom,
     caller_list_entry,
-    say_misnamed,
 )
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ClaimEntry
@@ -58,15 +60,11 @@ from pitloom.core.dependency_statements import claims_of_requirement
 from pitloom.core.invalid_claim import given_claims
 from pitloom.core.lock_origin import LOCKED_DEPENDENCIES, lock_conflicts
 from pitloom.core.locked_conflict import SeveralVersions, several_versions_conflicts
-from pitloom.core.marker_here import is_true_here
 from pitloom.core.pep508 import is_direct_reference
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.lock.common import is_same_version
 from pitloom.id_registry import package_key
-from pitloom.messages import emit
 from pitloom.messages.dependencies import (
-    DEPENDENCY_PIN_CONFLICT,
-    INSTALLED_KEPT_LINE,
     say_declared_placeholder,
     say_pin_not_here,
 )
@@ -106,6 +104,12 @@ class Declared:
     #: Its own claims, when its list is read from two files
     #: (:mod:`pitloom.core.dependency_statements`).
     claims: tuple[cm.Claim, ...] = ()
+    #: The installed folders of two names it could be in
+    #: (:mod:`~pitloom.assemble.spdx3._dep_misnamed`).
+    folders: tuple[Fit, ...] = ()
+    #: What it had, where its lock holds other versions
+    #: (:mod:`~pitloom.assemble.spdx3._dep_installed_version`).
+    not_locked: NotLocked | None = None
 
 
 @dataclass(frozen=True)
@@ -135,6 +139,11 @@ class DependencyGroup:
                 ):
                     return declared
         return None
+
+    @property
+    def not_locked(self) -> NotLocked | None:
+        """The installed version the package has not, as its lock holds others."""
+        return next((d.not_locked for d in self.declared if d.not_locked), None)
 
     @property
     def on_pypi(self) -> bool:
@@ -186,62 +195,9 @@ def _real_pins(resolved: Sequence[Declared]) -> dict[str, Declared]:
     return found
 
 
-def _applies_here(declared: Declared) -> bool:
-    """Whether *declared*'s environment marker is certainly true here."""
-    requirement, _ = _extract_exact_pin(declared.dep)
-    return requirement is not None and is_true_here(requirement.marker)
-
-
 def _pins_here(resolved: Sequence[Declared]) -> dict[str, Declared]:
     """:func:`_real_pins` of the strings that apply here."""
-    return _real_pins([d for d in resolved if _applies_here(d)])
-
-
-def _against_installed(resolved: Sequence[Declared]) -> tuple[Declared, ...]:
-    """*resolved*, the ``WARNING:`` said of each range the installed version
-    stands over: once per package, version and range. A range that a sibling
-    exact pin that applies here meets takes the pin's version instead, so it
-    joins the pin's package, with no line and no conflict: the pin is what the
-    project asks for, whatever is installed."""
-    pins = [
-        (canonicalize_name(one.name), one.version)
-        for one in resolved
-        if one.version_from == VERSION_FROM_PIN and _applies_here(one)
-    ]
-    said: set[tuple[str, SpecifierSet]] = set()
-    settled = []
-    for one in resolved:
-        conflict, name = one.conflict, canonicalize_name(one.name)
-        if conflict is None or not conflict.is_installed or not conflict.constraint:
-            settled.append(one)
-            continue
-        wanted = _declared_pin(one.dep, None)
-        met = next(
-            (
-                version
-                for pinned, version in pins
-                if name == pinned and satisfies_constraint(wanted.req, version)
-            ),
-            None,
-        )
-        if met is not None:
-            settled.append(replace(one, version=met, version_from=None, conflict=None))
-            continue
-        settled.append(one)
-        # A conflict was found, so the string parses.
-        ranged = (name, cast(Requirement, wanted.req).specifier)
-        if ranged not in said:
-            said.add(ranged)
-            emit(
-                log,
-                DEPENDENCY_PIN_CONFLICT,
-                logging.WARNING,
-                line=INSTALLED_KEPT_LINE,
-                package=one.name,
-                kept=conflict.other,
-                dropped=wanted.compared(one.dep),
-            )
-    return tuple(settled)
+    return _real_pins([d for d in resolved if applies_here(d)])
 
 
 def _version_in_group(
@@ -292,6 +248,8 @@ def group_dependencies(
     *,
     locked_versions: dict[str, str] | None = None,
     claims_of: Callable[[str], tuple[cm.Claim, ...]] = lambda _: (),
+    misnamed: MisnamedFolders | None = None,
+    several: Sequence[SeveralVersions] = (),
 ) -> DependencyGroups:
     """Resolve *dependencies* once (``resolve_dependency_with_conflict``,
     :mod:`pitloom.assemble.spdx3._dep_version_conflict`, which logs its
@@ -305,9 +263,12 @@ def group_dependencies(
     real version, said once (``dependency-pin-conflict/placeholder``). One
     whose exact pin is for another environment joins the package of the pin
     that applies here, when that pin stands over the lock
-    (:func:`_version_in_group`). An installed folder that is of another
-    package than its name says has one ``WARNING:``
-    (:func:`~pitloom.assemble.spdx3.deps_installed.say_misnamed`).
+    (:func:`_version_in_group`). An installed folder that is named for another
+    package than its metadata states has one ``WARNING:``, and may give a
+    version (*misnamed*, the folders of the document, its own when ``None``).
+    An installed version that is none of those the lock holds of a package of
+    *several* is not taken
+    (:func:`~pitloom.assemble.spdx3._dep_installed_version.held_to_the_project`).
     *claims_of*: the claims of a string, none when its list's entry has them."""
     dependencies = named_dependencies(dependencies)
     scopes = DependencyScopes(dependencies, project_name)
@@ -320,9 +281,9 @@ def group_dependencies(
         for dep in dependencies
         if not scopes.is_self_reference(dep)
     )
-    resolved = _against_installed(resolved)
-    for name in dict.fromkeys(canonicalize_name(one.name) for one in resolved):
-        say_misnamed(name)
+    misnamed = MisnamedFolders([project_name]) if misnamed is None else misnamed
+    resolved = held_to_the_project(misnamed.settle(resolved), by_name(several))
+    misnamed.say(resolved)
     grouped: dict[tuple[str, str], list[Declared]] = {}
     real_pins, pins_here = _real_pins(resolved), _pins_here(resolved)
     for declared in resolved:
@@ -378,6 +339,19 @@ def _locked_conflicts(
     return held
 
 
+def _names_given(
+    metadata: ProjectMetadata,
+    transitive_only: Sequence[str],
+    several: Sequence[SeveralVersions],
+) -> Iterator[str]:
+    """Each name *metadata* gives a package: the project's own, those it declares
+    and those of its lock, one pinned at several versions (*several*) among them."""
+    yield metadata.name
+    for dep in (*metadata.dependencies, *transitive_only):
+        yield dependency_name(dep) or ""
+    yield from (one.package for one in several if one.versions)
+
+
 def _locked_entry(metadata: ProjectMetadata) -> str:
     """The entry of *metadata*'s locked list, ``""`` for none. A claim given as
     its string is made one that names its field: a lock's list is told from a
@@ -401,8 +375,13 @@ def project_dependencies(
     pinned at several versions (:func:`_locked_conflicts`), of which
     *several_versions* are those left out of its list."""
     locked_provenance = _locked_entry(metadata)
-    if not locked_provenance and (locked_versions or transitive_only):
+    origin = metadata.stated_lock_origin()
+    held = () if origin is None else origin.several_versions
+    several = (*held, *several_versions)
+    pinned = locked_versions or transitive_only or any(s.versions for s in several)
+    if not locked_provenance and pinned:
         locked_provenance = caller_list_entry(LOCKED_DEPENDENCIES)
+    misnamed = MisnamedFolders(_names_given(metadata, transitive_only, several))
     direct = group_dependencies(
         metadata.dependencies,
         metadata.name,
@@ -412,8 +391,10 @@ def project_dependencies(
             metadata.dependency_claims,
             listing=metadata.provenance.get("dependencies", ""),
         ),
+        misnamed=misnamed,
+        several=several,
     )
-    transitive = group_dependencies(transitive_only, metadata.name)
+    transitive = group_dependencies(transitive_only, metadata.name, misnamed=misnamed)
     return ProjectDependencies(
         direct,
         transitive,

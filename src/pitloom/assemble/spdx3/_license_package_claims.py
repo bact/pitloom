@@ -98,6 +98,13 @@ def _shown(licence: ClassifiedLicense) -> str:
     return text_ref(value)
 
 
+def licence_claim_value(text: str) -> str | None:
+    """The value of a claim of the licence that *text* states; ``None`` when it
+    states none."""
+    licence = recorded_licence(text)
+    return None if licence is None else _shown(licence)
+
+
 def _is_of(claim: cm.Claim, licence: ClassifiedLicense) -> bool:
     """Whether the value of *claim* is *licence*, however spelt."""
     given = claim.value

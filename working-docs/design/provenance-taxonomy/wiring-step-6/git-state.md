@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -70,11 +70,26 @@ Each was taken while the owner was away, the reversible choice preferred.
   content (name, version, dependencies, the digests of the packaged files),
   so two commits, or a fork, whose packaged files are byte-identical share
   every id, as before this change, and as a local checkout of the same tree
-  does. `loom merge` of the two folds them into one package: one download
-  location is kept with a `[fragment-conflict]` warning, and both `swhid`s
-  are kept with no message (a merge joins every list). Putting the commit in
-  the seed would move the ids of every Git SBOM, against this step's plan. A
-  message on two `swhid`s of one element could be added later.
+  does. Putting the commit in the seed would move the ids of every Git SBOM,
+  against this step's plan. *Ruled 2026-12-30: the ids stay as they are.*
+- **J. A merge keeps one commit** (ruled 2026-12-30: "keep the matching commit
+  with a warning"; built for 0.26.1, `_fragments_commits.py`). `loom merge` of
+  two such SBOMs folds them into one package with one download location, and
+  keeps the `swhid` of the commit that location names, with one
+  `[fragment-conflict]` warning for each `swhid` dropped. Before, both stayed with
+  no message. It is settled after the last file, so the order of the files
+  matters only for which location stands. Taken, not ruled:
+  - when the location names none of the commits, or several, every `swhid` stays,
+    with one warning; an abbreviated commit id names none;
+  - no conflict record of the `swhid`: the location's record names each commit
+    whose file has a location that names it, and no rule of the claim model says
+    "as another field". Any other `swhid` dropped is named by the warning alone;
+  - at `detail = "full"` the claim of a dropped `swhid` stays in its
+    `Annotation`, as that of any value a merge drops does;
+  - one `swhid` beside a location of another commit is left as it is: that needs
+    an SBOM with a location of a commit and no `swhid`, which Pitloom writes for
+    a SHA-256 repository only. Beside `swhid`s of two other commits, all stay,
+    with the one warning. `docs/fragments.md` says both.
 
 ## The sweep
 

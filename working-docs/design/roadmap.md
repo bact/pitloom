@@ -64,8 +64,8 @@ review before each release tag. See
 provenance work and of security, 0.26.2 performance and resources, 0.26.3
 reorganisation and the foundation for more metadata extraction.
 See [releases-after-0-26-0.md](releases-after-0-26-0.md).
-A licence text whose terms were changed is read as the licence:
-see [altered-licence-texts.md](altered-licence-texts.md).
+0.26.1 reads no licence from a text with a word of its terms changed:
+see [changed-licence-words-plan.md](changed-licence-words-plan.md).
 
 ### After 0.25.2
 
@@ -132,11 +132,13 @@ see [altered-licence-texts.md](altered-licence-texts.md).
 - [x] **A model card's `license: other` in a list, declared under its `license_name`** (owner, 2026-12-24; after 0.26.0, with 7.3b): built, 0.26.1. See [licence-lists-as-built.md](../implementation/licence-lists-as-built.md).
 - [ ] **REUSE** (owner, 2026-12-25; after 0.26.0): this repository follows it (`LICENSES/`, `REUSE.toml`, `reuse lint` in CI), then a design for
   reading it in a project: today a licence text only in `LICENSES/` gives no licence. See [reuse.md](reuse.md).
-- [ ] **An installed `.dist-info` whose `METADATA` names another package**
-  (owner, 2026-12-26; look at it again after 0.26.0): for 0.26.0 its data is
-  ignored, with a message. Open: whether the package named in `METADATA` is the
-  real one, and whether the SBOM should record it, or the version in the folder's
-  name.
+- [x] **An installed `.dist-info` whose `METADATA` names another package**: built
+  for 0.26.1. Ruled (owner, 2026-12-30): neither name is chosen, with a warning; a
+  version the folder and `METADATA` both give is used. See
+  [installed-folder-of-two-names.md](../implementation/installed-folder-of-two-names.md).
+- [x] **An installed version beside a lock that holds several** (owner,
+  2026-12-30): used only if it is a locked one. See
+  [lock-of-several-versions.md](../implementation/lock-of-several-versions.md).
 - [x] **A concluded licence for dependencies** (BSI TR-03183-2 v2.1.0 asks
   one for every component; D5, ruled 2026-12-04: by default, by the main
   package's rules): built (#864, wiring step 7, 7.2c). See
