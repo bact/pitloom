@@ -36,6 +36,7 @@ from pitloom.core.dataset_metadata import (
     FurtherLicences,
     provenance_key,
 )
+from pitloom.core.dataset_passed_over import PassedOverValues
 from tests._assembling import build_model
 from tests._author_routes import CREATED
 from tests._spdx3_validate import assert_spdx3_valid
@@ -181,7 +182,7 @@ def test_the_values_past_the_cap_are_counted(
     """The cap is on the values of all fields of the dataset together."""
     monkeypatch.setattr(dataset_passed_over, "MAX_PASSED_OVER", 3)
     monkeypatch.setattr(_dataset_conflicts, "MAX_PASSED_OVER", 3)
-    versions = [_reference("r.md", version=str(n)) for n in range(6)]
+    versions = [_reference("r.md", version=str(n)) for n in (*range(6), 1)]
     creators = [_reference("r.md", creator=name) for name in "AB"]
     sbom = _build(*creators, *versions)
     records = {one["field"]: one["candidate"] for one in _statements(sbom)[0]}
@@ -190,6 +191,23 @@ def test_the_values_past_the_cap_are_counted(
     notes = [one.get("note") for key in listed for one in records[key]]
     assert notes == [None, None, "3 more value(s) of the field not listed", None, None]
     assert "first 3 other values kept in conflict records" in caplog.text
+
+
+def test_what_two_holders_count_is_added() -> None:
+    held, other = PassedOverValues(), PassedOverValues()
+    held.more["version"], other.more["version"] = 1, 2
+    held.add_all(other)
+    assert held.more == {"version": 3}
+
+
+def test_a_family_name_of_the_licence_kept_is_no_candidate() -> None:
+    texts = ("BSD License", "BSD-3-Clause", "MIT")
+    sbom = _build(*(_reference(f"{text}.md", license=text) for text in texts))
+    (record,), _ = _statements(sbom)
+    assert _sides(record) == [
+        ("BSD-3-Clause", "selected", "BSD-3-Clause.md"),
+        ("MIT", "passed-over", "MIT.md"),
+    ]
 
 
 def _gguf(*values: tuple[str, str]) -> bytes:
@@ -234,3 +252,20 @@ def test_a_value_whose_source_is_not_given_is_the_callers() -> None:
     (record,), _ = _statements(sbom)
     assert {one["kind"] for one in record["candidate"]} == {"caller"}
     assert [one["value"] for one in record["candidate"]] == ["1", "2"]
+
+
+def test_what_the_reader_passed_over_of_a_later_release(tmp_path: Path) -> None:
+    """The reader folds the entries of each version: the second holds ``a``,
+    which stands in the first, so is not passed over in the record."""
+    pytest.importorskip("gguf")
+    model = tmp_path / "m.gguf"
+    first, second, third = (f"https://x.org/{name}" for name in "abc")
+    model.write_bytes(_gguf(("1", first), ("2", second), ("2", first), ("2", third)))
+    sbom = generate_model_sbom(model, creation_metadata=CREATED)
+    records = {one["field"]: one for one in _statements(sbom)[0]}
+    urls = [(o["value"], o["status"]) for o in records["download_url"]["candidate"]]
+    assert urls == [
+        (first, "selected"),
+        (second, "passed-over"),
+        (third, "passed-over"),
+    ]
