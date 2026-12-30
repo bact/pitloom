@@ -36,7 +36,7 @@ from pitloom.core._ai_model_format import (  # noqa: F401
 )
 from pitloom.core.base_model_display import BaseDetail, ReadBases
 from pitloom.core.beside_licences import BesideLicences
-from pitloom.core.claim import SourceOutcome
+from pitloom.core.claim import ConflictRecord, SourceOutcome
 from pitloom.core.dataset_metadata import DatasetReference, FurtherLicences
 from pitloom.core.model_format_recognition import FormatRecognition
 from pitloom.core.model_member import MemberFile
@@ -310,6 +310,9 @@ class AiModelMetadata:
     # source, of the declared one and a model the weights match. What became
     # of each: pitloom.core.base_model_conflict.base_model_conflicts().
     base_model_conflicts: tuple[BaseStatement, ...] = ()
+    # The conflicts of a field that the model file itself states twice (a key
+    # an ONNX file repeats), each of a field that provenance has an entry of.
+    field_conflicts: tuple[ConflictRecord, ...] = ()
     # Every Hub relation tag read, with its claim, of the id it names, in tag
     # order: what a library caller or a card states instead is held to it.
     base_model_tag_relations: tuple[RelationStatements, ...] = ()
