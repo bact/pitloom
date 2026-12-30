@@ -9,7 +9,9 @@ SPDX-License-Identifier: CC0-1.0
 # Changed licence words: the rule on files it has not seen
 
 See also: [changed-licence-words-plan.md](changed-licence-words-plan.md) (the
-rule, a prototype; step 3 is this page).
+rule, a prototype; step 3 is this page),
+[changed-licence-words-blind-set-2.md](changed-licence-words-blind-set-2.md) (a second
+set, with form excused).
 
 **In short: 64 of 2,865 files (2.2%) would lose their licence. 14 of them (0.5%)
 have a limit, a permission or a duty changed; 12 (0.4%) are reworded in the terms;
@@ -22,7 +24,8 @@ projects (as far as five minutes reached) and of 3,000 projects drawn from all o
 PyPI: 3,430 different files, none of them on the machine the rule was tuned on.
 2,892 are read as a licence today, 2,865 of them by their text. For 11 of these
 `compare()` finds no place (`not located`), and the reading stays. The rule was not
-changed after the run. One reader gave the labels, from each file's differences.
+changed after the run. One reader gave the labels, from each file's differences; a
+second, who did not see them, agreed on good or not for 57 of the 64.
 
 ## The 64 files
 
@@ -47,7 +50,7 @@ Typos and names are 18 of the 38 good files; form is the other 20.
 - A mix (strict only when a word of limit differs, such as `never` or `commercial`)
   finds 2 of the 14: most changes hold no such word. Not proposed.
 - **Strict, with form excused**: old FSF addresses, links, single letters, and years
-  added to a list of years are no terms. That would leave about 48 files, 22 of
+  added to a list of years are no terms. That leaves 49 files, 23 of
   them good (0.8%). Recommended, and it needs a new set, since this one shaped it.
 
 ## Each file
