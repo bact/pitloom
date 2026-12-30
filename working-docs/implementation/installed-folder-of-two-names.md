@@ -68,7 +68,8 @@ reading can be called the right one.
 
 - A package in a ZIP archive on the search path is found by its folder's name only,
   and gives no version.
-- A name a lock has only in an entry that its reader skips does not count.
+- A name counts from the lock entries read: not one only in an entry that its reader
+  skips, nor in a pin file refused whole.
 - A package in an `.egg` directory is not said, and gives no version.
 - The headers of every installed package are read once per document (11 ms for 164
   packages).

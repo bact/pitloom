@@ -60,6 +60,7 @@ def _elements(
     needs: list[str],
     *copies: _Copy,
     pins: str = "",
+    lock: str = "",
 ) -> list[dict[str, Any]]:
     """The SBOM of a project that *needs* these, with *copies* installed, each
     directory on the search path in its first order."""
@@ -78,6 +79,8 @@ def _elements(
     )
     if pins:
         (project / "requirements.txt").write_text(pins, encoding="utf-8")
+    if lock:
+        (project / "pylock.toml").write_text(lock, encoding="utf-8")
     graph: list[dict[str, Any]] = json.loads(
         generate_project_sbom(project, offline=True)
     )["@graph"]
@@ -482,8 +485,9 @@ def test_a_name_the_lock_pins_twice_counts_as_needed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Though it is in no list of packages."""
-    pins = "loom-b==1.0\nloom-b==2.0\n"
-    graph = _elements(tmp_path, monkeypatch, ["loom-a"], _AGREED, pins=pins)
+    entry = '[[packages]]\nname = "loom-b"\nversion = "%s"\n'
+    lock = 'lock-version = "1.0"\ncreated-by = "t"\n' + entry % "1.0" + entry % "2.0"
+    graph = _elements(tmp_path, monkeypatch, ["loom-a"], _AGREED, lock=lock)
     assert _versions(graph) == {"loom-a": None}
     assert [note.rpartition("; ")[2] for note in _notes(graph, "loom-a")] == [_BOTH]
 
