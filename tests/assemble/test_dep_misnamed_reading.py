@@ -35,6 +35,7 @@ from tests._installed_dependencies import (
     version_claim,
     versions_of,
 )
+from tests._zip_on_path import as_backport
 
 pytestmark = pytest.mark.platform
 
@@ -58,10 +59,15 @@ def _site(
     return file
 
 
+@pytest.mark.parametrize("backport", [False, True], ids=["python", "backport"])
 def test_a_folder_in_an_archive_is_named_in_the_outcome(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    backport: bool,
 ) -> None:
     """The one of the name, in the line by its path; no version of it is read."""
+    as_backport(monkeypatch, on=backport)
     archive = tmp_path / "site.zip"
     with zipfile.ZipFile(archive, "w") as zf:
         for folder, name in ((_FOLDER, "loom-b"), ("loom_c-1.0.dist-info", "loom-b")):
@@ -238,14 +244,17 @@ def test_an_egg_directory(
         assert source == f"{egg.name}/EGG-INFO/PKG-INFO"
 
 
+@pytest.mark.parametrize("backport", [False, True], ids=["python", "backport"])
 @pytest.mark.parametrize("kind", ["archive", "egg", "archived-egg"])
 def test_a_right_copy_of_a_longer_name_is_not_said(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
     kind: str,
+    backport: bool,
 ) -> None:
     """Python finds it for ``loom``, the text before the first hyphen."""
+    as_backport(monkeypatch, on=backport)
     text = "Name: loom-kit\nVersion: 1.0\n"
     place = tmp_path / ("s.zip" if kind == "archive" else "loom-kit-1.0-py3.13.egg")
     if kind == "egg":
@@ -265,9 +274,14 @@ def test_a_right_copy_of_a_longer_name_is_not_said(
     assert not _said(caplog) and not notes_of(graph, "loom")
 
 
+@pytest.mark.parametrize("backport", [False, True], ids=["python", "backport"])
 def test_an_archived_egg_is_named(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    backport: bool,
 ) -> None:
+    as_backport(monkeypatch, on=backport)
     egg = tmp_path / "loom_a-1.0-py3.13.egg"
     with zipfile.ZipFile(egg, "w") as zf:
         zf.writestr("EGG-INFO/PKG-INFO", "Name: loom-b\nVersion: 1.0\n")
