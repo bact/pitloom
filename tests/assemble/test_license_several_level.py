@@ -41,18 +41,20 @@ pytestmark = pytest.mark.usefixtures("licenseid_db_path")
 
 class _Kind(NamedTuple):
     """A file no licence is read from: its text, its line, and what the line
-    adds beside a stated ``MIT``."""
+    adds beside *stated*, a licence it leaves open."""
 
     data: bytes
     line: str
     beside: str
+    stated: str = "MIT"
 
 
 _KINDS = {
     "several-texts": _Kind(
         MIT_TEXT + b"\n\n" + APACHE_TEXT,
         "holds several licences (Apache-2.0, MIT); none concluded from it",
-        ", nor beside MIT",
+        ", nor beside ISC",
+        "ISC",
     ),
     "near-miss": _Kind(
         MIT_TEXT.replace(b"shall be included", b"need not be included"),
@@ -92,8 +94,8 @@ def test_a_project_with_no_concluded_licence_is_warned_of_once(
     caplog: pytest.LogCaptureFixture,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    table = 'license = "MIT"\n' * stated
-    headers = "License-Expression: MIT\n" * stated
+    table = f'license = "{kind.stated}"\n' * stated
+    headers = f"License-Expression: {kind.stated}\n" * stated
     sources = Sources(table, headers, {"LICENSE": kind.data})
     if route == "cli":
         root = write_project(tmp_path / "d", sources)
@@ -132,7 +134,7 @@ def test_a_dependency_s_is_a_detail(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Said with ``-v`` only, like each line of a dependency's licence file."""
-    headers = "License: MIT\n" if stated else ""
+    headers = f"License: {kind.stated}\n" if stated else ""
     site = installed.install(tmp_path / "s", headers, {"LICENSE": kind.data})
     monkeypatch.syspath_prepend(str(site))
     with detail_lines(True):

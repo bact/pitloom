@@ -449,6 +449,14 @@ licence today (recorded in the plan inputs, not run again); **expected**
 declared `MIT`, `sole-statement`. A folder with a GGUF file stating `apache-2.0`
 and the Apache text: **expected** `statements-agree`.
 
+**The wheel: built.** Rulings (2026-12-30): the files right in
+`.dist-info/licenses/` or `.dist-info` that have a licence file's name, or that
+`License-File` lists; none in a sub-folder. A file of another licence beside one
+that agrees: both declared, none concluded, one `WARNING:`, as in a project
+folder. One file with the text of every licence stated and texts of bundled code
+agrees, on every route. The model folder is next: when the target is in a Git
+repository, only the folder named is read.
+
 **Messages.** The per-file line of 7.2e. **Settings:** none. **Docs and
 skills:** `docs/licence-decision-rules.md`, the wheel and model pages, the model
 part of `skills/sbom-generate/references/`, and

@@ -65,7 +65,8 @@ whose licences a `license-ambiguous` line named:
 | `GPL-3.0-or-later`, and the GPL 3.0 text, which states no variant | `GPL-3.0-or-later`, `GPL-3.0` | `GPL-3.0-or-later` | `stated-twin` |
 | `GPLv2`, no variant stated anywhere | `GPL-2.0` | `GPL-2.0-only`, or as [`license-variant`](#the-variant-nothing-states) says | `variant-default` |
 | `Apache-2.0`, and an MIT `LICENSE` | both | none, with a `conflict` and a `WARNING:` | |
-| `MIT`, and a `LICENSE` of several licences' texts | `MIT` | none, with one `WARNING:` and a `conflict` that lists the licences of the file | |
+| `MIT`, and a `LICENSE` that holds the MIT text and those of bundled code | `MIT` | `MIT`; one `INFO:` names the licences of the file, and a `conflict` lists the others as `passed-over` | `sole-statement` |
+| `MIT`, and a `LICENSE` of several licences' texts, none the MIT one | `MIT` | none, with one `WARNING:` and a `conflict` that lists the licences of the file | |
 | `Commercial`, which names no licence, and an MIT `LICENSE` | `MIT` | `MIT`; one `INFO:` ([`metadata-no-effect/no-license-named`](message-codes-metadata-no-effect.md#metadata-no-effectno-license-named)) names the value passed over | `sole-statement` |
 | `Proprietary`, alone in its field, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` and a `WARNING:` | |
 | `GPL`, which names licences but no one SPDX licence, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` and a `WARNING:` | |
@@ -219,6 +220,9 @@ from what its installed copy states:
   by `statements-agree`; `MIT` and an Apache 2.0 file are two declared
   licences, with a `conflict` and none concluded. A package that lists the
   licence files of its bundled libraries at the top loses its conclusion so.
+  They are not read by default, as an environment has many packages: `loom env`
+  can so conclude a licence that `loom wheel` on the package's own wheel, whose
+  files are always read, leaves open.
 - Of the files it lists, those at the top count. With none there, or when each
   of them only points elsewhere (a line or two that name no other licence),
   those in a `LICENSES` folder count. Files in any other folder are taken for
@@ -340,8 +344,8 @@ licence is in no record beside one that states one.
 | --- | --- | --- | --- |
 | Project directory, `loom project`, `generate_project_sbom()`, the Hatchling build hook | `project.license`, `[tool.poetry] license`, `setup.cfg`/`setup.py` `license`, the `License ::` classifiers, then (not on the hook) a `.egg-info`/`.dist-info` beside the project for a licence these leave unstated | every one of `CITATION.cff`, `codemeta.json`, then the [licence files](licence-files.md#names-of-licence-files) at the root, read after every stated licence | A **declared** licence each. A stated placeholder (`UNKNOWN`, `NOASSERTION`) gives way to one, with one `INFO:` ([`metadata-no-effect/placeholder`](message-codes-metadata-no-effect.md#metadata-no-effectplaceholder)). |
 | sdist | `License-Expression`/`License` of its `PKG-INFO`, the `License ::` classifiers; its `pyproject.toml` when these state none or a placeholder. Two that differ are a conflict, with one `WARNING:` ([`metadata-conflict`](message-codes-metadata.md#metadata-conflict)): `PKG-INFO`'s stands | the same files at the root of the directory holding `PKG-INFO` | As for a project directory. |
-| Wheel, `loom wheel` | `License-Expression`/`License` of its `METADATA`, the `License ::` classifiers | none | Nothing: the declared licence is the one statement. |
-| Wheel, `loom embed-wheel` with `--project-dir` | the wheel's `METADATA`, as above | the project directory's, as for a project | As for a project directory. |
+| Wheel, `loom wheel` | `License-Expression`/`License` of its `METADATA`, the `License ::` classifiers | its [licence files](licence-files.md#names-of-licence-files) right in `.dist-info/licenses/` or in `.dist-info`, and any other file there that a `License-File` header names; none in a sub-folder | As for a project directory. |
+| Wheel, `loom embed-wheel` with `--project-dir` | the wheel's `METADATA`, as above | the wheel's, as above, and the project directory's, as for a project | As for a project directory. |
 | Dependency (installed, in a project SBOM or `loom env`) | installed `License-Expression`/`License`, then `License ::` classifiers, then the PyPI record | its `License-File` entries (under `.dist-info/licenses/`, else at the `.dist-info` root; with none, the [licence files](licence-files.md#names-of-licence-files) at that root), only when the first of these that is stated names no SPDX licence, or is several classifiers of which one names none; always with `read-dependency-license-files` | A **declared** licence each, as for a project directory. |
 | Hugging Face Hub model | the model card's `license`, each of a list | `LICENSE`, `LICENCE`, `COPYING` (bare, `.txt` or `.md`) and `NOTICE` that the repository lists, only when the card states no licence or a vague one (`other`, `custom`, `unknown`, `unlicensed`, `n/a`) | The **declared** licence. Each file is read as text (rule 1 does not apply), and nothing counts as stated, so a notice alone gives none. |
 
@@ -426,15 +430,15 @@ file's header gives the package no licence.
 python-dateutil's `LICENSE` is the Apache 2.0 notice, then the
 BSD-3-Clause text:
 
-- as a project's licence file it declares no licence, and none is concluded
-  whatever else is stated:
+- as a project's licence file it declares no licence, and with none stated, or one
+  it does not hold, none is concluded:
 
   ```text
   WARNING: FILE=LICENSE: holds several licences (Apache-2.0, BSD-3-Clause); none concluded from it [license-ambiguous/several-texts]
   ```
 
-- the declared licence is what the project states (`Apache-2.0 AND
-  BSD-3-Clause` stays that expression);
+- the declared licence is what the project states: `Apache-2.0 AND
+  BSD-3-Clause` stays that expression, and is concluded, as the file names both;
 - as an installed dependency, python-dateutil 4.0.0 states
   `License-Expression: BSD-3-Clause`, so its licence files are not read by
   default.
@@ -447,6 +451,7 @@ numpy's `LICENSE.txt` holds the BSD-3-Clause text, then the texts of
 bundled libraries (BSD-3-Clause-Open-MPI, GPL-3.0):
 
 - as a project's licence file it gives no licence, stated or not,
-  `license-ambiguous/several-texts` naming the three;
+  `license-ambiguous/several-texts` naming the three. A stated `BSD-3-Clause` is
+  concluded, as the file holds its text; a licence that it does not hold is not;
 - as an installed dependency, numpy states its `License-Expression`, so
   its licence files are not read by default.

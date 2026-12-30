@@ -86,9 +86,10 @@ text` (a licence file too short to match) is not shown: nothing to report.
 A `LICENSE` file holding the texts of several licences (the project's, then
 a bundled library's; or a notice that LicenseID ranks first beside another
 licence's whole text, as in python-dateutil's; when the other text ranks
-first, it is read as that text alone) declares no licence and none is
-concluded for the project: no single id is its licence
-(`[license-ambiguous/several-texts]`, a `WARNING:`; an `INFO:` where the caller
+first, it is read as that text alone) declares no licence. The licence that the
+metadata states is concluded when the file holds the text of all it names, with an
+`INFO:`; else none is concluded for the project, with a `WARNING:`
+(`[license-ambiguous/several-texts]`; an `INFO:` too where the caller
 of the library gave the conclusion, and for a dependency). A licence's notice, or a part of it that names
 the licence, that is the whole file but for copyright lines declares that
 licence; its last sentences alone, or a notice with other words in a text of 30

@@ -14,7 +14,7 @@ from __future__ import annotations
 import logging
 import os
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from pathlib import Path, PurePath
 from typing import NamedTuple
 
@@ -300,13 +300,15 @@ def license_candidates_from_members(
     archive: str | None = None,
     *,
     project: PurePath | str | None = None,
+    listed: Collection[str] = (),
 ) -> list[LicenseCandidate]:
     """Every licence source among *members* (:class:`LicenseCandidate`): a
     project root's files, by exact name, to their bytes (``CITATION.cff``,
-    ``codemeta.json``, the licence files of :func:`pick_license_names`;
-    other names are ignored). An empty or whitespace-only licence file
-    gives no candidate. *archive* names the archive the members come from
-    (``| File: <archive>`` in each source). *project*, the directory or
+    ``codemeta.json``, the licence files of :func:`pick_license_names`,
+    those *listed* by the metadata too; other names are ignored). An empty or
+    whitespace-only licence file gives no candidate. *archive* names the archive
+    the members come from (``| File: <archive>`` in each source). *project*, the
+    directory or
     archive they come from, tells one project's unreadable file from
     another's, so each is said once.
 
@@ -344,7 +346,9 @@ def license_candidates_from_members(
             )
         )
 
-    for name in pick_license_names(members):
+    for name in pick_license_names(members, listed):
+        if name in (CITATION_CFF, CODEMETA_JSON):
+            continue  # read above, by their field
         text = decode_text(members[name], errors="replace")
         if text.strip():
             candidates.append(

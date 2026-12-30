@@ -29,6 +29,10 @@ version (`LICENSE-2.0`): not code, data, a signature, a PDF or a copy
 - a file header, a report or a list (`LICENSE-HEADER`, `license_report.md`);
 - the licence of bundled code (`LICENSE-third-party.txt`, `LICENSE_vendor`).
 
+In a wheel, a file right in `.dist-info/licenses/` or `.dist-info` that a
+`License-File` header names needs no such name (`legal.txt`), unless it is one of
+those three.
+
 At most 32 licence files of a package are read, the bare names first; links that
 lead to nothing count too, after the files. The rest
 are counted in one `WARNING:` ([`over-cap`](message-codes-files.md#over-cap)).

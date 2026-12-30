@@ -30,6 +30,7 @@ from tests._installed_dependency import install
 from tests._license_graph import hook_metadata
 from tests._root_licence import (
     APACHE_TEXT,
+    ARCHIVES,
     LGPL3_TEXT,
     MIT_TEXT,
     ROUTES,
@@ -80,7 +81,7 @@ def test_two_licence_files_of_a_project(
     assert (found.concluded, len(found.conflicts)) == ([], 1)
     (line,) = _said(caplog)
     first, value, second = named
-    prefix = "demo-1.0.tar.gz:" if route == "sdist" else ""
+    prefix = f"{ARCHIVES[route]}:" if route in ARCHIVES else ""
     other = read_statement(
         sources.files[second].decode(), StatementSource(second, second)
     )

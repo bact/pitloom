@@ -58,7 +58,7 @@ described there.
 
 ## 0.26.1: provenance and security
 
-- [ ] Licence files that give no licence yet: a wheel's own and a model
+- [ ] Licence files that give no licence yet (a wheel's own do): a model
   folder's (slice 7.2f), a Hub model's (7.2g), and a card's `license: other` in
   a list (7.3b): [roadmap.md](roadmap.md).
 - [ ] What is left of wiring steps 7 and 8 (7.3c, 7.3d, Q14):

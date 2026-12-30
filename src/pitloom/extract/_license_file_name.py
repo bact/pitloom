@@ -12,7 +12,7 @@ See also: :mod:`pitloom.extract._license_detect` (their reading).
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from pathlib import PurePosixPath
 from typing import Final
 
@@ -132,13 +132,15 @@ def _by_spelling(names: Iterable[str]) -> dict[str, list[str]]:
     return by_key
 
 
-def pick_license_names(names: Iterable[str]) -> list[str]:
+def pick_license_names(names: Iterable[str], listed: Collection[str] = ()) -> list[str]:
     """The licence-file names among the root-level *names*, one per name
     whatever its case: ``LICENSE``, ``LICENSE.txt`` and their like in
     priority order, then the other licence files' names
     (:func:`is_licence_file_name`: ``LICENSE-APACHE``, ``LICENSE-MIT``,
     ``COPYING.LESSER``), sorted, but for one that is not the package's own
-    (:func:`is_of_the_package`). A nested name is none.
+    (:func:`is_of_the_package`). A nested name is none. One of *listed*, the
+    names the metadata lists as its licence files, needs no licence file's name
+    (``legal.txt``).
 
     When several names differ only in case (a case-sensitive file system or
     an archive), the candidate's own spelling wins, else the first in plain
@@ -153,7 +155,9 @@ def pick_license_names(names: Iterable[str]) -> list[str]:
     return picked + [
         name
         for name in others
-        if "/" not in name and is_licence_file_name(name) and is_of_the_package(name)
+        if "/" not in name
+        and (name in listed or is_licence_file_name(name))
+        and is_of_the_package(name)
     ]
 
 

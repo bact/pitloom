@@ -72,8 +72,8 @@ class (section 4):
   `COPYRIGHT` (with `""`/`.txt`/`.rst`/`.md`) identified by LicenseID
   (threshold 0.85, file cap 256 KiB). One rule:
   `apply_in_package_license()` over `license_from_candidates()`. Read on
-  a directory, by the hook and in an sdist; not in a wheel or installed
-  metadata.
+  a directory, by the hook, in an sdist and, but for `CITATION.cff` and
+  `codemeta.json`, in a wheel's `.dist-info`; not in installed metadata.
 - **Installed metadata.** Core Metadata of an installed distribution.
   Three uses: the project's own in-tree `.egg-info`/`.dist-info`
   (reconciled into a directory read; label: the directory name); a

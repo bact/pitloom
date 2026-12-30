@@ -282,16 +282,19 @@ LICENSE_SEVERAL_TEXTS: Final = Message(
     "closest match is only one of them, "
     "and the texts do not say whether they combine with AND or OR. A WARNING "
     "when the package or model then has no concluded licence, an INFO when it "
-    "has one all the same, and for a dependency (said with -v only).",
-    did="Concluded no licence from the file, stated or not, and read no "
-    "licence file after it. A line that says so concluded none beside the "
+    "has one all the same (one that the caller gives, or that the metadata states "
+    "and whose text the file holds), and for a dependency (said with -v only).",
+    did="Read no licence from the file, and no licence file after it. When the "
+    "file holds the text of every licence that the metadata states, it agrees "
+    "with the metadata, and its other texts are taken for those of bundled "
+    "code; else none is concluded. A line that says so concluded none beside the "
     "stated licence either. Said once per file, text and outcome per process.",
     effect="weaker",
     actor="user",
     advice="Tell the user, for a WARNING, which licences the file holds and that "
     "none is concluded: if the package or model is under several, its author "
-    f"states them in {_STATED_IN}. Do not choose one for them. When the licence "
-    "stated names each of them already, or for an INFO, there is nothing to do.",
+    f"states them in {_STATED_IN}. Do not choose one for them. For an INFO there "
+    "is nothing to do.",
     subject_key="FILE",
     since="0.25.2",
 )

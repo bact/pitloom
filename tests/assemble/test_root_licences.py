@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The licences the main package declares and the one Pitloom concludes, on
-each route: a directory, the Hatchling hook, an sdist, ``embed-wheel``.
+each route: a directory, the Hatchling hook, an sdist, ``embed-wheel``,
+a wheel (which holds no ``CITATION.cff`` or ``codemeta.json``).
 
 See also: tests/extract/test_license_root.py (the rules, statement by
 statement) and tests/assemble/test_fragments_concluded.py (a fragment that
@@ -271,6 +272,9 @@ _STATED: dict[str, tuple[Sources, Said]] = {
     "none": (Sources(), Said([], [], None, [])),
 }
 
+#: The licence sources of a project that its wheel does not hold.
+_NOT_IN_A_WHEEL = ("CITATION.cff", "codemeta.json")
+
 
 @pytest.mark.parametrize("route", ROUTES)
 @pytest.mark.parametrize("case", _STATED)
@@ -278,6 +282,8 @@ def test_what_the_package_declares_and_what_is_concluded(
     tmp_path: Path, case: str, route: str
 ) -> None:
     sources, expected = _STATED[case]
+    if route == "wheel" and any(name in _NOT_IN_A_WHEEL for name in sources.files):
+        pytest.skip("a wheel holds none of the case's files")
     assert said(ROUTES[route](tmp_path, sources)) == expected
 
 
@@ -326,8 +332,40 @@ _TEXTS: dict[str, tuple[Sources, Said]] = {
         Said(["MIT"], ["MIT"], "sole-statement", []),
     ),
     "several-texts": (
+        Sources(*_expression("ISC"), {"LICENSE": _SEVERAL}),
+        Said(["ISC"], [], None, [["Apache-2.0", "ISC", "MIT"]]),
+    ),
+    # The text of all that is stated, and one of code the package bundles.
+    "several-texts-one-stated": (
         Sources(*_expression("MIT"), {"LICENSE": _SEVERAL}),
-        Said(["MIT"], [], None, [["Apache-2.0", "MIT"]]),
+        Said(["MIT"], ["MIT"], "sole-statement", [["Apache-2.0", "MIT"]]),
+    ),
+    "several-texts-all-stated": (
+        Sources(*_expression("MIT AND Apache-2.0"), {"LICENSE": _SEVERAL}),
+        Said(["Apache-2.0 AND MIT"], ["Apache-2.0 AND MIT"], "sole-statement", []),
+    ),
+    "several-texts-one-stated-of-two": (
+        Sources(*_expression("MIT AND ISC"), {"LICENSE": _SEVERAL}),
+        Said(["ISC AND MIT"], [], None, [["Apache-2.0", "ISC AND MIT"]]),
+    ),
+    "several-texts-a-variant-stated": (
+        Sources(
+            *_expression("LGPL-2.1-or-later"),
+            {"LICENSE": LGPL_TEXT + b"\n\n" + APACHE_TEXT},
+        ),
+        Said(
+            ["LGPL-2.1-or-later"],
+            ["LGPL-2.1-or-later"],
+            "sole-statement",
+            [["Apache-2.0", "LGPL-2.1-or-later"]],
+        ),
+    ),
+    # Another file differs still.
+    "several-texts-and-another-file": (
+        Sources(
+            *_expression("MIT"), {"LICENSE": _SEVERAL, "LICENSE-APACHE": APACHE_TEXT}
+        ),
+        Said(["Apache-2.0", "MIT"], [], None, [["Apache-2.0", "MIT"]]),
     ),
 }
 
@@ -360,7 +398,8 @@ def test_a_file_table_and_its_file_are_one_source(tmp_path: Path, route: str) ->
         files={**sources.files, "codemeta.json": b'{"license":"MIT"}'}
     )
     two = said(ROUTES[route](tmp_path / "two", more))
-    assert two == Said(["MIT"], ["MIT"], "statements-agree", [])
+    rule = "sole-statement" if route == "wheel" else "statements-agree"
+    assert two == Said(["MIT"], ["MIT"], rule, [])
 
 
 def test_a_conflict_names_each_source_as_declared(tmp_path: Path) -> None:

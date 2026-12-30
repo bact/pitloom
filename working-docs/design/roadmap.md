@@ -211,8 +211,8 @@ Not built in 0.21.0 (decided 2026-10-23):
   non-recursively; fastText, GGUF, HDF5, ONNX and PyTorch are listed
   unread; the commit and URL are in the SBOM, above). See
   [model-sbom-from-git.md](../implementation/model-sbom-from-git.md).
-- [ ] **A wheel's own licence files, and a model folder's, give no licence**
-  (slice 7.2f; after 0.26.0, decided 2026-12-25). See
+- [ ] **A model folder's own licence files give no licence**
+  (slice 7.2f, whose wheel part is built; for 0.26.1). See
   [output-plan-reading.md](provenance-taxonomy/wiring-step-7/output-plan-reading.md#72f-a-wheel-and-a-model-folder-about-400).
 - [ ] **A Hub model's licence files are not read beside its card** (slice
   7.2g; after 0.26.0, decided 2026-12-25). See

@@ -45,9 +45,14 @@ from pitloom.extract._license_reading import (
     licence_text,
     statement_of,
 )
-from pitloom.extract._license_relation import statement_family, states_proprietary
+from pitloom.extract._license_relation import (
+    statement_family,
+    states_proprietary,
+    texts_hold,
+)
 from pitloom.extract._license_statement import (
     NO_MATCH,
+    SEVERAL_TEXTS,
     LicenseStatement,
     StatementSource,
     read_statement,
@@ -61,6 +66,7 @@ __all__ = [
     "RootRead",
     "apart_from",
     "is_project_file",
+    "leaving_open",
     "licence_of",
     "metadata_read",
     "other_metadata",
@@ -355,3 +361,20 @@ def read_beside(
     """Each of *stated* as it reads beside the rest and *others*."""
     told = told_beside(one.statement for one in (*stated, *others))
     return [one.beside(told) for one in stated]
+
+
+def leaving_open(stated: Sequence[RootRead]) -> list[RootRead]:
+    """*stated*, but for each licence file with the texts of several licences,
+    among them that of every licence the metadata states: it agrees with the
+    metadata, and its other texts are of code the package bundles."""
+    named = [
+        r.statement.expression
+        for r in stated
+        if not r.is_of_file and r.statement.expression is not None
+    ]
+    return [
+        r
+        for r in stated
+        if not (r.is_of_file and r.statement.outcome == SEVERAL_TEXTS and named)
+        or not all(texts_hold(r.statement.candidates, one) for one in named)
+    ]

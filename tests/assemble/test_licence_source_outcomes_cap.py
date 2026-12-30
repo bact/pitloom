@@ -22,7 +22,14 @@ from pitloom.extract._license_detect import LICENSE_FILE_MAX_BYTES, LICENSE_FILE
 from tests._installed_dependency import INFO, install, library_graph, package_id
 from tests._lfs import lfs_pointer_bytes
 from tests._licence_outcomes import outcomes_of
-from tests._root_licence import MIT_TEXT, ROUTES, Sources, main_package
+from tests._root_licence import (
+    ARCHIVES,
+    DIST_INFO,
+    MIT_TEXT,
+    ROUTES,
+    Sources,
+    main_package,
+)
 
 pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")]
 
@@ -76,13 +83,14 @@ def test_a_file_past_the_cap_that_a_table_names(
     )
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         graph = ROUTES[route](tmp_path, sources)
-    container = " | Container: demo-1.0.tar.gz" if route == "sdist" else ""
+    container = f" | Container: {ARCHIVES[route]}" if route in ARCHIVES else ""
     own = data.startswith(b"version")
-    if route == "embed-wheel":  # the wheel's metadata names no file
+    folder = f"{DIST_INFO}/licenses/" if route == "wheel" else ""
+    if "wheel" in route:  # the wheel's metadata names no file
         own, past = False, (_FIRST, count - _FIRST)
     expected = []
     if past is not None:
-        record = f"Source: LICENSE-{past[0]} | Kind: package-file{container}"
+        record = f"Source: {folder}LICENSE-{past[0]} | Kind: package-file{container}"
         expected.append(f"{record} | {_past(past[1], count)}")
     if own:
         expected.insert(0, f"Source: {named} | Kind: pointer{container} | {_POINTER}")

@@ -34,6 +34,8 @@ from tests._lfs import lfs_pointer_bytes
 from tests._licence_outcomes import outcomes_of
 from tests._root_licence import (
     APACHE_TEXT,
+    ARCHIVES,
+    DIST_INFO,
     MIT_TEXT,
     ROUTES,
     Sources,
@@ -154,7 +156,7 @@ _CASES = {
         "Git LFS pointer, not the licence text",
     ),
 }
-_CONTAINER = {"sdist": " | Container: demo-1.0.tar.gz"}
+_CONTAINER = {route: f" | Container: {name}" for route, name in ARCHIVES.items()}
 
 
 def _in(record: str, route: str) -> str:
@@ -171,8 +173,11 @@ def test_a_file_of_the_project_that_gave_no_claim(
     data, record, line = _CASES[case]
     with caplog.at_level(logging.INFO, logger="pitloom"):
         graph = ROUTES[route](tmp_path, _MIT._replace(files={"LICENSE": data}))
+    # one not read is named by its place in the wheel
+    unread = route == "wheel" and "refused" in record
+    folder = f"{DIST_INFO}/licenses/" if unread else ""
     assert outcomes_of(graph, main_package(graph)) == [
-        f"Source: LICENSE | {_in(record, route)}"
+        f"Source: {folder}LICENSE | {_in(record, route)}"
     ]
     assert len([m for m in caplog.messages if line in m]) == 1
     # the stated licence is the one declared, whatever the file is
@@ -181,7 +186,7 @@ def test_a_file_of_the_project_that_gave_no_claim(
 
 #: The files read that leave the licence open beside ``MIT``; the others read
 #: agree with it or name none, and stop nothing.
-_BLOCKING = {"several-texts", "partial-notice", "near-miss", "tie-unbroken"}
+_BLOCKING = {"partial-notice", "near-miss", "tie-unbroken"}
 
 
 @pytest.mark.parametrize("case", _CASES)
@@ -228,14 +233,16 @@ def test_a_file_of_a_dependency_that_gave_no_claim(
         ("BSD", ["near-miss"], []),
         # only the one that is why, or each that is enough alone
         ("Apache-2.0", ["partial-notice", "tie-unbroken"], ["tie-unbroken"]),
-        ("MIT", ["several-texts", "tie-unbroken"], ["several-texts", "tie-unbroken"]),
+        ("ISC", ["several-texts", "tie-unbroken"], ["several-texts", "tie-unbroken"]),
+        # the several hold the text of the one stated
+        ("MIT", ["several-texts", "tie-unbroken"], ["tie-unbroken"]),
         # a second licence stops it: that file is a claim, this one is not why
         ("MIT", ["apache", "near-miss"], []),
     ],
     ids=[
         *("other", "own", "notice-agrees", "family", "alone"),
         *("two-alone", "value-of-none", "proprietary", "bsd"),
-        *("one-of-two", "both", "second-licence"),
+        *("one-of-two", "both", "several-agree", "second-licence"),
     ],
 )
 def test_a_dependency_records_the_files_that_stop_a_conclusion(
@@ -280,7 +287,7 @@ def test_the_conflict_record_gives_the_same_reason(
         for note in graph
         if note["type"] == "Annotation" and '"conflict"' in note["statement"]
         for candidate in json.loads(note["statement"])["candidate"]
-        if (candidate["source"], candidate["status"]) == ("LICENSE", "passed-over")
+        if (candidate.get("source"), candidate["status"]) == ("LICENSE", "passed-over")
     ]
     assert set(passed) == {case}
     of_file = [
