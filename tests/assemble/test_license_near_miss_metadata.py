@@ -275,6 +275,6 @@ def test_two_files_alike_but_for_blank_space_are_one_claim(tmp_path: Path) -> No
         files = {"LICENSE": first.encode(), "LICENSE.txt": text.encode()}
         graph = ROUTES["directory"](tmp_path / name, Sources(files=files))
         assert _declared_ref(graph) == text_ref(text)
-        said = [str(node.get("statement", "")) for node in graph]
-        claims.append([line for line in said if text_ref(text) in line])
+        stated = [str(node.get("statement", "")) for node in graph]
+        claims.append([line for line in stated if text_ref(text) in line])
     assert claims[0] == claims[1] != []
