@@ -44,6 +44,10 @@ and this project adheres to
   another licence than `METADATA` states leaves none concluded ([#000])
 - A licence file with the text or notice of every licence the metadata states, and
   those of bundled code, no longer stops the conclusion, in a project folder too ([#000])
+- A dual-licence sentence on one line of a licence file declares nothing, as on two
+  lines; a changed text after an offer of licences is a near miss ([#000])
+- A notice, a tie or several texts in `license.text` or a `License` header have one
+  line; `license-expression-invalid` is not said of a licence file's text ([#000])
 
 ### Fixed
 

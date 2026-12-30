@@ -16,6 +16,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Final
 
+from pitloom.messages._license_field_text import TIE_FIELD_LINES
 from pitloom.messages._summary import Summary
 from pitloom.messages._types import ASK_FIRST, Line, Message
 
@@ -115,11 +116,13 @@ LICENSE_TIE_BLOCKS_LINE: Final = Line(
 LICENSE_TIE: Final = Message(
     code="license-ambiguous/tie",
     condition="ambiguous",
-    lines=(LICENSE_TIE_LINE, LICENSE_TIE_BLOCKS_LINE),
-    summary="The text of a licence file matches several licences equally well, "
-    "and no licence that the package states tells which.",
+    lines=(LICENSE_TIE_LINE, LICENSE_TIE_BLOCKS_LINE, *TIE_FIELD_LINES),
+    summary="The text of a licence file, or one that the metadata holds, matches "
+    "several licences equally well, and no licence that the package states tells "
+    "which.",
     did="Read no licence from the file. When the line says so, concluded none "
-    f"either: the file may be of another licence than the one named. {_ONCE}",
+    "either: the file may be of another licence than the one named. Declared a "
+    f"text of the metadata as a custom licence. {_ONCE}",
     effect="none",
     actor="none",
     advice=f"Nothing to do. If the package is under one of them, {_STATE_IT}.",

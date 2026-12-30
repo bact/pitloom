@@ -90,17 +90,21 @@ _VERSION_TOKEN: Final = re.compile(r"[A-Za-z]{0,12}\d{1,3}(?:\.\d{1,3}){0,3}")
 _SET_OFF: Final = "<>()[]\"',;."
 
 
-def is_long_offer(results: Sequence[Detection], text: str) -> bool:
-    """Whether LicenseID read *text* as a sentence that offers licences (its one
-    answer, compared with no text), found no whole text of one, and *text* is
-    long enough to hold a changed one."""
+def is_offer(results: Sequence[Detection]) -> bool:
+    """Whether LicenseID read a text as a sentence that offers licences: its one
+    answer, compared with no text."""
     if len(results) != 1:
         return False
     (offer,) = results
-    if offer.get("method") != "text" or offer.get("similarity") is not None:
+    return offer.get("method") == "text" and offer.get("similarity") is None
+
+
+def is_long_offer(results: Sequence[Detection], text: str) -> bool:
+    """Whether *text* is an offer (:func:`is_offer`) in which LicenseID found no
+    whole text of a licence, and is long enough to hold a changed one."""
+    if not is_offer(results) or results[0].get("texts"):
         return False
-    long = len(_WORDS.findall(text.casefold())) > _OFFER_WORDS
-    return long and not offer.get("texts")
+    return len(_WORDS.findall(text.casefold())) > _OFFER_WORDS
 
 
 def _is_email(token: str) -> bool:

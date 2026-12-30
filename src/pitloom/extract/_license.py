@@ -46,6 +46,7 @@ from pitloom.core.stated_licence import (
 from pitloom.core.wheel_dist_info import is_wheel_path
 from pitloom.extract._license_classify import (
     classify_license,
+    is_sentence,
     is_weak_licence,
     warn_unless_expression,
 )
@@ -124,8 +125,10 @@ def _licence_and_file(
             if read.written is not None:
                 return value, stated_licence_entry(origin), candidate.file
             return read.expression, matched_licence_entry(origin), candidate.file
-        if _looks_like_spdx_license_id(value) or _looks_like_spdx_license_expression(
-            value
+        if _looks_like_spdx_license_id(value) or (
+            _looks_like_spdx_license_expression(value)
+            # a file's sentence, not the value of a key of one
+            and (origin.ref.location is not None or not is_sentence(value))
         ):
             found = value, stated_licence_entry(origin), candidate.file
             if is_weak_licence(value.strip()):

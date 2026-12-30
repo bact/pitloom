@@ -205,42 +205,17 @@ entries come first; fixed entries stay in the last section for history.
 - [ ] **A model enriched twice reports the card's licence twice (low).** Library
   only: a second `ReadmeEnricher().enrich()` of one object returns the
   differing licence again. *Found 2026-12-26, as above.*
-- [ ] **A dual-licence sentence on one line is declared as a licence text (S,
-  0.26.1).** `Licensed under either of Apache License, Version 2.0 or MIT
-  license at your option.` as a whole `LICENSE` is a custom licence text; on two
-  lines it "names licences but holds the text of none". Two rows of
-  `docs/licence-files.md` match the first. Read one line as two; it changes the
-  SBOM. *Found 2026-12-28, message review.*
-- [ ] **`license-expression-invalid` is said of a licence file's text (low,
-  0.26.1).** For the file above it says `LICENSE='...'` and names no file, beside
-  the `INFO:` that already says how the file was read. Drop it for a file's own
-  text, with the entry above. *Found 2026-12-28, message review.*
-- [ ] **A licence text with a small altered term is read as the licence (M,
-  0.26.1).** A text LicenseID does not find whole (`texts`) is a near miss, and
-  stops the conclusion. `texts` allows small differences, so MIT with "for a
-  small fee", "never sell", "hereby refused" or a no-commercial-use sentence
-  added is still `MIT`, with no line. Needs the words left over from LicenseID.
-  A Hub model's licence file (`_license_text_match.py`) and a tie that a stated
-  id settles do not have the check at all. *Found 2026-12-28, message review.*
-- [ ] **A changed text beside a whole one an offer names is unseen (S, 0.26.1).**
-  `MIT OR ISC`, the MIT text and a changed ISC text: LicenseID 0.10.6 gives the
-  offer with `texts` of MIT only. An offer with no whole text and over 100 words
-  is a near miss. *Found 2026-12-29, review.*
-- [ ] **A notice, a tie or several texts in the metadata have no line (S, 0.26.1).**
-  In a `license.text` table or a `License` header they are declared as a custom
-  text, none concluded, with no `INFO:` or `WARNING:`; a file and a near miss
-  have one. *Found 2026-12-29, review.*
+- [ ] **A licence text with a term added is read as the licence (S, upstream).**
+  A changed word is a near miss (#1016), also in a file of several texts and
+  after an offer. Left: a term added before or after the text (MIT, then a
+  no-commercial-use sentence); a tie that a stated id settles; an offered text
+  cut short, which LicenseID does not locate; a Hub model's licence files (slice
+  7.2g). *Found 2026-12-28, message review.*
 - [ ] **A harmless licence text is a near miss (low).** About 20 of 3,300 real
   files: a holder's name in the third clause of BSD, `don't` for `do not`. And 26 List
   licences of under 40 words (`Fair`, `SunPro`) with any other line, a copyright
   line too: LicenseID lists such a text only when it is the whole input. Both are
   for LicenseID to tell. *Found 2026-12-29.*
-- [ ] **The licence list leaves out one trigger for a dependency's licence files
-  (S, 0.26.1).** `docs/licence-lists.md` says they are read when a classifier
-  names only a family (`BSD License`); they are read for `Other/Proprietary
-  License` too. The text is the `note` of `dependency-licence-files` in
-  `core/_licence_list_rows.py`; change it there and regenerate the page.
-  *Found 2026-12-29, reading the user pages.*
 
 ## Fixed
 
@@ -470,3 +445,10 @@ release ships.
   licence text, and an empty licence file in an sdist without `PKG-INFO`
   recorded the string `License(text='', file=None)`.
   *Found 2026-11-02, PyPI 0.22.0 verification.*
+- [x] **Five small gaps of 0.26.1 (S).** *Found 2026-12-28 and 2026-12-29,
+  message reviews.* A dual-licence sentence on one line of a licence file was
+  declared as a licence text: it is read as one on two lines is.
+  `license-expression-invalid` was said of a licence file's text, which has its
+  own line. A changed text beside a whole one that an offer names was not seen.
+  A notice, a tie or several texts in the metadata had no line. The licence list
+  left out `Other/Proprietary License` as a trigger for a dependency's files.

@@ -56,12 +56,12 @@ from pitloom.extract._license_root_files import (
     custom_texts,
     outcome_of,
     say_files,
-    say_metadata_text,
     say_passed_over,
     with_blocking,
 )
 from pitloom.extract._license_root_heard import Heard, heard_of, passed_lists
 from pitloom.extract._license_root_list import noted
+from pitloom.extract._license_root_metadata_text import say_metadata_text
 from pitloom.extract._license_root_outcomes import licence_outcomes
 from pitloom.extract._license_root_read import (
     CONCLUDED_KEY,

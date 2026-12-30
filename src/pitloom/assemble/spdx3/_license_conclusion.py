@@ -48,7 +48,11 @@ def attach_package_licenses(
 
     def add(licence: RootLicence, kind: str) -> None:
         element = license_element(
-            licence.value, doc, exporter, is_classifier=licence.is_classifier
+            licence.value,
+            doc,
+            exporter,
+            warn=not licence.is_text_of_file,
+            is_classifier=licence.is_classifier,
         )
         if element is None:
             return

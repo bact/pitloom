@@ -253,14 +253,14 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
         ),
         "licences": (
             "license-ambiguous",
-            "license-db-missing",
-            "license-db-unusable",
             "license-lfs-pointer",
             "license-record-invalid",
             "license-relationship-invalid",
         ),
         "licence-conflicts": ("license-conflict",),
         "licence-expressions": (
+            "license-db-missing",
+            "license-db-unusable",
             "license-expression-invalid",
             "license-expression-malformed",
         ),

@@ -45,6 +45,7 @@ from pitloom.extract._license_notice import (
     named_among,
     without_copyright_lines,
 )
+from pitloom.extract._license_offer import changed_in_offer
 from pitloom.extract._license_resolve import DeclaredResolution
 from pitloom.extract._license_text_match import (
     _MIN_LICENSE_TEXT_LENGTH,
@@ -378,6 +379,10 @@ def _read_text(
         several = _several_licences(detector, text, results, thresholds.gate)
         if not several and is_long_offer(results, text):
             return _near_miss(source, results[0])
+        changed = None if several else changed_in_offer(detector, results, text)
+        if changed is not None:
+            near = _matched(source, results[0], NEAR_MISS)
+            return replace(near, candidates=changed[:1], words=changed[1])
 
         def check(lead: Detection) -> WordCheck | None:
             if not has_measured_words(lead):
