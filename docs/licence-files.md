@@ -169,8 +169,8 @@ version 2 of the License, or (at your option) any later version", "GPLv2+",
 as the metadata could: a stated licence of the other variant is a conflict, with
 both declared and none concluded.
 
-It is read only when everything above the title of the text is known: a heading,
-copyright lines, the notice in one of its usual forms, and the paragraphs that go
+It is read only when everything above the title of the text is known: a
+heading (the package's name, and in a few words what it is), copyright lines, the notice in one of its usual forms, and the paragraphs that go
 with it (no warranty, "You should have received a copy", where the text is).
 Otherwise the variant is one that
 [nothing states](licence-decision-rules.md#the-variant-nothing-states). So

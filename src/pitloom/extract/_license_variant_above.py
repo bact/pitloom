@@ -46,21 +46,25 @@ _SENTENCE_END: Final = re.compile(
 _WORD: Final = re.compile(r"[a-z]+|\d+(?:\.\d+)*\+?")
 
 _GNU: Final = r"(?:lesser |library |affero )?general public licen[cs]e|[al]?gplv?"
-_KIND: Final = re.compile(r"\b(?:(lesser|library|l(?=gpl))|(affero|a(?=gpl)))")
+_KIND: Final = re.compile(
+    r"\b(?:(lesser|library|affero) )?general public licen|\b([al]?)gpl"
+)
+_KINDS: Final = {"lesser": "L", "library": "L", "affero": "A", "l": "L", "a": "A"}
 _NAMED: Final = rf"(?:the )?(?:gnu )?(?:{_GNU})(?: [al]?gplv?)?"
 _NUMBER: Final = r"\d+(?:\.\d+)?"
 _SAID: Final = (
     rf"(?:either )?(?:version |v )?(?P<number>{_NUMBER})(?:"
-    r"(?P<later>\+|(?: of the licen[cs]e)? or(?: at your option)?(?: any| a)?"
+    r"(?P<later>(?:\+|(?: of the licen[cs]e)? or(?: at your option)?(?: any| a)?"
     r" (?:later|newer|higher)(?: versions?)?(?: at your option)?)"
-    r"|(?: of the licen[cs]e)? only)(?: [al]?gplv? (?P=number)\+)?"
+    r"(?: [al]?gplv? (?P=number)\+)?)"
+    r"|(?: of the licen[cs]e)? only)"
 )
 _PUBLISHED: Final = r" as published by the (?:free software foundation|fsf)"
-#: The package, as its notice calls it: by a word, or a name of up to three.
+#: The package, as its notice calls it: by a word, or a name of one or two.
 _WORK: Final = (
     r"(?:this (?:program|library|software|package|project|work|code|product"
-    r"|application|tool|plugin|module|file|script|driver|extension)"
-    r"|(?!the |an? |our |its? |this |that )[a-z]+(?: [a-z]+){0,2})"
+    r"|application|tool|plugin|driver|extension)"
+    r"|(?!the |an? |our |its? |this |that )[a-z]+(?: [a-z]+)?)"
 )
 #: A notice in words, whole.
 _NOTICE: Final = re.compile(
@@ -70,7 +74,16 @@ _NOTICE: Final = re.compile(
     r"|made available) )?(?:under )?"
     rf")(?:(?:the )?terms of )?{_NAMED}(?:{_PUBLISHED})? {_SAID}(?:{_PUBLISHED})?"
 )
-_URL: Final = r"https? [a-z0-9. ]{1,80}"
+#: The page of a licence at ``gnu.org`` or ``fsf.org``.
+_URL: Final = (
+    r"https? (?:www )?(?:gnu|fsf) org(?: (?:old|licen[cs]es|[al]?gpl"
+    rf"|{_NUMBER}|en|html|txt))*"
+)
+#: The words of the addresses the Free Software Foundation has had.
+_ADDRESS: Final = (
+    r"(?:inc|franklin|temple|milk|mass|street|st|place|pl|ave|avenue|suite|ste"
+    r"|fifth|5|th|floor|fl|cambridge|boston|ma|us|usa|\d{2,6})"
+)
 #: A sentence written with a notice, whole: no warranty, where the text is.
 _BESIDE: Final = re.compile(
     rf"{_WORK} is distributed in the hope that it will be useful but without any "
@@ -79,8 +92,9 @@ _BESIDE: Final = re.compile(
     rf"|see {_NAMED} for more details"
     rf"|you should have received a copy of {_NAMED}(?: version {_NUMBER})?"
     rf"(?: along with {_WORK})?(?: (?:if not )?see {_URL}"
-    r"| if not write to the free software foundation[a-z0-9. ]{0,120})?"
-    r"|[a-z0-9 ]{0,80} usa"
+    rf"| if not write to the free software foundation(?: {_ADDRESS})*)?"
+    rf"|if not (?:see {_URL}|write to the free software foundation(?: {_ADDRESS})*)"
+    rf"|{_ADDRESS}(?: {_ADDRESS})*"
     rf"|(?:licen[cs]e ur[il] |(?:for (?:further|more) information )?see )?{_URL}"
     r"|(?:for reference )?(?:(?:a|the) (?:full |complete )?(?:copy|text) of )?"
     rf"{_NAMED}(?: (?:version |v )?{_NUMBER})? (?:is |are )?"
@@ -92,8 +106,14 @@ _BESIDE: Final = re.compile(
 _FSF_COPYRIGHT: Final = re.compile(
     r"copyright (?:c )?[\d ]+free software foundation(?: inc)?"
 )
-#: What a heading, or the name of the package, does not hold: a verb, a licence,
-#: a word of another work, a part or a time.
+#: A heading: a name of up to three words, a version perhaps, then in a few words
+#: what it is (``Demo, a tool``, ``Demo - makes things``).
+_HEADING: Final = re.compile(
+    r"\W*[A-Za-z][\w+-]*(?: [A-Za-z][\w+-]*){0,2}(?: v?\d[\d.]*)?"
+    r"(?:(?:, an?| --?|:)(?: [A-Za-z][\w+-]*){1,8})?[ \t]*"
+)
+#: Words that a heading, or the name of the package, does not hold: some verbs, of
+#: a licence, of another work, a part or a time.
 _NO_HEADING: Final = re.compile(
     r"\b(?:is|are|was|were|has|have|may|must|licen[cs]\w*|gpl\w*|lgpl\w*|agpl\w*"
     r"|mit|bsd|apache|third|bundl\w*|includ\w*|contain\w*|vendor\w*|embed\w*"
@@ -101,9 +121,12 @@ _NO_HEADING: Final = re.compile(
     r"|components?|parts?|portions?|files?|modules?|packaging|documentation"
     r"|docs?|manual|examples?|tests?|tools|contributions?|exceptions?|except"
     r"|unless|otherwise|some|other|before|previous\w*|former\w*|original\w*"
-    r"|not|no|nothing)\b"
+    r"|not|no|nothing|never|only|all|every\w*|most|but|up|to|until|notice|sample"
+    r"|plugins|releases|versions|gui)\b"
 )
-_MOST_HEADING_WORDS: Final = 8
+#: Signs that strike a notice out, or leave it to be chosen (``- [ ] GPLv2+``), and
+#: letters no form has.
+_NOT_READ: Final = re.compile(r"[~!\[\]]|[^\W\d_a-zA-Z]")
 
 
 def _words(text: str) -> str:
@@ -111,8 +134,8 @@ def _words(text: str) -> str:
 
 
 def _without_heading(text: str) -> str:
-    """*text* without its copyright lines and the heading it starts with: a line
-    of a few words that ends as no sentence does."""
+    """*text* without its copyright lines and the heading it starts with: a name,
+    and what it is, alone on its line (:data:`_HEADING`)."""
     lines = [
         line
         for line in without_copyright_lines(text).splitlines()
@@ -122,8 +145,7 @@ def _without_heading(text: str) -> str:
         words = _words(line)
         if words:
             is_heading = (
-                len(words.split()) <= _MOST_HEADING_WORDS
-                and line.rstrip()[-1] not in ".,:;!?"
+                _HEADING.fullmatch(line) is not None
                 and _NO_HEADING.search(words) is None
             )
             return "\n".join(lines[at + is_heading :])
@@ -141,7 +163,7 @@ def _stated(words: str, kind: str, version: str) -> str | None:
     if not subject.startswith("this ") and _NO_HEADING.search(subject):
         return None
     number = notice["number"]
-    kinds = {"L" if lesser else "A" for lesser, _ in _KIND.findall(words)} or {""}
+    kinds = {_KINDS.get(a or b, "") for a, b in _KIND.findall(words)}
     if kinds != {kind} or version != (number if "." in number else f"{number}.0"):
         return None
     return "-or-later" if notice["later"] else "-only"
@@ -150,15 +172,18 @@ def _stated(words: str, kind: str, version: str) -> str | None:
 def variant_above(text: str, licence_id: str) -> str | None:
     """The id of the variant that a notice above the licence text in *text*
     states for *licence_id*, the bare id of that text (``GPL-2.0``): the ``-only``
-    or the ``-or-later`` one. ``None`` when it is no GPL, LGPL or AGPL, no title of
-    its text is found, or what stands above is not all known or states no variant,
-    two, or one of another licence."""
+    or the ``-or-later`` one. ``None`` when it is no GPL, LGPL or AGPL, no one
+    title of its text is found, or what stands above is not all known or states no
+    variant, two, or one of another licence."""
     bare = _BARE_ID.fullmatch(licence_id)
-    title = _TITLE.search(text) if bare is not None else None
-    if bare is None or title is None:
+    titles = list(_TITLE.finditer(text)) if bare is not None else []
+    if bare is None or len(titles) != 1:
+        return None
+    above = _without_heading(text[: titles[0].start()])
+    if _NOT_READ.search(above):
         return None
     variants: set[str] = set()
-    for sentence in _SENTENCE_END.split(_without_heading(text[: title.start()])):
+    for sentence in _SENTENCE_END.split(above):
         words = _words(sentence)
         if not words or _BESIDE.fullmatch(words):
             continue
