@@ -7,7 +7,8 @@
 (:mod:`pitloom.extract.project.pdm`).
 
 See also: tests/extract/project/test_pyproject.py for the ``read_pyproject()``
-integration path this feeds into; tests/core/models_wheel/
+integration path this feeds into; test_pdm_patterns.py for the project's own
+patterns; tests/core/models_wheel/
 test_models_wheel_pdm.py for the sibling wheel-discovery module.
 """
 

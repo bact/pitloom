@@ -59,7 +59,14 @@ _KINDS = {
         "closest to MIT, whose whole text was not found in it; no licence read from it",
         ", and none concluded beside MIT",
     ),
+    "changed-word": _Kind(
+        MIT_TEXT.replace(b"free of charge", b"for a small fee"),
+        "closest to MIT, but it reads 'for a small fee' for 'free of charge'; "
+        "no licence read from it",
+        ", and none concluded beside MIT",
+    ),
 }
+_CODES = {"license-ambiguous/several-texts", "license-ambiguous/near-miss"}
 
 
 @pytest.fixture(name="kind", params=_KINDS)
@@ -71,8 +78,7 @@ def _lines(caplog: pytest.LogCaptureFixture) -> list[tuple[str, str]]:
     return [
         (record.levelname, record.getMessage().partition(": ")[2])
         for record in caplog.records
-        if getattr(record, CODE_ATTR, "")
-        in {f"license-ambiguous/{variant}" for variant in _KINDS}
+        if getattr(record, CODE_ATTR, "") in _CODES
     ]
 
 

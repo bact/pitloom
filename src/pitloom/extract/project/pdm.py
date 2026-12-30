@@ -24,8 +24,10 @@ would execute project code merely to read a version number, which
 :mod:`pitloom.extract.project.setuptools` treats as out of scope for the same
 reason (its ``setup.py`` AST-scan never executes the file either). Left
 unresolved with a ``WARNING:`` instead. A ``version_format`` of the project and
-a filter in its repository's Git settings run in a real build's ``"scm"`` too:
-resolved only where the user allowed a build, and never in a Git URL's clone.
+a filter in its repository's Git settings run in a real build's ``"scm"`` too,
+and a ``pattern``, ``tag_regex`` or Mercurial ``tag_filter`` of its own is a
+regular expression that can take time without end: each is resolved only where
+the user allowed a build, and never in a Git URL's clone.
 
 **Caveat inherent to delegating to pdm-backend itself** (not specific to
 this module): simply constructing ``pdm.backend.base.Builder(project_dir)``
@@ -67,6 +69,8 @@ from pitloom.messages.dynamic_fields import (
     DYNAMIC_FIELD_NEEDS_BUILD,
     DYNAMIC_FIELD_UNUSABLE,
     PDM_FAILED_LINE,
+    PDM_PATTERN_BUILD_LINES,
+    PDM_PATTERN_LINE,
     PDM_SOURCE_BUILD_LINES,
     PDM_SOURCE_LINE,
 )
@@ -77,6 +81,14 @@ _RESOLVABLE_SOURCES = frozenset({"file", "scm"})
 #: Those that run code of the project, only where a build is allowed.
 _FORMATTED = "scm with version_format"
 _FILTERED = "scm with a filter in the Git settings"
+_PATTERNED = "file with a pattern of the project's own"
+_TAG_PATTERNED = "scm with a tag_regex of the project's own"
+_HG_FILTERED = "scm with a tag_filter in a Mercurial repository"
+_PATTERN_REFUSALS = (_PATTERNED, _TAG_PATTERNED, _HG_FILTERED)
+
+#: The same as pdm-backend writes it: written out in a project's ``pattern``,
+#: it is no pattern of the project's own.
+_PDM_DEFAULT_PATTERN = r"^(?:__version__|VERSION)\s*=\s*[\"'](.+?)[\"']\s*(?:#.*)?$"
 
 #: The label of the repository a ``source = "scm"`` version is made from
 #: (pdm-backend asks Git, else Mercurial, and does not say which, nor
@@ -94,7 +106,7 @@ def _assigned_name(project_dir: Path, options: dict[str, Any]) -> str | None:
     """The name pdm-backend's default pattern matched in the file of
     ``source = "file"`` (``__version__`` or ``VERSION``); ``None`` with a
     ``pattern`` of the project's own, or none found."""
-    if "pattern" in options:
+    if options.get("pattern") not in (None, _PDM_DEFAULT_PATTERN):
         return None
     _, text = read_listed_file(project_dir, options["path"], "tool.pdm.version.path")
     match = _VERSION_ASSIGNMENT.search(text or "")
@@ -149,12 +161,53 @@ def _version_file_inside(project_dir: Path, version_config: dict[str, Any]) -> b
     return listed_file_readable(project_dir, path, "tool.pdm.version.path")
 
 
+def _own_pattern(
+    project_dir: Path, source: str, version_config: dict[str, Any]
+) -> str | None:
+    """Which of :data:`_PATTERN_REFUSALS` *source* is: one that has a regular
+    expression the project wrote run, which can take time without end with
+    nothing to stop it. pdm-backend runs a ``pattern`` and a ``tag_regex`` in
+    this process, and gives ``tag_filter`` to Mercurial as one (Git takes it
+    as a glob). ``None`` with pdm-backend's own, or none."""
+    if source == "file":
+        pattern = version_config.get("pattern")
+        own = bool(pattern) and pattern != _PDM_DEFAULT_PATTERN
+        return _PATTERNED if own else None
+    if source != "scm" or os.environ.get("PDM_BUILD_SCM_VERSION"):
+        return None
+    # pylint: disable-next=import-outside-toplevel
+    from pdm.backend.hooks.version.scm import DEFAULT_TAG_REGEX
+
+    if version_config.get("tag_regex") not in (None, "", DEFAULT_TAG_REGEX.pattern):
+        return _TAG_PATTERNED
+    root = project_dir.resolve()
+    if version_config.get("tag_filter") and any(
+        (folder / ".hg").is_dir() for folder in (root, *root.parents)
+    ):
+        return _HG_FILTERED
+    return None
+
+
+def pattern_refused(
+    project_dir: Path, data: dict[str, Any], allow_build: bool | None
+) -> bool:
+    """Whether the version is left unread for a pattern of the project's own
+    (:func:`_own_pattern`): no version is then guessed from another file."""
+    version_config = data.get("tool", {}).get("pdm", {}).get("version", {})
+    if not version_config:
+        return False
+    code = project_code(allowed=allow_build)
+    found = _version_source(project_dir, version_config, code)
+    return found in _PATTERN_REFUSALS
+
+
 def _version_source(
     project_dir: Path, version_config: dict[str, Any], code: ProjectCode
 ) -> str | None:
     """The source of the version that *version_config* names, else a ``path``
     that exists; ``None`` for none, or a file out of the project. An SCM one
-    with a ``version_format``, a function of the project, is no
+    with a ``version_format``, a function of the project, and one with a
+    pattern of its own (:func:`_own_pattern`) are no
     :data:`_RESOLVABLE_SOURCES`, but where the project's *code* runs or the
     environment variable gives the version, which is not formatted."""
     source: str | None = version_config.get("source")
@@ -166,7 +219,10 @@ def _version_source(
     formatted = source == "scm" and "version_format" in version_config
     if formatted and not (code.runs or os.environ.get("PDM_BUILD_SCM_VERSION")):
         return _FORMATTED
-    return source
+    pattern = None
+    if source is not None and not code.runs:
+        pattern = _own_pattern(project_dir, source, version_config)
+    return pattern or source
 
 
 def _ask_at_the_root(builder: Any, project_dir: Path) -> None:
@@ -212,13 +268,17 @@ def _say_needs_build(project_dir: Path, source: str, code: ProjectCode) -> None:
     """Say that the version's *source* is resolved by project code alone, and
     by which option where one lets it run (*code*)."""
     offered = code is ProjectCode.LEFT_OUT and not in_remote_clone()
+    if source in _PATTERN_REFUSALS:
+        line = PDM_PATTERN_BUILD_LINES if offered else PDM_PATTERN_LINE
+    elif offered and source in (_FORMATTED, _FILTERED):
+        line = PDM_SOURCE_BUILD_LINES
+    else:
+        line = PDM_SOURCE_LINE
     emit(
         log,
         DYNAMIC_FIELD_NEEDS_BUILD,
         logging.WARNING,
-        line=PDM_SOURCE_BUILD_LINES
-        if offered and source in (_FORMATTED, _FILTERED)
-        else PDM_SOURCE_LINE,
+        line=line,
         file=project_dir / "pyproject.toml",
         value=source,
     )

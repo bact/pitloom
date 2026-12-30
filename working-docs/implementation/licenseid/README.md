@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-06
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -51,4 +51,5 @@ See also:
   the prompt to paste into a LicenseID session (2026-12-05): families,
   the relation by level and kind, a variant the input does not state,
   a tag beside a text. Not handed over yet.
-- [floor-0-11-1.md](floor-0-11-1.md): the 0.11.1 floor and its sweep.
+- [floor-0-11-1.md](floor-0-11-1.md): the 0.11.1 floor, its sweep, and a wish for
+  `compare()`.

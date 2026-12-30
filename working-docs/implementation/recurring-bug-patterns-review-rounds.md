@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -18,7 +18,8 @@ list; split here for size),
 
 ## From PR #300 (extras, authors, copyright on every route)
 
-- **Coverage that depends on the interpreter.** `_assigned_string`'s
+- **Coverage that depends on the interpreter.** `_assigned_string`'s (since
+  replaced by `_static_module.py`)
   `except (SyntaxError, ValueError)` is reached by a NUL on 3.10/3.11
   (`ast.parse`: "source code string cannot contain null bytes") but not on
   3.12+, where the tokenizer rejects it first in `_logical_line`. The local

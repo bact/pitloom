@@ -126,7 +126,10 @@ def test_pdm_file_names_the_attribute_matched(
     (tmp_path / "pyproject.toml").write_text(pyproject, encoding="utf-8")
     (tmp_path / "v.py").write_text(text, encoding="utf-8")
     data = load_toml_bytes(pyproject.encode())
-    value, entry = resolve_pdm_dynamic_version(tmp_path, data, ["version"])
+    # allow_build: a pattern of the project's own runs only then.
+    value, entry = resolve_pdm_dynamic_version(
+        tmp_path, data, ["version"], allow_build=True
+    )
     assert value == "3.0"
     assert isinstance(entry, ce.ClaimEntry)
     (claim,) = entry.claims
