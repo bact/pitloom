@@ -230,7 +230,9 @@ def read_project(
         allow_build: Whether the user allowed a build of the project
             (``--allow-build``, ``BuildOptions.allow``): a PDM version that
             runs code of the project (a ``version_format``, a filter in the
-            repository's Git settings) is then resolved, never of a Git URL's
+            repository's Git settings), or a regular expression of the
+            project's own (``pattern``, ``tag_regex``, a Mercurial
+            ``tag_filter``), is then resolved, never of a Git URL's
             clone. ``None`` (default): not, by a caller with no option for it.
         version_used: ``False`` for a caller that takes no version from this
             read (``embed-wheel``: it is the wheel's): PDM is not asked for a
