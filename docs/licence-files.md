@@ -184,10 +184,12 @@ nothing is read from:
   has to say "this program" (or package, library and the like) or name nothing,
   as a name may be one of a part;
 - a notice of another licence or version than the text, or two that differ; or one
-  of a later version with "version 2 only" said below the title;
+  of a later version with a sentence below the title that says "only" of that version;
 - a notice beside any other line, such as a heading (`Demo 1.3`), a sentence on a
   bundled work or an exception;
 - a notice in quotation marks, with a `?` or behind a box to tick.
 
+An SPDX id with its variant in the notice (`GPL-2.0-or-later`) is read whatever
+stands beside it, as in any licence file.
 A notice of another work that stands alone above the text cannot be told from the
 package's own. A Hub model's licence text is not read for a notice above it.

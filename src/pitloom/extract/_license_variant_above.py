@@ -107,14 +107,24 @@ _FSF_COPYRIGHT: Final = re.compile(
     r"copyright (?:c )?[\d ]+free software foundation(?: inc)?"
 )
 #: A number told of a licence in words: ``version 2``, ``gplv 2``, ``gpl 2.0``.
-_VERSION: Final = re.compile(rf"\b(?:version|v|gplv?|licen[cs]e) ({_NUMBER})\b")
+_VERSION: Final = re.compile(rf"\b(?:version|v|[al]?gplv?|licen[cs]es?) ({_NUMBER})\b")
 #: The address of a page, in the angle brackets it may be written in.
 _LINK: Final = re.compile(r"<(https?://[^\s<>]{1,200})>")
 #: The signs of plain text and of a comment. Any other may strike a notice out,
 #: quote it, doubt it (``GPLv2+?``) or leave it to be chosen (``[ ] GPLv2+``).
 _PLAIN: Final = re.compile(r"[\sA-Za-z0-9.,;:()/+*#=_-]*")
-#: A box to tick, or a list's own number left empty.
-_EMPTY: Final = re.compile(r"\(\s*\)")
+#: A box to tick: brackets with no word in them.
+_EMPTY: Final = re.compile(r"\([^A-Za-z0-9()]*\)")
+#: A version with ``only``, or ``not any later``, a few words after or before it.
+_ONLY: Final = re.compile(
+    rf"{_VERSION.pattern}(?= (?:[a-z]+ ){{0,7}}(?:only\b|not (?:any|a|or) "
+    r"(?:later|newer|higher)\b))"
+    rf"|\bonly (?:[a-z]+ ){{0,7}}(?:version|v|[al]?gplv?|licen[cs]es?) ({_NUMBER})\b"
+)
+#: The byte order mark of a file, and the sign of a comment that a line starts with.
+_SIGN: Final = re.compile(
+    r"\A\ufeff|^[ \t]*(?:#+|//+|/\*+|\*+/?|--+)(?=\s|$)", re.MULTILINE
+)
 
 
 def _words(text: str) -> str:
@@ -122,7 +132,8 @@ def _words(text: str) -> str:
 
 
 def _without_copyright(text: str) -> str:
-    """*text* without its copyright lines."""
+    """*text* without its copyright lines, nor the signs of a comment."""
+    text = _SIGN.sub("", text)
     return "\n".join(
         line
         for line in without_copyright_lines(text).splitlines()
@@ -150,11 +161,13 @@ def _full(number: str) -> str:
 
 
 def _is_said_only(below: str, version: str) -> bool:
-    """Whether the words *below* the title say ``version 2 only``, which no text
-    of these licences does."""
-    said = rf"\b(?:version|v|gplv?) {re.escape(version.removesuffix('.0'))}(?:\.0)? "
-    only = re.compile(rf"{said}(?:of the licen[cs]e )?only\b")
-    return only.search(_words(below)) is not None
+    """Whether a sentence *below* the title says *version* and ``only``
+    (:data:`_ONLY`): no text of these licences has one."""
+    return any(
+        _full(after or before) == version
+        for sentence in _SENTENCE_END.split(below)
+        for after, before in _ONLY.findall(_words(sentence))
+    )
 
 
 def _stated(words: str, kind: str, version: str) -> str | None:

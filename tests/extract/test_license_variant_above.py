@@ -45,7 +45,11 @@ _OR_LATER = "either version {} of the License, or\n(at your option) any later ve
         ("Under GPLv2+.", "Demo itself is under version 2 only.", None),
         ("Under GPLv2+.", "This program is under GPL-2.0-only.", None),
         ("Under GPLv2+.", "Under version 2 of the License only.", None),
+        ("Under GPLv2+.", "Demo is under version 2 of the GPL only.", None),
+        ("Under GPLv2+.", "Demo is only under the GPLv2.", None),
+        ("Under GPLv2+.", "Under version 2, not any later version.", None),
         ("Under GPLv2+.", "Under version 3 only.", _LATER),
+        ("Under GPLv2+.", "Only Ann may say so. See version 2 of it.", _LATER),
         ("Under GPL-2.0-only.", "This program is under GPLv2+.", _ONLY),
     ],
 )
@@ -144,10 +148,18 @@ def test_the_notice_above_a_whole_text_states_its_variant(licence: str) -> None:
             "useful, but WITHOUT ANY WARRANTY.",
             None,
         ),
+        ("Under GPLv2+.\nhttps://www.gnu.org/licenses/3.0", None),
+        # In a comment, or after a byte order mark.
+        ("# Copyright (C) 2020 Ann Example\n#\n# Under GPLv2+.", _LATER),
+        ("// Copyright (C) 2020 Ann Example\n// Under GPLv2+.", _LATER),
+        ("/*\n * Copyright (C) 2020 Ann Example\n * Under GPLv2+.\n */", _LATER),
+        ("-- Copyright (C) 2020 Ann Example\n-- Under GPLv2+.", _LATER),
+        ("\ufeffUnder GPLv2+.", _LATER),
         # Quoted, doubted or a box to tick.
         ('"Under GPLv2+."', None),
         ("Under GPLv2+ (?)", None),
         ("( ) GPLv2+", None),
+        ("(_) GPLv2+", None),
         ("\u2610 GPLv2+", None),
         # A name alone may be that of a part, of a licence or of an example.
         ("libfoo 1.3:\nThis library is under GPLv2+.", None),
@@ -285,3 +297,18 @@ def test_the_time_is_linear(shape: str) -> None:
         return min(tries)
 
     assert spent(80_000) < 8 * spent(20_000) + 0.05
+
+
+def test_another_version_of_a_short_name_is_seen() -> None:
+    title = _TITLE.replace("GENERAL", "LESSER GENERAL").replace(
+        "Version 2", "Version 3"
+    )
+    for beside, stated in (
+        ("See https://www.gnu.org/licenses/lgpl-3.0.html", "LGPL-3.0-or-later"),
+        ("See https://www.gnu.org/licenses/lgpl-2.1.html", None),
+        ("A copy of the LGPLv2.1 is included below.", None),
+    ):
+        text = f"Under LGPLv3+.\n{beside}\n\n{title}"
+        assert variant_above(text, "LGPL-3.0") == stated, beside
+    text = f"Under LGPLv3+.\n\n{title}\n\nDemo is under LGPLv3 only."
+    assert variant_above(text, "LGPL-3.0") is None
