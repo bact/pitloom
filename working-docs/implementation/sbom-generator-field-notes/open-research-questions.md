@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-14
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -113,7 +113,8 @@ beats the no-guess rule at an acceptable error rate.
   marker). Pitloom skips the pin with a warning, and the assembled SBOM then
   showed a version taken from the environment Pitloom runs in (8.5.0): an
   explicit pin of any kind should not fall back to local introspection.
-  *Unverified:* the cause was not checked.
+  Confirmed since, with the rule chosen:
+  [dependency-version-sources.md](dependency-version-sources.md).
 - **A uv or pip export with a project entry** (`[packages.directory]
   path = "."`) logs a warning that the project's own directory entry is
   skipped, on a valid file.
