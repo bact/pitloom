@@ -57,7 +57,7 @@ After the two reviews of 2026-12-30, besides:
 - a word of limit counts in a copyright notice above the terms too, where LicenseID
   gives it apart (ISC, BSD), and `not` and `non` in every notice;
 - an address added needs a number, for `to any USA person` is a limit;
-- the British endings LicenseID does not fold (`sublicence`, `recognised`), the `_` of
+- the British endings LicenseID does not fold (`sublicence`, `recognised`) and the `_` of
   Markdown do not count. One letter for another does (`paragraph 4(i)` for `4(a)`);
 - of a text with a credential anywhere, no words are shown: its two halves may stand
   in two differences, or on two lines.

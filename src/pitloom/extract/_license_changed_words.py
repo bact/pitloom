@@ -53,7 +53,7 @@ _HARMLESS_ADDED: Final = frozenset(
 
 #: Words of negation, fee, permission or limit: one of them where a name may
 #: stand is no part of a name.
-_LIMIT_WORDS: Final = frozenset(
+_TERM_WORDS: Final = frozenset(
     "charge charges commercial commercially cost except fee fees forbidden must "
     "never no noncommercial nor only paid pay permission permit permitted price "
     "prohibit prohibited restricted sale sell shall sold unless".split()
@@ -61,9 +61,9 @@ _LIMIT_WORDS: Final = frozenset(
 #: The same, which a template's own words around a name may hold (``may not``
 #: of a BSD clause), or a company's (``limited``): they count only where the
 #: template does not take the words.
-_LIMIT_WORDS_NOT_TAKEN: Final = _LIMIT_WORDS | {"limited", "may", "non", "not"}
+_TERM_WORDS_NOT_TAKEN: Final = _TERM_WORDS | {"limited", "may", "non", "not"}
 #: Those of a copyright notice, where a company and a month (``May 2024``) stand.
-_LIMIT_WORDS_OF_NOTICE: Final = _LIMIT_WORDS | {"non", "not"}
+_TERM_WORDS_OF_NOTICE: Final = _TERM_WORDS | {"non", "not"}
 #: Those of them a holder may be named by (``Agent Paid Ltd``).
 _NAME_WORDS: Final = frozenset(
     "charge commercial cost fee paid pay permit price sale sell".split()
@@ -216,12 +216,12 @@ def _limits(run: TextRun) -> set[str]:
     )
     new = set(_words(run["file_words"])) - set(_words(run["license_text"]))
     if is_notice:
-        limits = new & _LIMIT_WORDS_OF_NOTICE
+        limits = new & _TERM_WORDS_OF_NOTICE
         if run["kind"] != "filled":  # above the terms, of other files
             limits -= {"except", "unless"}
     else:
         taken = run["accepted"] is True
-        limits = new & (_LIMIT_WORDS if taken else _LIMIT_WORDS_NOT_TAKEN)
+        limits = new & (_TERM_WORDS if taken else _TERM_WORDS_NOT_TAKEN)
     if is_notice and len(limits) == 1 and limits <= _NAME_WORDS:
         limits = {word for word in limits if not _is_name(run, word)}
     return limits
