@@ -89,7 +89,6 @@ _FIELDS_OF: dict[str, tuple[str, ...]] = {
     "extract/dataset/licence.py": ("huggingface-dataset-license-name",),
     "assemble/spdx3/_deps_license_files.py": ("dependency-licence-files",),
     "assemble/spdx3/deps_pypi.py": ("core-metadata-license", "trove-classifiers"),
-    "enrich/readme.py": ("huggingface-model-card",),
     "extract/card_licence.py": (
         "huggingface-model-card",
         "huggingface-model-license-name",
