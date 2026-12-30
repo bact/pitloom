@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-29
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -72,7 +72,7 @@ SPDX List 3.29.0. All licence texts are public.
 | Altered 1 | 1,204 edits of 11 licences: a term changed (45), a sentence dropped (224), one word flipped, such as "may" to "may not" (451), and 11 added restrictions, each before, inside and after the text and in the copyright line (484) |
 | Harmless 1 | 410 edits of the same licences: wrapping, line ends, quotes, comment marks, headings, prefaces, copyright lines, third-party notices, typos |
 | Real 1 | 2,988 distinct licence and notice files of the 4,000 most downloaded PyPI projects (newest wheel; 107 had none that could be read) |
-| Blind | 2,374 edits of 10 licences, 6 of them not in the first set. The 40 restrictions and 40 harmless notes were written without knowledge of the rules |
+| Blind | 2,374 edits of 10 licences, 6 of them not in the first set. The 40 restrictions and 40 harmless notes were written, by an automated reader, without knowledge of the rules |
 | Real 2 | 1,179 further distinct files of the next 2,000 projects |
 
 The rules were tuned on the first three sets, so the last two are the test. It
@@ -82,8 +82,9 @@ missed 64 of the 562 restrictions, flips and dropped sentences placed inside the
 text; the corrected prototype misses 30. A check for changed numbers came later
 still, from a review. The blind set adds nothing to the copyright line.
 
-Real files were labelled by hand: every file that a rule other than S flags,
-and every file whose words beside the licence looked like terms. The labels
+Real files were labelled one by one, by an automated reader (a language model),
+not by a person: every file that a rule other than S flags, and every file whose
+words beside the licence looked like terms. The labels
 cover what was found, so the counts of altered files are lower bounds.
 
 The prototype and the sets are not in the repository.
