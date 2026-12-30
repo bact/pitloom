@@ -47,25 +47,9 @@ ratio to about 0.1: the machine's own speed moved by a quarter between runs.
 | setuptools and `setuptools-scm`, 2,000 files in Git | 2.37 | 2.45 | 1.03 | 1.01 |
 | The same with `cmdclass`, `--allow-build` | 2.38 | 2.35 | 0.99 | 1.03 |
 
-- [ ] **Environment** (first): 800 packages take 2.6 s more. No single cause.
-  Shares of the time added, from a profile of each version, which itself slows
-  many small calls most:
-
-  | Part | Share |
-  | --- | -: |
-  | Licence of each package: conclusion, its record, its claims | 20 % |
-  | Provenance of each package: claims, one canonical JSON text each | 17 % |
-  | Credential check (9 %) and masking (5 %) of the finished document | 14 % |
-  | Writing the document, larger by the added records | 12 % |
-  | Originator, authors and copyright of each package | 12 % |
-  | Entries of the packages found (`extract/env.py`) | 11 % |
-  | The rest, the import with it | 14 % |
-
-  Not here: `pipdeptree_tool()` asks for pipdeptree's version once for each
-  run, not for each package (about 0.14 s for 800 packages,
-  [#1012](https://github.com/bact/pitloom/pull/1012)).
-  [What 0.26.2 does](#what-0262-does) takes off about a tenth; the rest is the
-  records themselves.
+- [ ] **Environment** (first): 800 packages take 2.6 s more, with no single
+  cause. [What 0.26.2 does](#what-0262-does) takes off about a tenth;
+  [where the rest goes](#where-the-rest-of-loom-env-goes) has the parts.
 - [ ] **Import**: 431 more modules, none large alone, so every command starts
   0.2 s later. See [start-up](#start-up).
 - [ ] **Merge**: about 10 ms more for each fragment, spread over many small new
@@ -80,8 +64,8 @@ ratio to about 0.1: the machine's own speed moved by a quarter between runs.
 ## What 0.26.2 does
 
 The result, stated plainly: `loom env` goes from about 1.8 to about 1.6 times the
-time of 0.25.2, not back to it. What is left is spread over many small steps, each
-the cost of a record 0.25.2 did not write. Whole runs with all of it, the median
+time of 0.25.2, not back to it (a later count, 15 runs in turn: 1.65 to 1.5).
+[Where the rest goes](#where-the-rest-of-loom-env-goes) says what is left. Whole runs with all of it, the median
 of 9 and of 7: `env` 5.54 to 4.98 s, `merge` 7.06 to 6.18, the same bytes.
 
 Whole runs vary by a tenth here, more than any one change gives. So each figure is
@@ -115,6 +99,46 @@ in all), `merge` 400 fragments with 2,793 conflicts (6.06 s).
   of the 6.06, more than any row above, but they are what the user is told.
 - Not worth it: settings of the garbage collector (105 collections, 0.09 s in all),
   and reading each `METADATA` once (at most 0.05 s).
+
+## Where the rest of `loom env` goes
+
+0.25.2 and 0.26.2 as above, on the same 800 packages, Python 3.13: the stack
+sampled at each millisecond of CPU, 5 and 9 runs of each in turn. 0.26.2 took
+about 2 s more (3.3 to 5.5 s, 3.8 to 5.7 s). Shares of that, as the two rounds
+gave them:
+
+| Part | Seconds added | Share |
+| --- | -: | -: |
+| Licence of each package | 0.70-0.77 | 35-37 % |
+| Finding and reading each package | 0.35-0.43 | 18-20 % |
+| Provenance of each package | 0.31-0.37 | 16-17 % |
+| Import of Pitloom | 0.24-0.39 | 13-18 % |
+| Finishing the document | 0.12-0.14 | 6-7 % |
+| The rest: credential check, writing, authors | 0.10-0.13 | 5-7 % |
+
+What the three largest do that 0.25.2 did not:
+
+1. **Licence.** 0.25.2 took the first licence it found, and read the licence
+   files only when the metadata had none. Now each statement and each file is read
+   alone, compared, and concluded from by a named rule, with a record of any
+   conflict: 848 `hasConcludedLicense` that were not there. The text matching of
+   LicenseID costs no more than before (about 0.2 s).
+2. **Finding and reading.** 0.25.2 took the first folder named for the package.
+   Now the name its metadata states is checked too, so a folder of another package
+   is not taken for it, and each fact pipdeptree gives (name, version,
+   dependency) gets a claim of its own.
+3. **Provenance.** 0.25.2 wrote two short statements for a package, a source each.
+   Now there are six or so, each with who asserts it, on what basis, by which method
+   and tool, in the comment and again as JSON. The annotations grow from 0.90 to
+   1.76 MB, the SBOM from 2.29 to 4.19 MB.
+
+**Conclusion: mostly the price of new facts.** These three are about seven tenths
+of the time added, and no step was found that repeats work, but for the metadata
+file, read more than once (at most 0.05 s). What could be won back without losing
+a fact is the import, and only by loading late, which 0.26.2 does
+[not do](#start-up). Folding relationships stated twice, new in the last step,
+takes 0.1 s, but it is what keeps an SBOM free of duplicates.
+Faster code for the same records is not ruled out; it would be many small gains.
 
 ## Start-up
 
