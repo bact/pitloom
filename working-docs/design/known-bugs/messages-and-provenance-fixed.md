@@ -189,3 +189,11 @@ release ships.
   read the name elsewhere build it: still a `WARNING:`. An sdist or a wheel
   with no name gets a `WARNING:`.
   *Found 2026-12-28, message review.*
+- [x] **A file given as a project is "no Python project" (S, 0.26.1).**
+  `loom project pyproject.toml` says `project-not-found`; it is neither a
+  directory nor an sdist: use `input-not-found`, as other files get.
+  `tests/test_unreadable_input_surfaces.py` holds the present code.
+  Fixed by #000: `input-not-found`, `project path not found: '<path>' is not a
+  directory or an sdist archive`, for every command and library call that reads a
+  project, `embed-wheel` and `enrich --project-dir` included.
+  *Found 2026-12-28, message review.*

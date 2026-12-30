@@ -45,6 +45,8 @@ and this project adheres to
   `package-mode = false` ([#000])
 - An sdist or a wheel that states no name gets a warning; its SBOM names it
   `unknown` as before ([#000])
+- A file that is no sdist, given as a project, is `[input-not-found]`, no longer
+  `[project-not-found]`, on the command line and in the library ([#000])
 
 ### Fixed
 

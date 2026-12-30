@@ -62,8 +62,8 @@ lists its open entries first, ranked as described under
 | [AI model readers and metadata, fixed](known-bugs/ai-models-readers-and-metadata-fixed.md) | - | - | - | - | - | - | - | 29 |
 | [Licences and LicenseID](known-bugs/licences-and-licenseid.md) | - | - | 3 | 3 | 25 | - | 31 | 24 |
 | [ID registry and identity](known-bugs/id-registry-and-identity.md) | - | 2 | - | - | 28 | 1 | 31 | 18 |
-| [Messages, catalogue and provenance](known-bugs/messages-and-provenance.md) | - | - | - | 3 | 43 | - | 46 | - |
-| [Messages, catalogue and provenance, fixed](known-bugs/messages-and-provenance-fixed.md) | - | - | - | - | - | - | - | 20 |
+| [Messages, catalogue and provenance](known-bugs/messages-and-provenance.md) | - | - | - | 3 | 42 | - | 45 | - |
+| [Messages, catalogue and provenance, fixed](known-bugs/messages-and-provenance-fixed.md) | - | - | - | - | - | - | - | 21 |
 | [Remote sources, Git LFS and datasets](known-bugs/remote-sources-lfs-and-datasets.md) | - | - | - | - | 25 | - | 25 | 14 |
 | [Extraction, fragments and merge](known-bugs/extraction-and-fragments.md) | - | - | 4 | 9 | 32 | - | 45 | 12 |
 | [Setup files and dynamic versions](known-bugs/setup-files.md) | - | - | - | - | 14 | - | 14 | 1 |
@@ -72,7 +72,7 @@ lists its open entries first, ranked as described under
 | [Process, tooling and release checks](known-bugs/process-tooling-and-release-checks.md) | - | - | - | 2 | 10 | - | 12 | 12 |
 | [Extraction, fragments and merge, fixed](known-bugs/extraction-and-fragments-fixed.md) | - | - | - | - | - | - | - | 9 |
 | [Lock and pin files](known-bugs/lock-files.md) | - | - | - | - | 10 | - | 10 | - |
-| **Total** | **-** | **2** | **7** | **56** | **248** | **3** | **316** | **150** |
+| **Total** | **-** | **2** | **7** | **56** | **247** | **3** | **315** | **151** |
 
 Open = the `- [ ]` entries plus the Leads, which are plain bullets with no box;
 Fixed = the `- [x]` entries. The P and Found columns count `- [ ]` entries only.
