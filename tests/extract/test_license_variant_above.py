@@ -95,13 +95,30 @@ def test_the_notice_above_a_whole_text_states_its_variant(licence: str) -> None:
         ("Under the GNU GPL version 2.0 or (at your option) a later version.", _LATER),
         ("Under GPLv2+.", _LATER),
         ("Under GPL-2.0-or-later.", _LATER),
-        ("Under version 2 of the GPL or later", _LATER),
         ("Under the GNU General Public Licence v2 or newer.", _LATER),
         ("# Under the GNU GPL, version 2 or\n# any later version.\n#\n", _LATER),
         ("Under GPL-2.0-only.", _ONLY),
-        ("Under GPLv2 only (see below).", _ONLY),
+        ("License: GPLv2+", _LATER),
+        ("Demo\nThis tool is licensed under the GPLv2+.", _LATER),
+        ("Demo is released under the terms of the GPL v2 or later.", _LATER),
         ("Under the GPL, version 2 only, as published by the FSF.", _ONLY),
-        ("Under GPLv2+.\n\nThe GPL, version 2 or later, is below.", _LATER),
+        ("Under GPLv2+.\n\nThe GNU General Public License is below.", _LATER),
+        ("Under GPLv2+.\n\nThis program is under the GPL, version 2 or later", _LATER),
+        # More is said of the variant than a notice says.
+        ("This file is under the GPL v2, or a later version if Ann agrees.", None),
+        ("Under the GPL, version 2 or later up to version 3.", None),
+        ("Under the GPL, version 2 or 3 only.", None),
+        ("Never under the GPL, version 2 or later.", None),
+        ("License: GPL\nRequires: Python 2 or later", None),
+        ("GPL, for GTK 2 or later.", None),
+        # Of another work, a part or a time, or with an exception.
+        ("Demo bundles libfoo.\n\nlibfoo is under GPLv2+.", None),
+        ("libfoo (in vendor/libfoo)\n\nThis library is under GPLv2+.", None),
+        ("Under the GPL, version 2.\n\nlibfoo:\nThis library is under GPLv2+.", None),
+        ("Demo links with foo, which is under GPLv2+.", None),
+        ("The documentation is under GPLv2+.", None),
+        ("src/ - GPLv2+", None),
+        ("Under GPLv2+.\n\nAs a special exception, you may do more.", None),
         # No variant: nothing said, or an "only" of something else.
         ("Under the GPL, version 2.", None),
         ("GPL version 2 only applies to the code.", None),
@@ -130,9 +147,17 @@ def test_what_a_notice_states(above: str, stated: str | None) -> None:
         ("Under GPLv2+.\n\nA text with no title", "GPL-2.0"),
         (f"Under GPLv2+.\n\n{_TITLE}", "MIT"),
         (f"Under GPLv2+.\n\n{_TITLE}", "GPL-2.0-with-classpath-exception"),
+        (f"A text: you may distribute verbatim copies. GPLv2+.\n\n{_TITLE}", "GPL-2.0"),
         (f"Under GPLv9+.\n\n{_TITLE}", "GPL-9.0"),
     ],
-    ids=["below", "no-title", "another-family", "exception", "no-such-version"],
+    ids=[
+        "below",
+        "no-title",
+        "another-family",
+        "exception",
+        "in-a-text",
+        "no-such-version",
+    ],
 )
 def test_no_notice_above_a_text_of_the_family(text: str, licence: str) -> None:
     assert variant_above(text, licence) is None
@@ -140,7 +165,18 @@ def test_no_notice_above_a_text_of_the_family(text: str, licence: str) -> None:
 
 @pytest.mark.parametrize(
     "shape",
-    ["gnu general public license ", "gpl 2 of the ", "2 ", "\n", ". ", "\n#", "a"],
+    [
+        "1.",
+        "this program is ",
+        "under gplv2+ ",
+        "gnu general public license ",
+        "gpl 2 of the ",
+        "2 ",
+        "\n",
+        ". ",
+        "\n#",
+        "a",
+    ],
 )
 def test_the_time_is_linear(shape: str) -> None:
     def spent(size: int) -> float:

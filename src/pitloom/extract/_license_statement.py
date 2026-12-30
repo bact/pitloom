@@ -275,7 +275,7 @@ def _with_variant_above(found: LicenseStatement, text: str) -> LicenseStatement:
     """*found*, the statement of *text*, with the variant a notice above a whole
     text states (:func:`~pitloom.extract._license_variant_above.variant_above`):
     LicenseID reads the text alone, which leaves it open."""
-    if found.outcome != ID or found.variant_stated is not False:
+    if (found.method, found.outcome, found.variant_stated) != (MATCHED, ID, False):
         return found
     bare = found.expression or ""
     stated = variant_above(text, bare)

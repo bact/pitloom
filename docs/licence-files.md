@@ -159,3 +159,27 @@ Or the file holds another version, another licence too, or a list of notices. Pi
 does not judge whether the words change a term. When none is changed, an
 `SPDX-License-Identifier:` line with the licence's id makes it read as that
 licence.
+
+## A notice above a GNU text
+
+The texts of the GPL, LGPL and AGPL do not say whether a later version may be
+used. A licence file often says it itself, in a notice above the text: "either
+version 2 of the License, or (at your option) any later version", "GPLv2+",
+"GPL version 2 only". The file then states `GPL-2.0-or-later` or `GPL-2.0-only`,
+as the metadata could: a stated licence of the other variant is a conflict, with
+both declared and none concluded.
+
+Nothing is read, and the variant is then one that
+[nothing states](licence-decision-rules.md#the-variant-nothing-states), when:
+
+- the notice stands below the title of the text: its own "How to Apply These
+  Terms" shows one as an example;
+- it says "version 2 of the License" with neither "only" nor a later version;
+- its sentence is of no known form, such as "or a later version at the
+  discretion of the author", or "version 2 or 3 only";
+- it names another licence or version than the text, or two notices differ;
+- a word above the text tells of another work, a part, an earlier time or an
+  exception: "bundles", "includes", "based on", "documentation", "was".
+
+A notice of another work with none of these words cannot be told from the
+package's own. A Hub model's licence text is not read for a notice above it.
