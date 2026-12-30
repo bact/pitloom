@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-24
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -8,7 +8,8 @@ SPDX-License-Identifier: CC0-1.0
 
 # Reading a Core ML `.mlpackage` bundle (design and plan)
 
-See also:
+See also: [next-formats-coreml-openvino.md](next-formats-coreml-openvino.md)
+(what the reader does not read yet, 2026-12-30),
 [slice-10.md](../implementation/model-claims-replay/slice-10.md) (the
 `.mlmodel` reader; decisions 4, 6, 8, 9),
 [slice-3.md](../implementation/model-claims-replay/slice-3.md) (model
