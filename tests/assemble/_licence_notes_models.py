@@ -127,6 +127,18 @@ def _model_card(tmp: Path) -> None:
     assert sorted(_local(model, enrich=True)) == ["Apache-2.0", "MIT"]
 
 
+def _model_license_name(tmp: Path) -> None:
+    named = {"license_name": "Acme", "license_link": "LICENSE.md"}
+    cases: list[tuple[object, list[str]]] = [
+        (["mit", "other"], ["MIT", "Acme (LICENSE.md)"]),
+        (["mit", "unknown"], ["MIT"]),
+        ("other", []),
+    ]
+    for number, (stated, declared) in enumerate(cases):
+        graph = _hub_graph(tmp / str(number), {"license": stated, **named})
+        assert sorted(_licences(graph, "ai_AIPackage")) == sorted(declared), number
+
+
 def _run_loom(tmp: Path, **arguments: Any) -> list[dict[str, Any]]:
     """The graph of a ``loom`` run, in *tmp*, that adds the dataset
     ``data``."""
@@ -235,8 +247,14 @@ CASES: Final[dict[str, Case]] = {
     "huggingface-model-card": (
         "read on the Hub; in a local folder with `--enrich`, declared beside "
         "the licence of the model file where the two differ. An item that names none "
-        "(`other`, `unknown`) is left out beside one that does",
+        "(`other`, `unknown`) is left out beside one that does, but for an `other` "
+        "that `license_name` names",
         _model_card,
+    ),
+    "huggingface-model-license-name": (
+        "read when the list of licences has an `other` beside a licence, in a card "
+        "read as above; an `other` alone stays as it is",
+        _model_license_name,
     ),
     "huggingface-dataset-card": (
         "read for a dataset that a Hub model lists, and for a dataset directory "
