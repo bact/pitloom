@@ -64,8 +64,8 @@ review before each release tag. See
 provenance work and of security, 0.26.2 performance and resources, 0.26.3
 reorganisation and the foundation for more metadata extraction.
 See [releases-after-0-26-0.md](releases-after-0-26-0.md).
-A licence text whose terms were changed is read as the licence:
-see [altered-licence-texts.md](altered-licence-texts.md).
+0.26.1 reads no licence from a text with a word of its terms changed:
+see [changed-licence-words-plan.md](changed-licence-words-plan.md).
 
 ### After 0.25.2
 

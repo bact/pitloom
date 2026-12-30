@@ -45,7 +45,6 @@ from pitloom.core.stated_licence import (
 )
 from pitloom.extract._license_classify import (
     classify_license,
-    empty_blank_lines,
     is_weak_licence,
     warn_unless_expression,
 )
@@ -78,7 +77,6 @@ __all__ = [
     "apply_in_package_license_files",
     "classify_license",
     "clear_resolution_cache",
-    "empty_blank_lines",
     "licence_file_text",
     "is_weak_licence",
     "resolve_declared_value",

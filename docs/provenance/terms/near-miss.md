@@ -13,6 +13,7 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `no-claim-reason`: why a source that was read gave no claim.
 
-The text is closest to a licence whose whole text was not found in it.
+The text is closest to a licence, and is not its text: not found whole, or with
+a word changed.
 
 Method: [`inconclusive`](inconclusive.md).
