@@ -439,3 +439,50 @@ def test_an_expression_has_no_one_text(
     found = read(detector)
     assert found.outcome == outcome
     assert found.words == (WordCheck(problem="no text") if outcome == ID else None)
+
+
+_COMMENTS = {
+    "roff": '.\\" ',
+    "rst": ".. ",
+    "html": "<!-- ",
+    "colons": ":: ",
+    "pascal": "(* ",
+    "bullet": "\N{BULLET} ",
+    "rem": "REM ",
+    "m4": "dnl ",
+    "two": "REM * ",
+    "glued": "#",
+    "glued-roff": '.\\"',
+}
+_PARTED = {
+    "header": ("for Authorization: Basic", "hunter2SECRET fee"),
+    "host": ("for https://user:hunter2SECRET", "@h.org fee"),
+    "name": ("for https://h.org/?access_", "token=hunter2SECRET fee"),
+    "value": ("for https://h.org/?token", "=hunter2SECRET fee"),
+}
+
+
+@pytest.mark.parametrize("sign", _COMMENTS.values(), ids=_COMMENTS)
+@pytest.mark.parametrize("parted", _PARTED.values(), ids=_PARTED)
+def test_a_credential_parted_by_any_comment_sign_is_not_shown(
+    sign: str, parted: tuple[str, str]
+) -> None:
+    lines = ["Permission is granted", *parted, "", "to any person"]
+    text = "\n".join(sign + line for line in lines)
+    found = word_check(_detector(text, "fee", "free"), text, "MIT")
+    assert found == WordCheck("free", "")
+
+
+@pytest.mark.parametrize("sign", _COMMENTS.values(), ids=_COMMENTS)
+def test_the_words_of_a_commented_text_are_shown(sign: str) -> None:
+    lines = ["Permission is granted", "for a fee", "", "to any person"]
+    text = "\n".join(sign + line for line in lines)
+    found = word_check(_detector(text, "a fee", "free"), text, "MIT")
+    assert found == WordCheck("free", "a fee")
+
+
+@pytest.mark.parametrize(("more", "shown"), [(0, "fee"), (1, "")])
+def test_the_words_of_a_very_long_text_are_not_shown(more: int, shown: str) -> None:
+    text = "a fee ".ljust(50_000 + more, "b")
+    found = word_check(_detector(text, "fee", "free"), text, "MIT")
+    assert found == WordCheck("free", shown)

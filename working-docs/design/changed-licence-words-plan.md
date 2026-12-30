@@ -60,7 +60,9 @@ After the two reviews of 2026-12-30, besides:
 - the British endings LicenseID does not fold (`sublicence`, `recognised`) and the `_` of
   Markdown do not count. One letter for another does (`paragraph 4(i)` for `4(a)`);
 - of a text with a credential anywhere, no words are shown: its two halves may stand
-  in two differences, or on two lines.
+  in two differences, or on two lines, behind the sign of any comment. Nor of a text
+  of over 50,000 characters (the longest of the 102 changed files has 48,642): the
+  search took 6 s for 256,000 made-up characters, and takes under 1 s for 50,000.
 
 What is still not found, and the page says so: a limit in other words where a name
 may stand (`Neither the name of Acme (Germans excluded) nor`), and any beside the
@@ -125,7 +127,7 @@ fake), and growth in step with the text. A sweep script measures the table again
 - Of nine licences, every changed word (44), added restriction (30) and dropped
   sentence (13) that today's check lets through is found. Re-wrapped and CRLF
   copies are all kept, and commented ones that are read today.
-- A reviewer's own edits, against the rule above, which their findings made
+- An automated reviewer's own edits, against the rule above, which its findings made
   stricter: of 82 changes 77 are found or not read today; the other five stand
   where a name may. Of 40 harmless ones 33 are kept; three of the seven dropped are
   typos.
@@ -134,9 +136,9 @@ fake), and growth in step with the text. A sweep script measures the table again
 
 1. The rule and its table of cases, one per boundary, with the study's edits.
 2. The call, the kept answer, the near miss; `scripts/licence_sweep` before and
-   after, each file that lost its licence listed and labelled by hand.
+   after, each file that lost its licence listed and labelled (by an automated reader).
 3. A blind set, with its typos counted apart: licence files of wheels not
-   used here, and restrictions written by someone who has not read the rule. The files
+   used here, and restrictions written by an automated reader that has not read the rule. The files
    are done, with the prototype:
    [changed-licence-words-blind-set.md](changed-licence-words-blind-set.md), and with
    form excused

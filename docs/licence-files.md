@@ -99,7 +99,11 @@ WARNING: FILE=LICENSE: closest to MIT, but it reads 'for a small fee' for 'free 
 ```
 
 Of a file with what looks like a URL's password or token, or an `Authorization:`
-header, the line shows none of its words. A word added, left out or changed counts. These do not:
+header, or of over 50,000 characters, the line shows none of its words. This is no
+guarantee: a password that is broken up in more than one unusual place is not told
+from other words.
+
+A word added, left out or changed counts. These do not:
 
 - the case, the marks and the layout of the text, a comment sign, the spelling
   (`license`, `licence`), an article, a plural, one letter that marks a list, a

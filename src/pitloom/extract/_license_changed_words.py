@@ -22,8 +22,11 @@ See also: :mod:`pitloom.extract._license_statement` (the reading that asks) and
 
 from __future__ import annotations
 
+import collections
+import itertools
 import logging
 import re
+from collections.abc import Iterator
 from typing import Final, NamedTuple
 
 from licenseid import LicenseDetector
@@ -97,7 +100,13 @@ _LINK_MARKS: Final = "<>()[].,"
 
 _LAYOUT: Final = re.compile(r"\s{2,}")
 #: What starts a line of a comment.
-_COMMENT_SIGNS: Final = " \t#/*;%!>|-'\""
+_COMMENT_SIGNS: Final = " \t#/*;%!>|-'\".\\"
+#: The marks before the first letter or digit of a line.
+_MARKS: Final = re.compile(r"\A[\W_]+")
+_HAS_LETTER: Final = re.compile(r"[^\W_]")
+#: How many characters a text may have for its words to be shown: more than the
+#: longest GNU licence, commented. A longer one costs time to search.
+_LONGEST_SHOWN: Final = 50_000
 #: How many characters are shown on each side of a word of limit.
 _SHOWN_BESIDE: Final = 20
 
@@ -109,8 +118,9 @@ class WordCheck(NamedTuple):
     compared (LicenseID's status: ``too long``, ``not located``). None of
     the three: no difference counts. *file* is empty when the words cannot be
     shown as they are written (an HTML file has no places in its text; the text
-    holds a credential). For a word of limit where a name may stand, *licence* is
-    ``None``: the word is added to the name."""
+    holds a credential, or is too long to look for one). For a word of limit
+    where a name may stand, *licence* is ``None``: the word is added to the
+    name."""
 
     licence: str | None = None
     file: str | None = None
@@ -259,19 +269,59 @@ def is_changed_run(run: TextRun) -> bool:
     return not _is_harmless(licence, file) and not _is_form(run, licence, file)
 
 
+def _without_mark(line: str) -> str:
+    """*line* without the marks before its first letter or digit."""
+    return _MARKS.sub("", line, count=1)
+
+
+def _without_words_of_marks(line: str) -> str:
+    """*line* without the words at its start that hold no letter or digit
+    (a roff comment sign); a mark of the text (the ``=`` before a value) stays."""
+    words = line.split()
+    kept = itertools.dropwhile(lambda word: not _HAS_LETTER.search(word), words)
+    return " ".join(kept)
+
+
+def _without_shared_word(lines: list[str]) -> list[str]:
+    """*lines* without the word that most of them start with (``REM``,
+    ``dnl``); as they are when there is none."""
+    first = collections.Counter(line.split(None, 1)[0] for line in lines)
+    word, count = first.most_common(1)[0] if first else ("", 0)
+    if count * 2 <= len(lines):
+        return lines
+    return [
+        line[len(word) :] if line.split(None, 1)[0] == word else line for line in lines
+    ]
+
+
+def _forms(text: str) -> Iterator[str]:
+    """*text* as it is, then on one line in each way that its lines may be
+    joined: without what starts each (the signs of a comment, any marks, a word
+    that most lines share), with a space between two or none."""
+    yield text
+    lines = [line for given in text.splitlines() if (line := given.strip())]
+    unshared = _without_shared_word(lines)
+    ways = (
+        [line.lstrip(_COMMENT_SIGNS) for line in lines],
+        [_without_mark(line) for line in unshared],
+        [_without_words_of_marks(line) for line in unshared],
+    )
+    for way, by in itertools.product(ways, (" ", "")):
+        yield " ".join(by.join(way).split())
+
+
 def _holds_secret(text: str) -> bool:
-    """Whether what looks like a credential is masked anywhere in *text*, as it
-    is, or on one line without the comment signs, the lines joined with a space or
-    with none. Its two halves may stand in two differences, or its name outside
-    them, so none of the words can be shown."""
-    lines = [line.strip().lstrip(_COMMENT_SIGNS) for line in text.splitlines()]
-    one_line, joined = (" ".join(by.join(lines).split()) for by in (" ", ""))
+    """Whether what looks like a credential is masked anywhere in *text*, in one
+    of its :func:`_forms`, or the text is too long to tell. The two halves of
+    one may stand in two differences, or its name outside them, so none of the
+    words can be shown. No guarantee: a credential parted in two odd places is
+    not found."""
+    if len(text) > _LONGEST_SHOWN:
+        return True
     # with a line break: a text of one line is masked as a log line, which leaves
     # a URL with a space before its password
-    return any(
-        mask_spaced_beside(masked_text(form)) != form
-        for form in (f"{text}\n", f"{one_line}\n", f"{joined}\n")
-    )
+    forms = dict.fromkeys(f"{form}\n" for form in _forms(text))
+    return any(mask_spaced_beside(masked_text(form)) != form for form in forms)
 
 
 def _written(text: str, run: TextRun) -> str | None:
