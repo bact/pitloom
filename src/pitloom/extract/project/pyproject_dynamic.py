@@ -31,7 +31,7 @@ from pitloom.extract.project._setup_cfg_directives import (
 )
 from pitloom.extract.project._version_beside import version_beside
 from pitloom.extract.project.flit import resolve_flit_dynamic_metadata
-from pitloom.extract.project.pdm import resolve_pdm_dynamic_version
+from pitloom.extract.project.pdm import pattern_refused, resolve_pdm_dynamic_version
 from pitloom.extract.project.setuptools import detect_build_backend
 
 
@@ -122,7 +122,12 @@ def prepare_dynamic_version(
 
     if "version" in dynamic_fields:
         version, generic_source = _extract_dynamic_version(
-            pyproject_path.parent, data, backend
+            pyproject_path.parent,
+            data,
+            backend,
+            guess=backend != "pdm"
+            or not version_used
+            or not pattern_refused(pyproject_path.parent, data, allow_build),
         )
         data, project_data, dynamic_fields = _resolve_field(
             data, project_data, dynamic_fields, "version", version
@@ -195,10 +200,15 @@ def _extract_dynamic_version(
     project_dir: Path,
     pyproject_data: dict[str, Any],
     backend: str | None = None,
+    *,
+    guess: bool = True,
 ) -> tuple[str | None, str | None]:
     """Resolve a dynamic version from setuptools' own dynamic-version config,
     a file beside ``pyproject.toml`` that states it to *backend*, Hatchling's
     config, or common file-path conventions.
+
+    ``guess=False``: stop after the setuptools directive and the file beside,
+    with neither ``tool.hatch.version.path`` nor a conventional file.
 
     Returns ``(version, provenance_source)`` or ``(None, None)`` if not found.
     """
@@ -207,7 +217,7 @@ def _extract_dynamic_version(
         return version, source
 
     version, source = version_beside(project_dir, pyproject_data, backend)
-    if version:
+    if version or not guess:
         return version, source
 
     hatch_version_path = (

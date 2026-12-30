@@ -157,8 +157,8 @@ INSTALLED_METADATA_UNUSABLE_NAME: Final = Message(
     "version, has the version when the directory and its metadata give the same "
     "one, and nothing else from it: no licence, author or URL. It has none "
     "when the two differ, one is missing or not read, when another requirement of "
-    "the project pins the dependency (for another environment, say), when the project names both, "
-    "or when several such directories do not agree; its provenance has a source "
+    "the project pins the dependency (for another environment, say), when the "
+    "project names both, or when several such directories do not agree; its provenance has a source "
     "outcome (failed) that says which. 'loom env' lists the package as "
     "pipdeptree does, by the name and version its metadata states.",
     effect="weaker",

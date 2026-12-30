@@ -29,6 +29,11 @@ and this project adheres to
   (`[installed-metadata-unusable/name]`) ([#000])
 - `loom env` warns of such a folder ([#000])
 
+### Fixed
+
+- A PDM `pattern`, `tag_regex` or Mercurial `tag_filter` of the project's own
+  needs `--allow-build`, else no version ([#1014])
+
 ## [0.26.0] - 2026-12-30
 
 ### Added
@@ -939,6 +944,7 @@ and this project adheres to
 [#1005]: https://github.com/bact/pitloom/pull/1005
 [#1006]: https://github.com/bact/pitloom/pull/1006
 [#1007]: https://github.com/bact/pitloom/pull/1007
+[#1014]: https://github.com/bact/pitloom/pull/1014
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
