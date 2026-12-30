@@ -54,11 +54,14 @@ def _graph(route: str, licence: str, provenance: dict[str, str]) -> list[Any]:
 def _entries(graph: list[Any]) -> list[dict[str, Any]]:
     """The provenance recorded for a licence, in either form."""
     held = [json.loads(e["statement"]) for e in graph if "statement" in e]
-    return [
+    found = [
         record[form]["license"]
         for record in held
         for form in ("field", "legacy")
         if "license" in record.get(form, {})
+    ]
+    return [
+        claim for one in found for claim in (one if isinstance(one, list) else [one])
     ]
 
 
@@ -78,7 +81,8 @@ def test_a_licence_of_no_recorded_origin_is_declared_by_the_caller(
         value = _ELEMENT.get(licence, licence)
         concluded = route != "dataset" and licence in ("MIT", "NONE")
         assert (found.declared, found.concluded) == ([value], [value] * concluded)
-        (claim,) = _entries(graph)
+        claim, *rest = _entries(graph)
+        assert len(rest) == len(found.concluded)
         assert (claim["source"], claim["asserter"]) == (_HERE, "sbom-author")
         assert claim.get("note") == (_WORDS if provenance else None)
 
@@ -95,6 +99,6 @@ def test_a_licence_of_no_recorded_origin_is_declared_by_the_caller(
 def test_what_was_done_to_such_a_licence_is_said(
     licence: str, said_of_it: dict[str, Any]
 ) -> None:
-    claim, *concluded = _entries(_graph("model", licence, {}))
-    assert [one["asserter"] for one in concluded] == ["pitloom"]
+    claim, concluded = _entries(_graph("model", licence, {}))
+    assert concluded["asserter"] == "sbom-tool"
     assert claim.items() >= said_of_it.items()

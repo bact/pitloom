@@ -21,6 +21,7 @@ from pitloom.extract.remote.huggingface import (
 from pitloom.extract.remote.huggingface_fetch import _resolve_license
 from tests._assembling import build_model
 from tests._author_routes import CREATED
+from tests._license_graph import license_targets
 from tests.extract.remote.hf_patches._hf_patches_base import fake_hub
 from tests.extract.remote.hf_patches._hf_patches_embeddings import (
     _patch_clip_japanese_v2,
@@ -146,10 +147,7 @@ def test_a_card_gpl_3_is_the_deprecated_id_in_the_sbom(matched: str | None) -> N
         )
     sbom = build_model(AiModelMetadata(name="m", license=value), CREATED).to_json()
     graph = json.loads(sbom)["@graph"]
-    (expression,) = [
-        e for e in graph if e["type"] == "simplelicensing_LicenseExpression"
-    ]
-    assert expression["simplelicensing_licenseExpression"] == "GPL-3.0"
+    assert license_targets(graph, ("hasDeclaredLicense",)) == ["GPL-3.0"]
 
 
 def test_seamless_nc_license() -> None:

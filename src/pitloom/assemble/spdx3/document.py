@@ -195,8 +195,7 @@ def build(
     into the document id and recorded as the main package's hash, unless a
     file's is only the ``oid`` a Git LFS pointer states. *sbom_type*
     is the ``software_SbomType`` of the ``software_Sbom`` element. *registry*
-    supplies stable ids; *provenance* defaults to
-    :class:`~pitloom.core.provenance.ProvenanceConfig`'s defaults.
+    supplies stable ids; *provenance* defaults to ``ProvenanceConfig()``.
     *content_type_detector* reaches each dependency's originator enrichment.
     *licence_settings* steers the licences concluded, and which licence files of
     a dependency are read.

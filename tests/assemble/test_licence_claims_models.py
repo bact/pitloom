@@ -84,7 +84,7 @@ def test_a_model_files_licence_is_the_models_claim(tmp_path: Path) -> None:
     path = _safetensors(tmp_path, {"license": "Apache License 2.0"})
     sbom = generate_model_sbom(path, creation_metadata=CREATED)
     claim, concluded = _claims(graph_of_sbom(sbom), "ai_AIPackage")
-    assert (concluded["asserter"], concluded["rule"]) == ("pitloom", "sole-statement")
+    assert (concluded["asserter"], concluded["rule"]) == ("sbom-tool", "sole-statement")
     tool = claim.pop("tool")
     assert tool.startswith("licenseid ")
     assert claim == {
@@ -156,7 +156,8 @@ def test_an_enriched_licence_says_what_it_left_out(tmp_path: Path) -> None:
     path = _safetensors(tmp_path)
     (tmp_path / "README.md").write_bytes(b"---\nlicense: [MIT, other]\n---\n")
     sbom = generate_model_sbom(path, creation_metadata=CREATED, enrich=True)
-    claim, _concluded = _claims(graph_of_sbom(sbom), "ai_AIPackage")
+    enriched, claim, _concluded = _claims(graph_of_sbom(sbom), "ai_AIPackage")
+    assert enriched == claim  # of the enrichment run, and of the package
     assert "other" in claim["note"]
     assert claim == _card(value="MIT", note=claim["note"])
 

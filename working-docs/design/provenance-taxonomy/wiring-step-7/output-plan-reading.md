@@ -449,8 +449,7 @@ licence today (recorded in the plan inputs, not run again); **expected**
 declared `MIT`, `sole-statement`. A folder with a GGUF file stating `apache-2.0`
 and the Apache text: **expected** `statements-agree`.
 
-**Built**: the wheel, then the model folder and a model in a project:
-[model-licence-files.md](model-licence-files.md).
+**Built**, with a model in a project: [model-licence-files.md](model-licence-files.md).
 
 **Messages.** The per-file line of 7.2e. **Settings:** none. **Docs and
 skills:** `docs/licence-decision-rules.md`, the wheel and model pages, the model

@@ -85,7 +85,12 @@ _NOT_APPLICABLE: dict[tuple[str, str], str] = {
 #: A setting that :func:`build` takes as one value and a generator as the
 #: keywords it is made of.
 _GROUPED = {"licence_settings": ("license_variant", "read_dependency_license_files")}
-_BUILDERS = {"build", "build_deployed"}
+_BUILDERS = {"build", "build_deployed", "build_model"}
+#: The keywords of a group that an entry point cannot act on.
+_NOT_OF_A_GROUP = {
+    # a model has no dependency, whose licence files this reads
+    "generate_model_sbom": {"read_dependency_license_files"},
+}
 
 _CASES = [
     (name, setting)
@@ -108,7 +113,8 @@ def test_entry_point_accepts_every_applicable_setting(
     setting as a keyword parameter."""
     parameters = inspect.signature(_ENTRY_POINTS[entry_point]).parameters
     grouped = _GROUPED.get(setting, ()) if entry_point not in _BUILDERS else ()
-    assert set(grouped or (setting,)) <= set(parameters), (
+    missing = set(grouped or (setting,)) - set(parameters)
+    assert missing == _NOT_OF_A_GROUP.get(entry_point, set()) & {*grouped}, (
         f"{entry_point}() cannot receive {setting!r} from "
         f"PitloomConfig.assemble_options; add the parameter, or declare the "
         f"pair in _NOT_APPLICABLE with a reason"

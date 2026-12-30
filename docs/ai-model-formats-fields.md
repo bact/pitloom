@@ -207,8 +207,7 @@ of its folder (a trainer's `optimizer.pt` and the like do not):
     `unknown`). Also from the Hub: DOI, arXiv IDs, page URL, base model,
     datasets, domains (pipeline tag). A licence file matched to an id is the
     model's own statement, as on `loom project` (asserter `originator`, basis
-    `declared`); a model folder's is [compared with the file's
-    licence](licence-decision-examples.md#sources-per-subject).
+    `declared`); a model folder's is read [too](licence-decision-examples.md#sources-per-subject).
 25. Selected values of `config.json` and `generation_config.json`.
 26. The model card's `model-index` evaluation results, as read.
 27. Properties, as text: `date_saved` (`metadata.json`, as written; it has no

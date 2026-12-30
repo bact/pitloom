@@ -101,7 +101,7 @@ def _of_project(project: Path, *paths: str | None) -> list[list[str] | None]:
     ]
     read_project_licences(models, project)
     files = [model.licence_files for model in models]
-    return [one and [s.source.label for s in one.stated] for one in files]
+    return [[s.source.label for s in one.stated] if one else None for one in files]
 
 
 def test_the_folder_a_model_of_a_project_is_in(tmp_path: Path) -> None:

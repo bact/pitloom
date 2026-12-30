@@ -61,7 +61,7 @@ LICENSE_FILE_CONFLICT: Final = Message(
     "(LICENSE-GPL, LICENSE-MIT); not the COPYING.LESSER (LGPL) and COPYING "
     "(GPL) of one package, as the LGPL adds to the GPL, nor files that all state "
     "licences a license-ambiguous line named. Or a model file states one licence "
-    "and a licence file of the model's own folder another, or the model card "
+    "and a licence file of the model's own directory another, or the model card "
     "beside it, read with --enrich or loom enrich: FILE= is that file "
     "or card. The files of a dependency are read only when its metadata names "
     "no SPDX licence, or a list of which one name is only a family's.",

@@ -105,6 +105,7 @@ def _write_model_sbom(
     )
 
 
+# pylint: disable-next=too-many-arguments
 def generate_model_from_args(
     args: argparse.Namespace,
     model_path: Path,

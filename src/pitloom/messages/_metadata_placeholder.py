@@ -128,7 +128,7 @@ METADATA_NO_EFFECT_NO_LICENSE_NAMED: Final = Message(
     "that is no SPDX licence and no family of licences (Dual, see "
     "LICENSE), and another statement of it, such as its LICENSE file or its "
     "License :: classifiers, declares one or several; or a model file states a "
-    "placeholder (other, unknown) and a licence file of its folder a licence. "
+    "placeholder (other, unknown) and a licence file of its directory a licence. "
     "The line names the file that states the value (PACKAGE= for a "
     "dependency), the value, and what is declared.",
     did="Left the value out of the declared licences; what is concluded, if "
