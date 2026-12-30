@@ -26,6 +26,7 @@ values pages.
 | [`dist-info-ambiguous`](#dist-info-ambiguous) | ERROR, WARNING | A wheel has several top-level .dist-info directories and its file name does not pick one: several match the name and version it names (PEP 503 names, PEP 440 versions), the file name is not a PEP 427 wheel name, or none matches it. Pitloom does not guess which is the wheel's own. | 0.25.0 |
 | [`dist-info-conflict`](#dist-info-conflict) | WARNING | A wheel's PEP 427 file name names a package and version whose .dist-info directory the wheel does not hold; it holds exactly one other top-level .dist-info, which Pitloom reads as the wheel's own (a renamed file, or a wheel built under another name). | 0.25.0 |
 | [`dist-info-missing`](#dist-info-missing) | ERROR, WARNING | A wheel has no top-level .dist-info directory (one vendored under a package is never the wheel's own), or its own .dist-info has no METADATA member (the line names the member looked for). A conforming wheel has both. | 0.25.0 |
+| [`sdist-unreadable`](#sdist-unreadable) | ERROR | An sdist given as a project could not be read: the file is not an archive of the kind its name says (.zip is a ZIP, any other a tar) that Python can open (damaged, cut short, another format), or one of its members could not be read (damaged, encrypted, a compression Python cannot read). The line names the exception's type only. | 0.26.1 |
 | [`wheel-invalid`](#wheel-invalid) | ERROR | A wheel's member names do not let an installer tell its files apart: two members have one name, exactly or once read as an installer on Windows reads it (a/M and a\M), or a name holds a NUL, where Python's zipfile cuts the name, so the member installs under a shorter name that may be another member's. No reader can tell which member is meant. | 0.25.0 |
 | [`wheel-name-conflict`](#wheel-name-conflict) | INFO | A wheel's file name, as given, names another wheel than the PEP 427 name its own METADATA and WHEEL give (another name, version, build or set of tags: a renamed file). Tags in another order or case, and build tags of the same number, are the same name. | 0.26.0 |
 | [`wheel-name-conflict/sdist`](#wheel-name-conflictsdist) | INFO | An sdist's file name, as given, names another sdist than the PEP 625 name its own PKG-INFO (else its pyproject.toml) gives (another name or version: a renamed file). | 0.26.0 |
@@ -199,6 +200,30 @@ values pages.
   ERROR: ARCHIVE='<archive>': no top-level .dist-info directory; wheel refused [dist-info-missing]
   WARNING: ARCHIVE='<archive>': no top-level .dist-info directory; identity unknown [dist-info-missing]
   WARNING: ARCHIVE='<archive>' ENTRY='<member>': not in the wheel; identity unknown [dist-info-missing]
+  ```
+
+### `sdist-unreadable`
+
+- **Level**: ERROR. As an ERROR, the command stops for that input and writes
+  nothing for it (exit 1).
+- **Means**: An sdist given as a project could not be read: the file is not an
+  archive of the kind its name says (.zip is a ZIP, any other a tar) that Python
+  can open (damaged, cut short, another format), or one of its members could not
+  be read (damaged, encrypted, a compression Python cannot read). The line names
+  the exception's type only.
+- **SBOM effect**: not-written: no SBOM is written for the input.
+- **Pitloom did**: Refused the sdist as a whole: no SBOM is written, the command
+  exits 1, and the library raises ValueError carrying the code.
+- **Tell the user**: Pitloom cannot read the sdist, as the line says: it is
+  damaged, or (RuntimeError, NotImplementedError) it is encrypted or uses a
+  compression this Python cannot read. They build or download the sdist again,
+  and run again. Do not repair the archive for them; ask first, and with nobody
+  to ask, report it only.
+- **Lines**:
+
+  ```text
+  ERROR: ARCHIVE='<archive>': could not open as a ZIP or tar archive (<exception-type>); sdist refused [sdist-unreadable]
+  ERROR: ARCHIVE='<archive>' ENTRY='<member>': could not read (<exception-type>); sdist refused [sdist-unreadable]
   ```
 
 ### `wheel-invalid`

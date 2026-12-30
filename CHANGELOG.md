@@ -97,6 +97,8 @@ and this project adheres to
 - "Or any later version" or "only" in a notice above a whole GPL, LGPL or AGPL
   text is read: such a package concludes `GPL-2.0-or-later`, no longer
   `GPL-2.0-only`; metadata that states the other is a conflict ([#1029])
+- An sdist Python cannot read, given as a project, is refused with a line that
+  names it, and the member (`[sdist-unreadable]`) ([#000])
 
 ## [0.26.0] - 2026-12-30
 
@@ -1019,6 +1021,7 @@ and this project adheres to
 [#1021]: https://github.com/bact/pitloom/pull/1021
 [#1024]: https://github.com/bact/pitloom/pull/1024
 [#1025]: https://github.com/bact/pitloom/pull/1025
+[#000]: https://github.com/bact/pitloom/pull/000
 [#1026]: https://github.com/bact/pitloom/pull/1026
 [#1030]: https://github.com/bact/pitloom/pull/1030
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/

@@ -13,6 +13,7 @@ See also: :mod:`pitloom.extract.project.sdist` (the reader) and
 
 from __future__ import annotations
 
+import errno
 import functools
 import logging
 import posixpath
@@ -26,10 +27,16 @@ from typing import IO, Final, NamedTuple
 
 from pitloom.core.archive_member_names import file_members
 from pitloom.core.file_hash import DigestHasher, FileDigests, digest_fields
+from pitloom.core.internal_error import reraise_internal
 from pitloom.core.lfs_pointer import say_license_pointer
+from pitloom.core.path_confine import OutsideRootError, UnreadLinkError
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.project import ProjectFile
-from pitloom.core.wheel_dist_info import HeaderBlockOverCap, read_header_block
+from pitloom.core.wheel_dist_info import (
+    MEMBER_READ_ERRORS,
+    HeaderBlockOverCap,
+    read_header_block,
+)
 from pitloom.extract._license_detect import (
     LICENSE_FILE_CAP,
     license_source_names,
@@ -49,7 +56,7 @@ from pitloom.messages.files import (
     file_unreadable_os_error,
     warn_archive_member_over_cap,
 )
-from pitloom.messages.wheels import warn_shared_paths
+from pitloom.messages.wheels import refuse_unreadable_sdist, warn_shared_paths
 
 log = logging.getLogger(__name__)
 
@@ -68,6 +75,15 @@ CONFIG_MEMBER_MAX_BYTES = 1024 * 1024
 CONFIG_MEMBER_CAP = Cap(CONFIG_MEMBER_MAX_BYTES, "byte", "config-member")
 
 _CHUNK_BYTES = 8192
+
+#: What a damaged archive raises, but for an :class:`OSError` without an
+#: ``errno``: a tar header's field that is no number, where one is due, is a
+#: ``ValueError``.
+_DAMAGED: Final[tuple[type[Exception], ...]] = (
+    *MEMBER_READ_ERRORS,
+    tarfile.TarError,
+    ValueError,
+)
 
 #: The links of an archive that has none to name.
 _NO_LINKS: Final = ArchiveLinks(MappingProxyType({}), frozenset())
@@ -148,29 +164,39 @@ _Entry = tuple[str, _Opener]
 
 
 @contextmanager
-def _refused(sdist_path: str | Path) -> Iterator[None]:
-    """Say an :class:`OSError` the system raised in the block, which only
-    reads the archive *sdist_path*, as a refusal of it.
+def _refused(sdist_path: str | Path, member: str | None = None) -> Iterator[None]:
+    """Say an error raised in the block, which only reads the archive
+    *sdist_path* (its *member*, if given), as a refusal of it.
 
     Raises:
         pitloom.messages.CodedOSError: The system refuses to open or read it
             (``file-unreadable``).
+        pitloom.messages.CodedValueError: It is damaged, or of another format
+            (``sdist-unreadable``).
     """
     try:
         yield
+    except (UnreadLinkError, OutsideRootError):
+        raise  # where a link leads, for the caller to say
+    except _DAMAGED as exc:
+        reraise_internal(exc)
+        raise refuse_unreadable_sdist(sdist_path, exc, member) from exc
     except OSError as exc:
-        # No errno: a damaged archive (gzip.BadGzipFile), not the system.
-        if exc.errno is None or is_missing_errno(exc):
+        # A damaged archive, not the system: no errno (gzip.BadGzipFile), or
+        # a seek to an offset no file has, which a ZIP directory states.
+        if exc.errno in (None, errno.EINVAL):
+            raise refuse_unreadable_sdist(sdist_path, exc, member) from exc
+        if is_missing_errno(exc):
             raise
         raise file_unreadable_os_error(exc, file=sdist_path, use=SBOM_USE) from exc
 
 
 def _read_member(
-    open_member: _Opener, keep: _Keep | None, archive: str | Path
+    open_member: _Opener, keep: _Keep | None, archive: str | Path, name: str
 ) -> tuple[bytes | Cap | None, FileDigests] | None:
-    """Hash the member of *archive* in chunks; with *keep*, return what it
+    """Hash the member *name* of *archive* in chunks; with *keep*, return what it
     reads too. ``None`` for one *open_member* does not open."""
-    with _refused(archive):
+    with _refused(archive, name):
         stream = open_member()
         if stream is None:
             return None
@@ -320,7 +346,7 @@ def _scan(
             continue
         kept_as = sources.get(name, [])
         keep = _keep_for(basename) if wanted or kept_as else None
-        read = _read_member(open_member, keep, archive)
+        read = _read_member(open_member, keep, archive, name)
         if read is None:
             continue
         content, digest = read
@@ -353,8 +379,9 @@ def _linked_licences(
         if name not in links.links:
             continue
         try:
-            member = links.follow(name, files)
-        except OSError as failure:
+            with _refused(archive, name):
+                member = links.follow(name, files)
+        except (UnreadLinkError, OutsideRootError) as failure:
             shown = member_file(name.split("/", 1)[1], Path(archive).name)
             failed[name] = say_unread(failure, shown, f"{archive}:{name}")
             continue
@@ -390,6 +417,8 @@ def _opened(
     Raises:
         pitloom.messages.CodedOSError: The system refuses to open or read it
             (``file-unreadable``).
+        pitloom.messages.CodedValueError: It is damaged, or of another format
+            (``sdist-unreadable``).
     """
     archive: zipfile.ZipFile | tarfile.TarFile
     with _refused(sdist_path):
@@ -432,7 +461,7 @@ def read_named_member(sdist_path: Path, file: str) -> bytes | Unread | None:
         member = next(iter(linked), name)
         opener = entries.get(member, lambda: None)
         keep = functools.partial(_read_capped, cap=LICENSE_FILE_CAP)
-        read = _read_member(opener, keep, sdist_path)
+        read = _read_member(opener, keep, sdist_path, member)
     if read is None:
         return None
     content, _ = read

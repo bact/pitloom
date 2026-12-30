@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-29
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -177,3 +177,11 @@ release ships.
   now escapes every lone surrogate of the graph, with one `WARNING:` naming
   the first element. A model file was already escaped by its reader.
   *Found 2026-10-29, Opus review of the provenance code against evidence-levels.md.*
+- [x] **A broken sdist given as a project had neither path nor code (S).**
+  `loom project x.zip` said only "File is not a zip file"; a `.tar.gz` only
+  its own reader's text, for a cut, encrypted or otherwise damaged archive or
+  member.
+  Fixed by #000: `sdist-unreadable`, which names the archive and the member. A
+  tar that Python reads as whole is another entry
+  ([extraction-and-fragments.md](extraction-and-fragments.md)).
+  *Found 2026-12-30, a review.*

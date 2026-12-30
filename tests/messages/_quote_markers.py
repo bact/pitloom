@@ -479,6 +479,10 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "not validated",
     ),
     "wheel-sbom-wrong-format": ("SBOM does not end in",),
+    "sdist-unreadable": (
+        "could not open as a ZIP or tar archive",
+        "; sdist refused",
+    ),
     "wheel-unreadable": (
         "could not open as a ZIP archive",
         "could not read (",
