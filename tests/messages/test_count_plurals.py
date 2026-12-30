@@ -34,6 +34,7 @@ _ALLOWED: Final = {
     "least as many as the requests (limit)",
     ("file-ambiguous", "%(number)s sdists"): _TWO_OR_MORE,
     ("file-ambiguous", "%(number)s wheels"): _TWO_OR_MORE,
+    ("fragment-conflict", "%(number)s commits"): _TWO_OR_MORE,
     ("fragment-id-conflict/reference", "%(number)s elements"): _TWO_OR_MORE,
     ("git-url-invalid", "%(limit)s characters"): _CAP,
     ("hf-url-invalid", "%(limit)s characters"): _CAP,

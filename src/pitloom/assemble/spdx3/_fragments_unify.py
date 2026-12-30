@@ -25,6 +25,7 @@ from typing import cast
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_annotations import AnnotationsAbout, lookup_rank
+from pitloom.assemble.spdx3._fragments_commits import CommitIds
 from pitloom.assemble.spdx3._fragments_concluded import PitloomConclusions
 from pitloom.assemble.spdx3._fragments_conflicts import MergeConflicts
 from pitloom.assemble.spdx3._fragments_events import (
@@ -118,6 +119,7 @@ class _MergeIndex:
         self.edges = HeldEdges(self.held_id, self.conclusions.is_ours)
         #: The fields two documents of the merge state differently.
         self.conflicts = MergeConflicts(self.own_objects, ties=ties)
+        self.commits = CommitIds()
         #: Each element folded into, by object id (:meth:`finish`).
         self.folded: dict[int, spdx3.SHACLObject] = {}
         #: The ids of the document's own relationships, kept first
@@ -157,6 +159,7 @@ class _MergeIndex:
         fold = self.conflicts.fold(_as_element(survivor), _as_element(obj))
         for pyname in self.generated.replace(survivor, obj):
             fold.filled(pyname)
+        self.commits.fold(survivor, obj)
         before, incoming = held_values(survivor), held_values(obj)
         _merge_properties(_as_element(survivor), _as_element(obj), skip, fold)
         self.hashes.add(survivor)
@@ -213,7 +216,8 @@ class _MergeIndex:
     def finish(self) -> None:
         """Settle what needs every fragment folded: the references to an id
         a later fragment dropped, the base models' names
-        (:meth:`ModelNames.finish`), then the ``not-measured`` provenance a
+        (:meth:`ModelNames.finish`), the commit an element was read from
+        (:meth:`CommitIds.finish`), then the ``not-measured`` provenance a
         merged value supersedes (:func:`drop_superseded_absences`) on the
         elements a fragment folded into, and a licence Pitloom concluded
         that a fragment concludes otherwise
@@ -221,6 +225,7 @@ class _MergeIndex:
         (:meth:`MergeConflicts.finish`)."""
         self._settle_all()
         self.model_names.finish(self.conflicts)
+        self.commits.finish(self.folded.values())
         drop_superseded_absences(self.exporter, self.folded.values())
         self.conclusions.drop_superseded(self.roots if self.adopts_roots else ())
 

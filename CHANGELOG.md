@@ -22,6 +22,13 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- A merge of two SBOMs of one package read from two Git commits keeps the
+  `swhid` of the commit its download location names, with a warning ([#000])
+
+[#000]: https://github.com/bact/pitloom/pull/000
+
 ## [0.26.0] - 2026-12-30
 
 ### Added
