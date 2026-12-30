@@ -77,6 +77,8 @@ _RESOLVABLE_SOURCES = frozenset({"file", "scm"})
 #: Those that run code of the project, only where a build is allowed.
 _FORMATTED = "scm with version_format"
 _FILTERED = "scm with a filter in the Git settings"
+_PATTERNED = "file with a pattern of the project's own"
+_TAG_PATTERNED = "scm with a tag_regex of the project's own"
 
 #: The label of the repository a ``source = "scm"`` version is made from
 #: (pdm-backend asks Git, else Mercurial, and does not say which, nor
@@ -88,6 +90,11 @@ SCM_LABEL = "scm"
 _VERSION_ASSIGNMENT = re.compile(
     r"^(__version__|VERSION)\s*=\s*[\"'](.+?)[\"']\s*(?:#.*)?$", re.MULTILINE
 )
+
+
+#: The same as pdm-backend writes it: written out in a project's ``pattern``,
+#: it is no pattern of the project's own.
+_PDM_DEFAULT_PATTERN = r"^(?:__version__|VERSION)\s*=\s*[\"'](.+?)[\"']\s*(?:#.*)?$"
 
 
 def _assigned_name(project_dir: Path, options: dict[str, Any]) -> str | None:
@@ -149,12 +156,40 @@ def _version_file_inside(project_dir: Path, version_config: dict[str, Any]) -> b
     return listed_file_readable(project_dir, path, "tool.pdm.version.path")
 
 
+def _own_pattern(source: str, version_config: dict[str, Any]) -> str | None:
+    """:data:`_PATTERNED` or :data:`_TAG_PATTERNED` where *source* has
+    pdm-backend run a regular expression that the project wrote: one can take
+    time without end, and nothing stops it in this process. ``None`` with
+    pdm-backend's own, or none."""
+    if source == "file":
+        pattern = version_config.get("pattern")
+        own = pattern is not None and pattern != _PDM_DEFAULT_PATTERN
+        return _PATTERNED if own else None
+    if source == "scm" and not os.environ.get("PDM_BUILD_SCM_VERSION"):
+        return _TAG_PATTERNED if version_config.get("tag_regex") else None
+    return None
+
+
+def pattern_refused(
+    project_dir: Path, data: dict[str, Any], allow_build: bool | None
+) -> bool:
+    """Whether the version is left unread for a pattern of the project's own
+    (:func:`_own_pattern`): no other line of a file is then taken for it."""
+    version_config = data.get("tool", {}).get("pdm", {}).get("version", {})
+    if not version_config:
+        return False
+    code = project_code(allowed=allow_build)
+    found = _version_source(project_dir, version_config, code)
+    return found in (_PATTERNED, _TAG_PATTERNED)
+
+
 def _version_source(
     project_dir: Path, version_config: dict[str, Any], code: ProjectCode
 ) -> str | None:
     """The source of the version that *version_config* names, else a ``path``
     that exists; ``None`` for none, or a file out of the project. An SCM one
-    with a ``version_format``, a function of the project, is no
+    with a ``version_format``, a function of the project, and one with a
+    pattern of its own (:func:`_own_pattern`) are no
     :data:`_RESOLVABLE_SOURCES`, but where the project's *code* runs or the
     environment variable gives the version, which is not formatted."""
     source: str | None = version_config.get("source")
@@ -166,7 +201,10 @@ def _version_source(
     formatted = source == "scm" and "version_format" in version_config
     if formatted and not (code.runs or os.environ.get("PDM_BUILD_SCM_VERSION")):
         return _FORMATTED
-    return source
+    pattern = (
+        None if code.runs or source is None else _own_pattern(source, version_config)
+    )
+    return pattern or source
 
 
 def _ask_at_the_root(builder: Any, project_dir: Path) -> None:
@@ -217,7 +255,7 @@ def _say_needs_build(project_dir: Path, source: str, code: ProjectCode) -> None:
         DYNAMIC_FIELD_NEEDS_BUILD,
         logging.WARNING,
         line=PDM_SOURCE_BUILD_LINES
-        if offered and source in (_FORMATTED, _FILTERED)
+        if offered and source in (_FORMATTED, _FILTERED, _PATTERNED, _TAG_PATTERNED)
         else PDM_SOURCE_LINE,
         file=project_dir / "pyproject.toml",
         value=source,

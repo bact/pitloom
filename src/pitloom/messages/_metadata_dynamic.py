@@ -81,13 +81,15 @@ DYNAMIC_FIELD_NEEDS_BUILD: Final = Message(
     ),
     summary="A [project] field is dynamic and only a build computes it: a "
     "PDM version source other than a file or SCM tag (a call into the "
-    "project's code, a version_format, a filter in the repository's own Git "
-    "settings), an sdist's dynamic fields when the archive holds no "
+    "project's code, a version_format, a version pattern or tag_regex of the "
+    "project's own, a filter in the repository's own Git settings), an "
+    "sdist's dynamic fields when the archive holds no "
     "PKG-INFO to state them, or a version of an SCM tag (hatch-vcs, "
     "uv-dynamic-versioning, setuptools-scm, poetry-dynamic-versioning), an "
     "environment variable or a file or attribute that holds no plain one. "
     "Pitloom runs project code to read metadata only where the line names "
-    "--allow-build (a PDM version with a version_format or such a filter); "
+    "--allow-build (a PDM version with a version_format, such a pattern or such "
+    "a filter); "
     "otherwise --allow-build builds for the file list only.",
     did="Read the project without the value: the SBOM records no version "
     "(or no such field) for it.",

@@ -22,6 +22,11 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- A PDM version `pattern` or `tag_regex` of the project's own is no longer run
+  without `--allow-build`: a slow one hung the run; no version then ([#000])
+
 ## [0.26.0] - 2026-12-30
 
 ### Added
@@ -932,6 +937,7 @@ and this project adheres to
 [#1005]: https://github.com/bact/pitloom/pull/1005
 [#1006]: https://github.com/bact/pitloom/pull/1006
 [#1007]: https://github.com/bact/pitloom/pull/1007
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
