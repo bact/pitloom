@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-18
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -230,7 +230,7 @@ that does not give them. For Pitloom's test SBOMs:
 | Original licence (if it exists) | present for a Hugging Face model, the library-built model and projects |
 | Creator of the SBOM and of each component | missing in every scenario: BSI wants a person or organisation with an email address or URL, and Pitloom's creator is a software agent |
 | Filename, dependencies with completeness, structured property, security.txt URL | missing in every scenario: Pitloom does not write them |
-| Distribution licence, effective licence | missing in every scenario: Pitloom writes `hasConcludedLicense` only for a project's main package and its dependencies, when a licence is declared and none disagrees, and none for a model or a dataset. Pitloom writes no effective licence (BSI's `other` relationship with the comment `hasEffectiveLicense`); the checker reads `hasConcludedLicense` for both |
+| Distribution licence, effective licence | missing in every scenario: Pitloom writes `hasConcludedLicense` for a project's main package, its dependencies and its models, when a licence is declared and none disagrees, and none for a Hugging Face Hub model or a dataset. Pitloom writes no effective licence (BSI's `other` relationship with the comment `hasEffectiveLicense`); the checker reads `hasConcludedLicense` for both |
 
 Where BSI's own tables and the SPDX mapping differ, the checker accepts both
 (see its BSI page). Like the other standards, BSI also judges the datasets

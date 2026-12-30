@@ -101,7 +101,7 @@ family among them, is no conflict.
 `GPL-2.0` and the other bare ids of the GPL, LGPL, AGPL and GFDL do not say
 whether a later version may be used. When nothing stated does, the setting
 `license-variant` (`--license-variant`, library `license_variant=`) decides
-what is concluded, for the project and for each dependency:
+what is concluded, for the project, each dependency and each local model:
 
 | `license-variant` | Declared | Concluded | `Rule` |
 | --- | --- | --- | --- |
@@ -256,6 +256,23 @@ A dependency that states no licence, or only `NOASSERTION`/`UNKNOWN`, and a
 library found bundled in a wheel have no concluded licence. The two lines on a
 stated value (`metadata-conflict`, `metadata-no-effect/no-license-named`) and
 the one on a file that differs (`license-conflict/license-file`) begin with `PACKAGE=<name>` for a dependency.
+
+## What Pitloom concludes for a model
+
+The rules of a project hold for a model file, a model folder and a model in a
+project. What the model file states is one statement, and each licence file of
+the model's own folder is another
+([which folder](licence-decision-examples.md#sources-per-subject)):
+
+- one of them alone, or all that agree: concluded. A variant that nothing
+  states is that of `license-variant`;
+- two that differ: each is declared, none is concluded, with a `conflict` and
+  one `WARNING:`. So is a card that differs, read with `--enrich`, whatever the
+  files state, and a list of licences that does not say how they combine;
+- a placeholder (`other`, `unknown`) gives way to the licence that the files
+  declare, with one `INFO:`.
+
+The licence of a Hugging Face Hub model is declared only.
 
 ## How a licence file is read
 

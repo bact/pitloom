@@ -50,6 +50,11 @@ and this project adheres to
   another licence than `METADATA` states leaves none concluded ([#000])
 - A licence file with the text or notice of every licence the metadata states, and
   those of bundled code, no longer stops the conclusion, in a project folder too ([#000])
+- A local model has a concluded licence when its file and the licence files of its
+  folder agree, or one alone states it; two that differ leave none ([#000])
+- `--license-variant` applies to a local model too ([#000])
+- A merge drops the licence Pitloom concluded for a model when a fragment
+  declares one that differs, with one line ([#000])
 
 ### Fixed
 

@@ -6,9 +6,9 @@ SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# The licence files of a model: what is measured, and what is open
+# The licence files of a model: rulings, what is measured, what is built
 
-Before the code of slices 7.2f (model part) and 7.2g. Not built.
+Slice 7.2f (model part) is built, 7.2g is not. The measurements are from before.
 
 See also: [output-plan-reading.md](output-plan-reading.md#72f-a-wheel-and-a-model-folder-about-400)
 (the slices) and
@@ -35,7 +35,7 @@ See also: [output-plan-reading.md](output-plan-reading.md#72f-a-wheel-and-a-mode
 | a Git URL of a folder, or of a repository with the model at its top | that folder |
 | a Git URL that names a model file | none, as a file |
 | a Hub id | the top of the repository |
-| a model found in a project | open, question 1 |
+| a model found in a project | the folder it is in, by ruling 1 |
 
 The format of the model makes no difference: the files are the folder's.
 
@@ -78,8 +78,8 @@ beside a model is read, so `Declared` is the model file's own key.
 | Folder | Declared today | Expected |
 | --- | --- | --- |
 | `MIT`, `LICENSE` of MIT | `MIT` | `MIT`, concluded `MIT` |
-| silent, `LICENSE` of MIT | none | `MIT` declared; concluded by question 2 |
-| `MIT`, no file | `MIT` | the same; concluded by question 2 |
+| silent, `LICENSE` of MIT | none | `MIT` declared; concluded by ruling 2 |
+| `MIT`, no file | `MIT` | the same; concluded by ruling 2 |
 | `MIT`, `LICENSE` of ISC | `MIT` | both, none concluded, one `WARNING:` |
 | `MIT`, `LICENSE` of MIT, `LICENSE-ISC` | `MIT` | both, none concluded |
 | `MIT`, `LICENSE` of MIT with a bundled ISC text | `MIT` | `MIT`, concluded `MIT` |
@@ -90,33 +90,44 @@ beside a model is read, so `Declared` is the model file's own key.
 | `MIT`, `NOTICE` | `MIT` | `MIT` |
 | `MIT`, `LICENSE` of ISC, the model file named | `MIT` | `MIT` |
 | `MIT`, `README.md` with `isc`, `LICENSE` of MIT, `--enrich` | `ISC`, `MIT` | the same, none concluded |
-| project, the model in a sub-folder with a `LICENSE` of MIT | `MIT` | question 1 |
+| project, the model in a sub-folder with a `LICENSE` of MIT | `MIT` | by ruling 1 |
 | project, a `LICENSE` at its top only | `MIT` | `MIT` |
 
 None has a concluded licence today.
 
-## Open
+## Rulings on the open questions, relayed 2026-12-30
 
-1. **A model found in a project: which folder's files count?** Suggested: the
-   folder the model is in, but never the project's top folder (that is the
-   project's own licence, as (b)), nor a folder with an `__init__.py` (a
-   Python package: its licence file is as likely the code's).
-2. **One statement alone** (a card with no file, a model file's key with no
-   file, a file beside a silent model). Suggested: concluded, rule
-   `sole-statement`, as for a project and a dependency. It gives most Hub
-   models a concluded licence, where none has one today, so it is by far the
-   largest change of output here.
-3. **`license-variant` for a model**, which has no effect today as nothing is
-   concluded. Suggested: it applies, as for a project: `gpl-3.0` concludes
-   `GPL-3.0-only` by default.
-4. **`NOTICE` on the Hub.** Suggested: no longer read; one rule of names on
-   every route, and the measured models lose nothing.
-5. **A card read with `--enrich`.** Suggested: in one run the card is one more
-   statement, so a card that differs leaves no conclusion. `loom enrich` on an
-   SBOM already written cannot take a conclusion back: it adds the card's
-   licence, the conflict record and the `WARNING:`, as today.
-6. **A card that names a licence whose text LicenseID does not know** (25 of the
-   27 above). Suggested: no difference and no `WARNING:`; the card's licence
-   stands, and the file's line says that it was not recognised.
-7. **`other` with a file in words of its own.** Suggested: the text is the
-   declared licence, whole (up to 43 KB measured), as the plan expects.
+1. A model found in a project: the files of the folder it is in, never of the
+   project's top folder, nor of a folder with an `__init__.py`.
+2. One statement alone is concluded, rule `sole-statement`.
+3. `license-variant` applies to a model.
+4. `NOTICE` is not read, on the Hub either (7.2g).
+5. A card read with `--enrich` that differs leaves no conclusion.
+6. A card or a model file that names a licence, beside a text LicenseID does not
+   know (Llama, OpenRAIL): the named licence is declared and nothing concluded,
+   with a `WARNING:`, as for a project. The shared rule for it is built apart;
+   a model takes it from `read_root_licences`.
+7. `other` with a file in words of its own: the whole text is declared.
+
+## Built for local models (7.2f)
+
+- `extract/_model_licence_files.py` reads the files (which folder, by route);
+  `assemble/spdx3/_model_licences.py` gives a model's licences: the shared rule
+  for one licence stated or none, each declared and none concluded for several.
+- Beside several stated licences, or a card that differs, a licence file is
+  declared only when it differs from them all.
+- The Hub is as before (`"hf.model_id"` in `extra_data`) until 7.2g.
+- A merge: a licence that Pitloom concluded for a model goes, with an `INFO:`
+  (`generated-value-conflict`), when a fragment declares one that differs
+  (`_fragments_model_licences.py`). `loom enrich` reads no licence file, so its
+  fragment has no conflict record of a folder's `LICENSE` and the card.
+
+Taken, owner to confirm:
+
+- `CITATION.cff` and `codemeta.json` of a model folder are not read;
+- a file is named by its name alone in a claim, as the model file is, with no
+  container for a Git clone;
+- a model that is a directory inside a project: its files are those of the
+  folder that holds the directory;
+- `generate_model_sbom(licence_folder=...)` is ignored for a Hub source, as
+  `shown` is.
