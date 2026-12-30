@@ -23,6 +23,7 @@ from hatchling.version.source.regex import RegexSource
 from pitloom.core.pep440 import parse_version
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project import read_project
+from pitloom.extract.project._static_module import MAX_ATTR_VERSION_CHARS
 from pitloom.extract.project._unresolved_version import HATCH_DEFAULT_PATTERN
 
 pytestmark = pytest.mark.platform
@@ -142,3 +143,18 @@ def test_the_code_source_takes_a_name_bound_once(
         source = CodeSource(str(tmp_path), {"path": "d/v.py"})
         built = source.get_version_data()["version"]
         assert parse_version(built) == parse_version(version)
+
+
+@pytest.mark.parametrize("over", [0, 1], ids=["at-the-cap", "over-it"])
+def test_a_version_over_the_cap_is_not_taken_from_code(
+    over: int, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Said in one line; none is guessed from ``__about__.py``."""
+    stated = "1." + "9" * (MAX_ATTR_VERSION_CHARS - 2 + over)
+    metadata = _read(tmp_path, f'__version__ = "{stated}"\n', 'source = "code"')
+    said = [one for one in caplog.messages if "skipped" in one]
+    if over:
+        assert (metadata.version, len(said)) == (None, 1)
+        assert "__version__ skipped for tool.hatch.version.path" in said[0]
+    else:
+        assert (metadata.version, said) == (stated, [])
