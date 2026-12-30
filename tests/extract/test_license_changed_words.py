@@ -379,7 +379,7 @@ def test_a_guessed_variant_is_not_named(read: Any) -> None:
     [
         row("MIT", exact=True),
         row("MIT", method="name"),
-        row("MIT", similarity=None),
+        row("MIT", similarity=None, texts=None),
         row("MIT", texts=None),
         row("MIT", similarity=1.0, coverage=0.1, texts=None),
     ],

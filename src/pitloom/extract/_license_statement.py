@@ -17,6 +17,7 @@ not a guess: a notice, a tie, a near miss, several texts.
 See also: :mod:`pitloom.extract._license_relation` (how two statements
 relate), :mod:`pitloom.extract._license_conclude` (the licence concluded),
 :mod:`pitloom.extract._license_text_match` (helpers this one shares),
+:mod:`pitloom.extract._license_thresholds` (the numbers a reading is judged by),
 :mod:`pitloom.extract._license_variant` (the forms of an id),
 :mod:`pitloom.extract._license_variant_above` (a notice above a text) and
 :mod:`pitloom.extract._license_notice` (a notice by its words).
@@ -56,6 +57,7 @@ from pitloom.extract._license_text_match import (
     ask_detector,
 )
 from pitloom.extract._license_texts_held import checked_words
+from pitloom.extract._license_thresholds import RULED_THRESHOLDS, ReadingThresholds
 from pitloom.extract._license_variant import (
     bare_id,
     value_variant_stated,
@@ -93,42 +95,10 @@ NO_MATCH: Final = "no-match"
 #: the database could not be used.
 NOT_READ: Final = "not-read"
 
-#: The score a first-ranked match must meet (D10: the gate is on ``score``).
-SCORE_GATE: Final = 0.85
-#: Rule X (D8a): a notice is the whole file, and declares its id, when the
-#: text without its copyright lines is a fragment ranked first with a
-#: ``similarity`` at or over this and a ``coverage`` under
-#: :data:`NOTICE_COVERAGE`. It admits the licence's own notice and
-#: nothing added: a restriction of three words is under it.
-NOTICE_SIMILARITY: Final = 0.99
-#: The ``coverage`` a whole notice stays under: a truncated licence text
-#: is over it.
-NOTICE_COVERAGE: Final = 0.2
-#: The ``similarity`` from which a match under the gate is a near miss
-#: (D8b), under which it matches nothing. The owner's value, from the sweep.
-NEAR_MISS_SIMILARITY: Final = 0.8
-
 #: LicenseID's methods for what the originator wrote as an id.
 _WRITTEN_METHODS: Final = frozenset({"tag", "field", "id"})
 #: A tag is a statement however short the text around it (D8).
 _TAG_RE: Final = re.compile(r"SPDX-License-Identifier\s*:", re.IGNORECASE)
-
-
-@dataclass(frozen=True)
-class ReadingThresholds:
-    """The numbers a reading is judged by: *gate*, the score a first-ranked
-    match must meet; *notice_similarity* and *notice_coverage*, between
-    which a notice is the whole file (rule X); *near_miss_similarity*,
-    from which a match under the gate is a near miss."""
-
-    gate: float = SCORE_GATE
-    notice_similarity: float = NOTICE_SIMILARITY
-    notice_coverage: float = NOTICE_COVERAGE
-    near_miss_similarity: float = NEAR_MISS_SIMILARITY
-
-
-#: The thresholds as ruled, the default of :func:`read_statement`.
-RULED_THRESHOLDS: Final = ReadingThresholds()
 
 
 class StatementSource(NamedTuple):
@@ -484,18 +454,12 @@ __all__ = [
     "NOTICE",
     "NOT_READ",
     "NO_MATCH",
-    "NEAR_MISS_SIMILARITY",
-    "NOTICE_COVERAGE",
-    "NOTICE_SIMILARITY",
     "READ",
-    "RULED_THRESHOLDS",
-    "SCORE_GATE",
     "SEVERAL_TEXTS",
     "TIE",
     "LicenseStatement",
     "Method",
     "Outcome",
-    "ReadingThresholds",
     "StatementSource",
     "bare_id",
     "read_statement",

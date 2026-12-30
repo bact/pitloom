@@ -59,10 +59,10 @@ from pitloom.extract._license_statement import (
     ID,
     NOTICE,
     READ,
-    ReadingThresholds,
     StatementSource,
     read_statement,
 )
+from pitloom.extract._license_thresholds import ReadingThresholds
 from tests.extract.license_statement_rows import (
     APACHE_NOTICE,
     APACHE_NOTICE_BESIDE,
