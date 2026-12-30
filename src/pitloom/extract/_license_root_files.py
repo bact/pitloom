@@ -406,7 +406,7 @@ def _nearest(read: RootRead) -> dict[str, Any]:
 def _say_near_miss(read: RootRead, given: Outcome, once: str) -> None:
     """The line of the file *read*, a near miss: a ``WARNING:`` when it leaves
     the project with no concluded licence."""
-    named = {"file": read.shown, **_nearest(read)}
+    named: dict[str, Any] = {"file": read.shown, **_nearest(read)}
     beside = _blocked_by(read, given)
     if beside is not None:
         named["expression"] = beside

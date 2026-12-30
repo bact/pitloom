@@ -104,6 +104,8 @@ def _filled(licence: str, file: str, **fields: object) -> TextRun:
         (_run("recognized", "recognised"), False),
         (_run("sublicense", "sublicensee"), True),
         (_run("recognized", "recognise"), True),
+        (_run("recognizes recognize", "recognises recognise"), False),
+        (_run("recognizing organization", "recognising organisation"), False),
         (_run("the copy", "copy one"), True),
     ],
 )
@@ -129,6 +131,7 @@ _MASS_AVENUE = "675 massachusetts avenue cambridge ma 02139"
         # added, only as a whole address
         (_run("", "usa"), True),
         (_run("", "boston massachusetts usa"), True),
+        (_run("", "60 floor"), True),
         (_run("", _MASS_AVENUE), False),
         # words an address shares with a term
         (_run("51", "59"), True),
@@ -157,7 +160,7 @@ _MASS_AVENUE = "675 massachusetts avenue cambridge ma 02139"
         (_run("", "b"), False),
         (_run("i", ""), False),
         (_run("", "b c"), True),
-        (_run("b", "c"), False),
+        (_run("b", "c"), True),
         (_run("b", "2"), True),
         (_run("b c", "d"), True),
         (_run("", "_"), False),
@@ -204,6 +207,8 @@ def _notice(text: str, **fields: object) -> TextRun:
         (_notice("Copyright May 2025 Agent Paid Ltd"), False),
         (_filled("isc copyright year owner", "2025 Agent Paid", accepted=True), False),
         (_filled("isc copyright year owner", "2025 Ann, not", accepted=True), True),
+        # the holder's name in a clause, where ``may not`` stands beside it
+        (_filled("the copyright holder", "Ann may not", accepted=True), False),
         (_notice("Copyright 2025 Ann. Not for production"), True),
         (_notice("Copyright 2025 Ann. For non production use"), True),
         (_notice("Copyright 2025 Acme Paid Licence Required"), True),
@@ -212,6 +217,8 @@ def _notice(text: str, **fields: object) -> TextRun:
         (_above("Copyright (c) 2025 Ann, for students only"), True),
         (_above("(c) Ann, not for sale"), True),
         (_above("2025 Ann, no use"), True),
+        (_above("Copyright \xa9 Ann, no use"), True),
+        (_above("Copyright (c) 2025 Ann except where noted"), False),
         (_above("Copyright (c) 2025 Ann"), False),
         (_above("Copyright (c) 2025 Ann unless otherwise noted"), False),
         (_above("copyright protection is not available"), False),
@@ -220,6 +227,7 @@ def _notice(text: str, **fields: object) -> TextRun:
         (_above("Copyright (c) 2025 Ann, no use", copyright=False), False),
         (_notice("Copyright (c) 2025 Agent Paid Ltd"), False),
         (_notice("Copyright (c) 2025 AT&T-1 \tPrice"), False),
+        (_notice("Copyright (c) 2025 J. Price"), False),
         (_notice("Copyright (c) 2025 Agent Paid Sale Ltd"), True),
         (_notice("Copyright (c) 2025 Agent paid Ltd"), True),
         (_notice("Copyright (c) 2025 Agent. Paid use"), True),
@@ -274,8 +282,22 @@ def _detector(text: str, words: str | None, licence: str = "") -> LicenseDetecto
         ("see https://u:pw@h.org/a for a fee", "for a fee", ""),
         ("for https://h.org/?token=\nhunter2SECRET fee", "fee", ""),
         ("for https://user: hunter2SECRET@h.org\n\n a fee", "fee", ""),
+        ("for Authorization:\n # Basic hunter2SECRET fee", "fee", ""),
+        ("for https:// user:hunter2SECRET@h.org a fee", "fee", ""),
+        ("for https://h.org/?code=a&code_verifier = hunter2SECRET fee", "fee", ""),
     ],
-    ids=["lines", "start", "end", "whole-word", "secret", "two-lines", "spaced"],
+    ids=[
+        "lines",
+        "start",
+        "end",
+        "whole-word",
+        "secret",
+        "two-lines",
+        "spaced",
+        "comment",
+        "one",
+        "beside",
+    ],
 )
 def test_the_first_words_that_differ_are_given_as_written(
     text: str, words: str, shown: str
@@ -288,16 +310,22 @@ def test_the_words_about_a_limit_in_a_name_are_shown() -> None:
     names = "Ann Lee, " * 12
     text = f"(c) 2025 {names}and others; commercial use costs a fee, {names}"
     detector: Any = detector_of([row("MIT")])
-    run = _notice(text, start=0, end=len(text))
+    run: dict[str, Any] = {**_notice(text, start=0, end=len(text))}
     detector.compare.return_value = {"status": "compared", "runs": [run]}
     assert word_check(detector, text, "MIT") == (
         None,
         "Ann Lee, and others; commercial use costs a fee, Ann",
         None,
     )
-    run["file_text"] = run["file_words"] = "x " * 20
-    run.update(accepted=False, copyright=False)
-    assert word_check(detector, "x " * 20, "MIT").licence == _COPYRIGHT
+    # the text about it only as far as the words of the difference go
+    text = "Ann Lee (c) 2025 Ann, no use and more"
+    run.update(start=8, end=28, file_text=text[8:28], file_words="c 2025 ann no use")
+    assert word_check(detector, text, "MIT").file == "(c) 2025 Ann, no use"
+    # too many words for a name, none of them a limit
+    text = "y y " + "word " * 30
+    run.update(start=4, end=len(text), file_text=text[4:], file_words=text[4:])
+    run.update(accepted=False, copyright=False, open=True)
+    assert word_check(detector, text, "MIT") == (_COPYRIGHT, text[4:].strip(), None)
 
 
 def test_words_that_are_missing_or_have_no_place() -> None:
@@ -316,6 +344,7 @@ def test_words_that_are_missing_or_have_no_place() -> None:
 def _read_fixture(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Any]:
     """Reads the text of a file with one detector, its answers kept."""
     (tmp_path / "db").write_bytes(b"one")
+    # pylint: disable-next=protected-access
     monkeypatch.setattr(_license_texts_held, "_kept", type(_license_texts_held._kept)())
 
     def read(detector: Any, text: str = TEXT) -> LicenseStatement:

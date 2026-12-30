@@ -98,8 +98,8 @@ differ, the line names the first (else that the text was not found whole):
 WARNING: FILE=LICENSE: closest to MIT, but it reads 'for a small fee' for 'free of charge'; no licence read from it, and none concluded beside MIT [license-ambiguous/near-miss]
 ```
 
-Of a file that holds a credential, such as a URL with a password, the line shows
-none of its words. A word added, left out or changed counts. These do not:
+Of a file with what looks like a URL's password or token, or an `Authorization:`
+header, the line shows none of its words. A word added, left out or changed counts. These do not:
 
 - the case, the marks and the layout of the text, a comment sign, the spelling
   (`license`, `licence`), an article, a plural, one letter that marks a list, a
@@ -114,9 +114,9 @@ none of its words. A word added, left out or changed counts. These do not:
 
 **This does not find every changed text**:
 
-- a term added before or after the text ("not for commercial use"), such as in its
-  title, in the lines under the copyright line, or as a last clause just before
-  "END OF TERMS AND CONDITIONS", is almost never found;
+- a term added before or after the text is often not found: in its title, in the
+  lines under the copyright line (`For academic use.`), after its end, or as a last
+  clause just before "END OF TERMS AND CONDITIONS";
 - a term in other words where a name may stand (`Neither the name of Acme
   (Germans excluded) nor`, `Evaluation use 30 days` in a copyright line) is not
   found, nor is a number left out;

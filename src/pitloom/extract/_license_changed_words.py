@@ -95,6 +95,8 @@ _LINK_WORDS: Final = re.compile(
 _LINK_MARKS: Final = "<>()[].,"
 
 
+#: What starts a line of a comment.
+_COMMENT_SIGNS: Final = " \t#/*;%!>|-'\""
 #: How many characters are shown on each side of a word of limit.
 _SHOWN_BESIDE: Final = 20
 
@@ -171,7 +173,7 @@ def _is_form(run: TextRun, licence: list[str], file: list[str]) -> bool:
     """Whether *run* differs in form only: an address of the FSF or a link, on
     either side; one letter (the mark of a list); years added."""
     both = licence + file
-    if len(licence) < 2 > len(file) and all(w.isalpha() and len(w) < 2 for w in both):
+    if len(both) == 1 and len(both[0]) == 1 and both[0].isalpha():
         return True
     if file and not licence and all(map(_YEAR.fullmatch, file)):
         return True
@@ -197,7 +199,7 @@ def _is_name(run: TextRun, word: str) -> bool:
     not before ``use`` or ``licence``."""
     text = run["file_text"] or ""
     named = re.findall(
-        rf"(?<![\w&'-])[A-Z][\w&'-]*[ \t]+{word.capitalize()}\b"
+        rf"(?<![\w&'-])[A-Z](?:\.|[\w&'-]*)[ \t]+{word.capitalize()}\b"
         r"(?![ \t]+(?i:use|licen[cs]e))",
         text,
     )
@@ -257,12 +259,16 @@ def is_changed_run(run: TextRun) -> bool:
 
 
 def _holds_secret(text: str) -> bool:
-    """Whether a credential is masked anywhere in *text*, as it is or on one line.
-    Its two halves may stand in two differences, or its name outside them, so
-    none of the words can be shown."""
+    """Whether what looks like a credential is masked anywhere in *text*, as it
+    is, or on one line without the comment signs. Its two halves may stand in two
+    differences, or its name outside them, so none of the words can be shown."""
+    lines = (line.strip().lstrip(_COMMENT_SIGNS) for line in text.splitlines())
+    one_line = " ".join(" ".join(lines).split())
+    # with a line break: a text of one line is masked as a log line, which leaves
+    # a URL with a space before its password
     return any(
         mask_spaced_beside(masked_text(form)) != form
-        for form in (text, " ".join(text.split()))
+        for form in (f"{text}\n", f"{one_line}\n")
     )
 
 
