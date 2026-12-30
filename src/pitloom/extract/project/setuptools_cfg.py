@@ -6,6 +6,8 @@
 """Extractor for Python project metadata and Pitloom config from setup.cfg.
 
 See also: :mod:`pitloom.extract.project.setuptools_py` (AST parsing for setup.py),
+:mod:`pitloom.extract.project._setup_cfg_keys` (which key states an option),
+:mod:`pitloom.extract.project._setup_cfg_options` (their values),
 :mod:`pitloom.extract.project._setup_cfg_directives` (``file:``/``attr:``),
 :mod:`pitloom.extract.project._requirements_files` (``file:`` requirements)
 and :mod:`pitloom.extract.project.setuptools` (facade).
@@ -14,11 +16,10 @@ and :mod:`pitloom.extract.project.setuptools` (facade).
 from __future__ import annotations
 
 import configparser
-from collections.abc import Callable
+from collections.abc import Collection
 from pathlib import Path
 from typing import Any
 
-from pitloom.core.claim import entry as ce
 from pitloom.core.config import (
     _MOVED_CREATION_KEYS,
     KNOWN_KEYS,
@@ -26,30 +27,17 @@ from pitloom.core.config import (
     parse_pitloom_config,
 )
 from pitloom.core.credential_policy import ACCEPT_KEY
-from pitloom.core.placeholder_words import is_placeholder_word
 from pitloom.core.project import ProjectMetadata
-from pitloom.extract.project._setup_cfg_directives import (
-    _resolve_cfg_file_directive,
-    _resolve_cfg_version,
-)
-from pitloom.extract.project._setup_cfg_requirements import (
-    cfg_origin,
-    cfg_requirements,
-    extras_option,
-)
+from pitloom.extract.project._setup_cfg_keys import cfg_section_options
+from pitloom.extract.project._setup_cfg_options import section_options
+from pitloom.extract.project._setup_cfg_requirements import extras_option
 from pitloom.extract.project._setup_cfg_values import (
-    cfg_list_items,
     coerce_cfg_value,
     parse_sub_section,
     split_cfg_list,
 )
 from pitloom.extract.project._setuptools_build import build_setuptools_metadata
-from pitloom.extract.project._setuptools_options import (
-    SetupOption,
-    SetupOptions,
-    placeholder_option,
-    stated_option,
-)
+from pitloom.extract.project._setuptools_options import SetupOptions
 from pitloom.extract.project.setup_cfg_interpolation import (
     interpolation_problem,
     section_declares_key,
@@ -120,96 +108,23 @@ def _own_items(
     }
 
 
-def _parse_cfg_keywords(raw: str) -> list[str]:
-    """Parse keywords from ``setup.cfg``: space, comma, or newline separated."""
-    return [k.strip() for k in raw.replace(",", " ").split() if k.strip()]
-
-
-def _parse_cfg_project_urls(raw: str) -> dict[str, str]:
-    """Parse ``project_urls`` (``Label = URL`` lines) into a dict."""
-    urls: dict[str, str] = {}
-    for line in raw.splitlines():
-        key, sep, val = line.partition("=")
-        if sep and key.strip() and val.strip():
-            urls[key.strip()] = val.strip()
-    return urls
-
-
-def _str_or_none(value: str) -> str | None:
-    return value.strip() or None
-
-
-#: (section, option, provenance field, parser) for each option read as is.
-_PLAIN_OPTIONS: tuple[tuple[str, str, str, Callable[[str], Any]], ...] = (
-    ("metadata", "name", "metadata.name", _str_or_none),
-    ("metadata", "license", "metadata.license", _str_or_none),
-    ("metadata", "keywords", "metadata.keywords", _parse_cfg_keywords),
-    ("metadata", "author", "metadata.author/author_email", _str_or_none),
-    ("metadata", "author_email", "metadata.author/author_email", _str_or_none),
-    ("metadata", "url", "metadata.url/project_urls", _str_or_none),
-    ("metadata", "project_urls", "metadata.url/project_urls", _parse_cfg_project_urls),
-    ("options", "python_requires", "options.python_requires", _str_or_none),
-)
-
-
-def _resolved_options(
-    cfg: configparser.ConfigParser,
-    sections: dict[str, dict[str, str]],
-    project_dir: Path,
-) -> SetupOptions:
-    """The options whose value needs a directive resolved or two spellings;
-    *sections* are those of *cfg*."""
-    options: SetupOptions = {}
-    metadata = sections["metadata"]
-    if metadata.get("version", "").strip():
-        stated = metadata["version"].strip()
-        version, source = _resolve_cfg_version(stated, project_dir, cfg)
-        claim = None
-        if isinstance(source, ce.ClaimEntry):
-            (claim,) = source.claims
-        options["version"] = (
-            placeholder_option()
-            if is_placeholder_word("version", version)
-            else SetupOption(version, source or "", bool(version), claim=claim)
-        )
-    description = metadata.get("description") or metadata.get("summary")
-    if description is not None:
-        used = "description" if metadata.get("description") else "summary"
-        options["description"] = stated_option(
-            _str_or_none(description),
-            cfg_origin("metadata.description"),
-            "description",
-            location=f"metadata.{used}",
-        )
-    if "long_description" in metadata:
-        readme = _resolve_cfg_file_directive(
-            metadata["long_description"].strip(),
-            project_dir,
-            "metadata.long_description",
-        )
-        options["long_description"] = stated_option(
-            readme, cfg_origin("metadata.long_description"), "long_description"
-        )
-    if "classifiers" in metadata:
-        classifiers = _resolve_cfg_file_directive(
-            metadata["classifiers"].strip(), project_dir, "metadata.classifiers"
-        )
-        options["classifiers"] = stated_option(
-            cfg_list_items(classifiers or ""),
-            cfg_origin("metadata.classifiers"),
-            "classifiers",
-        )
-    return options
-
-
 def read_setup_cfg_options(
-    project_dir: Path, *, read_config: bool = True
+    project_dir: Path,
+    *,
+    read_config: bool = True,
+    raw: bool = False,
+    wanted: Collection[str] | None = None,
 ) -> tuple[SetupOptions, PitloomConfig]:
     """The setuptools options ``setup.cfg``'s ``[metadata]`` and
     ``[options]`` state, ``name`` not required, and its ``[tool:pitloom]``
     settings -- parsed only when ``[metadata]`` names the project and
     *read_config* is set, else the defaults, so an unused or replaced one
     cannot fail the read.
+
+    Only the options *wanted*, when given. An option in an older spelling
+    (``author-email``, ``home-page``), and with *raw* each one, is read as
+    written: not one with a ``%``
+    (:mod:`pitloom.extract.project._setup_cfg_keys`).
 
     A value inherited from ``[DEFAULT]`` is an option, as in setuptools,
     but not declared (:func:`section_declares_key`).
@@ -226,15 +141,30 @@ def read_setup_cfg_options(
     setup_cfg_path = project_dir / "setup.cfg"
     if not is_input_file(setup_cfg_path):
         raise input_not_found("setup.cfg", setup_cfg_path)
-    cfg = configparser.ConfigParser()
+    cfg = (
+        configparser.ConfigParser(interpolation=None)
+        if raw
+        else configparser.ConfigParser()
+    )
     try:
         # opened here, not read(): read() skips a file it cannot open.
         with setup_cfg_path.open(encoding="utf-8") as stream:
             text = stream.read()
         # Not the path as the source: a failure's text would name it twice.
         cfg.read_string(text, source="setup.cfg")
-        sections = {s: _section_dict(cfg, s) for s in ("metadata", "options")}
-        extras = extras_option(cfg, text, project_dir)
+        for section in ("metadata", "options"):
+            _section_dict(cfg, section)  # fails on a bad % of any key
+        sections = {
+            section: cfg_section_options(
+                cfg, section, setup_cfg_path, raw=raw, wanted=wanted
+            )
+            for section in ("metadata", "options")
+        }
+        extras = (
+            extras_option(cfg, text, project_dir)
+            if wanted is None or "extras_require" in wanted
+            else None
+        )
     except configparser.InterpolationError as exc:
         raise _interpolation_error(cfg, setup_cfg_path, exc) from None
     except FileNotFoundError:  # gone since the check
@@ -247,23 +177,7 @@ def read_setup_cfg_options(
         raise CodedValueError(
             CONFIG_MALFORMED, line=INI_FILE_LINE, file=setup_cfg_path, failure=exc
         ) from exc
-    options = _resolved_options(cfg, sections, project_dir)
-    for section, key, field, parse in _PLAIN_OPTIONS:
-        if key in sections[section]:
-            options[key] = stated_option(
-                parse(sections[section][key]),
-                cfg_origin(field),
-                key,
-                location=f"{section}.{key}",
-                declared=section_declares_key(cfg, section, key),
-            )
-    if "install_requires" in sections["options"]:
-        options["install_requires"] = stated_option(
-            cfg_requirements(sections["options"]["install_requires"], project_dir),
-            cfg_origin("options.install_requires"),
-            "install_requires",
-            declared=section_declares_key(cfg, "options", "install_requires"),
-        )
+    options = section_options(cfg, sections, project_dir)
     if extras is not None:
         options["extras_require"] = extras
     named = bool(options.get("name") and options["name"].value)

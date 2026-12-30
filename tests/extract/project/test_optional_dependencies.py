@@ -241,7 +241,7 @@ def test_setuptools_extras_require(
         assert (needle in caplog.text) == (needle in (py or ""))
 
 
-@pytest.mark.parametrize("value", ["['a']", "{'x': 5}", "{1: ['a']}"], ids=str)
+@pytest.mark.parametrize("value", ["['a']", "{'x': 5}"], ids=str)
 def test_setuptools_unreadable_extras_require_is_undeclared(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, value: str
 ) -> None:

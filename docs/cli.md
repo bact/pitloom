@@ -227,8 +227,9 @@ joins it. The name is `setup.py`'s literal, else `setup.cfg`'s. Differences
 from setuptools:
 
 - `setup.py` is read, never run. A keyword that is not a literal
-  (`name=NAME`), is blank (`"  "`) or holds a value Pitloom does not read
-  (`url=1`) is ignored with a `WARNING:`, and `setup.cfg`'s is used.
+  gives no value, nor is `setup.cfg`'s used (only for `name`); for a blank one,
+  or a value not read (`url=1`), it is. Each has a `WARNING:`
+  ([which call and key](metadata-provenance-project.md#setup-files)).
 - A `setup.cfg` `file:` directive, and `[tool.setuptools.dynamic]`
   `version = {file = ...}`, read a file only inside the project directory
   and up to 1 MiB; another file is skipped with a `WARNING:`. Requirements
@@ -236,10 +237,9 @@ from setuptools:
 - A placeholder licence (`UNKNOWN`, `NOASSERTION`) in `setup()` gives way to
   the licence classifier kept, else to the `license` of `setup.cfg` it
   overrode, else to a licence file at the project root; setuptools keeps
-  the placeholder. `NONE` is a statement. A
-  version of `UNKNOWN` in either file states none: the other file's is
-  used, with no conflict record; with neither, no version, and one `INFO:`
-  (once per process)
+  the placeholder. `NONE` is a statement. A version of `UNKNOWN` in either
+  file states none: the other file's is used, with no conflict record; with
+  neither, no version, and one `INFO:` (once per process)
   ([`project-version-missing`](message-codes-metadata.md#project-version-missing)).
 - A name of `UNKNOWN` (upper case, surrounding white space ignored) in
   either file states none: the other file's name is used, with no conflict
