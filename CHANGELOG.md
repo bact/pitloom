@@ -1025,10 +1025,10 @@ and this project adheres to
 [#1022]: https://github.com/bact/pitloom/pull/1022
 [#1032]: https://github.com/bact/pitloom/pull/1032
 [#1015]: https://github.com/bact/pitloom/pull/1015
-[#000]: https://github.com/bact/pitloom/pull/000
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#1029]: https://github.com/bact/pitloom/pull/1029
 [#1017]: https://github.com/bact/pitloom/pull/1017
+[#000]: https://github.com/bact/pitloom/pull/000
 [#1021]: https://github.com/bact/pitloom/pull/1021
 [#1024]: https://github.com/bact/pitloom/pull/1024
 [#1025]: https://github.com/bact/pitloom/pull/1025
