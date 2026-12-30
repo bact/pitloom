@@ -58,6 +58,7 @@ from pitloom.messages.licences import (
     LICENSE_FILE_NOT_TEXT,
     LICENSE_FILE_PLACEHOLDER,
     LICENSE_FILE_READ,
+    LICENSE_FILE_READ_UNCOMPARED,
     LICENSE_FILE_VALUE,
     LICENSE_NEAR_MISS,
     LICENSE_TIE,
@@ -262,7 +263,13 @@ def _say_file(read: RootRead, files: Sequence[RootRead], given: Outcome) -> None
     if read.declares:
         value = found.expression or read.licence.value
         once = f"{once}|read|{value}"
-        say_summary(log, LICENSE_FILE_READ, once=once, file=file, expression=value)
+        named = {"file": file, "expression": value}
+        problem = found.words.problem if found.words is not None else None
+        if problem is None:
+            say_summary(log, LICENSE_FILE_READ, once=once, **named)
+        else:
+            named["uncompared"] = problem
+            say_summary(log, LICENSE_FILE_READ_UNCOMPARED, once=once, **named)
     elif found.written and is_weak_licence(found.written):
         text = found.written
         say_summary(log, LICENSE_FILE_PLACEHOLDER, once=once, file=file, license=text)
@@ -393,13 +400,20 @@ def _say_naming(
         _say_tie(read, given, once)
 
 
+def _nearest(read: RootRead) -> dict[str, Any]:
+    """The licence that *read*, a near miss, is closest to, with the first
+    difference in words when the two were compared."""
+    words = read.statement.words
+    named: dict[str, Any] = {"nearest": read.statement.candidates[0]}
+    if words is not None:
+        named["word_change"] = (words.licence, words.file)
+    return named
+
+
 def _say_near_miss(read: RootRead, given: Outcome, once: str) -> None:
     """The line of the file *read*, a near miss: a ``WARNING:`` when it leaves
     the project with no concluded licence."""
-    named: dict[str, Any] = {
-        "file": read.shown,
-        "nearest": read.statement.candidates[0],
-    }
+    named = {"file": read.shown, **_nearest(read)}
     beside = _blocked_by(read, given)
     if beside is not None:
         named["expression"] = beside
@@ -437,7 +451,7 @@ def say_metadata_text(
             once=f"{subject}|{reading_key(read.shown, read.text)}|{is_open}",
             **subject,
             field=DECLARED_KEY,
-            nearest=read.statement.candidates[0],
+            **_nearest(read),
             expression=text_ref(read.licence.value),
         )
 

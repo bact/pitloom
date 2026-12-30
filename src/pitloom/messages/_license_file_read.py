@@ -13,6 +13,7 @@ names) and :mod:`pitloom.extract._license_root_files` (what says them).
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Final
 
 from pitloom.messages._summary import Summary
@@ -30,6 +31,13 @@ LICENSE_FILE_READ: Final = Summary(
     template="FILE=%(file)s: licence file read as %(expression)s",
     meaning="The licence that a licence file states. A dependency's file has "
     "this line with -v only.",
+    topic=_TOPIC,
+)
+LICENSE_FILE_READ_UNCOMPARED: Final = Summary(
+    template="FILE=%(file)s: licence file read as %(expression)s; its words were "
+    "not compared with the licence's (%(uncompared)s)",
+    meaning="The same, where LicenseID gave no comparison word by word (a file of "
+    "over 400,000 characters), so a changed word goes unseen.",
     topic=_TOPIC,
 )
 LICENSE_FILE_AS_STATED: Final = Summary(
@@ -90,6 +98,7 @@ LICENSE_FILE_NAMES_LICENSES_OPEN: Final = Summary(
 #: The lines with no code.
 SUMMARIES: Final = (
     LICENSE_FILE_READ,
+    LICENSE_FILE_READ_UNCOMPARED,
     LICENSE_FILE_AS_STATED,
     LICENSE_FILE_AS_ANOTHER,
     LICENSE_FILE_VALUE,
@@ -126,9 +135,13 @@ LICENSE_TIE: Final = Message(
     since=_SINCE,
 )
 
+#: Why a text is not the licence it is closest to: LicenseID does not find it
+#: whole, or a word of it is another.
+_NOT_WHOLE: Final = "whose whole text was not found in it"
+_OTHER_WORDS: Final = "but %(word_change)s"
+
 _NEAR_MISS: Final = (
-    "FILE=%(file)s: closest to %(nearest)s, whose whole text was not found in it; "
-    "no licence read from it"
+    f"FILE=%(file)s: closest to %(nearest)s, {_NOT_WHOLE}; no licence read from it"
 )
 #: Where one is concluded all the same, or the package is a dependency.
 LICENSE_NEAR_MISS_LINE: Final = Line(level="INFO", template=_NEAR_MISS)
@@ -142,8 +155,7 @@ LICENSE_NEAR_MISS_BLOCKS_OPEN_LINE: Final = Line(
 LICENSE_NEAR_MISS_BLOCKS_LINE: Final = Line(level="INFO", template=_NEAR_MISS + _BLOCKS)
 
 _NEAR_MISS_TEXT: Final = (
-    "closest to %(nearest)s, whose whole text was not found in it; declared as "
-    "%(expression)s"
+    f"closest to %(nearest)s, {_NOT_WHOLE}; declared as %(expression)s"
 )
 #: The text of a metadata field, which is declared as it is written, where a
 #: library caller concludes a licence.
@@ -160,24 +172,33 @@ LICENSE_NEAR_MISS_PACKAGE_LINE: Final = Line(
     level="INFO",
     template="PACKAGE=%(package)s: %(field)s: " + _NEAR_MISS_TEXT + ", none concluded",
 )
+_NEAR_MISS_LINES: Final = (
+    LICENSE_NEAR_MISS_OPEN_LINE,
+    LICENSE_NEAR_MISS_BLOCKS_OPEN_LINE,
+    LICENSE_NEAR_MISS_LINE,
+    LICENSE_NEAR_MISS_BLOCKS_LINE,
+    LICENSE_NEAR_MISS_FIELD_OPEN_LINE,
+    LICENSE_NEAR_MISS_FIELD_LINE,
+    LICENSE_NEAR_MISS_PACKAGE_LINE,
+)
 LICENSE_NEAR_MISS: Final = Message(
     code="license-ambiguous/near-miss",
     condition="ambiguous",
     lines=(
-        LICENSE_NEAR_MISS_OPEN_LINE,
-        LICENSE_NEAR_MISS_BLOCKS_OPEN_LINE,
-        LICENSE_NEAR_MISS_LINE,
-        LICENSE_NEAR_MISS_BLOCKS_LINE,
-        LICENSE_NEAR_MISS_FIELD_OPEN_LINE,
-        LICENSE_NEAR_MISS_FIELD_LINE,
-        LICENSE_NEAR_MISS_PACKAGE_LINE,
+        *_NEAR_MISS_LINES,
+        # the same, of a text found whole but for a word
+        *(
+            replace(line, template=line.template.replace(_NOT_WHOLE, _OTHER_WORDS))
+            for line in _NEAR_MISS_LINES
+        ),
     ),
     summary="The text of a licence file, or one that the metadata holds "
     "(license.text, a wheel's METADATA), is closest to a listed licence, but "
-    "LicenseID does not find that licence's whole text in it. The terms may be "
-    "changed; or only a name is filled in or a word respelt; or the file is "
-    "another version, holds other licences too, or is a list of notices. Pitloom "
-    "does not know which words differ. The line names that licence, also when the "
+    "is not its text: LicenseID does not find it whole, or finds it with other "
+    "words, of which the line names the first. A term may be "
+    "changed; or only a name is filled in or a word misspelt; or the file is "
+    "another version, holds other licences too, or is a list of notices. "
+    "The line names that licence, also when the "
     "package states it. A WARNING when the package then has no concluded "
     "licence, an INFO when it has one all the same, and for a dependency (said "
     "with -v only).",
@@ -188,14 +209,16 @@ LICENSE_NEAR_MISS: Final = Message(
     effect="weaker",
     actor="user",
     advice="Tell the user, for a WARNING, that the file is closest to the licence "
-    "named, whose whole text was not found in it, and that none is concluded. "
-    "They compare the file with that licence's text. If no term differs, the "
+    "named, but not its text, with the words the line names, and that none is "
+    "concluded. "
+    "They compare the file with that licence's text: more words may differ. If "
+    "no term differs, the "
     "author can add an SPDX-License-Identifier: line with its id to the file, "
     "which decides alone. If a change is not meant, they restore the original; "
     "if it is, the licence is another one, stated with a LicenseRef- id in "
     "project.license and in such a line. A text of the metadata "
-    "is replaced by the id there. Do not say which words differ, and do not "
-    "choose a licence for them. For an INFO there is nothing to do.",
+    "is replaced by the id there. Do not judge whether the words change a term, "
+    "and do not choose a licence for them. For an INFO there is nothing to do.",
     subject_key="FILE",
     since=_SINCE,
 )

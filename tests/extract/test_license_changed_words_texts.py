@@ -1,0 +1,152 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""A changed word in a licence text, found by the real LicenseID with its
+database: other readers' edits, and changes made at even places in the texts of
+nine licences.
+
+See also: test_license_changed_words.py (each bound of the rule) and
+license_word_edits.py (the edits).
+"""
+
+from __future__ import annotations
+
+import html
+import re
+from pathlib import Path
+
+import pytest
+from licenseid import LicenseDetector, get_default_db_path
+
+from pitloom.extract._license_statement import (
+    ID,
+    LicenseStatement,
+    StatementSource,
+    read_statement,
+)
+from tests._root_licence import APACHE_TEXT, MIT_TEXT
+from tests.extract.license_word_edits import (
+    CHANGED,
+    CHANGED_UNSEEN,
+    SAME,
+    SAME_DROPPED,
+    Edit,
+)
+
+pytestmark = pytest.mark.platform
+
+
+@pytest.fixture(name="detector", scope="module")
+def _detector() -> LicenseDetector:
+    if not Path(get_default_db_path()).exists():
+        pytest.skip("licenseid database not built -- run 'licenseid update'")
+    return LicenseDetector()
+
+
+def _text_of(detector: LicenseDetector, licence: str) -> str:
+    """The words of *licence*'s own terms, as the database holds them."""
+    details = detector.db.get_license_details(licence)
+    assert details is not None and details["core_text"]
+    return str(details["core_text"])
+
+
+def _read(text: str) -> LicenseStatement:
+    found = read_statement(text, StatementSource("LICENSE", "LICENSE"))
+    assert found is not None
+    return found
+
+
+def _ids(edits: tuple[Edit, ...]) -> list[str]:
+    return [f"{number}-{edit[0]}" for number, edit in enumerate(edits)]
+
+
+def _edited(detector: LicenseDetector, edit: Edit) -> LicenseStatement:
+    licence, words, others = edit
+    text = f" {_text_of(detector, licence)} "
+    assert f" {words} " in text
+    return _read(text.replace(f" {words} ", f" {others} ", 1))
+
+
+@pytest.mark.parametrize("edit", CHANGED, ids=_ids(CHANGED))
+def test_a_changed_term_is_not_the_licence(
+    detector: LicenseDetector, edit: Edit
+) -> None:
+    found = _edited(detector, edit)
+    assert found.outcome != ID and found.expression is None
+
+
+@pytest.mark.parametrize("edit", SAME, ids=_ids(SAME))
+def test_other_words_that_change_no_term_are_the_licence(
+    detector: LicenseDetector, edit: Edit
+) -> None:
+    assert _edited(detector, edit).outcome == ID
+
+
+def test_what_the_rule_gets_wrong_is_known(detector: LicenseDetector) -> None:
+    """docs/licence-files.md tells these: a term where a name may stand is not
+    found; a typo and a name the template has no place for are."""
+    assert [e for e in CHANGED_UNSEEN if _edited(detector, e).outcome != ID] == []
+    assert [e for e in SAME_DROPPED if _edited(detector, e).outcome == ID] == []
+
+
+#: A word of a term, and another that turns it.
+_TURNED = {
+    "all": "some",
+    "any": "any educational",
+    "free": "at a fee",
+    "granted": "denied",
+    "may": "may not",
+    "must": "need not",
+    "not": "",
+    "provided": "even if",
+    "shall": "shall not",
+    "without": "with",
+}
+_LICENCES = (
+    *("MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "MPL-2.0"),
+    *("GPL-3.0-only", "LGPL-3.0-only", "PSF-2.0"),
+)
+_FEE = "use for commercial purposes requires a paid licence".split()
+
+
+def _changes(text: str) -> list[str]:
+    """*text* with one change each: a word turned, a limit put in, a sentence's
+    length of words left out; each at four even places inside it."""
+    words = text.split()
+    turned = [n for n, word in enumerate(words) if word in _TURNED and n > 30]
+    first = turned[:: max(len(turned) // 4, 1)][:4]
+    even = [len(words) * part // 5 for part in range(1, 5)]
+    made = [[*words[:n], _TURNED[words[n]], *words[n + 1 :]] for n in first]
+    made += [[*words[:n], *_FEE, *words[n:]] for n in even]
+    made += [[*words[:n], *words[n + 9 :]] for n in even]
+    return [" ".join(change) for change in made]
+
+
+@pytest.mark.parametrize("licence", _LICENCES)
+def test_a_change_at_any_place_is_found(
+    detector: LicenseDetector, licence: str
+) -> None:
+    text = _text_of(detector, licence)
+    assert _read(text).outcome == ID
+    changes = _changes(text)
+    assert len(changes) >= 10
+    assert [n for n, one in enumerate(changes) if _read(one).outcome == ID] == []
+
+
+@pytest.mark.parametrize("whole", [MIT_TEXT, APACHE_TEXT], ids=["mit", "apache"])
+@pytest.mark.parametrize("layout", ["crlf", "one-line", "commented", "html"])
+def test_another_layout_is_the_licence(
+    detector: LicenseDetector, whole: bytes, layout: str
+) -> None:
+    del detector
+    text = whole.decode()
+    laid_out = {
+        "crlf": text.replace("\n", "\r\n"),
+        "one-line": " ".join(text.split()),
+        "commented": re.sub("^", "# ", text, flags=re.MULTILINE),
+        "html": f"<html><body><pre>{html.escape(text)}</pre></body></html>",
+    }[layout]
+    assert laid_out != text
+    assert _read(laid_out).outcome == ID
