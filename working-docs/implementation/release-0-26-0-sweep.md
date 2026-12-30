@@ -49,8 +49,7 @@ see what came since an earlier sweep alone, give its head as `--base`, with
 - The LicenseID that `pyproject.toml` asks for, its database built. Both sides
   run with it.
 - The packages installed beside Pitloom show in the runs that read a dependency's
-  metadata, for example one outside its declared range
-  (`[dependency-pin-conflict]`): on another machine `seen.jsonl` may differ.
+  metadata: on another machine `seen.jsonl` may differ.
 
 ## How to read it
 
