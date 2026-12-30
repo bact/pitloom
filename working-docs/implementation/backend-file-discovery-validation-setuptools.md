@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-11-06
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -199,8 +199,10 @@ handling needed either way, just a regression test
     split at this point -- all PEP 621 `dynamic` field resolution now
     lives in `pyproject_dynamic.py`, keeping the parent module from
     growing into a dumping ground.)
-  - See `test_extract_dynamic_version_setuptools_dynamic_attr`/`_file`/
-    `_missing_falls_through` in `tests/extract/project/test_pyproject_dynamic.py`.
+  - See `test_extract_dynamic_version_setuptools_dynamic_attr`/`_file`
+    in `tests/extract/project/test_pyproject_dynamic.py`. *Since
+    2026-12-30 a directive that does not resolve ends the search: no
+    version is guessed from the generic candidates.*
 - **Every other license style in this round needed no code changes.**
   - Covered: PEP 639 strings, compound expressions, classifier-only, a
     table-header `[project.license]` section, `setuptools_scm`-driven

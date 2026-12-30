@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import ast
 import logging
-import math
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -33,6 +32,7 @@ from pitloom.extract.project._setuptools_options import (
     stated_option,
     unread_extras,
 )
+from pitloom.extract.project._static_module import number_text
 from pitloom.extract.python_parse import parse_source, python_limit
 from pitloom.messages import CodedValueError, Line, emit
 from pitloom.messages.files import file_unreadable_error
@@ -115,6 +115,13 @@ def _ast_literal(node: ast.expr) -> Any:
     return _UNRESOLVABLE
 
 
+def setup_literal(node: ast.expr, default: Any) -> Any:
+    """The literal *node*, a ``setup()`` keyword's value, holds, a tuple as a
+    list; *default* when it is none (:func:`_ast_literal`)."""
+    value = _ast_literal(node)
+    return default if value is _UNRESOLVABLE else value
+
+
 def _warn_undeclared(
     file: Path, line: Line, quiet: bool, *, name: str, **values: object
 ) -> None:
@@ -185,14 +192,9 @@ def _parse_str(raw: Any) -> Any:
 def _parse_version(raw: Any) -> Any:
     """setuptools takes a number for the version (``str(1.0)``); not one
     with no version text (``1e999``) or too long to convert."""
-    if isinstance(raw, float) and not math.isfinite(raw):
-        return _UNREADABLE
-    if isinstance(raw, (int, float)) and not isinstance(raw, bool):
-        try:
-            return str(raw)
-        except ValueError as exc:  # over sys.get_int_max_str_digits()
-            reraise_internal(exc)
-            return _UNREADABLE
+    if isinstance(raw, (int, float)):
+        text = number_text(raw)
+        return _UNREADABLE if text is None else text
     return _parse_str(raw)
 
 
