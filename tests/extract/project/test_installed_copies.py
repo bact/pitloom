@@ -148,7 +148,8 @@ def test_the_licence_of_a_copy_left_out_changes_nothing(tmp_path: Path) -> None:
     ],
     ids=["entries", "own", "chars", "none"],
 )
-def test_the_versions_past_the_cap_are_counted(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments,too-many-locals
+def test_the_versions_past_the_cap_are_counted(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],

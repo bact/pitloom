@@ -52,6 +52,38 @@ class InstalledCopy(NamedTuple):
     message: email.message.Message
 
 
+def _sides(
+    version: str, copies: Sequence[InstalledCopy], room: PassedOverRoom
+) -> tuple[list[ConflictSide], int]:
+    """Each version of *copies* that differs from *version* and has *room*,
+    with its claim, and how many had none."""
+    found: list[ConflictSide] = []
+    over = 0
+    for copy in copies:
+        stated = copy.message.get("Version")
+        if not disagree(_VERSION, version, stated):
+            continue
+        text = str(stated)
+        if room.take(len(text)):
+            source = folder_metadata_source(copy.file, copy.folder)
+            found.append(ConflictSide(text, core_metadata_entry(_VERSION, source)))
+        else:
+            over += 1
+    return found, over
+
+
+def _count(metadata: ProjectMetadata, over: int) -> None:
+    """Say in the last record of the version, in the note of the candidate
+    that stands, that *over* more were met: once it holds every candidate, as
+    two records of one version are joined only when they state it alike."""
+    *before, record = metadata.field_conflicts[_VERSION]
+    first, *rest = record.candidates
+    note = f"{over} more value(s) of the field not listed"
+    first = replace(first, claim=replace(first.claim, note=note))
+    counted = replace(record, candidates=(first, *rest))
+    metadata.field_conflicts[_VERSION] = (*before, counted)
+
+
 def record_copies_left_out(
     merged: ProjectMetadata,
     used: ProjectMetadata,
@@ -76,29 +108,17 @@ def record_copies_left_out(
     rule = cm.RULE_SOURCE_ORDER
     if entry == used.provenance.get(_VERSION):
         rule = cm.RULE_TIE_BREAK
-    kept = ConflictSide(merged.version, entry)
-    found: list[cm.Candidate] = []
-    room, over = PassedOverRoom(), 0
-    for copy in copies:
-        version = copy.message.get("Version")
-        if not disagree(_VERSION, merged.version, version):
-            continue
-        if not room.take(len(str(version))):
-            over += 1
-            continue
-        source = folder_metadata_source(copy.file, copy.folder)
-        side = ConflictSide(str(version), core_metadata_entry(_VERSION, source))
-        found.extend(ruled_conflict(_VERSION, rule, kept, side).candidates)
+    room = PassedOverRoom()
+    sides, over = _sides(merged.version, copies, room)
     if room.reached is not None and not quiet:
         cap = replace(room.reached, subject="DIR")
         warn_over_cap(log, cap, str(project_path), room.outcome)
-    if not found:
+    if not sides:
         return
-    first, *rest = distinct_candidates(found)
-    if over:
-        note = f"{over} more value(s) of the field not listed"
-        first = replace(first, claim=replace(first.claim, note=note))
-    record = cm.ConflictRecord(
-        field=_VERSION, candidates=(first, *rest), rules=((_VERSION, rule),)
-    )
+    kept = ConflictSide(merged.version, entry)
+    records = [ruled_conflict(_VERSION, rule, kept, side) for side in sides]
+    found = distinct_candidates(one for each in records for one in each.candidates)
+    record = replace(records[0], candidates=found)
     add_conflict(merged, _VERSION, record)
+    if over:
+        _count(merged, over)
