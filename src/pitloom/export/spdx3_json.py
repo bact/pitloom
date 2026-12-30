@@ -26,6 +26,7 @@ from pitloom.core.internal_error import InternalError
 from pitloom.core.lfs_pointer import size_text
 from pitloom.core.rfc8785_text import rfc8785_text
 from pitloom.core.scalar_text import DECIMAL_PROPERTIES, decimal_text
+from pitloom.core.spdx_object_set import PitloomObjectSet
 from pitloom.core.unkept_params import mask_value
 from pitloom.core.untrusted_text import unescape_display_controls
 from pitloom.export._spdx3_credentials import (
@@ -178,7 +179,7 @@ class Spdx3JsonExporter:
     """Exports SPDX 3 data structures to JSON-LD format using spdx-python-model."""
 
     def __init__(self) -> None:
-        self.object_set = spdx3.SHACLObjectSet()
+        self.object_set: spdx3.SHACLObjectSet = PitloomObjectSet()
         # Maps (kind, value) -> spdxId for licence deduplication: kind is
         # "expression", "text-body" or "text-ref", so the same string as each
         # stays apart.
