@@ -71,6 +71,46 @@ def test_a_hub_card(
     _assert_each_is_declared(graph_of_sbom(sbom))
 
 
+def _claims(graph: list[dict[str, Any]]) -> list[tuple[str, object]]:
+    """The value and location of each claim of the licence of the model."""
+    subject = _model(graph)["spdxId"]
+    (held,) = [
+        fields["field"]["license"]
+        for e in graph
+        if e["type"] == "Annotation" and e["subject"] == subject
+        for fields in [json.loads(e["statement"])]
+        if fields["kind"] == "fields" and "license" in fields["field"]
+    ]
+    return [(claim["value"], claim["location"]) for claim in held]
+
+
+_NAMED = "[mit, other]\nlicense_name: Acme\nlicense_link: LICENSE.md"
+_NAMED_CLAIMS = [
+    ("MIT", "#/license"),
+    ("Acme (LICENSE.md)", ["#/license", "#/license_name", "#/license_link"]),
+]
+
+
+@pytest.mark.parametrize("route", ["hub", "local"])
+def test_an_other_is_declared_by_its_name(route: str, tmp_path: Path) -> None:
+    if route == "hub":
+        card = _make_card_data(license=["mit", "other"], license_name="Acme")
+        card["license_link"] = "LICENSE.md"
+        with _patch_hf_calls(card_data=card):
+            sbom = generate_model_sbom("acme/model", creation_metadata=CREATED)
+    else:
+        model = _local(tmp_path / "m", _NAMED)
+        sbom = generate_model_sbom(model, creation_metadata=CREATED, enrich=True)
+    graph = graph_of_sbom(sbom)
+    found = said(graph, _model(graph)["spdxId"])
+    assert (sorted(found.declared), found.concluded) == (
+        ["Acme (LICENSE.md)", "MIT"],
+        [],
+    )
+    assert _claims(graph) == _NAMED_CLAIMS
+    assert _COMMENT in _model(graph)["comment"].splitlines()
+
+
 def test_a_hub_card_with_a_list_of_one() -> None:
     with _patch_hf_calls(card_data=_make_card_data(license=["mit"])):
         graph = graph_of_sbom(

@@ -329,7 +329,7 @@ def with_stated_licences(
     no entry is that of a library caller, who gave the licence as
     ``license``. No claim is made up when it has no entry and no
     caller's script can be told, and none is left when it states no licence.
-    The licences *beside*, which another source states, have its claim.
+    The licences *beside*, which another source states, have its claims.
 
     Raises:
         pitloom.messages.CodedValueError: As :func:`package_licence_entry`.
@@ -345,6 +345,8 @@ def with_stated_licences(
     else:
         stated = (RootLicence(licence, claims_entry(held=claims)),)
     if beside:
-        entry = claims_entry(held=(beside.claim,))
-        stated += tuple(RootLicence(text, entry) for text in beside.differing)
+        stated += tuple(
+            RootLicence(text, claims_entry(held=(claim,)))
+            for text, claim in beside.differing_claims
+        )
     return with_licence_claims(entries, RootLicences(stated))

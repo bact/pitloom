@@ -110,11 +110,11 @@ def model_licence_record(
     beside = model.beside_licences
     if beside is None:
         return None
-    declared = [*claims, *((text, beside.claim) for text in beside.differing)]
+    declared = [*claims, *beside.differing_claims]
     reads = [_root_read(text, claim) for text, claim in declared]
     agreeing = [
-        _root_read(text, beside.claim)
-        for text in beside.texts
+        _root_read(text, claim)
+        for text, claim in zip(beside.texts, beside.claims, strict=True)
         if licence_key(text) in {licence_key(one) for one, _ in claims}
     ]
     record = licence_record(

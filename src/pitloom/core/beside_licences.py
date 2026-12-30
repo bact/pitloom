@@ -28,10 +28,16 @@ class BesideLicences:
     texts: tuple[str, ...]
     #: Those of :attr:`texts` that the first source does not state.
     differing: tuple[str, ...]
-    #: The claim of the source, with no value.
-    claim: Claim
+    #: The claim of the source for each of :attr:`texts`, with no value.
+    claims: tuple[Claim, ...]
     #: The source, as :data:`SEVERAL_LICENCES_COMMENT` names it.
     lister: str
+
+    @property
+    def differing_claims(self) -> tuple[tuple[str, Claim], ...]:
+        """Each of :attr:`differing` with its claim."""
+        own = dict(zip(self.texts, self.claims, strict=True))
+        return tuple((text, own[text]) for text in self.differing)
 
     @property
     def comment(self) -> str | None:

@@ -16,6 +16,7 @@ See also: :mod:`pitloom.enrich.readme` (the enricher),
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import replace
 from typing import NamedTuple
 
@@ -25,9 +26,10 @@ from pitloom.core.claim import (
     KIND_CARD,
     LICENSE_FIELD,
     SBOM_AUTHOR,
+    Claim,
     SourceRef,
 )
-from pitloom.core.claim_entry import record_claim
+from pitloom.core.claim_entry import claims_entry
 from pitloom.core.licence_claims import licence_claims
 from pitloom.enrich._readme_claims import card_claim
 from pitloom.enrich.base import EnrichedField
@@ -39,7 +41,6 @@ from pitloom.extract._model_licence_conflict import (
 )
 from pitloom.extract.card_licence import (
     CARD_LICENSE_LISTER,
-    CARD_LICENSE_POINTER,
     CardLicences,
 )
 from pitloom.logging_config import once_path
@@ -53,10 +54,14 @@ log = logging.getLogger(__name__)
 
 class CardLicenceText(NamedTuple):
     """The licences *texts* of the card *name*, at *path* as given, with the
-    values *left_out* of its list."""
+    keys each is read from (*pointers*), the values *left_out* of its list
+    and the name alone of the one its ``license_name`` states
+    (*other_name*)."""
 
     texts: tuple[str, ...]
+    pointers: tuple[str | tuple[str, ...], ...]
     left_out: str | None
+    other_name: str | None
     name: str
     path: str
 
@@ -70,6 +75,33 @@ def keeps_own_licence(model: AiModelMetadata) -> bool:
     return any(one.asserter == SBOM_AUTHOR for one in claims)
 
 
+def _differing(own: Sequence[str], card: CardLicenceText) -> tuple[str, ...]:
+    """The licences of *card* that agree with none of *own*: one that its
+    ``license_name`` states also by its name with no link, which is what a
+    converter of the model copies into the model file."""
+    found = differing_licences(own, card.texts)
+    if card.other_name is None or differing_licences(own, (card.other_name,)):
+        return found
+    return tuple(
+        text
+        for text, at in zip(card.texts, card.pointers, strict=True)
+        if text in found and isinstance(at, str)
+    )
+
+
+def _entry(claims: Mapping[str, Claim]) -> str:
+    """The entry of the licences *claims* are of: one claim for all that one
+    key states, else each with its value."""
+    if len(set(claims.values())) == 1:
+        return claims_entry(next(iter(claims.values())))
+    return claims_entry(*(replace(one, value=text) for text, one in claims.items()))
+
+
+def _added(claims: Mapping[str, Claim], texts: Iterable[str]) -> list[EnrichedField]:
+    """The record of each of *texts*, added by its own of *claims*."""
+    return [EnrichedField.of(LICENSE_FIELD, claims[text], text) for text in texts]
+
+
 def add_card_licences(
     model: AiModelMetadata, card: CardLicenceText
 ) -> list[EnrichedField]:
@@ -78,21 +110,23 @@ def add_card_licences(
     named = not all(names_no_licence_value(one) for one in card.texts)
     if not card.texts or (model.license and not named):
         return []
-    claim = card_claim(card.name, CARD_LICENSE_POINTER, LICENSE_FIELD)
-    if card.left_out:
-        claim = replace(claim, note=f"names no licence, left out: {card.left_out}")
+    note = f"names no licence, left out: {card.left_out}" if card.left_out else None
+    claims = {
+        text: replace(card_claim(card.name, at, LICENSE_FIELD), note=note)
+        for text, at in zip(card.texts, card.pointers, strict=True)
+    }
     if not model.license or names_no_licence_value(model.license):
         stated = CardLicences(card.texts)
         model.license, model.further_licenses = stated.texts[0], stated.further
-        record_claim(model.provenance, claim)
-        return [EnrichedField.of(claim.field, claim, text) for text in card.texts]
+        model.provenance[LICENSE_FIELD] = _entry(claims)
+        return _added(claims, card.texts)
     further = model.further_licenses.texts if model.further_licenses else ()
     own = (model.license, *further)
-    differing = differing_licences(own, card.texts)
+    differing = _differing(own, card)
     if not differing:
         return []
     model.beside_licences = BesideLicences(
-        card.texts, differing, claim, CARD_LICENSE_LISTER
+        card.texts, differing, tuple(claims.values()), CARD_LICENSE_LISTER
     )
     source = stating_file(model.provenance[LICENSE_FIELD])
     values = ", ".join(own), ", ".join(differing)
@@ -110,4 +144,4 @@ def add_card_licences(
     )
     shown = SourceRef(label=card.name, kind=KIND_CARD)
     model.source_outcome += ungraded_card((*own, *differing), shown, card.path)
-    return [EnrichedField.of(claim.field, claim, text) for text in differing]
+    return _added(claims, differing)

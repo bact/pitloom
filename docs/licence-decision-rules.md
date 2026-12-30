@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -196,7 +196,12 @@ declared nor in a conflict, and names more, is named in an `INFO:`
 Each licence of a model card's `license` list is declared and none is
 concluded; the package's comment says that the card does not tell AND from OR.
 Items that name none (`other`, `unknown`, `NOASSERTION`) are left out beside
-one that does, with an `INFO:`, and kept in the provenance.
+one that does, with an `INFO:`, and kept in the provenance. An `other` beside a
+licence is not left out when the card has a `license_name`: that name, followed
+by the `license_link`, is declared (`Acme (https://acme.example/L)`), or the
+name alone when it reads as an SPDX licence and the link does not read as
+another. A `license_link` alone names no licence. An `other` with no licence
+beside it stays as it is, whatever the `license_name`.
 
 ## What Pitloom concludes for a dependency
 

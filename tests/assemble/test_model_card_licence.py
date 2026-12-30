@@ -406,3 +406,46 @@ def test_a_fragment_declares_what_a_silent_file_lacks(
     graph = _merged(tmp_path, monkeypatch, base, fragment)
     assert _declared(graph) == ["ISC", "MIT"]
     assert not _records(graph)
+
+
+_NAMED = "[apache-2.0, other]\nlicense_name: %s\nlicense_link: https://acme.example/L"
+
+
+def test_an_other_beside_the_licence_of_the_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Each licence of the card has the claim of its own keys, in the claims
+    and in the record; a fragment declares the same."""
+    model = _model(tmp_path / "x", "MIT", _NAMED % "Acme")
+    base, fragment = tmp_path / "base.json", tmp_path / "fragment.json"
+    generate_model_sbom(model, output_path=base)
+    enrich_model(model, output_path=fragment)
+    whole = _graph(generate_model_sbom(model, enrich=True))
+    merged = _merged(tmp_path, monkeypatch, base, fragment)
+    keys = ["#/license", "#/license_name", "#/license_link"]
+    for graph in (whole, merged):
+        assert _declared(graph) == [
+            "Acme (https://acme.example/L)",
+            "Apache-2.0",
+            "MIT",
+        ]
+        (record,) = _records(graph)
+        assert {one["value"]: one["location"] for one in record["candidate"]} == {
+            "MIT": "#/__metadata__/modelspec.license",
+            "Apache-2.0": "#/license",
+            "Acme (https://acme.example/L)": keys,
+        }
+
+
+@pytest.mark.parametrize(
+    ("name", "differs"), [("acme-license", False), ("Foo Terms", True)]
+)
+def test_a_converter_copies_the_name_alone(
+    tmp_path: Path, name: str, differs: bool
+) -> None:
+    """A model file that states the card's ``license_name`` without its link
+    agrees with it: only the other licence of the card is beside it."""
+    model = _model(tmp_path, "Acme License", _NAMED % name)
+    graph = _graph(generate_model_sbom(model, enrich=True))
+    named = [f"{name} (https://acme.example/L)"] if differs else []
+    assert _declared(graph) == sorted(["Acme License", "Apache-2.0", *named])

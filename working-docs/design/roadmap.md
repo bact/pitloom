@@ -129,7 +129,7 @@ see [altered-licence-texts.md](altered-licence-texts.md).
   [ai-model-formats-hugging-face.md](../../docs/ai-model-formats-hugging-face.md).
 - [ ] **One table for how a list of licences is read** (owner, 2026-12-24), the user's page generated from it. See [licence-lists.md](licence-lists.md).
 - [ ] **One review of every `ERROR:`, `WARNING:` and `INFO:` message** (owner, 2026-12-25; before 0.26.0, once its last feature PR has merged): the level, code and topic group are right, the condition is true at each place that emits it, it is emitted once and at the expected moment on the CLI, hook, library and Action, and the exit code and files written are as the entry says.
-- [ ] **A model card's `license: other` in a list, declared under its `license_name`** (owner, 2026-12-24; after 0.26.0, with 7.3b): today it is left out with an `INFO:`. See [licence-lists-as-built.md](../implementation/licence-lists-as-built.md).
+- [x] **A model card's `license: other` in a list, declared under its `license_name`** (owner, 2026-12-24; after 0.26.0, with 7.3b): built, 0.26.1. See [licence-lists-as-built.md](../implementation/licence-lists-as-built.md).
 - [ ] **REUSE** (owner, 2026-12-25; after 0.26.0): this repository follows it (`LICENSES/`, `REUSE.toml`, `reuse lint` in CI), then a design for
   reading it in a project: today a licence text only in `LICENSES/` gives no licence. See [reuse.md](reuse.md).
 - [ ] **An installed `.dist-info` whose `METADATA` names another package**

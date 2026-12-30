@@ -33,7 +33,7 @@ from typing import Any, NamedTuple
 
 from pitloom.core import claim as cm
 from pitloom.core import run_settings
-from pitloom.core.claim_entry import record_claim
+from pitloom.core.claim_entry import claims_entry, record_claim
 from pitloom.core.dataset_metadata import FurtherLicences
 from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.core.internal_error import reraise_internal
@@ -443,10 +443,19 @@ def _resolve_license(
     hub_info: dict[str, Any] = hf_data.get("hub_info") or {}
     raw_revision = hub_info.get("sha")
     revision = str(raw_revision) if raw_revision else None
-    stated = card_licences(card_data.get("license"), repo_page_url(model_id))
+    stated = card_licences(card_data, repo_page_url(model_id))
     from_card = card_claim(cm.LICENSE_FIELD, CARD_LICENSE_POINTER, repo)
-    if stated.texts:
+    if stated.other:
+        places = zip(stated.texts, stated.pointers, strict=True)
+        provenance[cm.LICENSE_FIELD] = claims_entry(
+            *(
+                replace(card_claim(cm.LICENSE_FIELD, at, repo), value=text)
+                for text, at in places
+            )
+        )
+    elif stated.texts:
         record_claim(provenance, from_card)
+    if stated.texts:
         return HubLicence(stated.texts[0], stated.further, stated.vague)
 
     detected_id, file = _detect_license_from_hf_files(

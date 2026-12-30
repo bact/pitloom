@@ -15,7 +15,7 @@ import logging
 import pytest
 
 from pitloom.core.dataset_metadata import FurtherLicences
-from pitloom.extract.card_licence import CardLicences, card_licences
+from pitloom.extract.card_licence import CardLicences, OtherLicence, card_licences
 
 _SHAPE = "model card license is not a text; no license read from it"
 
@@ -79,8 +79,90 @@ def test_what_a_card_states(
 ) -> None:
     with caplog.at_level(logging.INFO, logger="pitloom"):
         for _ in range(2):  # said once per card
-            assert card_licences(value, "c.md") == expected
+            assert card_licences({"license": value}, "c.md") == expected
     assert caplog.messages == ([f"FILE=c.md: {said}"] if said else [])
+
+
+_LINK = "https://acme.example/LICENSE"
+_AT = "#/license"
+_AT_NAME = (_AT, "#/license_name")
+_AT_BOTH = (*_AT_NAME, "#/license_link")
+_ACME_LINK = f"Acme ({_LINK})"
+
+
+@pytest.mark.parametrize(
+    ("value", "name", "link", "texts", "pointers", "vague"),
+    [
+        (["mit", "other"], "Acme", None, ("mit", "Acme"), (_AT, _AT_NAME), None),
+        (["mit", "other"], "Acme", _LINK, ("mit", _ACME_LINK), (_AT, _AT_BOTH), None),
+        (["Other", "mit"], "Acme", None, ("Acme", "mit"), (_AT_NAME, _AT), None),
+        (["other", "mit", "OTHER"], "Acme", None, ("Acme", "mit"), None, None),
+        (["mit", "other", "unknown"], "Acme", None, ("mit", "Acme"), None, "unknown"),
+        # a name that is an SPDX licence, with a link that is none
+        (["mit", "other"], "ISC", _LINK, ("mit", "ISC"), (_AT, _AT_NAME), None),
+        # the list states that licence itself
+        (["mit", "other"], "MIT License", None, ("mit",), (_AT,), None),
+        (["other", "mit"], "MIT", None, ("mit",), (_AT,), None),
+        (["other", "MIT"], "MIT", None, ("MIT",), (_AT,), None),
+        # no name: left out as it was
+        (["mit", "other"], None, _LINK, ("mit",), (_AT,), "other"),
+        (["mit", "other"], " ", _LINK, ("mit",), (_AT,), "other"),
+        (["mit", "other"], "other", _LINK, ("mit",), (_AT,), "other"),
+        (["mit", "other"], "unknown", _LINK, ("mit",), (_AT,), "other"),
+        # no other beside a licence: the name is not read
+        ("other", "Acme", _LINK, (), (), "other"),
+        (["other"], "Acme", _LINK, (), (), "other"),
+        (["other", "unknown"], "Acme", _LINK, (), (), "unknown"),
+        (["other", "NOASSERTION"], "Acme", None, ("NOASSERTION",), (_AT,), "other"),
+        (["mit", "unknown"], "Acme", _LINK, ("mit",), (_AT,), "unknown"),
+        (["mit", "isc"], "Acme", _LINK, ("mit", "isc"), (_AT, _AT), None),
+    ],
+    ids=str,
+)
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_the_name_of_an_other_in_a_list(
+    value: object,
+    name: str | None,
+    link: str | None,
+    texts: tuple[str, ...],
+    pointers: tuple[object, ...] | None,
+    vague: str | None,
+) -> None:
+    card = {"license": value, "license_name": name, "license_link": link}
+    found = card_licences(card, "c.md")
+    assert (found.texts, found.vague) == (texts, vague)
+    if pointers is not None:
+        assert found.pointers == pointers
+
+
+@pytest.mark.parametrize(
+    ("name", "link", "texts", "key"),
+    [
+        (3, _LINK, ("mit",), "license_name"),
+        (["Acme", "Foo"], None, ("mit",), "license_name"),
+        ("Acme", 7, ("mit", "Acme"), "license_link"),
+    ],
+    ids=str,
+)
+def test_a_name_or_link_that_is_no_text_is_said(
+    name: object,
+    link: object,
+    texts: tuple[str, ...],
+    key: str,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    card = {"license": ["mit", "other"], "license_name": name, "license_link": link}
+    for _ in range(2):  # said once per card
+        assert card_licences(card, "c.md").texts == texts
+    said = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+    assert said == [f"FILE=c.md: model card {key} is not a text; not read"]
+
+
+def test_what_an_other_is_named() -> None:
+    card = {"license": ["mit", "other"], "license_name": "Acme", "license_link": _LINK}
+    assert card_licences(card, "c.md").other == OtherLicence(
+        _ACME_LINK, "Acme", _AT_BOTH
+    )
 
 
 def test_the_licences_after_the_first() -> None:
@@ -92,4 +174,4 @@ def test_the_licences_after_the_first() -> None:
 
 def test_an_object_repeated_by_aliases_is_read_once() -> None:
     texts = ["mit"]
-    assert card_licences([texts, *["isc"] * 9], "c.md").texts == ("isc",)
+    assert card_licences({"license": [texts, *["isc"] * 9]}, "c.md").texts == ("isc",)

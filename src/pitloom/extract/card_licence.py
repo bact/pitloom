@@ -10,7 +10,10 @@ A text, or a list of one, is one licence. Each text of a longer list is a
 licence of its own (:mod:`pitloom.core.licence_list`), once whatever its
 letter case; a value that names none (``other``, ``unknown``) is left out
 beside one that does, with an ``INFO:``
-(``metadata-no-effect/no-license-named``). A number, true/false or a mapping
+(``metadata-no-effect/no-license-named``), but for an ``other`` that the card's
+``license_name`` names: that name, with its ``license_link``, is the licence
+(:func:`~pitloom.extract.dataset.licence.named_licence`, as for a dataset card).
+An ``other`` beside no licence stays as it is. A number, true/false or a mapping
 is no licence, and is said (``card-malformed``).
 
 See also: :mod:`pitloom.extract.dataset.licence` (a dataset card).
@@ -19,6 +22,7 @@ See also: :mod:`pitloom.extract.dataset.licence` (a dataset card).
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping, Sequence
 from typing import Final, NamedTuple
 
 from pitloom.core.dataset_metadata import FurtherLicences
@@ -29,12 +33,18 @@ from pitloom.extract._license_classify import (
     is_vague_license_value,
     is_weak_licence,
 )
+from pitloom.extract.dataset.licence import (
+    LICENSE_LINK_FIELD,
+    LICENSE_NAME_FIELD,
+    named_licence,
+)
 from pitloom.extract.dataset.values import text_of
 from pitloom.logging_config import once_path
 from pitloom.messages import emit
 from pitloom.messages.metadata_no_effect import METADATA_NO_EFFECT_NO_LICENSE_NAMED
 from pitloom.messages.text import (
     CARD_LICENSE_ITEMS_LINE,
+    CARD_LICENSE_NAME_LINE,
     CARD_LICENSE_SHAPE_LINE,
     CARD_MALFORMED,
 )
@@ -43,6 +53,7 @@ __all__ = [
     "CARD_LICENSE_LISTER",
     "CARD_LICENSE_POINTER",
     "CardLicences",
+    "OtherLicence",
     "card_licences",
 ]
 
@@ -53,6 +64,19 @@ CARD_LICENSE_POINTER: Final = "#/license"
 _KIND: Final = "huggingface-model-card"
 #: The card, as the comment of a package with several licences names it.
 CARD_LICENSE_LISTER: Final = "model card"
+#: The value that defers to ``license_name`` and ``license_link``.
+_OTHER: Final = "other"
+
+
+class OtherLicence(NamedTuple):
+    """The licence that ``license_name`` states for an ``other``."""
+
+    #: The name, with its link where the card gives one that is no licence.
+    text: str
+    #: The name alone.
+    name: str
+    #: The JSON Pointer of each key it is read from.
+    pointers: tuple[str, ...]
 
 
 class CardLicences(NamedTuple):
@@ -65,6 +89,17 @@ class CardLicences(NamedTuple):
     #: the licence is not known, else the first (``other``). Beside
     #: :attr:`texts`, every one that was left out, joined by a comma.
     vague: str | None = None
+    #: The one of :attr:`texts` that ``license_name`` states.
+    other: OtherLicence | None = None
+
+    @property
+    def pointers(self) -> tuple[str | tuple[str, ...], ...]:
+        """Where the card states each of :attr:`texts`."""
+        other = self.other
+        return tuple(
+            other.pointers if other and text == other.text else CARD_LICENSE_POINTER
+            for text in self.texts
+        )
 
     @property
     def further(self) -> FurtherLicences | None:
@@ -112,27 +147,78 @@ def _licence_of(text: str) -> str:
     return (text if read is None else read.value).lower()
 
 
-def card_licences(value: object, card: str) -> CardLicences:
-    """What *value*, the ``license`` of the model card *card* (its path or
-    address, for a warning), states."""
+def _key_text(frontmatter: Mapping[str, object], key: str, card: str) -> str | None:
+    """The text of the *key* of the *frontmatter*; one of another shape is
+    said."""
+    text, holds_text = text_of(frontmatter.get(key))
+    if not holds_text:
+        emit(
+            log,
+            CARD_MALFORMED,
+            logging.WARNING,
+            line=CARD_LICENSE_NAME_LINE,
+            once=f"card-{key}-shape:{once_path(card)}",
+            file=card,
+            field=key,
+        )
+    return text
+
+
+def _other_licence(frontmatter: Mapping[str, object], card: str) -> OtherLicence | None:
+    """The licence that ``license_name`` states for an ``other``; ``None``
+    when it names none (a ``license_link`` alone is no name)."""
+    name = _key_text(frontmatter, LICENSE_NAME_FIELD, card)
+    if name is None or is_vague_license_value(name) or is_weak_licence(name):
+        return None
+    link = _key_text(frontmatter, LICENSE_LINK_FIELD, card)
+    text, fields = named_licence(name, link)
+    pointers = CARD_LICENSE_POINTER, *(f"#/{field}" for field in fields)
+    return OtherLicence(text, name, pointers)
+
+
+def _by_licence(stated: Sequence[str], other: OtherLicence | None) -> dict[str, str]:
+    """The licences that *stated*, the texts of a card's list, names, each
+    once, by what it reads as; *other* in the place of the first ``other``,
+    but as the list spells it where the list states that licence itself."""
     named: dict[str, str] = {}
+    of_other = _licence_of(other.text) if other else ""
+    for text in stated:
+        if other and text.lower() == _OTHER:
+            named.setdefault(of_other, other.text)
+        elif not (is_vague_license_value(text) or is_weak_licence(text)):
+            key = _licence_of(text)
+            if other and named.get(key) == other.text:
+                named[key] = text
+            named.setdefault(key, text)
+    return named
+
+
+def card_licences(frontmatter: Mapping[str, object], card: str) -> CardLicences:
+    """What ``license``, with ``license_name`` and ``license_link``, of the
+    *frontmatter* of the model card *card* (its path or address, for a
+    warning) states."""
     left: list[str] = []
     vague = weak = None
-    for text in _texts(value, card):
-        if is_vague_license_value(text) or is_weak_licence(text):
-            left.append(text)
+    stated = _texts(frontmatter.get("license"), card)
+    for text in stated:
         if is_vague_license_value(text):
+            left.append(text)
             if vague is None or text.lower() == "unknown":
                 vague = text
         elif is_weak_licence(text):
+            left.append(text)
             weak = weak or text
-        else:
-            named.setdefault(_licence_of(text), text)
-    if not named and weak is not None:
-        return CardLicences((weak,), vague)
-    texts = read_list(_KIND, named.values()).statements
-    if not (texts and left):
-        return CardLicences(texts, vague)
+    if len(left) == len(stated):
+        return CardLicences(() if weak is None else (weak,), vague)
+    has_other = any(text.lower() == _OTHER for text in left)
+    other = _other_licence(frontmatter, card) if has_other else None
+    if other:
+        left = [text for text in left if text.lower() != _OTHER]
+    texts = read_list(_KIND, _by_licence(stated, other).values()).statements
+    if other and (other.text not in texts or other.text in stated):
+        other = None  # the list states that licence itself
+    if not left:
+        return CardLicences(texts, other=other)
     left_out = ", ".join(dict.fromkeys(left))
     emit(
         log,
@@ -144,4 +230,4 @@ def card_licences(value: object, card: str) -> CardLicences:
         license=left_out,
         expression=", ".join(texts),
     )
-    return CardLicences(texts, left_out)
+    return CardLicences(texts, left_out, other)

@@ -171,6 +171,7 @@ _ONE_TEXT = {
     "core-metadata-license",
     "gguf",
     "huggingface-dataset-license-name",
+    "huggingface-model-license-name",
     "onnx",
     "pytorch-pt2",
     "safetensors",

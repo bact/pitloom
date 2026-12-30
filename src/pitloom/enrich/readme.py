@@ -68,7 +68,11 @@ from pitloom.enrich._readme_licence import (
 )
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.extract._beside import LeftFolderError, link_leaves, open_regular
-from pitloom.extract.card_licence import CardLicences, card_licences
+from pitloom.extract.card_licence import (
+    CARD_LICENSE_POINTER,
+    CardLicences,
+    card_licences,
+)
 from pitloom.logging_config import field_loss_suffix, once_path
 from pitloom.messages import Line, emit
 from pitloom.messages.file_discovery import warn_dir_unlistable
@@ -388,7 +392,7 @@ class ReadmeEnricher:
         frontmatter = _model_frontmatter(model, card_path, model_dir)
         if frontmatter is None:
             return EnrichmentResult(source_name=self.name)
-        # Only the four keys read below, and only their texts: YAML aliases
+        # Only the keys read below, and only their texts: YAML aliases
         # make the whole frontmatter an expanded tree of exponential size (or
         # a cycle), and a list one text repeated past any size: each object
         # is read once. A "\ud800" in YAML is a lone
@@ -396,7 +400,7 @@ class ReadmeEnricher:
         licences = (
             CardLicences()
             if keeps_own_licence(model)
-            else card_licences(frontmatter.get("license"), str(card_path))
+            else card_licences(frontmatter, str(card_path))
         )
         relation_value = frontmatter.get("base_model_relation")
         say_unread_card_relation(relation_value, str(card_path))
@@ -406,6 +410,7 @@ class ReadmeEnricher:
             "base_model_relation": None if relation is None else relation.word,
             "license": licences.texts or ((licences.vague,) if licences.vague else ()),
             "license_raw": licences.vague,
+            "license_name": licences.other.name if licences.other else None,
             "datasets": card_dataset_texts(frontmatter.get("datasets"), card_path),
         }
         read, lone = escape_lone_surrogates_in(read)
@@ -419,7 +424,12 @@ class ReadmeEnricher:
         changed = add_card_licences(
             model,
             CardLicenceText(
-                tuple(read["license"]), left_out, card_path.name, str(card_path)
+                tuple(read["license"]),
+                licences.pointers or (CARD_LICENSE_POINTER,) * len(read["license"]),
+                left_out,
+                read["license_name"],
+                card_path.name,
+                str(card_path),
             ),
         )
         if licences.vague and (silent or changed):

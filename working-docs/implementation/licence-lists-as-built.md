@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-24
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -75,6 +75,10 @@ differs from the sketch of the design where the sketch could not say what is:
 4. A model card's `other`/`unknown` left out of a list is said with an `INFO:`,
    and a local card keeps it as a Hub card does. After 0.26.0, with 7.3b:
    `other` is declared under its `license_name`; a lone `other` stays as it is.
+   Built for 0.26.1 (`extract/card_licence.py`), the text formed as for a dataset
+   card. Taken, owner to confirm: a `license_link` alone names no licence;
+   `[other, unknown]` stays as it is; a model file that states the name without
+   the link agrees. Not changed: an `other` in a dataset card's list.
 5. A dependency's licence files are not read beside a list whose every item
    names an SPDX licence; they are when an item is only a family's name.
 6. Every conflict between metadata and a licence file is a `WARNING:`, for the
