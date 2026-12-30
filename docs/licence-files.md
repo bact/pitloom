@@ -197,6 +197,12 @@ bundled libraries (BSD-3-Clause-Open-MPI, GPL-3.0):
 - as an installed dependency, numpy states its `License-Expression`, so
   its licence files are not read by default.
 
+The text of a licence stated is compared with the licence's own words without the
+other texts of the file, up to four copies of each. Beside more copies, or beside
+two texts much like it of which one is changed (BSD-3-Clause beside BSD-2-Clause),
+it can be taken for [a changed text](#a-changed-licence-text), and none is
+concluded.
+
 ## A notice above a GNU text
 
 The texts of the GPL, LGPL and AGPL do not say whether a later version may be
