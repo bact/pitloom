@@ -207,6 +207,8 @@ externalIdentifier, type swhid: swh:1:rev:<commit>;origin=https://gitlab.example
 - A repository whose commit ids are SHA-256 gets no `swhid`, which holds SHA-1
   ids only; an `INFO:` says so
   ([`git-swhid-unusable`](message-codes-git.md#git-swhid-unusable)).
+- A merge of SBOMs of two commits [keeps one of
+  them](fragments.md#sboms-of-two-commits).
 
 Each value has a [claim](metadata-provenance.md#content-facts-the-claim-form)
 that says which branch or tag it was asked for by:

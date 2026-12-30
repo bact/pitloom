@@ -49,6 +49,8 @@ and this project adheres to
   one line, no longer guessed from `__about__.py` ([#1015])
 - Python's own warnings about a project's source, such as an invalid escape,
   are no longer printed ([#1015])
+- A merge of two SBOMs of one package read from two Git commits keeps the
+  `swhid` of the commit its download location names, with a warning ([#1022])
 
 ## [0.26.0] - 2026-12-30
 
@@ -961,6 +963,7 @@ and this project adheres to
 [#1006]: https://github.com/bact/pitloom/pull/1006
 [#1007]: https://github.com/bact/pitloom/pull/1007
 [#1016]: https://github.com/bact/pitloom/pull/1016
+[#1022]: https://github.com/bact/pitloom/pull/1022
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#1017]: https://github.com/bact/pitloom/pull/1017
