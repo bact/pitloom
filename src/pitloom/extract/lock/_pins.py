@@ -13,9 +13,9 @@ See also: :mod:`pitloom.extract.lock.common`, which re-exports these names.
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator, Set
 from pathlib import Path
-from typing import Literal, TypeVar
+from typing import Any, Literal, TypeVar
 
 from packaging.requirements import InvalidRequirement
 from packaging.specifiers import SpecifierSet
@@ -164,12 +164,41 @@ def _real_pins(
     return real
 
 
+def packages_named(packages: object, wanted: Set[str]) -> Iterator[dict[str, Any]]:
+    """The table entries of a lock's package list whose ``name`` is one of
+    *wanted* (PEP 503 names), in file order; anything else is skipped
+    silently (the runtime-closure pass already warned about it)."""
+    for raw in packages if isinstance(packages, list) else []:
+        if (
+            isinstance(raw, dict)
+            and isinstance(raw.get("name"), str)
+            and canonicalize_name(raw["name"]) in wanted
+        ):
+            yield raw
+
+
+def other_versions(
+    package: str, versions: tuple[str, ...], entries: object
+) -> tuple[str, ...]:
+    """The releases of *package* that the ``[[package]]`` tables *entries* of a
+    lock state, whatever their group or source, but for *versions*."""
+    stated = [
+        (package, entry["version"])
+        for entry in packages_named(entries, frozenset({canonicalize_name(package)}))
+        if isinstance(entry.get("version"), str)
+        and not is_placeholder("version", entry["version"])
+        and not any(is_same_version(entry["version"], one) for one in versions)
+    ]
+    return distinct_versions(stated)
+
+
 def resolve_pinned_dependencies(
     pins: Iterable[tuple[str, str] | tuple[str, str, str]],
     lock_file: str | Path,
     *,
     on_conflict: Literal["skip", "abort"] = "skip",
     said: Said | None = None,
+    entries: object = None,
 ) -> list[str] | None:
     """Group pins by canonical name and format each as ``name<op>version``
     (``==`` for a ``(name, version)`` pair).
@@ -187,6 +216,8 @@ def resolve_pinned_dependencies(
             file (``requirements.txt``).
         said: A per-run memo: a package skipped with the same versions in
             two passes over one lock is said once.
+        entries: The lock's ``[[package]]`` tables, for the versions it holds
+            that are not in *pins* (:func:`other_versions`).
     """
     file_label = lock_file.name if isinstance(lock_file, Path) else str(lock_file)
     dependencies: list[str] = []
@@ -212,7 +243,9 @@ def resolve_pinned_dependencies(
                 )
                 return None
             warn_conflicting_versions(file_label, name, all_versions, said=said)
-            note_several_versions(name, distinct_versions(group))
+            versions = distinct_versions(group)
+            others = other_versions(name, versions, entries)
+            note_several_versions(name, versions, others)
             continue
         dependencies.append(f"{name}{op}{version}")
     return dependencies

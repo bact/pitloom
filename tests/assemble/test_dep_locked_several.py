@@ -370,3 +370,87 @@ def test_another_spelling_of_the_name(
     ):
         groups = group_dependencies(needs, "demo", several=several).groups
         assert [group.version for group in groups] == versions
+
+
+_COMMIT = "0" * 40
+#: An entry of the lock that pins nothing for the project: another group's, or of
+#: a source that has no release on PyPI.
+_OTHER_ENTRIES = {
+    "pdm-group": ("pdm", 'groups = ["dev"]\n'),
+    "pdm-git": (
+        "pdm",
+        'groups = ["default"]\ngit = "https://example.com/a"\n'
+        f'revision = "{_COMMIT}"\n',
+    ),
+    "poetry-group": (
+        "poetry",
+        'optional = false\npython-versions = "*"\ngroups = ["dev"]\nfiles = []\n',
+    ),
+    "poetry-git": (
+        "poetry",
+        'optional = false\npython-versions = "*"\ngroups = ["main"]\nfiles = []\n'
+        '[package.source]\ntype = "git"\nurl = "https://example.com/a"\n'
+        f'reference = "main"\nresolved_reference = "{_COMMIT}"\n',
+    ),
+    "pylock-git": (
+        "pylock",
+        '[packages.vcs]\ntype = "git"\nurl = "https://example.com/a"\n'
+        f'commit-id = "{_COMMIT}"\n',
+    ),
+    "uv-unreferenced": ("uv", _UV_SOURCE),
+}
+
+
+@pytest.mark.parametrize("installed", ["3.0", "4.0"])
+@pytest.mark.parametrize("case", _OTHER_ENTRIES)
+def test_every_version_the_lock_holds_counts(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    case: str,
+    installed: str,
+) -> None:
+    """The installed version is a locked one whatever it is locked for; one that
+    is not is said beside them all. The main package's record keeps the pins."""
+    kind, more = _OTHER_ENTRIES[case]
+    file, text = _LOCKS[kind]("1.0", "2.0")
+    table = "packages" if kind == "pylock" else "package"
+    text += _ENTRY.format(table=table, name="Loom_A", version="3.0", more=more)
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        graph = _graph(tmp_path, monkeypatch, (file, text), installed)
+    (package,) = _packages(graph)
+    lines = [line for code, line in coded(caplog) if code == _CODE]
+    if installed == "3.0":
+        assert package["software_packageVersion"] == "3.0"
+        assert not lines and not _conflicts(graph)
+    else:
+        assert "software_packageVersion" not in package
+        assert len(lines) == 1 and "'1.0', '2.0', '3.0'; not used" in lines[0]
+        (record,) = _conflicts(graph)
+        values = [one["value"] for one in record["candidate"]]
+        assert values == ["1.0", "2.0", "3.0", "4.0"]
+    (main,) = [
+        json.loads(one["statement"])
+        for one in graph
+        if one["type"] == "Annotation"
+        and "locked_dependency" in one["statement"]
+        and json.loads(one["statement"])["kind"] == "conflict"
+    ]
+    assert [one["value"] for one in main["candidate"]] == ["1.0", "2.0"]
+
+
+@pytest.mark.parametrize(("folder", "version"), [("2.0", "2.0"), ("3.0", None)])
+def test_a_placeholder_pin_does_not_pin_a_folder_of_two_names(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    folder: str,
+    version: str | None,
+) -> None:
+    needs = ("loom-a>=1", "loom-a===UNKNOWN")
+    lock = _pylock("1.0", "2.0")
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        graph = _graph(tmp_path, monkeypatch, lock, folder, needs, folder="loom_b")
+    versions = {one.get("software_packageVersion") for one in _packages(graph)}
+    assert version in versions
+    assert (_CODE in dict(coded(caplog))) == (version is None)

@@ -66,11 +66,13 @@ class NotLocked(NamedTuple):
 
 
 def by_name(several: Iterable[SeveralVersions]) -> dict[str, tuple[str, ...]]:
-    """The versions of each package of *several*, by its PEP 503 name, as the
-    lock's own record lists them; of two entries of one name, the first's."""
+    """The versions of each package of *several*, by its PEP 503 name, those
+    it holds for something else included, one of two that print alike; of two
+    entries of one name, the first's."""
     found: dict[str, tuple[str, ...]] = {}
     for one in several:
-        found.setdefault(canonicalize_name(one.package), told_apart(one.versions))
+        versions = told_apart((*one.versions, *one.others))
+        found.setdefault(canonicalize_name(one.package), versions)
     return found
 
 

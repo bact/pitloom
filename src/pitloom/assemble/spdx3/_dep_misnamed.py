@@ -31,6 +31,7 @@ from typing import TYPE_CHECKING, Final, NamedTuple
 from packaging.utils import canonicalize_name
 
 from pitloom.assemble.spdx3._dep_version_conflict import installed_conflict
+from pitloom.assemble.spdx3._deps_pin_checks import is_placeholder_pin
 from pitloom.assemble.spdx3.deps_installed import (
     VERSION_FROM_ENVIRONMENT,
     VERSION_FROM_PIN,
@@ -172,6 +173,7 @@ class MisnamedFolders:
             canonicalize_name(one.name)
             for one in resolved
             if one.version_from == VERSION_FROM_PIN
+            and not is_placeholder_pin(one.version)
         }
         settled = []
         for one in resolved:

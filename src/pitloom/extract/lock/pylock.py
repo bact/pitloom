@@ -227,7 +227,7 @@ def extract_pylock_dependencies(project_dir: Path) -> list[str] | None:
         for pair in (_pinned_pair_for_package(pkg, environment) for pkg in packages)
         if pair is not None
     ]
-    return resolve_pinned_dependencies(pairs, _LOCK_NAME)
+    return resolve_pinned_dependencies(pairs, _LOCK_NAME, entries=packages)
 
 
 def _default_group_environment(

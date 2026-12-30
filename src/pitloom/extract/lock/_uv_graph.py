@@ -30,6 +30,7 @@ from pitloom.extract.lock.common import (
     is_usable_name,
     is_usable_version,
     note_several_versions,
+    other_versions,
     warn_conflicting_versions,
     warn_malformed_entry_not_table,
     warn_missing_name,
@@ -143,19 +144,21 @@ def find_root_package(
     return None
 
 
-def _note_several(name: str, versions: list[object]) -> None:
+def _note_several(name: str, versions: list[object], entries: object) -> None:
     """Note *name* as pinned at the several *versions* its entries state
     (:func:`~pitloom.extract.lock.common.note_several_versions`). An entry
     with no version, or an empty one, is absent and no candidate (step 8
     Q16, ruled 2026-12-21), so fewer than two releases stated notes
-    nothing; a version that is not text notes nothing either."""
+    nothing; a version that is not text notes nothing either. *entries*: all of
+    the package in the lock, whether or not the project refers to them."""
     stated = [v for v in versions if strength_of("version", v) is not None]
     texts = [version for version in stated if isinstance(version, str)]
     if len(texts) != len(stated):
         return
     releases = distinct_versions((name, v) for v in texts)
     if len(releases) > 1:
-        note_several_versions(name, releases)
+        others = other_versions(name, releases, entries)
+        note_several_versions(name, releases, others)
 
 
 def entries_for_reference(
@@ -279,7 +282,7 @@ def resolved_entries(
             {"no version" if v is None else str(v) for v in versions},
             said=said,
         )
-        _note_several(name, versions)
+        _note_several(name, versions, by_name[canonical])
         return []
     return entries
 

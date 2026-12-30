@@ -29,7 +29,6 @@ from typing import Any
 
 from pitloom.extract.lock._extra_pins import (
     extra_pairs,
-    packages_named,
     requirement_names,
 )
 from pitloom.extract.lock.common import (
@@ -37,6 +36,7 @@ from pitloom.extract.lock.common import (
     has_required_top_level_table,
     is_usable_version,
     load_lock_toml,
+    packages_named,
     resolve_pinned_dependencies,
     shape_validated_package,
     warn_non_registry_source,
@@ -107,7 +107,7 @@ def extract_poetry_lock_dependencies(
         pairs,
         lambda raw: raw.get("optional") is True and _is_main_group(raw, said),
     )
-    return resolve_pinned_dependencies(pairs, _LOCK_NAME, said=said)
+    return resolve_pinned_dependencies(pairs, _LOCK_NAME, said=said, entries=packages)
 
 
 _NON_PEP508_SOURCE_TYPES = frozenset({"directory", "file", "git", "url"})
@@ -229,4 +229,7 @@ def extract_poetry_lock_extra_pins(
         pkg = _main_group_package_or_none(raw, said, allow_optional=True)
         if pkg is not None:
             pairs.append((pkg["name"], pkg["version"]))
-    return resolve_pinned_dependencies(pairs, _LOCK_NAME, said=said) or []
+    entries = data.get("package")
+    return (
+        resolve_pinned_dependencies(pairs, _LOCK_NAME, said=said, entries=entries) or []
+    )

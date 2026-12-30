@@ -25,6 +25,9 @@ version, and the SBOM had the installed one, 8.5.1.
 
 - The installed version is used also when it is locked for a marker that is false
   here: the ruling asks for a locked one, and a lock's marker is not evaluated.
+- Every version the lock holds of the package counts, also one only a development
+  group has or one from Git or a URL, which is no pin of the project's: the ruling
+  says a locked one. The lock's record on the main package keeps to the pins.
 - Nothing else is read from an installed copy whose version is refused (licence,
   author, URLs): it is another release. PyPI's record of the name is still asked
   when online, as for any dependency with no version, and is of the latest
@@ -47,6 +50,11 @@ version, and the SBOM had the installed one, 8.5.1.
 - Not a transitive package at several versions: it was in no list before either.
 - Not `requirements.txt` with one package at two versions: none of its pins is
   read, so it is no lock, and the installed version is taken as with none.
+- Not a lone placeholder pin (`===UNKNOWN`): its package has no version, and the
+  licence and author of what is installed, with no line, as without a lock.
+- A pin for elsewhere of the installed release does not make a folder of two names
+  give its version ([installed-folder-of-two-names.md](installed-folder-of-two-names.md)).
+- The `develop` section of `Pipfile.lock` is not looked at.
 - Not a `uv.lock` package of which one entry has no version: no list of versions
   is kept of it.
 - Not `loom env`, a wheel or the build hook: none reads a lock.

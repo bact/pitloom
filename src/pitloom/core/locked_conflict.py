@@ -55,10 +55,12 @@ _VERSION: Final = "version"
 
 class SeveralVersions(NamedTuple):
     """A *package* its lock pins at several releases: *versions*, one per
-    release, each as the lock spells it."""
+    release, each as the lock spells it. *others*: those the lock holds for
+    something else (a development group, or an entry from a URL or Git)."""
 
     package: str
     versions: tuple[str, ...]
+    others: tuple[str, ...] = ()
 
 
 def _record(claim: cm.Claim, several: SeveralVersions) -> cm.ConflictRecord:
