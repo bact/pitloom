@@ -125,11 +125,6 @@ def onnx_properties(
         properties[key] = prop.value
         locations[key] = f"/metadata_props/{index}/value"
         stated.setdefault(prop.key, []).append((prop.value, locations[key]))
-    repeated = {key: found for key, found in stated.items() if len(found) > 1}
-    if repeated:
-        _warn_repeated_keys(
-            {key: [value for value, _ in found] for key, found in repeated.items()}
-        )
     record_key_claims(
         provenance,
         PROPERTY_PREFIX,
@@ -137,6 +132,21 @@ def onnx_properties(
         label,
         location=locations.__getitem__,
     )
+    records, unlisted = _repeated_records(stated, label)
+    return OnnxProperties(properties, natives, locations, records, unlisted)
+
+
+def _repeated_records(
+    stated: Mapping[str, list[tuple[str, str]]], label: str
+) -> tuple[tuple[cm.ConflictRecord, ...], int]:
+    """The record of each ``metadata_props`` key that *stated*, the values and
+    locations of each, has with different values, and how many values are
+    in none; the one warning for them all."""
+    repeated = {key: found for key, found in stated.items() if len(found) > 1}
+    if repeated:
+        _warn_repeated_keys(
+            {key: [value for value, _ in found] for key, found in repeated.items()}
+        )
     records: list[cm.ConflictRecord] = []
     left, unlisted = MAX_MODEL_ENTRIES, 0
     for key, found in repeated.items():
@@ -145,7 +155,7 @@ def onnx_properties(
         if record is not None:
             records.append(record)
             left -= len(record.candidates) - 1
-    return OnnxProperties(properties, natives, locations, tuple(records), unlisted)
+    return tuple(records), unlisted
 
 
 def _repeated_record(
