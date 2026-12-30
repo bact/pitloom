@@ -159,7 +159,8 @@ def adopt_project_authors(
         )
     except (OSError, ValueError) as exc:
         reraise_internal(exc)
-        warn_project_authors_unread(project_dir, exc)
+        if not quiet:
+            warn_project_authors_unread(project_dir, exc)
         return False
     # the licence file the project names outside it, said by this read
     metadata.licence_files_tried = joined_tried(

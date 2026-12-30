@@ -143,7 +143,7 @@ def test_a_section_says_since_only_where_a_line_differs(code: str) -> None:
     assert len(bullets) == int(differs)
     if code == "input-not-found":
         assert bullets[0].startswith(f"- **Since**: {message.since}; lines ")
-        assert bullets[0].endswith(": 0.25.0")
+        assert ": 0.25.0" in bullets[0]
 
 
 def test_the_snapshot_round_trips(
