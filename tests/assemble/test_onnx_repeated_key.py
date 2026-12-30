@@ -209,17 +209,21 @@ def test_the_values_past_the_cap_are_counted(
 def test_the_length_of_the_values_is_capped(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Of all keys together; none is listed after one that has no room, and a
-    key with none listed has no record."""
-    cap = replace(passed_over_room.PASSED_OVER_CHARS_CAP, limit=10)
+    """Of all keys together, with each key, twice, and the value that stands;
+    one with no room is passed by, and a key with none listed has no record."""
+    once = 2 * len("property.metadata_props.a") + len("z")
+    cap = replace(passed_over_room.PASSED_OVER_CHARS_CAP, limit=once + 10)
     monkeypatch.setattr(passed_over_room, "PASSED_OVER_CHARS_CAP", cap)
     long = "x" * 6
-    props = [("a", long), ("a", "1234"), ("a", "z"), ("b", "y"), ("b", "z")]
+    values = (long * 2, long, "1234", "z")
+    props = [*(("a", value) for value in values), ("b", "y"), ("b", "z")]
     sbom = _model(_write(tmp_path / "m.onnx", *props))
-    assert [v for v, *_ in _candidates(_records(sbom)["a"])] == ["z", "1234", long]
+    kept, *rest = _records(sbom)["a"]["candidate"]
+    assert [one["value"] for one in (kept, *rest)] == ["z", "1234", long]
+    assert kept["note"] == "1 more value(s) of the key not listed"
     assert list(_records(sbom)) == ["a"]
     err = capsys.readouterr().err
-    assert "larger than the 10-character conflict-record cap; the first 2 other" in err
+    assert "character conflict-record cap; 2 other" in err
 
 
 def test_no_value_is_said(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -231,7 +235,13 @@ def test_no_value_is_said(tmp_path: Path, capsys: pytest.CaptureFixture[str]) ->
     assert "FAKEpw12345" in json.dumps(_records(sbom))
 
 
-def test_a_key_past_the_property_cap_has_no_record(tmp_path: Path) -> None:
+def test_a_key_past_the_property_cap_has_no_record(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Nor do its values take the room of the others'."""
     props = [(f"k{number}", "1") for number in range(1001)]
-    sbom = _model(_write(tmp_path / "m.onnx", *props, ("k0", "2"), ("k1000", "2")))
+    many = [("k1000", str(number)) for number in range(1002)]
+    sbom = _model(_write(tmp_path / "m.onnx", *props, *many, ("k0", "2")))
     assert list(_records(sbom)) == ["k0"]
+    err = capsys.readouterr().err
+    assert "2 key(s) appear more than once" in err and "conflict-record cap" not in err

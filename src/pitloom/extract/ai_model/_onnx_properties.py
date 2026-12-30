@@ -20,6 +20,7 @@ from __future__ import annotations
 import dataclasses
 import logging
 from collections.abc import Mapping
+from itertools import islice
 from typing import Any, NamedTuple
 
 from pitloom.core import claim as cm
@@ -33,8 +34,8 @@ from pitloom.core.model_originators import (
     ORIGINATORS_PROVENANCE_KEY,
     originator_names_cut,
 )
-from pitloom.core.passed_over_room import PassedOverRoom
-from pitloom.core.source_metadata import record_scalar_property
+from pitloom.core.passed_over_room import PassedOverRoom, with_count
+from pitloom.core.source_metadata import MAX_MODEL_ENTRIES, record_scalar_property
 from pitloom.extract.ai_model._content_claims import (
     content_source,
     from_stated_claim,
@@ -131,7 +132,11 @@ def onnx_properties(
         location=locations.__getitem__,
     )
     room = PassedOverRoom()
-    records = _repeated_records(stated, label, room)
+    # The keys that :func:`~pitloom.extract.ai_model.limits.cap_entries` keeps.
+    kept = set(islice(properties, MAX_MODEL_ENTRIES))
+    written = {k: v for k, v in stated.items() if _METADATA_PROPS_PREFIX + k in kept}
+    _warn_repeated_keys([key for key, found in stated.items() if len(found) > 1])
+    records = _repeated_records(written, label, room)
     return OnnxProperties(properties, natives, locations, records, room)
 
 
@@ -140,11 +145,8 @@ def _repeated_records(
 ) -> tuple[cm.ConflictRecord, ...]:
     """The record of each ``metadata_props`` key that *stated*, the values and
     locations of each, has with different values, each other value listed
-    while it has *room*; the one warning for them all."""
-    repeated = {key: found for key, found in stated.items() if len(found) > 1}
-    if repeated:
-        _warn_repeated_keys(list(repeated))
-    records = (_repeated_record(*item, label, room) for item in repeated.items())
+    while it has *room*."""
+    records = (_repeated_record(*item, label, room) for item in stated.items())
     return tuple(record for record in records if record is not None)
 
 
@@ -163,20 +165,28 @@ def _repeated_record(
     for value, place in found:
         if value and value != kept:
             others.setdefault(value, place)
-    listed = {value: at for value, at in others.items() if room.take(len(value))}
+    # What a record of any size writes: the key, as its field and in its rule,
+    # and the value that stands.
+    once = 2 * len(field) + len(kept)
+    listed: dict[str, str] = {}
+    for value, place in others.items():
+        if room.take(len(value) + (0 if listed else once)):
+            listed[value] = place
     over = len(others) - len(listed)
-    note = f"{over} more value(s) of the key not listed" if over else None
     record = cm.ConflictRecord(
         field=field,
         candidates=tuple(
             claim_candidate(
                 field,
-                cm.Claim(
-                    field=field,
-                    source=content_source(label, place),
-                    asserter=cm.ORIGINATOR,
-                    basis=cm.DECLARED,
-                    note=note if value == kept else None,
+                with_count(
+                    cm.Claim(
+                        field=field,
+                        source=content_source(label, place),
+                        asserter=cm.ORIGINATOR,
+                        basis=cm.DECLARED,
+                    ),
+                    over if value == kept else 0,
+                    "the key",
                 ),
                 value,
                 cm.SELECTED if value == kept else cm.PASSED_OVER,
@@ -191,7 +201,9 @@ def _repeated_record(
 def _warn_repeated_keys(keys: list[str]) -> None:
     """One warning for every repeated ``metadata_props`` key in a file,
     naming the first few, each cut short; never a value, which can be a
-    secret of any form."""
+    secret of any form; none with no key."""
+    if not keys:
+        return
     shown = ", ".join(one_line(key, limit=_SHOWN_KEY_CHARS) for key in keys[:3])
     more = ", ..." if len(keys) > 3 else ""
     emit(

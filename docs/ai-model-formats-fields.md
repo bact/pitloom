@@ -170,7 +170,7 @@ of its folder (a trainer's `optimizer.pt` and the like do not):
     `opset.<domain>` and every `metadata_props` entry as
     `metadata_props.<key>`; a repeated key keeps its last value, with one
     `WARNING: ... ONNX metadata_props: <N> key(s) appear more than once;
-    kept the last value of each (one that differs is in a conflict record):
+    kept the last value of each (a conflict record can list the others):
     <keys> [model-field-conflict]` per file.
 19. The class of the object at the top of `data.pkl`, found by `fickling`
     without running the pickle: the module's class for a full-model save
