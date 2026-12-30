@@ -155,8 +155,8 @@ blind set lose their licence (the study: 1.4).
   `stdint.txt`), where none was concluded before either.
 - The two blind sets: 50 of 2,854 and 54 of 3,498 lose their licence
   ([figures](changed-licence-words-blind-set-2.md)).
-- 200 licence files, three runs each: 4.5 s before, 4.9 s after (10% more); the
-  slowest file 193 ms, then 247 ms. Built texts: at most 0.21 s for the comparison
+- 200 licence files, three runs each: 4.8 s before, 5.5 s after (14% more); the
+  slowest file 198 ms, then 271 ms. Built texts: at most 0.21 s for the comparison
   with the rule.
 
 ## When 0.26.0 is out
