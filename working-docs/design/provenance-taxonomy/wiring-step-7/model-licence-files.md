@@ -51,8 +51,9 @@ no token.
 - Requests are added only where the card states a licence and there is a file:
   98 of the 500 most downloaded, 127 of the 500 most liked. A model has one
   licence file, seldom more (at most four).
-- All 325 files were fetched. 19 were answered 429 at first, with six
-  requests at a time; none with two at a time and a wait.
+- All 325 files were fetched, none refused. With six requests at a time 19 were
+  answered 429; with two at a time, and a retry after a wait, none was in the
+  end (how many needed the retry was not counted).
 - No file is over 64 KiB. The largest text that LicenseID does not know is
   43 KB, the median 8 KB.
 
