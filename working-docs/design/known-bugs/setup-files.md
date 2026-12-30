@@ -18,11 +18,6 @@ gaps), and the
 
 ### Found in review rounds, not yet prioritised
 
-- [ ] **A slow pattern in a project's PDM settings hangs the run (S-M,
-  0.26.1).** `[tool.pdm.version] pattern` is run by pdm-backend in-process; one
-  that backtracks heavily on a 50-character file was still running after 120 s,
-  with no line. A local directory has no time cap; a Git URL's clone was not
-  checked. *Found 2026-12-30.*
 - [ ] **A `setup()` call that never runs gives the name and version (S-M).**
   `iter_setup_calls` takes the shallowest call (`ast.walk` order), so one in a
   function nobody calls wins over a real one nested as deep or deeper
@@ -76,3 +71,13 @@ gaps), and the
   unreadable `install_requires` differs from that of `install_requires=[]` by
   one missing provenance entry, so the file alone does not say the list is not
   known. *Found 2026-12-30.*
+- [ ] **A `pyproject.toml` `package-dir` hides `src` for `setup.cfg`'s `attr:`
+  (S, low).** With the version in `setup.cfg`, a `package-dir` of its own in
+  `pyproject.toml` and an undeclared `src/`, setuptools reads under `src`;
+  Pitloom does not. *Found 2026-12-30, from the code.*
+
+## Fixed
+
+- [x] **A slow pattern in a project's PDM settings hangs the run (S-M,
+  0.26.1).** Fixed by #1014: a pattern of the project's own needs
+  `--allow-build`.

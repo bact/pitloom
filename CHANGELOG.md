@@ -24,6 +24,8 @@ and this project adheres to
 
 ### Fixed
 
+- A PDM `pattern`, `tag_regex` or Mercurial `tag_filter` of the project's own
+  needs `--allow-build`, else no version ([#1014])
 - A setuptools `attr:` version is read as setuptools reads it: the first
   top-level literal (a tuple or number too), never a docstring, function or
   `try:` ([#000])
@@ -947,6 +949,7 @@ and this project adheres to
 [#1006]: https://github.com/bact/pitloom/pull/1006
 [#1007]: https://github.com/bact/pitloom/pull/1007
 [#000]: https://github.com/bact/pitloom/pull/000
+[#1014]: https://github.com/bact/pitloom/pull/1014
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
