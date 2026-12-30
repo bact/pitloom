@@ -31,12 +31,30 @@ _NAMES = {
     "LGPL-3.0": "Lesser General Public License",
     "AGPL-3.0": "Affero General Public License",
 }
-_COPYRIGHT = "Demo 1.3\nCopyright (C) 2020 Ann Example\n\n"
+_COPYRIGHT = "Copyright (C) 2020 Ann Example\n\n"
 _TITLE = "GNU GENERAL PUBLIC LICENSE\n   Version 2, June 1991\n\n Copyright"
 _LATER, _ONLY = "GPL-2.0-or-later", "GPL-2.0-only"
 
 
 _OR_LATER = "either version {} of the License, or\n(at your option) any later version."
+
+
+@pytest.mark.parametrize(
+    ("above", "below", "stated"),
+    [
+        ("Under GPLv2+.", "Demo itself is under version 2 only.", None),
+        ("Under GPLv2+.", "This program is under GPL-2.0-only.", None),
+        ("Under GPLv2+.", "Under version 2 of the License only.", None),
+        ("Under GPLv2+.", "Under version 3 only.", _LATER),
+        ("Under GPL-2.0-only.", "This program is under GPLv2+.", _ONLY),
+    ],
+)
+def test_only_said_below_the_text_leaves_it_open(
+    above: str, below: str, stated: str | None
+) -> None:
+    """The text shows a notice of a later version, and none that says ``only``."""
+    text = f"{above}\n\n{_TITLE}\n\n{below}\n"
+    assert variant_above(text, "GPL-2.0") == stated
 
 
 def _version(licence: str) -> str:
@@ -115,6 +133,26 @@ def test_the_notice_above_a_whole_text_states_its_variant(licence: str) -> None:
         ("Never under the GPL, version 2 or later.", None),
         ("License: GPL\nRequires: Python 2 or later", None),
         ("GPL, for GTK 2 or later.", None),
+        # Beside a sentence on another licence or version, or on another work.
+        ("Under GPLv2+.\nYou should have received a copy of the GNU AGPL.", None),
+        ("Under GPLv2+.\nA copy of the GNU GPL version 3 is included below.", None),
+        ("Under GPLv2+.\nhttps://www.gnu.org/licenses/lgpl-2.0.html", None),
+        ("Under GPLv2+.\nSee <https://www.gnu.org/licenses/gpl-3.0.html>", None),
+        ("Under GPLv2+.\nSee <https://www.gnu.org/licenses/gpl-2.0.html>", _LATER),
+        (
+            "Under GPLv2+.\n\nlibfoo is distributed in the hope that it will be "
+            "useful, but WITHOUT ANY WARRANTY.",
+            None,
+        ),
+        # Quoted, doubted or a box to tick.
+        ('"Under GPLv2+."', None),
+        ("Under GPLv2+ (?)", None),
+        ("( ) GPLv2+", None),
+        ("\u2610 GPLv2+", None),
+        # A name alone may be that of a part, of a licence or of an example.
+        ("libfoo 1.3:\nThis library is under GPLv2+.", None),
+        ("MPL-2.0\n\nGPLv2+", None),
+        ("Example 1.1\n\nUnder GPLv2+.", None),
         # Of another work, a part or a time, or with an exception.
         ("Demo bundles libfoo.\n\nlibfoo is under GPLv2+.", None),
         ("libfoo (in vendor/libfoo)\n\nThis library is under GPLv2+.", None),
@@ -140,10 +178,10 @@ def test_the_notice_above_a_whole_text_states_its_variant(licence: str) -> None:
         ("It holds foo\n\nLicensed under GPLv2+, with foo.", None),
         # A heading, copyright lines and the paragraphs of a notice.
         ("Demo\nLicensed under GPLv2+", None),
-        ("Demo version 1.3\nLicensed under GPLv2+", _LATER),
+        ("Demo version 1.3\nLicensed under GPLv2+", None),
         ("Demo - makes many things\nLicensed under GPLv2+", None),
         ("Demo - the server part\nLicensed under GPLv2+", None),
-        ("# Demo v1.3.2\nLicensed under GPLv2+", _LATER),
+        ("# Demo v1.3.2\nLicensed under GPLv2+", None),
         ("My Own Demo Tool\nLicensed under GPLv2+", None),
         ("Demo, version 2 only\nLicensed under GPLv2+", None),
         ("Sample notice\nLicensed under GPLv2+", None),
@@ -231,6 +269,8 @@ def test_no_notice_above_a_text_of_the_family(text: str, licence: str) -> None:
         "\n",
         ". ",
         "\n#",
+        "(  ",
+        "<https://",
         "a",
     ],
 )

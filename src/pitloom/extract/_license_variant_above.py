@@ -11,10 +11,11 @@ your option) any later version``), which a licence file may hold above the text.
 :func:`variant_above` reads it there only: the text itself holds such a notice as
 an example of how to apply it.
 
-All that stands above has to be known: a name with its version, copyright lines, a
-notice of a known form (:data:`_NOTICE`), the paragraphs written with it
-(:data:`_BESIDE`). With any other sentence nothing is read, as it may limit the
-notice (``when built with x``), make it an example, or tell of another work.
+All that stands above has to be known: copyright lines, a notice of a known form
+(:data:`_NOTICE`), the paragraphs written with it (:data:`_BESIDE`), in plain
+signs (:data:`_PLAIN`). With any other line nothing is read, as it may limit the
+notice (``when built with x``), make it an example, or tell of another work: a
+name alone (``libfoo 1.3``) may be that of a part.
 
 See also: :mod:`pitloom.extract._license_statement` (the reading that asks) and
 :mod:`pitloom.extract._license_variant` (the forms of an id).
@@ -65,8 +66,6 @@ _THIS: Final = (
     r"this (?:program|library|software|package|project|work|code|product"
     r"|application|tool|plugin|driver|extension)"
 )
-#: The package in a paragraph that states no licence, by a name perhaps.
-_WORK: Final = rf"(?:{_THIS}|[a-z]+)"
 #: A notice in words, whole.
 _NOTICE: Final = re.compile(
     rf"(?:{_THIS} is |licen[cs]e(?: type)? )?(?:"
@@ -87,12 +86,12 @@ _ADDRESS: Final = (
 )
 #: A sentence written with a notice, whole: no warranty, where the text is.
 _BESIDE: Final = re.compile(
-    rf"{_WORK} is distributed in the hope that it will be useful but without any "
+    rf"{_THIS} is distributed in the hope that it will be useful but without any "
     r"warranty(?: without even the implied warranty of merchantability"
     r"(?: or fitness for a particular purpose)?)?"
     rf"|see {_NAMED} for more details"
     rf"|you should have received a copy of {_NAMED}(?: version {_NUMBER})?"
-    rf"(?: along with {_WORK})?(?: (?:if not )?see {_URL}"
+    rf"(?: along with {_THIS})?(?: (?:if not )?see {_URL}"
     rf"| if not write to the free software foundation(?: {_ADDRESS})*)?"
     rf"|if not (?:see {_URL}|write to the free software foundation(?: {_ADDRESS})*)"
     rf"|{_ADDRESS}(?: {_ADDRESS})*"
@@ -107,33 +106,55 @@ _BESIDE: Final = re.compile(
 _FSF_COPYRIGHT: Final = re.compile(
     r"copyright (?:c )?[\d ]+free software foundation(?: inc)?"
 )
-#: A heading: one name and a version with a dot (``Demo version 1.3``), not one
-#: that tells since or until when.
-_HEADING: Final = re.compile(
-    r"(?!(?:since|from|after|before|until|till|to|for|in|as|with|by|upto) )"
-    r"[a-z][a-z0-9]* (?:version |v )?\d+(?:\.\d+)+"
-)
-#: Signs that strike a notice out, or leave it to be chosen (``- [ ] GPLv2+``), and
-#: letters no form has.
-_NOT_READ: Final = re.compile(r"[~!\[\]]|[^\W\d_a-zA-Z]")
+#: A number told of a licence in words: ``version 2``, ``gplv 2``, ``gpl 2.0``.
+_VERSION: Final = re.compile(rf"\b(?:version|v|gplv?|licen[cs]e) ({_NUMBER})\b")
+#: The address of a page, in the angle brackets it may be written in.
+_LINK: Final = re.compile(r"<(https?://[^\s<>]{1,200})>")
+#: The signs of plain text and of a comment. Any other may strike a notice out,
+#: quote it, doubt it (``GPLv2+?``) or leave it to be chosen (``[ ] GPLv2+``).
+_PLAIN: Final = re.compile(r"[\sA-Za-z0-9.,;:()/+*#=_-]*")
+#: A box to tick, or a list's own number left empty.
+_EMPTY: Final = re.compile(r"\(\s*\)")
 
 
 def _words(text: str) -> str:
     return " ".join(_WORD.findall(text.lower()))
 
 
-def _without_heading(text: str) -> str:
-    """*text* without its copyright lines and the heading it starts with
-    (:data:`_HEADING`)."""
-    lines = [
+def _without_copyright(text: str) -> str:
+    """*text* without its copyright lines."""
+    return "\n".join(
         line
         for line in without_copyright_lines(text).splitlines()
         if _FSF_COPYRIGHT.fullmatch(_words(line)) is None
-    ]
-    first = next((at for at, line in enumerate(lines) if _words(line)), 0)
-    if lines and _HEADING.fullmatch(_words(lines[first])) is not None:
-        del lines[first]
-    return "\n".join(lines)
+    )
+
+
+def _kinds_of(words: str) -> set[str]:
+    """The kinds of the licences *words* name (``L``, ``A``, none)."""
+    return {_KINDS.get(a or b, "") for a, b in _KIND.findall(words)}
+
+
+def _goes_with(words: str, kind: str, version: str) -> bool:
+    """Whether *words* are a sentence written with a notice, and name no licence
+    but that of *kind* and *version*, or the GPL of that version, which notices of
+    the others name by mistake."""
+    if _BESIDE.fullmatch(words) is None or not _kinds_of(words) <= {kind, ""}:
+        return False
+    return all(_full(number) == version for number in _VERSION.findall(words))
+
+
+def _full(number: str) -> str:
+    """*number* as an id has it: ``2.0`` for ``2``."""
+    return number if "." in number else f"{number}.0"
+
+
+def _is_said_only(below: str, version: str) -> bool:
+    """Whether the words *below* the title say ``version 2 only``, which no text
+    of these licences does."""
+    said = rf"\b(?:version|v|gplv?) {re.escape(version.removesuffix('.0'))}(?:\.0)? "
+    only = re.compile(rf"{said}(?:of the licen[cs]e )?only\b")
+    return only.search(_words(below)) is not None
 
 
 def _stated(words: str, kind: str, version: str) -> str | None:
@@ -143,9 +164,7 @@ def _stated(words: str, kind: str, version: str) -> str | None:
     notice = _NOTICE.fullmatch(words)
     if notice is None:
         return None
-    number = notice["number"]
-    kinds = {_KINDS.get(a or b, "") for a, b in _KIND.findall(words)}
-    if kinds != {kind} or version != (number if "." in number else f"{number}.0"):
+    if _kinds_of(words) != {kind} or _full(notice["number"]) != version:
         return None
     return "-or-later" if notice["later"] else "-only"
 
@@ -155,18 +174,19 @@ def variant_above(text: str, licence_id: str) -> str | None:
     states for *licence_id*, the bare id of that text (``GPL-2.0``): the ``-only``
     or the ``-or-later`` one. ``None`` when it is no GPL, LGPL or AGPL, no one
     title of its text is found, or what stands above is not all known or states no
-    variant, two, or one of another licence."""
+    variant, two, or one of another licence, or when ``version 2 only`` is said below
+    a notice of a later version."""
     bare = _BARE_ID.fullmatch(licence_id)
     titles = list(_TITLE.finditer(text)) if bare is not None else []
     if bare is None or len(titles) != 1:
         return None
-    above = _without_heading(text[: titles[0].start()])
-    if _NOT_READ.search(above):
+    above = _LINK.sub(r"\1", _without_copyright(text[: titles[0].start()]))
+    if _PLAIN.fullmatch(above) is None or _EMPTY.search(above) is not None:
         return None
     variants: set[str] = set()
     for sentence in _SENTENCE_END.split(above):
         words = _words(sentence)
-        if not words or _BESIDE.fullmatch(words):
+        if not words or _goes_with(words, bare[1], bare[2]):
             continue
         variant = _stated(words, bare[1], bare[2])
         if variant is None:
@@ -174,6 +194,9 @@ def variant_above(text: str, licence_id: str) -> str | None:
         variants.add(variant)
     if len(variants) != 1:
         return None
-    stated = licence_id + variants.pop()
+    variant = variants.pop()
+    if variant == "-or-later" and _is_said_only(text[titles[0].end() :], bare[2]):
+        return None
+    stated = licence_id + variant
     known = variant_candidates(licence_id).get(licence_id, ())
     return stated if stated in known else None
