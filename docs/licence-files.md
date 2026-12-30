@@ -30,8 +30,9 @@ version (`LICENSE-2.0`): not code, data, a signature, a PDF or a copy
 - the licence of bundled code (`LICENSE-third-party.txt`, `LICENSE_vendor`).
 
 In a wheel, a file right in `.dist-info/licenses/` or `.dist-info` that a
-`License-File` header names needs no such name (`legal.txt`), unless it is one of
-those three.
+`License-File` header names needs no such name (`legal.txt`, `LICENSE.eigen`),
+unless its name says that it is one of those three, or it is a notice or speaks of
+others (`NOTICE`, `AUTHORS`, `README`).
 
 At most 32 licence files of a package are read, the bare names first; links that
 lead to nothing count too, after the files. The rest
@@ -134,7 +135,8 @@ A word added, left out or changed counts. These do not:
   runs of spaces counted as one, is not compared;
 - a text that LicenseID ranks alike for two licences is a
   [tie](message-codes-licences.md#license-ambiguoustie), which a stated licence
-  settles, and a Hub model's licence files are not checked for this.
+  settles, unless a word of that licence is changed; with none stated the text is
+  not checked, nor are a Hub model's licence files.
 
 If the terms are changed, the licence is another one. The author states it with a
 [`LicenseRef-` id](https://spdx.github.io/spdx-spec/v3.0.1/annexes/spdx-license-expressions/)
@@ -185,8 +187,8 @@ BSD-3-Clause text:
   default.
   A release that states only the `BSD License` and `Apache Software
   License` classifiers declares each of the two, and its files are read: a
-  file of several texts adds nothing, with the line above, and none is
-  concluded.
+  file of several texts adds nothing, and none is concluded. Its line is the
+  one above, as an `INFO:` that `-v` shows.
 
 numpy's `LICENSE.txt` holds the BSD-3-Clause text, then the texts of
 bundled libraries (BSD-3-Clause-Open-MPI, GPL-3.0):
@@ -202,6 +204,18 @@ other texts of the file, up to four copies of each. Beside more copies, or besid
 two texts much like it of which one is changed (BSD-3-Clause beside BSD-2-Clause),
 it can be taken for [a changed text](#a-changed-licence-text), and none is
 concluded.
+
+A changed text of a licence stated is a near miss of it beside other texts too,
+one or many: an added `not` in the MIT text above the ISC text leaves a stated `MIT`
+with none concluded. A changed text of a licence that is not stated is taken for
+that of bundled code.
+
+The time this takes is bounded. Each comparison counts the characters of the text:
+2,500,000 for one file and 5,000,000 for the files of a package. Past that, no
+licence is concluded, and a `WARNING:`
+([`over-cap`](message-codes-files.md#over-cap)) names the file and the licence it
+was not compared with. No package of the 457 most downloaded that were tried comes
+near it.
 
 ## A notice above a GNU text
 

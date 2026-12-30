@@ -136,6 +136,21 @@ PACKAGE_KEY_LINE: Final = Line(
     since="0.25.0",
 )
 
+#: A licence file whose texts would take more comparing than a cap allows: a
+#: file within the size cap that holds many texts, or one of many such files.
+COMPARISON_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: comparing its texts with that of %(expression)s goes "
+    "over the %(limit)s-%(unit)s %(purpose)s cap; not compared, none concluded",
+    since="0.26.1",
+)
+#: The same of a dependency.
+PACKAGE_COMPARISON_LINE: Final = Line(
+    level="WARNING",
+    template=f"PACKAGE=%(package)s {COMPARISON_LINE.template}",
+    since="0.26.1",
+)
+
 #: What the metadata-budget lines name the cap by: its size in bytes and
 #: its setting.
 _BUDGET_CAP: Final = "the %(limit)s-byte %(purpose)s cap"
@@ -197,6 +212,8 @@ OVER_CAP: Final = Message(
         KEY_LINE,
         MODEL_LINE,
         PACKAGE_KEY_LINE,
+        COMPARISON_LINE,
+        PACKAGE_COMPARISON_LINE,
         BUDGET_NO_FIT_LINE,
         BUDGET_NO_KEY_LINE,
         FILE_BUDGET_NO_FIT_LINE,

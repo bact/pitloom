@@ -31,7 +31,7 @@ from pitloom.core.license_text_ref import is_plain_text
 from pitloom.core.stated_licence import LicenceFilesTried, StatedLicence
 from pitloom.extract._license_claims import NAMING_REASONS
 from pitloom.extract._license_classify import is_weak_licence
-from pitloom.extract._license_outcomes import POINTER, tried_files
+from pitloom.extract._license_outcomes import POINTER, over_cap, tried_files
 from pitloom.extract._license_root_files import NOTHING_HELD, Outcome
 from pitloom.extract._license_root_read import RootRead, same_words
 from pitloom.extract._license_statement import MATCHED, NO_MATCH, NOT_READ
@@ -84,6 +84,8 @@ def file_outcome(
         )
     if read.package is not None and read not in held.blocking:
         return None
+    if read.over_cap is not None:
+        return cm.SourceOutcome(source=source, **over_cap(read.over_cap)._asdict())
     return cm.SourceOutcome(
         source=source, outcome=cm.OUTCOME_INCONCLUSIVE, reason=_reason(read)
     )

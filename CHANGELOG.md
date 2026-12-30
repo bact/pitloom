@@ -103,6 +103,10 @@ and this project adheres to
 - "Or any later version" or "only" in a notice above a whole GPL, LGPL or AGPL
   text is read: such a package concludes `GPL-2.0-or-later`, no longer
   `GPL-2.0-only`; metadata that states the other is a conflict ([#1029])
+- A changed text of a licence the metadata states, beside another whole text in one
+  file, no longer leaves it concluded: it is a near miss ([#000])
+- Comparing the texts of licence files is capped, per file and per package; past
+  the cap none is concluded (`[over-cap]`) ([#000])
 
 ## [0.26.0] - 2026-12-30
 

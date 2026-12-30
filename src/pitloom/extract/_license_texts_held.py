@@ -22,8 +22,8 @@ from __future__ import annotations
 import hashlib
 import os
 from collections import OrderedDict
-from collections.abc import Callable, Iterable
-from typing import Final, TypeVar, cast
+from collections.abc import Callable, Iterable, Sequence
+from typing import Final, NamedTuple, TypeVar, cast
 
 from licenseid import LicenseDetector
 
@@ -31,11 +31,18 @@ from pitloom.core.internal_error import reraise_internal
 from pitloom.extract._license_changed_words import WordCheck, word_check
 from pitloom.extract._license_variant import listed_id
 from pitloom.extract._licenseid_relay import relay_licenseid_warnings
+from pitloom.messages.files import Cap
 
 __all__ = [
     "COPIES_CUT",
+    "FILE_CAP",
     "KEPT_ANSWERS",
+    "NO_PLACES",
+    "PACKAGE_CAP",
+    "TOO_MUCH_TEXT",
+    "CompareBudget",
     "checked_among",
+    "checked_apart",
     "checked_words",
     "whole_texts",
 ]
@@ -46,6 +53,41 @@ KEPT_ANSWERS: Final = 256
 #: How many copies of the other texts of a file are cut out of it: each costs a
 #: comparison of every text.
 COPIES_CUT: Final = 4
+#: The most characters compared to tell the texts of one file apart, those of the
+#: text for each licence and round: about two seconds.
+FILE_CAP: Final = Cap(2_500_000, "character", "per-file-license-comparison")
+#: The same for all the files of a package.
+PACKAGE_CAP: Final = Cap(5_000_000, "character", "per-package-license-comparison")
+#: The problems of a check that did not take place, beside LicenseID's own.
+TOO_MUCH_TEXT: Final = "too much text"
+NO_PLACES: Final = "no places"
+
+
+class CompareBudget:
+    """How many characters may still be compared: those of *cap*, and no more than
+    those left in the budget it is *part_of*, a package's for a file's. An answer
+    kept counts as one that is not, so that the outcome is the same.
+    :attr:`reached` is the cap that one more comparison was over."""
+
+    def __init__(
+        self, cap: Cap = FILE_CAP, part_of: CompareBudget | None = None
+    ) -> None:
+        self.cap = cap
+        self.reached: Cap | None = None
+        self._left = cap.limit
+        self._whole = part_of
+
+    def take(self, characters: int) -> bool:
+        """Whether *characters* more may be compared; they are taken if so."""
+        if characters > self._left:
+            self.reached = self.cap
+            return False
+        if self._whole is not None and not self._whole.take(characters):
+            self.reached = self._whole.reached
+            return False
+        self._left -= characters
+        return True
+
 
 _Answer = TypeVar("_Answer")
 _Key = tuple[str, bytes, str, int, int, int]
@@ -115,34 +157,121 @@ def _without(text: str, places: Iterable[tuple[int, int]]) -> str:
     return "\n\n".join((*rest, text[end:]))
 
 
+class _SpentError(Exception):
+    """A budget does not reach for one more comparison."""
+
+
+class _Asked(NamedTuple):
+    """A *detector* asked within a *budget*."""
+
+    detector: LicenseDetector
+    budget: CompareBudget
+
+    def words(self, text: str, licence: str) -> WordCheck:
+        """:func:`checked_words`; raises :class:`_SpentError` past the budget."""
+        if not self.budget.take(len(text)):
+            raise _SpentError
+        return checked_words(self.detector, text, licence)
+
+    def holds(self, text: str, licence: str) -> bool:
+        """Whether *text* has the words of *licence*, none changed."""
+        check = self.words(text, licence)
+        return check.problem is None and not check.is_changed
+
+
 def checked_among(
-    detector: LicenseDetector, text: str, licence: str, others: Iterable[str]
+    detector: LicenseDetector,
+    text: str,
+    licence: str,
+    others: Iterable[str],
+    budget: CompareBudget | None = None,
 ) -> WordCheck:
-    """:func:`checked_words` of *licence* in a *text* that also holds the texts of
-    *others*. LicenseID finds one place of a licence, and it may run into the text
-    beside it, or be a like text (``BSD-3-Clause`` for ``BSD-2-Clause``): words
-    that look changed are compared again without the places of *others*, then
-    without the next copies of those, :data:`COPIES_CUT` at most. In a text
-    laid out anew (HTML) no place is known, and the first answer stays. Raises
-    what LicenseID raises."""
+    """:func:`checked_words` of *licence* in a *text* that holds its text whole, and
+    those of *others*. LicenseID finds one place of a licence, and it may run into
+    the text beside it, or be a like text (``BSD-3-Clause`` for ``BSD-2-Clause``):
+    words that look changed are compared again without *others*
+    (:func:`_without_others`), and the first answer stays when the licence is then
+    not found. Its problem is :data:`TOO_MUCH_TEXT` when *budget* does not reach.
+    Raises what LicenseID raises."""
+    asked = _Asked(detector, budget or CompareBudget())
     licence = listed_id(licence)
-    found = checked_words(detector, text, licence)
-    left = [o for o in dict.fromkeys(map(listed_id, others)) if o != licence]
-    for copy in range(COPIES_CUT):
+    try:
+        found = asked.words(text, licence)
         if not found.is_changed:
-            break
+            return found
+        again = _without_others(asked, text, licence, _listed(others, licence))
+    except _SpentError:
+        return WordCheck(problem=TOO_MUCH_TEXT)
+    return found if again.problem is not None else again
+
+
+def checked_apart(
+    detector: LicenseDetector,
+    text: str,
+    licence: str,
+    others: Iterable[str],
+    budget: CompareBudget | None = None,
+) -> WordCheck:
+    """:func:`checked_words` of *licence* in a *text* that holds the texts of *others*
+    whole and not its own: without *others* (:func:`_without_others`), and, when it
+    is not found so, where it is, for a like text may have been found in its place
+    (:func:`_own_place`). Its problem is ``not located`` when what looks like it is
+    the text of one of them, :data:`NO_PLACES` when that cannot be told, and
+    :data:`TOO_MUCH_TEXT` when *budget* does not reach. Raises what LicenseID
+    raises."""
+    asked = _Asked(detector, budget or CompareBudget())
+    licence = listed_id(licence)
+    left = _listed(others, licence)
+    try:
+        found = _without_others(asked, text, licence, left)
+        if found.problem is None or not left:
+            return found
+        return _own_place(asked, text, licence, left) or found
+    except _SpentError:
+        return WordCheck(problem=TOO_MUCH_TEXT)
+
+
+def _listed(licences: Iterable[str], but: str) -> list[str]:
+    """The List ids of *licences*, once each, without the one of *but*."""
+    return [one for one in dict.fromkeys(map(listed_id, licences)) if one != but]
+
+
+def _without_others(
+    asked: _Asked, text: str, licence: str, others: Sequence[str]
+) -> WordCheck:
+    """The words of *licence* in *text* without the places of *others*, then, while
+    they look changed, without the next copies of those, :data:`COPIES_CUT` at most.
+    :data:`NO_PLACES` is the problem of a text whose places are not told (HTML)."""
+    found = None
+    for copy in range(COPIES_CUT):
         places = {}
-        for other in left:
-            check = checked_words(detector, text, other)
-            # *text* holds each once; a next copy only if its words are the same,
-            # else its place may be that of *licence*
+        for other in others:
+            check = asked.words(text, other)
+            if check.place is None and check.problem is None:
+                return WordCheck(problem=NO_PLACES)
+            # each is held once; a next copy only if its words are the same, else
+            # its place may be that of *licence*
             if check.place is not None and not (copy and check.is_changed):
                 places[other] = check.place
         if not places:
             break
-        text, left = _without(text, places.values()), list(places)
-        again = checked_words(detector, text, licence)
-        if again.problem is not None:
+        text, others = _without(text, places.values()), list(places)
+        found = asked.words(text, licence)
+        if not found.is_changed:
             break
-        found = again
-    return found
+    return asked.words(text, licence) if found is None else found
+
+
+def _own_place(
+    asked: _Asked, text: str, licence: str, others: Sequence[str]
+) -> WordCheck | None:
+    """The words of *licence* in *text*, when the place they are at is not that of
+    one of *others*: none is whole in it, and each is whole beside it."""
+    found = asked.words(text, licence)
+    if found.place is None:
+        return None
+    start, end = found.place
+    if any(asked.holds(text[start:end], other) for other in others):
+        return None
+    rest = _without(text, [found.place])
+    return found if all(asked.holds(rest, other) for other in others) else None

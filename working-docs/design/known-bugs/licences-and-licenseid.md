@@ -220,8 +220,8 @@ entries come first; fixed entries stay in the last section for history.
   stops the conclusion. `texts` allows small differences, so MIT with "for a
   small fee", "never sell", "hereby refused" or a no-commercial-use sentence
   added is still `MIT`, with no line. Needs the words left over from LicenseID.
-  A Hub model's licence file (`_license_text_match.py`) and a tie that a stated
-  id settles do not have the check at all. *Found 2026-12-28, message review.*
+  A Hub model's licence file (`_license_text_match.py`) does not have the check at
+  all. *Found 2026-12-28, message review.*
 - [ ] **A changed text beside a whole one an offer names is unseen (S, 0.26.1).**
   `MIT OR ISC`, the MIT text and a changed ISC text: LicenseID 0.10.6 gives the
   offer with `texts` of MIT only. An offer with no whole text and over 100 words
@@ -235,6 +235,9 @@ entries come first; fixed entries stay in the last section for history.
   licences of under 40 words (`Fair`, `SunPro`) with any other line, a copyright
   line too: LicenseID lists such a text only when it is the whole input. Both are
   for LicenseID to tell. *Found 2026-12-29.*
+- [ ] **A changed text beside another in an HTML licence file is unseen (low).**
+  LicenseID gives no places in HTML, so the other text cannot be cut out: the licence
+  stated stays concluded, `LICENSE` said to hold no text. *Found 2026-12-30.*
 - [ ] **The licence list leaves out one trigger for a dependency's licence files
   (S, 0.26.1).** `docs/licence-lists.md` says they are read when a classifier
   names only a family (`BSD License`); they are read for `Other/Proprietary

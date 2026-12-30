@@ -117,9 +117,13 @@ def is_licence_file_name(path: str) -> bool:
 def is_of_the_package(listed: str) -> bool:
     """Whether the name of a file, as the package lists it, lets it be the
     package's own licence, not one of code it bundles nor a file that speaks
-    of others, or of one other file (``logo.png.license``)."""
+    of others, of one other file (``logo.png.license``) or about licences
+    (``LICENSE-HEADER``, ``license_report.md``; a name without a licence word,
+    ``report.txt``, does not say so)."""
     name = listed.rsplit("/", 1)[-1]
     if name.upper().startswith(_SPEAKS_OF_OTHERS) or _is_sidecar(name):
+        return False
+    if _LICENCE_NAME.match(name) and _ABOUT.search(name):
         return False
     return not _BUNDLED.search(listed)
 
