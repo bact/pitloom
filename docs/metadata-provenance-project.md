@@ -72,17 +72,20 @@ does not import the module:
   (`setup.py`, `setup.cfg`, `tool.setuptools.package-dir`) or in the `where`
   folder its packages are found in (`packages = find:`,
   `[tool.setuptools.packages.find]`). With neither, beside the project file;
-  when no packages or modules are listed either, under `src` first.
-  `attr: __version__` is the `__init__.py` there.
+  when no packages or modules are listed either, under `src` if there is one.
+  `attr: __version__` is the `__init__.py` there. A module not found so is
+  looked for beside the project file, as an import finds it, only in a project
+  that names no `build-backend`: with one, the build does not find it.
 - **Which value**: the first one assigned outside any function, class or
   block (`if`, `try`), when it is a literal: a string, a number, or a tuple or
   list of them, joined with `.`. Text in a docstring or a comment is not read,
   and a value that is no [PEP 440](https://peps.python.org/pep-0440/) version,
-  which no build accepts, is none.
+  which no build accepts, is none. One of more than 256 characters is not
+  read, with a `WARNING:` ([`over-cap`](message-codes-files.md#over-cap)).
 
 Anything else needs the project's code to run, which Pitloom does not do: a
 computed value, a `package_dir` that `setup.py` computes, or several `where`
-folders. The SBOM states no version, one `WARNING:` says so
+folders. A `setup.cfg` value with interpolation is not read. The SBOM states no version, one `WARNING:` says so
 ([`dynamic-field-needs-build`](message-codes-dynamic-fields.md#dynamic-field-needs-build)),
 and no version is guessed from another file, such as `__about__.py`. The same
 holds for a `file:` version that cannot be read. Installed metadata, and in a

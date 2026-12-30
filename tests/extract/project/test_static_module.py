@@ -26,6 +26,7 @@ from setuptools.discovery import find_package_path
 from setuptools.dist import Distribution
 
 from pitloom.extract.project import _setup_cfg_directives
+from pitloom.extract.project._package_dir import PackageDirs
 from pitloom.extract.project._setup_cfg_directives import resolve_attr_directive
 from pitloom.extract.project._static_module import module_files, static_version
 from tests._bounded import run_bounded, run_bounded_in_child
@@ -37,6 +38,7 @@ _CLAIM = (
     "Asserter: originator | Method: parsed | Technique: module-attribute | "
     "Basis: declared"
 )
+_FLAT = PackageDirs([{}])
 _REAL = "__version__ = '1.0.0'\n"
 _DECOY = "__version__ = '9.9.9'\n"
 
@@ -65,7 +67,7 @@ _DECOY = "__version__ = '9.9.9'\n"
         pytest.param("__version__ = 0\n", "0", id="zero"),
         pytest.param("__version__ = 'v1.0-1'\n", "v1.0-1", id="not-normalised"),
         pytest.param(f"p = '\\d'\n{_REAL}", "1.0.0", id="invalid-escape"),
-        pytest.param(f"__version__ = '{'1' * 300}'\n", "1" * 300, id="long-line"),
+        pytest.param(f"__version__ = '1.0'{' ' * 300}# a\n", "1.0", id="long-line"),
         pytest.param(b"\xef\xbb\xbf__version__ = '1.0'\n", "1.0", id="bom"),
         pytest.param(
             b"# coding: latin-1\nn = '\xe9'\n__version__ = '1.0'\n", "1.0", id="latin-1"
@@ -79,7 +81,7 @@ def test_an_attribute_is_read_as_setuptools_reads_it(
 ) -> None:
     data = source if isinstance(source, bytes) else source.encode()
     (tmp_path / "m.py").write_bytes(data)
-    found = resolve_attr_directive("m.__version__", tmp_path, "t", [{}])
+    found = resolve_attr_directive("m.__version__", tmp_path, "t", _FLAT)
     assert found == (version, _CLAIM.format("m.py"))
     assert expand.version(expand.read_attr("m.__version__", {}, tmp_path)) == version
 
@@ -124,7 +126,7 @@ def test_no_version_where_only_an_import_could_tell(
     (tmp_path / "src").mkdir()
     (tmp_path / "src" / "m.py").write_text(_DECOY, encoding="utf-8")
     with caplog.at_level(logging.WARNING, logger="pitloom"):
-        found = resolve_attr_directive("m.__version__", tmp_path, "t", [{}])
+        found = resolve_attr_directive("m.__version__", tmp_path, "t", _FLAT)
     assert found == (None, None)
     assert not caplog.records
 
@@ -149,7 +151,7 @@ def test_no_file_is_named_like_a_directory(tmp_path: Path) -> None:
     (tmp_path / "m.py").mkdir()
     (tmp_path / "m").mkdir()
     (tmp_path / "m" / "__init__.py").write_text(_REAL, encoding="utf-8")
-    found = resolve_attr_directive("m.__version__", tmp_path, "t", [{}])
+    found = resolve_attr_directive("m.__version__", tmp_path, "t", _FLAT)
     assert found == ("1.0.0", _CLAIM.format("m/__init__.py"))
     assert expand.read_attr("m.__version__", {}, tmp_path) == "1.0.0"
 
@@ -196,7 +198,9 @@ def test_a_package_dir_out_of_the_project_is_not_followed(
     root.mkdir()
     (tmp_path / "m.py").write_text(_DECOY, encoding="utf-8")
     with caplog.at_level(logging.WARNING, logger="pitloom"):
-        found = resolve_attr_directive("m.__version__", root, "t", [{"": ".."}])
+        found = resolve_attr_directive(
+            "m.__version__", root, "t", PackageDirs([{"": ".."}])
+        )
     assert found == (None, None)
     (message,) = caplog.messages
     assert "could not read for t; outside the project directory" in message
@@ -213,10 +217,31 @@ def test_a_module_over_the_cap_is_not_parsed(
     monkeypatch.setattr(_setup_cfg_directives, "MAX_LISTED_FILE_BYTES", cap)
     (tmp_path / "m.py").write_bytes((_REAL + "#" * over).encode())
     with caplog.at_level(logging.WARNING, logger="pitloom"):
-        found = resolve_attr_directive("m.__version__", tmp_path, "t", [{}])
+        found = resolve_attr_directive("m.__version__", tmp_path, "t", _FLAT)
     assert found[0] == (None if over else "1.0.0")
     line = f"FILE=m.py: larger than the {cap}-byte file-directive cap; skipped for t"
     assert caplog.messages == [line] * over
+
+
+@pytest.mark.parametrize(
+    ("source", "over"),
+    [
+        (f"'{'1' * 256}'", 0),
+        (f"'{'1' * 257}'", 1),
+        (f"({'1,' * 128}10)", 1),  # 258 with its dots
+    ],
+    ids=["at-cap", "over-cap", "tuple-over-cap"],
+)
+def test_a_version_over_the_cap_is_not_read(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, source: str, over: int
+) -> None:
+    (tmp_path / "m.py").write_text(f"__version__ = {source}\n", encoding="utf-8")
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        for _ in range(2):  # said once
+            found = resolve_attr_directive("m.__version__", tmp_path, "t", _FLAT)
+    assert found[0] == (None if over else "1" * 256)
+    line = "FILE=m.py: larger than the 256-character attr-version cap; __version__ "
+    assert caplog.messages == [f"{line}skipped for t"] * over
 
 
 @pytest.mark.parametrize(
@@ -244,10 +269,9 @@ def test_a_deep_or_large_module_never_ends_the_run(
     assert len(text) < _setup_cfg_directives.MAX_LISTED_FILE_BYTES
     (tmp_path / "m.py").write_text(text, encoding="utf-8")
     target = f"{resolve_attr_directive.__module__}:{resolve_attr_directive.__name__}"
-    version, _ = run_bounded_in_child(target, "m.__version__", tmp_path, "t", [{}])
+    version, _ = run_bounded_in_child(target, "m.__version__", tmp_path, "t", _FLAT)
     if assigned:
-        assert version is None or version == deep.strip("'")
-        assert version != "7"
+        assert version is None
     else:
         assert version in (None, "7")
 

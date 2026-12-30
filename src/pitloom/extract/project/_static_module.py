@@ -27,11 +27,25 @@ from pitloom.core.internal_error import reraise_internal
 from pitloom.core.pep440 import parse_version
 from pitloom.extract.python_parse import parse_source
 
-__all__ = ["module_files", "number_text", "static_version"]
+__all__ = [
+    "MAX_ATTR_VERSION_CHARS",
+    "VersionTooLongError",
+    "module_files",
+    "number_text",
+    "static_version",
+]
+
+#: Longest text of an ``attr:`` version that is read: a real one needs far
+#: fewer characters.
+MAX_ATTR_VERSION_CHARS: Final = 256
 
 #: What setuptools' ``safe_version`` writes as ``-`` in a version that is not
 #: one as written.
 _UNSAFE: Final = re.compile(r"[^A-Z0-9._-]+", re.IGNORECASE)
+
+
+class VersionTooLongError(ValueError):
+    """A version of more than :data:`MAX_ATTR_VERSION_CHARS` characters."""
 
 
 def _package_path(module: str, package_dir: Mapping[str, str]) -> str:
@@ -120,6 +134,7 @@ def static_version(source: bytes, filename: str, name: str) -> str | None:
     the value is no version.
 
     Raises:
+        VersionTooLongError: the version is over the cap.
         SyntaxError, ValueError, RecursionError, MemoryError: *source* is
             over a limit of this Python's parser
             (:func:`~pitloom.extract.python_parse.python_limit` words it) or
@@ -134,4 +149,6 @@ def static_version(source: bytes, filename: str, name: str) -> str | None:
         reraise_internal(exc)
         return None
     text = _version_text(literal)
+    if text is not None and len(text) > MAX_ATTR_VERSION_CHARS:
+        raise VersionTooLongError
     return None if text is None else _built_version(text)

@@ -97,7 +97,9 @@ Parses `[metadata]` and `[options]` using stdlib `configparser`.
   an indented one, or `__about__.py`).  The file is the one setuptools'
   `find_package_path` names in the declared `package_dir` (`_package_dir.py`:
   `setup.py` over `setup.cfg` over `tool.setuptools.package-dir`); with none
-  declared, flat then `src`.
+  declared, `src` when there is one, else flat.  A legacy build (no
+  `build-backend`) then imports from the project itself, a package before a
+  module of its name.
 
 **Pitloom configuration:**
 

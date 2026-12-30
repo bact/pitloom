@@ -34,6 +34,7 @@ from pitloom.extract._model_link_out import say_outside
 from pitloom.extract.ai_model.directory_formats import Marker, MarkerOverCap
 from pitloom.extract.lock._lock_io import warn_unreadable_lock_file
 from pitloom.extract.project import _setup_cfg_directives, _static_module
+from pitloom.extract.project._package_dir import PackageDirs
 from pitloom.messages._fragments_say import say_words_superseded, say_words_unknown
 from tests._unreadable import refused
 
@@ -48,7 +49,7 @@ _MARKER = Marker("saved_model.pb", True)
 
 def _setup_cfg_nested(at: Path) -> None:
     with mock.patch.object(_static_module, "parse_source", side_effect=RecursionError):
-        _setup_cfg_directives.resolve_attr_directive("m.v", at, "t", [{}])
+        _setup_cfg_directives.resolve_attr_directive("m.v", at, "t", PackageDirs([{}]))
 
 
 def _wheel_marker(at: Path) -> None:

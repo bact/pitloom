@@ -29,7 +29,12 @@ from pitloom.extract.project._package_dir import (
     PackageDirs,
     setup_files_package_dirs,
 )
-from pitloom.extract.project._static_module import module_files, static_version
+from pitloom.extract.project._static_module import (
+    MAX_ATTR_VERSION_CHARS,
+    VersionTooLongError,
+    module_files,
+    static_version,
+)
 from pitloom.extract.python_parse import python_limit
 from pitloom.logging_config import once_path
 from pitloom.messages import CodedValueError
@@ -145,13 +150,16 @@ def resolve_attr_directive(
 ) -> tuple[str | None, str | None]:
     """Resolve an ``attr:`` directive, read for *what*, as setuptools does
     without an import (:mod:`pitloom.extract.project._static_module`): the
-    module is the first file found in *package_dirs*, those of the project in
-    order (:mod:`pitloom.extract.project._package_dir`; none when it cannot
-    be told), opened as :func:`read_listed_file` opens one (inside
-    *project_dir* only, capped, warned when present but not read); a
-    directory of its name is not it."""
+    module is the first file found in *package_dirs*, those of the project
+    (:mod:`pitloom.extract.project._package_dir`; none when it cannot be
+    told), then, for a module that is imported, in the project itself, where
+    a package comes before a module of its name; opened as
+    :func:`read_listed_file` opens one (inside *project_dir* only, capped,
+    warned when present but not read); a directory of its name is not it."""
     module, _, attr_name = value.strip().rpartition(".")
-    names = (name for folders in package_dirs for name in module_files(module, folders))
+    names = [n for table in package_dirs.tables for n in module_files(module, table)]
+    if package_dirs.imported:
+        names += reversed(list(module_files(module, {})))
     for name in names:
         found, raw = _read_listed_bytes(project_dir, name, what, regular_only=True)
         if not found:
@@ -159,7 +167,7 @@ def resolve_attr_directive(
         version = (
             None
             if raw is None
-            else _module_version(raw, name, attr_name, project_dir / name)
+            else _module_version(raw, name, attr_name, project_dir / name, what)
         )
         if version is None:
             break
@@ -168,14 +176,23 @@ def resolve_attr_directive(
     return None, None
 
 
-def _module_version(raw: bytes, name: str, attr_name: str, path: Path) -> str | None:
+def _module_version(
+    raw: bytes, name: str, attr_name: str, path: Path, what: str
+) -> str | None:
     """The version *raw*, the bytes of the module *path* (*name* as written),
-    assigns to *attr_name*
-    (:func:`~pitloom.extract.project._static_module.static_version`). One
-    over a limit of the parser is skipped with one ``WARNING:`` per file and
-    process; one that is no Python silently, as one with no such literal."""
+    assigns to *attr_name*, read for *what*
+    (:func:`~pitloom.extract.project._static_module.static_version`). A module
+    over a limit of the parser, or a version over
+    :data:`~pitloom.extract.project._static_module.MAX_ATTR_VERSION_CHARS`, is
+    skipped with one ``WARNING:`` per file and process; one that is no Python
+    silently, as one with no such literal."""
     try:
         return static_version(raw, name, attr_name)
+    except VersionTooLongError:
+        cap = Cap(MAX_ATTR_VERSION_CHARS, "character", "attr-version")
+        outcome = f"{attr_name} skipped for {what}"
+        warn_over_cap(log, cap, name, outcome, once=True, key=_once_key(path, what))
+        return None
     except (SyntaxError, ValueError, RecursionError, MemoryError) as exc:
         reraise_internal(exc)
         limit = python_limit(exc)

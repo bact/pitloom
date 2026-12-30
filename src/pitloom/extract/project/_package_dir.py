@@ -11,13 +11,15 @@ reads the version (compared with setuptools 84).
 package_dir``; with neither, ``setup.cfg``'s ``packages = find:`` fills in its
 ``where``. Either overrides ``tool.setuptools.package-dir``, filled in by
 ``packages.find``, key by key. With nothing at all, a ``src`` directory is
-found by itself, unless the packages are listed.
+found by itself, unless the packages are listed. A module in none of these
+folders is imported: only a legacy build (no ``build-backend``) has the
+project itself on its import path.
 
-Each function answers with the ``package_dir`` tables to look in, in order;
-**none where only running the project could tell** (a computed keyword, a
-``setup.py`` or ``setup.cfg`` that cannot be read), so no module of another
-place is taken for it. Read quietly: each file's own reader says that it
-cannot be read.
+Each function answers with the folders to look in; **none where only running
+the project could tell** (a computed keyword, a ``setup.cfg`` value with
+interpolation, a ``setup.py`` or ``setup.cfg`` that cannot be read), so no
+module of another place is taken for it. Read quietly: each file's own reader
+says that it cannot be read.
 
 See also: :mod:`pitloom.extract.project._static_module` (the lookup).
 """
@@ -32,22 +34,34 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, Final, NamedTuple
 
+from pitloom._toml_io import load_toml_file
 from pitloom.core.internal_error import reraise_internal
 from pitloom.extract.project._setup_cfg_values import cfg_list_items
+from pitloom.extract.project._unresolved_version import table_at
 from pitloom.extract.project.setuptools_py import iter_setup_calls, setup_literal
 from pitloom.extract.python_parse import parse_source
 from pitloom.messages.targets import is_input_file
 
 __all__ = ["PackageDirs", "pyproject_package_dirs", "setup_files_package_dirs"]
 
-#: The ``package_dir`` tables to look for a module in, in order.
-PackageDirs = Sequence[Mapping[str, str]]
+
+class PackageDirs(NamedTuple):
+    """Where to look for a module."""
+
+    #: The ``package_dir`` tables, in order.
+    tables: Sequence[Mapping[str, str]] = ()
+    #: Whether the project itself comes after them, as an import looks there.
+    imported: bool = False
+
 
 _FLAT: Final[Mapping[str, str]] = {}
 _SRC: Final[Mapping[str, str]] = {"": "src"}
 
-#: A keyword's value that only running ``setup.py`` could tell; and one that
-#: is a list, of items not known.
+#: The backend of a build with no ``build-backend`` (PEP 517).
+_LEGACY: Final = "setuptools.build_meta:__legacy__"
+
+#: A value that only running the project could tell; and one that is a list,
+#: of items not known.
 _UNKNOWN: Final = object()
 _LISTED: Final = object()
 #: What returns a list, by the name ``setup.py`` calls it.
@@ -131,22 +145,36 @@ def _is_root(where: str, project_dir: Path) -> bool:
     return os.path.realpath(project_dir / where) == os.path.realpath(project_dir)
 
 
-def _cfg_option(cfg: configparser.RawConfigParser, name: str) -> str | None:
+def _cfg_value(cfg: configparser.RawConfigParser, section: str, key: str) -> Any:
+    """*key* of *section* in *cfg*, empty with none; a value with
+    interpolation is not read (:data:`_UNKNOWN`)."""
+    value = cfg.get(section, key, raw=True, fallback="")
+    return _UNKNOWN if "%" in value else value
+
+
+def _cfg_option(cfg: configparser.RawConfigParser, name: str) -> Any:
     """``[options]`` *name* of *cfg*, in either spelling (``package-dir``):
-    the last one written, as setuptools takes it."""
+    the last one written, as setuptools takes it; ``None`` with none,
+    :data:`_UNKNOWN` as :func:`_cfg_value`."""
     if not cfg.has_section("options"):
         return None
     spelled = [key for key in cfg.options("options") if key.replace("-", "_") == name]
-    return cfg.get("options", spelled[-1]) if spelled else None
+    return _cfg_value(cfg, "options", spelled[-1]) if spelled else None
 
 
-def _cfg_where(cfg: configparser.RawConfigParser, project_dir: Path) -> str | None:
+def _cfg_where(cfg: configparser.RawConfigParser, project_dir: Path) -> Any:
     """The folder *cfg*'s ``packages = find:`` looks in, the first of
-    ``where``; ``None`` for the project's own or with no ``find:``."""
-    packages = (_cfg_option(cfg, "packages") or "").strip()
-    if packages not in ("find:", "find_namespace:"):
+    ``where``; ``None`` for the project's own or with no ``find:``,
+    :data:`_UNKNOWN` as :func:`_cfg_value`."""
+    packages = _cfg_option(cfg, "packages") or ""
+    if packages is _UNKNOWN:
+        return _UNKNOWN
+    if packages.strip() not in ("find:", "find_namespace:"):
         return None
-    where = cfg_list_items(cfg.get("options.packages.find", "where", fallback=""))
+    stated = _cfg_value(cfg, "options.packages.find", "where")
+    if stated is _UNKNOWN:
+        return _UNKNOWN
+    where = cfg_list_items(stated)
     return where[0] if where and not _is_root(where[0], project_dir) else None
 
 
@@ -158,9 +186,10 @@ def _beside(
     stated = _folders(keywords.package_dir)
     if stated is None or stated:
         return stated
-    pairs = [
-        i.partition("=") for i in cfg_list_items(_cfg_option(cfg, "package_dir") or "")
-    ]
+    declared = _cfg_option(cfg, "package_dir") or ""
+    if declared is _UNKNOWN:
+        return None
+    pairs = [item.partition("=") for item in cfg_list_items(declared)]
     if pairs:
         told = {name.strip(): folder.strip() for name, _, folder in pairs}
         return told if all(equals for _, equals, _ in pairs) else None
@@ -168,7 +197,7 @@ def _beside(
     # setup.py's own packages, when it has any, are not looked for.
     if where is None or isinstance(keywords.packages, list) and keywords.packages:
         return {}
-    return None if keywords.packages else {"": where}
+    return None if keywords.packages or where is _UNKNOWN else {"": where}
 
 
 def _filled(
@@ -197,21 +226,33 @@ def _filled(
     return folders if same and len(folders) == 1 else None
 
 
+def _is_legacy(pyproject: Mapping[str, Any]) -> bool:
+    """Whether *pyproject*, a parsed ``pyproject.toml``, is built with the
+    project itself on the import path."""
+    backend = table_at(pyproject, "build-system").get("build-backend")
+    return backend is None or backend == _LEGACY
+
+
 def _package_dirs(
-    folders: dict[str, str] | None, listings: Sequence[object], project_dir: Path
+    folders: dict[str, str] | None,
+    listings: Sequence[object],
+    project_dir: Path,
+    legacy: bool,
 ) -> PackageDirs:
-    """*folders* alone when it holds any; with none, the project itself,
-    after the ``src`` directory that setuptools looks for unless one of
-    *listings* (the packages and modules stated) is given."""
+    """*folders* when it holds any; with none, the project itself, or the
+    ``src`` directory that setuptools looks for unless one of *listings* (the
+    packages and modules stated) is given. A *legacy* build imports a module
+    that is not there from the project itself."""
     if folders is None:
-        return ()
+        return PackageDirs()
     if folders:
-        return (folders,)
+        return PackageDirs((folders,), legacy)
     given = any(value is not None and value is not _UNKNOWN for value in listings)
     if given or not os.path.isdir(project_dir / "src"):
-        return (_FLAT,)
-    # The project itself after it: on a legacy build's import path.
-    return () if any(value is _UNKNOWN for value in listings) else (_SRC, _FLAT)
+        return PackageDirs((_FLAT,), legacy)
+    if any(value is _UNKNOWN for value in listings):
+        return PackageDirs()
+    return PackageDirs((_SRC,), legacy)
 
 
 def setup_files_package_dirs(
@@ -222,11 +263,22 @@ def setup_files_package_dirs(
     keywords = _from_setup_py(project_dir)
     try:
         folders = _beside(keywords, cfg, project_dir)
-        listed = [_cfg_option(cfg, name) for name in ("packages", "py_modules")]
-    except (configparser.Error, ValueError) as exc:  # a bad %; a NUL in a path
+    except ValueError as exc:  # a NUL in a path
         reraise_internal(exc)
-        return ()
-    return _package_dirs(folders, [*keywords[1:], *listed], project_dir)
+        return PackageDirs()
+    listed = [_cfg_option(cfg, name) for name in ("packages", "py_modules")]
+    legacy = _is_legacy(_read_pyproject(project_dir))
+    return _package_dirs(folders, [*keywords[1:], *listed], project_dir, legacy)
+
+
+def _read_pyproject(project_dir: Path) -> Mapping[str, Any]:
+    """*project_dir*'s ``pyproject.toml``, empty with none that can be
+    read."""
+    try:
+        return load_toml_file(project_dir / "pyproject.toml")
+    except (OSError, ValueError, RecursionError) as exc:
+        reraise_internal(exc)
+        return {}
 
 
 def _read_cfg(project_dir: Path) -> configparser.ConfigParser | None:
@@ -244,25 +296,27 @@ def _read_cfg(project_dir: Path) -> configparser.ConfigParser | None:
 
 
 def pyproject_package_dirs(
-    setuptools: Mapping[str, Any], project_dir: Path
+    pyproject: Mapping[str, Any], project_dir: Path
 ) -> PackageDirs:
-    """Where the ``attr`` of *setuptools*, the ``[tool.setuptools]`` table of
-    *project_dir*'s ``pyproject.toml``, is looked for."""
+    """Where the ``attr`` in ``[tool.setuptools.dynamic]`` of *pyproject*,
+    *project_dir*'s parsed ``pyproject.toml``, is looked for."""
+    setuptools = table_at(pyproject, "tool", "setuptools")
     cfg = _read_cfg(project_dir)
     own = _folders(setuptools.get("package-dir"))
     if cfg is None or own is None:
-        return ()
+        return PackageDirs()
     keywords = _from_setup_py(project_dir)
     try:
         beside = _beside(keywords, cfg, project_dir)
-        listed = [_cfg_option(cfg, name) for name in ("packages", "py_modules")]
         filled = _filled(own, setuptools.get("packages"), project_dir)
-    except (configparser.Error, ValueError) as exc:
+    except ValueError as exc:  # a NUL in a path
         reraise_internal(exc)
-        return ()
+        return PackageDirs()
     if filled is None or beside is None:
-        return ()
-    listed += [setuptools.get("packages"), setuptools.get("py-modules")]
+        return PackageDirs()
     # setup.py's ext_modules do not stop the look for "src" here.
-    stated = [keywords.packages, keywords.py_modules, *listed]
-    return _package_dirs({**filled, **beside}, stated, project_dir)
+    listed = [keywords.packages, keywords.py_modules]
+    listed += [_cfg_option(cfg, name) for name in ("packages", "py_modules")]
+    listed += [setuptools.get("packages"), setuptools.get("py-modules")]
+    legacy = _is_legacy(pyproject)
+    return _package_dirs({**filled, **beside}, listed, project_dir, legacy)

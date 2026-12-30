@@ -16,8 +16,9 @@ states it (:mod:`pitloom.extract.project._version_beside`), falling back to a ge
 (:func:`_extract_dynamic_version`) for ``version`` when the backend
 isn't recognised or its own resolution comes up empty -- but never when
 setuptools is told where the version is (``attr:`` or ``file:``) and Pitloom
-cannot read it there: another file's version is then a guess against the
-project's own word.
+cannot read it there, nor when PDM is and its pattern is refused
+(:func:`~pitloom.extract.project.pdm.pattern_refused`): another file's version
+is then a guess against the project's own word.
 
 Called by :func:`pitloom.extract.project.pyproject.read_pyproject` via
 :func:`prepare_dynamic_version`.
@@ -80,7 +81,8 @@ def prepare_dynamic_version(
     directive) the generic ``__about__.py``/``__version__.py``-file
     heuristic below can't see. Falls back to that generic heuristic for
     ``version`` when the backend isn't recognised or its own resolution
-    comes up empty.
+    comes up empty, except where the module's own docstring says that none is
+    guessed.
 
     ``quiet`` suppresses the Flit/PDM resolvers' own ``WARNING:`` lines
     (default ``False``) -- forwarded to both; see
@@ -162,8 +164,8 @@ def _extract_setuptools_dynamic_version(
     ``version = attr: ...``/``version = file: ...`` directives, not a
     second, drifting implementation of the same resolution.
     """
-    setuptools = table_at(pyproject_data, "tool", "setuptools")
-    version_directive = table_at(setuptools, "dynamic").get("version")
+    dynamic = table_at(pyproject_data, "tool", "setuptools", "dynamic")
+    version_directive = dynamic.get("version")
     if not isinstance(version_directive, dict):
         return None, None
 
@@ -176,7 +178,7 @@ def _extract_setuptools_dynamic_version(
     what = "pyproject.toml tool.setuptools.dynamic.version"
     attr = version_directive.get("attr")
     if isinstance(attr, str) and attr:
-        package_dirs = pyproject_package_dirs(setuptools, project_dir)
+        package_dirs = pyproject_package_dirs(pyproject_data, project_dir)
         return resolve_attr_directive(attr, project_dir, what, package_dirs)
 
     file_list = version_directive.get("file")

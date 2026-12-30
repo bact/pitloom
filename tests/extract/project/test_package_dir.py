@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import importlib
 import os
+import sys
 from pathlib import Path
 
 import pytest
@@ -336,9 +337,23 @@ def test_no_version_where_no_build_reads_one(
         pytest.param(
             _cfg("", "p = ['pk']\nsetup(packages=p)"), _FLAT, id="packages-variable"
         ),
+        # A value with interpolation is not read.
+        pytest.param(
+            _cfg("lib = lib\npackage_dir = =%(lib)s\n"), _LIB_AT, id="interpolated"
+        ),
+        pytest.param(
+            _cfg(f"{_FIND} %(lib)s\nlib = lib\n"), _LIB_AT, id="where-interpolated"
+        ),
+        pytest.param(
+            _cfg(
+                f"{_FIND} lib\n".replace("find:", "%(how)s", 1) + "[DEFAULT]\nhow=find:"
+            ),
+            _LIB_AT,
+            id="packages-interpolated",
+        ),
     ],
 )
-def test_no_version_where_it_depends_on_the_packages_found(
+def test_no_version_where_only_the_project_could_tell(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, files: dict[str, str], where: str
 ) -> None:
     _write(tmp_path, files, where)
@@ -346,17 +361,64 @@ def test_no_version_where_it_depends_on_the_packages_found(
     assert _setuptools_version(tmp_path, monkeypatch) == "1.0.0"
 
 
-def test_a_module_not_in_src_is_read_beside_it(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(
+    ("backend", "legacy"),
+    [
+        ("", True),
+        ("[build-system]\nrequires = []\n", True),
+        (_HEAD.replace("build_meta", "build_meta:__legacy__"), True),
+        (_HEAD, False),
+    ],
+    ids=["no-table", "no-backend", "named", "not-legacy"],
+)
+@pytest.mark.parametrize(
+    "options",
+    ["", "package_dir = =src\n", f"{_FIND} src\n"],
+    ids=["undeclared", "declared", "find"],
+)
+@pytest.mark.parametrize("project", [False, True], ids=["cfg", "pyproject"])
+@pytest.mark.parametrize(
+    ("module", "files"),
+    [
+        ("pkflat", ["pkflat.py"]),
+        ("src.pkflat", ["src/pkflat.py"]),
+        # An import takes the package; the lookup in a folder, the module.
+        ("pkflat", ["pkflat/__init__.py", "pkflat.py"]),
+    ],
+    ids=["module", "through-src", "package-first"],
+)
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_a_legacy_build_imports_from_the_project_itself(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    backend: str,
+    legacy: bool,
+    options: str,
+    project: bool,
+    module: str,
+    files: list[str],
 ) -> None:
-    """As a legacy build does, the project being on its import path."""
-    (tmp_path / "src").mkdir()
-    (tmp_path / "pkflat.py").write_text("__version__ = '1.0.0'\n", encoding="utf-8")
-    cfg = _CFG.replace(_V, "pkflat.__version__")
-    (tmp_path / "setup.cfg").write_text(cfg, encoding="utf-8")
-    assert read_project(tmp_path, quiet=True)[0].version == "1.0.0"
-    monkeypatch.syspath_prepend(tmp_path)
-    assert _setuptools_version(tmp_path, monkeypatch) == "1.0.0"
+    """A module in no folder declared or found; no other build finds it."""
+    texts = dict.fromkeys(files, "__version__ = '9.9.9'\n")
+    texts[files[0]] = "__version__ = '1.0.0'\n"
+    texts["src/pk/__init__.py"] = ""
+    head = backend.partition("[project]")[0]
+    texts["setup.cfg"] = (_CFG + options).replace(_V, f"{module}.__version__")
+    texts["pyproject.toml"] = head
+    if project:
+        texts["setup.cfg"] = f"[options]\n{options}"
+        table = _TOML.partition("[project]")[2].replace(_V, f"{module}.__version__")
+        texts["pyproject.toml"] = f"{head}[project]{table}"
+    for name, text in texts.items():
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    expected = "1.0.0" if legacy else None
+    assert read_project(tmp_path, quiet=True)[0].version == expected
+    if legacy:
+        monkeypatch.syspath_prepend(tmp_path)
+    for name in ("pkflat", "src", "src.pkflat"):
+        monkeypatch.delitem(sys.modules, name, raising=False)
+    assert _setuptools_version(tmp_path, monkeypatch) == expected
 
 
 @pytest.mark.skipif(not _HAS_FIFO, reason="needs POSIX FIFOs")
