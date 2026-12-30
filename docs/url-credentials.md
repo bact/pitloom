@@ -188,6 +188,11 @@ value does not bring the credential back. The `refuse` mode still refuses a
 URL value that holds one, unless it is accepted. A file given to
 `embed-wheel --sbom` is embedded unchanged.
 
+A PURL whose URL is written masked (`...=https://***:***%40host/x`) is no
+credential. If the URL has a later `@` too (`.../@scope/x`), which could end a
+password, the PURL is still warned of, or refused, after its original value is
+accepted.
+
 A limit of `the SBOM states it masked`: the credential is looked for in the
 form the record holds it. A password that is written alone, or with another
 user name, in prose or under another key is not seen, and stays.
