@@ -159,3 +159,26 @@ def test_the_claims_of_a_licence_passed_over_are_its_own() -> None:
     (record,), _ = statements(build(first, second))
     values = [one["value"] for one in record["candidate"]]
     assert values == ["MIT", "ISC", "Zlib"]
+
+
+def test_a_licence_passed_over_with_no_provenance_is_the_callers() -> None:
+    first, second = (reference("r.md", license=text) for text in ("mit", "isc"))
+    second.metadata.provenance.clear()
+    (record,), _ = statements(build(first, second))
+    kept, dropped = record["candidate"]
+    assert (kept["kind"], dropped["kind"]) == (cm.KIND_CARD, "caller")
+    assert (kept["value"], dropped["value"]) == ("MIT", "ISC")
+
+
+def test_a_licence_passed_over_that_was_not_read_is_no_candidate() -> None:
+    """Its claim has no value."""
+    first, second = (reference("r.md", license=text) for text in ("mit", "isc"))
+    claim = cm.Claim(
+        field="license",
+        source=cm.SourceRef(label="r.md", kind=cm.KIND_CARD),
+        asserter=cm.SBOM_TOOL,
+        basis=cm.NOT_MEASURED,
+        reason="tool-missing",
+    )
+    second.metadata.provenance["license"] = claims_entry(claim)
+    assert statements(build(first, second))[0] == []

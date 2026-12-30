@@ -335,6 +335,22 @@ def test_a_card_read_for_one_model_changes_no_other(tmp_path: Path) -> None:
     assert two.datasets == before
 
 
+def test_a_record_that_breaks_a_rule_is_said(caplog: pytest.LogCaptureFixture) -> None:
+    """A library caller's claim that a value it gives was not measured."""
+    first, second = (reference("r.md", version=text) for text in "12")
+    claim = cm.Claim(
+        field="version",
+        source=cm.SourceRef(label="r.md", kind=cm.KIND_CARD),
+        asserter=cm.SBOM_TOOL,
+        basis=cm.NOT_MEASURED,
+        reason="tool-missing",
+    )
+    second.metadata.provenance["version"] = claims_entry(claim)
+    found, written = statements(build(first, second))
+    assert (found, "rule" in written["version"]) == ([], False)
+    assert "conflict record breaks its rules" in caplog.text
+
+
 def test_the_count_is_after_the_note_of_the_claim(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

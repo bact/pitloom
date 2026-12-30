@@ -191,17 +191,14 @@ def dataset_conflicts(
     its value stands by, and the record of each field of *meta* that has a value
     passed over
     (:attr:`~pitloom.core.dataset_metadata.DatasetMetadata.passed_over`), in
-    the order met; none of a field *entries* lacks, which the SBOM does not
-    write. One record a field; one ``WARNING:`` when more
-    values were met than are held."""
+    the order met; none of a size the SBOM does not write. One record a field;
+    one ``WARNING:`` when more values were met than are held."""
     found: list[cm.ConflictRecord] = []
     ruled = dict(entries)
     licences = _licence_texts(meta)
     for name, over in meta.passed_over.by_field():
         key = provenance_key(name)
         value = getattr(meta, name)
-        if key in meta.provenance and key not in entries:
-            continue
         if name == BYTE_SIZE_FIELD and not is_stated_count(value):
             continue
         if name == cm.LICENSE_FIELD:
