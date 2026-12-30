@@ -23,7 +23,7 @@ description: >-
   credential"/"holds a credential". Checking: sbom-validate.
 license: Apache-2.0
 compatibility: >-
-  Requires a shell, Python 3.10+ and pitloom >= 0.25.2 (pip, uvx
+  Requires a shell, Python 3.10+ and pitloom >= 0.26.0 (pip, uvx
   or pipx). AI model targets need pitloom[ai] (or a
   format extra such as pitloom[gguf]); --allow-build needs pitloom[build];
   --content-type needs pitloom[content-type]. Needs network access to
@@ -64,9 +64,9 @@ ID, `http(s)` Git URL or PyPI project URL (default: the current directory). For 
 
 ## Requirements
 
-- Python >= 3.10 and **pitloom >= 0.25.2**:
-  `pip install "pitloom>=0.25.2"`, or run ephemeral via `uvx`/`pipx`. Extras
-  take the floor after the extra: `"pitloom[ai]>=0.25.2"`.
+- Python >= 3.10 and **pitloom >= 0.26.0**:
+  `pip install "pitloom>=0.26.0"`, or run ephemeral via `uvx`/`pipx`. Extras
+  take the floor after the extra: `"pitloom[ai]>=0.26.0"`.
 - AI model targets, and any project or wheel that ships model files, need
   the `ai` extra (`pitloom[ai]`) or a format-specific one
   (`pitloom[gguf]`, `pitloom[huggingface_hub]`, ...; see
@@ -93,14 +93,14 @@ POSIX shell; on Windows use `python` or `py` for `python3` and PowerShell
 equivalents (PowerShell 5.1 has no `&&`: one command per line):
 
 ```bash
-uvx --from "pitloom>=0.25.2" loom generate <target> -o sbom.spdx3.json
-pipx run --spec "pitloom>=0.25.2" loom generate <target> -o sbom.spdx3.json
+uvx --from "pitloom>=0.26.0" loom generate <target> -o sbom.spdx3.json
+pipx run --spec "pitloom>=0.26.0" loom generate <target> -o sbom.spdx3.json
 ```
 
 Install normally only if neither `uv` nor `pipx` is available:
 
 ```bash
-pip install "pitloom>=0.25.2"
+pip install "pitloom>=0.26.0"
 loom generate <target> -o sbom.spdx3.json
 ```
 
@@ -326,10 +326,10 @@ but isn't. For the wording and bounds of any case, read
   FILE=<path>:` each; the original is in the model file).
 - **Unsupported build backend:** check `[build-system] build-backend`
   *before* generating. Hatchling, setuptools, Poetry, PDM-backend and
-  Flit-core get accurate file discovery; any other (`uv_build`, `maturin`,
-  `scikit-build-core`, `meson-python`) gets a heuristic and a `WARNING:` that
-  the file list can be incomplete: say so upfront. `--allow-build` closes the
-  gap but is subject to the hard rule.
+  Flit-core get an accurate file list, less what the project's own code adds;
+  any other (`uv_build`, `maturin`, `scikit-build-core`, `meson-python`) gets a
+  heuristic. A `WARNING:` says so: tell the user first. `--allow-build`
+  closes the gap but is subject to the hard rule.
 
 ### Choosing `--build-timeout`
 

@@ -45,6 +45,16 @@ entries come first; fixed entries stay in the last section for history.
 
 ### Found in review rounds, not yet prioritised
 
+- [ ] **A listing that finds no file is not said (S).** A setuptools project
+  with no package folder gives an SBOM of 0 files and no line about it; 0.25.2
+  too, but where importing its `attr` version failed. Say it with a
+  `WARNING:`, for every backend. For 0.26.1.
+  *Found 2026-12-30, release sweep of 0.26.0.*
+- [ ] **Code run while the files are listed writes to stdout (S).** With
+  `--allow-build -o -`, a PDM project with `run-setuptools = true` puts
+  setuptools' `running build` lines before the SBOM, which is then no JSON; so
+  does 0.25.2. Send stdout to stderr around the listing. For 0.26.1.
+  *Found 2026-12-30, pre-release docs sweep.*
 - [ ] **A `site-packages` folder that cannot be listed is not said (S).** The
   dependencies installed in it have no version, licence or author in the SBOM,
   as if not installed (`importlib.metadata` skips the folder), and no line says

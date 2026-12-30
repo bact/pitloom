@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-28
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -18,9 +18,11 @@ and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Full release notes: <https://github.com/bact/pitloom/releases>
-- Commit history: <https://github.com/bact/pitloom/compare/v0.25.2...HEAD>
+- Commit history: <https://github.com/bact/pitloom/compare/v0.26.0...HEAD>
 
 ## [Unreleased]
+
+## [0.26.0] - 2026-12-30
 
 ### Added
 
@@ -96,7 +98,8 @@ and this project adheres to
 - Provenance statement schemas move to
   `https://bact.github.io/pitloom/provenance/`; the provenance of an SBOM or
   fragment of 0.25.2 or earlier is not read, a merge keeps it as text:
-  generate it again with 0.26.0 ([#683], [#991], [#997], [#999])
+  generate it again with 0.26.0, or accept its credentials by their new
+  fingerprints ([#683], [#991], [#997], [#999])
 - Content-fact provenance is written as claims (`fields/1` at the new address)
   with a run record in every SBOM. Claims are on `Metadata provenance/1:`,
   source outcomes on `Source outcome/1:`; renamed keys: [changes since 0.25.2]
@@ -396,6 +399,8 @@ and this project adheres to
   left out ([#1006])
 - Without `--allow-build`, no installed plugin's Hatchling metadata hook or PDM
   build hook runs; a `WARNING:` tells of a plugin that may change files ([#1006])
+- setuptools 84.1.0 is required, for its fix of a known vulnerability on Windows
+  ([#1007])
 
 ### Fixed
 
@@ -926,6 +931,7 @@ and this project adheres to
 [#1004]: https://github.com/bact/pitloom/pull/1004
 [#1005]: https://github.com/bact/pitloom/pull/1005
 [#1006]: https://github.com/bact/pitloom/pull/1006
+[#1007]: https://github.com/bact/pitloom/pull/1007
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
@@ -2314,7 +2320,8 @@ Released from `maint-0.21`, on 0.21.1; no other change of 0.22.0 is in it.
 
 ---
 
-[Unreleased]: https://github.com/bact/pitloom/compare/v0.25.2...HEAD
+[Unreleased]: https://github.com/bact/pitloom/compare/v0.26.0...HEAD
+[0.26.0]: https://github.com/bact/pitloom/compare/v0.25.2...v0.26.0
 [0.25.2]: https://github.com/bact/pitloom/compare/v0.25.1...v0.25.2
 [0.25.1]: https://github.com/bact/pitloom/compare/v0.25.0...v0.25.1
 [0.25.0]: https://github.com/bact/pitloom/compare/v0.24.0...v0.25.0
