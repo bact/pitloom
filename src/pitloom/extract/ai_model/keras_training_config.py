@@ -27,13 +27,15 @@ from pitloom.extract.ai_model._content_claims import (
     pointer_location,
     record_model_claim,
 )
+from pitloom.extract.ai_model._keras_config_parts import (
+    ConfigShapeError,
+    member_object,
+    member_text,
+)
 from pitloom.extract.ai_model.hdf5_config import (
     TRAINING_CONFIG_FIELDS,
     ConfigProblem,
-    ConfigShapeError,
     json_object,
-    member_object,
-    member_text,
 )
 
 

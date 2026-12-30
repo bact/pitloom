@@ -273,10 +273,3 @@ index. Fixed entries are in
   *Done 2026-12-28 (#000): at most 30,000,000 entries walked (fastText's
   own `MAX_VOCAB_SIZE`), about 1 s a million.*
   *Found 2026-12-02, review of #634.*
-- [ ] **Two old Keras layouts give no input shape (S).** `Sequential.get_config`
-  of Keras 1.2.2 returns a list of layers as `config` (later ones an object
-  with `layers`): said as `[model-field-unreadable]`, and the name, layer count
-  and shape are not read. A `Sequential` built after it was made (Keras 2.2.5,
-  2.15.0) states the shape as `config.build_input_shape`, which is passed over
-  in silence. For 0.26.1.
-  *Found 2026-12-29, reading of the Keras sources.*

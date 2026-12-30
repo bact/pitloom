@@ -22,10 +22,12 @@ will have the corresponding metadata extracted and recorded:
   -> :attr:`~AiModelMetadata.name`
 - Scalar entries of ``model_config.config``
   -> :attr:`~AiModelMetadata.hyperparameters`
-- ``model_config.config.layers`` count
+- ``model_config.config.layers`` count (of ``model_config.config``, when it
+  is the list of layers Keras 1 writes)
   -> ``properties["layer_count"]``
-- ``model_config.build_config.input_shape`` (or a layer's batch_input_shape
-  or batch_shape)
+- A layer's ``batch_input_shape``, ``batch_shape`` or
+  ``build_config.input_shape``, else the model's
+  ``build_config.input_shape`` or ``config.build_input_shape``
   -> :attr:`~AiModelMetadata.inputs`
 - ``training_config.optimizer_config.class_name``
   -> ``properties["optimizer"]``

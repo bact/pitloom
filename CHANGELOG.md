@@ -92,10 +92,12 @@ and this project adheres to
   one line ([#1028])
 - A PDM, Hatch or setuptools `[tool]` table for the version that is no table is
   ignored with one line; PDM's and Hatch's ended the run ([#1028])
-- A credential in a URL inside a value that is shortened (a model name, a CRFsuite
-  label, a licence name, a model card description) is masked first ([#000])
-- A model whose parameter count is missing for a malformed tensor dimension has a
-  `not-measured` claim with the reason `source-malformed` ([#000])
+- A value that is shortened (a model name, a CRFsuite label, a licence name, a
+  model card description) is no longer cut inside a URL credential ([#000])
+- A model whose parameter count is missing for a malformed or unknown tensor
+  dimension has a `not-measured` claim with the reason ([#000])
+- A Keras HDF5 model of Keras 1 gives its layer count and input shape, and a
+  Keras 2 `Sequential` built after it was made its input shape ([#000])
 
 ## [0.26.0] - 2026-12-30
 
