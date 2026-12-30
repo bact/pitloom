@@ -375,11 +375,11 @@ def project_dependencies(
     pinned at several versions (:func:`_locked_conflicts`), of which
     *several_versions* are those left out of its list."""
     locked_provenance = _locked_entry(metadata)
-    if not locked_provenance and (locked_versions or transitive_only):
-        locked_provenance = caller_list_entry(LOCKED_DEPENDENCIES)
     origin = metadata.stated_lock_origin()
     held = () if origin is None else origin.several_versions
     several = (*held, *several_versions)
+    if not locked_provenance and (locked_versions or transitive_only or several):
+        locked_provenance = caller_list_entry(LOCKED_DEPENDENCIES)
     misnamed = MisnamedFolders(_names_given(metadata, transitive_only, several))
     direct = group_dependencies(
         metadata.dependencies,

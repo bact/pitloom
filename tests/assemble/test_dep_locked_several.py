@@ -14,18 +14,24 @@ from __future__ import annotations
 
 import json
 import logging
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from pitloom import generate_project_sbom
-from pitloom.assemble.spdx3._dep_groups import project_dependencies
+from pitloom.assemble.spdx3._dep_groups import (
+    group_dependencies,
+    project_dependencies,
+)
+from pitloom.assemble.spdx3._dep_installed_version import by_name
 from pitloom.assemble.spdx3._dep_version_record import version_conflict
 from pitloom.core import claim as cm
 from pitloom.core.claim_entry import claims_entry
 from pitloom.core.locked_conflict import SeveralVersions
 from pitloom.core.project import ProjectMetadata
+from pitloom.messages import CodedValueError
 from tests._code_records import coded
 
 pytestmark = pytest.mark.platform
@@ -34,7 +40,7 @@ _CODE = "dependency-pin-conflict/not-locked"
 _INSTALLED = "installed metadata"
 
 _ENTRY = '[[{table}]]\nname = "{name}"\nversion = "{version}"\n{more}\n'
-_UV_FORK = 'source = {{ registry = "https://pypi.org/simple" }}\n'
+_UV_SOURCE = 'source = { registry = "https://pypi.org/simple" }\n'
 _UV_DEP = (
     '{{ name = "loom-a", version = "{0}", source = {{ registry = '
     '"https://pypi.org/simple" }}, marker = "python_full_version {1} \'3.8\'" }}'
@@ -68,9 +74,7 @@ def _uv(*versions: str) -> tuple[str, str]:
         "uv.lock",
         'version = 1\nrequires-python = ">=3.7"\n'
         + "".join(
-            _ENTRY.format(
-                table="package", name="loom-a", version=one, more=_UV_FORK.format()
-            )
+            _ENTRY.format(table="package", name="loom-a", version=one, more=_UV_SOURCE)
             for one in versions
         )
         + '[[package]]\nname = "demo"\nversion = "1"\nsource = { editable = "." }\n'
@@ -230,12 +234,19 @@ def test_the_versions_are_compared_by_pep_440(
         (("loom-a==3.0",), ["3.0"], 0),
         (("loom-a==5.0", "loom-a>=1", "loom-a"), ["5.0"], 0),
         (("loom-a==5.0", "loom-a<5"), ["5.0", None], 1),
+        (("loom-a==5.0", "loom-a==4.0", "loom-a"), ["5.0", "4.0"], 0),
         (("loom-a==5.0; python_version < '3'", "loom-a"), ["5.0", None], 1),
+        (("loom-a==3.0; python_version < '3'", "loom-a"), ["3.0"], 0),
         (("loom-a===UNKNOWN", "loom-a>=1"), [None], 1),
+        (("loom-a===UNKNOWN", "loom-a"), [None], 1),
+        (("loom-a==5.0", "loom-a @ https://example.com/a.zip"), ["5.0", None], 1),
         (("loom-a>=1", "Loom_A<9"), [None], 1),
         (("loom-a>=4",), [None], 1),
     ],
-    ids="pin joined not-met pin-elsewhere placeholder two-strings range".split(),
+    ids=(
+        "pin joined two-pins not-met pin-elsewhere pinned-elsewhere placeholder "
+        "bare-placeholder url two-strings range"
+    ).split(),
 )
 def test_the_strings_of_one_package(
     tmp_path: Path,
@@ -245,7 +256,8 @@ def test_the_strings_of_one_package(
     versions: list[str | None],
     lines: int,
 ) -> None:
-    """A pin that applies here stands, and a string that allows it joins it;
+    """A pin that applies here stands, and a string that allows it joins the
+    first; the installed release stands when a pin for elsewhere is of it;
     several strings are one package, said once; a range the dropped version does
     not meet is not said too. Each line has its record."""
     with caplog.at_level(logging.WARNING, logger="pitloom"):
@@ -304,6 +316,7 @@ def test_a_callers_versions_and_an_entry_of_two_claims(
         )
         for label in ("a.lock", "b.lock")
     )
+    unsound = replace(first, source=None)
     for claims, records in (((first,), 1), ((first, second), 0)):
         listing = claims_entry(*claims)
         groups = project_dependencies(metadata, [], {}, several).direct
@@ -314,3 +327,45 @@ def test_a_callers_versions_and_an_entry_of_two_claims(
             found = version_conflict(group, "", listing)
         assert (found is not None) == records
         assert len(coded(caplog)) == 1 - records
+    with pytest.raises(CodedValueError, match="locked_dependencies"):
+        version_conflict(group, "", claims_entry(held=[unsound]))
+
+
+def test_the_only_locked_package_of_a_caller(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Its list has no provenance: the caller claims the versions."""
+    _install(tmp_path, monkeypatch, "3.0")
+    metadata = ProjectMetadata(name="demo", version="1", dependencies=["loom-a"])
+    several = [SeveralVersions("loom-a", ("1.0", "2.0"))]
+    found = project_dependencies(metadata, [], {}, several)
+    record = version_conflict(found.direct.groups[0], "", found.locked_provenance)
+    assert record is not None
+    assert [code for code, _ in coded(caplog)] == [_CODE]
+
+
+def test_names_and_versions_of_the_lock() -> None:
+    """A name in any spelling, the first entry of two, and one of two versions
+    that differ only in a credential, which the SBOM masks."""
+    urls = [f"https://u:{one}@example.com/a.zip" for one in "xy"]
+    found = by_name(
+        [
+            SeveralVersions("Loom_A", ("2.0", "1.0")),
+            SeveralVersions("loom-a", ("3.0", "4.0")),
+            SeveralVersions("loom-b", (*urls, "1.0")),
+        ]
+    )
+    assert found == {"loom-a": ("1.0", "2.0"), "loom-b": ("1.0", urls[0])}
+
+
+def test_another_spelling_of_the_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _install(tmp_path, monkeypatch, "3.0")
+    several = [SeveralVersions("loom-a", ("1.0", "2.0"))]
+    for needs, versions in (
+        (["Loom_A"], ["unknown"]),
+        (["Loom_A==5.0", "loom-a"], ["5.0"]),
+    ):
+        groups = group_dependencies(needs, "demo", several=several).groups
+        assert [group.version for group in groups] == versions

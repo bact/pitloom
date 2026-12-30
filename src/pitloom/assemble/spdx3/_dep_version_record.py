@@ -281,13 +281,15 @@ def _not_locked_conflict(
 ) -> FieldConflict | None:
     """The record of *package*, which has no version: each of the several its
     lock holds and the installed one, that is none of them. ``None`` where the
-    lock's entry keeps no one claim, said as in :func:`version_conflict`."""
+    lock's entry keeps no one claim, said as in :func:`version_conflict`, which
+    raises as this does."""
     locks = _lock_claims(lock_entry, package)
     if len(locks) != 1:
         say_not_written(package, VERSION_FIELD, _NOT_ONE_CLAIM)
         return None
     installed = _installed_claim(found.installed, package)
-    sides = [(locks[0], version) for version in found.locked]
+    lock = caller_entry(locks[0], of=_LOCKED).claims[0]
+    sides = [(lock, version) for version in found.locked]
     candidates = [
         claim_candidate(VERSION_FIELD, claim, value, cm.PASSED_OVER)
         for claim, value in (*sides, (installed, found.installed.version))

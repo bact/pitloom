@@ -37,7 +37,12 @@ from pitloom.core.field_conflict import claim_candidate
 from pitloom.core.url_masking import masked_given_path
 from pitloom.logging_config import loggable
 
-__all__ = ["LOCKED_DEPENDENCY_FIELD", "SeveralVersions", "several_versions_conflicts"]
+__all__ = [
+    "LOCKED_DEPENDENCY_FIELD",
+    "SeveralVersions",
+    "several_versions_conflicts",
+    "told_apart",
+]
 
 log = logging.getLogger(__name__)
 
@@ -65,13 +70,13 @@ def _record(claim: cm.Claim, several: SeveralVersions) -> cm.ConflictRecord:
             claim_candidate(
                 LOCKED_DEPENDENCY_FIELD, own, version, cm.PASSED_OVER, _VERSION
             )
-            for version in _told_apart(several.versions)
+            for version in told_apart(several.versions)
         ),
         rules=((LOCKED_DEPENDENCY_FIELD, cm.RULE_NO_RULE),),
     )
 
 
-def _told_apart(versions: Iterable[str]) -> tuple[str, ...]:
+def told_apart(versions: Iterable[str]) -> tuple[str, ...]:
     """*versions*, sorted, one of those that differ only in a credential (a
     ``Pipfile.lock`` can hold a URL as one), which the SBOM masks."""
     shown: dict[str, str] = {}

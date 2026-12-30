@@ -147,9 +147,10 @@ A package the lock pins at several versions, for the project's dependencies or
 for its extras, is left out of the lock's versions, with a `WARNING:`
 (`lock-entry-conflict`). Its package then has the version installed where
 Pitloom runs, if that is one of the locked ones (PEP 440), whatever the marker it
-is locked for. If it is another, the package has no version, and no licence,
-author or URL from the installed copy, which is of another release; a `WARNING:`
-says so (`dependency-pin-conflict/not-locked`), and the package's `conflict/1`
+is locked for, or the one a requirement of the project pins. If it is another, the
+package has no version, and no licence, author or URL from the installed copy,
+which is of another release (online, PyPI's latest release may give them, as for
+any package with no version); a `WARNING:` says so (`dependency-pin-conflict/not-locked`), and the package's `conflict/1`
 record of `version` has each locked version and the installed one as
 `passed-over`, with the rule `no-rule`. The main package has a
 `conflict/1` record of it, field `locked_dependency`: each version is a
@@ -289,7 +290,8 @@ before the folder is met. For a project that depends on `other` or on `notother`
 - a copy installed under the dependency's own name, a pin or the project's lock
   gives the version, as without such a folder
 - else, where the folder and its metadata give one version (compared as PEP 440
-  versions: `1.0` is `1.0.0`), the dependency has that version, and no licence,
+  versions: `1.0` is `1.0.0`; [one of the lock's](#version-conflicts), if it has
+  several), the dependency has that version, and no licence,
   author or URL from the folder; the claim names both:
 
 ```text

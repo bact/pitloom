@@ -13,7 +13,8 @@ the folder and its metadata give, and nothing else of the folder: its licence,
 authors and URLs are of whichever package it is. It has none, and a source
 outcome instead, where the two versions differ or one is missing, and where the
 folder fits two names the project needs (it can be only one of them), or several
-such folders do not agree.
+such folders do not agree. What it gives is an installed version as any other
+(:mod:`~pitloom.assemble.spdx3._dep_installed_version`).
 
 See also: :mod:`pitloom.assemble.spdx3._dep_groups` (the caller),
 :mod:`pitloom.assemble.spdx3._dep_version_record` (the ``version`` entry).

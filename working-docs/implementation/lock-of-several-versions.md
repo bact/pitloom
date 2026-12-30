@@ -27,13 +27,17 @@ version, and the SBOM had the installed one, 8.5.1.
   here: the ruling asks for a locked one, and a lock's marker is not evaluated.
 - Nothing else is read from an installed copy whose version is refused (licence,
   author, URLs): it is another release. PyPI's record of the name is still asked
-  when online, as for any dependency with no version.
+  when online, as for any dependency with no version, and is of the latest
+  release. To leave that out here only would treat a package that is not
+  installed otherwise.
 - The reason is a conflict record of the dependency's `version`, each version
   `passed-over` under `no-rule`, as the lock's own record on the main package,
   which does not name the installed one. No source outcome has a fitting reason:
   the copy was read, and nothing in it is wrong.
 - An exact pin of another string of the package that applies here comes first, as
   it does over a range: the string joins the pin's package, with no line.
+- The installed version is also used when a string of the package pins that very
+  release, for any marker or extra: the project names it itself.
 - PEP 440 as it is: `2.1.0+cu118` installed is not `2.1.0` locked.
 
 ## What it reaches
@@ -43,4 +47,6 @@ version, and the SBOM had the installed one, 8.5.1.
 - Not a transitive package at several versions: it was in no list before either.
 - Not `requirements.txt` with one package at two versions: none of its pins is
   read, so it is no lock, and the installed version is taken as with none.
+- Not a `uv.lock` package of which one entry has no version: no list of versions
+  is kept of it.
 - Not `loom env`, a wheel or the build hook: none reads a lock.

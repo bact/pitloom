@@ -209,7 +209,8 @@ DEPENDENCY_PIN_NOT_LOCKED: Final = Message(
     did="Recorded the package with no version, and nothing else read from the "
     "installed copy (licence, author, URLs), as it is of another release. An "
     "exact pin that applies here gives its own version, and a requirement that "
-    "allows it joins it, with no line. An "
+    "allows it joins it, with no line. With no version, PyPI's record of the "
+    "name, asked when online, is that of the latest release. An "
     "installed version that the lock does hold is recorded, whatever the "
     "marker it is locked for. The SBOM has a conflict record of the versions. "
     "Said once per package. The SBOM is written.",

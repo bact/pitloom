@@ -28,13 +28,17 @@ from pitloom.assemble.spdx3._dep_declared_pin import (
     _declared_pin,
     _extract_exact_pin,
 )
-from pitloom.assemble.spdx3._deps_pin_checks import satisfies_constraint
+from pitloom.assemble.spdx3._deps_pin_checks import (
+    is_placeholder_pin,
+    satisfies_constraint,
+)
 from pitloom.assemble.spdx3.deps_installed import (
     VERSION_FROM_ENVIRONMENT,
     VERSION_FROM_PIN,
 )
-from pitloom.core.locked_conflict import SeveralVersions
+from pitloom.core.locked_conflict import SeveralVersions, told_apart
 from pitloom.core.marker_here import is_true_here
+from pitloom.core.pep508 import is_direct_reference
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.extract.lock.common import is_same_version
 from pitloom.messages import emit
@@ -62,11 +66,11 @@ class NotLocked(NamedTuple):
 
 
 def by_name(several: Iterable[SeveralVersions]) -> dict[str, tuple[str, ...]]:
-    """The versions of each package of *several*, by its PEP 503 name; of two
-    entries of one name, the first's."""
+    """The versions of each package of *several*, by its PEP 503 name, as the
+    lock's own record lists them; of two entries of one name, the first's."""
     found: dict[str, tuple[str, ...]] = {}
     for one in several:
-        found.setdefault(canonicalize_name(one.package), one.versions)
+        found.setdefault(canonicalize_name(one.package), told_apart(one.versions))
     return found
 
 
@@ -85,18 +89,22 @@ def held_to_the_project(
     *locked* (PEP 440), gives way to a sibling exact pin that applies here and
     meets the string: that joins the pin's package, with no line and no conflict,
     as the pin is what the project asks for, whatever is installed. With no such
-    pin, one that is not locked is not taken (:class:`NotLocked`), and one outside
-    the range stands, each with a ``WARNING:`` (:func:`_say`)."""
+    pin, one that is not locked is not taken (:class:`NotLocked`), unless a string
+    of the package pins that release for any environment, and one outside the range
+    stands, each with a ``WARNING:`` (:func:`_say`)."""
     pins = [
-        (canonicalize_name(one.name), one.version)
+        one
         for one in resolved
-        if one.version_from == VERSION_FROM_PIN and applies_here(one)
+        if one.version_from == VERSION_FROM_PIN and not is_placeholder_pin(one.version)
     ]
+    here = [one for one in pins if applies_here(one)]
     held = []
     for one in resolved:
         others = _not_locked(one, locked)
+        if any(_is_release_of(pin, one) for pin in pins):
+            others = ()
         if others or _is_out_of_range(one):
-            met = _pin_met(one, pins)
+            met = _pin_met(one, here)
             if met is not None:
                 one = replace(one, version=met, version_from=None, conflict=None)
             elif others:
@@ -129,20 +137,27 @@ def _is_out_of_range(declared: Declared) -> bool:
     """Whether the version of *declared* is an installed one its own range does
     not allow."""
     conflict = declared.conflict
-    return (
-        conflict is not None
-        and conflict.is_installed
-        and conflict.constraint is not None
-    )
+    return conflict is not None and conflict.is_installed
 
 
-def _pin_met(declared: Declared, pins: Sequence[tuple[str, str]]) -> str | None:
-    """The version of the first of *pins*, by PEP 503 name, that is of
-    *declared*'s package and that it allows."""
-    name, wanted = canonicalize_name(declared.name), _declared_pin(declared.dep, None)
-    for pinned, version in pins:
-        if name == pinned and satisfies_constraint(wanted.req, version):
-            return version
+def _is_of(pin: Declared, declared: Declared) -> bool:
+    return canonicalize_name(pin.name) == canonicalize_name(declared.name)
+
+
+def _is_release_of(pin: Declared, declared: Declared) -> bool:
+    """Whether *pin* is of the package and the release of *declared*."""
+    return _is_of(pin, declared) and is_same_version(pin.version, declared.version)
+
+
+def _pin_met(declared: Declared, pins: Iterable[Declared]) -> str | None:
+    """The version of the first of *pins* that is of *declared*'s package and that
+    it allows; a direct reference allows none, as its URL says what it is of."""
+    if is_direct_reference(declared.dep):
+        return None
+    wanted = _declared_pin(declared.dep, None).req
+    for pin in pins:
+        if _is_of(pin, declared) and satisfies_constraint(wanted, pin.version):
+            return pin.version
     return None
 
 
