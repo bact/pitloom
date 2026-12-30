@@ -14,7 +14,7 @@ the sets, why).
 Status: built on the branch `licence-text-compare`, for 0.26.1. The owner's
 ruling of 2026-12-30, of "strict, but ignoring differences in form", "strict" and
 "warn only": the first; the change of some SBOMs is approved with it. A Hub model's
-files go with slice 7.2g (the coordinator, the same day). Only check 1 of the study:
+files go with slice 7.2g (decided the same day). Only check 1 of the study:
 words changed *inside*
 the terms. Words beside the terms (check 2) stay unfound, and the page says so.
 
