@@ -112,6 +112,12 @@ and this project adheres to
   project's directory ([#1036])
 - `registry_base_dir()` and `registry_key_for_path()` refuse an empty path, no
   longer read as the current directory (`[option-invalid]`) ([#1036])
+- A value that is shortened (a model name, a CRFsuite label, a licence name, a
+  model card description) is no longer cut inside a URL credential ([#1040])
+- A model whose parameter count is missing for a malformed or unknown tensor
+  dimension has a `not-measured` claim with the reason ([#1040])
+- A Keras HDF5 model of Keras 1 gives its layer count and input shape, and a
+  Keras 2 `Sequential` built after it was made its input shape ([#1040])
 
 ## [0.26.0] - 2026-12-30
 
@@ -1029,6 +1035,7 @@ and this project adheres to
 [#1016]: https://github.com/bact/pitloom/pull/1016
 [#1022]: https://github.com/bact/pitloom/pull/1022
 [#1032]: https://github.com/bact/pitloom/pull/1032
+[#1040]: https://github.com/bact/pitloom/pull/1040
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#1029]: https://github.com/bact/pitloom/pull/1029
