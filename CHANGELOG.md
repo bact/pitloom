@@ -31,6 +31,8 @@ and this project adheres to
   `setup.cfg` or `pyproject.toml` ([#000])
 - A setuptools `attr:` or `file:` version that cannot be read is left out, with
   one line, no longer guessed from `__about__.py` ([#000])
+- Python's own warnings about a project's source, such as an invalid escape,
+  are no longer printed ([#000])
 
 ## [0.26.0] - 2026-12-30
 

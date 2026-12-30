@@ -38,6 +38,7 @@ from pitloom.extract.project._setup_cfg_requirements import (
     extras_option,
 )
 from pitloom.extract.project._setup_cfg_values import (
+    cfg_list_items,
     coerce_cfg_value,
     parse_sub_section,
     split_cfg_list,
@@ -134,14 +135,6 @@ def _parse_cfg_project_urls(raw: str) -> dict[str, str]:
     return urls
 
 
-def _cfg_list(value: str) -> list[str]:
-    """A list-valued ``setup.cfg`` option as setuptools reads it
-    (``ConfigHandler._parse_list``): one item per line when *value* has a
-    newline, else comma-separated; items stripped, blanks left out."""
-    items = value.splitlines() if "\n" in value else value.split(",")
-    return [item.strip() for item in items if item.strip()]
-
-
 def _str_or_none(value: str) -> str | None:
     return value.strip() or None
 
@@ -199,7 +192,7 @@ def _resolved_options(
             metadata["classifiers"].strip(), project_dir, "metadata.classifiers"
         )
         options["classifiers"] = stated_option(
-            _cfg_list(classifiers or ""),
+            cfg_list_items(classifiers or ""),
             cfg_origin("metadata.classifiers"),
             "classifiers",
         )

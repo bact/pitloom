@@ -24,8 +24,9 @@ gaps), and the
   with no line. A local directory has no time cap; a Git URL's clone was not
   checked. *Found 2026-12-30.*
 - [ ] **A `setup()` call that never runs gives the name and version (S-M).**
-  `iter_setup_calls` takes the first call in the file, so one in a function
-  nobody calls wins over the real one (`9.9.9` for a wheel's `1.0.0`). Fix:
+  `iter_setup_calls` takes the shallowest call (`ast.walk` order), so one in a
+  function nobody calls wins over a real one nested as deep or deeper
+  (`9.9.9` for a wheel's `1.0.0`). Fix:
   choose only by a certain rule; in doubt it is several calls, said.
   *Found 2026-12-30, compared with setuptools 84.*
 - [ ] **A computed `setup.py` value is replaced by `setup.cfg`'s (S).**
@@ -41,7 +42,8 @@ gaps), and the
 - [ ] **A one-line requirement loses its marker (S, 0.26.1).**
   `install_requires = six; python_version < "3"` is split at `;`: `six` is
   kept with no condition and the marker skipped as a bad entry; setuptools
-  fails on it. A one-line `file:` text is split the same way.
+  fails on it. A `file:` text of one line with no final newline
+  is split the same way.
   *Found 2026-12-30, compared with setuptools 84.*
 - [ ] **Dynamic fields in `setup.cfg` are dropped unsaid (S-M, 0.26.1).**
   With them in `[project] dynamic`, the description, licence, authors and URLs

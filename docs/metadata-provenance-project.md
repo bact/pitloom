@@ -80,8 +80,9 @@ Anything else needs the module to run, which Pitloom does not do: the SBOM
 states no version, one `WARNING:` says so
 ([`dynamic-field-needs-build`](message-codes-dynamic-fields.md#dynamic-field-needs-build)),
 and no version is guessed from another file, such as `__about__.py`. The same
-holds for a `file:` version that cannot be read. A `PKG-INFO` beside the project
-(an unpacked sdist) or installed metadata still gives the version.
+holds for a `file:` version that cannot be read. Installed metadata, and in a
+project with a `pyproject.toml` a `PKG-INFO` beside it (an unpacked sdist),
+still give the version.
 
 ## Claims
 

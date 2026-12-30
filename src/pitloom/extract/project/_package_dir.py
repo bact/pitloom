@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from pitloom.core.internal_error import reraise_internal
+from pitloom.extract.project._setup_cfg_values import cfg_list_items
 from pitloom.extract.project.setuptools_py import iter_setup_calls, setup_literal
 from pitloom.extract.python_parse import parse_source
 from pitloom.messages.targets import is_input_file
@@ -58,8 +59,7 @@ def _from_setup_py(project_dir: Path) -> dict[str, str]:
 def _from_cfg(text: str) -> dict[str, str]:
     """``[options] package_dir`` *text*: a ``package = folder`` per line, or
     separated by commas."""
-    items = text.splitlines() if "\n" in text else text.split(",")
-    pairs = (item.partition("=") for item in items)
+    pairs = (item.partition("=") for item in cfg_list_items(text))
     return {name.strip(): folder.strip() for name, equals, folder in pairs if equals}
 
 

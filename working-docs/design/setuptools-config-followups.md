@@ -41,7 +41,7 @@ Found in the PR #276 review rounds (R8), outside that PR's scope. All in
     licence classifier file is lost);
   - *(done 2026-12-30)* `attr:` gaps: `package_dir` other than `src`, tuple
     versions, a constant inside a `def`. What is left is in
-    [known bugs](known-bugs/extraction-and-fragments.md);
+    [known bugs](known-bugs/setup-files.md);
   - `pyproject` `{file = ..., attr = ...}` together: setuptools refuses,
     Pitloom uses `attr`;
   - `warn_once` is per process: a second `generate_project_sbom` call in
