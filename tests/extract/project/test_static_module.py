@@ -237,9 +237,11 @@ def test_a_version_over_the_cap_is_not_read(
 ) -> None:
     (tmp_path / "m.py").write_text(f"__version__ = {source}\n", encoding="utf-8")
     with caplog.at_level(logging.WARNING, logger="pitloom"):
-        for _ in range(2):  # said once
-            found = resolve_attr_directive("m.__version__", tmp_path, "t", _FLAT)
-    assert found[0] == (None if over else "1" * 256)
+        found = [  # said once
+            resolve_attr_directive("m.__version__", tmp_path, "t", _FLAT)[0]
+            for _ in range(2)
+        ]
+    assert found == [None if over else "1" * 256] * 2
     line = "FILE=m.py: larger than the 256-character attr-version cap; __version__ "
     assert caplog.messages == [f"{line}skipped for t"] * over
 
