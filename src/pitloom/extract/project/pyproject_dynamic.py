@@ -14,7 +14,10 @@ build backend uses. Tries each backend's own resolution logic first
 states it (:mod:`pitloom.extract.project._version_beside`), falling back to a generic
 ``__about__.py``/``__version__.py``-file heuristic
 (:func:`_extract_dynamic_version`) for ``version`` when the backend
-isn't recognised or its own resolution comes up empty.
+isn't recognised or its own resolution comes up empty -- but never when
+setuptools is told where the version is (``attr:`` or ``file:``) and Pitloom
+cannot read it there: another file's version is then a guess against the
+project's own word.
 
 Called by :func:`pitloom.extract.project.pyproject.read_pyproject` via
 :func:`prepare_dynamic_version`.
@@ -25,10 +28,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from pitloom.extract.project._package_dir import pyproject_package_dir
 from pitloom.extract.project._setup_cfg_directives import (
     directive_source,
     read_listed_file,
 )
+from pitloom.extract.project._unresolved_version import table_at
 from pitloom.extract.project._version_beside import version_beside
 from pitloom.extract.project.flit import resolve_flit_dynamic_metadata
 from pitloom.extract.project.pdm import resolve_pdm_dynamic_version
@@ -152,12 +157,8 @@ def _extract_setuptools_dynamic_version(
     ``version = attr: ...``/``version = file: ...`` directives, not a
     second, drifting implementation of the same resolution.
     """
-    version_directive = (
-        pyproject_data.get("tool", {})
-        .get("setuptools", {})
-        .get("dynamic", {})
-        .get("version")
-    )
+    setuptools = table_at(pyproject_data, "tool", "setuptools")
+    version_directive = table_at(setuptools, "dynamic").get("version")
     if not isinstance(version_directive, dict):
         return None, None
 
@@ -169,8 +170,9 @@ def _extract_setuptools_dynamic_version(
 
     what = "pyproject.toml tool.setuptools.dynamic.version"
     attr = version_directive.get("attr")
-    if attr:
-        return resolve_attr_directive(attr, project_dir, what)
+    if isinstance(attr, str) and attr:
+        package_dir = pyproject_package_dir(setuptools, project_dir)
+        return resolve_attr_directive(attr, project_dir, what, package_dir)
 
     file_list = version_directive.get("file")
     if file_list:
@@ -200,15 +202,16 @@ def _extract_dynamic_version(
     a file beside ``pyproject.toml`` that states it to *backend*, Hatchling's
     config, or common file-path conventions.
 
-    Returns ``(version, provenance_source)`` or ``(None, None)`` if not found.
+    Returns ``(version, provenance_source)`` or ``(None, None)`` if not
+    found, or if setuptools is told where it is and it cannot be read there.
     """
     version, source = _extract_setuptools_dynamic_version(project_dir, pyproject_data)
     if version:
         return version, source
 
-    version, source = version_beside(project_dir, pyproject_data, backend)
-    if version:
-        return version, source
+    beside = version_beside(project_dir, pyproject_data, backend)
+    if beside.version or beside.directed:
+        return beside.version, beside.entry
 
     hatch_version_path = (
         pyproject_data.get("tool", {}).get("hatch", {}).get("version", {}).get("path")

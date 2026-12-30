@@ -57,30 +57,22 @@ PYTHON_LIMIT_LINE: Final = Line(
     template="FILE=%(file)s: Python not parsed; %(failure)s",
     since="0.26.0",
 )
-#: An attribute line of a ``file:``/``attr:`` directive's module nested
-#: too deeply to parse.
-NESTED_LINE: Final = Line(
-    level="WARNING",
-    template="FILE=%(file)s: %(name)s line too deeply nested to parse; "
-    "skipped for %(field)s",
-)
 
 METADATA_MALFORMED: Final = Message(
     code="metadata-malformed",
     condition="malformed",
-    lines=(*warning_twins((PYTHON_LINE, PYTHON_LIMIT_LINE)), NESTED_LINE),
+    lines=warning_twins((PYTHON_LINE, PYTHON_LIMIT_LINE)),
     summary="A setup.py is not Python the parser of the Python Pitloom runs on "
     "can read: a syntax error or a NUL byte; the failure is the parser's. The "
     "'Python not parsed' line is a setup.py over a limit of the parser (nested "
     "too deeply, too long, an integer of too many digits), which may be valid "
-    "Python. The nested line is the line of a "
-    "module that a setup.cfg attr: directive names, too deeply nested to "
-    "parse alone.",
+    "Python; as a WARNING it can also be the module that an attr: directive "
+    "(setup.cfg, tool.setuptools.dynamic) names for the version.",
     did=f"{_NOT_WRITTEN} As a WARNING, read the project without it: a "
     "setup.py that does not parse while setup.cfg names the project leaves "
     "setup.cfg read alone; one read for pyproject.toml's dynamic fields fills "
-    "none of them; a nested attr: line leaves the field it was read for "
-    "unset, said once per file and field per process.",
+    "none of them; a module of an attr: directive leaves the version unset, "
+    "said once per file and process.",
     effect="not-written",
     actor="user",
     advice="Tell the user which file does not parse and the parser's failure, "

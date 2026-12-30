@@ -57,7 +57,8 @@ class _ShowWarning(Protocol):
 
 #: Held for a whole block of Pitloom's that changes the warning filters or
 #: ``warnings.showwarning``. Reentrant: a relay may run inside another of
-#: the same thread. Never held while waiting for another thread.
+#: the same thread. Never held while waiting for another thread that
+#: takes it.
 WARNINGS_LOCK = threading.RLock()
 
 

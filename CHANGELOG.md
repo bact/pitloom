@@ -22,6 +22,16 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- A setuptools `attr:` version is read as setuptools reads it: the first
+  top-level literal (a tuple or number too), never a docstring, function or
+  `try:` ([#000])
+- An `attr:` module is looked for in the declared `package_dir` of `setup.py`,
+  `setup.cfg` or `pyproject.toml` ([#000])
+- A setuptools `attr:` or `file:` version that cannot be read is left out, with
+  one line, no longer guessed from `__about__.py` ([#000])
+
 ## [0.26.0] - 2026-12-30
 
 ### Added
@@ -932,6 +942,7 @@ and this project adheres to
 [#1005]: https://github.com/bact/pitloom/pull/1005
 [#1006]: https://github.com/bact/pitloom/pull/1006
 [#1007]: https://github.com/bact/pitloom/pull/1007
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

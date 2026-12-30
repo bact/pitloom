@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -62,6 +62,27 @@ the home page).
 A project that states no version gets no `software_packageVersion`
 (Pitloom 0.25.2 wrote `unknown`).
 
+### An `attr:` version
+
+A setuptools version given as `attr: package.__version__` (`setup.cfg`, or
+`attr` in `[tool.setuptools.dynamic]`) is read as setuptools reads it when it
+does not import the module:
+
+- **Which file**: the module in the `package_dir` the project declares
+  (`setup.py`, `setup.cfg`, `tool.setuptools.package-dir`); with none
+  declared, beside the project file, then under `src`. `attr: __version__`
+  is the `__init__.py` there.
+- **Which value**: the first one assigned outside any function, class or
+  block (`if`, `try`), when it is a literal: a string, a number, or a tuple or
+  list of them, joined with `.`. Text in a docstring or a comment is not read.
+
+Anything else needs the module to run, which Pitloom does not do: the SBOM
+states no version, one `WARNING:` says so
+([`dynamic-field-needs-build`](message-codes-dynamic-fields.md#dynamic-field-needs-build)),
+and no version is guessed from another file, such as `__about__.py`. The same
+holds for a `file:` version that cannot be read. A `PKG-INFO` beside the project
+(an unpacked sdist) or installed metadata still gives the version.
+
 ## Claims
 
 A wheel or an sdist is named, as the `Container` of its claims and of its
@@ -121,7 +142,7 @@ into several authors has `Method: parsed`, `Technique: list-split`.
 
 | `Technique` | `Method` | Meaning |
 | --- | --- | --- |
-| `module-attribute` | `parsed` | The string assigned to a module attribute (`__version__`), found in the source without running it: `attr:` and `[tool.setuptools.dynamic]`, `tool.hatch.version.path`, the conventional version files, Flit and PDM `source = "file"` (with a `pattern` of the project's own, what it picks out). For Flit and PDM, `Tool` names the backend. |
+| `module-attribute` | `parsed` | The value assigned to a module attribute (`__version__`), found in the source without running it ([an `attr:` version](#an-attr-version) has the rule): `attr:` and `[tool.setuptools.dynamic]`, `tool.hatch.version.path`, the conventional version files, Flit and PDM `source = "file"` (with a `pattern` of the project's own, what it picks out). For Flit and PDM, `Tool` names the backend. |
 | `module-docstring` | `parsed` | The first line of a module's docstring, found without running it: Flit's computed description. |
 | `file-directive` | (read) | The content of the file a `file:` directive names. |
 | `call-keyword` | `parsed` | A literal keyword argument of `setup()`. |

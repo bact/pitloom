@@ -77,28 +77,28 @@ class _Ignored(LeftOut):
 
     def __init__(self, project_dir: Path, code: ProjectCode) -> None:
         super().__init__(project_dir, code)
-        #: The setting and the attribute of an ``attr`` version that Pitloom
-        #: cannot read.
-        self.unread: tuple[str, str] | None = None
+        #: An ``attr`` version left out: its attribute, what it is read for
+        #: and its setting.
+        self.attr: tuple[str, str, str] | None = None
 
     def attr_version(self, attr: str, what: str, setting: str) -> None:
-        """Note the ``attr`` version *attr* left out, when Pitloom cannot
-        read it statically."""
-        # Imported here: pitloom.extract imports this package's modules.
-        # pylint: disable-next=import-outside-toplevel
-        from pitloom.extract.project.setuptools import resolve_attr_directive
-
-        version, _source = resolve_attr_directive(attr, self.project_dir, what)
-        if version is None:
-            self.unread = (setting, attr)
+        """Note the ``attr`` version *attr* left out."""
+        self.attr = (attr, what, setting)
 
     def warn_applied(self, file: str, package_dir: Mapping[str, str] | None) -> None:
         """Say what *file* had left out, its packages being in
-        *package_dir*."""
-        if self.unread is not None:
-            setting, attr = self.unread
+        *package_dir*; an ``attr`` version only when Pitloom cannot read it
+        statically there."""
+        if self.attr is not None:
+            # Imported here: pitloom.extract imports this package's modules.
+            # pylint: disable-next=import-outside-toplevel
+            from pitloom.extract.project.setuptools import resolve_attr_directive
+
+            attr, what, setting = self.attr
+            folders = package_dir or {}
+            read, _ = resolve_attr_directive(attr, self.project_dir, what, folders)
             # Else the metadata reader's line of the version says it.
-            failed = self.project_code is ProjectCode.FAILED
+            failed = read is None and self.project_code is ProjectCode.FAILED
             if failed and _would_import(attr, package_dir, self.project_dir):
                 self.code.append(setting)
         self.warn(file)

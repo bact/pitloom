@@ -1,6 +1,6 @@
 ---
 Created: 2026-03-24
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -89,10 +89,15 @@ Parses `[metadata]` and `[options]` using stdlib `configparser`.
 - **Literal** (`version = 1.2.3`) -- used as-is.
 - **`file:` directive** (`version = file: VERSION`) -- reads the referenced
   file; expects a plain version string on a single line.
-- **`attr:` directive** (`version = attr: package.__version__`) -- resolves via
-  AST parsing of the referenced module file.  Checks both flat-layout
-  (`package.py`) and src-layout (`src/package/__init__.py`).  Falls back to
-  `None` when the attribute is dynamic (e.g., assigned by a function call).
+- **`attr:` directive** (`version = attr: package.__version__`) -- read as
+  setuptools' `StaticModule` reads it (`_static_module.py`): the whole module
+  is parsed, and the first top-level assignment decides.  A literal string,
+  number, or tuple/list of them is the version; anything else is where
+  setuptools imports the module, so there is none (never a later assignment,
+  an indented one, or `__about__.py`).  The file is the one setuptools'
+  `find_package_path` names in the declared `package_dir` (`_package_dir.py`:
+  `setup.py` over `setup.cfg` over `tool.setuptools.package-dir`); with none
+  declared, flat then `src`.
 
 **Pitloom configuration:**
 

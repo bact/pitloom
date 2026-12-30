@@ -19,8 +19,9 @@ Provenance is recorded per field.
   expressions, ``**`` unpacking) are **not resolvable** -- each keyword
   Pitloom reads is skipped with a ``WARNING:`` and ``setup.cfg``'s value is
   used.
-- ``version = attr: package.__version__`` in ``setup.cfg`` uses best-effort
-  file scanning via AST parsing of the referenced module file.
+- ``version = attr: package.__version__`` is read only where setuptools
+  would not import the module: its first top-level literal assignment, in the
+  declared ``package_dir`` (:mod:`pitloom.extract.project._static_module`).
 - Build-time metadata obtained via PEP 517
   ``prepare_metadata_for_build_wheel`` may differ from statically extracted
   values; Pitloom does not call it.
