@@ -81,7 +81,8 @@ ratio to about 0.1: the machine's own speed moved by a quarter between runs.
 
 The result, stated plainly: `loom env` goes from about 1.8 to about 1.6 times the
 time of 0.25.2, not back to it. What is left is spread over many small steps, each
-the cost of a record 0.25.2 did not write.
+the cost of a record 0.25.2 did not write. Whole runs with all of it, the median
+of 9 and of 7: `env` 5.54 to 4.98 s, `merge` 7.06 to 6.18, the same bytes.
 
 Whole runs vary by a tenth here, more than any one change gives. So each figure is
 of one step: its real arguments recorded in one run, then the old and the new code
@@ -106,6 +107,10 @@ in all), `merge` 400 fragments with 2,793 conflicts (6.06 s).
 - **Decided: the JSON between the bindings and the exporter stays.** It also joins
   two halves of a surrogate pair and makes a plain `str` of each subclass. A way
   that keeps both saved nothing measurable.
+- **Decided: each element is still written once as RFC 8785 text to sort it**,
+  though the order needs it for two of one id only. That step also refuses a value
+  RFC 8785 cannot write (an integer past 2**53 - 1): without it, indented output
+  wrote such a value as a string, with no message.
 - **Decided: no fewer `fragment-conflict` lines.** Saying 2,793 of them takes 1.2 s
   of the 6.06, more than any row above, but they are what the user is told.
 - Not worth it: settings of the garbage collector (105 collections, 0.09 s in all),
