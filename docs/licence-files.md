@@ -225,7 +225,8 @@ nothing is read from:
   of a later version with "only" said of that version below the title;
 - a notice beside any other line, such as a heading (`Demo 1.3`), a sentence on a
   bundled work or an exception;
-- a notice in quotation marks, with a `?` or behind a box to tick.
+- a notice in quotation marks, with a `?` or behind a box to tick;
+- a notice in a file that holds the text of another licence too.
 
 An SPDX id with its variant in the notice (`GPL-2.0-or-later`) is read whatever
 stands beside it, as in any licence file.

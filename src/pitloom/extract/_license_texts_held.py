@@ -33,6 +33,7 @@ from pitloom.extract._license_variant import listed_id
 from pitloom.extract._licenseid_relay import relay_licenseid_warnings
 
 __all__ = [
+    "COPIES_CUT",
     "KEPT_ANSWERS",
     "checked_among",
     "checked_apart",
@@ -43,6 +44,8 @@ __all__ = [
 #: How many answers are kept, the one used longest ago dropped first: more
 #: than the licence files read of any one package.
 KEPT_ANSWERS: Final = 256
+#: How many copies of the other texts of a file are cut out of it.
+COPIES_CUT: Final = 16
 
 _Answer = TypeVar("_Answer")
 _Key = tuple[str, bytes, str, int, int, int]
@@ -103,14 +106,24 @@ def checked_words(detector: LicenseDetector, text: str, licence: str) -> WordChe
     )
 
 
+def _without(text: str, places: Iterable[tuple[int, int]]) -> str:
+    """*text* without its *places*, given in any order; they may overlap."""
+    rest, end = [], 0
+    for place in sorted(places):
+        rest.append(text[end : place[0]])
+        end = max(end, place[1])
+    return "\n\n".join((*rest, text[end:]))
+
+
 def checked_among(
     detector: LicenseDetector, text: str, licence: str, others: Iterable[str]
 ) -> WordCheck:
     """:func:`checked_words` of *licence* in a *text* that also holds the texts of
     *others*. LicenseID finds one place of a licence, and it may run into the text
     beside it, or be a like text (``BSD-3-Clause`` for ``BSD-2-Clause``): words
-    that look changed are compared again without the places of *others*. Raises
-    what LicenseID raises."""
+    that look changed are compared again without *others* (:func:`checked_apart`).
+    In a text laid out anew (HTML) no place is known, and the first answer stays.
+    Raises what LicenseID raises."""
     licence = listed_id(licence)
     found = checked_words(detector, text, licence)
     if not found.is_changed:
@@ -123,14 +136,25 @@ def checked_apart(
     detector: LicenseDetector, text: str, licence: str, others: Iterable[str]
 ) -> WordCheck:
     """:func:`checked_words` of *licence* in *text* without the places of *others*,
-    whose texts it holds; its problem is ``not located`` when what looks like it is
-    the text of one of them (``X11`` in that of ``MIT``). Raises what LicenseID
-    raises."""
+    whose texts it holds, then, while words look changed, without the next copies
+    of those, :data:`COPIES_CUT` at most; its problem is ``not located`` when what
+    looks like it is the text of one of them (``X11`` in that of ``MIT``). Raises
+    what LicenseID raises."""
     licence = listed_id(licence)
-    listed = dict.fromkeys(map(listed_id, others))
-    checks = (checked_words(detector, text, o) for o in listed if o != licence)
-    rest, end = [], 0
-    for place in sorted(check.place for check in checks if check.place is not None):
-        rest.append(text[end : place[0]])
-        end = max(end, place[1])
-    return checked_words(detector, "\n\n".join((*rest, text[end:])), licence)
+    left = [o for o in dict.fromkeys(map(listed_id, others)) if o != licence]
+    found = None
+    for copy in range(COPIES_CUT):
+        places = {}
+        for other in left:
+            check = checked_words(detector, text, other)
+            # *text* holds each once; a next copy only if its words are the same,
+            # else its place may be that of *licence*
+            if check.place is not None and not (copy and check.is_changed):
+                places[other] = check.place
+        if not places:
+            break
+        text, left = _without(text, places.values()), list(places)
+        found = checked_words(detector, text, licence)
+        if not found.is_changed:
+            break
+    return checked_words(detector, text, licence) if found is None else found

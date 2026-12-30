@@ -208,3 +208,16 @@ def test_the_text_beside_one_does_not_change_it(  # pylint: disable=too-many-arg
     sources = Sources(*_stated(stated), {"LICENSE": file})
     found = said(ROUTES["directory"](tmp_path, sources))
     assert found.concluded == ([] if is_changed else [stated])
+
+
+@pytest.mark.parametrize("is_changed", [False, True], ids=["whole", "changed"])
+@pytest.mark.parametrize("is_first", [False, True], ids=["after", "before"])
+def test_two_like_texts_beside_one_do_not_change_it(
+    tmp_path: Path, is_first: bool, is_changed: bool
+) -> None:
+    own = _BSD2.replace(b"with or without", b"without") if is_changed else _BSD2
+    texts = [own, _BSD3, _BSD3.replace(b"Acme Inc.", b"Beta Org")]
+    file = b"\n\n".join(texts if is_first else reversed(texts))
+    sources = Sources(*_stated("BSD-2-Clause"), {"LICENSE": file})
+    found = said(ROUTES["directory"](tmp_path, sources))
+    assert found.concluded == ([] if is_changed else ["BSD-2-Clause"])

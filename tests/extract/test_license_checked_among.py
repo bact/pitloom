@@ -17,7 +17,7 @@ from typing import Any
 import pytest
 
 from pitloom.extract._license_changed_words import WordCheck, word_check
-from pitloom.extract._license_texts_held import checked_among
+from pitloom.extract._license_texts_held import COPIES_CUT, checked_among
 from tests.extract.license_statement_rows import comparison, detector_of, row
 
 _CHANGE = {
@@ -75,7 +75,9 @@ def test_words_that_look_changed_are_compared_without_the_other_texts(
     found = checked_among(detector, _TEXT, "ISC", ["ISC", "MIT"])
     assert found.is_changed == is_changed
     rest = "aaa \n\n bbb ISC text ccc"
-    assert asked == [(_TEXT, "ISC"), (_TEXT, "MIT"), (rest, "ISC")]
+    assert asked[:3] == [(_TEXT, "ISC"), (_TEXT, "MIT"), (rest, "ISC")]
+    # a next copy is looked for only while the words look changed
+    assert asked[3:] == ([(rest, "MIT")] if again["runs"] else [])
 
 
 def test_words_that_are_the_licence_s_are_compared_once() -> None:
@@ -84,3 +86,70 @@ def test_words_that_are_the_licence_s_are_compared_once() -> None:
     found = checked_among(detector, _TEXT, "MIT", ["MIT", "ISC"])
     assert found == WordCheck(place=(4, 12))
     detector.compare.assert_called_once_with(_TEXT, "MIT")
+
+
+def _finds(marks: dict[str, str]) -> Any:
+    """A detector that finds each licence of *marks* at the first of its mark, as
+    it is; ``ISC`` is changed as long as an ``x`` is in the text."""
+
+    def compare(text: str, licence: str) -> dict[str, object]:
+        if licence == "ISC":
+            return _at(0, 1, *([_CHANGE] if "x" in text else []))
+        start = text.find(marks[licence])
+        if start < 0:
+            return comparison(None, "not located")
+        return _at(start, start + len(marks[licence]))
+
+    detector: Any = detector_of([row("MIT")])
+    detector.compare.side_effect = compare
+    return detector
+
+
+@pytest.mark.parametrize(
+    ("text", "marks", "is_changed", "asked"),
+    [
+        ("i xm xm xm", {"MIT": "xm"}, False, 4),
+        ("i xz xm", {"MIT": "xm", "Zlib": "xz"}, False, 2),
+        # one place inside the other, and one that ends in the other
+        ("i xabcdex", {"MIT": "xabcdex", "Zlib": "bc"}, False, 2),
+        ("i xabcx", {"MIT": "xab", "Zlib": "abcx"}, False, 2),
+        ("i xm x", {"MIT": "xm"}, True, 2),
+    ],
+    ids=["copies", "out-of-order", "nested", "overlapping", "changed"],
+)
+def test_every_copy_of_the_other_texts_is_cut(
+    text: str, marks: dict[str, str], is_changed: bool, asked: int
+) -> None:
+    detector = _finds(marks)
+    assert checked_among(detector, text, "ISC", marks).is_changed == is_changed
+    asks = [call.args[1] for call in detector.compare.call_args_list]
+    assert asks.count("ISC") == asked
+
+
+@pytest.mark.parametrize(("copies", "is_changed"), [(16, False), (17, True)])
+def test_the_copies_cut_are_bounded(copies: int, is_changed: bool) -> None:
+    assert COPIES_CUT == 16
+    text = "i" + " xm" * copies
+    found = checked_among(_finds({"MIT": "xm"}), text, "ISC", ["MIT"])
+    assert found.is_changed == is_changed
+
+
+def test_a_next_copy_whose_words_differ_is_not_cut() -> None:
+    """It may be the text of the licence itself, of like words."""
+    detector = _finds({"MIT": "xm"})
+    alike = detector.compare.side_effect
+
+    def compare(text: str, licence: str) -> dict[str, object]:
+        if licence == "MIT" and "xm" not in text:
+            return _at(0, len(text), _CHANGE)
+        return dict(alike(text, licence))
+
+    detector.compare.side_effect = compare
+    assert checked_among(detector, "i x xm", "ISC", ["MIT"]).is_changed
+    assert all(call.args[0].strip() for call in detector.compare.call_args_list)
+
+
+def test_without_a_known_place_the_first_answer_stays() -> None:
+    detector: Any = detector_of([row("MIT")])
+    detector.compare.return_value = comparison([_CHANGE])
+    assert checked_among(detector, "a  b", "ISC", ["MIT"]).is_changed
