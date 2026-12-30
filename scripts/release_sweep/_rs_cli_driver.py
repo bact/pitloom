@@ -300,16 +300,37 @@ def _run_script(corpus: Path) -> Steps:
 
 
 _HEADER = "# SPDX-FileCopyrightText: 2026 A\n# SPDX-License-Identifier: MIT\n"
-#: The code of a project that its build configuration names.
-_HATCH_HOOK = """from hatchling.metadata.plugin.interface import MetadataHookInterface
+#: The code of a project that its build configuration names tells that it runs:
+#: on stderr, or by an error where Pitloom holds the output back (setuptools).
+_RUNS = """import sys
+
+print("the project's code runs", file=sys.stderr)
+"""
+_HATCH_HOOK = """
+from hatchling.metadata.plugin.interface import MetadataHookInterface
 
 class Hook(MetadataHookInterface):
     def update(self, metadata):
-        self.config["seen"] = True
+        metadata["description"] = "set by the hook"
 """
-_BUILD_PY = "from setuptools.command.build_py import build_py as Build\n"
+_FAILS = """raise RuntimeError("the project's code runs")
+"""
 _SETUPTOOLS = _DEMO.replace("hatchling.build", "setuptools.build_meta").replace(
     "hatchling", "setuptools"
+)
+_PDM_HOOK = """
+def pdm_build_initialize(context):
+    context.config.metadata["description"] = "set by the hook"
+"""
+_ATTR = (
+    _SETUPTOOLS.replace('version = "0.1"', 'dynamic = ["version"]')
+    + """
+[tool.setuptools]
+packages = ["demo"]
+
+[tool.setuptools.dynamic]
+version = {attr = "demo.release.VERSION"}
+"""
 )
 _CMDCLASS = """
 [tool.setuptools]
@@ -369,14 +390,29 @@ SCENARIOS: dict[str, Callable[[Path], Steps]] = {
     "model-registry": _registry,
     "project-code-hatchling": _own_code(
         {
-            "pyproject.toml": _DEMO + "\n[tool.hatch.metadata.hooks.custom]\n",
-            "hatch_build.py": _HATCH_HOOK,
+            "pyproject.toml": _DEMO
+            + 'dynamic = ["description"]\n\n[tool.hatch.metadata.hooks.custom]\n',
+            "hatch_build.py": _RUNS + _HATCH_HOOK,
+        }
+    ),
+    "project-code-pdm": _own_code(
+        {
+            "pyproject.toml": _DEMO.replace("hatchling.build", "pdm.backend").replace(
+                "hatchling", "pdm-backend"
+            ),
+            "pdm_build.py": _RUNS + _PDM_HOOK,
+        }
+    ),
+    "project-code-attr": _own_code(
+        {
+            "pyproject.toml": _ATTR,
+            "demo__release.py": _FAILS,
         }
     ),
     "project-code-setuptools": _own_code(
         {
             "pyproject.toml": _SETUPTOOLS + _CMDCLASS,
-            "demo_build.py": _BUILD_PY,
+            "demo_build.py": _FAILS,
         }
     ),
     "project-file-header": _licences(

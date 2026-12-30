@@ -34,13 +34,21 @@ MODELS: tuple[Rule, ...] = (
             "metadata AIPackage value_type.* added",
             "provenance AIPackage property.* added",
         ),
+        runs=(
+            "cli-enrich-merge/*",
+            "cli-generate-model-folder/*",
+            "cli-model-folder-enriched/*",
+            "cli-model-registry/*",
+        ),
     ),
     Rule(
         MODEL,
-        "`ai_typeOfModel` only when observed",
+        "`ai_typeOfModel` only when observed; of an ONNX graph of one linear, SVM "
+        "or tree model it is new (`linear model`)",
         (726,),
         "is written only when observed",
         (
+            "property AIPackage ai_typeOfModel added",
             "property AIPackage ai_typeOfModel gone",
             "provenance AIPackage type_of_model gone",
             "provenance AIPackage type_of_model added",
@@ -87,7 +95,10 @@ MODELS: tuple[Rule, ...] = (
         "CRFsuite and fastText names: `attribute_count`, `feature_count`, `loss_name`",
         (879,),
         "CRFsuite `attribute_count`",
-        ("provenance AIPackage property.* gone",),
+        (
+            "provenance AIPackage property.* added",
+            "provenance AIPackage property.* gone",
+        ),
         instead="the entries under the new names",
     ),
     Rule(
@@ -102,6 +113,7 @@ MODELS: tuple[Rule, ...] = (
             "relationship DatasetPackage publishedBy Agent gone",
         ),
         instead="the same agent, with its entry `originated_by`",
+        runs=("cli-loom-script/*", "r-hub-*"),
     ),
     Rule(
         MODEL,
@@ -128,6 +140,7 @@ MODELS: tuple[Rule, ...] = (
         instead="one entry for each list (`extra_list.<name>`) and for each value "
         "of `extra_data` (`extra_data.hf.model_id`), not one for all; that of "
         "`hf.url` is once in the run record",
+        runs=("r-hub-*", "cli-enrich-merge/*", "cli-model-folder-enriched/*"),
     ),
     Rule(
         MODEL,
@@ -289,7 +302,7 @@ MODELS: tuple[Rule, ...] = (
         (683, 891),
         "Each hash the `loom` SDK measures has a `verified_using` entry",
         ("provenance * verified_using added",),
-        runs=("cli-loom-*", "cli-merge-old-*", "loom-*"),
+        runs=("cli-loom-*", "loom-*"),
     ),
     Rule(
         MERGE,
@@ -297,6 +310,6 @@ MODELS: tuple[Rule, ...] = (
         (891,),
         "each dataset size a `byte_size` one",
         ("provenance DatasetPackage byte_size added",),
-        runs=("cli-loom-*", "cli-merge-old-*", "loom-*"),
+        runs=("cli-loom-*", "loom-*"),
     ),
 )

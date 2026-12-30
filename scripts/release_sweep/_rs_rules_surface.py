@@ -63,7 +63,12 @@ SURFACE: tuple[Rule, ...] = (
             "stdout PITLOOM_SBOM_OUTPUT_PATH added",
             "element Package gone",
             "relationship Package dependsOn Package gone",
-            "ids * changed",
+            "ids File changed",
+            "ids Package changed",
+            "ids Sbom changed",
+            "ids SoftwareAgent changed",
+            "ids SpdxDocument changed",
+            "ids Tool changed",
             "message ERROR [[]credentials-unsafe/refused] gone",
             "message WARNING [[]credentials-unsafe/written] gone",
             "message WARNING [[]requirement-invalid] reworded",
@@ -80,6 +85,17 @@ SURFACE: tuple[Rule, ...] = (
         (694, 728),
         "takes its run-record setting as a variant",
         ("message WARNING [[]over-cap*",),
+    ),
+    Rule(
+        MESSAGE,
+        "A package `uv.lock` pins at several versions is a `[lock-entry-conflict]`",
+        (960,),
+        "A package `uv.lock` pins at several versions",
+        (
+            "message WARNING [[]lock-entry-conflict] added",
+            "message WARNING [[]lock-entry-unusable] gone",
+        ),
+        runs=("p-locks-uv-flask-*",),
     ),
     Rule(
         MESSAGE,
@@ -213,7 +229,7 @@ SURFACE: tuple[Rule, ...] = (
         "Reworded: `[option-no-effect]` of `--offline` on a local model "
         "file, `[release-unpinned]` (which release was taken), "
         "`[installed-metadata-unusable]` of damaged metadata",
-        (694, 758, 837, 967, 975),
+        (694, 758, 837, 933, 967),
         "",
         (
             "message WARNING [[]option-no-effect] reworded",
@@ -224,8 +240,8 @@ SURFACE: tuple[Rule, ...] = (
     Rule(
         MESSAGE,
         "The provenance of 0.25.2 is text to a merge: its comment lines are "
-        "joined into one, a credential in it is said at each place that holds it, "
-        "no `[generated-value-conflict]` line for a `not_measured` entry",
+        "joined, a credential in it is said at each place that holds it, "
+        "a `not_measured` entry stays, with no `[generated-value-conflict]` line",
         (683, 869, 991),
         "fragment of 0.25.2 or earlier is not read, a merge keeps it as text",
         (
@@ -233,6 +249,8 @@ SURFACE: tuple[Rule, ...] = (
             "message WARNING [[]credentials-unsafe/written] more or fewer",
             "comment-line AIPackage hyperparameter.[*] gone",
             "comment-line AIPackage parameter_count gone",
+            "provenance DatasetPackage byte_size added",
+            "provenance DatasetPackage verified_using added",
         ),
         instead="the comment and the annotations hold every word",
         runs=("cli-merge-old-*",),
@@ -240,30 +258,13 @@ SURFACE: tuple[Rule, ...] = (
     Rule(
         MESSAGE,
         "An installed version outside the declared range is said, "
-        "`[dependency-pin-conflict]`, with a conflict record (which packages "
-        "depends on the environment the sweep runs in)",
+        "`[dependency-pin-conflict]`, with a conflict record",
         (975,),
         "An installed version outside a declared range is said",
         (
             "message WARNING [[]dependency-pin-conflict] added",
             "conflict Package version added",
         ),
-        runs=("p-*",),
-    ),
-    Rule(
-        MESSAGE,
-        "A package `uv.lock` pins at several versions is a `[lock-entry-conflict]`",
-        (960,),
-        "A package `uv.lock` pins at several versions",
-        ("message WARNING [[]lock-entry-conflict] added",),
-        runs=("p-locks-uv-*",),
-    ),
-    Rule(
-        MESSAGE,
-        "A version that only a build gives is said: `[dynamic-field-needs-build]`",
-        (971,),
-        "A dynamic version only a build gives",
-        ("message WARNING [[]dynamic-field-needs-build] added",),
         runs=("p-*",),
     ),
     Rule(
@@ -362,6 +363,16 @@ SURFACE: tuple[Rule, ...] = (
     ),
     Rule(
         REMOTE,
+        "The download location of a project read from a Git URL is that commit, "
+        "not the project's home page",
+        (826,),
+        "An SBOM from a Git URL holds the commit read",
+        ("property Package software_downloadLocation changed",),
+        instead="`software_homePage` has the address",
+        runs=("r-git-tag-folder/*",),
+    ),
+    Rule(
+        REMOTE,
         "An SBOM from a Git URL holds the commit read",
         (826,),
         "An SBOM from a Git URL holds the commit read",
@@ -411,7 +422,8 @@ SURFACE: tuple[Rule, ...] = (
             "comment-line AIPackage dataset gone",
             "comment-line AIPackage domain gone",
             "comment-line AIPackage hyperparameter.[*] gone",
-            "comment-line DatasetPackage * gone",
+            "comment-line DatasetPackage download_url gone",
+            "comment-line DatasetPackage name gone",
         ),
         instead="the annotation of the same element holds each entry",
     ),
