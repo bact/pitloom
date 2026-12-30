@@ -18,13 +18,14 @@ from __future__ import annotations
 import json
 import logging
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 
 from pitloom import _loom_active_run, loom
-from pitloom.core.models import _ID_COUNTERS
+from pitloom.core.models import _SHARED
 
 from .conftest import _relationships
 
@@ -197,10 +198,10 @@ def test_loom_validation_dataset() -> None:
 def test_loom_run_clears_id_counters_on_success() -> None:
     """A ``loom.Run``'s ``doc_uuid`` is a fresh ``uuid4`` per run (unlike
     the deterministic doc_uuids other document builders use), so nothing
-    will ever revisit it to clear stale ``_ID_COUNTERS`` entries the way
+    will ever revisit it to clear stale ``_SHARED`` counters the way
     those builders' "clear right before reuse" pattern does.
     ``Run.__exit__`` must explicitly clear its run's counters, or every run
-    leaks its ``_ID_COUNTERS`` entries for the rest of the process."""
+    leaks its counters for the rest of the process."""
     with tempfile.TemporaryDirectory() as tmpdir:
         output_file = Path(tmpdir) / "test_fragment_counters.json"
 
@@ -208,8 +209,26 @@ def test_loom_run_clears_id_counters_on_success() -> None:
             doc_uuid = run.doc_uuid
             loom.set_model("test-model-counters")
             loom.add_dataset("test-dataset-counters")
+            assert doc_uuid in _SHARED
 
-        assert not any(key[0] == doc_uuid for key in _ID_COUNTERS)
+        assert doc_uuid not in _SHARED
+
+
+def test_loom_run_numbers_what_any_thread_adds(tmp_path: Path) -> None:
+    """The ids of one run are its own, whichever thread adds an element."""
+    output_file = tmp_path / "threads.json"
+    with loom.run(output_file):
+        loom.add_dataset("first")
+        with ThreadPoolExecutor(1) as pool:
+            pool.submit(loom.add_dataset, "second").result(30)
+        loom.add_dataset("third")
+    graph = json.loads(output_file.read_bytes())["@graph"]
+    found = {e["name"]: e["spdxId"] for e in graph if "DatasetPackage" in e["type"]}
+    assert {name: spdx_id.rpartition("-")[2] for name, spdx_id in found.items()} == {
+        "first": "1",
+        "second": "2",
+        "third": "3",
+    }
 
 
 def test_loom_run_clears_id_counters_on_exception() -> None:
@@ -228,7 +247,7 @@ def test_loom_run_clears_id_counters_on_exception() -> None:
                 raise RuntimeError("boom")
 
         assert doc_uuid is not None
-        assert not any(key[0] == doc_uuid for key in _ID_COUNTERS)
+        assert doc_uuid not in _SHARED
 
 
 def test_loom_model_type() -> None:

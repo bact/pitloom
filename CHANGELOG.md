@@ -57,6 +57,8 @@ and this project adheres to
   are no longer printed ([#1015])
 - A merge of two SBOMs of one package read from two Git commits keeps the
   `swhid` of the commit its download location names, with a warning ([#1022])
+- Library: threads that generate the SBOM of one project, environment, wheel or
+  model at the same time no longer get shifted or duplicate ids ([#000])
 
 ## [0.26.0] - 2026-12-30
 
@@ -975,6 +977,7 @@ and this project adheres to
 [#1017]: https://github.com/bact/pitloom/pull/1017
 [#1021]: https://github.com/bact/pitloom/pull/1021
 [#1024]: https://github.com/bact/pitloom/pull/1024
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

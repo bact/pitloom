@@ -13,7 +13,9 @@ from __future__ import annotations
 
 import hashlib
 import re
+import threading
 from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, cast
 from uuid import UUID, uuid4, uuid5
 
@@ -40,24 +42,40 @@ if TYPE_CHECKING:
 # DO NOT CHANGE: it determines every generated SBOM document UUID.
 PITLOOM_NS = UUID("aecb050b-c1a4-5c3f-aaa7-d8e12dee7e5b")
 
-# Counters keyed by (doc_uuid, element_type) so each type has its own sequence.
-# For example: (uuid, "software_Package") -> 1, 2, 3 ...
-#              (uuid, "Relationship")     -> 1, 2, 3 ...
-_ID_COUNTERS: dict[tuple[str, str], int] = {}
 
-# Numbers a caller has reserved per (doc_uuid, prefix) -- see
-# reserve_spdx_ids() -- because an IdRegistry already assigned them within
-# this same document's namespace. generate_spdx_id() skips any reserved
-# number instead of re-minting it, so a registry-supplied id merged into
-# this document can never collide with a freshly-minted one.
-_RESERVED: dict[tuple[str, str], set[int]] = {}
+@dataclass
+class _Numbers:
+    """The numbers in the ids of one document, for each prefix."""
+
+    #: The last one given: "Package" -> 3, "Relationship" -> 12.
+    last: dict[str, int] = field(default_factory=dict)
+    #: Those an id registry holds in this document's own namespace
+    #: (:func:`reserve_spdx_ids`), never given.
+    reserved: dict[str, set[int]] = field(default_factory=dict)
+
+
+# pylint: disable-next=too-few-public-methods
+class _Begun(threading.local):
+    """The documents a thread has begun (:func:`_clear_doc_counters`). Each
+    thread has its own: two that build one project have one document id, and
+    one build must not go on from, nor start anew, the numbers of the other."""
+
+    def __init__(self) -> None:
+        self.documents: dict[str, _Numbers] = {}
+
+
+_BEGUN = _Begun()
+
+#: The documents no thread has begun: a ``loom.run()``'s, whose id is its
+#: own and whose elements any thread may add.
+_SHARED: dict[str, _Numbers] = {}
 
 __all__ = [
     "PITLOOM_NS",
     "FileHeaderExtras",
-    "_ID_COUNTERS",
     "_build_merkle_tree",
     "_clear_doc_counters",
+    "_forget_shared_counters",
     "_resolve_file_header_extras",
     "archive_base_name",
     "build_pypi_purl",
@@ -94,13 +112,21 @@ def build_pypi_purl(name: str, version: str | None) -> str | None:
 
 
 def _clear_doc_counters(doc_uuid: str) -> None:
-    """Remove all ``_ID_COUNTERS``/``_RESERVED`` entries for *doc_uuid*."""
-    for key in list(_ID_COUNTERS):
-        if key[0] == doc_uuid:
-            del _ID_COUNTERS[key]
-    for key in list(_RESERVED):
-        if key[0] == doc_uuid:
-            del _RESERVED[key]
+    """Begin the document *doc_uuid* in this thread: its ids are numbered from
+    1, with none reserved, whatever another thread does with the same one."""
+    _BEGUN.documents[doc_uuid] = _Numbers()
+
+
+def _forget_shared_counters(doc_uuid: str) -> None:
+    """Drop the numbers of *doc_uuid*, a document no thread has begun."""
+    _SHARED.pop(doc_uuid, None)
+
+
+def _numbers_of(doc_uuid: str) -> _Numbers:
+    """The numbers of *doc_uuid*: this thread's own if it has begun it, else
+    those every thread shares."""
+    own = _BEGUN.documents.get(doc_uuid)
+    return _SHARED.setdefault(doc_uuid, _Numbers()) if own is None else own
 
 
 def _build_merkle_tree(leaf_hashes: list[bytes]) -> str:
@@ -256,12 +282,12 @@ def generate_spdx_id(
 
     prefix = iri_segment(mask_value(prefix))
 
-    counter_key = (current_doc_uuid, prefix)
-    reserved = _RESERVED.get(counter_key, ())
-    seq_id = _ID_COUNTERS.get(counter_key, 0) + 1
+    numbers = _numbers_of(current_doc_uuid)
+    reserved = numbers.reserved.get(prefix, ())
+    seq_id = numbers.last.get(prefix, 0) + 1
     while seq_id in reserved:
         seq_id += 1
-    _ID_COUNTERS[counter_key] = seq_id
+    numbers.last[prefix] = seq_id
     return f"{namespace}#{prefix}-{seq_id:0{width}d}"
 
 
@@ -286,12 +312,12 @@ def reserve_spdx_ids(doc_name: str, doc_uuid: str, spdx_ids: Iterable[str]) -> N
     """
     namespace = doc_namespace(doc_name, doc_uuid)
     pattern = re.compile(rf"^{re.escape(namespace)}#(?P<prefix>.+)-(?P<n>\d+)$")
+    reserved = _numbers_of(doc_uuid).reserved
     for spdx_id in spdx_ids:
         match = pattern.match(spdx_id)
-        if not match:
-            continue
-        counter_key = (doc_uuid, match.group("prefix"))
-        _RESERVED.setdefault(counter_key, set()).add(int(match.group("n")))
+        if match:
+            number = int(match.group("n"))
+            reserved.setdefault(match.group("prefix"), set()).add(number)
 
 
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments

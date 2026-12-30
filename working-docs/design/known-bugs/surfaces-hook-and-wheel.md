@@ -353,3 +353,14 @@ release ships.
   too. Parse failure of a
   file the user named should be an error before the wheel is written.
   *Found 2026-10-28, 0.21.0 release review.*
+- [x] **Two threads that make the SBOM of one input at once get wrong ids (M).**
+  Fixed by [#000]: the numbers in the ids of a document belong to the thread
+  that begins it. They were in one table of the process, by document id, which
+  is the same for the same input: each build cleared it and then counted on in it
+  with the other. So ids were shifted, or the build failed with
+  `InternalError: Duplicate spdxId`, for every library function that makes an
+  SBOM. Threads on different inputs, and every command, were right. A
+  `loom.run()` keeps one numbering for all its threads.
+  *Found 2026-12-30, fresh reads of the 0.26.2 speed branches.*
+
+[#000]: https://github.com/bact/pitloom/pull/000
