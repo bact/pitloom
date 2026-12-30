@@ -14,6 +14,7 @@ See also: :mod:`pitloom.extract._license_statement` (the caller),
 
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Sequence
 
@@ -21,7 +22,16 @@ from licenseid import Detection, LicenseDetector
 
 from pitloom.extract._license_changed_words import WordCheck
 from pitloom.extract._license_notice import is_offer
-from pitloom.extract._license_texts_held import checked_apart
+from pitloom.extract._license_texts_held import (
+    FILE_CAP,
+    READING_COST,
+    CompareBudget,
+    checked_apart,
+    is_closest,
+)
+from pitloom.messages.files import warn_over_comparison
+
+log = logging.getLogger(__name__)
 
 __all__ = ["changed_in_offer"]
 
@@ -33,23 +43,31 @@ _BLANK_LINE = re.compile(r"\n[ \t\r]*\n")
 
 
 def changed_in_offer(
-    detector: LicenseDetector, results: Sequence[Detection], text: str
-) -> tuple[str, WordCheck] | None:
+    detector: LicenseDetector, results: Sequence[Detection], text: str, where: str
+) -> tuple[str, WordCheck | None] | None:
     """The first licence that *text* offers, LicenseID's one answer in *results*,
     whose own text in it has a word changed, with what differs; ``None`` with
     none, or when *text* is no offer that holds a whole text
     (:func:`~pitloom.extract._license_notice.is_long_offer`). Raises what LicenseID
-    raises."""
+    raises. The first licence that the cap of a file
+    (:data:`~pitloom.extract._license_texts_held.FILE_CAP`) leaves not compared is
+    taken for a changed one, which one ``WARNING:`` says of *where* the text is."""
     held = results[0].get("texts") if is_offer(results) else None
     if not held:
         return None
     # LicenseID may take the offer for the first words of a text (``Unlicense``)
     body = _BLANK_LINE.split(text.lstrip(), maxsplit=1)[-1]
     offered = _BETWEEN.split(str(results[0]["expression"]))
+    budget = CompareBudget(FILE_CAP)
     for name in dict.fromkeys(filter(None, map(str.strip, offered))):
         if name.startswith(("LicenseRef-", "DocumentRef-")):
             continue
-        check = checked_apart(detector, text, name, held)
-        if check.is_changed and checked_apart(detector, body, name, held).is_changed:
-            return name, check
+        check, part = checked_apart(detector, text, name, held, budget)
+        if check.is_changed and budget.take(READING_COST * len(part)):
+            again, _ = checked_apart(detector, body, name, held, budget)
+            if again.is_changed and is_closest(detector, part, name, check):
+                return name, check
+        if budget.reached is not None:
+            warn_over_comparison(log, budget.reached, where, name, package=None)
+            return name, None
     return None

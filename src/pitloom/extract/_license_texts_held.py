@@ -22,8 +22,8 @@ from __future__ import annotations
 import hashlib
 import os
 from collections import OrderedDict
-from collections.abc import Callable, Iterable
-from typing import Final, TypeVar, cast
+from collections.abc import Callable, Iterable, Sequence
+from typing import Final, NamedTuple, TypeVar, cast
 
 from licenseid import LicenseDetector
 
@@ -31,13 +31,20 @@ from pitloom.core.internal_error import reraise_internal
 from pitloom.extract._license_changed_words import WordCheck, word_check
 from pitloom.extract._license_variant import listed_id
 from pitloom.extract._licenseid_relay import relay_licenseid_warnings
+from pitloom.messages.files import Cap
 
 __all__ = [
     "COPIES_CUT",
+    "FILE_CAP",
     "KEPT_ANSWERS",
+    "PACKAGE_CAP",
+    "READING_COST",
+    "TOO_MUCH_TEXT",
+    "CompareBudget",
     "checked_among",
     "checked_apart",
     "checked_words",
+    "is_closest",
     "whole_texts",
 ]
 
@@ -47,6 +54,46 @@ KEPT_ANSWERS: Final = 256
 #: How many copies of the other texts of a file are cut out of it: each costs a
 #: comparison of every text.
 COPIES_CUT: Final = 4
+#: The most characters compared to tell the texts of one file apart, those of the
+#: text for each licence and round: about three seconds.
+FILE_CAP: Final = Cap(4_000_000, "character", "per-file-license-comparison")
+#: The same for all the files of a package.
+PACKAGE_CAP: Final = Cap(5_000_000, "character", "per-package-license-comparison")
+#: How many licences a changed text is compared with, to tell the closest.
+RIVALS: Final = 5
+#: What reading a part of a text costs, in comparisons of it: those with the
+#: rivals, and matching it.
+READING_COST: Final = 2 * RIVALS
+#: The problem of a check that did not take place, beside LicenseID's own.
+TOO_MUCH_TEXT: Final = "too much text"
+
+
+# pylint: disable-next=too-few-public-methods
+class CompareBudget:
+    """How many characters may still be compared: those of *cap*, and no more than
+    those left in the budget it is *part_of*, a package's for a file's. An answer
+    kept counts as one that is not, so that the outcome is the same.
+    :attr:`reached` is the cap that one more comparison was over."""
+
+    def __init__(
+        self, cap: Cap = FILE_CAP, part_of: CompareBudget | None = None
+    ) -> None:
+        self.cap = cap
+        self.reached: Cap | None = None
+        self._left = cap.limit
+        self._whole = part_of
+
+    def take(self, characters: int) -> bool:
+        """Whether *characters* more may be compared; they are taken if so."""
+        if characters > self._left:
+            self.reached = self.cap
+            return False
+        if self._whole is not None and not self._whole.take(characters):
+            self.reached = self._whole.reached
+            return False
+        self._left -= characters
+        return True
+
 
 _Answer = TypeVar("_Answer")
 _Key = tuple[str, bytes, str, int, int, int]
@@ -116,46 +163,122 @@ def _without(text: str, places: Iterable[tuple[int, int]]) -> str:
     return "\n\n".join((*rest, text[end:]))
 
 
+class _SpentError(Exception):
+    """A budget does not reach for one more comparison."""
+
+
+class _Asked(NamedTuple):
+    """A *detector* asked within a *budget*."""
+
+    detector: LicenseDetector
+    budget: CompareBudget
+
+    def words(self, text: str, licence: str) -> WordCheck:
+        """:func:`checked_words`; raises :class:`_SpentError` past the budget."""
+        if not self.budget.take(len(text)):
+            raise _SpentError
+        return checked_words(self.detector, text, licence)
+
+
 def checked_among(
-    detector: LicenseDetector, text: str, licence: str, others: Iterable[str]
+    detector: LicenseDetector,
+    text: str,
+    licence: str,
+    others: Iterable[str],
+    budget: CompareBudget | None = None,
 ) -> WordCheck:
-    """:func:`checked_words` of *licence* in a *text* that also holds the texts of
-    *others*. LicenseID finds one place of a licence, and it may run into the text
-    beside it, or be a like text (``BSD-3-Clause`` for ``BSD-2-Clause``): words
-    that look changed are compared again without *others* (:func:`checked_apart`).
-    In a text laid out anew (HTML) no place is known, and the first answer stays.
+    """:func:`checked_words` of *licence* in a *text* that holds its text whole, and
+    those of *others*. LicenseID finds one place of a licence, and it may run into
+    the text beside it, or be a like text (``BSD-3-Clause`` for ``BSD-2-Clause``):
+    words that look changed are compared again without *others*
+    (:func:`_without_others`), and the first answer stays when the licence is then
+    not found. Its problem is :data:`TOO_MUCH_TEXT` when *budget* does not reach.
     Raises what LicenseID raises."""
+    asked = _Asked(detector, budget or CompareBudget())
     licence = listed_id(licence)
-    found = checked_words(detector, text, licence)
-    if not found.is_changed:
-        return found
-    again = checked_apart(detector, text, licence, others)
+    try:
+        found = asked.words(text, licence)
+        if not found.is_changed:
+            return found
+        again, _ = _without_others(asked, text, licence, _listed(others, licence))
+    except _SpentError:
+        return WordCheck(problem=TOO_MUCH_TEXT)
     return found if again.problem is not None else again
 
 
 def checked_apart(
-    detector: LicenseDetector, text: str, licence: str, others: Iterable[str]
-) -> WordCheck:
-    """:func:`checked_words` of *licence* in *text* without the places of *others*,
-    whose texts it holds, then, while words look changed, without the next copies
-    of those, :data:`COPIES_CUT` at most; its problem is ``not located`` when what
-    looks like it is the text of one of them (``X11`` in that of ``MIT``). Raises
-    what LicenseID raises."""
+    detector: LicenseDetector,
+    text: str,
+    licence: str,
+    others: Iterable[str],
+    budget: CompareBudget | None = None,
+) -> tuple[WordCheck, str]:
+    """:func:`checked_words` of *licence* in a *text* that holds the texts of *others*
+    whole and not its own, with the part of *text* it is at: without *others*
+    (:func:`_without_others`), and, when it is not found so, in all of *text*, for
+    one of those may have been found in its place. That part may be the text of a
+    like licence, whole or changed: the caller asks. It is empty when LicenseID tells
+    no place (HTML). The problem is :data:`TOO_MUCH_TEXT` when *budget* does not
+    reach. Raises what LicenseID raises."""
+    asked = _Asked(detector, budget or CompareBudget())
     licence = listed_id(licence)
-    left = [o for o in dict.fromkeys(map(listed_id, others)) if o != licence]
+    left = _listed(others, licence)
+    try:
+        found, rest = _without_others(asked, text, licence, left)
+        if found.problem is not None and left:
+            found, rest = asked.words(text, licence), text
+    except _SpentError:
+        return WordCheck(problem=TOO_MUCH_TEXT), ""
+    return found, "" if found.place is None else rest[slice(*found.place)]
+
+
+def _listed(licences: Iterable[str], but: str) -> list[str]:
+    """The List ids of *licences*, once each, without the one of *but*."""
+    return [one for one in dict.fromkeys(map(listed_id, licences)) if one != but]
+
+
+def _without_others(
+    asked: _Asked, text: str, licence: str, others: Sequence[str]
+) -> tuple[WordCheck, str]:
+    """The words of *licence* in *text* without the places of *others*, then, while
+    they look changed, without the next copies of those, :data:`COPIES_CUT` at most;
+    and the text left."""
     found = None
     for copy in range(COPIES_CUT):
         places = {}
-        for other in left:
-            check = checked_words(detector, text, other)
-            # *text* holds each once; a next copy only if its words are the same,
-            # else its place may be that of *licence*
+        for other in others:
+            check = asked.words(text, other)
+            # each is held once; a next copy only if its words are the same, else
+            # its place may be that of *licence*
             if check.place is not None and not (copy and check.is_changed):
                 places[other] = check.place
         if not places:
             break
-        text, left = _without(text, places.values()), list(places)
-        found = checked_words(detector, text, licence)
+        text, others = _without(text, places.values()), list(places)
+        found = asked.words(text, licence)
         if not found.is_changed:
             break
-    return checked_words(detector, text, licence) if found is None else found
+    return found or asked.words(text, licence), text
+
+
+def is_closest(
+    detector: LicenseDetector, part: str, licence: str, words: WordCheck
+) -> bool:
+    """Whether none of the first :data:`RIVALS` licences that LicenseID ranks for
+    *part* has its text unchanged there, or differs from it in fewer words than
+    *licence*, whose *words* were compared. The words of *part* that a rival's text
+    does not reach are different ones too."""
+    with relay_licenseid_warnings(guesses=False):
+        rows = detector.detect(part)
+    ranked = [listed_id(str(row["expression"])) for row in rows]
+    for rival in dict.fromkeys(ranked[:RIVALS]):
+        if rival == listed_id(licence):
+            continue
+        check = checked_words(detector, part, rival)
+        if check.place is None:
+            continue
+        start, end = check.place
+        beside = f"{part[:start]} {part[end:]}".split()
+        if not check.is_changed or check.size + len(beside) < words.size:
+            return False
+    return True

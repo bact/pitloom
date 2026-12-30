@@ -57,7 +57,13 @@ a dependency's line names the package. When the metadata differs from none of
 them, the line names the first two files that differ from each other, but for two
 cases: the `COPYING.LESSER` (LGPL) and `COPYING` (GPL) of one package, as the
 LGPL 3.0 adds to the GPL (still a `conflict`: none is concluded), and two files
-whose licences a `license-ambiguous` line named:
+whose licences a `license-ambiguous` line named.
+
+The GPL 3.0 text is no difference where the metadata states LGPL 3.0, of either
+variant and nothing else, and another file holds the LGPL 3.0 text: such a package
+ships both. The LGPL is concluded, the GPL is not declared, and an `INFO:` names the
+two files. Neither text may have a word changed, and the GPL's no notice above it
+that states its variant (`or (at your option) any later version`):
 
 | What is stated | Declared | Concluded | `Rule` |
 | --- | --- | --- | --- |

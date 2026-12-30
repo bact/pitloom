@@ -305,6 +305,8 @@ values pages.
   WARNING: <key>=<name>: larger than the <limit>-<unit> <cap> cap; <outcome> [over-cap]
   WARNING: FORMAT=<format> FILE=<file>: larger than the <limit>-<unit> <cap> cap; <outcome> [over-cap]
   WARNING: PACKAGE=<package> <key>=<name>: larger than the <limit>-<unit> <cap> cap; <outcome> [over-cap]
+  WARNING: FILE=<file>: comparing its texts with that of <expression> goes over the <limit>-<unit> <cap> cap; not compared, none concluded [over-cap]
+  WARNING: PACKAGE=<package> FILE=<file>: comparing its texts with that of <expression> goes over the <limit>-<unit> <cap> cap; not compared, none concluded [over-cap]
   WARNING: FORMAT=<format> FILE=<file>: its metadata does not fit the <limit>-byte <cap> cap even with no key; artifact-metadata annotation left out [over-cap]
   WARNING: FORMAT=<format> FILE=<file>: all <number> metadata key(s) left out to fit the <limit>-byte <cap> cap [over-cap]
   WARNING: FILE=<file>: its metadata does not fit the <limit>-byte <cap> cap even with no key; artifact-metadata annotation left out [over-cap]
@@ -316,7 +318,7 @@ values pages.
   WARNING: FILE=<file>: larger than the <limit>-<unit> <cap> cap <use>; not read [over-cap]
   ```
 
-- **Since**: 0.22.0; lines 3-7, 12: 0.25.0
+- **Since**: 0.22.0; lines 3, 6-9, 14: 0.25.0; lines 4-5: 0.26.1
 
 ### `over-cap/dataset-hash-size`
 

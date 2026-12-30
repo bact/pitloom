@@ -345,6 +345,13 @@ there is usually nothing to do.
   INFO: FILE=<file>: licence file holds <license>, no SPDX licence; declared as written
   ```
 
+- A package whose metadata states LGPL-3.0 ships both texts, as the LGPL 3.0 is
+  an addition to the GPL 3.0: the second file is no other licence.
+
+  ```text
+  INFO: FILE=<file>: licence file holds the GPL-3.0 text that the LGPL-3.0 text of '<other-path>' adds to; not declared
+  ```
+
 - A licence file that holds only UNKNOWN or NOASSERTION.
 
   ```text

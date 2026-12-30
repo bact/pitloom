@@ -365,7 +365,8 @@ def _read_text(
         several = _several_licences(detector, text, results, thresholds.gate)
         if not several and is_long_offer(results, text):
             return _near_miss(source, results[0])
-        changed = None if several else changed_in_offer(detector, results, text)
+        where = source.path or source.label
+        changed = None if several else changed_in_offer(detector, results, text, where)
         if changed is not None:
             near = _matched(source, results[0], NEAR_MISS)
             return replace(near, candidates=changed[:1], words=changed[1])

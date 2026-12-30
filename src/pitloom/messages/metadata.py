@@ -55,6 +55,7 @@ from pitloom.messages._metadata_placeholder import (
     VERSION_PLACEHOLDER_LINE,
 )
 from pitloom.messages._metadata_read import (
+    BACKEND_NAME_LINE,
     CFG_FILE_LINE,
     CFG_PERCENT_LINE,
     DIRECTIVE_ATTR_LINE,
@@ -84,11 +85,13 @@ from pitloom.messages._metadata_read import (
     PYPROJECT_NAME_LINE,
     PYTHON_LIMIT_LINE,
     PYTHON_LINE,
+    SDIST_NAME_LINE,
     SETUP_CFG_NAME_LINE,
     SETUP_PY_NAME_LINE,
     SETUPTOOLS_NAME_LINE,
     TYPE_ERROR_LINE,
     TYPE_LINE,
+    WHEEL_NAME_LINE,
 )
 from pitloom.messages._metadata_say import relay_coded_warning
 
@@ -135,6 +138,9 @@ __all__ = [
     "POETRY_NAME_LINE",
     "PROJECT_LINE",
     "NO_TABLE_NAME_LINE",
+    "SDIST_NAME_LINE",
+    "WHEEL_NAME_LINE",
+    "BACKEND_NAME_LINE",
     "PROJECT_NAME_MISSING",
     "PROJECT_NO_NAME_LINE",
     "PROJECT_VERSION_MISSING",

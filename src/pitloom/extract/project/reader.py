@@ -41,6 +41,7 @@ from pitloom.extract.project._installed_copies import (
     record_copies_left_out,
 )
 from pitloom.extract.project._installed_reconcile import reconcile_installed_metadata
+from pitloom.extract.project._project_unnamed import require_project_name
 from pitloom.extract.project._readable import refuse_unreadable_project
 from pitloom.extract.project.installed import (
     _discover_candidate,
@@ -49,13 +50,11 @@ from pitloom.extract.project.installed import (
 from pitloom.extract.project.pyproject import read_pyproject
 from pitloom.extract.project.sdist import read_sdist
 from pitloom.extract.project.setuptools import read_setuptools
-from pitloom.messages import CodedFileNotFoundError, CodedValueError, emit
+from pitloom.messages import CodedFileNotFoundError, emit
 from pitloom.messages.metadata import (
     METADATA_INVALID,
     METADATA_USE,
-    PROJECT_NAME_MISSING,
     PROJECT_NO_NAME_LINE,
-    PYPROJECT_NAME_LINE,
 )
 from pitloom.messages.targets import (
     PROJECT_NOT_FOUND,
@@ -140,29 +139,6 @@ def _fallback_to_setuptools(
     return metadata, pitloom_config, setup_cfg if setup_cfg.exists() else setup_py
 
 
-def _require_project_name(
-    pyproject_path: Path, metadata: ProjectMetadata, *, required: bool
-) -> None:
-    """Refuse a ``[project]`` table with no name (*metadata* has none), called
-    only when no setup.cfg or setup.py can name the project: PEP 621 requires
-    ``name``, and an empty-named package would drop the table's version and
-    dependencies. Not *required* (a config-only read), nothing is checked.
-
-    A file with no ``[project]`` table (``[build-system]`` only) is left to
-    the caller: it names nothing, but is no PEP 621 error.
-
-    Raises:
-        pitloom.messages.CodedValueError: ``project-name-missing``.
-    """
-    if not required or metadata.name:
-        return
-    data = load_project_toml(pyproject_path, kind="pyproject.toml", use=METADATA_USE)
-    if "project" in data:
-        raise CodedValueError(
-            PROJECT_NAME_MISSING, line=PYPROJECT_NAME_LINE, file=pyproject_path
-        )
-
-
 # pylint: disable-next=too-many-arguments
 def read_project(
     project_path: Path,
@@ -221,12 +197,14 @@ def read_project(
             (default ``True``). Pass ``False`` when an explicit config
             replaces it: the defaults are returned instead, so a fault in
             the replaced config cannot fail the read.
-        require_name: Whether a ``pyproject.toml`` ``[project]`` table with
-            no name (and no setup.cfg or setup.py to name the project)
-            raises ``project-name-missing`` (default ``True``). Pass
-            ``False`` only from a config-only read that discards the
-            metadata (an ID registry or ``url-credentials`` peek): the
-            name gates the SBOM, not the ``[tool.pitloom]`` config.
+        require_name: Whether a ``pyproject.toml`` with no project name (and
+            no setup.cfg or setup.py to name it) whose build is refused for
+            it raises ``project-name-missing`` (default ``True``): a
+            ``[project]`` table, a Poetry project, a build backend that
+            needs one. Pass ``False`` only from a config-only read that
+            discards the metadata (an ID registry or ``url-credentials``
+            peek): the name gates the SBOM, not the ``[tool.pitloom]``
+            config.
         allow_build: Whether the user allowed a build of the project
             (``--allow-build``, ``BuildOptions.allow``): a PDM version that
             runs code of the project (a ``version_format``, a filter in the
@@ -256,8 +234,8 @@ def read_project(
             ``project-not-found``).
         pitloom.messages.CodedOSError: The system refuses *project_path*
             (``file-unreadable``, ``dir-unlistable``).
-        ValueError: If config is malformed, or (with *require_name*) a
-            ``[project]`` table has no name
+        ValueError: If config is malformed, or (with *require_name*) the
+            project has no name its build needs
             (:class:`~pitloom.messages.CodedValueError`,
             ``project-name-missing``).
     """
@@ -298,7 +276,7 @@ def read_project(
                 read_config=read_config,
             )
         else:
-            _require_project_name(pyproject_path, metadata, required=require_name)
+            require_project_name(pyproject_path, metadata, required=require_name)
             config_path = pyproject_path
     elif setup_cfg.exists() or setup_py.exists():
         metadata, pitloom_config = read_setuptools(

@@ -47,6 +47,13 @@ LICENSE_FILE_AS_ANOTHER: Final = Summary(
     "licence file is read as it.",
     topic=_TOPIC,
 )
+LICENSE_FILE_GPL_OF_LGPL: Final = Summary(
+    template="FILE=%(file)s: licence file holds the GPL-3.0 text that the LGPL-3.0 "
+    "text of %(other_path)s adds to; not declared",
+    meaning="A package whose metadata states LGPL-3.0 ships both texts, as the "
+    "LGPL 3.0 is an addition to the GPL 3.0: the second file is no other licence.",
+    topic=_TOPIC,
+)
 LICENSE_FILE_VALUE: Final = Summary(
     template="FILE=%(file)s: licence file holds %(license)s, no SPDX licence; "
     "declared as written",
@@ -94,6 +101,7 @@ SUMMARIES: Final = (
     LICENSE_FILE_READ,
     LICENSE_FILE_AS_STATED,
     LICENSE_FILE_AS_ANOTHER,
+    LICENSE_FILE_GPL_OF_LGPL,
     LICENSE_FILE_VALUE,
     LICENSE_FILE_PLACEHOLDER,
     LICENSE_FILE_NOT_TEXT,

@@ -121,8 +121,9 @@ REASON_TOOL_FAILED: Final = "tool-failed"
 #: ``Note`` names the run and why. The source is ``refused``.
 REASON_TOOL_NOT_APPLICABLE: Final = "tool-not-applicable"
 #: A fixed limit on the licence files of one package (setting
-#: ``license_file_limit``): a file over the size read, or the files past
-#: the count read; ``Note`` names the limit. The source is ``refused``.
+#: ``license_file_limit``): a file over the size read, the files past
+#: the count read, or a file with more text than is compared; ``Note``
+#: names the limit. The source is ``refused``.
 REASON_OVER_LICENSE_FILE_LIMIT: Final = "over-license-file-limit"
 #: A file that the project's metadata names, or that a link in the project
 #: or in a package leads to, is outside it, so it is no part of it and is

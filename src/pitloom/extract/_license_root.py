@@ -43,6 +43,7 @@ from pitloom.extract._license_root_caller import (
     say_caller_unused,
     settled_entry,
 )
+from pitloom.extract._license_root_changed import with_changed_texts
 from pitloom.extract._license_root_conclude import conclude_from, is_unsettled
 from pitloom.extract._license_root_disagree import disagree_beside
 from pitloom.extract._license_root_file_conflict import (
@@ -60,6 +61,7 @@ from pitloom.extract._license_root_files import (
     with_blocking,
 )
 from pitloom.extract._license_root_heard import Heard, heard_of, passed_lists
+from pitloom.extract._license_root_lgpl import without_gpl_of_lgpl
 from pitloom.extract._license_root_list import noted
 from pitloom.extract._license_root_metadata_text import say_metadata_text
 from pitloom.extract._license_root_outcomes import licence_outcomes
@@ -75,7 +77,6 @@ from pitloom.extract._license_root_read import (
     other_metadata,
     read_alone,
     same_words,
-    with_changed_text,
 )
 from pitloom.extract._license_root_record import Statements, licence_record
 from pitloom.extract._license_root_statements import disputed_texts, with_metadata
@@ -154,7 +155,8 @@ def _files_of(
     )
     beside = [] if main is None else [main, *other_metadata(main, metadata)]
     named = [e for r in beside if (e := r.statement.expression) is not None]
-    files = [with_changed_text(r, named) for r in read if r is not None]
+    files = with_changed_texts([r for r in read if r is not None], named)
+    files = without_gpl_of_lgpl(files, named)
     return files, [r for r in files if same_words(r.text) != words]
 
 

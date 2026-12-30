@@ -25,6 +25,7 @@ from pitloom.messages._over_cap import (
     BUDGET_NO_FIT_LINE,
     BUDGET_NO_KEY_LINE,
     COMPANION_NOT_READ,
+    COMPARISON_LINE,
     FILE_BUDGET_NO_FIT_LINE,
     FILE_BUDGET_NO_KEY_LINE,
     KEY_LINE,
@@ -36,6 +37,7 @@ from pitloom.messages._over_cap import (
     OVER_CAP_READER_FIELD_LIMIT,
     OVER_CAP_READER_MODEL_LIMIT,
     OVER_CAP_SIZE_NUMBER_LIMIT,
+    PACKAGE_COMPARISON_LINE,
     PACKAGE_KEY_LINE,
     READER_SETTINGS,
     Cap,
@@ -166,6 +168,20 @@ def warn_over_cap(
         frame_values=None,
         **values,
     )
+
+
+def warn_over_comparison(
+    log: logging.Logger, cap: Cap, file: str, licence: str, *, package: str | None
+) -> None:
+    """The ``WARNING:`` (``[over-cap]``) that the texts of the licence *file*,
+    of the dependency *package* if any, were not compared with that of *licence*,
+    as it would take more characters than *cap* has."""
+    named: dict[str, Any] = {"file": file, "expression": licence, **cap.reason_values()}
+    line = COMPARISON_LINE
+    if package is not None:
+        line, named = PACKAGE_COMPARISON_LINE, {"package": package, **named}
+    once = f"over-cap:{cap.purpose}:{package}\n{once_path(file)}"
+    emit(log, OVER_CAP, logging.WARNING, line=line, once=once, **named)
 
 
 def warn_metadata_budget(

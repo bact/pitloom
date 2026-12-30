@@ -18,12 +18,14 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.extract import _license_offer
 from pitloom.extract._license_root_files import Outcome
 from pitloom.extract._license_root_metadata_text import say_metadata_text
 from pitloom.extract._license_root_read import metadata_read, same_words
 from pitloom.extract._license_statement import TIE
 from pitloom.extract.project import read_project
 from pitloom.logging_config import CODE_ATTR, detail_lines
+from pitloom.messages.files import Cap
 from tests import _installed_dependency as installed
 from tests._root_licence import (
     APACHE_TEXT,
@@ -34,6 +36,7 @@ from tests._root_licence import (
     said,
     write_project,
 )
+from tests.assemble._license_texts import BSD2
 
 pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")]
 
@@ -171,6 +174,14 @@ For more information, please refer to <https://unlicense.org>
         (_UNLICENSE_OFFER + _LONG + MIT_TEXT, ["MIT OR Unlicense"]),
         (_UNLICENSE_OFFER + _UNLICENSE, ["MIT OR Unlicense"]),
         (_OFFER + _LONG + MIT_TEXT + b"\n\n" + _CHANGED_ISC, []),
+        # the changed text is of a bundled licence, much like the one offered
+        (
+            _OFFER.replace(b"ISC", b"BSD-3-Clause")
+            + MIT_TEXT
+            + b"\n\n"
+            + BSD2.replace(b"must retain", b"must not retain"),
+            ["BSD-3-Clause OR MIT"],
+        ),
         # a bare id has the text of its variants
         (_OFFER.replace(b"ISC", b"GPL-3.0") + MIT_TEXT, ["GPL-3.0-only OR MIT"]),
     ],
@@ -182,6 +193,7 @@ For more information, please refer to <https://unlicense.org>
         "long",
         "as-text",
         "long-changed",
+        "bundled",
         "bare-id",
     ],
 )
@@ -198,6 +210,23 @@ def test_a_changed_text_after_an_offer_is_a_near_miss(
     assert said(graph).concluded == concluded
     near = ("WARNING", "license-ambiguous/near-miss")
     assert _codes(caplog).count(near) == (not concluded)
+
+
+@pytest.mark.parametrize("texts", [1, 4, 7])
+def test_an_offered_text_past_the_cap_is_not_taken_as_whole(
+    tmp_path: Path,
+    texts: int,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Nor when only part of what tells a changed text is compared."""
+    text = _OFFER + MIT_TEXT + b"\n\n" + _CHANGED_ISC
+    cap = Cap(texts * len(text), "character", "per-file-license-comparison")
+    monkeypatch.setattr(_license_offer, "FILE_CAP", cap)
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        graph = ROUTES["directory"](tmp_path, Sources(files={"LICENSE": text}))
+    assert said(graph).concluded == []
+    assert ("WARNING", "over-cap") in _codes(caplog)
 
 
 _NOTICE = b"""What the author has to say about this program and who may use it.

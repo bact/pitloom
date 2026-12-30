@@ -208,7 +208,7 @@ entries come first; fixed entries stay in the last section for history.
 - [ ] **A licence text with a term added is read as the licence (S, upstream).**
   A changed word is a near miss (#1016), also in a file of several texts and
   after an offer. Left: a term added before or after the text (MIT, then a
-  no-commercial-use sentence); a tie that a stated id settles; an offered text
+  no-commercial-use sentence); an offered text
   cut short, which LicenseID does not locate; a Hub model's licence files (slice
   7.2g). Measured, no general rule:
   [licence-text-added-words.md](../licence-text-added-words.md). *Found 2026-12-28, message review.*
@@ -225,6 +225,16 @@ entries come first; fixed entries stay in the last section for history.
   licences of under 40 words (`Fair`, `SunPro`) with any other line, a copyright
   line too: LicenseID lists such a text only when it is the whole input. Both are
   for LicenseID to tell. *Found 2026-12-29.*
+- [ ] **A changed text beside another in an HTML licence file is unseen (low).**
+  LicenseID gives no places in HTML, so the other text cannot be cut out: the licence
+  stated stays concluded, `LICENSE` said to hold no text. *Found 2026-12-30.*
+- [ ] **A changed text beside another in the metadata is unseen (low).** Only licence
+  files are checked for it: a `License` header or `license.text` with a changed MIT
+  text and the ISC text, beside the MIT classifier, leaves `MIT` concluded. Alone in
+  the header the changed text is a near miss. *Found 2026-12-30, review.*
+- [ ] **A file with one whole text is said to name no licence (low).** A changed
+  text of a licence not stated above the whole ISC text gives no match, so the
+  `INFO:` says the file names none. *Found 2026-12-30, review.*
 
 ## Fixed
 
