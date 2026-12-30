@@ -47,7 +47,7 @@ class PassedOver(NamedTuple):
         """This with *texts*, some of its own, as its value."""
         first, *rest = texts
         further = self.further and replace(self.further, texts=tuple(rest))
-        return self._replace(text=first, further=further if rest else None)
+        return PassedOver(self.field, first, self.entry, further if rest else None)
 
 
 @dataclass
