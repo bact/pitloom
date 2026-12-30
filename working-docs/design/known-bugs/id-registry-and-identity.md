@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-25
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -252,10 +252,6 @@ entries stay in the last section for history.
   and purl together (`_Group.one_release`). It needs two versions that share a
   digest. Nothing is lost, and `fragment-id-conflict` is said.
   *Found 2026-12-25, review of #931.*
-- [ ] **`registry_base_dir("")` and `registry_key_for_path(registry, "")` answer
-  an empty path (S).** They give `''` and `'.'`; the other functions of the
-  library refuse one (`option-invalid`). For 0.26.1.
-  *Found 2026-12-29, reading of the user pages.*
 
 ### Leads to verify
 
@@ -478,3 +474,8 @@ release ships.
   has no PEP 508 name, so it cannot carry a package key until a non-PyPI
   ecosystem is decided.
   *Found 2026-11-03, review of the merges #426 to #429.*
+- [x] **`registry_base_dir("")` and `registry_key_for_path(registry, "")` answer
+  an empty path (S).** They give `''` and `'.'`; the other functions of the
+  library refuse one (`option-invalid`). For 0.26.1.
+  Fixed by #000: `option-invalid` for both, and for what is no path.
+  *Found 2026-12-29, reading of the user pages.*

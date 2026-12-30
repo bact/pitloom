@@ -73,6 +73,8 @@ and this project adheres to
   refuses it ([#1023])
 - Every `[license-conflict]` line names a project's `pyproject.toml` from the
   project's directory ([#000])
+- `registry_base_dir()` and `registry_key_for_path()` refuse an empty path, no
+  longer read as the current directory (`[option-invalid]`) ([#000])
 
 ## [0.26.0] - 2026-12-30
 
