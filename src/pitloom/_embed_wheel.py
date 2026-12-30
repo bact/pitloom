@@ -54,6 +54,7 @@ from pitloom.core.file_names import (
     escape_file_name_part,
     holds_no_credential,
 )
+from pitloom.core.sbom_extension import SPDX3_JSONLD_EXTENSION
 from pitloom.core.wheel_dist_info import (
     MAX_NAME_CHARS,
     RefusingReader,
@@ -62,7 +63,6 @@ from pitloom.core.wheel_dist_info import (
     require_wheel_file,
     wheel_members,
 )
-from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
 from pitloom.logging_config import configure_logging
 from pitloom.messages import emit
 from pitloom.messages.build import FILE_UNWRITABLE_MODE

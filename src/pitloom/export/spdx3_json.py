@@ -48,11 +48,6 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-# Pitloom's own file-naming convention for this exporter's output -- SPDX 3
-# itself doesn't mandate an extension. Canonical home for every module that
-# needs to name or recognise an SPDX3 JSON-LD SBOM file.
-SPDX3_JSONLD_EXTENSION = ".spdx3.json"
-
 #: The default of :meth:`Spdx3JsonExporter.to_json`: the ``warn`` mode, no
 #: credential accepted.
 _ACCEPT_NONE = CredentialPolicy()

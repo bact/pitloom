@@ -22,7 +22,7 @@ from pitloom.cli._path_args import non_empty_path
 from pitloom.cli.commands.utils import _print_sbom_output_path, cli_error_handler
 from pitloom.core.current_dir import absolute_path, current_dir
 from pitloom.core.given_path import TypedPath
-from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
+from pitloom.core.sbom_extension import SPDX3_JSONLD_EXTENSION
 from pitloom.logging_config import print_error
 from pitloom.messages import say_summary
 from pitloom.messages.fragments import MERGE_MERGED

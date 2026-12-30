@@ -29,8 +29,8 @@ from pitloom.core.build_options import BuildOptions
 from pitloom.core.config import PitloomConfig
 from pitloom.core.current_dir import current_dir
 from pitloom.core.internal_error import InternalError
+from pitloom.core.sbom_extension import SPDX3_JSONLD_EXTENSION
 from pitloom.core.url_masking import sanitize_url
-from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
 from pitloom.extract.remote.pypi import SDIST, WHEEL, sdist_hint
 from pitloom.logging_config import print_error
 from pitloom.messages.pypi import (
