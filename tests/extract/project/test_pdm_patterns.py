@@ -15,6 +15,7 @@ from contextlib import nullcontext
 from pathlib import Path
 
 import pytest
+from pdm.backend.hooks.version.scm import DEFAULT_TAG_REGEX
 
 from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.extract.project.pdm import (
@@ -134,3 +135,35 @@ def test_a_slow_pattern_does_not_hang_the_run(tmp_path: Path) -> None:
     assert done.returncode == 0, done.stderr
     assert b"with a pattern of the project's own" in done.stderr
     assert b'"9.9"' not in out.read_bytes()
+
+
+@pytest.mark.parametrize(
+    "table, env",
+    [
+        ({"tag_filter": "v*"}, None),
+        ({"tag_regex": DEFAULT_TAG_REGEX.pattern}, None),
+        ({"tag_regex": "(?P<version>.+)", "tag_filter": "v*"}, "3.1"),
+    ],
+    ids=["filter-outside-mercurial", "pdm's-own-tag-regex", "version-in-env"],
+)
+# pdm-backend says that it took fallback_version.
+@pytest.mark.filterwarnings("ignore::pdm.backend.exceptions.PDMWarning")
+def test_an_scm_setting_that_may_be_used_is_not_refused(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    table: dict[str, str],
+    env: str | None,
+) -> None:
+    """``fallback_version`` answers: the directory is no repository."""
+    monkeypatch.delenv("PDM_BUILD_SCM_VERSION", raising=False)
+    if env:
+        monkeypatch.setenv("PDM_BUILD_SCM_VERSION", env)
+        (tmp_path / ".hg").mkdir()
+    (tmp_path / "pyproject.toml").write_text(_PDM_PROJECT, encoding="utf-8")
+    data = {
+        "tool": {
+            "pdm": {"version": {"source": "scm", "fallback_version": "2.0", **table}}
+        }
+    }
+    version, _source = resolve_pdm_dynamic_version(tmp_path, data, ["version"])
+    assert version == (env or "2.0")

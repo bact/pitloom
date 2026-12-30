@@ -117,7 +117,7 @@ WARNING: FILE=pyproject.toml: the project's own build code is not run without --
 
 - The file list may miss a file that code would add.
 - A PDM version can depend on the flag: a `source = "scm"` with a
-  `version_format` or a `tag_regex`, with a `tag_filter` in a Mercurial
+  `version_format`, with a `tag_regex` other than PDM's own, a `tag_filter` in a Mercurial
   repository, or in a repository whose own Git settings define a clean filter,
   which Git would start; also a `source = "file"` with a `pattern` other than
   PDM's own. A pattern the project wrote can take time without end. Such a

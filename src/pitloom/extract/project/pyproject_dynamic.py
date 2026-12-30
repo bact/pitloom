@@ -207,6 +207,9 @@ def _extract_dynamic_version(
     a file beside ``pyproject.toml`` that states it to *backend*, Hatchling's
     config, or common file-path conventions.
 
+    ``guess=False``: stop after the setuptools directive and the file beside,
+    with neither ``tool.hatch.version.path`` nor a conventional file.
+
     Returns ``(version, provenance_source)`` or ``(None, None)`` if not found.
     """
     version, source = _extract_setuptools_dynamic_version(project_dir, pyproject_data)

@@ -25,7 +25,7 @@ and this project adheres to
 ### Fixed
 
 - A PDM `pattern`, `tag_regex` or Mercurial `tag_filter` of the project's own
-  needs `--allow-build`, else no version: a slow one hung the run ([#000])
+  needs `--allow-build`, else no version ([#000])
 
 ## [0.26.0] - 2026-12-30
 

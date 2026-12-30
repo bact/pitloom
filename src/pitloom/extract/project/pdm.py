@@ -24,8 +24,10 @@ would execute project code merely to read a version number, which
 :mod:`pitloom.extract.project.setuptools` treats as out of scope for the same
 reason (its ``setup.py`` AST-scan never executes the file either). Left
 unresolved with a ``WARNING:`` instead. A ``version_format`` of the project and
-a filter in its repository's Git settings run in a real build's ``"scm"`` too:
-resolved only where the user allowed a build, and never in a Git URL's clone.
+a filter in its repository's Git settings run in a real build's ``"scm"`` too,
+and a ``pattern``, ``tag_regex`` or Mercurial ``tag_filter`` of its own is a
+regular expression that can take time without end: each is resolved only where
+the user allowed a build, and never in a Git URL's clone.
 
 **Caveat inherent to delegating to pdm-backend itself** (not specific to
 this module): simply constructing ``pdm.backend.base.Builder(project_dir)``
@@ -82,6 +84,10 @@ _TAG_PATTERNED = "scm with a tag_regex of the project's own"
 _HG_FILTERED = "scm with a tag_filter in a Mercurial repository"
 _PATTERN_REFUSALS = (_PATTERNED, _TAG_PATTERNED, _HG_FILTERED)
 
+#: The same as pdm-backend writes it: written out in a project's ``pattern``,
+#: it is no pattern of the project's own.
+_PDM_DEFAULT_PATTERN = r"^(?:__version__|VERSION)\s*=\s*[\"'](.+?)[\"']\s*(?:#.*)?$"
+
 #: The label of the repository a ``source = "scm"`` version is made from
 #: (pdm-backend asks Git, else Mercurial, and does not say which, nor
 #: which repository answered).
@@ -94,16 +100,11 @@ _VERSION_ASSIGNMENT = re.compile(
 )
 
 
-#: The same as pdm-backend writes it: written out in a project's ``pattern``,
-#: it is no pattern of the project's own.
-_PDM_DEFAULT_PATTERN = r"^(?:__version__|VERSION)\s*=\s*[\"'](.+?)[\"']\s*(?:#.*)?$"
-
-
 def _assigned_name(project_dir: Path, options: dict[str, Any]) -> str | None:
     """The name pdm-backend's default pattern matched in the file of
     ``source = "file"`` (``__version__`` or ``VERSION``); ``None`` with a
     ``pattern`` of the project's own, or none found."""
-    if "pattern" in options:
+    if options.get("pattern") not in (None, _PDM_DEFAULT_PATTERN):
         return None
     _, text = read_listed_file(project_dir, options["path"], "tool.pdm.version.path")
     match = _VERSION_ASSIGNMENT.search(text or "")
@@ -189,7 +190,7 @@ def pattern_refused(
     project_dir: Path, data: dict[str, Any], allow_build: bool | None
 ) -> bool:
     """Whether the version is left unread for a pattern of the project's own
-    (:func:`_own_pattern`): no other line of a file is then taken for it."""
+    (:func:`_own_pattern`): no version is then guessed from another file."""
     version_config = data.get("tool", {}).get("pdm", {}).get("version", {})
     if not version_config:
         return False
