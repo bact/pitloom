@@ -11,7 +11,7 @@ import dataclasses
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, ClassVar, NamedTuple
+from typing import TYPE_CHECKING, Any, ClassVar, NamedTuple
 
 from pitloom.core import field_conflict
 from pitloom.core.claim import (
@@ -43,6 +43,9 @@ from pitloom.core.stated_licence import (
     joined_licences,
 )
 from pitloom.core.unseen_payload import UnseenPayload
+
+if TYPE_CHECKING:
+    from pitloom.messages import Line, Twins
 
 # The archive extensions an sdist is distributed as.
 SDIST_EXTENSIONS = (".tar.gz", ".tgz", ".tar.bz2", ".tar.xz", ".zip")
@@ -306,6 +309,9 @@ class ProjectMetadata:
     #: The file and the setting of a version only a build computes, that no
     #: line has told of yet; a source read later may still give the version.
     unresolved_version: tuple[str, str] | None = None
+    #: The backend's own line for it, whose ``value`` is the setting;
+    #: ``None``: the general one.
+    unresolved_version_line: Line | Twins[Line] | None = None
 
     #: Every dict/list-valued field name on this dataclass: the fields
     #: :meth:`replace_with_fresh_containers` copies. Listed by hand; a new

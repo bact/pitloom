@@ -64,6 +64,8 @@ and this project adheres to
 - A URL with a credential inside a declared licence of one line (500 characters
   at most), such as `Acme (https://user:pw@host/x)`, is warned of; `refuse`
   refuses it ([#1023])
+- The line on a PDM version source left to a build is said only where no other
+  source, such as an unpacked sdist's `PKG-INFO`, gives the version ([#000])
 
 ## [0.26.0] - 2026-12-30
 
@@ -984,6 +986,7 @@ and this project adheres to
 [#1021]: https://github.com/bact/pitloom/pull/1021
 [#1024]: https://github.com/bact/pitloom/pull/1024
 [#1025]: https://github.com/bact/pitloom/pull/1025
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
