@@ -12,13 +12,21 @@ See also: :mod:`pitloom.core.field_conflict` (the candidates).
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, replace
 from typing import Final
 
 from pitloom.core.claim import Claim
+from pitloom.core.untrusted_text import escape_display_controls, escape_lone_surrogates
 from pitloom.messages.files import Cap
 
-__all__ = ["PASSED_OVER_CAP", "PASSED_OVER_CHARS_CAP", "PassedOverRoom", "with_count"]
+__all__ = [
+    "PASSED_OVER_CAP",
+    "PASSED_OVER_CHARS_CAP",
+    "PassedOverRoom",
+    "with_count",
+    "written_chars",
+]
 
 #: The most values passed over, and the most characters of them, together.
 MAX_PASSED_OVER: Final = 1000
@@ -28,6 +36,16 @@ PASSED_OVER_CAP: Final = Cap(MAX_PASSED_OVER, "entry", "conflict-record")
 PASSED_OVER_CHARS_CAP: Final = Cap(
     MAX_PASSED_OVER_CHARS, "character", "conflict-record"
 )
+
+
+def written_chars(text: str) -> int:
+    """How many characters the SBOM takes for *text*, a value of a record: a
+    string of a statement, itself a string of the document, so a control
+    character written as an escape (``\\u0001``) is nine."""
+    written = escape_display_controls(escape_lone_surrogates(text))
+    for _ in range(2):
+        written = json.dumps(written, ensure_ascii=False)
+    return len(written) - len(json.dumps('""'))
 
 
 @dataclass
