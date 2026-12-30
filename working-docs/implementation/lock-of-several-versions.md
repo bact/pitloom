@@ -54,8 +54,9 @@ version, and the SBOM had the installed one, 8.5.1.
   nothing else of an installed copy that is not locked.
 - A package that no pin of the project is of, though its lock holds it at several
   versions (all in another group, or from Git): its versions count too, and the
-  main package has no record of them, the project being pinned to none. For
-  `uv.lock` one from Git that the project refers to is in that record.
+  main package has no record of them, the project being pinned to none. In
+  `uv.lock` one from Git is in that record when the project's references reach
+  several versions.
 - A pin for elsewhere of the installed release does not make a folder of two names
   give its version ([installed-folder-of-two-names.md](installed-folder-of-two-names.md)).
 - The `develop` section of `Pipfile.lock` is not looked at.
