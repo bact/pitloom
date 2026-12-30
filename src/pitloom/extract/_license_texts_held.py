@@ -22,16 +22,17 @@ from __future__ import annotations
 import hashlib
 import os
 from collections import OrderedDict
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import Final, TypeVar, cast
 
 from licenseid import LicenseDetector
 
 from pitloom.core.internal_error import reraise_internal
 from pitloom.extract._license_changed_words import WordCheck, word_check
+from pitloom.extract._license_variant import listed_id
 from pitloom.extract._licenseid_relay import relay_licenseid_warnings
 
-__all__ = ["KEPT_ANSWERS", "checked_words", "whole_texts"]
+__all__ = ["KEPT_ANSWERS", "checked_among", "checked_words", "whole_texts"]
 
 #: How many answers are kept, the one used longest ago dropped first: more
 #: than the licence files read of any one package.
@@ -94,3 +95,27 @@ def checked_words(detector: LicenseDetector, text: str, licence: str) -> WordChe
     return _asked_once(
         detector, text, f"words {licence}", lambda: word_check(detector, text, licence)
     )
+
+
+def checked_among(
+    detector: LicenseDetector, text: str, licence: str, others: Iterable[str]
+) -> WordCheck:
+    """:func:`checked_words` of *licence* in a *text* that also holds the texts of
+    *others*. LicenseID finds one place of a licence, and it may run into the text
+    beside it, or be a like text (``BSD-3-Clause`` for ``BSD-2-Clause``): words
+    that look changed are compared again without the places of *others*. Raises
+    what LicenseID raises."""
+    licence = listed_id(licence)
+    found = checked_words(detector, text, licence)
+    if not found.is_changed:
+        return found
+    listed = dict.fromkeys(map(listed_id, others))
+    checks = (checked_words(detector, text, o) for o in listed if o != licence)
+    rest, end = [], 0
+    for place in sorted(check.place for check in checks if check.place is not None):
+        rest.append(text[end : place[0]])
+        end = max(end, place[1])
+    again = checked_words(detector, "\n\n".join((*rest, text[end:])), licence)
+    if again.problem is not None:
+        return found
+    return again._replace(place=None)  # its place is one of the shorter text

@@ -22,8 +22,7 @@ from licenseid import Detection, LicenseDetector
 
 from pitloom.extract._license_changed_words import WordCheck
 from pitloom.extract._license_notice import is_offer
-from pitloom.extract._license_texts_held import checked_words
-from pitloom.extract._license_variant import listed_id
+from pitloom.extract._license_texts_held import checked_among
 
 __all__ = ["changed_in_offer"]
 
@@ -56,12 +55,13 @@ def changed_in_offer(
     if not is_offer(results):
         return None
     offered = _BETWEEN.split(str(results[0]["expression"]))
-    names = list(dict.fromkeys(filter(None, map(str.strip, offered))))
-    checks = {
-        name: checked_words(detector, text, listed_id(name))
-        for name in names
+    names = [
+        name
+        for name in dict.fromkeys(filter(None, map(str.strip, offered)))
         if not name.startswith(("LicenseRef-", "DocumentRef-"))
-    }
+    ]
+    held = results[0].get("texts") or ()
+    checks = {name: checked_among(detector, text, name, held) for name in names}
     whole = [c for c in checks.values() if c.problem is None and not c.is_changed]
     for name, check in checks.items():
         if check.is_changed and not any(_is_within(check, one) for one in whole):

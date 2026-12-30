@@ -126,3 +126,85 @@ def test_a_changed_text_of_a_licence_stated_is_a_near_miss(
         assert said(ROUTES[route](tmp_path, sources)).concluded == concluded
     code = "several-texts" if concluded else "near-miss"
     assert [c for c, _ in coded(caplog)].count(f"license-ambiguous/{code}") == 1
+
+
+_TEXTS = FIXTURES / "license-texts"
+_LGPL21 = (_TEXTS / "astroid-4.3.2-LICENSE").read_bytes()
+_LGPL3 = (_TEXTS / "fickling-0.1.13-LICENSE").read_bytes()
+_MIT_0 = MIT_TEXT.replace(
+    MIT_TEXT[MIT_TEXT.index(b", subject to") : MIT_TEXT.index(b"THE SOFTWARE IS")],
+    b".\n\n",
+)
+_REDISTRIBUTION = b"""Copyright (c) 2020 %s
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+%s
+THIS SOFTWARE IS PROVIDED BY THE %s "AS IS" AND ANY
+EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE %s BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+"""
+_TWO = (
+    b"%s Redistributions of source code must retain the above copyright notice,\n"
+    b"   this list of conditions and the following disclaimer.\n"
+    b"%s Redistributions in binary form must reproduce the above copyright notice,\n"
+    b"   this list of conditions and the following disclaimer in the documentation\n"
+    b"   and/or other materials provided with the distribution.\n"
+)
+_BSD2 = _REDISTRIBUTION % (
+    b"Ann Example",
+    _TWO % (b"1.", b"2."),
+    b"AUTHOR AND CONTRIBUTORS",
+    b"AUTHOR OR CONTRIBUTORS",
+)
+_BSD3 = _REDISTRIBUTION % (
+    b"Acme Inc.",
+    _TWO
+    % (b"   *", b"   *")
+    + b"   * Neither the name of Acme Inc. nor the names of its contributors may be\n"
+    b"   used to endorse or promote products derived from this software without\n"
+    b"   specific prior written permission.\n",
+    b"COPYRIGHT HOLDERS AND CONTRIBUTORS",
+    b"COPYRIGHT OWNER OR CONTRIBUTORS",
+)
+
+
+@pytest.mark.parametrize("is_changed", [False, True], ids=["whole", "changed"])
+@pytest.mark.parametrize("is_first", [False, True], ids=["after", "before"])
+@pytest.mark.parametrize(
+    ("stated", "text", "term", "beside"),
+    [
+        ("LGPL-3.0-only", _LGPL3, b"convey a covered work", _GPL2),
+        ("LGPL-3.0-or-later", _LGPL3, b"convey a covered work", _LGPL21),
+        ("BSD-2-Clause", _BSD2, b"with or without", _BSD3),
+        ("MIT-0", _MIT_0, b"free of charge", _GPL2),
+    ],
+    ids=["GPL-LGPL", "LGPL-LGPL", "BSD", "MIT-0"],
+)
+def test_the_text_beside_one_does_not_change_it(  # pylint: disable=too-many-arguments
+    tmp_path: Path,
+    *,
+    stated: str,
+    text: bytes,
+    term: bytes,
+    beside: bytes,
+    is_first: bool,
+    is_changed: bool,
+) -> None:
+    own = text.replace(term, b"for a small fee")
+    assert own != text
+    pair = [own if is_changed else text, beside]
+    file = b"\n\n".join(pair if is_first else reversed(pair))
+    sources = Sources(*_stated(stated), {"LICENSE": file})
+    found = said(ROUTES["directory"](tmp_path, sources))
+    assert found.concluded == ([] if is_changed else [stated])

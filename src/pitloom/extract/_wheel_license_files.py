@@ -48,6 +48,23 @@ def _base(path: str) -> str:
     return path.rsplit("/", 1)[-1]
 
 
+def _picked(
+    names: Sequence[str], prefix: str, listed: Collection[str]
+) -> dict[str, list[str]]:
+    """The licence files among *names*, in the order they are read: basename to
+    the paths that have it, ``licenses/`` first (:func:`wheel_license_files`)."""
+    # one name whatever its case, as in one folder
+    picked: dict[str, list[str]] = {}
+    for folder in (f"{prefix}licenses/", prefix):
+        # A nested name ("vendor/LICENSE") is no licence-file name.
+        here = [name[len(folder) :] for name in names if name.startswith(folder)]
+        if folder == prefix:
+            here = [name for name in here if name not in _RECORDS]
+        for base in pick_license_names(here, listed):
+            picked.setdefault(base.lower(), []).append(f"{folder}{base}")
+    return {_base(paths[0]): paths for paths in picked.values()}
+
+
 def wheel_license_files(
     zf: zipfile.ZipFile,
     members: Sequence[tuple[str, zipfile.ZipInfo]],
@@ -66,16 +83,7 @@ def wheel_license_files(
     file it leads to. One that is not read is left out, and said
     (:func:`_read`). Also the files tried, by their names in the wheel,
     *container* in a claim."""
-    # one name whatever its case, as in one folder
-    picked: dict[str, list[str]] = {}
-    for folder in (f"{prefix}licenses/", prefix):
-        # A nested name ("vendor/LICENSE") is no licence-file name.
-        here = [name[len(folder) :] for name, _ in members if name.startswith(folder)]
-        if folder == prefix:
-            here = [name for name in here if name not in _RECORDS]
-        for base in pick_license_names(here, listed):
-            picked.setdefault(base.lower(), []).append(f"{folder}{base}")
-    first = {_base(paths[0]): paths for paths in picked.values()}
+    first = _picked([name for name, _ in members], prefix, listed)
     kept = within_files_cap(list(first), wheel.name, key=str(wheel))
     files = {name: info for name, info in members if not is_zip_link(info)}
     links = zip_links(zf)
