@@ -32,6 +32,7 @@ import pytest
 
 from pitloom.core._models_wheel_build_and_read import build_and_read_wheel
 from pitloom.core._models_wheel_types import IncludedFile
+from pitloom.core._project_code import ProjectCode
 from pitloom.core.build_options import BuildOptions
 from pitloom.core.models import get_wheel_files
 from tests.build_and_read_shared import (
@@ -47,7 +48,10 @@ def _recording_hatchling_discover(
     """A fake Hatchling ``discover()`` that records every call it
     receives, for asserting it either was or wasn't reached."""
 
-    def _discover(project_dir: Path) -> list[IncludedFile]:
+    def _discover(
+        project_dir: Path, *, code: ProjectCode = ProjectCode.LEFT_OUT
+    ) -> list[IncludedFile]:
+        assert code is ProjectCode.UNUSED  # another backend's project
         calls.append(project_dir)
         return []
 
@@ -131,6 +135,19 @@ def test_allow_build_failure_hint_does_not_suggest_allow_build_again(
     assert "pass --allow-build" not in caplog.text
 
 
+@pytest.mark.parametrize("options", [BuildOptions(), None], ids=["offered", "not"])
+def test_a_caller_with_no_build_option_names_none(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, options: BuildOptions | None
+) -> None:
+    make_backend_project(tmp_path, "uv_build")
+    with (tmp_path / "pyproject.toml").open("a", encoding="utf-8") as f:
+        f.write('\n[tool.uv.build-backend]\nwheel-exclude = ["pkg/vendored/**"]\n')
+    with caplog.at_level(logging.WARNING):
+        get_wheel_files(tmp_path, build_options=options)
+    assert "uv_build" in caplog.text
+    assert ("BuildOptions.allow" in caplog.text) == (options is not None)
+
+
 def test_allow_build_second_tier_fallback_for_registered_backend_failure(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -146,9 +163,12 @@ def test_allow_build_second_tier_fallback_for_registered_backend_failure(
     # The explicit None is the failure signal; mypy requires the return.
     # pylint: disable-next=useless-return
     def _failed_setuptools_discover(
-        project_dir: Path, *, pyproject_data: dict[str, object] | None = None
+        project_dir: Path,
+        *,
+        pyproject_data: dict[str, object] | None = None,
+        code: ProjectCode = ProjectCode.LEFT_OUT,
     ) -> list[IncludedFile] | None:
-        del project_dir, pyproject_data
+        del project_dir, pyproject_data, code
         return None
 
     mock_build = mock.create_autospec(
@@ -187,9 +207,12 @@ def test_allow_build_registered_backend_and_build_and_read_both_fail(
     # The explicit None is the failure signal; mypy requires the return.
     # pylint: disable-next=useless-return
     def _failed_setuptools_discover(
-        project_dir: Path, *, pyproject_data: dict[str, object] | None = None
+        project_dir: Path,
+        *,
+        pyproject_data: dict[str, object] | None = None,
+        code: ProjectCode = ProjectCode.LEFT_OUT,
     ) -> list[IncludedFile] | None:
-        del project_dir, pyproject_data
+        del project_dir, pyproject_data, code
         return None
 
     mock_build = mock.create_autospec(build_and_read_wheel, return_value=None)
@@ -218,9 +241,12 @@ def test_allow_build_never_invoked_when_registered_backend_succeeds(
     (tmp_path / "a.py").write_text("a = 1\n", encoding="utf-8")
 
     def _succeeding_setuptools_discover(
-        project_dir: Path, *, pyproject_data: dict[str, object] | None = None
+        project_dir: Path,
+        *,
+        pyproject_data: dict[str, object] | None = None,
+        code: ProjectCode = ProjectCode.LEFT_OUT,
     ) -> list[IncludedFile] | None:
-        del project_dir, pyproject_data
+        del project_dir, pyproject_data, code
         return [IncludedFile(path=str(tmp_path / "a.py"), distribution_path="pkg/a.py")]
 
     monkeypatch.setattr(
@@ -307,7 +333,7 @@ def test_no_build_isolation_forwarded_to_build_and_read(
     mock_build = mock.create_autospec(build_and_read_wheel, return_value=None)
     monkeypatch.setattr(BUILD_AND_READ, mock_build)
     monkeypatch.setattr(
-        "pitloom.core._models_wheel_hatchling.discover", lambda project_dir: []
+        "pitloom.core._models_wheel_hatchling.discover", lambda project_dir, **_: []
     )
 
     get_wheel_files(tmp_path, build_options=BuildOptions(allow=True, no_isolation=True))

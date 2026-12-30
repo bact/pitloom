@@ -169,6 +169,8 @@ def read_project(
     quiet: bool = False,
     read_config: bool = True,
     require_name: bool = True,
+    allow_build: bool | None = None,
+    version_used: bool = True,
 ) -> tuple[ProjectMetadata, PitloomConfig, Path | None]:
     """Resolve project metadata and Pitloom config from *project_path*.
 
@@ -221,6 +223,14 @@ def read_project(
             ``False`` only from a config-only read that discards the
             metadata (an ID registry or ``url-credentials`` peek): the
             name gates the SBOM, not the ``[tool.pitloom]`` config.
+        allow_build: Whether the user allowed a build of the project
+            (``--allow-build``, ``BuildOptions.allow``): a PDM version that
+            runs code of the project (a ``version_format``, a filter in the
+            repository's Git settings) is then resolved, never of a Git URL's
+            clone. ``None`` (default): not, by a caller with no option for it.
+        version_used: ``False`` for a caller that takes no version from this
+            read (``embed-wheel``: it is the wheel's): PDM is not asked for a
+            dynamic one, and no line tells of it.
 
     Returns:
         A 3-tuple of:
@@ -267,6 +277,8 @@ def read_project(
             include_locked_dependencies=include_locked_dependencies,
             quiet=quiet,
             read_config=read_config,
+            allow_build=allow_build,
+            version_used=version_used,
         )
         if not metadata.name and (setup_cfg.exists() or setup_py.exists()):
             metadata, pitloom_config, config_path = _fallback_to_setuptools(
@@ -361,6 +373,8 @@ def resolve_project_with_lockfile(
     project_path: Path,
     use_lockfile: bool | None,
     explicit_config: PitloomConfig | None = None,
+    *,
+    allow_build: bool | None = None,
 ) -> tuple[ProjectMetadata, PitloomConfig, Path | None]:
     """Resolve project metadata, deciding the lock/pin cascade from
     *use_lockfile* itself when given, else from *explicit_config*'s
@@ -372,7 +386,8 @@ def resolve_project_with_lockfile(
     returned as the config; the returned path is still the project's own.
     A *use_lockfile* that decided is the returned config's ``use_lockfile``.
     A given *use_lockfile* that has no effect (an sdist) is settled by the
-    caller's inert-option check, not here.
+    caller's inert-option check, not here. *allow_build* is
+    :func:`read_project`'s.
 
     ``[tool.pitloom] use-lockfile`` is known only after a read, so with
     *use_lockfile* ``None`` this first reads with
@@ -406,6 +421,7 @@ def resolve_project_with_lockfile(
                 project_path,
                 include_locked_dependencies=use_lockfile,
                 read_config=read_config,
+                allow_build=allow_build,
             ),
             explicit_config,
             use_lockfile,
@@ -416,10 +432,10 @@ def resolve_project_with_lockfile(
     # disabling it would suppress installed-metadata reconciliation too
     # (see working-docs/implementation/installed-dist-info-source.md).
     peeked_metadata, peeked_config, peeked_path = read_project(
-        project_path, include_locked_dependencies=False
+        project_path, include_locked_dependencies=False, allow_build=allow_build
     )
     if peeked_config.use_lockfile:
-        return read_project(project_path, quiet=True)
+        return read_project(project_path, quiet=True, allow_build=allow_build)
     return peeked_metadata, peeked_config, peeked_path
 
 

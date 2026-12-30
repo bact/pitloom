@@ -26,6 +26,7 @@ from setuptools.dist import Distribution
 
 from pitloom.core import _models_wheel_setuptools_clone as setuptools_clone
 from pitloom.core._models_wheel_setuptools import discover
+from pitloom.core._project_code import ProjectCode
 from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.logging_config import CODE_ATTR
 
@@ -82,7 +83,7 @@ def test_a_pattern_that_can_reach_out_is_left_out(
 ) -> None:
     with reading_remote_clone(str(tmp_path)):
         # pylint: disable-next=protected-access
-        ignored = setuptools_clone._Ignored(tmp_path)
+        ignored = setuptools_clone._Ignored(tmp_path, ProjectCode.LEFT_OUT)
         assert ignored.pattern_outside(pattern) is out
     assert ignored.entries == ([pattern] if out else [])
 
@@ -133,7 +134,9 @@ def _apply_cfg(clone: Path, text: bytes) -> tuple[Any, list[str]]:
     logger.addHandler(handler)
     try:
         with reading_remote_clone(str(clone)):
-            setuptools_clone.apply_setup_cfg(dist, clone / "setup.cfg", clone)
+            setuptools_clone.apply_setup_cfg(
+                dist, clone / "setup.cfg", clone, code=ProjectCode.LEFT_OUT
+            )
     finally:
         logger.removeHandler(handler)
     said = [r.getMessage() for r in handler.records if r.levelno >= logging.WARNING]
@@ -223,7 +226,7 @@ def test_each_entry_of_a_multi_line_value_is_filtered(clone: Path) -> None:
     }
     with reading_remote_clone(str(clone)):
         # pylint: disable-next=protected-access
-        ignored = setuptools_clone._Ignored(clone)
+        ignored = setuptools_clone._Ignored(clone, ProjectCode.LEFT_OUT)
         # pylint: disable-next=protected-access
         setuptools_clone._confine_setup_cfg(options, ignored)
     assert options["options.package_data"]["demo"] == ("s", "ok/*")
@@ -254,7 +257,7 @@ def test_an_attr_version_is_left_out_however_spaced(clone: Path, written: str) -
     options = {"metadata": {"version": ("s", written)}}
     with reading_remote_clone(str(clone)):
         # pylint: disable-next=protected-access
-        ignored = setuptools_clone._Ignored(clone)
+        ignored = setuptools_clone._Ignored(clone, ProjectCode.LEFT_OUT)
         # pylint: disable-next=protected-access
         setuptools_clone._confine_setup_cfg(options, ignored)
     assert options == {"metadata": {}}
@@ -283,7 +286,7 @@ def test_pyproject_files_and_patterns_out_of_the_clone_are_left_out(
     }
     with reading_remote_clone(str(clone)):
         # pylint: disable-next=protected-access
-        ignored = setuptools_clone._Ignored(clone)
+        ignored = setuptools_clone._Ignored(clone, ProjectCode.LEFT_OUT)
         # pylint: disable-next=protected-access
         setuptools_clone._confine_pyproject(config, ignored)
     tool = config["tool"]["setuptools"]

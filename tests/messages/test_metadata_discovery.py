@@ -30,6 +30,7 @@ from hatchling.builders.wheel import WheelBuilder
 from pitloom.core import _models_wheel_build_and_read
 from pitloom.core._models_wheel_setuptools import _dedupe_by_distribution_path
 from pitloom.core._models_wheel_types import IncludedFile, warn_discovery_failed
+from pitloom.core._project_code import ProjectCode
 from pitloom.core.build_options import BuildOptions
 from pitloom.core.models import get_wheel_files
 from pitloom.logging_config import CODE_ATTR
@@ -73,9 +74,12 @@ def _discoverer(
     (*fail*) or not."""
 
     def give_up(
-        project_dir: Path, *, pyproject_data: dict[str, object] | None = None
+        project_dir: Path,
+        *,
+        pyproject_data: dict[str, object] | None = None,
+        code: ProjectCode = ProjectCode.LEFT_OUT,
     ) -> None:
-        del pyproject_data
+        del pyproject_data, code
         if fail:
             warn_discovery_failed(
                 logging.getLogger("pitloom.test_discovery"),

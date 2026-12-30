@@ -23,7 +23,7 @@ Standalone SBOM artefact:
 - uses: actions/setup-python@v7
   with:
     python-version: "3.x"
-- uses: bact/pitloom@v0.25.2
+- uses: bact/pitloom@v0.26.0
 ```
 
 Set up Python first: the action uses the Python on `PATH`. See
@@ -46,7 +46,7 @@ lines). A declared name with no `LICENSE` file logs nothing.
 Generate and embed PEP 770 SBOM into built wheels:
 
 ```yaml
-- uses: bact/pitloom@v0.25.2
+- uses: bact/pitloom@v0.26.0
   with:
     embed-wheel: "dist/*.whl"
 ```
@@ -64,21 +64,21 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.x"
-      - uses: bact/pitloom@v0.25.2
+      - uses: bact/pitloom@v0.26.0
 ```
 
-Pin a release tag (`@v0.25.2`) or a full commit SHA (`@<sha> # v0.25.2`),
+Pin a release tag (`@v0.26.0`) or a full commit SHA (`@<sha> # v0.26.0`),
 not a branch. The pin also selects the Pitloom version: see
 [What the pin covers](#what-the-pin-covers).
 
 ## What the pin covers
 
 - **Pitloom version:** with `pitloom-version` empty, the action installs the
-  version carried by the pinned ref (tag or SHA) from PyPI. `@v0.25.2` and that
-  tag's commit SHA both give 0.25.2. It fails if the version is not on PyPI: an
+  version carried by the pinned ref (tag or SHA) from PyPI. `@v0.26.0` and that
+  tag's commit SHA both give 0.26.0. It fails if the version is not on PyPI: an
   unreleased commit, a branch between a version bump and its release, or a tag
   pushed before the upload finishes.
-- **`pitloom-version`** overrides it: a version (`0.25.2`) or a specifier
+- **`pitloom-version`** overrides it: a version (`0.26.0`) or a specifier
   (`>=0.23,<1.0`).
 - Pitloom's own dependencies are resolved by pip at run time, not pinned.
 
@@ -107,7 +107,7 @@ name Windows opens as a device, such as `con`, gives `sbom`). Point it at an AI
 model instead of a project directory with `model:`:
 
 ```yaml
-- uses: bact/pitloom@v0.25.2
+- uses: bact/pitloom@v0.26.0
   with:
     model: path/to/model.safetensors
 ```
@@ -126,7 +126,7 @@ Pass extra raw CLI flags through with `args:` (shell-quoted, e.g. for
 [creator/creation metadata](creation-metadata.md)):
 
 ```yaml
-- uses: bact/pitloom@v0.25.2
+- uses: bact/pitloom@v0.26.0
   with:
     args: '--creator-name "CI Bot" --creator-type software-agent'
 ```
@@ -135,7 +135,7 @@ The two licence settings have no input of their own; pass them the same way,
 or set their [`[tool.pitloom]` keys](configuration.md#toolpitloom):
 
 ```yaml
-- uses: bact/pitloom@v0.25.2
+- uses: bact/pitloom@v0.26.0
   with:
     args: "--license-variant or-later --read-dependency-license-files"
 ```
@@ -154,7 +154,7 @@ commas or line breaks; each becomes `--accept-url-credential`), or
 fails the step and is not printed. See [Credentials in URLs](url-credentials.md).
 
 ```yaml
-- uses: bact/pitloom@v0.25.2
+- uses: bact/pitloom@v0.26.0
   with:
     # Needs v0.25.0 or later: an older tag warns "Unexpected input" and
     # ignores both. A pitloom-version, if set, must be 0.25.0 or later
@@ -234,13 +234,13 @@ Inputs (all optional):
 | `use-lockfile` | *(empty)* | `true`/`false` to force the lock/pin file cascade off or on; empty defers to `[tool.pitloom] use-lockfile` (on by default). Only applies in project mode -- a no-op in model/embed-wheel mode, since neither reads a lock file. See [Dependency sources and precedence](dependency-sources.md). |
 | `trust-model-files` | `false` | **SECURITY:** `"true"` reads AI model files with every format reader, including the [formats gated in wheels](ai-model-scan-limits.md#formats-gated-in-wheels), whose readers can crash or hang on a hostile file; by default such a model is listed without its own metadata. It applies to the wheel with `embed-wheel` **and `project-path: ""`**, and to a repository's models when `project-path` or `model` is a Git URL. Only for files you trust: a hostile model file can crash or hang the step or exhaust memory. No `[tool.pitloom]` equivalent. Pitloom warns, once, where it has no effect: a local project or model file, or `embed-wheel` with a `project-path` (the models are read from the project, not the wheel). |
 | `allow-signed-wheel` | `false` | **SECURITY:** with `embed-wheel`, `"true"` embeds into a wheel that carries a `RECORD` signature (`RECORD.jws`, `RECORD.p7s`), removing the signature (one `INFO:` per file, [`wheel-unusable/signed`](message-codes-wheels.md#wheel-unusablesigned)); re-sign afterwards. By default such a wheel is refused and left untouched. Order the steps build, `embed-wheel`, sign/attest, upload: the embed invalidates signatures and hashes over the wheel file. See [Signed wheels](wheel-sbom.md#signed-wheels). No `[tool.pitloom]` equivalent. Outside `embed-wheel` mode it logs `::warning::allow-signed-wheel has no effect without embed-wheel (no wheel is rewritten here)`. |
-| `allow-build` | `false` | **SECURITY:** `"true"` lets Pitloom invoke the scanned project's own PEP 517 build backend (subprocess; may install build-requires from the network) to discover a wheel's real file list. Executes third-party build-time code from the project being scanned -- only enable for a project whose build script you trust. No `[tool.pitloom]` equivalent; defaults to `"false"`, not empty, since there's no config layer to defer to. Applies in project/embed-wheel mode; explicitly set in model mode, it has no effect and logs `::warning::allow-build has no effect in model mode (no project-directory file discovery there)`. See [`--allow-build`](allow-build.md). |
+| `allow-build` | `false` | **SECURITY:** `"true"` lets Pitloom invoke the scanned project's own PEP 517 build backend (subprocess; may install build-requires from the network) to discover a wheel's real file list, and the project's own code its build configuration names (hooks, `cmdclass`) while the files are listed or for a PDM version. Without it no code of the project runs, and a `::warning::` names the hooks and commands left out. Executes third-party build-time code from the project being scanned -- only enable for a project whose build script you trust. No `[tool.pitloom]` equivalent; defaults to `"false"`, not empty, since there's no config layer to defer to. Applies in project/embed-wheel mode; explicitly set in model mode, it has no effect and logs `::warning::allow-build has no effect in model mode (no project-directory file discovery there)`. See [`--allow-build`](allow-build.md). |
 | `no-build-isolation` | `false` | With `allow-build: "true"`, skip creating an isolated build environment and use the runner's already-installed build backend instead. No effect without `allow-build`; explicitly set in model mode, it also logs `::warning::no-build-isolation has no effect in model mode (no project-directory file discovery there)`. |
 | `build-timeout` | *(empty)* | Seconds or `h`/`m`/`s` duration, e.g. `900` or `1h30m`, capping how long an `allow-build` build may run before Pitloom kills it and falls back to static discovery. Passed verbatim to `loom --build-timeout`, which validates it -- no shell-side parsing. Empty uses Pitloom's own default of 20 minutes. No effect without `allow-build`; explicitly set in model mode, it also logs `::warning::build-timeout has no effect in model mode (no project-directory file discovery there)`. See [`--build-timeout`](allow-build.md#timing-out-a-build). |
 | `url-credentials` | `warn` | `refuse` fails the step when a URL value of the SBOM holds a credential (`--refuse-url-credentials`); `warn` passes no flag, so `[tool.pitloom] url-credentials` decides (warn by default). Anything else fails the step. Recommended in CI: `refuse`. |
 | `accept-url-credentials` | *(empty)* | Fingerprints (`sha256:` and 16 to 64 lowercase hex digits), separated by commas or line breaks, each passed as `--accept-url-credential`. An entry of another shape fails the step, masked and not printed. |
 | `args` | *(empty)* | Extra raw flags passed through to the `loom` command, e.g. `--verify --validate` when `embed-wheel` is set. |
-| `pitloom-version` | *(empty)* | Pitloom version or specifier, e.g. `0.25.2` or `>=0.23,<1.0`. Empty installs the version of the pinned ref; see [What the pin covers](#what-the-pin-covers). |
+| `pitloom-version` | *(empty)* | Pitloom version or specifier, e.g. `0.26.0` or `>=0.23,<1.0`. Empty installs the version of the pinned ref; see [What the pin covers](#what-the-pin-covers). |
 | `python-version` | *(empty)* | Passed to `actions/setup-python`. Empty uses the Python on `PATH`, falling back to `3.x` with a warning; see [Python selection](#python-selection). |
 | `install` | `true` | Set `false` to skip installing Python/Pitloom and assume `loom` is already on `PATH`. |
 | `upload-artifact` | `true` | Upload the generated SBOM via `actions/upload-artifact`. |
@@ -278,7 +278,7 @@ jobs:
 
       # 2. Generate and embed PEP 770 SBOM into built wheels
       - name: Embed PEP 770 SBOM
-        uses: bact/pitloom@v0.25.2
+        uses: bact/pitloom@v0.26.0
         with:
           embed-wheel: "dist/*.whl"
 

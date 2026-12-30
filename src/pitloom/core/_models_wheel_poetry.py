@@ -25,8 +25,10 @@ from pitloom.core._models_wheel_types import (
     to_posix_distribution_path,
     warn_discovery_failed,
 )
+from pitloom.core._project_code import ProjectCode
 from pitloom.core.clone_mark import in_remote_clone
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.vcs_ask import ask_for_poetry
 
 log = logging.getLogger(__name__)
 
@@ -37,7 +39,7 @@ def _confine(package: Any, project_dir: Path) -> None:
     ``include`` and ``exclude`` entries that reach out of the clone or into
     its ``.git``, each named as written in one ``WARNING:``
     (:class:`~pitloom.core._models_wheel_clone.LeftOut`)."""
-    left = LeftOut(project_dir)
+    left = LeftOut(project_dir, ProjectCode.UNUSED)
     package.packages = [
         item for item in package.packages if not _package_outside(item, left)
     ]
@@ -82,6 +84,8 @@ def discover(
     pyproject_data: dict[str, object] | None = None,
     # pylint: disable-next=unused-argument
     build_dir: Path | None = None,
+    # pylint: disable-next=unused-argument
+    code: ProjectCode = ProjectCode.LEFT_OUT,
 ) -> list[IncludedFile] | None:
     """Discover a wheel's file set using poetry-core's own ``WheelBuilder``.
 
@@ -94,8 +98,9 @@ def discover(
     not file-list resolution -- so this stays a static-config read, not a
     build.
 
-    A ``.git`` directory, when present, is consulted to additionally
-    *exclude* ``.gitignore``-matched files; it is never required and never
+    A ``.git`` directory, when present, is consulted (but in a Git URL's
+    clone) to additionally *exclude* ``.gitignore``-matched files; it is
+    never required and never
     changes the *included* base set, so this is deterministic the same way
     the Hatchling delegation is.
 
@@ -123,6 +128,7 @@ def discover(
             poetry_project = Factory().create_poetry(project_dir)
             if in_remote_clone():
                 _confine(poetry_project.package, project_dir)
+            ask_for_poetry()
             builder = WheelBuilder(poetry_project)
             return [
                 IncludedFile(

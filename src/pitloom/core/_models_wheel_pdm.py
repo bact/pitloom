@@ -13,7 +13,7 @@ this backend is registered with ``needs_write_lock=True``, see
 backend, same ``discovery_chdir`` contract); :mod:`pitloom.extract.project.pdm` (the
 sibling metadata-side module, sharing this ``Builder``/``Context``
 construction pattern and its custom-build-hook caveat, documented there),
-:mod:`pitloom.core._models_wheel_clone` (what a clone leaves out).
+:mod:`pitloom.core._models_wheel_clone` (what is left out).
 """
 
 from __future__ import annotations
@@ -26,16 +26,21 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from pitloom.core._models_wheel_clone import warn_build_code_ignored
-from pitloom.core._models_wheel_guard import discovery_chdir, discovery_deadline
+from pitloom.core._models_wheel_guard import (
+    discovery_chdir,
+    discovery_deadline,
+    off_import_path,
+)
 from pitloom.core._models_wheel_types import (
     IncludedFile,
     to_posix_distribution_path,
     warn_discovery_failed,
 )
-from pitloom.core.clone_mark import in_remote_clone
+from pitloom.core._project_code import ProjectCode
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.temp_dirs import temp_dir
 from pitloom.messages import PDM_FRAME
+from pitloom.messages.file_discovery import PLUGIN_NOT_RUN_LINE, warn_discovery
 
 if TYPE_CHECKING:
     from pdm.backend.hooks import BuildHookInterface
@@ -44,37 +49,32 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 
-def plugin_hooks() -> list[Any]:
-    """The build hooks of the installed PDM plugins (entry points of the
-    ``pdm.build.hook`` group): a hook class made once, or a hook module."""
-    hooks: list[Any] = []
-    for entry_point in entry_points(group="pdm.build.hook"):
-        hook = entry_point.load()
-        try:
-            hooks.append(hook())  # a hook class
-        except TypeError:
-            hooks.append(hook)  # a hook module
-    return hooks
+def _local_hook(build: Any) -> str:
+    """What names the project's own build hook: the ``custom-hook`` of its
+    *build* settings, or the file pdm-backend looks for without it."""
+    named = "custom-hook" in build
+    return "tool.pdm.build.custom-hook" if named else "pdm_build.py"
 
 
-def wheel_builder(project_dir: Path, plugins: list[Any] | None = None) -> WheelBuilder:
-    """pdm-backend's ``WheelBuilder`` for *project_dir*; in a Git URL's
-    clone, one that loads none of the repository's own build hooks: the
+def wheel_builder(
+    project_dir: Path, *, code: ProjectCode = ProjectCode.LEFT_OUT
+) -> WheelBuilder:
+    """pdm-backend's ``WheelBuilder`` for *project_dir*; unless the
+    project's *code* runs, one that loads none of the project's own build hooks: the
     local hook (``pdm_build.py`` or ``custom-hook``), imported when the
     builder is made, and ``run-setuptools``, which runs ``setup.py`` when
-    the files are listed. The hooks of installed plugins run as usual:
-    *plugins* (:func:`plugin_hooks`, loaded before the working directory
-    is the clone), else loaded when the builder is made."""
+    the files are listed. Nor has it those of installed plugins, which are
+    given the project's settings and may run what these name."""
     # pylint: disable-next=import-outside-toplevel
     from pdm.backend.hooks.setuptools import SetuptoolsBuildHook
 
     # pylint: disable-next=import-outside-toplevel
     from pdm.backend.wheel import WheelBuilder
 
-    if not in_remote_clone():
+    if code.runs:
         return WheelBuilder(project_dir)
 
-    class _CloneWheelBuilder(WheelBuilder):
+    class _ConfinedWheelBuilder(WheelBuilder):
         """Loads the hooks :func:`wheel_builder` keeps."""
 
         def get_hooks(self) -> Iterable[BuildHookInterface]:
@@ -82,16 +82,15 @@ def wheel_builder(project_dir: Path, plugins: list[Any] | None = None) -> WheelB
             ignored = [
                 setting
                 for setting, named in (
-                    ("tool.pdm.build.custom-hook", build.custom_hook is not None),
+                    (_local_hook(build), build.custom_hook is not None),
                     ("tool.pdm.build.run-setuptools", build.run_setuptools),
                 )
                 if named
             ]
-            warn_build_code_ignored(project_dir, "pyproject.toml", ignored)
+            warn_build_code_ignored(project_dir, "pyproject.toml", ignored, code)
             yield from (h for h in self.hooks if not isinstance(h, SetuptoolsBuildHook))
-            yield from plugin_hooks() if plugins is None else plugins
 
-    return _CloneWheelBuilder(project_dir)
+    return _ConfinedWheelBuilder(project_dir)
 
 
 def discover(
@@ -100,6 +99,7 @@ def discover(
     # pylint: disable-next=unused-argument
     pyproject_data: dict[str, object] | None = None,
     build_dir: Path | None = None,
+    code: ProjectCode = ProjectCode.LEFT_OUT,
 ) -> list[IncludedFile] | None:
     """Discover a wheel's file set using pdm-backend's own ``WheelBuilder``.
 
@@ -157,8 +157,8 @@ def discover(
 
     The builder loads the project's own build hook (``pdm_build.py``),
     whose ``pdm_build_update_files`` runs here, and with ``run-setuptools``
-    runs ``setup.py``: in a Git URL's clone neither is loaded
-    (:func:`wheel_builder`).
+    runs ``setup.py``: if its *code* runs (:func:`wheel_builder`). Else a
+    ``WARNING:`` says that an installed plugin is not run.
 
     *pyproject_data* is accepted, not used, for the same reason
     :mod:`pitloom.core._models_wheel_poetry` ignores it: pdm-backend's
@@ -172,9 +172,17 @@ def discover(
     from pdm.backend.hooks.base import Context
 
     try:
-        plugins = plugin_hooks() if in_remote_clone() else None
-        with discovery_chdir(project_dir), discovery_deadline(project_dir):
-            builder = wheel_builder(project_dir, plugins)
+        if not code.runs:
+            with off_import_path(project_dir):
+                # None is loaded: importing or making one is running it.
+                plugins = entry_points(group="pdm.build.hook")
+            if plugins:
+                warn_discovery(log, PLUGIN_NOT_RUN_LINE, dir=project_dir, backend="PDM")
+        with (
+            discovery_chdir(project_dir, code=code),
+            discovery_deadline(project_dir),
+        ):
+            builder = wheel_builder(project_dir, code=code)
             with _build_dir_for(build_dir) as context_build_dir:
                 context = Context(
                     build_dir=context_build_dir,

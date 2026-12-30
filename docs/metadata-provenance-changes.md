@@ -69,7 +69,7 @@ record and the `Source` of a dataset file read with no label.
 | --- | --- | --- |
 | Main package of a wheel or sdist | none | `name`, `version`: Core Metadata claims (`Source: METADATA` or `PKG-INFO`, `Kind: core-metadata`, `Container: <archive>`) |
 | Main package | `authors` | `author` |
-| Main package | `urls` | `project_url.<label>`, one per URL label |
+| Main package | `urls` | `project_url.<label>`, one per URL label used (`Homepage`, `Source`) |
 | Main package | `dependencies`, `locked_dependencies` | `dependency`, `locked_dependency` |
 | Dataset read from a Croissant file through the library | `dataset_types` | `dataset_type` |
 | Dataset | `creator` | `originated_by`: the creator is the dataset's `originatedBy`, no longer a `publishedBy` relationship |

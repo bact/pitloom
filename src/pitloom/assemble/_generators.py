@@ -99,13 +99,14 @@ def _settled_project(
     use_lockfile: bool | None,
     metadata: ProjectMetadata | None,
     config: PitloomConfig | None,
+    allow_build: bool,
 ) -> tuple[ProjectMetadata, PitloomConfig]:
     """*metadata* and *config* when both are given, else both read from
-    *target*, with a ``WARNING:`` when the project has no name."""
+    *target* (with *allow_build*), with a ``WARNING:`` when the project has no name."""
     if metadata is None or config is None:
         warn_if_metadata_without_config(metadata, config, target)
         metadata, config, _ = resolve_project_with_lockfile(
-            target, use_lockfile, config
+            target, use_lockfile, config, allow_build=allow_build
         )
     warn_project_unnamed(target, metadata)
     return metadata, config
@@ -341,7 +342,11 @@ def generate_project_sbom(
         )
 
     project_metadata, pitloom_config = _settled_project(
-        target_path, use_lockfile, project_metadata, pitloom_config
+        target_path,
+        use_lockfile,
+        project_metadata,
+        pitloom_config,
+        build_options.allow,
     )
 
     overrides = ConfigOverrides(
