@@ -76,5 +76,7 @@ reading can be called the right one.
 - A package in an `.egg` directory on the search path is found by its folder's name
   only, and is read as any other.
 - A `Name` after the cap on the headers is found by the folder's name only.
+- A FIFO as the `METADATA` of a package the project needs still blocks: Python's own
+  `importlib.metadata` waits for it (0.26.0 too). One of any other package does not.
 - The headers of every installed package are read once per document (11 ms for 164
   packages).

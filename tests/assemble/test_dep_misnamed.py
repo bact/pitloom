@@ -78,6 +78,12 @@ _CASES: dict[
         {"loom-b": None},
         {"loom-b": [_DIFFER]},
     ),
+    "differ-after-an-escape": (
+        ["loom-b"],
+        [Copy("loom_a-1.0_1.dist-info", "loom-b", "2.0")],
+        {"loom-b": None},
+        {"loom-b": [_DIFFER]},
+    ),
     "no-version": (
         ["loom-b"],
         [_AGREED._replace(version=None)],

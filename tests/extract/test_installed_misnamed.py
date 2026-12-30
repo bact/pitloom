@@ -82,6 +82,8 @@ def test_an_entry_that_is_one_file(tmp_path: Path) -> None:
         ("acme-1_2.0", "1!2.0", True),
         ("acme-1_2.0", "2!2.0", False),
         ("acme-1_2", "1!2", True),
+        ("acme-1.0_1", "1.0.post1", True),
+        ("acme-1_2.0", "1!2.0.0", True),
         ("acme-1_2.0_1", "1!2.0-1", True),
         ("acme-1.0_ab.1", "1.0+ab.1", True),
     ],

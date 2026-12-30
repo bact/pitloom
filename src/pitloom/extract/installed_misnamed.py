@@ -93,12 +93,15 @@ class Misnamed(NamedTuple):
     @property
     def releases(self) -> tuple[Version | None, Version | None]:
         """The two versions. The folder's is the metadata's when an install writes
-        that so: ``1!2.0-1`` as ``1_2.0_1``."""
+        that so: ``1!2.0-1`` as ``1_2.0_1``. Of one it writes otherwise, a ``_``
+        is the ``-`` of a post-release, else the ``!``."""
         stated = parse_version(self.stated_version)
         written = _NOT_IN_VERSION.sub("_", self.stated_version or "")
         if written == self.named_version:
             return stated, stated
-        return parse_version(self.named_version), stated
+        spelt = self.named_version or ""
+        readings = (spelt.replace("_", "-"), spelt.replace("_", "!", 1))
+        return next(filter(None, map(parse_version, readings)), None), stated
 
     def _release(self, name: str, version: str | None) -> str:
         if not self.is_read:
