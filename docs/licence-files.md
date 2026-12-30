@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-25
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -48,7 +48,7 @@ A dependency's files have these lines with `-v` only.
 | is such a notice, and nothing agrees with it | [`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice) | nothing |
 | holds several licences | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts), a `WARNING:` when the project has no concluded licence | nothing |
 | matches several licences alike | [`license-ambiguous/tie`](message-codes-licences.md#license-ambiguoustie) | nothing |
-| is closest to a licence whose whole text is [not found in it](#a-changed-licence-text), also beside that licence stated | [`license-ambiguous/near-miss`](message-codes-licences.md#license-ambiguousnear-miss), a `WARNING:` when the project has no concluded licence | nothing |
+| is closest to a licence, and is [not its text](#a-changed-licence-text): not found whole, or with a word changed, also beside that licence stated | [`license-ambiguous/near-miss`](message-codes-licences.md#license-ambiguousnear-miss), a `WARNING:` when the project has no concluded licence | nothing |
 | is one line that names no SPDX licence (`Dual`, `MIT OR Foo`), and nothing passes it over | `FILE=LICENSE: licence file holds 'Dual', no SPDX licence; declared as written` | that line, as licence text |
 | holds only `UNKNOWN` or `NOASSERTION` | `FILE=LICENSE: licence file holds the placeholder 'UNKNOWN'; NOASSERTION unless another source states a licence` | `NOASSERTION`, if nothing states a licence |
 | holds a text no known licence has (a company's own terms), and nothing else names a licence | [`license-ambiguous/custom-text`](message-codes-licences.md#license-ambiguouscustom-text) | the text, as a custom licence `LicenseRef-loom-text-...`; none is concluded |
@@ -88,17 +88,44 @@ classifier or another source of the metadata names is taken instead of it.
 
 A file that matches a licence's text, and is more than
 [its notice](licence-decision-rules.md#worked-examples), is read as that licence
-only when LicenseID finds its whole text in the file. Otherwise the file is a
+only when LicenseID finds its whole text in the file, and the words are the
+licence's. Otherwise the file is a
 near miss: nothing is declared from it, and no licence is concluded, also when
-the metadata states the same licence, which stays declared.
+the metadata states the same licence, which stays declared. When only words
+differ, the line names the first (else that the text was not found whole):
 
-**This does not find every changed text.** LicenseID allows small differences:
+```text
+WARNING: FILE=LICENSE: closest to MIT, but it reads 'for a small fee' for 'free of charge'; no licence read from it, and none concluded beside MIT [license-ambiguous/near-miss]
+```
 
-- a clause or a word changed, added or removed inside the text is found in fewer
-  than half of the changes tried. MIT with `for a small fee` for `free of
-  charge`, `never sell` or `hereby refused` is still read as `MIT`;
-- a term added before or after the text ("not for commercial use") is almost
-  never found;
+Of a file with what looks like a URL's password or token, or an `Authorization:`
+header, or of over 50,000 characters, the line shows none of its words. This is no
+guarantee: a password that is broken up in an unusual way, or a header with
+no scheme or an uncommon one (`ApiKey`), may not be told from other words.
+
+A word added, left out or changed counts. These do not:
+
+- the case, the marks and the layout of the text, a comment sign, the spelling
+  (`license`, `licence`), an article, a plural, one letter that marks a list, a
+  number left out, or a phrase often added to a licence (`including the next
+  paragraph`, `and documentation`);
+- what the licence lets each author fill in or leave out (the copyright lines,
+  the holder's name in the third clause of a BSD text, a title). A word of limit in
+  a copyright line or a holder's name counts (`for students only`, `not for sale`),
+  but not one that is part of a name with capitals (`Agent Paid Ltd`);
+- the address of the Free Software Foundation, old or new, a link, whatever it
+  says, and years added.
+
+**This does not find every changed text**:
+
+- a term added before or after the text is often not found: in its title, in the
+  lines under the copyright line (`For academic use.`), after its end, or as a last
+  clause just before "END OF TERMS AND CONDITIONS";
+- a term in other words where a name may stand (`Neither the name of Acme
+  (Germans excluded) nor`, `Evaluation use 30 days` in a copyright line) is not
+  found, nor is a number left out;
+- a text in `pyproject.toml` or in a wheel's `METADATA` of over 400,000 characters,
+  runs of spaces counted as one, is not compared;
 - a text that LicenseID ranks alike for two licences is a
   [tie](message-codes-licences.md#license-ambiguoustie), which a stated licence
   settles, and a Hub model's licence files are not checked for this.
@@ -118,10 +145,17 @@ concluded. The line of a text that no file holds names the field:
 WARNING: FILE=pyproject.toml: license: closest to MIT, whose whole text was not found in it; declared as LicenseRef-loom-text-ea9a7195ab5a3c56, none concluded [license-ambiguous/near-miss]
 ```
 
-A near miss may also have the licence's own terms: a holder's name in the third
-clause of a BSD text, `don't` for `do not` in Apache-2.0, or a licence of under
-40 words (`Fair`) with any other line, such as a copyright line. Or the file
-holds another version, another licence too, or a list of notices. Pitloom does
-not know which words differ. When no term is changed, an
+A near miss may also have the licence's own terms:
+
+- a word misspelt, `any` for `those` in Apache-2.0, or `program` for `software` in MIT;
+- a holder's name where the licence's text has no place for one (another's for the
+  Python Software Foundation's in `PSF-2.0`) or at its very end
+  (`BSD-2-Clause-Views`), or one that holds a word of limit (`Only Connect Ltd`,
+  `No Starch Press`);
+- a comment sign that is a word (`dnl`) before each line;
+- a licence of under 40 words (`Fair`) with any other line, such as a copyright line.
+
+Or the file holds another version, another licence too, or a list of notices. Pitloom
+does not judge whether the words change a term. When none is changed, an
 `SPDX-License-Identifier:` line with the licence's id makes it read as that
 licence.

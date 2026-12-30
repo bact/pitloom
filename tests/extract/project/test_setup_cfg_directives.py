@@ -7,12 +7,12 @@
 does, and a file that cannot be read left out with one ``WARNING:`` instead
 of ending the read; the same for a ``version`` file.
 
-See also: :mod:`tests.extract.project.test_setuptools_cfg`.
+See also: :mod:`tests.extract.project.test_setuptools_cfg` and
+:mod:`tests.extract.project.test_static_module` (the ``attr:`` directive).
 """
 
 from __future__ import annotations
 
-import ast
 import errno
 import logging
 import os
@@ -20,7 +20,6 @@ from collections.abc import Iterator
 from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from typing import Any
-from unittest import mock
 
 import pytest
 
@@ -30,11 +29,7 @@ from pitloom.extract.project import (
     read_project,
     resolve_project_with_lockfile,
 )
-from pitloom.extract.project._setup_cfg_directives import (
-    resolve_attr_directive,
-)
 from pitloom.extract.project.setuptools_cfg import read_setup_cfg
-from tests._bounded import run_bounded_in_child
 
 _MIT = "License :: OSI Approved :: MIT License"
 
@@ -345,113 +340,3 @@ def test_a_version_file_is_read_only_inside_the_project_and_under_the_cap(
     assert metadata.version == (None if warning else "2.0")
     expected = [] if warning is None else [f"FILE={name}: {warning.format(what=what)}"]
     assert caplog.messages == expected
-
-
-_ATTR = "pitloom.extract.project._setup_cfg_directives:resolve_attr_directive"
-_NINE = (
-    "9",
-    "Source: m.py | Kind: package-file | Location: __version__ | "
-    "Asserter: originator | Method: parsed | Technique: module-attribute | "
-    "Basis: declared",
-)
-
-
-@pytest.mark.parametrize(
-    "value",
-    [
-        ".".join(["a"] * 300000),
-        "-" * 500000 + "1",
-        "not " * 200000 + "1",
-        "(\n" + ".".join(["a"] * 300000) + "\n)",
-        "(" * 300000 + "1" + ")" * 300000,
-    ],
-    ids=["attributes", "unary-minus", "not", "joined-lines", "brackets"],
-)
-def test_attr_directive_survives_a_deep_assignment(tmp_path: Path, value: str) -> None:
-    """Only a logical line assigning the attribute is parsed, not the whole
-    module (a file under the cap could crash the run: a C stack overflow on
-    3.10, ``RecursionError`` or ``MemoryError`` later); one over the line cap
-    (its physical lines joined) is skipped. Runs in a child, so a crash fails
-    the test and not the session."""
-    module = f"__version__ = {value}\n__version__ = '9'\n"
-    (tmp_path / "m.py").write_text(module, encoding="utf-8")
-    assert run_bounded_in_child(_ATTR, "m.__version__", tmp_path, "t") == _NINE
-
-
-@pytest.mark.parametrize(
-    ("template", "digits"),
-    [("__version__ = '{}'", 240), ("__version__ = (\n    '{}'\n)", 232)],
-    ids=["one-line", "joined-lines"],
-)
-@pytest.mark.parametrize("over", [0, 1], ids=["at-cap", "over-cap"])
-def test_attr_line_over_the_cap_is_skipped(
-    tmp_path: Path,
-    caplog: pytest.LogCaptureFixture,
-    template: str,
-    digits: int,
-    over: int,
-) -> None:
-    """A logical line of :data:`MAX_ATTR_LINE_CHARS` characters, its
-    physical lines joined, is parsed; a longer one is skipped with one
-    ``WARNING:`` and the next assignment read."""
-    line = template.format("9" * (digits + over))
-    assert len(line) == _setup_cfg_directives.MAX_ATTR_LINE_CHARS + over
-    (tmp_path / "m.py").write_text(f"{line}\n__version__ = '9'\n", encoding="utf-8")
-    with caplog.at_level(logging.WARNING, logger="pitloom"):
-        found = resolve_attr_directive("m.__version__", tmp_path, "t")
-    assert found == (_NINE if over else ("9" * digits, _NINE[1]))
-    cap = "FILE=m.py: larger than the 256-character attr-directive-line cap;"
-    assert caplog.messages == [f"{cap} __version__ line skipped for t"] * over
-
-
-@pytest.mark.parametrize(
-    "module",
-    [
-        "__version__ = (\n    '1.0'\n)\n",
-        "__version__ = \\\n    '1.0'\n",
-        "x = 1; __version__ = '1.0'\n",
-        "__version__ = 1; __version__ = 2\n__version__ = '1.0'\n",
-        "__version__: str = '1.0'\n",
-        "version = __version__ = '1.0'\n",
-        "if True:\n    __version__ = '1.0'\n",
-        "__version__: str\n__version__ = ('1.0'  # ')'\n)",
-    ],
-    ids=[
-        "parenthesised",
-        "backslash",
-        "after-semicolon",
-        "twice-on-a-line",
-        "annotated",
-        "chained",
-        "indented",
-        "annotation-only-then-comment",
-    ],
-)
-def test_attr_directive_reads_each_assignment_form(tmp_path: Path, module: str) -> None:
-    """Every form setuptools reads statically gives a version: a parenthesised
-    or ``;``-joined logical line, an annotated or a chained target, after a
-    ``;``."""
-    (tmp_path / "m.py").write_text(module, encoding="utf-8")
-    found = resolve_attr_directive("m.__version__", tmp_path, "t")
-    assert found == ("1.0", _NINE[1])
-
-
-@pytest.mark.parametrize("error", [RecursionError, MemoryError])
-def test_attr_line_the_parser_cannot_hold_is_skipped(
-    tmp_path: Path,
-    caplog: pytest.LogCaptureFixture,
-    monkeypatch: pytest.MonkeyPatch,
-    error: type[BaseException],
-) -> None:
-    """A line the parser runs out of stack or memory on is a skipped read
-    with one ``WARNING:``, never a crash or an empty ``ERROR:``."""
-    parser = mock.Mock(spec=ast)
-    parser.parse.side_effect = error
-    monkeypatch.setattr(_setup_cfg_directives, "ast", parser)
-    (tmp_path / "m.py").write_text("__version__ = '1'\n", encoding="utf-8")
-    with caplog.at_level(logging.WARNING, logger="pitloom"):
-        found = resolve_attr_directive("m.__version__", tmp_path, "t")
-    assert found == (None, None)
-    assert caplog.messages == [
-        "FILE=m.py: __version__ line too deeply nested to parse; skipped for t"
-    ]

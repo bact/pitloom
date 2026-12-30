@@ -132,6 +132,7 @@ SAMPLES: dict[str, object] = {
     "fields": ("type_of_model", "properties.tags (kept as raw string)"),
     "folders": "'svc', 'lib' and 1 more",
     "nearest": "BSD-3-Clause",
+    "word_change": ("free of charge", "for a small fee"),
     "measured": "a" * 64,
     "member": "demo-1.0.dist-info/METADATA",
     "members": (

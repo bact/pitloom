@@ -333,7 +333,8 @@ _NO_CLAIM_REASON: Final = {
         "stated agrees with it."
     ),
     "near-miss": (
-        "The text is closest to a licence whose whole text was not found in it."
+        "The text is closest to a licence, and is not its text: not found whole, "
+        "or with a word changed."
     ),
     "tie-unbroken": "Two licences match equally well, and nothing picks one.",
     "no-match": "What was compared matches nothing in the known set.",

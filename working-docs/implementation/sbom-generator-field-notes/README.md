@@ -78,6 +78,13 @@ the day it was added (2026-10-02 to 2026-12-30), unless the item says otherwise.
   library that fetches outside it; host families as DNS names; classifying
   a failure from the tool's own lines; cleanup when the normal exit never
   runs; what area-split reviews found after green CI (#468).
+- [git-commit-in-sbom.md](git-commit-in-sbom.md),
+  [credential-check-lessons.md](credential-check-lessons.md) and
+  [build-backend-runs-project-code.md](build-backend-runs-project-code.md):
+  where SPDX 3 can hold a Git commit, and what was asked for against what was
+  read; finding a credential in an SBOM without rewriting it, and keeping that
+  check linear; why asking a build backend for a file list runs the scanned
+  project's code (0.26.0).
 - [evidence-levels-and-provenance-of-absence.md](evidence-levels-and-provenance-of-absence.md):
   caps bound reading, never reporting; five evidence levels; recording why a
   value is missing; a record count in a bytes property.

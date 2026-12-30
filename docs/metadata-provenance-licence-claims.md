@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-25
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -86,7 +86,7 @@ Source: LICENSE-FONTS | Kind: pointer | Outcome: refused | Reason: lfs-pointer |
 | --- | --- | --- |
 | `inconclusive` | `several-texts` | holds the texts of several licences |
 | `inconclusive` | `partial-notice` | is only a notice or fragment of a licence |
-| `inconclusive` | `near-miss` | is closest to a licence whose whole text is [not found in it](licence-files.md#a-changed-licence-text) |
+| `inconclusive` | `near-miss` | is closest to a licence, and is [not its text](licence-files.md#a-changed-licence-text) |
 | `inconclusive` | `tie-unbroken` | matches several licences alike |
 | `inconclusive` | `no-match` | is no known licence's text, or names licences and holds the text of none |
 | `inconclusive` | `names-no-license` | names no licence; also a stated value passed over |
