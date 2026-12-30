@@ -73,10 +73,10 @@ values pages.
 
   ```text
   INFO: FORMAT=<format> FILE=<file>: GGUF key <entry> is in the file; the length of array <name> is not a property [model-field-conflict]
-  WARNING: ONNX metadata_props: <number> key(s) appear more than once; kept the last value of each: <name> [model-field-conflict]
+  WARNING: ONNX metadata_props: <number> key(s) appear more than once; kept the last value of each (one that differs is in a conflict record): <name> [model-field-conflict]
   ```
 
-- **Since**: 0.23.0; line 1: 0.26.0
+- **Since**: 0.23.0; line 1: 0.26.0; line 2: 0.26.1
 
 ### `model-field-conflict/base-model-path`
 

@@ -164,12 +164,13 @@ GGUF_LENGTH_LINE: Final = Line(
     "file; the length of array %(name)s is not a property",
     since="0.26.0",
 )
-#: *name*: the first keys, each with the value kept and the first other one
-#: (``task='ner', not 'pos'``), cut short, ``; ...`` after them when more.
+#: *name*: the first keys, each cut short, ``, ...`` after them when more.
 ONNX_REPEATED_LINE: Final = Line(
     level="WARNING",
     template="ONNX metadata_props: %(number)s key(s) appear more than once; "
-    "kept the last value of each: %(name)s",
+    "kept the last value of each (one that differs is in a conflict record): "
+    "%(name)s",
+    since="0.26.1",
 )
 MODEL_FIELD_CONFLICT: Final = Message(
     code="model-field-conflict",

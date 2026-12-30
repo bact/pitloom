@@ -12,21 +12,39 @@ See also: tests/extract/ai_model/test_onnx_mocked.py (the ``WARNING:``).
 from __future__ import annotations
 
 import json
+import sys
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from pitloom import __main__
 from pitloom.assemble import generate_model_sbom, generate_project_sbom
 from pitloom.extract.ai_model import _onnx_properties
-from tests._author_routes import CREATED
+from tests._author_routes import CREATED, hook_sbom
 from tests._license_graph import license_targets
 from tests._spdx3_validate import assert_spdx3_valid
+from tests._wheel_models import write_model_wheel
 
 pytestmark = pytest.mark.platform  # a model file written and read
 
 _KEY = "property.metadata_props."
+
+
+_PYPROJECT = """\
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "demo"
+version = "1.0.0"
+
+[tool.hatch.build.targets.wheel]
+packages = ["demo"]
+"""
 
 
 def _write(path: Path, *props: tuple[str, str]) -> Path:
@@ -64,19 +82,52 @@ def _model(path: Path) -> str:
     return generate_model_sbom(path, creation_metadata=CREATED)
 
 
+def _root(path: Path) -> Path:
+    """A project of the package ``demo`` that holds the model *path*."""
+    root = path.parent.parent.parent
+    (root / "demo" / "__init__.py").write_text("", "utf-8")
+    (root / "pyproject.toml").write_text(_PYPROJECT, "utf-8")
+    return root
+
+
 def _project(path: Path) -> str:
-    root = path.parent.parent
-    (root / "__init__.py").write_text("", "utf-8")
-    text = (
-        '[build-system]\nrequires = ["hatchling"]\n'
-        'build-backend = "hatchling.build"\n'
-        '[project]\nname = "demo"\nversion = "1"\n'
-    )
-    (root.parent / "pyproject.toml").write_text(text, "utf-8")
-    return generate_project_sbom(root.parent, creation_metadata=CREATED, offline=True)
+    return generate_project_sbom(_root(path), creation_metadata=CREATED, offline=True)
 
 
-@pytest.mark.parametrize("route", [_model, _project])
+def _hook(path: Path) -> str:
+    return hook_sbom(_root(path))
+
+
+def _loom(path: Path, *argv: str | Path) -> str:
+    out = path.with_name("o.json")
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(sys, "argv", ["loom", *map(str, argv), "-o", str(out)])
+        assert __main__.main() == 0
+    return out.read_text("utf-8")
+
+
+def _cli_model(path: Path) -> str:
+    return _loom(path, "model", path)
+
+
+def _wheel_of(path: Path) -> Path:
+    members = {"demo/__init__.py": b"", "demo/mod/m.onnx": path.read_bytes()}
+    return write_model_wheel(path.parent / "w", members, tags=("py3-none-any",))
+
+
+def _wheel(path: Path) -> str:
+    return _loom(path, "wheel", _wheel_of(path), "--trust-model-files", "--offline")
+
+
+def _embed(path: Path) -> str:
+    wheel, root = _wheel_of(path), _root(path)
+    return _loom(path, "embed-wheel", wheel, "--project-dir", root, "--offline")
+
+
+_ROUTES = [_model, _cli_model, _project, _hook, _wheel, _embed]
+
+
+@pytest.mark.parametrize("route", _ROUTES)
 def test_the_values_of_a_repeated_key_are_recorded(route: Any, tmp_path: Path) -> None:
     model = _write(
         tmp_path / "demo" / "mod" / "m.onnx",
@@ -100,6 +151,10 @@ def test_the_values_of_a_repeated_key_are_recorded(route: Any, tmp_path: Path) -
     fields = [one["field"] for one in _statements(sbom) if one["kind"] == "fields"]
     (claims,) = [one for one in fields if field in one]
     assert claims[field]["rule"] == "source-order"
+    # the file is named as the property's own claim names it, on every route
+    named = {(one["source"], one.get("container")) for one in record["candidate"]}
+    assert named == {(claims[field]["source"], claims[field].get("container"))}
+    assert claims[field]["source"].endswith("m.onnx")
     assert "rule" not in claims[f"{_KEY}task"]
     written = tmp_path / "o.json"
     written.write_text(sbom, "utf-8")
@@ -138,7 +193,8 @@ def test_the_values_past_the_cap_are_counted(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """The cap is on the other values of all keys together."""
-    monkeypatch.setattr(_onnx_properties, "MAX_MODEL_ENTRIES", 3)
+    cap = replace(_onnx_properties.MODEL_ENTRIES_CAP, limit=3)
+    monkeypatch.setattr(_onnx_properties, "MODEL_ENTRIES_CAP", cap)
     keys = [("a", "123"), ("b", "1234"), ("c", "12")]
     props = [(key, value) for key, values in keys for value in values]
     sbom = _model(_write(tmp_path / "m.onnx", *props))
@@ -148,6 +204,31 @@ def test_the_values_past_the_cap_are_counted(
     notes = [one.get("note") for key in "ab" for one in records[key]["candidate"]]
     assert notes == [None] * 3 + ["2 more value(s) of the key not listed", None]
     assert "other values kept in conflict records" in capsys.readouterr().err
+
+
+def test_the_length_of_the_values_is_capped(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Of all keys together; none is listed after one that has no room, and a
+    key with none listed has no record."""
+    cap = replace(_onnx_properties.PASSED_OVER_CHARS_CAP, limit=10)
+    monkeypatch.setattr(_onnx_properties, "PASSED_OVER_CHARS_CAP", cap)
+    long = "x" * 6
+    props = [("a", long), ("a", "1234"), ("a", "z"), ("b", "y"), ("b", "z")]
+    sbom = _model(_write(tmp_path / "m.onnx", *props))
+    assert [v for v, *_ in _candidates(_records(sbom)["a"])] == ["z", "1234", long]
+    assert list(_records(sbom)) == ["a"]
+    err = capsys.readouterr().err
+    assert "larger than the 10-character other-values cap; the first 2 other" in err
+
+
+def test_no_value_is_said(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """A value can be a secret of any form; the record holds it as stated."""
+    props = ("api_key", "FAKEpw12345"), ("api_key", "FAKEpw67890")
+    sbom = _model(_write(tmp_path / "m.onnx", *props))
+    err = capsys.readouterr().err
+    assert "api_key" in err and "FAKEpw" not in err
+    assert "FAKEpw12345" in json.dumps(_records(sbom))
 
 
 def test_a_key_past_the_property_cap_has_no_record(tmp_path: Path) -> None:

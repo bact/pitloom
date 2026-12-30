@@ -169,9 +169,11 @@ licence of `model_license`). When the values differ, one
 [`conflict/1` record](metadata-provenance-project.md#conflicts) of the property
 (`property.metadata_props.model_license`) lists them: the last `selected` by
 `source-order`, each other one `passed-over`, with its own `Location`. An empty
-value left out is not listed. A file's records list at most 1,000 other values
-together; the `note` of the value that stands counts the rest of its key, and a
-`WARNING:` says so.
+value left out is not listed. A file's records list the first 1,000 other values
+together, up to 1,048,576 characters; a `WARNING:` says when there were more.
+The `note` of the value that stands counts those of its key that are not listed.
+A key with none listed, as every key after the limit, has no record and no note:
+the warning alone tells of it.
 
 ## Where in the file: `Location`
 

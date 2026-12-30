@@ -21,7 +21,7 @@ from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMe
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_keys import INPUT_KEY, MODEL_FORMAT_VERSION_KEY, OUTPUT_KEY
 from pitloom.core.quote_source import quote_source
-from pitloom.core.source_metadata import MODEL_ENTRIES_CAP, source_metadata
+from pitloom.core.source_metadata import source_metadata
 from pitloom.extract.ai_model._content_claims import (
     content_source,
     record_model_claim,
@@ -294,13 +294,12 @@ def read_onnx(model_path: Path) -> AiModelMetadata:
         version, is_semver = _decode_model_version(model.model_version)
         record_version(provenance, label, is_semver=is_semver)
 
-    properties, natives, locations, conflicts, unlisted = onnx_properties(
+    properties, natives, locations, conflicts, room = onnx_properties(
         model, label, provenance
     )
-    if unlisted:
-        cap = field_cap(MODEL_ENTRIES_CAP, AiModelFormat.ONNX)
-        outcome = f"the first {cap.limit} other values kept in conflict records"
-        warn_over_cap(log, cap, str(model_path), outcome)
+    if room.reached is not None:
+        cap = field_cap(room.reached, AiModelFormat.ONNX)
+        warn_over_cap(log, cap, str(model_path), room.outcome)
     license_expr = resolve_onnx_license(properties, label, provenance, locations)
 
     type_names = onnx.TensorProto.DataType

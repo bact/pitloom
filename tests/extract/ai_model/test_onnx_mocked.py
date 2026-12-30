@@ -486,10 +486,10 @@ def test_onnx_repeated_metadata_props_key_warns_once_keeps_last(
     assert "5 key(s) appear more than once" in messages[0]
     assert "model_license" in messages[0]
     assert "\n" not in messages[0]
-    assert len(messages[0]) < 500
+    assert len(messages[0]) < 300
     # The first three keys are named, the rest only counted
     assert "fourth_key" not in messages[0] and "fifth_key" not in messages[0]
-    assert messages[0].endswith("; ...")
+    assert messages[0].endswith(", ...")
 
 
 @pytest.mark.parametrize(

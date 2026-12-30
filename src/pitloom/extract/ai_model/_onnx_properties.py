@@ -20,7 +20,6 @@ from __future__ import annotations
 import dataclasses
 import logging
 from collections.abc import Mapping
-from itertools import islice
 from typing import Any, NamedTuple
 
 from pitloom.core import claim as cm
@@ -34,8 +33,8 @@ from pitloom.core.model_originators import (
     ORIGINATORS_PROVENANCE_KEY,
     originator_names_cut,
 )
-from pitloom.core.quote_source import quote_source
-from pitloom.core.source_metadata import MAX_MODEL_ENTRIES, record_scalar_property
+from pitloom.core.passed_over_room import PASSED_OVER_CHARS_CAP, PassedOverRoom
+from pitloom.core.source_metadata import MODEL_ENTRIES_CAP, record_scalar_property
 from pitloom.extract.ai_model._content_claims import (
     content_source,
     from_stated_claim,
@@ -88,9 +87,8 @@ class OnnxProperties(NamedTuple):
     locations: dict[str, str]
     #: One record for each repeated key whose values differ.
     conflicts: tuple[cm.ConflictRecord, ...]
-    #: How many values of those keys are in no record, for the cap
-    #: :data:`~pitloom.core.source_metadata.MAX_MODEL_ENTRIES` on them all.
-    unlisted: int
+    #: The room that the other values of those keys took.
+    room: PassedOverRoom
 
 
 def onnx_properties(
@@ -103,7 +101,7 @@ def onnx_properties(
     collide with ``producer_name``, ``domain`` or ``opset.<domain>``. A key
     the file repeats (the ONNX checker rejects that) keeps its last value,
     as protobuf does; one warning per file names how many keys repeat and
-    the first few with their values, and each key whose values differ has a
+    the first few, and each key whose values differ has a
     conflict record.
     """
     properties: dict[str, str] = {}
@@ -132,48 +130,40 @@ def onnx_properties(
         label,
         location=locations.__getitem__,
     )
-    records, unlisted = _repeated_records(stated, label)
-    return OnnxProperties(properties, natives, locations, records, unlisted)
+    room = PassedOverRoom(MODEL_ENTRIES_CAP, PASSED_OVER_CHARS_CAP)
+    records = _repeated_records(stated, label, room)
+    return OnnxProperties(properties, natives, locations, records, room)
 
 
 def _repeated_records(
-    stated: Mapping[str, list[tuple[str, str]]], label: str
-) -> tuple[tuple[cm.ConflictRecord, ...], int]:
+    stated: Mapping[str, list[tuple[str, str]]], label: str, room: PassedOverRoom
+) -> tuple[cm.ConflictRecord, ...]:
     """The record of each ``metadata_props`` key that *stated*, the values and
-    locations of each, has with different values, and how many values are
-    in none; the one warning for them all."""
+    locations of each, has with different values, each other value listed
+    while it has *room*; the one warning for them all."""
     repeated = {key: found for key, found in stated.items() if len(found) > 1}
     if repeated:
-        _warn_repeated_keys(
-            {key: [value for value, _ in found] for key, found in repeated.items()}
-        )
-    records: list[cm.ConflictRecord] = []
-    left, unlisted = MAX_MODEL_ENTRIES, 0
-    for key, found in repeated.items():
-        record, over = _repeated_record(key, found, label, left)
-        unlisted += over
-        if record is not None:
-            records.append(record)
-            left -= len(record.candidates) - 1
-    return tuple(records), unlisted
+        _warn_repeated_keys(list(repeated))
+    records = (_repeated_record(*item, label, room) for item in repeated.items())
+    return tuple(record for record in records if record is not None)
 
 
 def _repeated_record(
-    key: str, found: list[tuple[str, str]], label: str, most: int
-) -> tuple[cm.ConflictRecord | None, int]:
+    key: str, found: list[tuple[str, str]], label: str, room: PassedOverRoom
+) -> cm.ConflictRecord | None:
     """The conflict record of the ``metadata_props`` *key* that the file
     *label* states by each value and location of *found*: the last stands, the
     format's own reading (``source-order``: owner, step 8 Q5). It lists the
-    first *most* of the others, but an empty one, which states nothing; the
-    number left out is returned with it, and said in the note of the one that
-    stands. ``None`` when it lists no other."""
+    others that have *room*, but an empty one, which states nothing; the
+    number left out is said in the note of the one that stands. ``None`` when
+    it lists no other."""
     field = property_key(_METADATA_PROPS_PREFIX + key)
     kept, at = found[-1]
     others: dict[str, str] = {}
     for value, place in found:
         if value and value != kept:
             others.setdefault(value, place)
-    listed = dict(islice(others.items(), most))
+    listed = {value: at for value, at in others.items() if room.take(len(value))}
     over = len(others) - len(listed)
     note = f"{over} more value(s) of the key not listed" if over else None
     record = cm.ConflictRecord(
@@ -195,31 +185,15 @@ def _repeated_record(
         ),
         rules=((field, cm.RULE_SOURCE_ORDER),),
     )
-    return (None if broken_rules(record) else record), over
+    return None if broken_rules(record) else record
 
 
-def _shown(text: str) -> str:
-    return one_line(text, limit=_SHOWN_KEY_CHARS)
-
-
-def _shown_values(key: str, values: list[str]) -> str:
-    """A repeated *key* with the value kept, then the first other one."""
-    kept = values[-1]
-    others = list(dict.fromkeys(value for value in values if value != kept))
-    if not others:
-        return f"{_shown(key)}={quote_source(_shown(kept))}"
-    more = ", ..." if others[1:] else ""
-    return (
-        f"{_shown(key)}={quote_source(_shown(kept))}, "
-        f"not {quote_source(_shown(others[0]))}{more}"
-    )
-
-
-def _warn_repeated_keys(keys: Mapping[str, list[str]]) -> None:
-    """One warning for every repeated ``metadata_props`` key in a file, each
-    with its values in file order, naming the first few, cut short."""
-    shown = "; ".join(_shown_values(*item) for item in islice(keys.items(), 3))
-    more = "; ..." if len(keys) > 3 else ""
+def _warn_repeated_keys(keys: list[str]) -> None:
+    """One warning for every repeated ``metadata_props`` key in a file,
+    naming the first few, each cut short; never a value, which can be a
+    secret of any form."""
+    shown = ", ".join(one_line(key, limit=_SHOWN_KEY_CHARS) for key in keys[:3])
+    more = ", ..." if len(keys) > 3 else ""
     emit(
         log,
         MODEL_FIELD_CONFLICT,
