@@ -14,7 +14,11 @@ build backend uses. Tries each backend's own resolution logic first
 states it (:mod:`pitloom.extract.project._version_beside`), falling back to a generic
 ``__about__.py``/``__version__.py``-file heuristic
 (:func:`_extract_dynamic_version`) for ``version`` when the backend
-isn't recognised or its own resolution comes up empty.
+isn't recognised or its own resolution comes up empty -- but never when
+setuptools is told where the version is (``attr:`` or ``file:``) and Pitloom
+cannot read it there, nor when PDM is and its pattern is refused
+(:func:`~pitloom.extract.project.pdm.pattern_refused`): another file's version
+is then a guess against the project's own word.
 
 Called by :func:`pitloom.extract.project.pyproject.read_pyproject` via
 :func:`prepare_dynamic_version`.
@@ -25,10 +29,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from pitloom.extract.project._package_dir import pyproject_package_dirs
 from pitloom.extract.project._setup_cfg_directives import (
     directive_source,
     read_listed_file,
 )
+from pitloom.extract.project._unresolved_version import table_at
 from pitloom.extract.project._version_beside import version_beside
 from pitloom.extract.project.flit import resolve_flit_dynamic_metadata
 from pitloom.extract.project.pdm import pattern_refused, resolve_pdm_dynamic_version
@@ -75,7 +81,8 @@ def prepare_dynamic_version(
     directive) the generic ``__about__.py``/``__version__.py``-file
     heuristic below can't see. Falls back to that generic heuristic for
     ``version`` when the backend isn't recognised or its own resolution
-    comes up empty.
+    comes up empty, except where the module's own docstring says that none is
+    guessed.
 
     ``quiet`` suppresses the Flit/PDM resolvers' own ``WARNING:`` lines
     (default ``False``) -- forwarded to both; see
@@ -157,12 +164,8 @@ def _extract_setuptools_dynamic_version(
     ``version = attr: ...``/``version = file: ...`` directives, not a
     second, drifting implementation of the same resolution.
     """
-    version_directive = (
-        pyproject_data.get("tool", {})
-        .get("setuptools", {})
-        .get("dynamic", {})
-        .get("version")
-    )
+    dynamic = table_at(pyproject_data, "tool", "setuptools", "dynamic")
+    version_directive = dynamic.get("version")
     if not isinstance(version_directive, dict):
         return None, None
 
@@ -174,8 +177,9 @@ def _extract_setuptools_dynamic_version(
 
     what = "pyproject.toml tool.setuptools.dynamic.version"
     attr = version_directive.get("attr")
-    if attr:
-        return resolve_attr_directive(attr, project_dir, what)
+    if isinstance(attr, str) and attr:
+        package_dirs = pyproject_package_dirs(pyproject_data, project_dir)
+        return resolve_attr_directive(attr, project_dir, what, package_dirs)
 
     file_list = version_directive.get("file")
     if file_list:
@@ -210,15 +214,16 @@ def _extract_dynamic_version(
     ``guess=False``: stop after the setuptools directive and the file beside,
     with neither ``tool.hatch.version.path`` nor a conventional file.
 
-    Returns ``(version, provenance_source)`` or ``(None, None)`` if not found.
+    Returns ``(version, provenance_source)`` or ``(None, None)`` if not
+    found, or if setuptools is told where it is and it cannot be read there.
     """
     version, source = _extract_setuptools_dynamic_version(project_dir, pyproject_data)
     if version:
         return version, source
 
-    version, source = version_beside(project_dir, pyproject_data, backend)
-    if version or not guess:
-        return version, source
+    beside = version_beside(project_dir, pyproject_data, backend)
+    if beside.version or beside.directed or not guess:
+        return beside.version, beside.entry
 
     hatch_version_path = (
         pyproject_data.get("tool", {}).get("hatch", {}).get("version", {}).get("path")
