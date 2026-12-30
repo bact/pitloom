@@ -394,3 +394,17 @@ def test_every_bidi_helper_covers_the_one_set(helper: str) -> None:
     if own is not None:
         for code_point in set(_KEPT) - own:
             assert function(f"a{chr(code_point)}b") == f"a{chr(code_point)}b"
+
+
+def test_json_text_with_nothing_to_escape_is_not_read(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Every display control, as JSON writes it, is found without reading it."""
+    for control in sorted(DISPLAY_CONTROLS):
+        for text in (canonical_json(["a" + control]), json.dumps({control: 1})):
+            assert escape_display_controls_in_json(text) != text
+    read: list[str] = []
+    monkeypatch.setattr(untrusted_text, "_escape_strings", read.append)
+    text = canonical_json({'k"': ["line\n\ttab \\ / \xe9 \U0001f600", 1.5, None]})
+    assert escape_display_controls_in_json(text) == text
+    assert not read

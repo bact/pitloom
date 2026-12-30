@@ -33,7 +33,7 @@ from pitloom.core.claim import (
     outcome_string,
 )
 from pitloom.core.claim.entry import StandInText
-from pitloom.core.internal_error import InternalError
+from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.invalid_claim import given_claims, refuse_text
 from pitloom.core.untrusted_text import (
     escape_display_controls,
@@ -89,8 +89,11 @@ def display_statement(statement: dict[str, Any]) -> DisplayStatement:
     A lone surrogate, which no UTF-8 text can hold, is written as text
     first (:func:`~pitloom.core.untrusted_text.escape_lone_surrogates_in`,
     on a copy: *statement* is the caller's)."""
-    held, _ = escape_lone_surrogates_in(copy.deepcopy(statement))
-    text = canonical_json(held)
+    try:
+        text = canonical_json(statement)
+    except ValueError as exc:  # It holds one: no UTF-8 text.
+        reraise_internal(exc)
+        text = canonical_json(escape_lone_surrogates_in(copy.deepcopy(statement))[0])
     shown = escape_display_controls_in_json(text)
     return DisplayStatement(shown, shown != text)
 

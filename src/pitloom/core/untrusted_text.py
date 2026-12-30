@@ -236,6 +236,11 @@ def _escape_json_escape(match: re.Match[str]) -> str:
     return ((stray or "") + _escape(ord(char))).replace("\\", "\\\\")
 
 
+#: What a control, or a lone surrogate, can be written as in a JSON string, a
+#: backslash in front or not (an escaped one then: the text is read to tell).
+_ESCAPED_CONTROL_RE = re.compile(r"\\[ubf]")
+
+
 def escape_display_controls_in_json(text: str) -> str:
     """JSON *text* whose strings, keys and values, are each
     :func:`escape_display_controls`'d: decoding the result gives the
@@ -251,6 +256,8 @@ def escape_display_controls_in_json(text: str) -> str:
     one object that escape to the same text (``a`` and U+202E, and the
     seven characters ``a\\u202e``) are one key: the later one in the text
     stays, as a JSON parser keeps a repeated key."""
+    if DISPLAY_CONTROLS.isdisjoint(text) and not _ESCAPED_CONTROL_RE.search(text):
+        return text
     try:
         data = json.loads(text, parse_int=json_int)
         shown = _escape_strings(data)
