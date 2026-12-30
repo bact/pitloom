@@ -38,6 +38,7 @@ from pitloom.extract.project._setup_cfg_requirements import (
     extras_option,
 )
 from pitloom.extract.project._setup_cfg_values import (
+    cfg_list_items,
     coerce_cfg_value,
     parse_sub_section,
     split_cfg_list,
@@ -134,14 +135,6 @@ def _parse_cfg_project_urls(raw: str) -> dict[str, str]:
     return urls
 
 
-def _cfg_list(value: str) -> list[str]:
-    """A list-valued ``setup.cfg`` option as setuptools reads it
-    (``ConfigHandler._parse_list``): one item per line when *value* has a
-    newline, else comma-separated; items stripped, blanks left out."""
-    items = value.splitlines() if "\n" in value else value.split(",")
-    return [item.strip() for item in items if item.strip()]
-
-
 def _str_or_none(value: str) -> str | None:
     return value.strip() or None
 
@@ -159,11 +152,18 @@ _PLAIN_OPTIONS: tuple[tuple[str, str, str, Callable[[str], Any]], ...] = (
 )
 
 
-def _resolved_options(metadata: dict[str, str], project_dir: Path) -> SetupOptions:
-    """The options whose value needs a directive resolved or two spellings."""
+def _resolved_options(
+    cfg: configparser.ConfigParser,
+    sections: dict[str, dict[str, str]],
+    project_dir: Path,
+) -> SetupOptions:
+    """The options whose value needs a directive resolved or two spellings;
+    *sections* are those of *cfg*."""
     options: SetupOptions = {}
+    metadata = sections["metadata"]
     if metadata.get("version", "").strip():
-        version, source = _resolve_cfg_version(metadata["version"].strip(), project_dir)
+        stated = metadata["version"].strip()
+        version, source = _resolve_cfg_version(stated, project_dir, cfg)
         claim = None
         if isinstance(source, ce.ClaimEntry):
             (claim,) = source.claims
@@ -195,7 +195,7 @@ def _resolved_options(metadata: dict[str, str], project_dir: Path) -> SetupOptio
             metadata["classifiers"].strip(), project_dir, "metadata.classifiers"
         )
         options["classifiers"] = stated_option(
-            _cfg_list(classifiers or ""),
+            cfg_list_items(classifiers or ""),
             cfg_origin("metadata.classifiers"),
             "classifiers",
         )
@@ -247,7 +247,7 @@ def read_setup_cfg_options(
         raise CodedValueError(
             CONFIG_MALFORMED, line=INI_FILE_LINE, file=setup_cfg_path, failure=exc
         ) from exc
-    options = _resolved_options(sections["metadata"], project_dir)
+    options = _resolved_options(cfg, sections, project_dir)
     for section, key, field, parse in _PLAIN_OPTIONS:
         if key in sections[section]:
             options[key] = stated_option(

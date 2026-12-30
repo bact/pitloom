@@ -9,7 +9,7 @@ that cannot be read or parsed (``file-unreadable``, ``config-malformed``), a
 project (``project-name-missing``), a ``setup()`` keyword Pitloom cannot read
 (``metadata-invalid``), two files that disagree (``metadata-conflict``), the
 dynamic requirements files a ``pyproject.toml`` lists (``metadata-invalid``,
-``metadata-no-effect``) and an ``attr:`` line too deeply nested.
+``metadata-no-effect``) and an ``attr:`` module over a limit of the parser.
 
 See also: tests/messages/test_metadata_relays.py (``setup.py`` beside
 ``setup.cfg`` and the dynamic-field relay).
@@ -19,15 +19,13 @@ See also: tests/messages/test_metadata_relays.py (``setup.py`` beside
 
 from __future__ import annotations
 
-import ast
 import logging
 import sys
-import types
 from pathlib import Path
 
 import pytest
 
-from pitloom.extract.project import _setup_cfg_directives
+from pitloom.extract.project import _static_module
 from pitloom.extract.project.pyproject import read_pyproject
 from pitloom.extract.project.setuptools import read_setuptools
 from pitloom.extract.project.setuptools_cfg import read_setup_cfg
@@ -341,10 +339,10 @@ def test_pip_option_lines_in_a_requirements_file_are_named(
     )
 
 
-# -- row 39: an attr: line too deeply nested ----------------------------------
+# -- row 39: an attr: module over a limit of the parser ----------------------
 
 
-def test_a_nested_attr_line_is_said_once_per_file(
+def test_an_attr_module_over_a_parser_limit_is_said_once_per_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     files = {
@@ -361,17 +359,13 @@ def test_a_nested_attr_line_is_said_once_per_file(
     def fail(*_args: object, **_kwargs: object) -> object:
         raise RecursionError()
 
-    monkeypatch.setattr(
-        _setup_cfg_directives,
-        "ast",
-        types.SimpleNamespace(**{**vars(ast), "parse": fail}),
-    )
+    monkeypatch.setattr(_static_module, "parse_source", fail)
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         read_setup_cfg(first)
         read_setup_cfg(first)  # the same file and field again: nothing new
         read_setup_cfg(second)  # another module: said again
     said = coded(caplog)
     assert [c for c, _ in said] == ["metadata-malformed"] * 2
-    assert all("too deeply nested to parse; skipped for" in m for _, m in said)
+    assert all("Python not parsed; nested too deeply" in m for _, m in said)
     assert said[0][1].startswith("FILE=m.py: ")
     assert said[1][1].startswith("FILE=n.py: ")
