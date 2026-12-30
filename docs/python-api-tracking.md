@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-27
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -241,6 +241,11 @@ resolved path: an input declared as `../data/t.txt` is not found by
 input_datasets=..., which no add_input_dataset of this run declared; not
 linked [reference-not-found/dataset]`), even though a registry keys
 both to one package.
+
+Have one run at a time in a process: a run opened in one thread while that of
+another is open mixes the two, and a fragment can be missing. Threads started inside a
+run may each add their own datasets to it; one dataset added by two threads at
+once can be recorded twice.
 
 ### Provenance of a run
 

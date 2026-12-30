@@ -45,6 +45,21 @@ entries come first; fixed entries stay in the last section for history.
 
 ### Found in review rounds, not yet prioritised
 
+- [ ] **`loom.run()` in two threads at once mixes the runs (M).** The active run
+  is one global: a `loom.add_dataset()` goes to the run opened last, whichever
+  thread calls it. Often in silence, both runs' datasets are in one fragment
+  and the other is not written or lacks its own; else `RuntimeError: No active
+  loom.run()`, a `ValueError`, or a fragment that is not JSON. A run that has
+  ended can stay active, and take what is added outside any. In a stress of
+  runs side by side, 24 of 100 were right. The page
+  [says](../../../docs/python-api-tracking.md) one run at a time per process.
+  An active run per thread would lose what a thread started inside a run adds.
+  *Found 2026-12-30, fresh read of the thread fix.*
+- [ ] **Threads that add one dataset to one run record it twice (S).** The look for
+  the package and its record are two steps (`_loom_dataset.py`): 20 of 80 runs of
+  8 threads had 2 to 4 packages for one file. Different datasets were right. By
+  reading, the run's files and pending model ids are kept the same way.
+  *Found 2026-12-30, fresh read of the thread fix.*
 - [ ] **A listing that finds no file is not said (S).** A setuptools project
   with no package folder gives an SBOM of 0 files and no line about it; 0.25.2
   too, but where importing its `attr` version failed. Say it with a
@@ -362,5 +377,11 @@ release ships.
   SBOM. Builds of different inputs have different document ids and did not share
   numbers. A `loom.run()` keeps one numbering for all its threads.
   *Found 2026-12-30, fresh reads of the 0.26.2 speed branches.*
+- [x] **Two threads that ask for an id of one shared document can get the same
+  one (S).** Fixed by [#0000]: a number is taken in one step. Threads that each
+  added their own datasets to one `loom.run()` made it fail with
+  `InternalError: Duplicate spdxId` (4 of 80 runs, under stress).
+  *Found 2026-12-30, fresh read of the thread fix.*
 
 [#000]: https://github.com/bact/pitloom/pull/000
+[#0000]: https://github.com/bact/pitloom/pull/0000

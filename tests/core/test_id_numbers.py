@@ -17,6 +17,9 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
+import pytest
+
+from pitloom.core import models
 from pitloom.core.models import (
     _clear_doc_counters,
     _forget_shared_counters,
@@ -24,6 +27,7 @@ from pitloom.core.models import (
     generate_spdx_id,
     reserve_spdx_ids,
 )
+from tests._other_thread import TableReadTwice
 
 
 def _in_another_thread(call: Callable[[], str]) -> str:
@@ -84,3 +88,18 @@ def test_a_document_no_thread_has_begun_is_numbered_for_all() -> None:
     _forget_shared_counters(doc_uuid)
     assert mint() == "File-1"
     _forget_shared_counters(doc_uuid)
+
+
+def test_two_threads_never_get_one_number(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The second asks as the first has read the table, before it writes."""
+    doc_uuid = str(uuid4())
+    left = TableReadTwice()
+    monkeypatch.setitem(models._SHARED, doc_uuid, models._Numbers(left))
+
+    def mint() -> str:
+        return generate_spdx_id("File", doc_name="shared", doc_uuid=doc_uuid)
+
+    left.let_in(mint)
+    ids = [mint(), left.others(), mint()]
+    numbers = sorted(str(spdx_id).rpartition("#")[2] for spdx_id in ids)
+    assert numbers == ["File-1", "File-2", "File-3"]

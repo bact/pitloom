@@ -16,6 +16,7 @@ import re
 import threading
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
+from itertools import count
 from typing import TYPE_CHECKING, Any, cast
 from uuid import UUID, uuid4, uuid5
 
@@ -45,10 +46,11 @@ PITLOOM_NS = UUID("aecb050b-c1a4-5c3f-aaa7-d8e12dee7e5b")
 
 @dataclass
 class _Numbers:
-    """The numbers in the ids of one document, for each prefix."""
+    """The numbers in the ids of one document, for each prefix. Threads may
+    share them: a number is taken in one step (``next``), so by one of them."""
 
-    #: The last one given: "Package" -> 3, "Relationship" -> 12.
-    last: dict[str, int] = field(default_factory=dict)
+    #: Those not given yet: "Package" -> 4, 5, ...
+    left: dict[str, count[int]] = field(default_factory=dict)
     #: Those an id registry holds in this document's own namespace
     #: (:func:`reserve_spdx_ids`), never given.
     reserved: dict[str, set[int]] = field(default_factory=dict)
@@ -284,10 +286,12 @@ def generate_spdx_id(
 
     numbers = _numbers_of(current_doc_uuid)
     reserved = numbers.reserved.get(prefix, ())
-    seq_id = numbers.last.get(prefix, 0) + 1
+    left = numbers.left.get(prefix)
+    if left is None:
+        left = numbers.left.setdefault(prefix, count(1))
+    seq_id = next(left)
     while seq_id in reserved:
-        seq_id += 1
-    numbers.last[prefix] = seq_id
+        seq_id = next(left)
     return f"{namespace}#{prefix}-{seq_id:0{width}d}"
 
 

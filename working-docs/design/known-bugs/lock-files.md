@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-26
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -13,8 +13,8 @@ adding an entry), [extraction-and-fragments.md](extraction-and-fragments.md)
 (older entries about lock files),
 [lock-file-cascade-formats.md](../../implementation/lock-file-cascade-formats.md).
 
-Odd inputs that need a hand-damaged or rare file. All found 2026-12-26, with the
-review of the lock-file messages.
+Odd inputs that need a hand-damaged or rare file. The open ones were found
+2026-12-26, with the review of the lock-file messages.
 
 ## Open
 
@@ -41,3 +41,15 @@ review of the lock-file messages.
   exact version, not a path (S).
 - [ ] The `ERROR:` for a `[project]` dependency whose marker does not parse
   quotes the line again and the parser's caret, as `pylock.toml` lines did (S).
+
+## Fixed
+
+- [x] **Builds of several projects in threads can fail on their lock files (S).**
+  Fixed by [#0000]: the cache of parsed lock files is replaced, never changed.
+  It was changed by one thread between two steps of another: `KeyError`, or `RuntimeError: dictionary changed size during
+  iteration`, in 5 of 1,000 builds of 8 projects with a `uv.lock`, a thread each.
+  The answers of LicenseID on a licence text (`_license_texts_held.py`) were kept
+  the same way: `KeyError` in a forced overlap, once 256 are kept.
+  *Found 2026-12-30, fresh read of the thread fix.*
+
+[#0000]: https://github.com/bact/pitloom/pull/0000

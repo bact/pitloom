@@ -32,6 +32,7 @@ from pitloom.messages.files import FILE_UNREADABLE
 from pitloom.messages.lock_files import lock_file_cap
 from tests._bounded import run_bounded
 from tests._code_records import coded, has_parts
+from tests._other_thread import TableReadTwice
 
 pytestmark = pytest.mark.platform
 
@@ -319,6 +320,42 @@ def test_lock_file_cache_keeps_the_two_most_recent_files(tmp_path: Path) -> None
     load_lock_toml(third)
     assert [key[0] for key in lock_io._LOCK_FILE_CACHE] == [first, third]
     lock_io._LOCK_FILE_CACHE.clear()
+
+
+def test_a_file_another_thread_drops_from_the_cache_is_still_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Two more files read between the look at the cache and the take from
+    it: the first one's data is no longer there to take."""
+    paths = [tmp_path / f"{name}.lock" for name in ("first", "second", "third")]
+    for number, path in enumerate(paths):
+        path.write_bytes(b"n = %d\n" % number)
+    cache = TableReadTwice()
+    monkeypatch.setattr(lock_io, "_LOCK_FILE_CACHE", cache)
+    cache[lock_io._lock_file_cache_key(paths[0])] = {"n": 0}
+    cache.let_in(lambda: [load_lock_toml(path) for path in paths[1:]])
+    assert load_lock_toml(paths[0]) == {"n": 0}
+    assert cache.others() == [{"n": 1}, {"n": 2}]
+
+
+def test_a_file_is_kept_while_another_thread_keeps_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The other's file is kept as this one looks for the oldest to drop."""
+    paths = [tmp_path / f"{number}.lock" for number in range(4)]
+    for number, path in enumerate(paths):
+        path.write_bytes(b"n = %d\n" % number)
+    cache = TableReadTwice()
+    monkeypatch.setattr(lock_io, "_LOCK_FILE_CACHE", cache)
+    cache.update((lock_io._lock_file_cache_key(path), {}) for path in paths[:2])
+
+    def parse(_raw: bytes) -> object:
+        cache.let_in(lambda: load_lock_toml(paths[3]))
+        return {"n": 2}
+
+    assert lock_io._load_lock(paths[2], parse) == {"n": 2}
+    assert cache.others() == {"n": 3}
+    assert len(lock_io._LOCK_FILE_CACHE) == 2
 
 
 @_LOADERS
