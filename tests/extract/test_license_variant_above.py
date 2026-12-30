@@ -150,7 +150,7 @@ def test_the_notice_above_a_whole_text_states_its_variant(licence: str) -> None:
         ("Demo is a tool\nLicensed under GPLv2+", None),
         ("Copyright (C) 1999 Free Software Foundation, Inc.\nUnder GPLv2+", _LATER),
         (
-            "License: GPLv2 or later\nLicense URI: https://www.gnu.org/licenses/gpl.html",
+            "License: GPLv2 or later\nLicense URI: https://gnu.org/licenses/gpl.html",
             _LATER,
         ),
         ("Under the GPL version 2 or later (GPLv2+).", _LATER),
