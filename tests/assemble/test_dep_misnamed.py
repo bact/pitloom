@@ -34,6 +34,7 @@ from tests._installed_dependencies import (
     versions_of,
 )
 from tests._symlink import CAN_SYMLINK
+from tests._zip_on_path import as_backport
 
 pytestmark = pytest.mark.platform
 
@@ -458,11 +459,16 @@ def test_a_copy_that_is_refused_stands(
     assert versions_of(graph) == {"loom-b": None}
 
 
+@pytest.mark.parametrize("backport", [False, True], ids=["python", "backport"])
 def test_two_folders_are_said_by_path(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    backport: bool,
 ) -> None:
     """Whatever the order of the dependencies; one in an archive passed over
     for an own copy is said too."""
+    as_backport(monkeypatch, on=backport)
     archive = tmp_path / "zip.zip"
     with zipfile.ZipFile(archive, "w") as zf:
         zf.writestr("loom_z-1.0.dist-info/METADATA", "Name: other\nVersion: 1.0\n")

@@ -145,10 +145,17 @@ def installed_distribution(name: str) -> Distribution:
     return bare
 
 
+def _in_archive(place: Any) -> bool:
+    """Whether *place* is a path in a ZIP archive: a :class:`zipfile.Path`, or
+    the ``zipp.Path`` that the finder of the ``importlib_metadata`` backport
+    gives, once any package has imported it, on every version of Python."""
+    return isinstance(getattr(place, "root", None), zipfile.ZipFile)
+
+
 def _entries_named(place: Any, name: str) -> list[Any]:
     """The path of each folder named for *name* in *place*, a directory of the
-    system or of a ZIP archive (a :class:`zipfile.Path`); none for another."""
-    if not isinstance(place, zipfile.Path):
+    system or of a ZIP archive (:func:`_in_archive`); none for another."""
+    if not _in_archive(place):
         return [entry_of(file) for file in files_named(place, name)]
     wanted = canonicalize_name(name)
     return [
@@ -167,7 +174,7 @@ def _by_place(place: Any, name: str) -> list[Any]:
     if egg is not None:
         is_named = canonicalize_name(of_folder(egg)) == canonicalize_name(name)
         return [place] if is_named else []
-    return [] if isinstance(place, zipfile.Path) else [place or "unknown"]
+    return [] if _in_archive(place) else [place or "unknown"]
 
 
 def misnamed_folders(name: str) -> list[tuple[str, str]]:
