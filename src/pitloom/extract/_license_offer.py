@@ -16,32 +16,20 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from typing import Final
 
 from licenseid import Detection, LicenseDetector
 
 from pitloom.extract._license_changed_words import WordCheck
 from pitloom.extract._license_notice import is_offer
-from pitloom.extract._license_texts_held import checked_among
+from pitloom.extract._license_texts_held import checked_apart
 
 __all__ = ["changed_in_offer"]
 
 #: What stands between the licences of an expression: an operator, with the
 #: exception after ``WITH``, or a parenthesis.
 _BETWEEN = re.compile(r"\s+WITH\s+[^\s()]+|\s+(?:AND|OR)\s+|[()]")
-
-
-#: The part of its place that a licence has in another's when the text is that
-#: one's: two texts beside each other share a few words of a title at most.
-_MOST: Final = 0.9
-
-
-def _is_within(one: WordCheck, other: WordCheck) -> bool:
-    """Whether the licence of *one* was found in the text of *other*'s."""
-    if one.place is None or other.place is None:
-        return False
-    shared = min(one.place[1], other.place[1]) - max(one.place[0], other.place[0])
-    return shared >= _MOST * (one.place[1] - one.place[0])
+#: The end of a paragraph.
+_BLANK_LINE = re.compile(r"\n[ \t\r]*\n")
 
 
 def changed_in_offer(
@@ -49,21 +37,19 @@ def changed_in_offer(
 ) -> tuple[str, WordCheck] | None:
     """The first licence that *text* offers, LicenseID's one answer in *results*,
     whose own text in it has a word changed, with what differs; ``None`` with
-    none, or when *text* is no offer. A text that is one of the others',
-    unchanged, is not its own (``X11`` in the text of ``MIT``). Raises what
-    LicenseID raises."""
-    if not is_offer(results):
+    none, or when *text* is no offer that holds a whole text
+    (:func:`~pitloom.extract._license_notice.is_long_offer`). Raises what LicenseID
+    raises."""
+    held = results[0].get("texts") if is_offer(results) else None
+    if not held:
         return None
+    # LicenseID may take the offer for the first words of a text (``Unlicense``)
+    body = _BLANK_LINE.split(text.lstrip(), maxsplit=1)[-1]
     offered = _BETWEEN.split(str(results[0]["expression"]))
-    names = [
-        name
-        for name in dict.fromkeys(filter(None, map(str.strip, offered)))
-        if not name.startswith(("LicenseRef-", "DocumentRef-"))
-    ]
-    held = results[0].get("texts") or ()
-    checks = {name: checked_among(detector, text, name, held) for name in names}
-    whole = [c for c in checks.values() if c.problem is None and not c.is_changed]
-    for name, check in checks.items():
-        if check.is_changed and not any(_is_within(check, one) for one in whole):
+    for name in dict.fromkeys(filter(None, map(str.strip, offered))):
+        if name.startswith(("LicenseRef-", "DocumentRef-")):
+            continue
+        check = checked_apart(detector, text, name, held)
+        if check.is_changed and checked_apart(detector, body, name, held).is_changed:
             return name, check
     return None

@@ -167,23 +167,27 @@ def is_broken_expression(value: str) -> bool:
     )
 
 
-#: A word that no name of a licence has but a sentence does: one that starts
-#: with a lower-case letter, but for ``license``, ``exception`` and a
-#: version (``v2``).
-_PLAIN_WORD_RE = re.compile(
-    r"(?:^|\s)(?!(?:licen[cs]e|exception)\b|v\d)[a-z]+(?![\w-])"
+#: A word that a sentence about licences has and no name on the SPDX License List.
+_SENTENCE_WORD_RE = re.compile(
+    r"\b(?:licen[cs]ed|under|either|your|option|choose|this|is|are|may)\b",
+    re.IGNORECASE,
 )
 
 
 def is_sentence(value: str) -> bool:
-    """Whether *value* is a broken expression (:func:`is_broken_expression`) that is
-    a sentence about licences (``Licensed under either of MIT or Apache-2.0``), not
-    names joined by operators (``MIT OR Foo``, ``mit or foo``): a part between two
-    operators has several words, one of them a plain one."""
-    if not is_broken_expression(value):
+    """Whether *value*, one line, is a sentence that offers licences (``Licensed under
+    either of MIT or Apache-2.0``), not names joined by operators (``MIT OR Foo``,
+    ``GPL-2.0 WITH linking exception``): it has an operator, a word no name has,
+    and is no expression LicenseID reads."""
+    stripped = value.strip()
+    if (
+        "\n" in stripped
+        or _SPDX_OPERATOR_CASING_RE.search(stripped) is None
+        or _SENTENCE_WORD_RE.search(stripped) is None
+    ):
         return False
-    parts = re.split(r"[()]", _SPDX_OPERATOR_CASING_RE.sub("(", value))
-    return any(len(p.split()) > 1 and _PLAIN_WORD_RE.search(p) for p in parts)
+    read = classify_license(stripped, warn=False)
+    return read is not None and read.kind == "text"
 
 
 def _classify(

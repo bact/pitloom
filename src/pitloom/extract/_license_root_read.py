@@ -106,8 +106,12 @@ class RootLicence(NamedTuple):
 
     @property
     def is_text_of_file(self) -> bool:
-        """Whether it is what a licence file holds, which has its own line
+        """Whether it is what a licence file holds, and no expression: the file has a
+        line that shows it, a dependency's with ``-v`` only
         (:func:`~pitloom.extract._license_root_files.say_files`)."""
+        read = classify_license(self.value, warn=False)
+        if read is None or read.kind != "text":
+            return False
         source = _claim_source(self.entry)
         if source is None or source.kind != cm.KIND_PACKAGE_FILE:
             return _location(source).endswith(_TABLE_KEY)

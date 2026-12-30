@@ -47,7 +47,7 @@ and this project adheres to
 - A dual-licence sentence on one line of a licence file declares nothing, as on two
   lines; a changed text after an offer of licences is a near miss ([#000])
 - A notice, a tie or several texts in `license.text` or a `License` header have one
-  line; `license-expression-invalid` is not said of a licence file's text ([#000])
+  line; a file's own text has its file's line, no `license-expression-*` warning ([#000])
 
 ### Fixed
 

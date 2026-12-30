@@ -9,7 +9,7 @@ texts. It is declared as it is written.
 
 See also: :mod:`pitloom.messages._license_expression` and
 :mod:`pitloom.messages._license_file_read` (their messages, and a near miss) and
-:func:`pitloom.extract._license_root_files.say_metadata_text` (what says them).
+:func:`pitloom.extract._license_root_metadata_text.say_metadata_text` (what says them).
 """
 
 from __future__ import annotations

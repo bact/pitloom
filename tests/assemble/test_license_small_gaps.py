@@ -13,11 +13,18 @@ test_license_text_of_all_stated.py (a file of several texts beside one stated).
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
-from pitloom.logging_config import CODE_ATTR
+from pitloom.extract._license_root_files import Outcome
+from pitloom.extract._license_root_metadata_text import say_metadata_text
+from pitloom.extract._license_root_read import metadata_read, same_words
+from pitloom.extract._license_statement import TIE
+from pitloom.extract.project import read_project
+from pitloom.logging_config import CODE_ATTR, detail_lines
+from tests import _installed_dependency as installed
 from tests._root_licence import (
     APACHE_TEXT,
     MIT_TEXT,
@@ -25,6 +32,7 @@ from tests._root_licence import (
     Said,
     Sources,
     said,
+    write_project,
 )
 
 pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")]
@@ -73,9 +81,22 @@ def _codes(caplog: pytest.LogCaptureFixture) -> list[tuple[str, str]]:
         # names joined by operators: an expression with a name not known
         ("MIT OR Foo", ["MIT OR Foo"], []),
         ("MIT OR Foo License", ["MIT OR Foo License"], []),
-        ("GPL-2.0 WITH Foo exception", ["GPL-2.0 WITH Foo exception"], []),
+        ("GPL-2.0 WITH linking exception", ["GPL-2.0 WITH linking exception"], []),
+        ("AGPL-3.0 or commercial license", ["AGPL-3.0 or commercial license"], []),
+        # an offer of names that are no ids
+        ("Dual-licensed under BSD or GPL.", [], ["MIT"]),
     ],
-    ids=["one-line", "two-lines", "dual", "option", "broken", "lower", "exception"],
+    ids=[
+        "one-line",
+        "two-lines",
+        "dual",
+        "option",
+        "broken",
+        "name",
+        "exception",
+        "lower",
+        "family",
+    ],
 )
 def test_a_sentence_on_one_line_is_read_as_on_two(
     tmp_path: Path,
@@ -104,6 +125,37 @@ def test_a_field_that_holds_a_broken_expression_is_still_warned_of(
 
 
 _OFFER = b"This software is dual-licensed under MIT OR ISC.\n\n"
+_UNLICENSE_OFFER = _OFFER.replace(b"ISC", b"Unlicense")
+_LONG = b"""You may choose either of the two at your option. Unless you explicitly
+state otherwise, any contribution intentionally submitted for inclusion in the work
+by you shall be dual licensed as above, without any additional terms or conditions.
+
+"""
+_UNLICENSE = b"""This is free and unencumbered software released into the public domain.
+
+Anyone is free to copy, modify, publish, use, compile, sell, or
+distribute this software, either in source code form or as a compiled
+binary, for any purpose, commercial or non-commercial, and by any
+means.
+
+In jurisdictions that recognize copyright laws, the author or authors
+of this software dedicate any and all copyright interest in the
+software to the public domain. We make this dedication for the benefit
+of the public at large and to the detriment of our heirs and
+successors. We intend this dedication to be an overt act of
+relinquishment in perpetuity of all present and future rights to this
+software under copyright law.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
+
+For more information, please refer to <https://unlicense.org>
+"""
 
 
 @pytest.mark.parametrize("route", ROUTES)
@@ -115,10 +167,23 @@ _OFFER = b"This software is dual-licensed under MIT OR ISC.\n\n"
         (_OFFER + _CHANGED_ISC + b"\n\n" + MIT_TEXT, []),
         # the text of MIT is not a changed one of X11, which it is like
         (_OFFER.replace(b"ISC", b"X11") + MIT_TEXT, ["MIT OR X11"]),
+        # nor is the offer above it a changed start of the Unlicense
+        (_UNLICENSE_OFFER + _LONG + MIT_TEXT, ["MIT OR Unlicense"]),
+        (_UNLICENSE_OFFER + _UNLICENSE, ["MIT OR Unlicense"]),
+        (_OFFER + _LONG + MIT_TEXT + b"\n\n" + _CHANGED_ISC, []),
         # a bare id has the text of its variants
         (_OFFER.replace(b"ISC", b"GPL-3.0") + MIT_TEXT, ["GPL-3.0-only OR MIT"]),
     ],
-    ids=["one-text", "changed", "changed-first", "alike", "bare-id"],
+    ids=[
+        "one-text",
+        "changed",
+        "changed-first",
+        "alike",
+        "long",
+        "as-text",
+        "long-changed",
+        "bare-id",
+    ],
 )
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def test_a_changed_text_after_an_offer_is_a_near_miss(
@@ -189,6 +254,39 @@ def test_a_text_of_the_metadata_has_one_line(
     assert _codes(caplog) == [(level, code)]
     (line,) = [r.getMessage() for r in caplog.records if words in r.getMessage()]
     assert ("; declared as LicenseRef-loom-text-" in line) != with_file
+
+
+@pytest.mark.parametrize("verbose", [False, True])
+def test_the_text_of_a_dependency_is_a_detail(
+    tmp_path: Path,
+    verbose: bool,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    header = "License: " + _NOTICE.decode().replace("\n", "\n        ") + "\n"
+    site = installed.install(tmp_path / "s", header, {})
+    monkeypatch.syspath_prepend(str(site))
+    with caplog.at_level(logging.INFO), detail_lines(verbose):
+        installed.library_graph(tmp_path, read_files=True)
+    line = f"PACKAGE={installed.DEP}: license: only a notice or fragment of Apache-2.0;"
+    found = [r.getMessage() for r in caplog.records if line in r.getMessage()]
+    assert len(found) == verbose
+
+
+def test_a_tie_in_the_metadata_has_its_line(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A text of ids that share it (the GFDL's) is long, so its reading is given."""
+    text = f"{_NOTICE.decode()}\n"
+    project = write_project(tmp_path, Sources(f"license = {{text = '''{text}'''}}\n"))
+    read = metadata_read(read_project(project)[0])
+    assert read is not None
+    tie = replace(read.statement, outcome=TIE, candidates=("GFDL-1.2-only", "Z"))
+    given = Outcome(written=frozenset({same_words(read.text)}))
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        say_metadata_text([replace(read, statement=tie)], [], given)
+    assert _codes(caplog) == [("INFO", "license-ambiguous/tie")]
+    assert "matches several licences alike (GFDL-1.2-only, Z); d" in caplog.text
 
 
 def test_what_the_record_says_of_a_sentence(tmp_path: Path) -> None:
