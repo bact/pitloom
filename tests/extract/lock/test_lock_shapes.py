@@ -351,7 +351,8 @@ def test_a_real_forked_uv_lock_holds_the_versions(tmp_path: Path) -> None:
     shutil.copytree(_LOCKS / "uv" / "flask-3.1.3", root)
     origin = read_project(root)[0].locked_dependencies_origin
     assert origin is not None
-    assert [entry.package for entry in origin.several_versions] == ["click"]
+    pinned = [entry.package for entry in origin.several_versions if entry.versions]
+    assert pinned == ["click"]
 
 
 @pytest.mark.parametrize(

@@ -271,7 +271,8 @@ def _record(dist: Distribution) -> str | None:
 def located(dist: Distribution, path: str | os.PathLike[str]) -> Any:
     """Where the finder of *dist*, which may be any package's own, says the
     installed file *path* is: a path of the system (no bytes), or another
-    object (a :class:`zipfile.Path` in a ZIP archive on ``sys.path``);
+    object (a :class:`zipfile.Path`, or the like of a backport, in a ZIP
+    archive on ``sys.path``);
     ``None`` when it cannot say."""
     try:
         place = dist.locate_file(path)

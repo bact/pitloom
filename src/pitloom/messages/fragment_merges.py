@@ -25,6 +25,7 @@ from pitloom.messages._fragment_merges_say import (
     say_relationship_comments_joined,
     say_run_records_differ,
     warn_ambiguous_reference,
+    warn_commits_kept,
     warn_hash_conflict,
     warn_id_conflict,
     warn_property_conflict,
@@ -32,6 +33,7 @@ from pitloom.messages._fragment_merges_say import (
 from pitloom.messages._fragments_merge import (
     AMBIGUOUS_REFERENCE_LINE,
     AMBIGUOUS_REFERENCES_LINE,
+    COMMITS_KEPT_LINE,
     CONCLUSION_REPLACED_LINE,
     ENTRY_CONFLICT_LINE,
     FRAGMENT_CONFLICT,
@@ -80,6 +82,7 @@ from pitloom.messages._fragments_say import (
 __all__ = [
     "AMBIGUOUS_REFERENCE_LINE",
     "AMBIGUOUS_REFERENCES_LINE",
+    "COMMITS_KEPT_LINE",
     "CONCLUSION_REPLACED_LINE",
     "DEFAULTS_UNKNOWN_LINE",
     "DEFAULTS_UNKNOWN_MANY_LINE",
@@ -128,6 +131,7 @@ __all__ = [
     "say_words_superseded",
     "say_words_unknown",
     "warn_ambiguous_reference",
+    "warn_commits_kept",
     "warn_hash_conflict",
     "warn_id_conflict",
     "warn_property_conflict",

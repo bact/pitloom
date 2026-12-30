@@ -154,6 +154,14 @@ LOCK_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             f"{EXCERPT_MEANING}; {_DESCRIBED_MEANING}",
             free=True,
         ),
+        "locked_versions": Field(
+            r".+",
+            excerpts_text,
+            "<locked-versions>",
+            "the several versions a lock holds one package at, sorted, "
+            f"comma-separated, each {EXCERPT_MEANING}",
+            free=True,
+        ),
         "line_number": Field(
             r"[1-9][0-9]*",
             line_number_text,

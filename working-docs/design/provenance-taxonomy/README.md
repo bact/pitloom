@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -20,7 +20,8 @@ its measurement in
 [method-model-techniques.md](method-model-techniques.md)),
 [basis.md](basis.md) (with [basis-mappings.md](basis-mappings.md) and
 [basis-open-points.md](basis-open-points.md)),
-[reason.md](reason.md) (why a source gave nothing),
+[reason.md](reason.md) (why a source gave nothing; the latest reason:
+[no-reference.md](no-reference.md)),
 [value-strength.md](value-strength.md), [change.md](change.md),
 [conflict.md](conflict.md),
 [wiring-step-3/model-readers.md](wiring-step-3/model-readers.md) (the

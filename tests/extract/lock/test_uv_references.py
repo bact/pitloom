@@ -109,7 +109,8 @@ def test_only_the_versions_referenced_are_candidates(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, transitive: bool
 ) -> None:
     """Three of four versions are referenced, one by a cycle; markers are not
-    evaluated. What only a conflicting package needs is not pinned."""
+    evaluated. The fourth is noted beside them. What only a conflicting package
+    needs is not pinned."""
     forked = [
         _ref("idna", "2.10", more=", marker = \"python_full_version < '3'\""),
         _ref("idna", "3.4", more=", marker = \"python_full_version >= '3'\""),
@@ -130,7 +131,7 @@ def test_only_the_versions_referenced_are_candidates(
     metadata, origin, lines = _read(tmp_path, caplog, lock)
     assert metadata.locked_dependencies == ["req==1", "socks==1"]
     versions = ("2.10", "3.10", "3.4")
-    assert origin.several_versions == (SeveralVersions("idna", versions),)
+    assert origin.several_versions == (SeveralVersions("idna", versions, ("3.22",)),)
     assert lines == [_dropped("idna", *versions)]
 
 

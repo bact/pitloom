@@ -19,7 +19,7 @@ values pages.
 
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
-| [`fragment-conflict`](#fragment-conflict) | WARNING | Two sources of one merged element state different values for a property that holds one value, or for one key of a dictionary property: the project's own element in a project build, or an earlier fragment in the merge order, against a later fragment. Neither value is a respelling of the other (the same JSON, or a path ending in the other). A relationship restated under its own id is one element: two stated completeness values or two times conflict here (a completeness of no assertion gives way to a stated one). | 0.25.0 |
+| [`fragment-conflict`](#fragment-conflict) | WARNING | Two sources of one merged element state different values for a property that holds one value, or for one key of a dictionary property: the project's own element in a project build, or an earlier fragment in the merge order, against a later fragment. Neither value is a respelling of the other (the same JSON, or a path ending in the other). A relationship restated under its own id is one element: two stated completeness values or two times conflict here (a completeness of no assertion gives way to a stated one). Or the sources name different commits of it, each in an external identifier of type swhid. | 0.25.0 |
 | [`fragment-conflict/run-record`](#fragment-conflictrun-record) | INFO | Two runs of Pitloom with different settings, defaults or requests wrote one element of the merged document (one file in two fragments, or in a project and a fragment), so the run record of neither says how the element was made. Or an earlier merge found that, or found other hashes for it, or none, in another fragment, and a run record of this merge reaches the element again. | 0.26.0 |
 | [`fragment-hash-conflict`](#fragment-hash-conflict) | WARNING | Two elements of one type in the merged document share a name but state different SHA-256 digests of one kind: two files of one name with different content, or one artefact whose digest in one source is stale. A package's digest is of its payload files, of its archive or of no stated kind; two of different kinds are not compared. | 0.25.0 |
 | [`fragment-id-conflict`](#fragment-id-conflict) | WARNING | An element a fragment brings has the spdxId of an element already merged but is not that element: one of another type holds the id, or one of the same type whose digests of one algorithm and kind (see fragment-hash-conflict) share no value (two artefacts), or a package of another version or package URL, or one with packages that are, both with digests and none shared (two releases), or a licence element that states another licence (two runs of Pitloom can number their licences differently). | 0.25.0 |
@@ -39,25 +39,35 @@ values pages.
   order, against a later fragment. Neither value is a respelling of the other
   (the same JSON, or a path ending in the other). A relationship restated under
   its own id is one element: two stated completeness values or two times
-  conflict here (a completeness of no assertion gives way to a stated one).
+  conflict here (a completeness of no assertion gives way to a stated one). Or
+  the sources name different commits of it, each in an external identifier of
+  type swhid.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Kept the value merged first (the project's, else the earlier
   fragment's) and dropped the other: the SBOM states the kept value, and a
   conflict record (an Annotation of the element) lists each value and where it
   is from. A placeholder such as UNKNOWN is not listed; when only one other
   value was stated there is no record, and only this line names the dropped
-  value.
+  value. Of two commits, kept the swhid of the one the kept
+  software_downloadLocation names, whichever came first, and dropped the other,
+  which this line names. When the location names none of them or several, or
+  there is none, kept each swhid.
 - **Tell the user**: the SBOM states the kept value and lists the dropped one,
   if at all, in the element's conflict record only. If the kept value is the
   wrong one, they fix whichever source is wrong (the project metadata or the
-  fragment) and generate again. Do not edit either for them; ask first, and with
-  nobody to ask, report it only.
+  fragment) and generate again. Where each swhid was kept, tell them the SBOM
+  names several commits and does not say which one it is of; they merge SBOMs of
+  one commit. Do not edit either for them; ask first, and with nobody to ask,
+  report it only.
 - **Lines**:
 
   ```text
   WARNING: Merge: ELEMENT=<spdx-id>: <property> differs; kept <kept>, dropped <dropped> [fragment-conflict]
   WARNING: Merge: ELEMENT=<spdx-id>: <property> key <entry-key> differs; kept <kept>, dropped <dropped> [fragment-conflict]
+  WARNING: Merge: ELEMENT=<spdx-id>: <property> does not tell which of <number> commits is meant; the swhid of each kept, the first <kept> [fragment-conflict]
   ```
+
+- **Since**: 0.25.0; line 3: 0.26.1
 
 ### `fragment-conflict/run-record`
 

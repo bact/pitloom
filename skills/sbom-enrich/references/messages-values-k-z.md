@@ -22,6 +22,7 @@ prefix uses.
 | `<kind>` | what the element is: `dataset`, `dataset package`, `entity`, `file`, `model` |
 | `'<type>'` | an element type as the ID registry file names it, in quotes (`'software_File'`), escaped when it holds a control character |
 | `<part>` | the part of a wheel's identity: `name` or `version` |
+| `<metadata-package>` | the package the metadata in an installed directory states, with its version, `(no version)`, or `(version not read: <cap>)` when it is not in the headers up to the cap; cut and escaped as a package's name is |
 | `<kept>` | what a conflict kept (a lock file, a version, a value), on one line, a URL's credentials masked, cut to 120 characters (`...` after it when cut), in quotes, escaped when it holds a control character; a value merged from SBOM fragments that is not a text: an element (`ai_AIPackage <spdx-id> 'name'`), a structure (`Hash(algorithm=..., hashValue='...')`) or a number, not in quotes |
 | `<kept-base>` | the earlier spelling of a base model, as `<base>` names one |
 | `<kept-bases>` | the base models one statement names alike, each as `<base>` names one, with the version and organisation stated of it, comma-separated |
@@ -39,6 +40,7 @@ prefix uses.
 | `<line>` | the line of a requirements file, counted from 1 as pip counts it (str.splitlines(); a continued line by its first) |
 | `<lock-key>` | the lock-file key the line is about: `_meta.pipfile-spec`, `category`, `created-by`, `default`, `default-groups`, `dependencies`, `extra`, `extras`, `groups`, `lock-version`, `marker`, `metadata.lock-version`, `metadata.lock_version`, `name`, `optional-dependencies`, `package`, `packages`, `version` |
 | `<lock-value>` | a value as the lock file or the line states it, on one line, a URL's credentials masked, cut to 120 characters (`...` after it when cut), in quotes, escaped when it holds a control character |
+| `<locked-versions>` | the several versions a lock holds one package at, sorted, comma-separated, each on one line, a URL's credentials masked, cut to 120 characters (`...` after it when cut), in quotes, escaped when it holds a control character |
 | `<sha256>` | the SHA-256 of the bytes read, in hex |
 | `'<member>'` | an archive member's name as the archive stores it, in quotes, a URL's credentials masked, cut to 500 characters with `...` before the closing quote, escaped when it holds a control character |
 | `<members>` | archive member names, each shown as a member is, comma-separated, at most 10 then `and N more` |

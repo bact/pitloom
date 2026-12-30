@@ -321,7 +321,9 @@ LOCK_ENTRY_CONFLICT: Final = Message(
     actor="user",
     advice="Tell the user which package has no pin in the SBOM and the "
     "versions the line drops. When the versions are per environment "
-    "(markers, Python versions), nothing is to fix. Otherwise the lock is "
+    "(markers, Python versions), nothing is to fix in the lock "
+    "(dependency-pin-conflict/not-locked, if said too, is on the installed "
+    "copy). Otherwise the lock is "
     "stale or hand-edited; they regenerate it with its tool. Do not "
     f"regenerate or edit the lock for them; {ASK_FIRST}",
     subject_key="PACKAGE",

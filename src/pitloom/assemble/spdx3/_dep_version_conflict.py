@@ -40,6 +40,7 @@ from pitloom.core.internal_error import InternalError
 __all__ = [
     "VersionConflict",
     "build_dependency_version_conflict",
+    "installed_conflict",
     "resolve_dependency_with_conflict",
 ]
 
@@ -89,7 +90,7 @@ def build_dependency_version_conflict(
     return VersionConflict(locked_version, str(req.specifier))
 
 
-def _installed_conflict(dep: str, installed: str) -> VersionConflict | None:
+def installed_conflict(dep: str, installed: str) -> VersionConflict | None:
     """The conflict of *dep*'s range with the *installed* version that
     stands over it, ``None`` when it meets it
     (:func:`~pitloom.assemble.spdx3._deps_pin_checks.is_outside_range`)."""
@@ -108,7 +109,7 @@ def resolve_dependency_with_conflict(
     """*dep*'s name, the version that stands, where it came from, and its
     conflict with the lock's version when they disagree
     (:func:`build_dependency_version_conflict`), or that of its range with
-    the installed version (:func:`_installed_conflict`). *said*: the memo of the
+    the installed version (:func:`installed_conflict`). *said*: the memo of the
     placeholder pins said, as ``_resolve_version`` of
     :mod:`pitloom.assemble.spdx3.deps_installed` keeps it.
 
@@ -136,5 +137,5 @@ def resolve_dependency_with_conflict(
     if locked_ver is not None:
         conflict = build_dependency_version_conflict(dep, locked_ver)
     elif version_from == VERSION_FROM_ENVIRONMENT:
-        conflict = _installed_conflict(dep, dep_version)
+        conflict = installed_conflict(dep, dep_version)
     return dep, dep_name, dep_version, version_from, conflict
