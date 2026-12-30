@@ -148,6 +148,12 @@ or there is none, every `swhid` stays, with
 A `swhid` of a directory, file, release or snapshot always stays, as does one
 of the kept commit in another repository.
 
+Only the `swhid`s are compared. When the file whose location is kept has no
+`swhid`, as for a repository of SHA-256 commit ids, a `swhid` of another commit
+in one other file stays beside that location, with the line of the location's
+conflict alone; with those of two or more other commits, each stays, with the
+line above.
+
 ### Annotations and provenance of one element
 
 Two `Annotation`s of one id are one when they are about the same element and say the same (the same text or JSON). Else both stay, the later under a new number: two SBOMs of one document id, such as a project's from before and after `git lfs pull`, may number their `Annotation`s differently. When a number is shared like that, an `Annotation` the later SBOM repeats exactly (the same `createdBy` too) under another number is kept once, except one about the project's own AI model, which stays as its fragment's own. An SBOM whose `Annotation` ids do not name their kind (`Annotation-1`, not `Annotation-fields-1`; Pitloom before 0.26.0) may share no number with a newer one, so the merge may hold a record twice: generate the older SBOM again. Two different claims of one field both stay, as in a merged comment, one of a value the merge dropped too; the value's own `[fragment-conflict]` line says which was kept.

@@ -12,6 +12,7 @@ See also: ``test_fragments_conflicts.py`` (the record of the location) and
 
 from __future__ import annotations
 
+import json
 from itertools import permutations
 from pathlib import Path
 from typing import Any
@@ -21,6 +22,7 @@ import pytest
 from pitloom.assemble.spdx3.provenance_git import git_download_url, git_swhid
 from pitloom.core import claim as cm
 from pitloom.core.git_state import GitState
+from tests._license_graph import fragment_graph
 from tests._merge_conflicts import ELEMENT, Merged, document, element, merge
 
 pytestmark = pytest.mark.platform  # paths and files
@@ -142,8 +144,18 @@ def test_a_later_location_decides_over_an_earlier_commit(
         f"git+{_REPO}@{_C}",
         f"https://git.example/g/p/compare/{_A}...{_B}",
         f"git+{_REPO}@{_A[:12]}",
+        f"git+{_REPO}@{_A}{'0' * 24}",
+        f"git+{_REPO}@{'0' * 24}{_A}",
     ],
-    ids=["none", "no-commit", "a-third", "both", "abbreviated"],
+    ids=[
+        "none",
+        "no-commit",
+        "a-third",
+        "both",
+        "abbreviated",
+        "longer",
+        "longer-before",
+    ],
 )
 def test_a_location_that_names_no_one_commit_leaves_all(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, location: str | None
@@ -290,3 +302,58 @@ def test_a_merged_sbom_merges_again(
         merged = merge(tmp_path / str(n), base, again, directory=True)
         assert _identifiers(merged) == [_swhid(kept)]
         assert _lines(caplog) == [_dropped(_swhid(kept), _swhid(o)) for o in dropped]
+
+
+def _apart(elements: list[dict[str, Any]], *shared: str) -> Merged:
+    """A file of *elements* whose first identifiers are objects of its graph,
+    which a package of each name of *shared* refers to too."""
+    package, listed = elements[0], elements[0]["externalIdentifier"]
+    others = [
+        {**element(), "spdxId": f"{ELEMENT}-{name}", "name": name} for name in shared
+    ]
+    graph = fragment_graph([package, *others])
+    for held in (package, *others):
+        held["externalIdentifier"] = [f"_:i{n}" for n in range(len(listed))]
+    graph["@graph"] += [{**one, "@id": f"_:i{n}"} for n, one in enumerate(listed)]
+    return Merged(json.dumps(graph), {}, {}, [])
+
+
+@pytest.mark.parametrize(
+    "shared", [(), ("q",), ("q", "r")], ids=["alone", "one", "two"]
+)
+def test_an_identifier_dropped_leaves_the_graph(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, shared: tuple[str, ...]
+) -> None:
+    """One a file holds as an object of its own goes with the reference to it,
+    unless another element refers to it."""
+    files = [("a.json", _apart(_of(_A))), ("b.json", _apart(_of(_B), *shared))]
+    merged = merge(tmp_path, document("main"), files, directory=True)
+    assert _lines(caplog) == [_dropped(_swhid(_A), _swhid(_B))]
+    assert _swhid(_A) in merged.text
+    # The provenance has no such text here, so only an identifier holds it.
+    assert (_swhid(_B) in merged.text) == bool(shared)
+
+
+def test_an_identifier_listed_twice_is_said_once(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    other = _of(_B)
+    (listed,) = other[0]["externalIdentifier"]
+    other[0]["externalIdentifier"] = [listed, {**listed, "comment": "mirrored"}]
+    merged = merge(tmp_path, document("main", _of(_A)), [("f.json", other)])
+    assert _identifiers(merged) == [_swhid(_A)]
+    assert _lines(caplog) == [_dropped(_swhid(_A), _swhid(_B))]
+
+
+@pytest.mark.parametrize("others", [(_B,), (_B, _C)], ids=["one", "two"])
+def test_a_location_whose_file_has_no_swhid(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, others: tuple[str, ...]
+) -> None:
+    """The ``swhid``s of other commits stay beside it: only they are compared."""
+    files = [("0.json", _package(location=_at(_A)))]
+    files += [(f"{n}.json", _of(commit)) for n, commit in enumerate(others, 1)]
+    merged = merge(tmp_path, document("main"), files, directory=True)
+    assert merged.elements[ELEMENT]["software_downloadLocation"] == _at(_A)
+    assert _identifiers(merged) == [_swhid(commit) for commit in others]
+    expected = [f"{_ALL_KEPT}'{_swhid(_B)}'"] if len(others) > 1 else []
+    assert _lines(caplog) == expected

@@ -88,7 +88,8 @@ Each was taken while the owner was away, the reversible choice preferred.
     `Annotation`, as that of any value a merge drops does;
   - one `swhid` beside a location of another commit is left as it is: that needs
     an SBOM with a location of a commit and no `swhid`, which Pitloom writes for
-    a SHA-256 repository only.
+    a SHA-256 repository only. Beside `swhid`s of two other commits, all stay,
+    with the one warning. `docs/fragments.md` says both.
 
 ## The sweep
 

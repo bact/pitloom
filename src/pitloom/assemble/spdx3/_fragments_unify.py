@@ -225,7 +225,7 @@ class _MergeIndex:
         (:meth:`MergeConflicts.finish`)."""
         self._settle_all()
         self.model_names.finish(self.conflicts)
-        self.commits.finish(self.folded.values())
+        self.commits.finish(self.folded.values(), self.exporter.object_set)
         drop_superseded_absences(self.exporter, self.folded.values())
         self.conclusions.drop_superseded(self.roots if self.adopts_roots else ())
 

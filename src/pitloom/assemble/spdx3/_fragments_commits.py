@@ -22,6 +22,7 @@ import logging
 import re
 from collections.abc import Iterable
 from typing import Any, Final
+from urllib.parse import unquote
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -40,6 +41,9 @@ _SWHID: Final = str(spdx3.ExternalIdentifierType.swhid)
 _COMMIT: Final = re.compile(
     r"swh:1:rev:([0-9a-f]{40})(?:;.*)?", re.DOTALL | re.IGNORECASE
 )
+
+#: A full commit id in a location in lower case, not part of a longer one.
+_FULL_ID: Final = re.compile(r"(?<![0-9a-f])[0-9a-f]{40}(?![0-9a-f])")
 
 
 def _commit_of(identifier: Any) -> str | None:
@@ -81,24 +85,36 @@ class CommitIds:
         stated.add(frozenset(_commits(obj)))
         stated.discard(frozenset())
 
-    def finish(self, elements: Iterable[spdx3.SHACLObject]) -> None:
+    def finish(
+        self,
+        elements: Iterable[spdx3.SHACLObject],
+        object_set: spdx3.SHACLObjectSet,
+    ) -> None:
         """Settle each of *elements*, all that were folded into, of which two
-        documents name different commits."""
+        documents name different commits, and take the identifiers dropped out
+        of *object_set*, the merged document's."""
+        dropped: list[spdx3.ExternalIdentifier] = []
         for element in elements:
             stated = self._stated.get(id(element), ())
             if len(stated) > 1 and isinstance(element, spdx3.Element):
-                _settle(element)
+                dropped += _settle(element)
+        if dropped:
+            # One another element refers to is still written, with that element.
+            object_set.objects.difference_update(dropped)
+            object_set.create_index()
 
 
-def _settle(element: spdx3.Element) -> None:
+def _settle(element: spdx3.Element) -> list[spdx3.ExternalIdentifier]:
     """Keep the SWHIDs of the one commit the download location of *element*
     names, with a ``WARNING:`` for each SWHID of another; all of them, with
-    one ``WARNING:``, when it names none of the commits, or several."""
+    one ``WARNING:``, when it names none of the commits, or several. Returns the
+    identifiers dropped."""
     commits = _commits(element)
     # A commit id is found in any form of location: ``@<commit>``, or in the
     # path of a page or an archive.
-    location = str(getattr(element, _LOCATION, None) or "").lower()
-    named = [commit for commit in commits if commit in location]
+    location = unquote(str(getattr(element, _LOCATION, None) or "")).lower()
+    in_location = set(_FULL_ID.findall(location))
+    named = [commit for commit in commits if commit in in_location]
     spdx_id = require_spdx_id(element)
     if len(named) != 1:
         warn_commits_kept(
@@ -108,19 +124,26 @@ def _settle(element: spdx3.Element) -> None:
             number=len(commits),
             kept=next(iter(commits.values())),
         )
-        return
+        return []
     kept = named[0]
-    stays = []
+    stays, dropped = [], []
+    said: set[str] = set()
     for one in getattr(element, _PROPERTY):
         if _commit_of(one) in (None, kept):
             stays.append(one)
             continue
+        dropped.append(one)
+        swhid = str(one.identifier)
+        if swhid in said:  # listed twice, with two comments
+            continue
+        said.add(swhid)
         warn_property_conflict(
             log,
             spdx_id=spdx_id,
             prop=_PROPERTY,
             key="swhid",
             kept=commits[kept],
-            dropped=str(one.identifier),
+            dropped=swhid,
         )
     setattr(element, _PROPERTY, stays)
+    return dropped
