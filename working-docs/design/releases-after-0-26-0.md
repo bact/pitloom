@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-26
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -18,6 +18,9 @@ Ruled by the owner:
   2026-12-29).
 - **0.26.3**: reorganisation, and the foundation to extract more metadata, also
   what tools such as Magika and the Model Provenance Kit give (2026-12-29).
+
+0.26.1 and 0.26.2 are finished before SBOM-MinBench and the data of the LLMSC
+paper are run again (2026-12-30).
 
 Which item goes to which release below is a proposal, but for those of 0.26.0
 and 0.26.2. See also: [roadmap.md](roadmap.md). An item with a link is
@@ -77,6 +80,9 @@ described there.
 
 ## 0.26.2: performance, optimisation, resources
 
+- [ ] What is slower than 0.25.2 (import, merge, `loom env`), the waits for
+  AUTHORS files and Hub datasets, and the slowest tests:
+  [speed-0-26-2.md](speed-0-26-2.md).
 - [ ] A merge is quadratic in the elements that take a later id, and the PyPI
   prefetch asks for what is already filled locally:
   [performance-optimizations.md](performance-optimizations.md).

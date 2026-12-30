@@ -42,7 +42,8 @@ Same method as v0.25.1 below, the same day as the release, against
 `https://pypi.org/pypi/pitloom/0.26.0/json` (wheel uploaded 2026-12-30
 05:40:01 UTC, sdist 05:40:03 UTC, neither yanked). The GitHub Release (not a
 draft) was published the same day; the tag `v0.26.0` points at `2c7bdbe95`
-(the merge of #1007, whose tree equals the twice-CI-tested #1006 head).
+(the merge of #1007, whose tree equals that pull request's tested head,
+`e7791bbfd`).
 
 | File | Bytes | SHA-256 |
 | - | -: | - |
@@ -67,8 +68,11 @@ draft) was published the same day; the tag `v0.26.0` points at `2c7bdbe95`
   `pypi-publish.yml@refs/tags/v0.26.0`, source commit `2c7bdbe95`).
 - A clean-venv `pip install pitloom==0.26.0` gives `loom --version` `Pitloom
   0.26.0`; `loom project` on a minimal project exits 0 and writes a valid
-  SPDX 3.0.1 JSON-LD SBOM with no unexpected stderr. `uses: bact/pitloom@v0.26.0`
-  resolves to the release tag.
+  SPDX 3.0.1 JSON-LD SBOM with no unexpected stderr.
+- The Action, `uses: bact/pitloom@v0.26.0` and `@2c7bdbe9...` (the full SHA), in
+  a throwaway workflow (run 52691433161) on Linux, macOS and Windows: each of
+  the six jobs installs 0.26.0 and writes the SBOM. The one warning is the
+  expected Python-selection one, on Linux.
 
 ## Verification of v0.25.1 (2026-11-28)
 
