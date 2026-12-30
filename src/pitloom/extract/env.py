@@ -143,7 +143,7 @@ def _edge_claim(name: str, tool: str, *, required: bool) -> cm.Claim:
 
 
 def package_entries(
-    written: str, name: str, version: str, *, required: bool
+    written: str, name: str, version: str, *, tool: str, required: bool
 ) -> dict[str, str]:
     """The ``name``, ``version`` (when pipdeptree gave one: *version* not
     the stand-in ``unknown``) and ``dependency`` entries of the package
@@ -152,8 +152,8 @@ def package_entries(
     relayed (``originator``, ``declared``, read) and written as its PEP 503
     name: ``Change: form`` when that differs from *written*. The version is
     read from the environment (``environment-inspection``). *required*:
-    another package of the environment requires it (:func:`_edge_claim`)."""
-    tool = pipdeptree_tool()
+    another package of the environment requires it (:func:`_edge_claim`).
+    *tool*: :func:`pipdeptree_tool`, asked once for all the packages."""
     named = cm.Claim(
         field="name",
         source=cm.SourceRef(label=_PIPDEPTREE, kind=cm.KIND_ENVIRONMENT),
