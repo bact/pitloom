@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from pitloom.core._project_toml import load_project_toml
 from pitloom.core.config import PitloomConfig, parse_pitloom_config
@@ -86,6 +86,9 @@ from pitloom.messages.metadata import (
     METADATA_USE,
     TYPE_ERROR_LINE,
 )
+
+if TYPE_CHECKING:
+    from pitloom.extract.project.pdm import UnreadVersions
 
 
 def _read_pyproject_fallback(
@@ -200,6 +203,7 @@ def read_pyproject(
         )
 
     said: set[str] = set()
+    later: UnreadVersions = []
     data, dynamic_fields, version_source, description_source = prepare_dynamic_version(
         data,
         project_data,
@@ -208,6 +212,7 @@ def read_pyproject(
         said=said,
         allow_build=allow_build,
         version_used=version_used,
+        later=later,
     )
     data, readme_override = strip_missing_readme(project_data, pyproject_path, data)
     data = confine_readme_file(data, pyproject_path.parent, quiet=quiet)
@@ -262,10 +267,14 @@ def read_pyproject(
         provenance=provenance,
     )
     if "version" in dynamic_fields and "version" not in said:
-        backend = detect_build_backend(pyproject_path.parent, pyproject_data=data)
-        metadata.unresolved_version = dynamic_version_source(
-            pyproject_path, data, backend
-        )
+        if later:
+            setting, metadata.unresolved_version_line = later[0]
+            metadata.unresolved_version = (str(pyproject_path), setting)
+        else:
+            backend = detect_build_backend(pyproject_path.parent, pyproject_data=data)
+            metadata.unresolved_version = dynamic_version_source(
+                pyproject_path, data, backend
+            )
     if "dependencies" in provenance:
         metadata.record_dependencies_origin(PROJECT_DEPENDENCIES_ORIGIN)
     # Before the merge: a non-empty list wins it whole, as a static one.
