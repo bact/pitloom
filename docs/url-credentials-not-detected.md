@@ -155,3 +155,8 @@ line as its value (`https://h/x?token=` then `fatal: repository not found`
 prints `https://h/x?token=***`), since that line may be the secret wrapped.
 Prose quoting a listed header name before another quoted word loses that word
 (`the "X-Api-Key", "Accept" headers` prints `"X-Api-Key", "***"`).
+
+In an SBOM, a PURL whose URL is written masked (`...=https://***:***%40host/x`) is no
+credential. If the URL has a later `@` too (`.../@scope/x`), which could end a
+password, the PURL is still warned of, or refused, after its original value is
+accepted.

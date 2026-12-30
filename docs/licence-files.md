@@ -47,7 +47,7 @@ A dependency's files have these lines with `-v` only.
 
 | The file | Line | Declared from it |
 | --- | --- | --- |
-| states a licence, as its text, as a line (`MIT License`), or as [its notice, or a part of it, and nothing more](licence-decision-rules.md#worked-examples) | `FILE=LICENSE: licence file read as MIT` | that licence |
+| states a licence, as its text, as a line (`MIT License`), or as [its notice, or a part of it, and nothing more](licence-decision-examples.md#worked-examples) | `FILE=LICENSE: licence file read as MIT` | that licence |
 | is a notice beside other words, or a text several licences share, of the licence concluded | `FILE=LICENSE.txt: licence file names Apache-2.0, as stated`; `..., as another file does` when no metadata states it | nothing |
 | is such a notice, and nothing agrees with it | [`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice) | nothing |
 | holds several licences | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts), a `WARNING:` when the project has no concluded licence | nothing |
@@ -91,7 +91,7 @@ classifier or another source of the metadata names is taken instead of it.
 ## A changed licence text
 
 A file that matches a licence's text, and is more than
-[its notice](licence-decision-rules.md#worked-examples), is read as that licence
+[its notice](licence-decision-examples.md#worked-examples), is read as that licence
 only when LicenseID finds its whole text in the file, and the words are the
 licence's. Otherwise the file is a
 near miss: nothing is declared from it, and no licence is concluded, also when
@@ -197,6 +197,12 @@ bundled libraries (BSD-3-Clause-Open-MPI, GPL-3.0):
   concluded, as the file holds its text; a licence that it does not hold is not;
 - as an installed dependency, numpy states its `License-Expression`, so
   its licence files are not read by default.
+
+The text of a licence stated is compared with the licence's own words without the
+other texts of the file, up to four copies of each. Beside more copies, or beside
+two texts much like it of which one is changed (BSD-3-Clause beside BSD-2-Clause),
+it can be taken for [a changed text](#a-changed-licence-text), and none is
+concluded.
 
 ## A notice above a GNU text
 

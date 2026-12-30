@@ -44,8 +44,9 @@ __all__ = [
 #: How many answers are kept, the one used longest ago dropped first: more
 #: than the licence files read of any one package.
 KEPT_ANSWERS: Final = 256
-#: How many copies of the other texts of a file are cut out of it.
-COPIES_CUT: Final = 16
+#: How many copies of the other texts of a file are cut out of it: each costs a
+#: comparison of every text.
+COPIES_CUT: Final = 4
 
 _Answer = TypeVar("_Answer")
 _Key = tuple[str, bytes, str, int, int, int]

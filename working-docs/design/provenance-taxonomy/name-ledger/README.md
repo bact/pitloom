@@ -193,6 +193,7 @@ could give would be missing above.
 | `_loom_dataset_meta` | `merge_metadata` | `field.name` |
 | `assemble.spdx3._ai_package` | `package_provenance` | `key` |
 | `assemble.spdx3._conflict_written` | `named_in` | `self._field` |
+| `assemble.spdx3._dataset_conflicts` | `dataset_conflicts` | `name` |
 | `assemble.spdx3._document_conflicts` | `attach_metadata_field_conflicts` | `name` |
 | `assemble.spdx3._fragments_candidates` | `record` | `self._name` |
 | `assemble.spdx3._fragments_concluded` | `_part_value` | `field` |
@@ -214,6 +215,7 @@ could give would be missing above.
 | `assemble.spdx3._run_record_write_out` | `_commented` | `name` |
 | `assemble.spdx3._run_record_write_out` | `_held_claims` | `name` |
 | `assemble.spdx3._run_record_write_out` | `write_out_values` | `field` |
+| `assemble.spdx3.dataset` | `add_datasets_for_model` | `conflicts.entries` |
 | `assemble.spdx3.provenance` | `build_enrichment_annotation` | `field` |
 | `assemble.spdx3.provenance` | `emit_provenance` | `field` |
 | `core.claim._conflict_json` | `parse_conflict_statement` | `reader.required('field')` |

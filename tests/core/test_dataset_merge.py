@@ -18,7 +18,12 @@ from typing import Any
 
 import pytest
 
-from pitloom.core.dataset_merge import MergedDataset, merge_dataset_references
+from pitloom.core.claim import SourceOutcome, SourceRef
+from pitloom.core.dataset_merge import (
+    MergedDataset,
+    merge_dataset_into,
+    merge_dataset_references,
+)
 from pitloom.core.dataset_metadata import (
     DatasetMetadata,
     DatasetReference,
@@ -263,3 +268,22 @@ def test_the_types_are_filled_with_their_provenance(first: dict[str, Any]) -> No
     metadata = _one([_ref("trainedOn", **first), second]).metadata
     assert metadata.dataset_types == first.get("dataset_types", ["image"])
     assert metadata.provenance == ({} if first else {"dataset_type": "Source: b"})
+
+
+def test_the_outcomes_of_the_sources_of_both_references_are_kept() -> None:
+    """What happened at a source is no value of a field: joined, each once, and
+    no conflict."""
+    first, both, second = (
+        SourceOutcome(source=SourceRef(label=name, kind="card"), outcome="failed")
+        for name in "abc"
+    )
+    target = DatasetMetadata("d", source_outcome=[first, both])
+    warned: set[str] = set()
+    merge_dataset_into(
+        target,
+        DatasetMetadata("d", source_outcome=[both, second]),
+        warned,
+        DatasetModel(name="m"),
+    )
+    assert target.source_outcome == [first, both, second]
+    assert not warned

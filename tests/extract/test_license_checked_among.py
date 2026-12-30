@@ -88,9 +88,9 @@ def test_words_that_are_the_licence_s_are_compared_once() -> None:
     detector.compare.assert_called_once_with(_TEXT, "MIT")
 
 
-def _finds(marks: dict[str, str]) -> Any:
-    """A detector that finds each licence of *marks* at the first of its mark, as
-    it is; ``ISC`` is changed as long as an ``x`` is in the text."""
+def _finds(marks: dict[str, str], *runs: object) -> Any:
+    """A detector that finds each licence of *marks* at the first of its mark, with
+    *runs*; ``ISC`` is changed as long as an ``x`` is in the text."""
 
     def compare(text: str, licence: str) -> dict[str, object]:
         if licence == "ISC":
@@ -98,7 +98,7 @@ def _finds(marks: dict[str, str]) -> Any:
         start = text.find(marks[licence])
         if start < 0:
             return comparison(None, "not located")
-        return _at(start, start + len(marks[licence]))
+        return _at(start, start + len(marks[licence]), *runs)
 
     detector: Any = detector_of([row("MIT")])
     detector.compare.side_effect = compare
@@ -126,9 +126,9 @@ def test_every_copy_of_the_other_texts_is_cut(
     assert asks.count("ISC") == asked
 
 
-@pytest.mark.parametrize(("copies", "is_changed"), [(16, False), (17, True)])
+@pytest.mark.parametrize(("copies", "is_changed"), [(4, False), (5, True)])
 def test_the_copies_cut_are_bounded(copies: int, is_changed: bool) -> None:
-    assert COPIES_CUT == 16
+    assert COPIES_CUT == 4
     text = "i" + " xm" * copies
     found = checked_among(_finds({"MIT": "xm"}), text, "ISC", ["MIT"])
     assert found.is_changed == is_changed
@@ -147,6 +147,18 @@ def test_a_next_copy_whose_words_differ_is_not_cut() -> None:
     detector.compare.side_effect = compare
     assert checked_among(detector, "i x xm", "ISC", ["MIT"]).is_changed
     assert all(call.args[0].strip() for call in detector.compare.call_args_list)
+
+
+def test_the_first_copy_of_a_changed_text_is_cut_too() -> None:
+    detector = _finds({"MIT": "xm"}, _CHANGE)
+    assert not checked_among(detector, "i xm", "ISC", ["MIT"]).is_changed
+
+
+def test_a_text_with_no_next_copy_is_not_looked_for_again() -> None:
+    detector = _finds({"MIT": "xm", "Zlib": "xz"})
+    assert not checked_among(detector, "i xz xm xm xm", "ISC", ["MIT", "Zlib"])[0]
+    asks = [call.args[1] for call in detector.compare.call_args_list]
+    assert (asks.count("MIT"), asks.count("Zlib")) == (3, 2)
 
 
 def test_without_a_known_place_the_first_answer_stays() -> None:
