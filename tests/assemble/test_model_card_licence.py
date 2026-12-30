@@ -449,3 +449,10 @@ def test_a_converter_copies_the_name_alone(
     graph = _graph(generate_model_sbom(model, enrich=True))
     named = [f"{name} (https://acme.example/L)"] if differs else []
     assert _declared(graph) == sorted(["Acme License", "Apache-2.0", *named])
+
+
+def test_a_card_whose_licences_all_agree_with_the_file(tmp_path: Path) -> None:
+    card = (_NAMED % "acme-license").replace("apache-2.0", "ACME license")
+    graph = _graph(generate_model_sbom(_model(tmp_path, "Acme", card), enrich=True))
+    assert _declared(graph) == ["Acme"]
+    assert not _records(graph)

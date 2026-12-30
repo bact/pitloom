@@ -108,7 +108,8 @@ _ACME_LINK = f"Acme ({_LINK})"
         (["mit", "other"], None, _LINK, ("mit",), (_AT,), "other"),
         (["mit", "other"], " ", _LINK, ("mit",), (_AT,), "other"),
         (["mit", "other"], "other", _LINK, ("mit",), (_AT,), "other"),
-        (["mit", "other"], "unknown", _LINK, ("mit",), (_AT,), "other"),
+        (["mit", "other"], "custom", _LINK, ("mit",), (_AT,), "other"),
+        (["mit", "other"], "NOASSERTION", _LINK, ("mit",), (_AT,), "other"),
         # no other beside a licence: the name is not read
         ("other", "Acme", _LINK, (), (), "other"),
         (["other"], "Acme", _LINK, (), (), "other"),
