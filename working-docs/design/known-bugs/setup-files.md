@@ -18,6 +18,11 @@ gaps), and the
 
 ### Found in review rounds, not yet prioritised
 
+- [ ] **A slow pattern in a project's PDM settings hangs the run (S-M,
+  0.26.1).** `[tool.pdm.version] pattern` is run by pdm-backend in-process; one
+  that backtracks heavily on a 50-character file was still running after 120 s,
+  with no line. A local directory has no time cap; a Git URL's clone was not
+  checked. *Found 2026-12-30.*
 - [ ] **A `setup()` call that never runs gives the name and version (S-M).**
   `iter_setup_calls` takes the first call in the file, so one in a function
   nobody calls wins over the real one (`9.9.9` for a wheel's `1.0.0`). Fix:
