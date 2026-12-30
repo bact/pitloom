@@ -165,7 +165,8 @@ You may obtain a copy of the License at
     ],
     ids=["several-texts", "notice"],
 )
-def test_a_text_of_the_metadata_has_one_line(  # pylint: disable=too-many-arguments
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_a_text_of_the_metadata_has_one_line(
     tmp_path: Path,
     route: str,
     with_file: bool,
