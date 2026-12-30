@@ -42,12 +42,12 @@ project.
   some projects are in it in two formats.
   Do: record the source of each version, and count the sources before trusting
   a version column.
-- **An installed version can be one the project forbids.** flake8 7.3.0
-  declares `pycodestyle<2.15.0,>=2.14.0`. Its sdist, read where 2.15.0 is
-  installed, gives an SBOM with `pycodestyle` 2.15.0: a version that release
-  cannot be installed with. 0.25.2 said nothing. 0.26.0 states the same version,
-  with a `WARNING:` and a conflict record (#975); the comparison met this in 6 inputs, 3 of the 7 packages being an
-  extra's.
+- **An installed version can be one the project forbids.** flake8 7.3.0 declares
+  `pycodestyle<2.15.0,>=2.14.0`. Its sdist, read where 2.15.0 is installed,
+  gives an SBOM with `pycodestyle` 2.15.0: a version that release cannot be
+  installed with. 0.25.2 said nothing. 0.26.0 states the same version, with a
+  `WARNING:` and a conflict record (#975); the comparison met this in 6 inputs,
+  3 of the 7 packages being an extra's.
   Do: compare an installed version with the declared range, whatever wins.
 - **A lock that forks let the environment in.** flask 3.1.3's `uv.lock` pins
   `click` at 8.1.8 and 8.3.1, by marker. The lock gives no single version, so the
@@ -97,8 +97,8 @@ project.
 - **At least six inputs lock a package more than once, and 0.26.0 reports
   four**: flask, cleo and two sample projects. cleo's record lists five packages
   at two versions each; flask's `uv.lock` forks 20 packages, of which only `click`
-  is reported. The forks in the locks of pastel and tomlkit get no line; why was
-  not looked into.
+  is reported. The forks in the locks of pastel and tomlkit are of development
+  packages only, so no line is right.
   Do: expect it; `{name: version}` is the wrong type for a lock.
 - **Formats need different reactions.** `requirements.txt` with one name at two
   versions gives no pins at all, since such a file is no longer a list of pins.
@@ -106,8 +106,8 @@ project.
   Do: decide by format whether a contradiction spoils the entry or the file.
 - **Project and extras count together.** A project and its own extra never hold
   two versions in one environment, so two versions mean that the lock forks by
-  marker (or declares extras that conflict, as uv allows). A version that only a dependency group refers to is no candidate.
-  *As documented; not run again.*
+  marker (or declares extras that conflict, as uv allows). A version that only a
+  dependency group refers to is no candidate. *As documented; not run again.*
   Do: define which references make a candidate before counting them.
 
 ## 4. Extras and scope
@@ -168,7 +168,8 @@ project.
   Do: match the strength of the edge to the strength of the evidence.
 - **A dynamic version can be known to be unknown.** For hatch-vcs and
   setuptools-scm the build backend works the version out from the Git tag, so a
-  generator that runs no build cannot read it. 0.26.0 says so and names the setting (#971), where 0.25.2 wrote `unknown` with no line.
+  generator that runs no build cannot read it. 0.26.0 says so and names the
+  setting (#971), where 0.25.2 wrote `unknown` with no line.
   Do: tell "nobody stated it" from "a build would give it".
 
 ## 7. What reviews and measurements found that tests did not

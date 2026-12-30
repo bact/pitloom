@@ -35,7 +35,8 @@ and inputs of the last comparison are in the repository with #1011.
   Do: reduce differences to kinds before anyone reads them, and read the rare
   kinds first.
 - **It costs six minutes.** 5 min 50 s with two processes for 358 runs a side
-  (an earlier comparison; nearly 12 min of processor time), so it can be made again for each release candidate.
+  (an earlier comparison; nearly 12 min of processor time), so it can be made
+  again for each release candidate.
   Do: keep the comparison cheaper than the wish to skip it.
 - **A rule is a claim that can fail.** Each names the pull request, quotes words
   of the change log line, and says what is lost or where the value went. The tool
@@ -67,7 +68,8 @@ tests at #715 and 56,000 at the release.
 - **A warning that went away.** With #1006 three projects without their package
   folder (6 runs) no longer say that the file list may be wrong; the SBOM has no
   file, before and after. The old warning came by accident (the import of a
-  version attribute failed), so its end looked like a gain. It was first reported as harmless, and a reviewer objected.
+  version attribute failed), so its end looked like a gain. It was first
+  reported as harmless, and a reviewer objected.
   Do: treat a message that disappears as a loss until its input is looked at.
 - **The last change altered no SBOM.** The two last heads were compared with each
   other as well (356 runs): no SBOM and no exit status differ, only warnings, in
@@ -90,8 +92,8 @@ tests at #715 and 56,000 at the release.
   the rules, and any other content is told.
   Do: record what was read, not only that something was.
 - **Prose rots faster than data.** The page said that a licence step was lost
-  (it was back), that a rule name was gone (one claim has it), that the
-  root of `loom env` has no version (it has `0.0.0`), and 6 runs for a loss of 4. Three
+  (it was back), that a rule name was gone (one claim has it), that the root of
+  `loom env` has no version (it has `0.0.0`), and 6 runs for a loss of 4. Three
   were typed by hand, some of them four days earlier; the fourth was a generated
   count under a rule that was too wide.
   Do: generate the numbers, and check what each rule counts. For each sentence that stays, search the saved output
@@ -100,9 +102,9 @@ tests at #715 and 56,000 at the release.
   stale, two fresh reviewers still reported eleven and nine points, some of them
   shared. Most were true statements about the wrong runs, or wrong pull requests.
   Do: review the rules against the data, not against the tool's exit status.
-- **A substring is not a value.** A count of licence expressions no longer held as written gave 22
-  runs by searching for the text and 33 by comparing the field: `mit` and
-  `cc-by-4.0` occur elsewhere in an SBOM.
+- **A substring is not a value.** A count of licence expressions no longer held
+  as written gave 22 runs by searching for the text and 33 by comparing the
+  field: `mit` and `cc-by-4.0` occur elsewhere in an SBOM.
   Do: compare the field, not the file.
 
 ## 4. The corpus
@@ -118,9 +120,9 @@ tests at #715 and 56,000 at the release.
   Now the project's code prints a line, or raises an error where the output is
   held back, and only the old release shows it.
   Do: make the forbidden act visible, and check that the old version shows it.
-- **The machine is an input.** 6 inputs (12 runs) warn of a version installed beside the
-  tool, so on another machine those kinds differ. A first attempt also failed at
-  once, as Python imported another checkout of the tool.
+- **The machine is an input.** 6 inputs (12 runs) warn of a version installed
+  beside the tool, so on another machine those kinds differ. A first attempt
+  also failed at once, as Python imported another checkout of the tool.
   Do: list what the comparison takes from its machine, and check which copy of
   the code runs.
 
