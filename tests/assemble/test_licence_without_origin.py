@@ -75,10 +75,9 @@ def test_a_licence_of_no_recorded_origin_is_declared_by_the_caller(
             if e.get("name") == "thing" and e["type"].endswith("Package")
         )
         found = said(graph, package)
-        assert (found.declared, found.concluded) == (
-            [_ELEMENT.get(licence, licence)],
-            [],
-        )
+        value = _ELEMENT.get(licence, licence)
+        concluded = route != "dataset" and licence in ("MIT", "NONE")
+        assert (found.declared, found.concluded) == ([value], [value] * concluded)
         (claim,) = _entries(graph)
         assert (claim["source"], claim["asserter"]) == (_HERE, "sbom-author")
         assert claim.get("note") == (_WORDS if provenance else None)
@@ -96,5 +95,6 @@ def test_a_licence_of_no_recorded_origin_is_declared_by_the_caller(
 def test_what_was_done_to_such_a_licence_is_said(
     licence: str, said_of_it: dict[str, Any]
 ) -> None:
-    (claim,) = _entries(_graph("model", licence, {}))
+    claim, *concluded = _entries(_graph("model", licence, {}))
+    assert [one["asserter"] for one in concluded] == ["pitloom"]
     assert claim.items() >= said_of_it.items()

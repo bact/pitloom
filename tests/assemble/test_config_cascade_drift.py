@@ -69,8 +69,6 @@ _MODEL_REASON = (
     "steer"
 )
 
-_MODEL_LICENCE_REASON = "a model has no concluded licence and no dependencies"
-
 # (entry point, setting) -> why it cannot act on that setting. Declaring it
 # here is what keeps the missing parameter honest: the guard below fails if
 # such a parameter is ever added anyway, since accepting a setting the callee
@@ -82,8 +80,6 @@ _NOT_APPLICABLE: dict[tuple[str, str], str] = {
     ),
     ("build_model", "content_type_detector"): _MODEL_REASON,
     ("generate_model_sbom", "content_type_detector"): _MODEL_REASON,
-    ("build_model", "licence_settings"): _MODEL_LICENCE_REASON,
-    ("generate_model_sbom", "licence_settings"): _MODEL_LICENCE_REASON,
 }
 
 #: A setting that :func:`build` takes as one value and a generator as the

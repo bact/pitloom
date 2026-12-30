@@ -83,7 +83,8 @@ def test_a_model_files_licence_is_the_models_claim(tmp_path: Path) -> None:
     """With the value as recorded, and what changed it."""
     path = _safetensors(tmp_path, {"license": "Apache License 2.0"})
     sbom = generate_model_sbom(path, creation_metadata=CREATED)
-    (claim,) = _claims(graph_of_sbom(sbom), "ai_AIPackage")
+    claim, concluded = _claims(graph_of_sbom(sbom), "ai_AIPackage")
+    assert (concluded["asserter"], concluded["rule"]) == ("pitloom", "sole-statement")
     tool = claim.pop("tool")
     assert tool.startswith("licenseid ")
     assert claim == {
@@ -155,7 +156,7 @@ def test_an_enriched_licence_says_what_it_left_out(tmp_path: Path) -> None:
     path = _safetensors(tmp_path)
     (tmp_path / "README.md").write_bytes(b"---\nlicense: [MIT, other]\n---\n")
     sbom = generate_model_sbom(path, creation_metadata=CREATED, enrich=True)
-    (claim,) = _claims(graph_of_sbom(sbom), "ai_AIPackage")
+    claim, _concluded = _claims(graph_of_sbom(sbom), "ai_AIPackage")
     assert "other" in claim["note"]
     assert claim == _card(value="MIT", note=claim["note"])
 
@@ -261,21 +262,27 @@ def _one(kind: str, entry: str | None, licence: str | None = "mit") -> _Graph:
 _KINDS = pytest.mark.parametrize("kind", ["ai_AIPackage", "dataset_DatasetPackage"])
 
 
+def _declared(graph: _Graph, kind: str) -> dict[str, Any]:
+    """The claim of the one licence declared; a model's is concluded too."""
+    claim, *concluded = _claims(graph, kind)
+    of_model = ["hasConcludedLicense"] * (kind == "ai_AIPackage")
+    assert [c["rule"] for c in concluded] == ["sole-statement"] * len(of_model)
+    assert _relationships(graph) == [*of_model, "hasDeclaredLicense"]
+    return claim
+
+
 @_KINDS
 def test_a_library_callers_words_are_the_note_of_its_claim(kind: str) -> None:
     graph = _one(kind, words_entry("license", "I asked"))
-    assert _claims(graph, kind) == [
-        {
-            "asserter": "sbom-author",
-            "basis": "declared",
-            "change": ["form"],
-            "kind": "caller",
-            "note": "I asked",
-            "source": "tests/my.py",
-            "value": "MIT",
-        }
-    ]
-    assert _relationships(graph) == ["hasDeclaredLicense"]
+    assert _declared(graph, kind) == {
+        "asserter": "sbom-author",
+        "basis": "declared",
+        "change": ["form"],
+        "kind": "caller",
+        "note": "I asked",
+        "source": "tests/my.py",
+        "value": "MIT",
+    }
 
 
 @_KINDS
@@ -286,7 +293,7 @@ def test_a_library_callers_own_claim_is_kept(kind: str) -> None:
         asserter=cm.OTHER_PARTY,
         basis=cm.DECLARED,
     )
-    (claim,) = _claims(_one(kind, claim_entry(given)), kind)
+    claim = _declared(_one(kind, claim_entry(given)), kind)
     assert (claim["source"], claim["asserter"]) == ("notes.txt", "other-party")
     assert claim["value"] == "MIT"
 
@@ -297,8 +304,7 @@ def test_a_licence_given_with_no_entry_is_the_callers(
     kind: str, entry: str | None
 ) -> None:
     """Every reader records its source, so only a caller leaves it out."""
-    graph = _one(kind, entry, "MIT License")
-    (claim,) = _claims(graph, kind)
+    claim = _declared(_one(kind, entry, "MIT License"), kind)
     assert claim.items() >= {
         "asserter": "sbom-author",
         "source": "tests/assemble/test_licence_claims_models.py",
@@ -307,7 +313,6 @@ def test_a_licence_given_with_no_entry_is_the_callers(
         "value": "MIT",
     }.items()  # fmt: skip
     assert "note" not in claim
-    assert _relationships(graph) == ["hasDeclaredLicense"]
 
 
 @_KINDS

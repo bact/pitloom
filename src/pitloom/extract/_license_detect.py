@@ -190,7 +190,6 @@ def _license_files(project_dir: Path) -> tuple[list[str], PastCap | None]:
     files = [n for n in names if os.path.isfile(os.path.join(project_dir, n))]
     picked = pick_license_names(files)
     linked = pick_license_names(link_failures(project_dir))
-    # a Git URL's clone is in a temporary folder: by its path in the repository
     shown, key = clone_path(project_dir) or str(project_dir), str(project_dir)
     kept = within_files_cap(picked, shown, subject="DIR", links=linked, key=key)
     return kept, files_past_cap([*picked, *linked], kept)

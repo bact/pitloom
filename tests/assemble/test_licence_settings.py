@@ -396,7 +396,7 @@ def test_an_unknown_variant_is_refused_by_the_library_and_the_config(
 
 
 @pytest.mark.parametrize("command", ["model", "enrich"])
-def test_both_flags_have_no_effect_on_a_model(
+def test_the_flags_with_no_effect_on_a_model(
     command: str,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

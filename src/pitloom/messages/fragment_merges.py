@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from pitloom.messages._field_writers import DescribedValue
 from pitloom.messages._fragment_merges_say import (
+    say_conclusion_dropped,
     say_conclusion_replaced,
     say_generated_value_replaced,
     say_model_name_replaced,
@@ -34,6 +35,7 @@ from pitloom.messages._fragments_merge import (
     AMBIGUOUS_REFERENCE_LINE,
     AMBIGUOUS_REFERENCES_LINE,
     COMMITS_KEPT_LINE,
+    CONCLUSION_DROPPED_LINE,
     CONCLUSION_REPLACED_LINE,
     ENTRY_CONFLICT_LINE,
     FRAGMENT_CONFLICT,
@@ -83,6 +85,7 @@ __all__ = [
     "AMBIGUOUS_REFERENCE_LINE",
     "AMBIGUOUS_REFERENCES_LINE",
     "COMMITS_KEPT_LINE",
+    "CONCLUSION_DROPPED_LINE",
     "CONCLUSION_REPLACED_LINE",
     "DEFAULTS_UNKNOWN_LINE",
     "DEFAULTS_UNKNOWN_MANY_LINE",
@@ -119,6 +122,7 @@ __all__ = [
     "WORDS_UNKNOWN_LINE",
     "WORDS_UNKNOWN_MANY_LINE",
     "DescribedValue",
+    "say_conclusion_dropped",
     "say_conclusion_replaced",
     "say_defaults_unknown",
     "say_generated_value_replaced",

@@ -118,7 +118,7 @@ def test_the_folder_a_model_of_a_project_is_in(tmp_path: Path) -> None:
         str(tmp_path / "w" / "a.gguf"),  # of a build, by its absolute path
         None,
     )
-    assert found == [None, None, ["w/LICENSE"], ["w/LICENSE"], [], None, None, None]
+    assert found == [None, None, ["w/LICENSE"], ["w/LICENSE"], None, None, None, None]
     model = AiModelMetadata(format_info=AiModelFormatInfo(physical_path="w/bad/m"))
     read_project_licences([model], tmp_path)
     assert model.licence_files is not None

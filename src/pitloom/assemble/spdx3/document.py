@@ -198,8 +198,8 @@ def build(
     supplies stable ids; *provenance* defaults to
     :class:`~pitloom.core.provenance.ProvenanceConfig`'s defaults.
     *content_type_detector* reaches each dependency's originator enrichment.
-    *licence_settings* steers the licence concluded for the main package,
-    each dependency and each model, and which licence files of a dependency are read.
+    *licence_settings* steers the licences concluded, and which licence files of
+    a dependency are read.
     *identity_info_due*, called before the unknown-identity ``INFO:`` (with a
     *registry*), says whether to log it: a batch does once. ``doc.acquisition`` (a
     downloaded archive) adds its hash and one provenance record on the main package

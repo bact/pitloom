@@ -119,4 +119,5 @@ def read_project_licences(models: Iterable[AiModelMetadata], project_dir: Path) 
             folder = project_dir / within
             place = f"{source_path(folder, project_dir)}/"
             read[within] = _read(folder, place, project_dir)
-        model.licence_files = read[within]
+        if read[within] != LicenceFilesRead():
+            model.licence_files = read[within]

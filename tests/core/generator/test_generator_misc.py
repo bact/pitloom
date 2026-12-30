@@ -155,8 +155,8 @@ def test_fixture_license_export(fixture_path: Path) -> None:
 
     When a licence is present, asserts that the assembled ``build_model()``
     output contains one ``hasDeclaredLicense`` relationship (the model file's
-    own statement) pointing to a licence element (``LicenseExpression`` or
-    ``SimpleLicensingText``) whose value matches the extracted license string,
+    own statement; an SPDX id is concluded too) pointing to a licence element
+    (``LicenseExpression`` or ``SimpleLicensingText``) whose value matches the extracted license string,
     up to the case of an SPDX id.
     """
     if not fixture_path.exists():

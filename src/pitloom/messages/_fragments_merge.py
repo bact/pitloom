@@ -262,6 +262,15 @@ CONCLUSION_REPLACED_LINE: Final = Line(
     since="0.26.0",
 )
 
+#: A licence Pitloom concluded for a model, dropped for a fragment that
+#: declares one that differs.
+CONCLUSION_DROPPED_LINE: Final = Line(
+    level="INFO",
+    template=f"{_ELEMENT}licence concluded by Pitloom dropped, as a fragment "
+    "states one that differs; dropped %(dropped)s, none concluded",
+    since="0.26.1",
+)
+
 GENERATED_VALUE_CONFLICT: Final = Message(
     code="generated-value-conflict",
     condition="conflict",
@@ -270,15 +279,19 @@ GENERATED_VALUE_CONFLICT: Final = Message(
         MODEL_NAME_REPLACED_LINE,
         NOT_MEASURED_DROPPED_LINE,
         CONCLUSION_REPLACED_LINE,
+        CONCLUSION_DROPPED_LINE,
     ),
     summary="A fragment states a value Pitloom generated itself, and the "
     "fragment's statement wins, by design: in a project build, a base "
     "model's value generated from the model file, or its name, replaced by "
     "the one the fragments agree on; a merged element now holds a value "
-    "its not-measured provenance entry says was not measured; or a fragment "
-    "concludes another licence for a package than Pitloom did.",
+    "its not-measured provenance entry says was not measured; a fragment "
+    "concludes another licence for a package than Pitloom did; or a fragment "
+    "of a model, such as that of `loom enrich`, declares a licence that "
+    "differs from the one Pitloom concluded.",
     did="Kept the fragment's value or conclusion and dropped Pitloom's, or "
-    "dropped the not-measured provenance entry that no longer holds; the "
+    "dropped the not-measured provenance entry that no longer holds; for a "
+    "model's licence that differs, declared both and concluded none. The "
     "SBOM states what the fragments state.",
     effect="none",
     actor="none",

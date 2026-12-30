@@ -16,7 +16,6 @@ are), :mod:`pitloom.extract._model_licence_conflict` (the record) and
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import replace
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
@@ -97,13 +96,10 @@ def add_card_license(
     """As :func:`add_model_license` for an enrichment *fragment*, from the
     *package* of the base document: the licences the run of *results* added
     and, beside those of a card that differs, the model file's, which the
-    record names too. A merge joins what the base document declares already."""
+    record names too. A merge joins what the base document declares already,
+    and drops what Pitloom concluded there."""
     if ai_model.beside_licences is not None:
         licences = own_licences(ai_model)
-        if licences.record is not None:
-            # the base document may conclude one: the merge settles that
-            record = replace(licences.record, no_conclusion=None)
-            licences = licences._replace(record=record)
         return add_model_license(licences, package, *fragment, escapes)
     added = [
         str(one.claim.value or "")
