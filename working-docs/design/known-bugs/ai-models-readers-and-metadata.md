@@ -34,10 +34,6 @@ index. Fixed entries are in
   knows both: [magika-2-adoption.md](../magika-2-adoption.md).
   *Found 2026-12-29.* Fixed by #1005: a text type is not taken for a file with
   the signature of a binary model format; it is `application/octet-stream`.
-- [ ] **A model name or a CRFsuite label that is shortened in the middle of a
-  URL's password is not masked (S, low).** The masker reads the shortened text,
-  which no longer looks like a URL with a credential. Mask before shortening.
-  *Found 2026-12-28, review of #969.*
 - [ ] **`AiModelUsage` has no producer (M).** `limitations`,
   `safety_risk_assessment`, `known_biases`, `intended_use` and
   `unintended_use` are assembled (`_ai_package.py`) but no reader or Hugging

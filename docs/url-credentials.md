@@ -20,9 +20,10 @@ for a value that holds a credential:
   the command exits 1 (the build hook fails the build), unless the run accepts
   that value by its fingerprint.
 
-Pitloom rewrites two things only: the value of a `code` or `model_key`
-parameter in a URL, a name or a version (`?code=***`), and a credential in a
-value that a conflict record holds (`https://***:***@host/`); see [What is
+Pitloom rewrites three things only: the value of a `code` or `model_key`
+parameter in a URL, a name or a version (`?code=***`), a credential in a
+value that a conflict record holds (`https://***:***@host/`) and one split where a
+value is [shortened](url-credentials-not-detected.md#a-value-it-shortens); see [What is
 masked](#what-is-masked). All else is stated as the source states it.
 
 For CI, turn the `refuse` mode on:

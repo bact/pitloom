@@ -247,3 +247,9 @@ Found by the fact-check of the AI SBOM workshop paper against 0.24.0
   decision, not changed. (Found in the #294 review; reachable with keys
   `"a<U+202E>"` and `"a\\u202e"` in one `ai_informationAboutApplication`
   object.)
+- [x] **A credential in a value that is shortened is not masked (S, 0.26.1).**
+  Fixed by #000: every place that keeps the start of a value (a model's name, a
+  CRFsuite label, a licence's name, a model card's description, a Keras
+  configuration kept as text, an author field, a name PyPI answers) masks it
+  before it cuts it, through `pitloom.core.masked_cut`.
+  *Found 2026-12-28, review of #969.*
