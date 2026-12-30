@@ -197,11 +197,8 @@ declared nor in a conflict, and names more, is named in an `INFO:`
 Each licence of a model card's `license` list is declared and none is
 concluded; the package's comment says that the card does not tell AND from OR.
 Items that name none (`other`, `unknown`, `NOASSERTION`) are left out beside
-one that does, with an `INFO:`, and kept in the provenance. An `other` beside a
-licence is declared by the card's `license_name`, if any, with the
-`license_link` (`Acme (LICENSE.md)`); by the name alone when it is
-an SPDX licence that the link does not contradict. An `other` alone
-stays as it is.
+one that does, with an `INFO:`, and kept in the provenance; an `other`
+unless [`license_name`](licence-lists.md) names it.
 
 ## What Pitloom concludes for a dependency
 
