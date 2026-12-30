@@ -7,7 +7,8 @@
 computed keyword, the ``file:`` directives, the older spellings of a key, and
 the ``PKG-INFO`` beside the two files.
 
-See also: test_setuptools_merge.py (the merge of literals),
+See also: test_computed_licence.py (a computed licence),
+test_setuptools_merge.py (the merge of literals),
 test_setuptools_dynamic_fields.py (beside a ``[project]`` table).
 """
 
@@ -18,7 +19,7 @@ from pathlib import Path
 import pytest
 
 from pitloom.core.project import ProjectMetadata
-from pitloom.extract.project import read_project
+from pitloom.extract.project import _setup_cfg_directives, read_project
 from pitloom.extract.project._requirements_files import setup_cfg_requirement_lines
 from tests._code_records import coded
 
@@ -35,6 +36,19 @@ def _read(root: Path, files: dict[str, str]) -> ProjectMetadata:
     for name, text in files.items():
         (root / name).write_bytes(text.encode("utf-8"))
     return read_project(root)[0]
+
+
+def _count_reads(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """The name of each file a directive lists, once per read of it."""
+    read: list[str] = []
+    real = _setup_cfg_directives.read_listed_file
+
+    def counted(root: Path, name: str, what: str) -> tuple[bool, str | None]:
+        read.append(name)
+        return real(root, name, what)
+
+    monkeypatch.setattr(_setup_cfg_directives, "read_listed_file", counted)
+    return read
 
 
 #: Field -> what setup.cfg states of it, the computed setup() keyword, none.
@@ -142,6 +156,57 @@ def test_a_version_file_holds_a_version_alone(
     assert source.startswith(f"Source: {stated} | ") == (version is not None)
 
 
+@pytest.mark.parametrize("cfg", [True, False], ids=["setup-cfg", "pyproject"])
+@pytest.mark.parametrize(
+    ("listed", "version"),
+    [
+        (["B"] * 40 + ["V"] + ["B"] * 40, "1.2"),
+        (["V"] * 40, None),
+        (["V", "B", "V"], None),
+        (["U"] * 40, None),
+    ],
+    ids=["blank", "version", "around", "placeholder"],
+)
+def test_a_version_file_listed_again_is_read_once(
+    cfg: bool,
+    listed: list[str],
+    version: str | None,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Its text counts as often as it is listed, as in a build."""
+    read = _count_reads(monkeypatch)
+    files = {"B": "\n", "V": "1.2\n", "U": "UNKNOWN\n"}
+    if cfg:
+        files["setup.cfg"] = f"{_CFG}version = file: {', '.join(listed)}\n"
+    else:
+        files["pyproject.toml"] = f"{_TOML}version = {{file = {listed}}}\n"
+    metadata = _read(tmp_path, files)
+    assert metadata.version == version
+    assert metadata.version_placeholder_files == ()
+    assert sorted(read) == sorted(set(listed))
+
+
+def test_two_texts_of_a_version_file_are_held_at_most(tmp_path: Path) -> None:
+    (tmp_path / "V").write_bytes(b"1.2\n")
+    held: list[str] = []
+    found = _setup_cfg_directives.resolve_version_files(
+        ["V"] * 400, tmp_path, "version", held.append
+    )
+    assert (found, held) == ((None, None), ["1.2\n1.2"])
+
+
+def test_a_description_file_listed_again_is_read_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    read = _count_reads(monkeypatch)
+    names = ", ".join(["B", "A", "C"] * 40)
+    files = {"setup.cfg": f"{_CFG}description = file: {names}\n"}
+    files |= {"B": "\n", "A": "One\nmore", "C": "Two"}
+    assert _read(tmp_path, files).description == "One"
+    assert read == ["B", "A", "C"]
+
+
 @pytest.mark.parametrize(
     ("value", "lines"),
     [
@@ -227,28 +292,6 @@ def test_the_licence_expression_of_setup_py(tmp_path: Path) -> None:
 
 
 _MIT = "License :: OSI Approved :: MIT License"
-
-
-@pytest.mark.parametrize(
-    ("keywords", "cfg", "licence"),
-    [
-        ("license_expression=v", "license = BSD\nlicense_expression = MIT", None),
-        (f"license_expression=v, license='X', classifiers=['{_MIT}']", "", None),
-        ("license=v", f"classifiers = {_MIT}", None),
-        (f"license=v, classifiers=['{_MIT}']", "", None),
-        ("license=v", "license_expression = MIT", "MIT"),
-        ("license='X', classifiers=v", f"classifiers = {_MIT}", "X"),
-    ],
-    ids=["expression", "own", "licence", "own-classifier", "higher", "lower"],
-)
-def test_a_computed_licence_ends_the_cascade(
-    keywords: str, cfg: str, licence: str | None, tmp_path: Path
-) -> None:
-    files = {"setup.cfg": f"{_CFG}{cfg}\n", "setup.py": f"setup({keywords})\n"}
-    metadata = _read(tmp_path, files)
-    assert metadata.license_name == licence
-    assert ("license" in metadata.provenance) == (licence is not None)
-    assert metadata.field_conflicts == {}
 
 
 @pytest.mark.parametrize("key", ["license_expression", "license", "license-expression"])

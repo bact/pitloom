@@ -14,6 +14,7 @@ import configparser
 import logging
 import posixpath
 import re
+from collections import Counter
 from collections.abc import Callable, Sequence
 from functools import partial
 from pathlib import Path
@@ -155,13 +156,20 @@ def resolve_version_files(
     with ``\\n`` as setuptools joins them, read for *what*: what *takes*
     makes of it, stripped, ``None`` where the build fails on it (more than a
     version, a comment, a byte-order mark). Credited to the file that holds
-    it. A missing file is left out, silently, one not read warned of."""
-    texts = {n: read_listed_file(project_dir, n, what)[1] or "" for n in names}
-    version = takes("\n".join(texts[name] for name in names).strip())
+    it. A missing file is left out, silently, one not read warned of.
+
+    A file listed again is read once; of the texts that are not blank two are
+    held, as any more are no version either."""
+    copies = Counter(names)
+    stating: list[tuple[str, str]] = []
+    for name in copies:
+        text = (read_listed_file(project_dir, name, what)[1] or "").strip()
+        if text:
+            stating += [(name, text)] * min(copies[name], 2 - len(stating))
+    version = takes("\n".join(text for _, text in stating))
     if version is None:
         return None, None
-    stating = next(name for name in names if texts[name].strip())
-    source = directive_source(stating, "file_directive", None, project_dir)
+    source = directive_source(stating[0][0], "file_directive", None, project_dir)
     return version, source
 
 
@@ -392,16 +400,17 @@ def _resolve_cfg_file_directive(raw: str, project_dir: Path, field: str) -> str 
 def cfg_description(raw: str, project_dir: Path) -> str | None:
     """*raw*, the ``description`` of ``setup.cfg``, or for ``file: a.txt,
     b.txt`` the first line of their text, all that a build writes of it;
-    ``None`` for no text. A listed file that is not there has one
-    ``WARNING:`` per process."""
+    ``None`` for no text. A file listed again is read once. One that is not
+    there has one ``WARNING:`` per process."""
     match = _DIRECTIVE_RE.match(raw)
     if not (match and match.group(1) == "file"):
         return raw or None
     what = "setup.cfg metadata.description"
-    texts: list[str] = []
-    for name in _listed_names(match.group(2)):
+    line: str | None = None
+    for name in dict.fromkeys(_listed_names(match.group(2))):
         exists, text = read_listed_file(project_dir, name, what)
-        texts.append(text or "")
+        # of the joined text: that of the first file that is not blank
+        line = line or (text or "").strip().partition("\n")[0].strip() or None
         if not exists:
             emit(
                 log,
@@ -412,4 +421,4 @@ def cfg_description(raw: str, project_dir: Path) -> str | None:
                 file=name,
                 field=what,
             )
-    return "\n".join(texts).strip().partition("\n")[0].strip() or None
+    return line

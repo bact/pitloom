@@ -183,16 +183,18 @@ values pages.
   read on without the value: a wrong type is ignored; a setup() keyword that is
   treated as undeclared leaves the field to setup.cfg, and one whose value only
   running setup.py tells leaves it out, setup.cfg's too, as a build may use
-  either, but for a version that the PKG-INFO of an unpacked sdist states; of
-  several setup() calls that name different projects, one project's are read; a
-  setup.cfg value that is not read is left out; a [project] with no name leaves
-  setup.cfg and setup.py to name the project; a listed file not there gives no
-  requirements; a [tool.poetry] relayed from a Poetry read skips Poetry's
-  gap-fill, while poetry.lock's pins still apply. 'loom fragment list' says a
-  refused [project] or too long a number as a WARNING too, and lists the
-  fragments with SAME_DOCUMENT=-. A warning pyproject-metadata gives before it
-  refuses the [project] is said as a WARNING ahead of the ERROR, once per file
-  and text per process.
+  either, but for a version that the PKG-INFO of an unpacked sdist states;
+  beside a licence so left out a licence classifier still counts, and a licence
+  file with nothing that agrees concludes none; of several setup() calls that
+  name different projects, one project's are read; a setup.cfg value that is not
+  read is left out; a [project] with no name leaves setup.cfg and setup.py to
+  name the project; a listed file not there gives no requirements; a
+  [tool.poetry] relayed from a Poetry read skips Poetry's gap-fill, while
+  poetry.lock's pins still apply. 'loom fragment list' says a refused [project]
+  or too long a number as a WARNING too, and lists the fragments with
+  SAME_DOCUMENT=-. A warning pyproject-metadata gives before it refuses the
+  [project] is said as a WARNING ahead of the ERROR, once per file and text per
+  process.
 - **Tell the user**: which value is refused or ignored and what was expected, as
   the line says; a WARNING leaves the field out of the SBOM or takes it from
   another source. They fix the value in the file named and generate again. Do

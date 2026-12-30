@@ -41,7 +41,9 @@ conflict.
 - If they **agree**, or only one source states a licence, there is one
   `hasDeclaredLicense` and one `hasConcludedLicense`, pointing at the same
   licence (but a bare `GPL-2.0` is concluded as `GPL-2.0-only`, and a text
-  that names no licence concludes none). A licence name LicenseID reads as
+  that names no licence concludes none, nor does a licence file alone beside a
+  `license` that [`setup.py` computes](metadata-provenance-project.md#setup-files)).
+  A licence name LicenseID reads as
   the other value's id (a classifier's `MIT License` and a detected `MIT`,
   both `MIT`) agrees too.
   Which licence is concluded when one says more than the other is in

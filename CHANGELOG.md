@@ -49,9 +49,10 @@ and this project adheres to
   one line, no longer guessed from `__about__.py` ([#1015])
 - Python's own warnings about a project's source, such as an invalid escape,
   are no longer printed ([#1015])
-- A `setup()` keyword that is not a literal has no value: `setup.cfg`'s, or a
-  classifier for a licence, no longer stands in for it, but for the name
-  ([#000])
+- A `setup()` keyword that is not a literal has no value: `setup.cfg`'s no
+  longer stands in for it, but for the name ([#000])
+- Beside a `license` that `setup.py` computes, a licence file that nothing else
+  agrees with is declared, no longer concluded ([#000])
 - A `setup()` call that cannot run, or of another module (`django.setup()`), is
   not read; calls that may each run count only where they agree ([#000])
 - `setup.cfg` `description = file:` gives the first line of the file's text, as
@@ -72,8 +73,8 @@ and this project adheres to
   version `setup.py` computes or setuptools-scm finds ([#000])
 - A `file:` licence in `setup.cfg`, which setuptools refuses, is left out with
   one line ([#000])
-- A `[tool.pdm]`, `[tool.hatch]` or `[tool.setuptools]` version setting of the
-  wrong type is ignored with one line; it ended the run ([#000])
+- A PDM, Hatch or setuptools `[tool]` table for the version that is no table is
+  ignored with one line; PDM's and Hatch's ended the run ([#000])
 
 ## [0.26.0] - 2026-12-30
 

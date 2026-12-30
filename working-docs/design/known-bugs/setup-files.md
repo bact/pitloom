@@ -58,8 +58,8 @@ gaps), and the
   Fixed by #000: a function nothing names is left out; where several calls may
   run, a keyword counts only when all give it alike; the first name stands.
 - [x] **A computed `setup.py` value was replaced by `setup.cfg`'s (S).** Fixed
-  by #000: it ends the cascade (a licence's classifiers too), said once; the
-  name alone still falls back.
+  by #000, said once; the name alone still falls back. Another statement of a
+  licence, such as a classifier, stands; a licence file alone concludes none.
 - [x] **`description = file: d.txt` was written as the description (S,
   0.26.1).** Fixed by #000: the first line of the text, as in a wheel.
 - [x] **A version file was copied unchecked (S, 0.26.1).** Fixed by #000, for

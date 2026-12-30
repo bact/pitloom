@@ -120,13 +120,9 @@ def known_options(
 ) -> tuple[SetupOptions, SetupOptions]:
     """*cfg* and *py* less each option whose value in *py* is not known: the
     project states it, and neither file says what it is; one that a build of
-    the project told is kept in *py*. Of the licence
-    options, less those after it too: a build uses them where it states
-    none, which is not known."""
+    the project told is kept in *py*. Another option of the same field stays, a
+    licence classifier beside an unknown ``license`` too (:func:`licence_unread`)."""
     unknown = {key for key, option in py.items() if option.unknown}
-    for index, key in enumerate(LICENCE_OPTIONS):
-        if key in unknown:
-            unknown.update(LICENCE_OPTIONS[index:])
     return (
         {key: option for key, option in cfg.items() if key not in unknown},
         {
@@ -135,6 +131,12 @@ def known_options(
             if key not in unknown or (option.unknown and option.value is not None)
         },
     )
+
+
+def licence_unread(py: SetupOptions) -> bool:
+    """Whether *py*, the options of ``setup.py`` before :func:`known_options`,
+    give a ``license_expression`` or a ``license`` whose value is not known."""
+    return any(key in py and py[key].unknown for key in LICENCE_OPTIONS[:-1])
 
 
 #: The key of an option that is no setuptools option: the file may declare

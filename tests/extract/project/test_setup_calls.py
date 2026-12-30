@@ -11,6 +11,7 @@ See also: test_setuptools_py.py (its keywords), test_package_dir.py.
 from __future__ import annotations
 
 import ast
+import sys
 from pathlib import Path
 
 import pytest
@@ -256,3 +257,35 @@ def test_a_double_star_leaves_a_keyword_of_another_call_unknown(
         "url may differ in a ** of another setup() call; value not read, nor is"
         " setup.cfg's used",
     ]
+
+
+def _calls_made(tree: ast.Module, found: int) -> int:
+    """How many functions a :func:`setup_calls` of *tree* that gives *found*
+    calls or resumes: its work, whatever the machine."""
+    made = 0
+
+    def count(_frame: object, event: str, _arg: object) -> None:
+        nonlocal made
+        made += event in ("call", "c_call")
+
+    held = sys.getprofile()
+    sys.setprofile(count)
+    try:
+        calls = setup_calls(tree)
+    finally:
+        sys.setprofile(held)
+    assert len(calls) == found
+    return made
+
+
+@pytest.mark.parametrize("module", ["m{}", "setuptools.m{}"], ids=["other", "build"])
+def test_the_work_grows_with_the_file_not_its_square(module: str) -> None:
+    """A name imported many times, and called as often."""
+
+    def tree(lines: int) -> ast.Module:
+        code = [f"import {module.format(i)} as x" for i in range(lines)]
+        return ast.parse("\n".join(code + ["x.setup(name='a')"] * lines))
+
+    # of no build module, the first call alone is read
+    few, many = (1, 1) if module == "m{}" else (100, 400)
+    assert _calls_made(tree(400), many) < 6 * _calls_made(tree(100), few)

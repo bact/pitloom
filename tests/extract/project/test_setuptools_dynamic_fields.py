@@ -147,11 +147,16 @@ def test_the_two_files_can_conflict(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("keyword", ["license", "license_expression"])
-def test_a_computed_licence_is_not_that_of_the_classifiers(
+def test_the_classifiers_stand_beside_a_computed_licence(
     keyword: str, tmp_path: Path
 ) -> None:
+    """Not setup.cfg's ``license``, which a build does not use; the classifiers
+    are the ``[project]`` table's."""
     project = 'classifiers = ["License :: OSI Approved :: MIT License"]'
-    files = {"setup.cfg": _CFG, "setup.py": f"setup({keyword}=v)\n"}
+    cfg = "" if keyword == "license_expression" else _CFG
+    files = {"setup.cfg": cfg, "setup.py": f"setup({keyword}=v)\n"}
     metadata = _read(tmp_path, ["license"], files, project=project)
-    assert metadata.license_name is None
-    assert "license" not in metadata.provenance
+    assert metadata.license_name == "MIT License"
+    assert "project.classifiers" in metadata.provenance["license"]
+    assert len(metadata.stated_licences) == 1
+    assert metadata.licence_unread

@@ -122,19 +122,35 @@ class _RunningCode:
         self._left += self._waiting.pop(name, [])
 
 
+def _setup_origin(dotted: str) -> str | None:
+    """The package of :data:`_SETUP_PACKAGES` that *dotted* is, or is in, or
+    *dotted* itself when one is in it (``numpy``); ``None`` for any other."""
+    for package in _SETUP_PACKAGES:
+        if f"{dotted}.".startswith(f"{package}."):
+            return package
+        if package.startswith(f"{dotted}."):
+            return dotted
+    return None
+
+
 def _imported_names(tree: ast.Module) -> dict[str, set[str]]:
-    """Each name *tree* imports -> what it stands for, dotted."""
+    """Each name *tree* imports -> what it stands for, by
+    :func:`_setup_origin`: few, however many times it is imported."""
     found: dict[str, set[str]] = {}
+
+    def add(name: str, dotted: str) -> None:
+        origin = _setup_origin(dotted)
+        if origin is not None:
+            found.setdefault(name, set()).add(origin)
+
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
                 root = alias.name.partition(".")[0]
-                bound = (alias.asname, alias.name) if alias.asname else (root, root)
-                found.setdefault(bound[0], set()).add(bound[1])
+                add(alias.asname or root, alias.name if alias.asname else root)
         elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
             for alias in node.names:
-                bound = alias.asname or alias.name, f"{node.module}.{alias.name}"
-                found.setdefault(bound[0], set()).add(bound[1])
+                add(alias.asname or alias.name, f"{node.module}.{alias.name}")
     return found
 
 

@@ -54,6 +54,7 @@ from pitloom.extract.project._setuptools_options import (
     SetupOptions,
     extras_complete,
     known_options,
+    licence_unread,
     merge_setup_options,
     option_located,
     option_value,
@@ -298,7 +299,9 @@ def build_setuptools_project(
     :func:`~pitloom.extract.project._setuptools_options.merge_setup_options`;
     name ``""`` when neither file names the project. *quiet* silences the
     ``WARNING:`` for an ``extras_require`` entry that cannot be used and for
-    the authors."""
+    the authors. *py* holds the options whose value is not known, for
+    :attr:`~pitloom.core.project.ProjectMetadata.licence_unread`."""
+    unread = licence_unread(py)
     cfg, py = known_options(cfg, py)
     merged = _stated_options(merge_setup_options(cfg, py), cfg)
     merged, files = read_listed_requirements(merged, quiet=quiet)
@@ -316,6 +319,7 @@ def build_setuptools_project(
         dependencies=dependencies,
         dependency_claims=dependency_claims,
         dependency_files=files,
+        licence_unread=unread,
     )
     metadata.provenance = _provenance(merged, cfg, authors_split)
     metadata.version_placeholder_files = tuple(

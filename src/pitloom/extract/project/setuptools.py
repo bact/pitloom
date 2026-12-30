@@ -284,10 +284,10 @@ def read_setuptools(
     name = option_value(cfg_options, "name") or ""
     py_options = _read_py_options(project_dir, name=name, quiet=quiet)
     has_version = "version" in cfg_options or "version" in py_options
-    cfg_options, py_options = known_options(cfg_options, py_options)
     metadata, licence_from = build_setuptools_project(
         cfg_options, py_options, quiet=quiet
     )
+    cfg_options, py_options = known_options(cfg_options, py_options)
     if not metadata.name:
         raise CodedFileNotFoundError(
             PROJECT_NAME_MISSING, line=SETUPTOOLS_NAME_LINE, dir=project_dir

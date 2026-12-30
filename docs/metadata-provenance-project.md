@@ -115,8 +115,11 @@ with the same one `WARNING:`. No version is guessed from another file.
   when all of them give it alike, however spelled; one call may state the name
   for all. Of calls that name different projects, those of one are read (the
   first outside a function, else the first), with a `WARNING:`.
-- A `license_expression` or `license` that `setup.py` computes leaves the
-  licence unknown: no `license` or classifier after it is taken instead.
+- A `license_expression` or `license` that `setup.py` computes is not read, and
+  `setup.cfg`'s value of the same key is not taken for it. What else states a
+  licence, such as a classifier, is declared; a licence file that nothing else
+  agrees with is declared, and
+  [none is concluded](licence-decision-rules.md#what-pitloom-concludes-for-a-project).
 - The version of an unpacked sdist is taken from the `PKG-INFO` of the project
   beside the files where `setup.py` computes it, which the `WARNING:` says, or
   where setuptools-scm finds it and neither file has one.
