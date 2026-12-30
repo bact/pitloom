@@ -34,7 +34,7 @@ from pitloom.core.model_originators import (
     ORIGINATORS_PROVENANCE_KEY,
     originator_names_cut,
 )
-from pitloom.core.passed_over_room import PassedOverRoom, with_count
+from pitloom.core.passed_over_room import PassedOverRoom, with_count, written_chars
 from pitloom.core.source_metadata import MAX_MODEL_ENTRIES, record_scalar_property
 from pitloom.extract.ai_model._content_claims import (
     content_source,
@@ -167,10 +167,10 @@ def _repeated_record(
             others.setdefault(value, place)
     # What a record of any size writes: the key, as its field and in its rule,
     # and the value that stands.
-    once = 2 * len(field) + len(kept)
+    once = 2 * written_chars(field) + written_chars(kept)
     listed: dict[str, str] = {}
     for value, place in others.items():
-        if room.take(len(value) + (0 if listed else once)):
+        if room.take(written_chars(value) + (0 if listed else once)):
             listed[value] = place
     over = len(others) - len(listed)
     record = cm.ConflictRecord(

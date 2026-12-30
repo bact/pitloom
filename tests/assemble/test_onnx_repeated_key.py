@@ -23,6 +23,7 @@ import pytest
 from pitloom import __main__
 from pitloom.assemble import generate_model_sbom, generate_project_sbom
 from pitloom.core import passed_over_room
+from pitloom.core.credential_policy import CredentialPolicy, fingerprint
 from tests._author_routes import CREATED, hook_sbom
 from tests._license_graph import license_targets
 from tests._spdx3_validate import assert_spdx3_valid
@@ -224,6 +225,43 @@ def test_the_length_of_the_values_is_capped(
     assert list(_records(sbom)) == ["a"]
     err = capsys.readouterr().err
     assert "character conflict-record cap; 2 other" in err
+
+
+def test_the_length_counted_is_that_written(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A control character is nine in the SBOM."""
+    once = 2 * len("property.metadata_props.a") + len("z")
+    cap = replace(passed_over_room.PASSED_OVER_CHARS_CAP, limit=once + 18)
+    monkeypatch.setattr(passed_over_room, "PASSED_OVER_CHARS_CAP", cap)
+    props = [("a", value) for value in ("\x01" * 3, "\x01" * 2, "z")]
+    (record,) = _records(_model(_write(tmp_path / "m.onnx", *props))).values()
+    assert [one["value"] for one in record["candidate"]] == ["z", "\\u0001" * 2]
+
+
+@pytest.mark.parametrize("accepted", [True, False])
+def test_a_credential_in_the_value_that_stands_is_masked(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], accepted: bool
+) -> None:
+    """In the metadata and the record alike; one accepted is not refused."""
+    url = "https://bob:FAKEpw12345@x.org/a"
+    policy = CredentialPolicy(
+        refuse=True, accepted=frozenset([fingerprint(url)] if accepted else [])
+    )
+    model = _write(tmp_path / "m.onnx", ("u", "ok"), ("u", url))
+    if not accepted:
+        with pytest.raises(ValueError, match="credentials"):
+            generate_model_sbom(model, creation_metadata=CREATED, credentials=policy)
+        return
+    sbom = generate_model_sbom(model, creation_metadata=CREATED, credentials=policy)
+    err = capsys.readouterr().err
+    (kept,) = (o["metadata"] for o in _statements(sbom) if "metadata" in o)
+    masked = "https://***:***@x.org/a"
+    assert kept["metadata_props.u"] == masked
+    values = [one["value"] for one in _records(sbom)["u"]["candidate"]]
+    assert values == [masked, "ok"]
+    assert "FAKEpw12345" not in sbom + err
+    assert "as written" not in err and "the SBOM states it masked" in err
 
 
 def test_no_value_is_said(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
