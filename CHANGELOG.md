@@ -92,6 +92,9 @@ and this project adheres to
   one line ([#1028])
 - A PDM, Hatch or setuptools `[tool]` table for the version that is no table is
   ignored with one line; PDM's and Hatch's ended the run ([#1028])
+- "Or any later version" or "only" in a notice above a whole GPL, LGPL or AGPL
+  text is read: such a package concludes `GPL-2.0-or-later`, no longer
+  `GPL-2.0-only`; metadata that states the other is a conflict ([#1029])
 
 ## [0.26.0] - 2026-12-30
 
@@ -1009,6 +1012,7 @@ and this project adheres to
 [#1022]: https://github.com/bact/pitloom/pull/1022
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
+[#1029]: https://github.com/bact/pitloom/pull/1029
 [#1017]: https://github.com/bact/pitloom/pull/1017
 [#1021]: https://github.com/bact/pitloom/pull/1021
 [#1024]: https://github.com/bact/pitloom/pull/1024

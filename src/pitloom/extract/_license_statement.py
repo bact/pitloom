@@ -17,7 +17,8 @@ not a guess: a notice, a tie, a near miss, several texts.
 See also: :mod:`pitloom.extract._license_relation` (how two statements
 relate), :mod:`pitloom.extract._license_conclude` (the licence concluded),
 :mod:`pitloom.extract._license_text_match` (helpers this one shares),
-:mod:`pitloom.extract._license_variant` (the forms of an id) and
+:mod:`pitloom.extract._license_variant` (the forms of an id),
+:mod:`pitloom.extract._license_variant_above` (a notice above a text) and
 :mod:`pitloom.extract._license_notice` (a notice by its words).
 """
 
@@ -60,6 +61,7 @@ from pitloom.extract._license_variant import (
     variant_candidates,
     variant_twins,
 )
+from pitloom.extract._license_variant_above import variant_above
 from pitloom.extract._licenseid_relay import relay_licenseid_warnings
 
 #: How a statement was read.
@@ -269,6 +271,20 @@ def _one_text(
     )
 
 
+def _with_variant_above(found: LicenseStatement, text: str) -> LicenseStatement:
+    """*found*, the statement of *text*, with the variant a notice above a whole
+    text states (:func:`~pitloom.extract._license_variant_above.variant_above`):
+    LicenseID reads the text alone, which leaves it open."""
+    if (found.method, found.outcome, found.variant_stated) != (MATCHED, ID, False):
+        return found
+    bare = found.expression or ""
+    stated = variant_above(text, bare)
+    if stated is None:
+        return found
+    others = tuple(sorted({*found.same_text, *variant_twins(stated)} - {stated}))
+    return replace(found, expression=stated, variant_stated=True, same_text=others)
+
+
 def _whole_notice(
     detector: LicenseDetector,
     rest: str,
@@ -400,7 +416,7 @@ def _read_text(
     if found is None:
         return LicenseStatement(source.label, MATCHED, NOT_READ, path=source.path)
     if found.outcome != NOTICE and not found.fragments:
-        return found
+        return _with_variant_above(found, text)
     return ask_detector(whole, declared=declared) or found
 
 
