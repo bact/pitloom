@@ -31,3 +31,9 @@ Taken, owner to confirm:
 `loom env` does not run this code: same bytes, 3.0 s before and 3.1 s after. Its
 several copies are `installed-metadata-ambiguous/package`, which the ruling does
 not name and the owner was not asked about: no record there.
+
+Known gap: a claim, a candidate and the `WARNING:` name a folder by its last name
+only (`candidate_dir.name` in `extract/project/installed.py`), as before. So
+`p.egg-info` and `src/p.egg-info` read alike in one record, and two such folders
+of one version are one candidate. The path from the project would tell them
+apart, but it changes the text of claims written today.
