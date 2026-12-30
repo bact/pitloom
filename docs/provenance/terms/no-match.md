@@ -13,6 +13,7 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `no-claim-reason`: why a source that was read gave no claim.
 
-What was compared matches nothing in the known set.
+No match was found: what was compared matches nothing in the known set, or it
+cannot be told whether anything was compared.
 
 Method: [`inconclusive`](inconclusive.md).

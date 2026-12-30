@@ -30,6 +30,7 @@ from pitloom.core.provenance import (
     unescape_provenance_comment_part,
     unescape_provenance_value,
 )
+from pitloom.core.shown_address import shown_address
 from pitloom.core.unkept_params import shown_masked
 from pitloom.export._spdx3_credentials._fields import (
     CLAIM_COMMENT_PREFIX,
@@ -53,14 +54,15 @@ from pitloom.export._spdx3_credentials._fields import (
     is_text_name,
     with_tokens,
 )
-from pitloom.export._spdx3_credentials._hit import hit_alone, read_hit
-from pitloom.export._spdx3_credentials._places import At, json_nodes, pointer_text
+from pitloom.export._spdx3_credentials._hit import quoted, read_hit
+from pitloom.export._spdx3_credentials._places import At, Pointers, json_nodes
 from pitloom.export._spdx3_credentials._statements import (
     Value,
     keyed,
     outcome_values,
     statement_values,
 )
+from pitloom.messages._field_writers import NAME_CHARACTERS, cut_masked
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -81,12 +83,14 @@ class GraphFinding:
     """A credential found in a URL-typed value of a graph: the first place
     it stands. Its ``repr`` shows no credential."""
 
-    #: The spdxId (or ``@id``) of the element holding it, masked.
+    #: The spdxId (or ``@id``) of the element holding it, masked, a long one
+    #: cut (:func:`element_name`).
     element: str
     #: Where in that element (RFC 6901); for a statement or provenance
     #: comment, on into the statement's JSON (``/statement/metadata/<key>``)
     #: or the comment's provenance entry (``/comment/<field>/note``): the
-    #: last part names no JSON value of the element.
+    #: last part names no JSON value of the element. The start of a very long
+    #: one (:data:`~pitloom.export._spdx3_credentials._places.POINTER_CHARACTERS`).
     pointer: str
     #: :func:`pitloom.core.credential_policy.fingerprint` of the whole value.
     fingerprint: str
@@ -99,7 +103,7 @@ class GraphFinding:
     #: back): what a line shows, masked,
     #: so the masker sees what the detector saw. *value* when the same. Of
     #: a statement's text, the credential alone
-    #: (:func:`~pitloom.export._spdx3_credentials._hit.hit_alone`).
+    #: (:func:`~pitloom.export._spdx3_credentials._hit.quoted`).
     read: str = field(default="", repr=False)
 
     @property
@@ -278,14 +282,19 @@ def graph_strings(graph: list[dict[str, Any]]) -> Iterator[str]:
 
 
 def element_name(element: dict[str, Any]) -> str:
-    """*element*'s id, masked; for one without, its type."""
+    """*element*'s id, masked and, when long, cut, so a line for each of many
+    values does not copy it whole; for one without an id, its type."""
     name = element.get("spdxId") or element.get("@id")
     if not name and "@context" in element:
         return "(the document's top level)"
     if not name:
         kind = element.get("type") or "an element"
         return shown_masked(f"({kind} without an id)")
-    return shown_masked(name if isinstance(name, str) else str(name))
+    text = name if isinstance(name, str) else str(name)
+    shown = shown_masked(text)
+    # Only where a value is masked may a password stand after the host.
+    shown = shown_address(text) if "***" in shown else shown
+    return cut_masked(shown, NAME_CHARACTERS)
 
 
 def _value_hit(
@@ -299,7 +308,7 @@ def _value_hit(
         if hit is not None:
             read, first = hit
             if reading.hit_only:
-                read = hit_alone(read, first.weak, reading)
+                read = quoted(first, reading)
             return text, read, first
     return None
 
@@ -315,7 +324,7 @@ def find_graph_credentials(
     A finding is of the text the credential is in, as read back or as
     written: its fingerprint is what an acceptance names."""
     found: dict[str, GraphFinding] = {}
-    shown: dict[str, str] = {}  # each key a pointer names, masked once
+    pointers = Pointers()
     # The words of a claim stand in thousands of entries. Of this call alone:
     # a value may hold a credential.
     read_once = lru_cache(maxsize=_REMEMBERED_VALUES)(read_hit)
@@ -333,7 +342,7 @@ def find_graph_credentials(
             name = name or element_name(element)
             found[text] = GraphFinding(
                 name,
-                pointer_text(at.keys(), shown),
+                pointers.text(at),
                 fingerprint(text),
                 first,
                 text,

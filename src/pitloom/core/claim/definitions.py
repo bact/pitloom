@@ -337,10 +337,17 @@ _NO_CLAIM_REASON: Final = {
         "or with a word changed."
     ),
     "tie-unbroken": "Two licences match equally well, and nothing picks one.",
-    "no-match": "What was compared matches nothing in the known set.",
+    "no-match": (
+        "No match was found: what was compared matches nothing in the known set, "
+        "or it cannot be told whether anything was compared."
+    ),
     "names-no-license": "The stated value, or the text of the file, names no licence.",
     "no-weight-signals": (
         "A tool computed nothing from the model's weights that it could compare."
+    ),
+    "no-reference": (
+        "A tool had no reference to compare the model's weights with, so it "
+        "compared none."
     ),
 }
 

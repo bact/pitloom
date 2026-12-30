@@ -233,7 +233,7 @@ def _text_reading(
     :func:`~pitloom.export._spdx3_credentials._fields.is_value_key`). A
     conflict record is prose throughout: each URL in it is masked before it
     is written. So is what a claim holds of a field whose value is prose
-    (:data:`FREE_TEXT_RECORD_FIELDS`: a licence's text), but an expression
+    (:data:`FREE_TEXT_RECORD_FIELDS`: a licence's text), but a licence of one line
     (:func:`~pitloom.export._spdx3_credentials._fields.claim_text_reading`)."""
     if path.prose:
         return claim_text_reading(path.prose, text)

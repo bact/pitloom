@@ -25,7 +25,7 @@ functions in :mod:`pitloom.extract.lock.uv`,
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Iterable, Iterator, Set
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
@@ -36,7 +36,7 @@ from pitloom.core.extra_gate import is_extra_gated
 from pitloom.core.locked_hash import LockedHash
 from pitloom.core.pep508 import parse_requirement
 from pitloom.core.project import ProjectMetadata
-from pitloom.extract.lock.common import is_usable_version
+from pitloom.extract.lock.common import is_usable_version, packages_named
 from pitloom.messages.lock_files import Said
 
 log = logging.getLogger(__name__)
@@ -55,19 +55,6 @@ __all__ = [
 ExtraPinExtractor = Callable[[Path, str, frozenset[str], Said], list[str]]
 
 _HashExtractor = Callable[[Path, list[str]], dict[str, LockedHash] | None]
-
-
-def packages_named(packages: object, wanted: Set[str]) -> Iterator[dict[str, Any]]:
-    """The table entries of a lock's package list whose ``name`` is one of
-    *wanted* (PEP 503 names), in file order; anything else is skipped
-    silently (the runtime-closure pass already warned about it)."""
-    for raw in packages if isinstance(packages, list) else []:
-        if (
-            isinstance(raw, dict)
-            and isinstance(raw.get("name"), str)
-            and canonicalize_name(raw["name"]) in wanted
-        ):
-            yield raw
 
 
 def extra_pairs(
@@ -129,7 +116,7 @@ def apply_extra_pins(
         requirement_names(metadata.dependencies, gated=True)
         - requirement_names(metadata.dependencies, gated=False)
         - requirement_names(metadata.locked_dependencies)
-        - {canonicalize_name(entry.package) for entry in several}
+        - {canonicalize_name(entry.package) for entry in several if entry.versions}
         - {canonicalize_name(metadata.name)}
     )
     pins = sorted(

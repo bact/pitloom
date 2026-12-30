@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-16
-Last-Modified: 2026-12-28
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -194,7 +194,8 @@ user name, in prose or under another key is not seen, and stays.
 
 In a statement Pitloom writes a URL is found anywhere
 in a string (a note's `see https://...` too), but in text copied from a source,
-a description or a model's metadata say, only when it is the whole value.
+a description or a model's metadata say, only when it is the whole value, or in
+a licence of one line of up to 500 characters.
 
 An access token on its own is found too in the text Pitloom writes about a
 source (a note, a location, a source outcome, a key, a setting of the run) in
@@ -215,10 +216,22 @@ old fragment, is not read as Pitloom's: it is text of another tool, in which a
 URL with a credential is found, and an access token on its own only in a file
 given to `embed-wheel --sbom`. Generate that fragment again with 0.26.0.
 
-A line about a statement read as text shows the URL or access token alone,
-masked and cut. Where it cannot be told apart from the text around it (a
-password with a space, an scp-style address), the line says `(not shown, in a
-statement read as text)`: the element and the pointer say where it is.
+A line about a statement read as text shows the URL, address or access token
+alone, masked and cut, sometimes from its user name on. When a comma, a bracket,
+a backslash or another delimiter stands between the start of a URL and its
+credential, or none can be shown with its credential masked, it says `(not
+shown, in a statement read as text)`: the element and the pointer say where it
+is.
+
+In each of these lines, what follows a `:` after a host and is no port with the
+end of the address, a path or a query after it is masked too, to an `@` (past it
+when a user name is masked before the host), the next masked parameter, white
+space or the next URL, as it may be a part of a password:
+`docker://ubuntu:***?token=***`. The path of a `user:password@host:org/repo`
+address is shown, and that of an `ssh` or `git` URL with an account name when
+that is the whole value, with a `/` in the path and nothing else than letters,
+digits, `.`, `_`, `~`, `+` or `-` (`ssh://git@host:org/repo`). An element id of
+more than 500 characters is cut.
 
 ## Fields read
 
@@ -260,16 +273,17 @@ masked (see [Values of a conflict record](#values-of-a-conflict-record)).
 Prose. A README, a description, a summary, a licence, copyright or attribution
 text (and a licence named by its text), the source information, and what a model
 or dataset card says of its use, limits, training and preparation are never
-read, nor is a copy of one in a Pitloom statement, even when they
-show a password or a token (a copy that is one URL as a whole, or a licence
-expression with one, is read for it); they are only searched for the value of a
-`code` or `model_key` parameter (see [What is masked](#what-is-masked)). (A file given to `embed-wheel --sbom` is not
-Pitloom's own: prose of it that is a whole URL with a credential is found
-too.) A README example must
-not block a build, and finding secrets in prose is a secret scanner's job.
-Pitloom's log lines and `-v` details do mask a credential they print
-(`https://***:***@host`, `ghp_***`); that is display only. They also mask an
-HTTP credential, keeping the scheme:
+read, nor is a copy of one in a Pitloom statement, even when they show a
+password or a token (a copy that is one URL as a whole, a licence expression and
+a declared licence of one line of up to 500 characters are read for a URL that
+holds one, a harmless `https://host/x?key=mit` too, as in any field); they are
+only searched for the value of a `code` or `model_key` parameter (see [What is
+masked](#what-is-masked)). (A file given to `embed-wheel --sbom` is not
+Pitloom's own: prose of it that is a whole URL with a credential is found too.)
+A README example must not block a build, and finding secrets in prose is a
+secret scanner's job. Pitloom's log lines and `-v` details do mask a credential
+they print (`https://***:***@host`, `ghp_***`); that is display only. They also
+mask an HTTP credential, keeping the scheme:
 
 - after an `Authorization` or `Proxy-Authorization` header name and `:` or `=`
   (quoted or not), the credential after `Bearer`, `Basic` or `token`, whatever

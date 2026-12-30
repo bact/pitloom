@@ -147,7 +147,10 @@ def test_each_string_of_a_pitloom_statement_is_refused_with_its_place(
         {"schema": _SCHEMAS["artifact-metadata"], "metadata": {"d": f"See {_URL}"}},
         {"schema": _SCHEMAS["enrichment"], "field": {"description": f"See {_URL}"}},
         {"schema": CONFLICT_SCHEMA, "field": "summary", "summary": f"See {_URL}"},
-        {"schema": _SCHEMAS["fields"], "field": {"license": {"value": f"See {_URL}"}}},
+        {
+            "schema": _SCHEMAS["fields"],
+            "field": {"license": {"value": f"See it at\n{_URL}"}},
+        },
     ],
     ids=["metadata", "enrichment", "conflict", "claim"],
 )
@@ -257,12 +260,15 @@ def test_a_model_metadata_url_is_refused_end_to_end(
     [
         ("license", f"MIT OR {_URL}", True),
         ("license", f"LicenseRef-{_URL}", True),
-        ("license", f"See {_URL}", False),
-        ("license", f"MIT ORE {_URL}", False),
+        ("license", f"See {_URL}", True),
+        ("license", f"Acme ({_URL})", True),
+        ("license", f"Acme ({_URL})".ljust(501, "x"), False),
+        ("license", f"MIT OR {_URL} {'x' * 500}", True),
+        ("description", f"See {_URL}", False),
         ("description", f"MIT OR {_URL}", False),
     ],
 )
-def test_a_licence_expression_is_read_by_its_words(
+def test_a_licence_of_one_line_is_read_by_its_words(
     field: str, value: str, found: bool
 ) -> None:
     """In its claim and in the comment that states the claim."""

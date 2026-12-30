@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -54,9 +54,11 @@ file's cap is said with the plain `[over-cap]`.
 
 The reasons of the class `inconclusive` are of another kind, for a source that
 was read and gave no claim (a
-[source outcome](metadata-provenance-source-outcomes.md) `inconclusive`). Two
+[source outcome](metadata-provenance-source-outcomes.md) `inconclusive`). Three
 are of a run of the [Model Provenance Kit](model-provenance-kit.md):
-`no-match`, a scan whose reference set holds no model the weights match, and
+`no-match`, a run that confirmed no match (also when Pitloom cannot tell
+whether it compared any weights); `no-reference`, a scan that compared no
+weights, as the kit had no reference to compare them with; and
 `no-weight-signals`, a report saying the kit computed no weight signals for
 the model. The others, and `no-match` too, are of
 [a licence file or a stated licence value](metadata-provenance-licence-claims.md#a-source-that-gave-no-licence).
@@ -78,7 +80,7 @@ read, a claim Pitloom writes anew gets the right class, with one `WARNING:`
 | `denied` | The other side refused access. | `access-denied` |
 | `reference` | What was read points to the content and is not it. | `lfs-pointer` |
 | `unable` | Pitloom lacks the means: a tool, or support for this input. | `tool-missing`, `tool-incompatible`, `format-unsupported`, `weights-undecoded`, `no-reader`, `tool-not-applicable`, `entry-unsupported` |
-| `inconclusive` | The source was read and gave no claim. | `several-texts`, `partial-notice`, `near-miss`, `tie-unbroken`, `no-match`, `names-no-license`, `no-weight-signals` |
+| `inconclusive` | The source was read and gave no claim. | `several-texts`, `partial-notice`, `near-miss`, `tie-unbroken`, `no-match`, `names-no-license`, `no-weight-signals`, `no-reference` |
 
 Where an outcome is recorded, the class `inconclusive` and the outcome
 `inconclusive` go together. In a

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -30,6 +30,13 @@ release ships.
   no NUL); CRFsuite's printable `lCRF` likewise needs `FOMC` at bytes 8-12.
   `.gguf` and `.crfsuite` keep the four-byte rule, so the reader still names
   what is wrong. (Found 2026-11-09, review of #464.)
+
+- [x] **`no-match` is said where nothing was compared with (S, 0.26.1).** Fixed
+  by #1025: a scan that compared no weights, the kit's database holding no weight
+  fingerprint, is `inconclusive`, `no-reference`
+  ([no-reference.md](../provenance-taxonomy/no-reference.md)); what the report
+  cannot prove stays `no-match`.
+  *Found 2026-12-30, from captured 1.2.0 reports.*
 
 ### Fixed, P3: after 0.24.0
 

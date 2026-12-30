@@ -82,8 +82,8 @@ The version claim follows the way the version was chosen
 | --- | --- |
 | an exact pin of the requirement (`six==1.0.0`) | the declared list's claim, `Method: parsed`, located at the list's key (no index of the item) |
 | the lock's version | the lock's claim, `Location: version` (a pin file names no key), `Package: <name>` |
-| the environment Pitloom runs in | `Source: installed metadata`, `Kind: environment`, `Asserter: sbom-tool`, `Method: derived`, `Technique: environment-inspection`, `Basis: measured` |
-| none | no entry, and no `software_packageVersion` (Pitloom 0.25.2 wrote `unknown`, also for a bundled library) |
+| the environment Pitloom runs in | `Source: installed metadata`, `Kind: environment`, `Asserter: sbom-tool`, `Method: derived`, `Technique: environment-inspection`, `Basis: measured`; the source is the metadata file for [a folder of two names](#a-folder-of-two-names) |
+| none, or an installed one that is none of the several the lock holds | no entry, and no `software_packageVersion` (Pitloom 0.25.2 wrote `unknown`, also for a bundled library) |
 
 `Rule: explicit-pin` is on the version claim when the version stood over
 another one the project states: see the next section.
@@ -125,7 +125,8 @@ It is read as [any `conflict/1` record](metadata-provenance-project.md#conflicts
   a range. It does not say that the version meets the range.
 - `source-order`: the installed version stands over a range it does not meet,
   as no pin and no lock gives one. That candidate is the installed one
-  (`Source: installed metadata`, `Kind: environment`).
+  (`Kind: environment`; `Source: installed metadata`, or the metadata file of
+  [a folder of two names](#a-folder-of-two-names)).
 - `value_type: specifier` marks a range; a candidate with none is a version.
 - Where a pin and the lock agree, and another requirement of the package is a
   range that version does not meet (`idna==3.6` and `idna[x]>=4`), the pin is
@@ -145,12 +146,18 @@ It is read as [any `conflict/1` record](metadata-provenance-project.md#conflicts
 A package the lock pins at several versions, for the project's dependencies or
 for its extras, is left out of the lock's versions, with a `WARNING:`
 (`lock-entry-conflict`). Its package then has the version installed where
-Pitloom runs, or none. The main package has a
+Pitloom runs, if that is one of the locked ones (PEP 440), whatever the marker it
+is locked for, or the one a requirement of the project pins. If it is another, the
+package has no version, and no licence, author or URL from the installed copy,
+which is of another release (online, PyPI's latest release may give them, as for
+any package with no version); a `WARNING:` says so (`dependency-pin-conflict/not-locked`), and the package's `conflict/1`
+record of `version` has each locked version and the installed one as
+`passed-over`, with the rule `no-rule`. The main package has a
 `conflict/1` record of it, field `locked_dependency`: each version is a
 `passed-over` candidate with `value_type: version` and the package's name in
 `package`, no candidate is `selected`, and the `rule` is `no-rule`. A
 `requirements.txt` with such a package is not used at all, so it has no
-record. Two versions that differ only in a credential, which the SBOM masks,
+record, and the installed version is taken as with no lock. Two versions that differ only in a credential, which the SBOM masks,
 are one; a package left with one version has no record. The versions for the
 project's dependencies and for its extras count together: a project and its
 extra never hold two versions in one environment, so two mean the lock forks by
@@ -269,10 +276,40 @@ cannot be opened, is not there or is empty leaves the dependency without a
 version, unless a pin or the project's lock gives it, and without a licence or
 authors from it; a `WARNING:` (`installed-metadata-unusable/package`) names the
 file. So does one for a `RECORD`, its list of files, that cannot be opened: the
-dependency is kept without its licence files. Metadata installed under the
-dependency's name that states another (`other-1.0.dist-info` with `Name:
-notother`) is ignored, with a `WARNING:` (`installed-metadata-unusable`); a
-later copy that states the dependency's own is used.
+dependency is kept without its licence files.
+
+### A folder of two names
+
+An installed folder can be named for one package while its metadata states
+another (`other-1.0.dist-info` with `Name: notother`). Which of the two is
+installed is not known, so Pitloom chooses neither, and says so in a `WARNING:`
+([`installed-metadata-unusable/name`](message-codes-metadata.md#installed-metadata-unusablename));
+nothing is said when a copy installed under the dependency's own name is found
+before the folder is met. For a project that depends on `other` or on `notother`:
+
+- a copy installed under the dependency's own name, a pin or the project's lock
+  gives the version, as without such a folder
+- else, where the folder and its metadata give one version (compared as PEP 440
+  versions: `1.0` is `1.0.0`; [one of the lock's](#version-conflicts), if it has
+  several), the dependency has that version, and no licence,
+  author or URL from the folder; the claim names both:
+
+```text
+version: Source: other-1.0.dist-info/METADATA | Kind: environment | Package: notother | Asserter: sbom-tool | Method: derived | Technique: environment-inspection | Basis: measured | Agrees: other-1.0.dist-info | Note: directory named for other 1.0, metadata states notother 1.0
+```
+
+- else it has no version, and a source outcome that says why: the two versions
+  differ, one is missing, is not a version or is not read (it comes after the
+  cap on the headers, or the folder is in a ZIP archive), a requirement of the
+  project pins the dependency (for another environment, say), the project
+  names both, as itself, a dependency or in its lock (the folder can be only one
+  of them), or several such folders do not agree
+
+A folder in a ZIP archive or an `.egg` on the search path is found only by the
+name it has, not by the name its metadata states.
+
+`loom env` lists such a package as pipdeptree does, by the name and version its
+metadata states.
 
 ## A bundled library
 

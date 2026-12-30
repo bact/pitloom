@@ -32,6 +32,14 @@ and this project adheres to
 - A licence text with a word of its terms added, left out or changed is a near
   miss: no licence is read from it, none concluded; the line names the words
   ([#1016])
+- An installed folder named for one package while its `METADATA` names another
+  gives a dependency only its version, if both agree
+  (`[installed-metadata-unusable/name]`) ([#1021])
+- `loom env` warns of such a folder ([#1021])
+- A dependency locked at several versions has the installed version only if it is
+  one of them, else none (`[dependency-pin-conflict/not-locked]`) ([#1024])
+- A Model Provenance Kit scan that compared no weights, its fingerprints not
+  installed, is recorded `no-reference`, no longer `no-match` ([#1025])
 
 ### Fixed
 
@@ -49,6 +57,13 @@ and this project adheres to
   one line, no longer guessed from `__about__.py` ([#1015])
 - Python's own warnings about a project's source, such as an invalid escape,
   are no longer printed ([#1015])
+- A merge of two SBOMs of one package read from two Git commits keeps the
+  `swhid` of the commit its download location names, with a warning ([#1022])
+- The lines on a URL credential show the address that holds it, masked, and none of
+  the text beside it; the id of an element is cut at 500 characters ([#1023])
+- A URL with a credential inside a declared licence of one line (500 characters
+  at most), such as `Acme (https://user:pw@host/x)`, is warned of; `refuse`
+  refuses it ([#1023])
 - "Or any later version" or "only" in a notice above a whole GPL, LGPL or AGPL
   text is read: such a package concludes `GPL-2.0-or-later`, no longer
   `GPL-2.0-only`; metadata that states the other is a conflict ([#000])
@@ -963,11 +978,16 @@ and this project adheres to
 [#1005]: https://github.com/bact/pitloom/pull/1005
 [#1006]: https://github.com/bact/pitloom/pull/1006
 [#1007]: https://github.com/bact/pitloom/pull/1007
+[#1023]: https://github.com/bact/pitloom/pull/1023
 [#1016]: https://github.com/bact/pitloom/pull/1016
+[#1022]: https://github.com/bact/pitloom/pull/1022
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#000]: https://github.com/bact/pitloom/pull/000
 [#1017]: https://github.com/bact/pitloom/pull/1017
+[#1021]: https://github.com/bact/pitloom/pull/1021
+[#1024]: https://github.com/bact/pitloom/pull/1024
+[#1025]: https://github.com/bact/pitloom/pull/1025
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

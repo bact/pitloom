@@ -8,11 +8,11 @@
       {"pattern": " \\| Outcome: unavailable(?: |$)"},
       {"pattern": " \\| Outcome: refused(?: \\| Note: |$)"},
       {
-        "pattern": " \\| Outcome: refused \\| Reason: (?:weights-undecoded|no-reader|entry-unsupported|several-texts|partial-notice|near-miss|tie-unbroken|no-match|names-no-license|no-weight-signals|no-statement|differs|relation-unknown|notice-not-agreed|not-combined|statement-blocks)(?: |$)"
+        "pattern": " \\| Outcome: refused \\| Reason: (?:weights-undecoded|no-reader|entry-unsupported|several-texts|partial-notice|near-miss|tie-unbroken|no-match|names-no-license|no-weight-signals|no-reference|no-statement|differs|relation-unknown|notice-not-agreed|not-combined|statement-blocks)(?: |$)"
       },
       {"pattern": " \\| Outcome: failed(?: \\| Note: |$)"},
       {
-        "pattern": " \\| Outcome: failed \\| Reason: (?:weights-undecoded|entry-unsupported|several-texts|partial-notice|near-miss|tie-unbroken|no-match|names-no-license|no-weight-signals|no-statement|differs|relation-unknown|notice-not-agreed|not-combined|statement-blocks)(?: |$)"
+        "pattern": " \\| Outcome: failed \\| Reason: (?:weights-undecoded|entry-unsupported|several-texts|partial-notice|near-miss|tie-unbroken|no-match|names-no-license|no-weight-signals|no-reference|no-statement|differs|relation-unknown|notice-not-agreed|not-combined|statement-blocks)(?: |$)"
       },
       {"pattern": " \\| Outcome: inconclusive(?: \\| Note: |$)"},
       {
@@ -20,7 +20,7 @@
       },
       {"pattern": " \\| Outcome: partial(?: \\| Note: |$)"},
       {
-        "pattern": " \\| Outcome: partial \\| Reason: (?:download-network-failed|lfs-pointer|file-unreadable|dir-unlistable|reader-not-run|tool-missing|access-denied|tool-incompatible|address-refused|source-malformed|no-reader|not-cached|tool-failed|tool-not-applicable|outside-project|several-texts|partial-notice|near-miss|tie-unbroken|no-match|names-no-license|no-weight-signals|no-statement|differs|relation-unknown|notice-not-agreed|not-combined|statement-blocks)(?: |$)"
+        "pattern": " \\| Outcome: partial \\| Reason: (?:download-network-failed|lfs-pointer|file-unreadable|dir-unlistable|reader-not-run|tool-missing|access-denied|tool-incompatible|address-refused|source-malformed|no-reader|not-cached|tool-failed|tool-not-applicable|outside-project|several-texts|partial-notice|near-miss|tie-unbroken|no-match|names-no-license|no-weight-signals|no-reference|no-statement|differs|relation-unknown|notice-not-agreed|not-combined|statement-blocks)(?: |$)"
       },
       {"pattern": " \\| Outcome: [a-z0-9]+(?:-[a-z0-9]+)* \\| Reason-Class: "},
       {"pattern": " \\| Reason: (?:download-network-failed|file-unreadable|dir-unlistable|source-malformed|tool-failed)(?: \\| Note: |$)"},
@@ -45,9 +45,9 @@
       {
         "pattern": " \\| Reason: (?:tool-missing|tool-incompatible|format-unsupported|weights-undecoded|no-reader|tool-not-applicable|entry-unsupported) \\| Reason-Class: (?:fault|limit|policy|denied|reference|inconclusive)(?: |$)"
       },
-      {"pattern": " \\| Reason: (?:several-texts|partial-notice|near-miss|tie-unbroken|no-match|names-no-license|no-weight-signals)(?: \\| Note: |$)"},
+      {"pattern": " \\| Reason: (?:several-texts|partial-notice|near-miss|tie-unbroken|no-match|names-no-license|no-weight-signals|no-reference)(?: \\| Note: |$)"},
       {
-        "pattern": " \\| Reason: (?:several-texts|partial-notice|near-miss|tie-unbroken|no-match|names-no-license|no-weight-signals) \\| Reason-Class: (?:fault|limit|policy|denied|reference|unable)(?: |$)"
+        "pattern": " \\| Reason: (?:several-texts|partial-notice|near-miss|tie-unbroken|no-match|names-no-license|no-weight-signals|no-reference) \\| Reason-Class: (?:fault|limit|policy|denied|reference|unable)(?: |$)"
       }
     ]
   },
