@@ -38,7 +38,8 @@ from pitloom._toml_io import load_toml_file
 from pitloom.core.internal_error import reraise_internal
 from pitloom.extract.project._setup_cfg_values import cfg_list_items
 from pitloom.extract.project._unresolved_version import table_at
-from pitloom.extract.project.setuptools_py import iter_setup_calls, setup_literal
+from pitloom.extract.project.setup_calls import setup_calls
+from pitloom.extract.project.setuptools_py import setup_literal
 from pitloom.extract.python_parse import parse_source
 from pitloom.messages.targets import is_input_file
 
@@ -108,14 +109,15 @@ def _call_keywords(call: ast.Call) -> _Keywords:
 
 def _from_setup_py(project_dir: Path) -> _Keywords:
     """The keywords of *project_dir*'s ``setup.py``: none with no such file,
-    not known with one that cannot be read or holds no ``setup()`` call, or
+    not known with one that cannot be read or holds no ``setup()`` call that
+    may run (:func:`~pitloom.extract.project.setup_calls.setup_calls`), or
     where two of its calls differ (either may be the one that runs)."""
     path = project_dir / "setup.py"
     try:
         if not is_input_file(path):
             return _Keywords()
         tree: ast.Module = parse_source(path.read_bytes(), "setup.py")
-        calls = [_call_keywords(call) for call in iter_setup_calls(tree)]
+        calls = [_call_keywords(call) for call in setup_calls(tree)]
         if not calls:
             return _ALL_UNKNOWN
         return _Keywords(

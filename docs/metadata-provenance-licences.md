@@ -21,8 +21,8 @@ the SBOM records of each licence of a package is in
 ## How a licence source is chosen
 
 A project can state its licence in several places: its metadata
-(`project.license` in `pyproject.toml`, `[tool.poetry] license`, `license`
-in `setup.cfg`, the `License-Expression`/`License` field of an sdist's
+(`project.license` in `pyproject.toml`, `[tool.poetry] license`,
+`license_expression` or else `license` in `setup.cfg` or `setup.py`, the `License-Expression`/`License` field of an sdist's
 `PKG-INFO`) and its own files (`LICENSE`, `CITATION.cff`,
 `codemeta.json`). The metadata is one statement and each file another;
 Pitloom reads each alone and records each as `hasDeclaredLicense`: all are

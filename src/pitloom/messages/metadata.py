@@ -53,9 +53,13 @@ from pitloom.messages._metadata_placeholder import (
     VERSION_PLACEHOLDER_LINE,
 )
 from pitloom.messages._metadata_read import (
+    CFG_PERCENT_LINE,
     DIRECTIVE_ATTR_LINE,
     DIRECTIVE_NOT_FILE_LINE,
     KEYWORD_BLANK_LINE,
+    KEYWORD_COMPUTED_LINE,
+    KEYWORD_DIFFERS_LINE,
+    KEYWORD_DIFFERS_UNKNOWN_LINE,
     KEYWORD_NOT_LITERAL_LINE,
     KEYWORD_UNPACKED_LINE,
     KEYWORD_UNREAD_LINE,
@@ -85,6 +89,7 @@ from pitloom.messages._metadata_say import relay_coded_warning
 
 __all__ = [
     "CANDIDATES_LINE",
+    "CFG_PERCENT_LINE",
     "DIRECTIVE_ATTR_LINE",
     "DIRECTIVE_NOT_FILE_LINE",
     "EMBED_PROJECT_LINE",
@@ -96,6 +101,9 @@ __all__ = [
     "INSTALLED_NAME_UNREAD_LINE",
     "INSTALLED_NO_NAME_LINE",
     "KEYWORD_BLANK_LINE",
+    "KEYWORD_COMPUTED_LINE",
+    "KEYWORD_DIFFERS_LINE",
+    "KEYWORD_DIFFERS_UNKNOWN_LINE",
     "KEYWORD_NOT_LITERAL_LINE",
     "KEYWORD_UNPACKED_LINE",
     "KEYWORD_UNREAD_LINE",

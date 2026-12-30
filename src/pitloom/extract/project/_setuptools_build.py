@@ -47,11 +47,13 @@ from pitloom.extract.project._setuptools_claims import (
     option_entry,
 )
 from pitloom.extract.project._setuptools_options import (
+    LICENCE_OPTIONS,
     PRESENCE_GATED,
     VALUE_GATED,
     SetupOption,
     SetupOptions,
     extras_complete,
+    known_options,
     merge_setup_options,
     option_located,
     option_value,
@@ -265,15 +267,13 @@ class SetuptoolsProject(NamedTuple):
 
 
 def _stated_by_file(options: SetupOptions) -> tuple[StatedLicence, ...]:
-    """What the ``license`` and the ``License ::`` classifiers of one file
-    each say of the licence, whether or not the other file's or the other
-    option's is kept."""
-    field, classifiers = options.get("license"), options.get("classifiers")
+    """What the ``license_expression``, the ``license`` and the ``License ::``
+    classifiers of one file each say of the licence, whether or not the other
+    file's or another option's is kept."""
+    *fields, classifiers = (options.get(key) for key in LICENCE_OPTIONS)
     listed = [] if classifiers is None else classifiers.value
-    values = (
-        (field, None if field is None else field.value),
-        (classifiers, stated_licence_classifiers(listed)),
-    )
+    values = [(field, None if field is None else field.value) for field in fields]
+    values.append((classifiers, stated_licence_classifiers(listed)))
     return stated_licences(
         *(
             (value, option.claim.source)
@@ -299,6 +299,7 @@ def build_setuptools_project(
     name ``""`` when neither file names the project. *quiet* silences the
     ``WARNING:`` for an ``extras_require`` entry that cannot be used and for
     the authors."""
+    cfg, py = known_options(cfg, py)
     merged = _stated_options(merge_setup_options(cfg, py), cfg)
     merged, files = read_listed_requirements(merged, quiet=quiet)
     authors, authors_split = _authors(merged, quiet)

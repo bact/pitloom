@@ -14,6 +14,7 @@ import configparser
 import logging
 import posixpath
 import re
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from pitloom.core import claim as cm
@@ -22,6 +23,8 @@ from pitloom.core.field_origin import FieldOrigin, origin_source, stated_claim_e
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_confine import NotRegularFileError, open_inside
 from pitloom.core.path_probe import is_missing_errno
+from pitloom.core.pep440 import parse_version
+from pitloom.core.placeholder_words import is_placeholder_word
 from pitloom.core.project import project_relative_or_fallback
 from pitloom.core.source_path import SourceNames, label_names
 from pitloom.extract._license_detect import decode_text
@@ -37,13 +40,15 @@ from pitloom.extract.project._static_module import (
 )
 from pitloom.extract.python_parse import python_limit
 from pitloom.logging_config import once_path
-from pitloom.messages import CodedValueError
+from pitloom.messages import CodedValueError, emit
 from pitloom.messages.files import (
     Cap,
     warn_file_unreadable,
     warn_over_cap,
 )
 from pitloom.messages.metadata import (
+    LISTED_NOT_FOUND_LINE,
+    METADATA_INVALID,
     METADATA_MALFORMED,
     PYTHON_LIMIT_LINE,
     relay_coded_warning,
@@ -133,16 +138,39 @@ def listed_file_readable(project_dir: Path, name: str, what: str) -> bool:
     return not found or raw is not None
 
 
-def _resolve_cfg_version_file_directive(
-    value: str, project_dir: Path, what: str
+def _listed_names(listed: str) -> list[str]:
+    """The files *listed* after ``file:``, comma-separated, a blank entry
+    left out."""
+    return [name for name in (part.strip() for part in listed.split(",")) if name]
+
+
+def resolve_version_files(
+    names: Sequence[str],
+    project_dir: Path,
+    what: str,
+    takes: Callable[[str], str | None],
 ) -> tuple[str | None, str | None]:
-    """Resolve a ``file:`` directive for the version, read for *what*: no
-    version for a missing, unreadable (warned) or multi-line file."""
-    _, text = read_listed_file(project_dir, value, what)
-    content = (text or "").strip()
-    if content and "\n" not in content and not content.startswith("#"):
-        return content, directive_source(value, "file_directive", None, project_dir)
-    return None, None
+    """``(version, provenance)`` of the text of the files *names*, joined
+    with ``\\n`` as setuptools joins them, read for *what*: what *takes*
+    makes of it, stripped, ``None`` where the build fails on it (more than a
+    version, a comment, a byte-order mark). Credited to the file that holds
+    it. A missing file is left out, silently, one not read warned of."""
+    texts = {n: read_listed_file(project_dir, n, what)[1] or "" for n in names}
+    version = takes("\n".join(texts[name] for name in names).strip())
+    if version is None:
+        return None, None
+    stating = next(name for name in names if texts[name].strip())
+    source = directive_source(stating, "file_directive", None, project_dir)
+    return version, source
+
+
+def _version_as_written(text: str) -> str | None:
+    """*text*, the version ``setup.cfg``'s ``file:`` reads, which setuptools
+    takes only when it is PEP 440 as written; the placeholder ``UNKNOWN`` as
+    itself, for the caller to hold as none."""
+    if parse_version(text) is None and not is_placeholder_word("version", text):
+        return None
+    return text
 
 
 def resolve_attr_directive(
@@ -206,6 +234,21 @@ def _module_version(
             once=f"attr-module:{once_path(path)}",
         )
     return None
+
+
+def read_static_version(
+    project_dir: Path, name: str, attr_name: str, what: str
+) -> tuple[str | None, str | None]:
+    """``(version, provenance)`` that the module file *name* assigns to
+    *attr_name*, read for *what* as :func:`resolve_attr_directive` reads one;
+    ``(None, None)`` for none, or no such file."""
+    _, raw = _read_listed_bytes(project_dir, name, what, regular_only=True)
+    if raw is None:
+        return None, None
+    version = _module_version(raw, name, attr_name, project_dir / name, what)
+    if version is None:
+        return None, None
+    return version, directive_source(name, "dynamic_extraction", attr_name, project_dir)
 
 
 #: Each way a version is read from a project file -> the method class and
@@ -298,8 +341,11 @@ def _resolve_cfg_version(
 
     directive, value = m.group(1), m.group(2).strip()
     if directive == "file":
-        return _resolve_cfg_version_file_directive(
-            value, project_dir, "setup.cfg metadata.version"
+        return resolve_version_files(
+            _listed_names(value),
+            project_dir,
+            "setup.cfg metadata.version",
+            _version_as_written,
         )
     # _DIRECTIVE_RE only captures "file" or "attr" in this group, so
     # "attr" is the only remaining case.
@@ -324,7 +370,7 @@ def _resolve_cfg_file_directive(raw: str, project_dir: Path, field: str) -> str 
     m = _DIRECTIVE_RE.match(raw)
     if not (m and m.group(1) == "file"):
         return raw
-    names = [n for n in (part.strip() for part in m.group(2).split(",")) if n]
+    names = _listed_names(m.group(2))
     texts: list[str] = []
     found = False
     for name in names:
@@ -335,3 +381,29 @@ def _resolve_cfg_file_directive(raw: str, project_dir: Path, field: str) -> str 
     if texts:
         return "\n".join(texts)
     return None if found or not names else ", ".join(names)
+
+
+def cfg_description(raw: str, project_dir: Path) -> str | None:
+    """*raw*, the ``description`` of ``setup.cfg``, or for ``file: a.txt,
+    b.txt`` the first line of their text, all that a build writes of it;
+    ``None`` for no text. A listed file that is not there has one
+    ``WARNING:`` per process."""
+    match = _DIRECTIVE_RE.match(raw)
+    if not (match and match.group(1) == "file"):
+        return raw or None
+    what = "setup.cfg metadata.description"
+    texts: list[str] = []
+    for name in _listed_names(match.group(2)):
+        exists, text = read_listed_file(project_dir, name, what)
+        texts.append(text or "")
+        if not exists:
+            emit(
+                log,
+                METADATA_INVALID,
+                logging.WARNING,
+                line=LISTED_NOT_FOUND_LINE,
+                once=_once_key(project_dir / name, what),
+                file=name,
+                field=what,
+            )
+    return "\n".join(texts).strip().partition("\n")[0].strip() or None

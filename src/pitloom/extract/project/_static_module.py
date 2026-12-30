@@ -30,6 +30,7 @@ from pitloom.extract.python_parse import parse_source
 __all__ = [
     "MAX_ATTR_VERSION_CHARS",
     "VersionTooLongError",
+    "built_version",
     "module_files",
     "number_text",
     "static_version",
@@ -99,7 +100,7 @@ def _version_text(value: object) -> str | None:
     return ".".join(texts) if len(texts) == len(parts) else None
 
 
-def _built_version(text: str) -> str | None:
+def built_version(text: str) -> str | None:
     """*text* when a build takes it for a version (PEP 440), else as
     setuptools rewrites it (``safe_version``: ``1.0 beta`` is ``1.0.beta``);
     ``None`` where its build fails on both."""
@@ -151,4 +152,4 @@ def static_version(source: bytes, filename: str, name: str) -> str | None:
     text = _version_text(literal)
     if text is not None and len(text) > MAX_ATTR_VERSION_CHARS:
         raise VersionTooLongError
-    return None if text is None else _built_version(text)
+    return None if text is None else built_version(text)

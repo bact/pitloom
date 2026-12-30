@@ -16,9 +16,9 @@ Provenance is recorded per field.
 .. rubric:: Limitations (static analysis)
 
 - Dynamic values in ``setup.py`` (variables, function calls, conditional
-  expressions, ``**`` unpacking) are **not resolvable** -- each keyword
-  Pitloom reads is skipped with a ``WARNING:`` and ``setup.cfg``'s value is
-  used.
+  expressions, ``**`` unpacking) are **not resolvable**: a keyword Pitloom
+  reads with such a value has a ``WARNING:``, and no value, as a build does
+  not use ``setup.cfg``'s (but for the name, which is then taken from there).
 - ``version = attr: package.__version__`` is read only where setuptools
   would not import the module: its first top-level literal assignment, in the
   declared ``package_dir`` (:mod:`pitloom.extract.project._static_module`).
@@ -43,6 +43,7 @@ from pitloom.core.config import PitloomConfig
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.quote_source import quote_source
+from pitloom.extract.project._pkg_info import pkg_info_version
 from pitloom.extract.project._setup_cfg_directives import (
     _DIRECTIVE_RE,
     _resolve_cfg_version,
@@ -55,6 +56,7 @@ from pitloom.extract.project._setuptools_conflicts import (
 )
 from pitloom.extract.project._setuptools_options import (
     SetupOptions,
+    known_options,
     option_value,
     unread_extras,
 )
@@ -259,7 +261,8 @@ def read_setuptools(
     """Read project metadata from ``setup.cfg`` and/or ``setup.py``, a
     ``setup()`` keyword overriding the ``setup.cfg`` option as setuptools
     does (:mod:`pitloom.extract.project._setuptools_options`); a real value
-    overridden is recorded as a conflict.
+    overridden is recorded as a conflict. A version neither states is that of
+    a ``PKG-INFO`` of the project beside them.
 
     ``quiet`` suppresses this read's own ``WARNING:`` lines (default
     ``False``) -- for a caller re-reading the same project a second time;
@@ -281,6 +284,7 @@ def read_setuptools(
     cfg_options, config = _read_cfg_options(project_dir, read_config)
     named = bool(option_value(cfg_options, "name"))
     py_options = _read_py_options(project_dir, named=named, quiet=quiet)
+    cfg_options, py_options = known_options(cfg_options, py_options)
     metadata, licence_from = build_setuptools_project(
         cfg_options, py_options, quiet=quiet
     )
@@ -298,6 +302,12 @@ def read_setuptools(
     metadata.version_placeholder_files = tuple(
         str(project_dir / file) for file in metadata.version_placeholder_files
     )
+    if not metadata.version:
+        # an unpacked sdist's, as beside a [project] table
+        version, entry = pkg_info_version(project_dir, metadata.name)
+        if version is not None and entry is not None:
+            metadata.version = version
+            metadata.provenance["version"] = entry
     if not metadata.version:
         stated = cfg_options.get("version")
         metadata.unresolved_version = setuptools_version_setting(

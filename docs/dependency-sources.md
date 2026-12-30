@@ -104,8 +104,9 @@ is read once, by any path that opens it (a hard link too); a path that
 cannot be opened as written is not found.
 `setup.cfg`'s `file:` directive in `install_requires` and
 `[options.extras_require]` (`dev = file: requirements-dev.txt`, several
-files comma-separated) is read by the same rules, a one-line file split on
-`;` as setuptools splits it. A `dynamic` field that
+files comma-separated) is read by the same rules, a one-line value or file
+split on `;` as setuptools splits it, except that a marker stays with its
+requirement (setuptools' build fails on one). A `dynamic` field that
 `[tool.setuptools.dynamic]` has no key for takes `setup.cfg`'s and
 `setup.py`'s `install_requires` or `extras_require`, as setuptools does.
 A file read this way (`requirements.txt` included) declares dependencies:

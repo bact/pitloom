@@ -36,6 +36,26 @@ and this project adheres to
   running `setup.py` tells, gives no version, with one line ([#000])
 - A setuptools `attr:` or `file:` version that cannot be read is left out, with
   one line, no longer guessed from `__about__.py` ([#000])
+- A `setup()` keyword that is not a literal has no value: `setup.cfg`'s, which a
+  build does not use, no longer stands in for it, except for the name ([#000])
+- A `setup()` call in a function that nothing calls is not read; calls that may
+  each run count only where they agree ([#000])
+- `setup.cfg` `description = file:` gives the first line of the file's text, as
+  in a wheel ([#000])
+- A setuptools version file with a comment or a byte-order mark gives no version,
+  no longer recorded or ending the run ([#000])
+- A one-line `install_requires = six; python_version < "3"` keeps its marker
+  ([#000])
+- `[project] dynamic` fields that setuptools takes from `setup.cfg` or
+  `setup.py` (description, licence, authors, URLs) are read ([#000])
+- `setup.cfg` keys such as `home-page` and `author-email`, and
+  `license_expression`, are read ([#000])
+- `tool.hatch.version` is read as Hatchling reads it, `source = "code"` too; a
+  `pattern` of the project's own is not run and gives no version ([#000])
+- An unpacked sdist with no `[project]` table takes from its `PKG-INFO` a
+  version its files do not state ([#000])
+- A `[tool.pdm]`, `[tool.hatch]` or `[tool.setuptools]` version setting of the
+  wrong type is ignored with one line; it ended the run ([#000])
 - Python's own warnings about a project's source, such as an invalid escape,
   are no longer printed ([#000])
 

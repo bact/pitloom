@@ -18,41 +18,6 @@ gaps), and the
 
 ### Found in review rounds, not yet prioritised
 
-- [ ] **A `setup()` call that never runs gives the name and version (S-M).**
-  `iter_setup_calls` takes the shallowest call (`ast.walk` order), so one in a
-  function nobody calls wins over a real one nested as deep or deeper
-  (`9.9.9` for a wheel's `1.0.0`). Fix:
-  choose only by a certain rule; in doubt it is several calls, said.
-  *Found 2026-12-30, compared with setuptools 84.*
-- [ ] **A computed `setup.py` value is replaced by `setup.cfg`'s (S).**
-  `install_requires=[a + b]` or `version=f()` is said not to be readable, then
-  the `setup.cfg` value, which setuptools does not use, is recorded.
-  *Found 2026-12-30, compared with setuptools 84.*
-- [ ] **`description = file: d.txt` is written as the description (S, 0.26.1).**
-  `setup.cfg` states the text of the file; Pitloom records the directive
-  itself, with no line. *Found 2026-12-30, compared with setuptools 84.*
-- [ ] **A version file is copied unchecked (S, 0.26.1).** For `version =
-  file: VERSION`, `1.2.3 # rel` or a byte-order mark becomes the package
-  version; setuptools' build fails on both. *Found 2026-12-30.*
-- [ ] **A one-line requirement loses its marker (S, 0.26.1).**
-  `install_requires = six; python_version < "3"` is split at `;`: `six` is
-  kept with no condition and the marker skipped as a bad entry; setuptools
-  fails on it. A `file:` text of one line with no final newline
-  is split the same way.
-  *Found 2026-12-30, compared with setuptools 84.*
-- [ ] **Dynamic fields in `setup.cfg` are dropped unsaid (S-M, 0.26.1).**
-  With them in `[project] dynamic`, the description, licence, authors and URLs
-  a wheel takes from `setup.cfg` are missing from the SBOM, with no line.
-  *Found 2026-12-30, compared with setuptools 84.*
-- [ ] **Old key spellings are ignored unsaid (S, 0.26.1).** setuptools 84
-  still reads `author-email`, `home-page` and `install-requires`; Pitloom
-  reads none. `setup(license_expression=...)` is ignored too.
-  *Found 2026-12-30, compared with setuptools 84.*
-- [ ] **`tool.hatch.version.path` is read by a line rule (S-M).** Any line that
-  holds `__version__` and `=` matches, a comment or docstring too
-  (`_read_dynamic_version`), and `tool.hatch.version.pattern` is ignored, silently.
-  A pattern is untrusted and can backtrack without end: never run it unbounded
-  in-process. *Found 2026-12-30.*
 - [ ] **Several `packages.find` `where` folders give no `attr:` version (S-M,
   low).** setuptools places each package by the folder it finds it in, so only
   the search (`include`, `exclude`) tells where the module is; so too for one
@@ -79,9 +44,32 @@ gaps), and the
   (S, low).** On the import path, `pk.py` beside a `pk/` with no `__init__.py`
   makes the build fail for `pk.ver`; Pitloom reads `pk/ver.py`.
   *Found 2026-12-30, review.*
+- [ ] **`[tool.setuptools.dynamic]` `description`, `readme` and `classifiers`
+  files are not read, unsaid (S).** A `{file = ...}` of them is in the wheel and
+  missing from the SBOM. *Found 2026-12-30, compared with setuptools 84.*
+- [ ] **A keyword Pitloom cannot use gives way to `setup.cfg`'s (S, low).**
+  setuptools keeps `url=1` and a blank `description="  "`; Pitloom says so
+  and takes `setup.cfg`'s. A `**` unpacking too, whose keys are not known.
+  *Found 2026-12-30, compared with setuptools 84.*
 
 ## Fixed
 
+- [x] **A `setup()` call that never runs gave the name and version (S-M).**
+  Fixed by #000: a function nothing names is left out; where several calls may
+  run, a keyword counts only when all give it alike.
+- [x] **A computed `setup.py` value was replaced by `setup.cfg`'s (S).** Fixed
+  by #000: it ends the cascade, said once; the name alone still falls back.
+- [x] **`description = file: d.txt` was written as the description (S,
+  0.26.1).** Fixed by #000: the first line of the text, as in a wheel.
+- [x] **A version file was copied unchecked (S, 0.26.1).** Fixed by #000, for
+  `[tool.setuptools.dynamic]` too, where it ended the run.
+- [x] **A one-line requirement lost its marker (S, 0.26.1).** Fixed by #000.
+- [x] **Dynamic fields in `setup.cfg` were dropped unsaid (S-M, 0.26.1).**
+  Fixed by #000, `setup.py`'s too.
+- [x] **Old key spellings were ignored unsaid (S, 0.26.1).** Fixed by #000,
+  `license_expression` too.
+- [x] **`tool.hatch.version.path` was read by a line rule (S-M).** Fixed by
+  #000: Hatchling's own pattern; one of the project's own is not run.
 - [x] **A slow pattern in a project's PDM settings hangs the run (S-M,
   0.26.1).** Fixed by #1014: a pattern of the project's own needs
   `--allow-build`.

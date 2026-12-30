@@ -232,6 +232,15 @@ def _setuptools_version(root: Path, monkeypatch: pytest.MonkeyPatch) -> object:
         pytest.param(
             _cfg("package_dir = =lib\n", None, _HEAD), _LIB_AT, id="cfg-of-pyproject"
         ),
+        pytest.param(
+            _cfg(
+                "",
+                "class L:\n    def setup(self): pass\n"
+                "L().setup()\nsetup(package_dir={'': 'lib'})",
+            ),
+            _LIB_AT,
+            id="py-unrelated-call-first",
+        ),
     ],
 )
 def test_the_module_setuptools_reads_is_read(
@@ -261,11 +270,6 @@ _IN_LIB = "d = {'': 'lib'}\n"
             "if 0:\n    setup(package_dir={'': 'src'})\n"
             "else:\n    setup(package_dir={'': 'lib'})",
             id="two-calls",
-        ),
-        pytest.param(
-            "class L:\n    def setup(self): pass\n"
-            "L().setup()\nsetup(package_dir={'': 'lib'})",
-            id="unrelated-call-first",
         ),
         pytest.param(f"{_IN_LIB}run = setup\nrun(package_dir=d)", id="no-call-found"),
     ],

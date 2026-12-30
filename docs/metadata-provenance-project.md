@@ -90,9 +90,36 @@ folders. A `package_dir`, `packages` or `where` of `setup.cfg` with
 interpolation is not read. The SBOM states no version, one `WARNING:` says so
 ([`dynamic-field-needs-build`](message-codes-dynamic-fields.md#dynamic-field-needs-build)),
 and no version is guessed from another file, such as `__about__.py`. The same
-holds for a `file:` version that cannot be read. Installed metadata, and in a
-project with a `pyproject.toml` a `PKG-INFO` beside it (an unpacked sdist),
-still give the version.
+holds for a `file:` version that cannot be read. Installed metadata, and a `PKG-INFO` beside
+the project's files (an unpacked sdist), still give the version.
+
+### A Hatchling version file
+
+`[tool.hatch.version]` `path` is read as Hatchling reads it: the first line
+that Hatchling's own pattern matches (`__version__ = "1.2"` or `VERSION =
+"1.2"`, at the start of the line). With `source = "code"` it is the value
+assigned to the name in `expression`, by the rule of an `attr:` version. A
+`pattern` of the project's own is not run: the SBOM then states no version,
+with the same one `WARNING:`. No version is guessed from another file.
+
+### Setup files
+
+- A `setup()` call in a function that nothing in `setup.py` names is not read.
+  Where several calls may run (an `if` and its `else`), a keyword counts only
+  when all of them give it alike.
+- An option of `setup.cfg` in an older spelling (`home-page`, `author-email`,
+  `summary`) is read as written, without interpolation: one with a `%` is not
+  read, with a `WARNING:`.
+- A `file:` version that holds more than a version, such as a comment, gives
+  none. A `file:` description is the first line of the text, as in a wheel.
+
+### Dynamic fields of a setuptools project
+
+A field in `[project] dynamic` with no key in `[tool.setuptools.dynamic]` is
+taken from `setup.cfg` and `setup.py`, as setuptools takes it: the
+description, readme, Python requirement, licence, classifiers, authors,
+keywords and URLs. A `setup.cfg` value with a `%` is not read for them, with a
+`WARNING:` ([`metadata-invalid`](message-codes-metadata.md#metadata-invalid)).
 
 ## Claims
 
@@ -125,7 +152,7 @@ name: Source: pyproject.toml | Kind: manifest | Location: project.name | Asserte
 | `setup.cfg` | `manifest` | the section and option (`metadata.author`) |
 | `setup.py` | `manifest` | the keyword of `setup()` (`author`), with `Method: parsed`, `Technique: call-keyword` |
 | `PKG-INFO` of an sdist, `METADATA` of a wheel, `Container` the archive's canonical name (below) | `core-metadata` | the header (`Summary`, `Project-URL`) |
-| `PKG-INFO` beside the `pyproject.toml` of an unpacked sdist (a dynamic version), no `Container` | `core-metadata` | `Version` |
+| `PKG-INFO` beside the project's files in an unpacked sdist (a version they do not state), no `Container` | `core-metadata` | `Version` |
 | `PKG-INFO` or `METADATA` of an `.egg-info` or `.dist-info` folder beside a project, `Container` the folder | `core-metadata` | the header |
 | `Hatchling build backend` (the Hatchling build hook), `Tool: hatchling <version>` | `build-backend` | the `[project]` key |
 | a project file named by a version directive or a backend (`pkg/__init__.py`, `VERSION`) | `package-file` | the attribute (`__version__`), none for a whole file |

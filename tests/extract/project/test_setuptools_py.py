@@ -292,17 +292,18 @@ def test_ast_literal_dict_unpacking_and_calls() -> None:
     )
     tree = ast.parse(code)
     kwargs = _extract_setup_kwargs(tree, file=Path("setup.py"))
-    assert kwargs.get("name") == "pkg"
-    # a dict is a literal only whole: setup.cfg's is used instead
-    assert "project_urls" not in kwargs
+    assert kwargs.stated["name"] == "pkg"
+    # a dict is a literal only whole
+    assert "project_urls" not in kwargs.stated and kwargs.given == ("project_urls",)
     for urls in ("{'Docs': U, 'H': 'h'}", "{U: 'x'}", "{1: 'x', 'D': 'd'}", "{**E}"):
         tree = ast.parse(f"setup(project_urls={urls})")
-        assert "project_urls" not in _extract_setup_kwargs(tree, file=Path("setup.py"))
+        kwargs = _extract_setup_kwargs(tree, file=Path("setup.py"))
+        assert "project_urls" not in kwargs.stated
 
-    # No setup call in AST returns empty dict
+    # No setup call in AST: no keyword
     no_setup_tree = ast.parse("x = 1\ny = 2\n")
-    # pylint: disable-next=use-implicit-booleaness-not-comparison
-    assert _extract_setup_kwargs(no_setup_tree, file=Path("setup.py")) == {}
+    kwargs = _extract_setup_kwargs(no_setup_tree, file=Path("setup.py"))
+    assert kwargs == ({}, ())
 
     # a non-string key: not a dict setuptools reads as Pitloom does
     expr_stmt = ast.parse("{1: 'val', 'k': 'v'}").body[0]
