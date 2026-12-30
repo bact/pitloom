@@ -18,8 +18,10 @@ import logging
 from pathlib import Path
 
 import pytest
+from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import enrich_model, generate_model_sbom
+from pitloom.assemble.spdx3._fragments_model_licences import models_that_differ
 from tests._code_records import coded
 from tests._license_graph import license_targets
 from tests._root_licence import MIT_TEXT
@@ -102,3 +104,27 @@ def test_the_authors_conclusion_stands_beside_a_card_that_differs(
     for files in itertools.permutations([sbom, fragment, author]):
         graph = merge_files(tmp_path, files)
         assert license_targets(graph, ("hasConcludedLicense",)) == ["ISC"]
+
+
+@pytest.mark.parametrize("kind", ["absent", "custom", "text"])
+def test_a_licence_that_states_nothing_to_compare_never_differs(kind: str) -> None:
+    """One in no document given, or of a class that Pitloom does not read."""
+    model = spdx3.ai_AIPackage(spdxId="https://e.org/m")
+    by_id: dict[str, spdx3.SHACLObject] = {"https://e.org/m": model}
+    licence = "https://e.org/l"
+    if kind == "custom":
+        by_id[licence] = spdx3.expandedlicensing_CustomLicense(
+            spdxId=licence, simplelicensing_licenseText="Acme"
+        )
+    elif kind == "text":
+        by_id[licence] = spdx3.simplelicensing_SimpleLicensingText(
+            spdxId=licence, simplelicensing_licenseText="Acme"
+        )
+    declares = spdx3.Relationship(
+        spdxId="https://e.org/r",
+        from_="https://e.org/m",
+        relationshipType=spdx3.RelationshipType.hasDeclaredLicense,
+        to=[licence],
+    )
+    found = models_that_differ([declares], by_id, {"https://e.org/m": ["MIT"]})
+    assert found == ({"https://e.org/m"} if kind == "text" else set())
