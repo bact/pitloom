@@ -29,10 +29,12 @@ from pitloom.core.locked_conflict import SeveralVersions
 from pitloom.extract.lock.common import (
     distinct_versions,
     note_several_versions,
+    other_versions,
     several_versions_entries,
     several_versions_names,
 )
 from pitloom.extract.project import read_project
+from tests._linear_time import assert_linear_time
 
 pytestmark = pytest.mark.platform  # files
 
@@ -54,8 +56,9 @@ def _project(tmp_path: Path, lock_name: str, lock: str) -> Path:
         ([("X", "1.0"), ("x", "1.0")], ("1.0",)),
         ([("x", "===", "1.0"), ("x", "1.0.0")], ("1.0", "1.0.0")),
         ([("x", "===", "1.0"), ("x", "==", "1.0")], ("1.0",)),
+        ([("X", "===", "1.0"), ("x", "==", "1.0")], ("1.0",)),
     ],
-    ids=["pep440-equal", "name-spelling", "arbitrary-exact", "arbitrary-same-text"],
+    ids=["pep440-equal", "name-spelling", "exact", "same-text", "other-name"],
 )
 def test_one_version_per_release(
     pins: list[tuple[str, ...]], expected: tuple[str, ...]
@@ -63,6 +66,15 @@ def test_one_version_per_release(
     """``1.0`` and ``1.0.0`` are one release; ``===`` compares the text."""
     for order in itertools.permutations(pins):
         assert distinct_versions(order) == expected  # type: ignore[arg-type]
+
+
+def test_many_versions_of_one_package_take_linear_time() -> None:
+    def read(text: str) -> None:
+        pins = [("x", version) for version in text.split()]
+        assert len(distinct_versions(pins)) == len(pins)
+        assert not other_versions(text.split(), pins)
+
+    assert_linear_time(read, lambda size: " ".join(map(str, range(size // 7))), 20_000)
 
 
 def test_notes_are_kept_only_while_a_list_is_open() -> None:
@@ -74,6 +86,9 @@ def test_notes_are_kept_only_while_a_list_is_open() -> None:
     note_several_versions("after", ("1", "2"))
     assert [s.package for s in found] == ["Foo_Bar", "foo-bar", "Abc"]
     assert [s.package for s in several_versions_names(found)] == ["Abc", "Foo_Bar"]
+    others = SeveralVersions("a", (), ("1", "2"))
+    pinned = SeveralVersions("A", ("1", "2"))
+    assert several_versions_names([others, pinned]) == (pinned,)
     with several_versions_entries() as second:
         pass
     assert not second

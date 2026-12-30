@@ -53,6 +53,7 @@ always_outcome:
 always_conflict:
   - metadata-conflict
   - dependency-pin-conflict
+  - dependency-pin-conflict/not-locked
   - fragment-conflict
   - license-conflict/license-file
   - lock-entry-conflict

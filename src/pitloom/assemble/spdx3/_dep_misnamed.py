@@ -13,7 +13,8 @@ the folder and its metadata give, and nothing else of the folder: its licence,
 authors and URLs are of whichever package it is. It has none, and a source
 outcome instead, where the two versions differ or one is missing, and where the
 folder fits two names the project needs (it can be only one of them), or several
-such folders do not agree.
+such folders do not agree. What it gives is an installed version as any other
+(:mod:`~pitloom.assemble.spdx3._dep_installed_version`).
 
 See also: :mod:`pitloom.assemble.spdx3._dep_groups` (the caller),
 :mod:`pitloom.assemble.spdx3._dep_version_record` (the ``version`` entry).
@@ -30,6 +31,7 @@ from typing import TYPE_CHECKING, Final, NamedTuple
 from packaging.utils import canonicalize_name
 
 from pitloom.assemble.spdx3._dep_version_conflict import installed_conflict
+from pitloom.assemble.spdx3._deps_pin_checks import is_placeholder_pin
 from pitloom.assemble.spdx3.deps_installed import (
     VERSION_FROM_ENVIRONMENT,
     VERSION_FROM_PIN,
@@ -69,6 +71,7 @@ _OVER_CAP: Final = "the version in its metadata is not read"
 _NOT_READ: Final = "it is in no directory, so no version of it is read"
 _BOTH_NAMED: Final = "the project names both"
 _PINNED: Final = "the project pins it"
+_PLACEHOLDER: Final = "the project pins it at a placeholder"
 _NO_AGREEMENT: Final = "other such directories give no version or another"
 #: Of a folder passed over for a copy installed under the dependency's own name.
 _PASSED_OVER: Final = "passed over"
@@ -171,6 +174,7 @@ class MisnamedFolders:
             canonicalize_name(one.name)
             for one in resolved
             if one.version_from == VERSION_FROM_PIN
+            and not is_placeholder_pin(one.version)
         }
         settled = []
         for one in resolved:
@@ -260,17 +264,20 @@ def _note(folder: Misnamed) -> str:
 def misnamed_outcomes(group: DependencyGroup) -> tuple[cm.SourceOutcome, ...]:
     """The outcome of each folder that *group*'s package could be in and has no
     version from, when nothing else gives it one. A folder that gives one is not
-    asked where a string of the package pins it, though for elsewhere."""
+    asked where a string of the package pins it, though for elsewhere; one whose
+    version the lock does not hold is in the conflict record."""
     if group.version != UNKNOWN_VERSION:
         return ()
+    is_placeholder = group.declared[0].version_from == VERSION_FROM_PIN
+    unasked = _PLACEHOLDER if is_placeholder else _PINNED
     outcomes = [
         cm.SourceOutcome(
             source=cm.SourceRef(label=folder.label, kind=cm.KIND_ENVIRONMENT),
             outcome=cm.OUTCOME_FAILED,
             reason=REASON_SOURCE_MALFORMED,
-            note=f"{_note(folder)}; {problem or _PINNED}",
+            note=f"{_note(folder)}; {problem or unasked}",
         )
         for folder, problem in group.declared[0].folders
-        if problem != _PASSED_OVER
+        if problem != _PASSED_OVER and (problem is not None or group.not_locked is None)
     ]
     return tuple(dict.fromkeys(outcomes))

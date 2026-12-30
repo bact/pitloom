@@ -46,13 +46,15 @@ from typing import Any
 
 from packaging.utils import canonicalize_name
 
-from pitloom.extract.lock._extra_pins import extra_pairs, packages_named
+from pitloom.extract.lock._extra_pins import extra_pairs
 from pitloom.extract.lock.common import (
     default_group_included,
     find_first_present_key,
     has_required_top_level_table,
     is_usable_version,
     load_lock_toml,
+    note_unpinned_versions,
+    packages_named,
     resolve_pinned_dependencies,
     shape_validated_package,
     warn_non_registry_source,
@@ -149,7 +151,9 @@ def extract_pdm_lock_dependencies(
     pairs = [(pkg["name"], pkg["version"]) for pkg in default_group_packages]
     extras = _declared_extras(project_dir)
     pairs += extra_pairs(packages, pairs, lambda raw: _in_groups(raw, extras))
-    return resolve_pinned_dependencies(pairs, _LOCK_NAME, said=said)
+    pins = resolve_pinned_dependencies(pairs, _LOCK_NAME, said=said, entries=packages)
+    note_unpinned_versions(packages, pins or ())
+    return pins
 
 
 def _declared_extras(project_dir: Path) -> frozenset[str]:
@@ -190,7 +194,10 @@ def extract_pdm_lock_extra_pins(
             and _registry_package_or_none(raw, said) is not None
         ):
             pairs.append((raw["name"], raw["version"]))
-    return resolve_pinned_dependencies(pairs, _LOCK_NAME, said=said) or []
+    entries = data.get("package")
+    return (
+        resolve_pinned_dependencies(pairs, _LOCK_NAME, said=said, entries=entries) or []
+    )
 
 
 def _in_groups(validated: dict[str, Any], groups: frozenset[str]) -> bool:

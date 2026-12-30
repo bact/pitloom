@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -129,7 +129,9 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   failed (`tool-failed`, output over the cap included, or
   `tool-incompatible` for output that is no report,
   `provenance-report-malformed`; a report of no weight
-  signals is `inconclusive`, `no-weight-signals`), and the command goes
+  signals is `inconclusive`, `no-weight-signals`; a scan with no
+  weight fingerprints installed, and no compare run, compared no weights:
+  `inconclusive`, `no-reference`, not `no-match`), and the command goes
   on; so is a kit version not tested
   (`provenance-kit-unsupported`). A finding is recorded of the one file the
   kit loads of a folder (the first it tries: `model.safetensors`, its

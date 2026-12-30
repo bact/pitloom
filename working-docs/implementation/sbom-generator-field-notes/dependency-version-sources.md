@@ -53,9 +53,11 @@ project.
   `click` at 8.1.8 and 8.3.1, by marker. The lock gives no single version, so the
   next source is asked, the environment: both releases state 8.5.1, which is in
   neither fork. 0.26.0 adds a conflict record of the two locked versions (#960).
-  The fall-back itself is unchanged. This confirms an item that
-  [open-research-questions.md](open-research-questions.md) marks unverified.
-  Do: treat "the lock has two answers" as an answer. Not built.
+  The fall-back itself is unchanged. This confirms an item of
+  [open-research-questions.md](open-research-questions.md).
+  Do: treat "the lock has two answers" as an answer. Built for 0.26.1: the
+  installed version stands only when it is a locked one; see
+  [lock-of-several-versions.md](../lock-of-several-versions.md).
 - **An exact pin beats a lock, a lock beats what is installed.** With
   `requirements.txt` at 1.2 and 5.0 installed, the SBOM has 1.2, and no line says
   that the machine has another. With a pin at 2.0 and 1.0 installed it has 2.0,
