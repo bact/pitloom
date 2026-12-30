@@ -151,7 +151,8 @@ LICENCE_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             "closest to: `it reads 'for a small fee' for 'free of charge'`, `it "
             "adds '...'`, `it lacks '...'`; each side on one line, a URL's "
             f"credentials masked, cut to {WORDS_SHOWN} characters. Of an HTML "
-            "file: `it has other words for '...'` or `it adds words`",
+            "file, or one that holds a credential: `it has other words for '...'` "
+            "or `it adds words`",
         ),
         "other_path": Field(
             QUOTED,

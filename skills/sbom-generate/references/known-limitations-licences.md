@@ -96,7 +96,7 @@ words or more, declare none
 (`[license-ambiguous/notice]`, an `INFO:`). A file closest to a licence, but
 not found whole in it or with a word changed, declares none, and none is
 concluded, also beside that licence stated (`[license-ambiguous/near-miss]`, a
-`WARNING:`; an `INFO:` as above). The line names the first words that differ
+`WARNING:`; an `INFO:` as above). Where only words differ, the line names the first
 (`it reads 'for a small fee' for 'free of charge'`); a typo or a name can be all
 there is: the user compares the file, you do not judge it. A term added before or
 after the text, or where a name may stand, is mostly missed and the file is

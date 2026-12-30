@@ -53,6 +53,11 @@ They gave 47 of 57 the same kind, and agree on good or not for 53.
   rule as built takes it for part of a name: **56 files (1.6%), 28 to 30 of them
   good (0.8 to 0.9%)**; no other file of the two sets moves. The built reading gives
   the same 56, and the same 49 of the first set.
+- After the reviews of the code
+  ([plan](changed-licence-words-plan.md#what-counts-as-changed)): **54 of this
+  set** (ldap3 and airbyte, with a `_` of Markdown, are read again) and 50 of the first
+  (readchar's `sublicence` is read; dex-connector-amazon-lambda, `keyation` for
+  `documentation`, and django-salesforce, a changed MIT, are not).
 
 ## Each file
 

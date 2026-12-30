@@ -38,6 +38,9 @@ from pitloom.extract._license_statement import (
 )
 from tests.extract.license_statement_rows import TEXT, detector_of, row
 
+# Files, and the state of one: run on every operating system.
+pytestmark = pytest.mark.platform
+
 _COPYRIGHT = "copyright c year copyright holders"
 
 
@@ -84,6 +87,9 @@ def _filled(licence: str, file: str, **fields: object) -> TextRun:
         (_run("2 years", ""), True),
         # phrases often added, never in place of others
         (_run("", "including the next paragraph"), False),
+        (_run("", "and associated documentation"), False),
+        (_run("", "and documentation"), False),
+        (_run("", "of the software as well as documentation"), False),
         (_run("software", "and documentation"), True),
         # articles and plurals
         (_run("", "the"), False),
@@ -93,6 +99,11 @@ def _filled(licence: str, file: str, **fields: object) -> TextRun:
         (_run("rights", "right"), False),
         (_run("copy", "copyx"), True),
         (_run("2", "2s"), True),
+        # British and American endings
+        (_run("sublicense", "sublicence"), False),
+        (_run("recognized", "recognised"), False),
+        (_run("sublicense", "sublicensee"), True),
+        (_run("recognized", "recognise"), True),
         (_run("the copy", "copy one"), True),
     ],
 )
@@ -102,6 +113,7 @@ def test_words_among_the_terms(run: TextRun, changed: bool) -> None:
 
 _FRANKLIN = "51 franklin street fifth floor"
 _FSF = "https www fsf org licenses"
+_MASS_AVENUE = "675 massachusetts avenue cambridge ma 02139"
 
 
 @pytest.mark.parametrize(
@@ -110,8 +122,14 @@ _FSF = "https www fsf org licenses"
         (_run(_FRANKLIN, "59 temple place suite 330"), False),
         (_run("02110 1301", "02111 1307"), False),
         (_run("street", "st"), False),
+        (_run(_FRANKLIN, _MASS_AVENUE), False),
+        (_run(_FRANKLIN, "675 mass ave cambridge"), False),
+        (_run(_FRANKLIN, "31 milk street 960789 boston"), False),
         (_run("usa", ""), False),
-        (_run("", "usa"), False),
+        # added, only as a whole address
+        (_run("", "usa"), True),
+        (_run("", "boston massachusetts usa"), True),
+        (_run("", _MASS_AVENUE), False),
         # words an address shares with a term
         (_run("51", "59"), True),
         (_run("place", ""), True),
@@ -119,6 +137,12 @@ _FSF = "https www fsf org licenses"
         (_run("for a fee", "suite 330"), True),
         # a link
         (_run("", "https://example.org/a"), False),
+        (_run("", "http://example.org/a"), False),
+        (_run("", "(https://example.org/a),"), False),
+        (_run("", "[https://example.org/a]"), False),
+        (_run("https example com", "https://example.org/a"), False),
+        (_run("http example net a", "https://example.org/a"), False),
+        (_run("https is free of charge", "https://example.org/a"), True),
         (_run("", "<https://example.org/a>."), False),
         (_run("", "www.example.org"), False),
         (_run("", "example.org/a"), False),
@@ -133,9 +157,12 @@ _FSF = "https www fsf org licenses"
         (_run("", "b"), False),
         (_run("i", ""), False),
         (_run("", "b c"), True),
-        (_run("b", "c"), True),
+        (_run("b", "c"), False),
+        (_run("b", "2"), True),
+        (_run("b c", "d"), True),
+        (_run("", "_"), False),
         # years: added, not another
-        (_run("", "2019 2024"), False),
+        (_run("", "1999 2024"), False),
         (_run("", "2019 1"), True),
         (_run("", "1850"), True),
         (_run("2007", "2024"), True),
@@ -143,6 +170,11 @@ _FSF = "https www fsf org licenses"
 )
 def test_a_matter_of_form_is_no_change(run: TextRun, changed: bool) -> None:
     assert is_changed_run(run) is changed
+
+
+def _above(text: str | None, **fields: object) -> TextRun:
+    more = {"place": "before", "copyright": True, "file_text": text}
+    return _run("", text or "x", **{**more, **fields})
 
 
 def _notice(text: str, **fields: object) -> TextRun:
@@ -156,14 +188,39 @@ def _notice(text: str, **fields: object) -> TextRun:
         (_filled("holders", "Acme for a fee", accepted=True), True),
         # words a template's own text may hold
         (_filled("holders", "Acme Limited may not", accepted=True), False),
-        (_filled("holders", "Acme Limited", accepted=False), True),
-        (_filled("holders never", "Acme never", accepted=False), False),
+        (_filled("holders", "Acme Limited", accepted=False, open=True), True),
+        (_filled("holders never", "Acme never", accepted=False, open=True), False),
+        (_filled("holders", "Acme may", accepted=False, open=True), True),
+        (_filled("holders", "Acme not", accepted=False, open=True), True),
+        (_filled("holders", "Acme non", accepted=False, open=True), True),
         # too many words for a name, where the template does not take them
-        (_filled("one", "x " * 13, accepted=False), False),
-        (_filled("one", "x " * 14, accepted=False), True),
+        (_filled("one", "x " * 13, accepted=False, open=True), False),
+        (_filled("one", "x " * 14, accepted=False, open=True), True),
         (_filled("one", "x " * 14, accepted=True), False),
+        # a place for the template's own few words only
+        (_filled("software", "materials", accepted=True, open=False), False),
+        (_filled("software", "software in object form", accepted=False), True),
         # a copyright notice: a word of a name
+        (_notice("Copyright May 2025 Agent Paid Ltd"), False),
+        (_filled("isc copyright year owner", "2025 Agent Paid", accepted=True), False),
+        (_filled("isc copyright year owner", "2025 Ann, not", accepted=True), True),
+        (_notice("Copyright 2025 Ann. Not for production"), True),
+        (_notice("Copyright 2025 Ann. For non production use"), True),
+        (_notice("Copyright 2025 Acme Paid Licence Required"), True),
+        (_notice("Copyright 2025 Acme Commercial Use"), True),
+        # and one given apart, above the terms
+        (_above("Copyright (c) 2025 Ann, for students only"), True),
+        (_above("(c) Ann, not for sale"), True),
+        (_above("2025 Ann, no use"), True),
+        (_above("Copyright (c) 2025 Ann"), False),
+        (_above("Copyright (c) 2025 Ann unless otherwise noted"), False),
+        (_above("copyright protection is not available"), False),
+        (_above(None, file_words="c 2025 ann only"), False),
+        (_above("Copyright (c) 2025 Ann, no use", place="after"), False),
+        (_above("Copyright (c) 2025 Ann, no use", copyright=False), False),
         (_notice("Copyright (c) 2025 Agent Paid Ltd"), False),
+        (_notice("Copyright (c) 2025 AT&T-1 \tPrice"), False),
+        (_notice("Copyright (c) 2025 Agent Paid Sale Ltd"), True),
         (_notice("Copyright (c) 2025 Agent paid Ltd"), True),
         (_notice("Copyright (c) 2025 Agent. Paid use"), True),
         (_notice("Copyright (c) 2025 Agent Paid Ltd, paid use"), True),
@@ -176,6 +233,23 @@ def _notice(text: str, **fields: object) -> TextRun:
 )
 def test_words_where_a_name_may_stand(run: TextRun, changed: bool) -> None:
     assert is_changed_run(run) is changed
+
+
+@pytest.mark.parametrize(
+    "word",
+    "charge charges commercial commercially cost except fee fees forbidden must "
+    "never no noncommercial nor only paid pay permission permit permitted price "
+    "prohibit prohibited restricted sale sell shall sold unless".split(),
+)
+def test_each_word_of_limit_counts_where_a_name_may_stand(word: str) -> None:
+    assert is_changed_run(_filled("holders", f"Acme {word}", accepted=True))
+
+
+@pytest.mark.parametrize("word", ["Charge", "Commercial", "Cost", "Fee", "Pay"])
+@pytest.mark.parametrize("last", ["Permit", "Price", "Sale", "Sell"])
+def test_a_word_of_limit_may_be_a_name(word: str, last: str) -> None:
+    assert not is_changed_run(_notice(f"Copyright 2025 Ann {word}"))
+    assert not is_changed_run(_notice(f"Copyright 2025 Ann {last}"))
 
 
 def _detector(text: str, words: str | None, licence: str = "") -> LicenseDetector:
@@ -193,17 +267,37 @@ def _detector(text: str, words: str | None, licence: str = "") -> LicenseDetecto
     [
         ("to use, for\n # a fee, now", "for\n # a fee", "for # a fee"),
         ("fee now", "fee", "fee"),
-        ("now fee", "fee", "fee"),
-        # the rest of the word, so that a password's user is seen
-        ("see https://u:pw@h.org/a now", "pw", "https://u:pw@h.org/a"),
+        ("now fee;", "fee;", "fee"),
+        # the rest of the words at both ends
+        ("see https://h.org/ab now", "org", "https://h.org/ab"),
+        # a credential anywhere: none of the words
+        ("see https://u:pw@h.org/a for a fee", "for a fee", ""),
+        ("for https://h.org/?token=\nhunter2SECRET fee", "fee", ""),
+        ("for https://user: hunter2SECRET@h.org\n\n a fee", "fee", ""),
     ],
-    ids=["lines", "start", "end", "url"],
+    ids=["lines", "start", "end", "whole-word", "secret", "two-lines", "spaced"],
 )
 def test_the_first_words_that_differ_are_given_as_written(
     text: str, words: str, shown: str
 ) -> None:
     found = word_check(_detector(text, words, "free"), text, "MIT")
     assert found == WordCheck("free", shown) and found.is_changed
+
+
+def test_the_words_about_a_limit_in_a_name_are_shown() -> None:
+    names = "Ann Lee, " * 12
+    text = f"(c) 2025 {names}and others; commercial use costs a fee, {names}"
+    detector: Any = detector_of([row("MIT")])
+    run = _notice(text, start=0, end=len(text))
+    detector.compare.return_value = {"status": "compared", "runs": [run]}
+    assert word_check(detector, text, "MIT") == (
+        None,
+        "Ann Lee, and others; commercial use costs a fee, Ann",
+        None,
+    )
+    run["file_text"] = run["file_words"] = "x " * 20
+    run.update(accepted=False, copyright=False)
+    assert word_check(detector, "x " * 20, "MIT").licence == _COPYRIGHT
 
 
 def test_words_that_are_missing_or_have_no_place() -> None:
@@ -242,6 +336,17 @@ def test_a_text_is_compared_once_with_its_own_id(read: Any) -> None:
     detector.compare.assert_called_once_with(TEXT, "GPL-2.0-only")
     read(detector, TEXT + "more")
     assert detector.compare.call_count == 2
+    detector.detect.return_value = [row("MIT")]
+    read(detector)
+    detector.compare.assert_called_with(TEXT, "MIT")
+
+
+def test_a_guessed_variant_is_not_named(read: Any) -> None:
+    detector: Any = detector_of([row("GPL-2.0-only", variant_stated=False)])
+    runs = [_run("not", "")]
+    detector.compare.return_value = {"status": "compared", "runs": runs}
+    found = read(detector)
+    assert (found.outcome, found.candidates) == (NEAR_MISS, ("GPL-2.0",))
 
 
 @pytest.mark.parametrize(

@@ -30,6 +30,9 @@ from licenseid import LicenseDetector
 from licenseid.comparetypes import TextRun
 from licenseid.errors import InvalidInputError
 
+from pitloom.core.unkept_params import mask_spaced_beside
+from pitloom.log_masking import masked_text
+
 _logger = logging.getLogger(__name__)
 
 __all__ = ["WordCheck", "is_changed_run", "word_check"]
@@ -59,6 +62,8 @@ _LIMIT_WORDS: Final = frozenset(
 #: of a BSD clause), or a company's (``limited``): they count only where the
 #: template does not take the words.
 _LIMIT_WORDS_NOT_TAKEN: Final = _LIMIT_WORDS | {"limited", "may", "non", "not"}
+#: Those of a copyright notice, where a company and a month (``May 2024``) stand.
+_LIMIT_WORDS_OF_NOTICE: Final = _LIMIT_WORDS | {"non", "not"}
 #: Those of them a holder may be named by (``Agent Paid Ltd``).
 _NAME_WORDS: Final = frozenset(
     "charge commercial cost fee paid pay permit price sale sell".split()
@@ -78,6 +83,9 @@ _ADDRESS_ONLY: Final = frozenset(
     "02110 02111 02139 1301 1307 1335 02196 960789 avenue ave boston cambridge "
     "franklin st street suite temple".split()
 )
+#: A copyright notice, which other lines that speak of copyright are not.
+_NOTICE: Final = re.compile(r"(?:copyright\s+)?(?:\(c\)|\xa9|(?:19|20)[0-9]{2})", re.I)
+_ISE: Final = re.compile(r"is(e|ed|es|ing|ation)$")
 _YEAR: Final = re.compile(r"(?:19|20)[0-9]{2}")
 #: A link that is all there is, as written and as LicenseID normalises it.
 _LINK: Final = re.compile(r"(?:https?://|www\.|[\w-]+(?:\.[\w-]+)+/)\S+", re.IGNORECASE)
@@ -87,13 +95,19 @@ _LINK_WORDS: Final = re.compile(
 _LINK_MARKS: Final = "<>()[].,"
 
 
+#: How many characters are shown on each side of a word of limit.
+_SHOWN_BESIDE: Final = 20
+
+
 class WordCheck(NamedTuple):
     """What comparing a text with its licence word by word gave: *licence* and
     *file*, the two sides of the first difference that counts (one of them
     ``None`` when it has no words there); or *problem*, why the two were not
     compared (LicenseID's status: ``too long``, ``not located``). None of
     the three: no difference counts. *file* is empty when the words cannot be
-    shown as they are written (an HTML file has no places in its text)."""
+    shown as they are written (an HTML file has no places in its text; the text
+    holds a credential). For a word of limit where a name may stand, *licence* is
+    ``None``: the word is added to the name."""
 
     licence: str | None = None
     file: str | None = None
@@ -106,12 +120,21 @@ class WordCheck(NamedTuple):
 
 
 def _words(side: str | None) -> list[str]:
-    """The words of one *side* of a run, as LicenseID normalises them."""
-    return (side or "").split()
+    """The words of one *side* of a run, as LicenseID normalises them, without
+    the ``_`` that marks a word in Markdown."""
+    return [word for given in (side or "").split() if (word := given.strip("_"))]
+
+
+def _spelt(word: str) -> str:
+    """*word* in the American spelling, for the two kinds of ending that
+    LicenseID does not fold in every word (``sublicence``, ``recognised``)."""
+    return _ISE.sub(r"iz\1", word.replace("licenc", "licens"))
 
 
 def _is_same_word(one: str, other: str) -> bool:
-    """Whether two words are one but for a plural ``s``; never a number."""
+    """Whether two words are one but for its spelling (:func:`_spelt`) or a
+    plural ``s``; never a number."""
+    one, other = _spelt(one), _spelt(other)
     return one == other or (
         not one.isdigit() and other in (one + "s", one.removesuffix("s"))
     )
@@ -145,10 +168,10 @@ def _is_file_link(run: TextRun) -> bool:
 
 
 def _is_form(run: TextRun, licence: list[str], file: list[str]) -> bool:
-    """Whether *run* differs in form only: an address or a link of the FSF's
-    kind, on either side; one letter (the mark of a list); years added."""
+    """Whether *run* differs in form only: an address of the FSF or a link, on
+    either side; one letter (the mark of a list); years added."""
     both = licence + file
-    if len(both) == 1 and len(both[0]) == 1 and both[0].isalpha():
+    if len(licence) < 2 > len(file) and all(w.isalpha() and len(w) < 2 for w in both):
         return True
     if file and not licence and all(map(_YEAR.fullmatch, file)):
         return True
@@ -158,6 +181,8 @@ def _is_form(run: TextRun, licence: list[str], file: list[str]) -> bool:
         return False
     if not (licence_link or _is_address(licence)):
         return False
+    if not licence and not file_link:
+        return any(map(str.isdigit, file)) and _tells_address(file)
     return file_link or licence_link or both == ["usa"] or _tells_address(both)
 
 
@@ -168,46 +193,94 @@ def _tells_address(words: list[str]) -> bool:
 
 def _is_name(run: TextRun, word: str) -> bool:
     """Whether *word*, of the copyright notice that *run* is, is part of a name
-    each time it stands there: capitalised, right after a capitalised word."""
+    each time it stands there: capitalised, right after a capitalised word, and
+    not before ``use`` or ``licence``."""
     text = run["file_text"] or ""
-    named = re.findall(rf"\b[A-Z][\w&'-]*[ \t]+{word.capitalize()}\b", text)
+    named = re.findall(
+        rf"(?<![\w&'-])[A-Z][\w&'-]*[ \t]+{word.capitalize()}\b"
+        r"(?![ \t]+(?i:use|licen[cs]e))",
+        text,
+    )
     everywhere = re.findall(rf"\b{word}\b", text, re.IGNORECASE)
     return bool(named) and len(named) == len(everywhere)
 
 
-def _is_limited_name(run: TextRun, licence: list[str], file: list[str]) -> bool:
-    """Whether the words *file*, where a name or a copyright notice may stand,
-    hold a word of limit the licence has not there, or are too many for a name
-    the template does not take."""
-    is_notice = run["copyright"]
-    taken = run["accepted"] is True or is_notice
-    new = set(file) - set(licence)
-    limits = new & (_LIMIT_WORDS if taken else _LIMIT_WORDS_NOT_TAKEN)
+def _limits(run: TextRun) -> set[str]:
+    """The words of limit the file has, and the licence has not, where a name
+    or a copyright notice may stand; none for one that is part of a name."""
+    # LicenseID marks no notice that shares its place with the licence's title
+    is_notice = run["copyright"] or {"copyright", "year"} <= set(
+        _words(run["license_text"])
+    )
+    new = set(_words(run["file_words"])) - set(_words(run["license_text"]))
+    if is_notice:
+        limits = new & _LIMIT_WORDS_OF_NOTICE
+        if run["kind"] != "filled":  # above the terms, of other files
+            limits -= {"except", "unless"}
+    else:
+        taken = run["accepted"] is True
+        limits = new & (_LIMIT_WORDS if taken else _LIMIT_WORDS_NOT_TAKEN)
     if is_notice and len(limits) == 1 and limits <= _NAME_WORDS:
-        return not _is_name(run, next(iter(limits)))
-    return bool(limits) or not (taken or len(file) <= len(licence) + _LONGEST_NAME)
+        limits = {word for word in limits if not _is_name(run, word)}
+    return limits
+
+
+def _is_too_long(run: TextRun) -> bool:
+    """Whether the file has more words than a name has, where the template does
+    not take them."""
+    if run["accepted"] is True or run["copyright"]:
+        return False
+    more = len(_words(run["file_words"])) - len(_words(run["license_text"]))
+    return more > _LONGEST_NAME
+
+
+def _is_of_name(run: TextRun) -> bool:
+    """Whether a name may stand where *run* is: a place the template lets be
+    filled in with more than its own few words (``Software`` or ``Materials``),
+    or a copyright notice above the terms, which LicenseID gives apart."""
+    if run["kind"] == "filled":
+        return run["copyright"] or run["accepted"] is True or run["open"] is True
+    is_above = run["copyright"] and run["place"] == "before"
+    return is_above and _NOTICE.match(run["file_text"] or "") is not None
 
 
 def is_changed_run(run: TextRun) -> bool:
     """Whether the difference *run* changes what the licence says."""
-    licence, file = _words(run["license_text"]), _words(run["file_words"])
-    if run["kind"] == "filled":
-        return _is_limited_name(run, licence, file)
-    if run["kind"] == "omitted" or run["place"] != "inside":
+    if _is_of_name(run):
+        return bool(_limits(run)) or _is_too_long(run)
+    if run["kind"] != "filled" and (
+        run["kind"] == "omitted" or run["place"] != "inside"
+    ):
         return False
+    licence, file = _words(run["license_text"]), _words(run["file_words"])
     return not _is_harmless(licence, file) and not _is_form(run, licence, file)
 
 
+def _holds_secret(text: str) -> bool:
+    """Whether a credential is masked anywhere in *text*, as it is or on one line.
+    Its two halves may stand in two differences, or its name outside them, so
+    none of the words can be shown."""
+    return any(
+        mask_spaced_beside(masked_text(form)) != form
+        for form in (text, " ".join(text.split()))
+    )
+
+
 def _written(text: str, run: TextRun) -> str | None:
-    """The words of *text* that *run* is, as written, on one line, with no mark
-    at either end; the first and the last whole, for a word cut in a URL would
-    hide that a password stands there. ``None`` with no words; empty when their
-    place is not known."""
+    """The words of *text* that *run* is, as written, on one line, the first and
+    the last whole, with no mark at either end. Of words where a name may stand,
+    those about the first word of limit. ``None`` with no words; empty when their
+    place is not known, or *text* holds a credential."""
     start, end = run["start"], run["end"]
     if not run["file_words"]:
         return None
-    if start is None or end is None:
+    if start is None or end is None or _holds_secret(text):
         return ""
+    limits = "|".join(sorted(_limits(run))) if _is_of_name(run) else ""
+    limit = re.compile(rf"\b(?:{limits})\b", re.IGNORECASE).search(text, start, end)
+    if limits and limit is not None:
+        start = max(start, limit.start() - _SHOWN_BESIDE)
+        end = min(end, limit.end() + _SHOWN_BESIDE)
     while start > 0 and not text[start - 1].isspace():
         start -= 1
     while end < len(text) and not text[end].isspace():
@@ -236,4 +309,7 @@ def word_check(detector: LicenseDetector, text: str, licence: str) -> WordCheck:
     changed = next(filter(is_changed_run, runs), None)
     if changed is None:
         return WordCheck()
-    return WordCheck(changed["license_text"], _written(text, changed))
+    is_name = _is_of_name(changed) and bool(_limits(changed))
+    return WordCheck(
+        None if is_name else changed["license_text"], _written(text, changed)
+    )

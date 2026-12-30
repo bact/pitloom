@@ -241,7 +241,6 @@ CHANGED_UNSEEN: Final[tuple[Edit, ...]] = (
 
 #: No term is changed.
 SAME: Final[tuple[Edit, ...]] = (
-    ("MIT", "software", "program"),
     (
         "MIT",
         "the authors or copyright holders",
@@ -300,6 +299,7 @@ SAME: Final[tuple[Edit, ...]] = (
 #: No term is changed, and the licence is dropped all the same: a typo, a name
 #: where the template has none.
 SAME_DROPPED: Final[tuple[Edit, ...]] = (
+    ("MIT", "software", "program"),
     ("MIT", "software without restriction", "sofware without restriciton"),
     ("MIT", "in no event shall", "page 1 of 1 in no event shall"),
     ("MIT", "the authors or copyright holders", "acme inc nor its subsidiaries"),

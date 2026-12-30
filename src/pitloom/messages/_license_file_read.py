@@ -201,8 +201,8 @@ LICENSE_NEAR_MISS: Final = Message(
     effect="weaker",
     actor="user",
     advice="Tell the user, for a WARNING, that the file is closest to the licence "
-    "named, but not its text, with the words the line names, and that none is "
-    "concluded. "
+    "named, but not its text, with the words when the line names some, and that "
+    "none is concluded. "
     "They compare the file with that licence's text: more words may differ. If "
     "no term differs, the "
     "author can add an SPDX-License-Identifier: line with its id to the file, "

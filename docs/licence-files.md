@@ -91,28 +91,32 @@ A file that matches a licence's text, and is more than
 only when LicenseID finds its whole text in the file, and the words are the
 licence's. Otherwise the file is a
 near miss: nothing is declared from it, and no licence is concluded, also when
-the metadata states the same licence, which stays declared. The line names the
-first words that differ:
+the metadata states the same licence, which stays declared. When only words
+differ, the line names the first (else that the text was not found whole):
 
 ```text
 WARNING: FILE=LICENSE: closest to MIT, but it reads 'for a small fee' for 'free of charge'; no licence read from it, and none concluded beside MIT [license-ambiguous/near-miss]
 ```
 
-A word added, left out or changed counts. These do not:
+Of a file that holds a credential, such as a URL with a password, the line shows
+none of its words. A word added, left out or changed counts. These do not:
 
 - the case, the marks and the layout of the text, a comment sign, the spelling
   (`license`, `licence`), an article, a plural, one letter that marks a list, a
-  number left out;
+  number left out, or a phrase often added to a licence (`including the next
+  paragraph`, `and documentation`);
 - what the licence lets each author fill in or leave out (the copyright lines,
-  the holder's name in the third clause of a BSD text, a title), unless it holds a
-  word of limit (`Students only`, `for a fee`);
-- the address of the Free Software Foundation, old or new, a link, and years
-  added.
+  the holder's name in the third clause of a BSD text, a title). A word of limit in
+  a copyright line or a holder's name counts (`for students only`, `not for sale`),
+  but not one that is part of a name with capitals (`Agent Paid Ltd`);
+- the address of the Free Software Foundation, old or new, a link, whatever it
+  says, and years added.
 
 **This does not find every changed text**:
 
-- a term added before or after the text ("not for commercial use") is almost
-  never found;
+- a term added before or after the text ("not for commercial use"), such as in its
+  title, in the lines under the copyright line, or as a last clause just before
+  "END OF TERMS AND CONDITIONS", is almost never found;
 - a term in other words where a name may stand (`Neither the name of Acme
   (Germans excluded) nor`, `Evaluation use 30 days` in a copyright line) is not
   found, nor is a number left out;
@@ -135,11 +139,17 @@ concluded. The line of a text that no file holds names the field:
 WARNING: FILE=pyproject.toml: license: closest to MIT, whose whole text was not found in it; declared as LicenseRef-loom-text-ea9a7195ab5a3c56, none concluded [license-ambiguous/near-miss]
 ```
 
-A near miss may also have the licence's own terms: a word misspelt, a holder's
-name where the licence's text has no place for one (another's for the Python Software
-Foundation's in `PSF-2.0`) or at its very end (`BSD-2-Clause-Views`), `any` for `those` in Apache-2.0, or a licence of under
-40 words (`Fair`) with any other line, such as a copyright line. Or the file
-holds another version, another licence too, or a list of notices. Pitloom does
-not judge whether the words change a term. When none is changed, an
+A near miss may also have the licence's own terms:
+
+- a word misspelt, `any` for `those` in Apache-2.0, or `program` for `software` in MIT;
+- a holder's name where the licence's text has no place for one (another's for the
+  Python Software Foundation's in `PSF-2.0`) or at its very end
+  (`BSD-2-Clause-Views`), or one that holds a word of limit (`Only Connect Ltd`,
+  `No Starch Press`);
+- a comment sign that is a word (`dnl`) before each line;
+- a licence of under 40 words (`Fair`) with any other line, such as a copyright line.
+
+Or the file holds another version, another licence too, or a list of notices. Pitloom
+does not judge whether the words change a term. When none is changed, an
 `SPDX-License-Identifier:` line with the licence's id makes it read as that
 licence.

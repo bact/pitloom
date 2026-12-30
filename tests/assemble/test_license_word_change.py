@@ -73,3 +73,25 @@ def test_a_text_of_a_field_names_the_words(
     assert (found.declared, found.concluded) == ([text.strip()], [])
     (line,) = [r.getMessage() for r in caplog.records if "closest" in r.getMessage()]
     assert "license: closest to MIT, but it lacks 'without restriction'; decl" in line
+
+
+@pytest.mark.parametrize(
+    ("words", "others"),
+    [
+        ("free of charge", "from https://h.org/x?token=\nhunter2SECRET"),
+        ("to use, copy", "for https://user:hunter2SECRET use, copy@h.org"),
+        ("free of charge", "https:// user:hunter2SECRET@h.org/a"),
+        ("without restriction", "Authorization: Basic hunter2SECRET"),
+    ],
+    ids=["two-lines", "two-differences", "spaced", "header"],
+)
+@pytest.mark.usefixtures("licenseid_db_path")
+def test_no_word_of_a_text_with_a_credential_is_shown(
+    words: str, others: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    text = MIT_TEXT.decode().replace(words, others)
+    assert others in text
+    ROUTES["directory"](tmp_path, Sources(files={"LICENSE": text.encode()}))
+    (line,) = [r.getMessage() for r in caplog.records if "closest" in r.getMessage()]
+    assert "hunter2SECRET" not in line
+    assert "but it has other words for '" in line or "but it adds words" in line

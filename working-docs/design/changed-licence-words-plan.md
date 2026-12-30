@@ -14,7 +14,8 @@ the sets, why).
 Status: built on the branch `licence-text-compare`, for 0.26.1. The owner's
 ruling of 2026-12-30, of "strict, but ignoring differences in form", "strict" and
 "warn only": the first; the change of some SBOMs is approved with it. A Hub model's
-files go with slice 7.2g (the coordinator, the same day). Only check 1 of the study: words changed *inside*
+files go with slice 7.2g (the coordinator, the same day). Only check 1 of the study:
+words changed *inside*
 the terms. Words beside the terms (check 2) stay unfound, and the page says so.
 
 ## What happens today
@@ -47,7 +48,19 @@ carry terms (`with or without fee`).
 Form, excused too: an address of the FSF, old or new, or a link, on either side; one
 letter (a list mark); years added. In a copyright notice, one word of limit that is
 part of a name each time (`Agent Paid Ltd`: capitalised, right after a capitalised
-word).
+word, not before `use` or `licence`).
+
+After the two reviews of 2026-12-30, besides:
+
+- a place that takes only the template's few words (`Software` or `Materials`) is
+  judged as the terms are: `this software in object form` counts;
+- a word of limit counts in a copyright notice above the terms too, where LicenseID
+  gives it apart (ISC, BSD), and `not` and `non` in every notice;
+- an address added needs a number, for `to any USA person` is a limit;
+- the British endings LicenseID does not fold (`sublicence`, `recognised`), the `_` of
+  Markdown and one list letter for another do not count;
+- of a text with a credential anywhere, no words are shown: its two halves may stand
+  in two differences, or on two lines.
 
 What is still not found, and the page says so: a limit in other words where a name
 may stand (`Neither the name of Acme (Germans excluded) nor`), and any beside the
@@ -56,7 +69,8 @@ terms. An `SPDX-License-Identifier:` line still decides alone.
 When there is no comparison (`too long`, `limit reached`, `not located`, `no
 text`, or `compare()` raises, as for `X WITH Y`), the reading stays as today, with
 a `DEBUG:` note. As built, no line tells it: a text of more words than LicenseID
-compares matches no licence at all, so none was found that reaches it. The error is caught at the call: further out it would turn
+compares matches no licence at all, so none was found that reaches it. The error is
+caught at the call: further out it would turn
 the file into one not read.
 
 ## What is said, and where
@@ -75,7 +89,8 @@ the file into one not read.
   `LicenseStatement` gets one field
   for it. Also in the lines of a field and of a package:
   `FILE=LICENSE: closest to MIT, but it reads 'for a small fee' for 'free of
-  charge'; no licence read from it`. A near miss that `texts` finds keeps its line in this
+  charge'; no licence read from it`. A near miss that `texts` finds keeps its line in
+  this
   step.
 - Message entry, reference, `licence-files.md`, `licence-decision-rules.md` and
   the skills' copies change together ("Pitloom does not know which words differ"
@@ -138,7 +153,7 @@ blind set lose their licence (the study: 1.4).
   `owlrl` 7.6.2, whose W3C text has other words, so its `W3C-20150513` is no longer
   concluded; and `h5py` 3.16.0, three bundled licences (`hdf5.txt`, `python.txt`,
   `stdint.txt`), where none was concluded before either.
-- The two blind sets: 49 of 2,854 and 56 of 3,498 lose their licence
+- The two blind sets: 50 of 2,854 and 54 of 3,498 lose their licence
   ([figures](changed-licence-words-blind-set-2.md)).
 - 200 licence files, three runs each: 4.5 s before, 4.9 s after (10% more); the
   slowest file 193 ms, then 247 ms. Built texts: at most 0.21 s for the comparison
