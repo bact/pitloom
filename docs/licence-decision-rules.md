@@ -60,6 +60,7 @@ whose licences a `license-ambiguous` line named:
 | What is stated | Declared | Concluded | `Rule` |
 | --- | --- | --- | --- |
 | One licence, by one source | it | the same | `sole-statement` |
+| An MIT `LICENSE`, and a `license` that [`setup.py` computes](metadata-provenance-project.md#setup-files) | `MIT` | none, with a `WARNING:` | |
 | `MIT`, and an MIT `LICENSE` | `MIT` | `MIT` | `statements-agree` |
 | `BSD License`, a [family](metadata-provenance-licences.md#families-of-licences), and a BSD-3-Clause `LICENSE` | both | `BSD-3-Clause` | `narrowed` |
 | `GPL-3.0-or-later`, and the GPL 3.0 text, which states no variant | `GPL-3.0-or-later`, `GPL-3.0` | `GPL-3.0-or-later` | `stated-twin` |

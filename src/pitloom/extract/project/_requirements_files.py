@@ -10,7 +10,8 @@ setuptools directive lists: ``[tool.setuptools.dynamic]``'s
 both: the files' text is joined with ``\\n`` and split into requirements
 as the directive's own file splits them.
 
-Deliberate differences from setuptools, each with a ``WARNING:``:
+Deliberate differences from setuptools, each with a ``WARNING:`` but as
+noted:
 
 * a file it could not read (missing, not a regular file, not UTF-8,
   over :data:`MAX_REQUIREMENTS_FILE_BYTES`) is skipped; setuptools warns
@@ -25,6 +26,9 @@ Deliberate differences from setuptools, each with a ``WARNING:``:
   symlink (:func:`~pitloom.core.path_confine.open_inside`);
 * a pip option line (``-r``, ``-e``, ``--index-url``) is skipped;
   setuptools fails the build on it, so ``-r`` is not followed;
+* a marker in a one-line value of ``setup.cfg`` stays with its requirement
+  (:func:`setup_cfg_requirement_lines`), without a ``WARNING:``; setuptools
+  cuts it off, and fails the build on it;
 * a base requirement that is not PEP 508 is skipped
   (:func:`pep508_only`), as an extra's is; setuptools fails the build on
   it. In a Git URL's clone such a line of a listed file is skipped as
@@ -126,13 +130,26 @@ def _cut_continuation(parts: list[str]) -> None:
         parts[-1] = parts[-1].rstrip()
 
 
+def _split_one_line(value: str) -> list[str]:
+    """*value* split on ``;``, a part that is a marker of the requirement
+    before it (``six; python_version < "3"``) and no requirement itself kept
+    with it."""
+    items: list[str] = []
+    for part in value.split(";"):
+        if items and not _is_pep508(part) and _is_pep508(f"{items[-1]};{part}"):
+            items[-1] = f"{items[-1]};{part}"
+        else:
+            items.append(part)
+    return items
+
+
 def setup_cfg_requirement_lines(value: str) -> list[str]:
     """A ``setup.cfg`` requirements value, or the text its ``file:``
     directive reads, as setuptools reads it
     (``ConfigHandler._parse_requirements_list``): one item per line when
-    it has a newline, else ``;``-separated (so a one-line file's marker
-    is cut off), ``#`` items left out, then :func:`requirement_lines`."""
-    items = value.splitlines() if "\n" in value else value.split(";")
+    it has a newline, else ``;``-separated, but for a marker, ``#`` items
+    left out, then :func:`requirement_lines`."""
+    items = value.splitlines() if "\n" in value else _split_one_line(value)
     kept = (item.strip() for item in items)
     return requirement_lines("\n".join(i for i in kept if not i.startswith("#")))
 

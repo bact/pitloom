@@ -349,7 +349,8 @@ _CLASSIFIER = "License :: OSI Approved :: Apache Software License"
             ["Apache-2.0"],
             [
                 "WARNING: FILE={setup_py}: setup() keyword classifiers is "
-                "not a literal; treated as undeclared [metadata-invalid]"
+                "not a literal; value not read, nor is setup.cfg's used "
+                "[metadata-invalid]"
             ],
             id="setup-py-egg-classifier",
         ),

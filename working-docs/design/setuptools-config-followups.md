@@ -29,16 +29,11 @@ Found in the PR #276 review rounds (R8), outside that PR's scope. All in
   Kept on purpose (an existing path that cannot be read is a real failure,
   not absence). Revisit only if it proves noisy.
 - **Found in R10 (compared with setuptools 84 on 56 projects):**
-  - a `version` file with a BOM: `setup.cfg` records `"\ufeff1.2.3"`, the
-    pyproject path ends the run with `ERROR:` (invalid PEP 440); one policy
-    for both (e.g. `utf-8-sig`);
-  - an invalid single-line version file (`1.2.3 # rel`) is recorded
-    unchecked on the `setup.cfg` path, refused on the pyproject path;
-  - `description = file: X` is not resolved (records `file: X`);
-  - pyproject `dynamic = ["version"]` without `tool.setuptools.dynamic`
-    does not fall back to `setup.cfg [metadata] version` as a real build
-    does; dynamic `classifiers`/`readme` `{file = ...}` are not read (a
-    licence classifier file is lost);
+  - *(done 2026-12-30)* a `version` file with a BOM or a comment gives no
+    version, on both paths; `description = file: X` is read; a dynamic field
+    falls back to `setup.cfg` as in a build;
+  - dynamic `classifiers`/`readme` `{file = ...}` are not read (a licence
+    classifier file is lost): in the known bugs too;
   - *(done 2026-12-30)* `attr:` gaps: `package_dir` other than `src`, tuple
     versions, a constant inside a `def`. What is left is in
     [known bugs](known-bugs/setup-files.md);
