@@ -77,6 +77,6 @@ gaps), and the
   a==1.<700 digits>` leaves `a` out of the SBOM; `[project]` and a wheel keep
   the name, with no version. Both print only `larger than the 640-digit
   version-number cap; not parsed [over-cap]`.
-  Fixed by #000: the name is kept, as `[project]` does.
+  Fixed by #1041: the name is kept, as `[project]` does.
   *Found 2026-12-29, reading the
   user pages.*

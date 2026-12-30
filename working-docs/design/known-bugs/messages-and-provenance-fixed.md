@@ -206,7 +206,7 @@ release ships.
   `loom project x.zip` said only "File is not a zip file"; a `.tar.gz` only
   its own reader's text, for a cut, encrypted or otherwise damaged archive or
   member.
-  Fixed by #000: `sdist-unreadable`, which names the archive and the member. A
+  Fixed by #1041: `sdist-unreadable`, which names the archive and the member. A
   tar that Python reads as whole is another entry
   ([extraction-and-fragments.md](extraction-and-fragments.md)).
   *Found 2026-12-30, a review.*
