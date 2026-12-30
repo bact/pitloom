@@ -1,0 +1,155 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""Tests of the variant a notice above a whole GPL, LGPL or AGPL text states.
+
+See also: test_license_statement_licenseid.py (LicenseID's own reading) and
+tests/assemble/test_license_variant_above_routes.py (each route).
+"""
+
+from __future__ import annotations
+
+import time
+from pathlib import Path
+from typing import cast
+
+import pytest
+from licenseid import LicenseDetector, get_default_db_path
+
+from pitloom.extract._license_statement import StatementSource, read_statement
+from pitloom.extract._license_variant_above import variant_above
+
+pytestmark = pytest.mark.platform
+
+_NAMES = {
+    "GPL-2.0": "General Public License",
+    "GPL-3.0": "General Public License",
+    "LGPL-2.0": "Library General Public License",
+    "LGPL-2.1": "Lesser General Public License",
+    "LGPL-3.0": "Lesser General Public License",
+    "AGPL-3.0": "Affero General Public License",
+}
+_COPYRIGHT = "Demo, a tool\nCopyright (C) 2020 Ann Example\n\n"
+_TITLE = "GNU GENERAL PUBLIC LICENSE\n   Version 2, June 1991\n\n Copyright"
+_LATER, _ONLY = "GPL-2.0-or-later", "GPL-2.0-only"
+
+
+_OR_LATER = "either version {} of the License, or\n(at your option) any later version."
+
+
+def _version(licence: str) -> str:
+    return licence.partition("-")[2].removesuffix(".0")
+
+
+def _notice(licence: str, end: str) -> str:
+    """The notice the text of *licence* tells an author to write."""
+    return (
+        f"{_COPYRIGHT}This program is free software; you can redistribute it and/or\n"
+        f"modify it under the terms of the GNU {_NAMES[licence]} as\npublished by the "
+        f"Free Software Foundation; {end.format(_version(licence))}\n\n"
+        "This program is distributed in the hope that it will be useful,\n"
+        "but WITHOUT ANY WARRANTY.\n\n"
+    )
+
+
+def _whole(licence: str) -> str:
+    """The text of *licence*: its title, the words of its terms as LicenseID's
+    database holds them, and how to apply it."""
+    if not Path(get_default_db_path()).exists():
+        pytest.skip("licenseid database not built -- run 'licenseid update'")
+    details = LicenseDetector().db.get_license_details(f"{licence}-only")
+    # a column of the database that LicenseID does not declare
+    terms = cast("dict[str, object]", details).get("core_text")
+    assert isinstance(terms, str) and terms
+    title = f"GNU {_NAMES[licence].upper()}\nVersion {_version(licence)}, June 2007\n\n"
+    apply = f"How to Apply These Terms\n\n{_notice(licence, _OR_LATER)}"
+    return f"{title}{terms}\n\nEND OF TERMS AND CONDITIONS\n\n{apply}"
+
+
+@pytest.mark.parametrize("licence", sorted(_NAMES))
+def test_the_notice_above_a_whole_text_states_its_variant(licence: str) -> None:
+    text = _whole(licence)
+    later = _notice(licence, _OR_LATER)
+    only = _notice(licence, "version {} of the License only.")
+    for above, variant in (
+        ("", None),
+        (_COPYRIGHT, None),
+        (_notice(licence, "version {} of the License."), None),
+        (later, "or-later"),
+        (only, "only"),
+    ):
+        read = read_statement(above + text, StatementSource("LICENSE", "LICENSE"))
+        assert read is not None and read.outcome == "id", above
+        assert read.expression == (f"{licence}-{variant}" if variant else licence)
+        assert read.variant_stated is (variant is not None)
+        ids = {f"{licence}-only", f"{licence}-or-later"}
+        assert set(read.same_text) == ids - {read.expression}
+
+
+@pytest.mark.parametrize(
+    ("above", "stated"),
+    [
+        ("Under the GNU GPL, version 2 or any later version.", _LATER),
+        ("Under the GNU GPL version 2.0 or (at your option) a later version.", _LATER),
+        ("Under GPLv2+.", _LATER),
+        ("Under GPL-2.0-or-later.", _LATER),
+        ("Under version 2 of the GPL or later", _LATER),
+        ("Under the GNU General Public Licence v2 or newer.", _LATER),
+        ("# Under the GNU GPL, version 2 or\n# any later version.\n#\n", _LATER),
+        ("Under GPL-2.0-only.", _ONLY),
+        ("Under GPLv2 only (see below).", _ONLY),
+        ("Under the GPL, version 2 only, as published by the FSF.", _ONLY),
+        ("Under GPLv2+.\n\nThe GPL, version 2 or later, is below.", _LATER),
+        # No variant: nothing said, or an "only" of something else.
+        ("Under the GPL, version 2.", None),
+        ("GPL version 2 only applies to the code.", None),
+        ("Python 2 or later.", None),
+        ("Python 3 or later. Under the GPL, version 2.", None),
+        # Another licence, version, or a part of the work.
+        ("Under the GPL, version 3 or later.", None),
+        ("Under the GNU LGPL, version 2 or later.", None),
+        ("Under the AGPL or the GPL, version 2 or later.", None),
+        ("Files in lib are under the GPL, version 2 or later.", None),
+        ("Under the GPL, version 2, not version 2 or later.", None),
+        # Two that differ.
+        ("Under GPLv2+.\n\nThe docs are under GPLv2 only.", None),
+        ("Under GPLv2+.\n\nThe tests are under GPLv3+.", None),
+        ("Under GPLv2+ or GPLv3 only.", None),
+    ],
+)
+def test_what_a_notice_states(above: str, stated: str | None) -> None:
+    assert variant_above(f"{above}\n\n{_TITLE}", "GPL-2.0") == stated
+
+
+@pytest.mark.parametrize(
+    ("text", "licence"),
+    [
+        (f"{_TITLE}\n\nUnder GPLv2+.", "GPL-2.0"),
+        ("Under GPLv2+.\n\nA text with no title", "GPL-2.0"),
+        (f"Under GPLv2+.\n\n{_TITLE}", "MIT"),
+        (f"Under GPLv2+.\n\n{_TITLE}", "GPL-2.0-with-classpath-exception"),
+        (f"Under GPLv9+.\n\n{_TITLE}", "GPL-9.0"),
+    ],
+    ids=["below", "no-title", "another-family", "exception", "no-such-version"],
+)
+def test_no_notice_above_a_text_of_the_family(text: str, licence: str) -> None:
+    assert variant_above(text, licence) is None
+
+
+@pytest.mark.parametrize(
+    "shape",
+    ["gnu general public license ", "gpl 2 of the ", "2 ", "\n", ". ", "\n#", "a"],
+)
+def test_the_time_is_linear(shape: str) -> None:
+    def spent(size: int) -> float:
+        text = shape * (size // len(shape)) + _TITLE
+        tries = []
+        for _ in range(3):
+            start = time.process_time()
+            variant_above(text, "GPL-2.0")
+            tries.append(time.process_time() - start)
+        return min(tries)
+
+    assert spent(80_000) < 8 * spent(20_000) + 0.05

@@ -44,6 +44,9 @@ and this project adheres to
   one line, no longer guessed from `__about__.py` ([#1015])
 - Python's own warnings about a project's source, such as an invalid escape,
   are no longer printed ([#1015])
+- "Or any later version" or "only" in a notice above a whole GPL, LGPL or AGPL
+  text is read: `GPL-2.0-or-later`, not `GPL-2.0`; it can differ from the
+  metadata's licence, a conflict ([#000])
 
 ## [0.26.0] - 2026-12-30
 
