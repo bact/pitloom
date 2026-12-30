@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -248,13 +248,6 @@ tag; see the severity scale in the index. The fixed entries are in
   (low).** With `foo>=2` and `foo==5` declared (or `foo` and `foo==5`), no lock
   and foo 3.0 installed where Pitloom runs, the SBOM lists both foo 3.0 and
   foo 5. A range that 3.0 does not meet joins foo 5. *Found 2026-12-28, review.*
-- [ ] **A project with no name still gets an SBOM (S, 0.26.1).** A Poetry
-  project with no name, or a
-  `pyproject.toml` with neither table: exit 0 and a package with an empty name.
-  0.26.0 says it (`project-name-missing`, a `WARNING:`). Make it the `ERROR:` a
-  nameless `[project]` is; decide `package-mode = false`, which needs no name. An
-  sdist with no `Name` anywhere is a package named `unknown`, with no line.
-  *Found 2026-12-28, message review.*
 - [ ] **A file given as a project is "no Python project" (S, 0.26.1).**
   `loom project pyproject.toml` says `project-not-found`; it is neither a
   directory nor an sdist: use `input-not-found`, as other files get.

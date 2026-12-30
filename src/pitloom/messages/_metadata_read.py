@@ -235,6 +235,28 @@ NO_TABLE_NAME_LINE: Final = Line(
     since="0.26.0",
 )
 
+#: A pyproject.toml with neither table, and a build backend that refuses it.
+BACKEND_NAME_LINE: Final = Line(
+    level="ERROR",
+    template="FILE=%(file)s: no project name, which the build backend "
+    "%(backend)s needs: it has no [project] table and no [tool.poetry] settings",
+    since="0.26.1",
+)
+
+#: An sdist, or a wheel, whose metadata names no project.
+SDIST_NAME_LINE: Final = Line(
+    level="WARNING",
+    template="ARCHIVE=%(archive)s: no project name read from PKG-INFO or the "
+    "[project] table of pyproject.toml; the SBOM names it 'unknown'",
+    since="0.26.1",
+)
+WHEEL_NAME_LINE: Final = Line(
+    level="WARNING",
+    template="ARCHIVE=%(archive)s: no project name in its METADATA; the SBOM "
+    "names it 'unknown'",
+    since="0.26.1",
+)
+
 PROJECT_NAME_MISSING: Final = Message(
     code="project-name-missing",
     condition="missing",
@@ -247,23 +269,31 @@ PROJECT_NAME_MISSING: Final = Message(
                 SETUP_CFG_NAME_LINE,
                 SETUP_PY_NAME_LINE,
                 PYPROJECT_NAME_LINE,
+                BACKEND_NAME_LINE,
             )
         ),
         NO_TABLE_NAME_LINE,
+        SDIST_NAME_LINE,
+        WHEEL_NAME_LINE,
     ),
     summary="No project name is found where the project's build backend "
     "reads it: a Poetry project names it in neither [tool.poetry] nor "
     "[project]; a [project] table without name, and no setup.cfg or "
     "setup.py to read instead; a pyproject.toml with neither table; "
+    "an sdist or wheel whose metadata has none; "
     "a setuptools project in neither setup.cfg [metadata] nor a "
     "setup(name=...) string literal (a name computed by code is not read). A "
     "setup.py that does not parse says metadata-malformed first.",
     did=f"{_NOT_WRITTEN} The setuptools line raises FileNotFoundError, also "
-    "carrying the code. As a WARNING, said once, for a Poetry project (one with "
-    "package-mode = false needs no name) and for a pyproject.toml with neither "
-    "table: wrote the SBOM of a package with an empty name, or the name in "
-    "setup.cfg or setup.py, with nothing of [tool.poetry] but what poetry.lock "
-    "pins. 'loom fragment list' says the lines of a [project] or a setuptools "
+    "carrying the code. A Poetry project is an ERROR, as Poetry refuses it, "
+    "and so is a pyproject.toml with neither table whose build backend needs "
+    "a name. As a WARNING, said once, for one that needs none (a Poetry "
+    "project with package-mode = false; a project of setuptools, or of a "
+    "backend that may read the name elsewhere): wrote the "
+    "SBOM of a package with an empty name, or the name in setup.cfg or "
+    "setup.py, with nothing of [tool.poetry] but what poetry.lock pins. For an "
+    "sdist or a wheel, the SBOM names the package 'unknown', with no PURL. "
+    "'loom fragment list' says the lines of a [project] or a setuptools "
     "project as a WARNING and lists the fragments with SAME_DOCUMENT=-.",
     effect="not-written",
     actor="user",

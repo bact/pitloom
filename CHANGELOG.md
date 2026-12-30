@@ -40,6 +40,11 @@ and this project adheres to
   one of them, else none (`[dependency-pin-conflict/not-locked]`) ([#1024])
 - A Model Provenance Kit scan that compared no weights, its fingerprints not
   installed, is recorded `no-reference`, no longer `no-match` ([#1025])
+- A Poetry project with no name, or no `[project]` table and a build backend
+  that needs a name, is an error (`[project-name-missing]`); not with
+  `package-mode = false` ([#000])
+- An sdist or a wheel that states no name gets a warning; its SBOM names it
+  `unknown` as before ([#000])
 
 ### Fixed
 
@@ -984,6 +989,7 @@ and this project adheres to
 [#1021]: https://github.com/bact/pitloom/pull/1021
 [#1024]: https://github.com/bact/pitloom/pull/1024
 [#1025]: https://github.com/bact/pitloom/pull/1025
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

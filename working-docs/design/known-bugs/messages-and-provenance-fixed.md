@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-29
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -177,3 +177,15 @@ release ships.
   now escapes every lone surrogate of the graph, with one `WARNING:` naming
   the first element. A model file was already escaped by its reader.
   *Found 2026-10-29, Opus review of the provenance code against evidence-levels.md.*
+- [x] **A project with no name still gets an SBOM (S, 0.26.1).** A Poetry
+  project with no name, or a
+  `pyproject.toml` with neither table: exit 0 and a package with an empty name.
+  0.26.0 says it (`project-name-missing`, a `WARNING:`). Make it the `ERROR:` a
+  nameless `[project]` is; decide `package-mode = false`, which needs no name. An
+  sdist with no `Name` anywhere is a package named `unknown`, with no line.
+  Fixed by #000: an `ERROR:` for a Poetry project, as Poetry refuses it (not
+  with `package-mode = false`), and for neither table with a build backend that
+  needs a name (Hatchling, Flit, PDM, Poetry, uv, scikit-build-core). setuptools, no `[build-system]` and a backend that may
+  read the name elsewhere build it: still a `WARNING:`. An sdist or a wheel
+  with no name gets a `WARNING:`.
+  *Found 2026-12-28, message review.*
