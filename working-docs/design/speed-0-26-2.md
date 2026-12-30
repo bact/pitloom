@@ -47,15 +47,30 @@ ratio to about 0.1: the machine's own speed moved by a quarter between runs.
 | setuptools and `setuptools-scm`, 2,000 files in Git | 2.37 | 2.45 | 1.03 | 1.01 |
 | The same with `cmdclass`, `--allow-build` | 2.38 | 2.35 | 0.99 | 1.03 |
 
+- [ ] **Environment** (first): 800 packages take 2.6 s more. No single cause.
+  Shares of the time added, from a profile of each version, which itself slows
+  many small calls most:
+
+  | Part | Share |
+  | --- | -: |
+  | Licence of each package: conclusion, its record, its claims | 20 % |
+  | Provenance of each package: claims, one canonical JSON text each | 17 % |
+  | Credential check (9 %) and masking (5 %) of the finished document | 14 % |
+  | Writing the document, larger by the added records | 12 % |
+  | Originator, authors and copyright of each package | 12 % |
+  | Entries of the packages found (`extract/env.py`) | 11 % |
+  | The rest, the import with it | 14 % |
+
+  One small fix is ready: `pipdeptree_tool()` reads the installed version of
+  pipdeptree again for each package. Asked once, the SBOM is the same and
+  800 packages take about 0.14 s less.
+
+  The credential check was in 0.25.2 too, and is a safety check: make it
+  faster, never narrower.
 - [ ] **Import**: 431 more modules, none large alone, so every command starts
   0.2 s later. Join small modules, or import later what a command does not use.
 - [ ] **Merge**: about 10 ms more for each fragment, spread over many small new
   checks. No single one to remove was found.
-- [ ] **Environment**: the largest part, over a third of what was added, is the
-  credential check of the finished document
-  (`export/_spdx3_credentials/_check.py`); it is about half for a wheel with
-  many dependencies. It is a safety check: make it faster, never narrower. The
-  rest is spread as for a merge.
 - [ ] **A model with hundreds of metadata keys** (minor): each key has a claim
   string, read about nine times. `parse_claim_string` remembers 256 strings
   (`core/claim/_string.py`), and each pass reads all of them in order, so with
