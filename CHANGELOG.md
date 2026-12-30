@@ -26,6 +26,7 @@ and this project adheres to
 
 - Several `.dist-info`/`.egg-info` folders of one project: the differing versions
   of those left out are in a conflict record ([#000])
+
 ### Changed
 
 - A licence text with a word of its terms added, left out or changed is a near
