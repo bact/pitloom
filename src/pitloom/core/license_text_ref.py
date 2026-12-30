@@ -71,9 +71,9 @@ def reading_key(file: str, text: str) -> str:
 
 def text_ref(text: str) -> str:
     """The ``LicenseRef-`` naming *text* as an SBOM records it (stripped, without
-    a byte order mark, its lines of blank space emptied): the first 16 hex digits
+    byte order marks, its lines of blank space emptied): the first 16 hex digits
     (64 bits) of its SHA-256, unique within one document in practice (about
     3 in 10^14 that two of 1,000 different texts share one)."""
-    words = empty_blank_lines(text.strip().removeprefix(BOM).strip())
+    words = empty_blank_lines(text.strip().lstrip(BOM + " \t\r\n").strip())
     digest = hashlib.sha256(words.encode("utf-8")).hexdigest()
     return TEXT_REF_PREFIX + digest[:16]

@@ -264,3 +264,17 @@ def test_the_id_of_the_line_is_the_one_of_the_sbom(
         if getattr(record, CODE_ATTR, "") == code
     ]
     assert ref == text_ref(text) and ref in line
+
+
+def test_two_files_alike_but_for_blank_space_are_one_claim(tmp_path: Path) -> None:
+    text = _OWN.decode()
+    spaced = "\ufeff\ufeff" + text.replace("\n\n", "\n \n")
+    claims = []
+    for name, first in (("equal", text), ("spaced", spaced)):
+        (tmp_path / name).mkdir()
+        files = {"LICENSE": first.encode(), "LICENSE.txt": text.encode()}
+        graph = ROUTES["directory"](tmp_path / name, Sources(files=files))
+        assert _declared_ref(graph) == text_ref(text)
+        said = [str(node.get("statement", "")) for node in graph]
+        claims.append([line for line in said if text_ref(text) in line])
+    assert claims[0] == claims[1] != []
