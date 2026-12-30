@@ -62,7 +62,7 @@ After the two reviews of 2026-12-30, besides:
 - of a text with a credential anywhere, no words are shown: its two halves may stand
   in two differences, or on two lines, behind the sign of any comment. Nor of a text
   of over 50,000 characters (the longest of the 102 changed files has 48,642): the
-  search took 6 s for 256,000 made-up characters, and takes under 1 s for 50,000.
+  search took 6 s for 256,000 made-up characters, and takes 1 to 2 s at worst for 50,000 (a GPL text: under 0.5 s).
 
 What is still not found, and the page says so: a limit in other words where a name
 may stand (`Neither the name of Acme (Germans excluded) nor`), and any beside the

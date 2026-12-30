@@ -442,17 +442,23 @@ def test_an_expression_has_no_one_text(
 
 
 _COMMENTS = {
-    "roff": '.\\" ',
-    "rst": ".. ",
-    "html": "<!-- ",
-    "colons": ":: ",
-    "pascal": "(* ",
-    "bullet": "\N{BULLET} ",
-    "rem": "REM ",
-    "m4": "dnl ",
-    "two": "REM * ",
-    "glued": "#",
-    "glued-roff": '.\\"',
+    "roff": '.\\" {}',
+    "rst": ".. {}",
+    "html": "<!-- {}",
+    "colons": ":: {}",
+    "pascal": "(* {}",
+    "bullet": "\N{BULLET} {}",
+    "rem": "REM {}",
+    "m4": "dnl {}",
+    "two": "REM * {}",
+    "glued": "#{}",
+    "glued-roff": '.\\"{}',
+    "c": "/* {}   */",
+    "c-glued": "/* {}*/",
+    "html-lines": "<!-- {} -->",
+    "box": "* {}  *",
+    "goes-on": "{}\\",
+    "break": "{}<br>",
 }
 _PARTED = {
     "header": ("for Authorization: Basic", "hunter2SECRET fee"),
@@ -468,15 +474,15 @@ def test_a_credential_parted_by_any_comment_sign_is_not_shown(
     sign: str, parted: tuple[str, str]
 ) -> None:
     lines = ["Permission is granted", *parted, "", "to any person"]
-    text = "\n".join(sign + line for line in lines)
+    text = "\n".join(map(sign.format, lines))
     found = word_check(_detector(text, "fee", "free"), text, "MIT")
     assert found == WordCheck("free", "")
 
 
 @pytest.mark.parametrize("sign", _COMMENTS.values(), ids=_COMMENTS)
 def test_the_words_of_a_commented_text_are_shown(sign: str) -> None:
-    lines = ["Permission is granted", "for a fee", "", "to any person"]
-    text = "\n".join(sign + line for line in lines)
+    lines = ["Permission is granted", "for a fee now", "", "to any person"]
+    text = "\n".join(map(sign.format, lines))
     found = word_check(_detector(text, "a fee", "free"), text, "MIT")
     assert found == WordCheck("free", "a fee")
 

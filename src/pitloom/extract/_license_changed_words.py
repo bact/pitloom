@@ -104,8 +104,10 @@ _COMMENT_SIGNS: Final = " \t#/*;%!>|-'\".\\"
 #: The marks before the first letter or digit of a line.
 _MARKS: Final = re.compile(r"\A[\W_]+")
 _HAS_LETTER: Final = re.compile(r"[^\W_]")
+#: What ends a line of a comment, or goes on with it on the next.
+_LINE_ENDS: Final = ("*/", "-->", "*)", "<br>", "\\")
 #: How many characters a text may have for its words to be shown: more than the
-#: longest GNU licence, commented. A longer one costs time to search.
+#: longest GNU licence with a ``#`` before each line. A longer one costs time to search.
 _LONGEST_SHOWN: Final = 50_000
 #: How many characters are shown on each side of a word of limit.
 _SHOWN_BESIDE: Final = 20
@@ -282,6 +284,15 @@ def _without_words_of_marks(line: str) -> str:
     return " ".join(kept)
 
 
+def _without_end(line: str) -> str:
+    """*line* without what ends a line of a comment: a last word that holds no
+    letter or digit, or a sign written on to the last word."""
+    for sign in _LINE_ENDS:
+        line = line.removesuffix(sign)
+    rest, *last = line.rsplit(None, 1) or [""]
+    return rest if last and not _HAS_LETTER.search(last[0]) else line.rstrip()
+
+
 def _without_shared_word(lines: list[str]) -> list[str]:
     """*lines* without the word that most of them start with (``REM``,
     ``dnl``); as they are when there is none."""
@@ -297,9 +308,16 @@ def _without_shared_word(lines: list[str]) -> list[str]:
 def _forms(text: str) -> Iterator[str]:
     """*text* as it is, then on one line in each way that its lines may be
     joined: without what starts each (the signs of a comment, any marks, a word
-    that most lines share), with a space between two or none."""
+    that most lines share), with what ends it or without, with a space between
+    two or none."""
     yield text
     lines = [line for given in text.splitlines() if (line := given.strip())]
+    yield from _joined(lines)
+    yield from _joined([line for end in lines if (line := _without_end(end))])
+
+
+def _joined(lines: list[str]) -> Iterator[str]:
+    """*lines* on one line, in each way of :func:`_forms`."""
     unshared = _without_shared_word(lines)
     ways = (
         [line.lstrip(_COMMENT_SIGNS) for line in lines],
@@ -314,8 +332,8 @@ def _holds_secret(text: str) -> bool:
     """Whether what looks like a credential is masked anywhere in *text*, in one
     of its :func:`_forms`, or the text is too long to tell. The two halves of
     one may stand in two differences, or its name outside them, so none of the
-    words can be shown. No guarantee: a credential parted in two odd places is
-    not found."""
+    words can be shown. No guarantee: one parted in an odd way (inside a line, in
+    two odd places) is not found."""
     if len(text) > _LONGEST_SHOWN:
         return True
     # with a line break: a text of one line is masked as a log line, which leaves
