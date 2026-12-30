@@ -326,7 +326,7 @@ def _setup_py_packaging_kwargs(
     raises (a ``setup.py`` this module can't even parse is not this
     function's problem to report)."""
     # pylint: disable-next=import-outside-toplevel
-    from pitloom.extract.project.setuptools_py import iter_setup_calls
+    from pitloom.extract.project.setup_calls import iter_setup_calls
 
     # pylint: disable-next=import-outside-toplevel
     from pitloom.extract.python_parse import parse_source

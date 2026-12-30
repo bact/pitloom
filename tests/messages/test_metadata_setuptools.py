@@ -204,7 +204,7 @@ def test_no_name_in_either_file_is_the_directory_line_not_a_stack(
     ids=["unpacked", "not-literal", "unread", "blank"],
 )
 @pytest.mark.parametrize("quiet", [False, True], ids=["said", "quiet"])
-def test_a_setup_keyword_pitloom_cannot_read_is_treated_as_undeclared(
+def test_a_setup_keyword_pitloom_cannot_read_has_one_line(
     kwargs: str,
     part: str,
     quiet: bool,
@@ -222,7 +222,10 @@ def test_a_setup_keyword_pitloom_cannot_read_is_treated_as_undeclared(
     assert code == "metadata-invalid"
     assert message.startswith(f"FILE={root / 'setup.py'}: ")
     assert part in message
-    assert message.endswith("; treated as undeclared")
+    computed = "not a literal" in part
+    assert message.endswith(
+        "nor is setup.cfg's used" if computed else "; treated as undeclared"
+    )
 
 
 def test_a_value_pitloom_does_not_read_is_shown_on_one_line(

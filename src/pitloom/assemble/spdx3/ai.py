@@ -17,7 +17,10 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._ai_base_model import _add_base_model_lineage
 from pitloom.assemble.spdx3._ai_base_model_identity import name_key
-from pitloom.assemble.spdx3._ai_conflicts import add_base_model_conflicts
+from pitloom.assemble.spdx3._ai_conflicts import (
+    add_base_model_conflicts,
+    add_file_conflicts,
+)
 from pitloom.assemble.spdx3._ai_licence import add_model_license
 from pitloom.assemble.spdx3._ai_member_files import add_member_files
 from pitloom.assemble.spdx3._ai_originators import add_model_originators
@@ -174,6 +177,9 @@ def _add_single_ai_model(
         lineage_ctx,
         package_provenance(ai_model),
         escapes=escapes,
+    )
+    provenance = add_file_conflicts(
+        ai_pkg_id, ai_model, lineage_ctx, provenance, escapes=escapes
     )
 
     emit_provenance(
