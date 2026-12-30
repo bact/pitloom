@@ -22,7 +22,7 @@ relationships of the same licences) and :mod:`pitloom.extract._license_root`
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import replace
 from typing import Final
 
@@ -292,6 +292,30 @@ def with_licence_claims(
     return held
 
 
+def _finder(
+    stated: Sequence[tuple[str, ClassifiedLicense]],
+) -> Callable[[str], Collection[int]]:
+    """What finds, for the value of a claim, the places in *stated* it is of,
+    as :func:`_is_of` compares them, by a key: a card can list thousands, each
+    with its claim. The very text a claim gives comes first: a classifier and
+    its name are one licence by that comparison."""
+    written: dict[str, list[int]] = {}
+    shown: dict[str, list[int]] = {}
+    known: dict[str | None, list[int]] = {}
+    for at, (text, licence) in enumerate(stated):
+        written.setdefault(text, []).append(at)
+        shown.setdefault(_shown(licence), []).append(at)
+        known.setdefault(licence_identity(licence.value), []).append(at)
+
+    def find(given: str) -> Collection[int]:
+        return written.get(given) or {
+            *shown.get(given, ()),
+            *known.get(licence_identity(given), ()),
+        }
+
+    return find
+
+
 def _shared_out(
     claims: tuple[cm.Claim, ...], values: Iterable[str]
 ) -> tuple[RootLicence, ...]:
@@ -305,20 +329,12 @@ def _shared_out(
     """
     read = [(value, recorded_licence(value)) for value in values]
     stated = [(value, licence) for value, licence in read if licence is not None]
-    # As _is_of() compares a claim with one licence, by a key: a card can list
-    # thousands, each with its claim.
-    shown: dict[str, list[int]] = {}
-    known: dict[str | None, list[int]] = {}
-    for at, (_, licence) in enumerate(stated):
-        shown.setdefault(_shown(licence), []).append(at)
-        known.setdefault(licence_identity(licence.value), []).append(at)
+    places_of = _finder(stated)
     claims_of: list[list[cm.Claim]] = [[] for _ in stated]
     for claim in claims:
-        given = claim.value
-        places: Iterable[int] = range(len(stated))
-        if given is not None:
-            named = known.get(licence_identity(given), ())
-            places = {*shown.get(given, ()), *named}
+        places: Collection[int] = range(len(stated))
+        if claim.value is not None:
+            places = places_of(claim.value)
             if not places:
                 listed = ", ".join(licence.value for _, licence in stated)
                 raise contradicting_entry(cm.LICENSE_FIELD, claim, listed)

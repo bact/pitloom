@@ -224,3 +224,17 @@ def test_a_password_in_a_link_is_warned_of(
     codes = [str(getattr(one, "pitloom_code", "")) for one in caplog.records]
     assert any(code.startswith("credentials-unsafe") for code in codes)
     assert "FAKEpw" not in caplog.text
+
+
+@pytest.mark.parametrize("route", ["hub", "local", "beside"])
+@pytest.mark.parametrize("swap", [False, True], ids=["name", "classifier"])
+def test_a_classifier_and_its_name_have_their_own_claims(
+    route: str, swap: bool, tmp_path: Path
+) -> None:
+    pair = ["BSD License", "License :: OSI Approved :: BSD License"]
+    listed, name = reversed(pair) if swap else pair
+    card = {"license": [listed, "mit", "other"], "license_name": name}
+    own = b"ISC" if route == "beside" else None
+    graph = json.loads(_sbom(route, tmp_path, own, **card))["@graph"]
+    places = [at for _, at in _claims(graph) if isinstance(at, list)]
+    assert places == [["#/license", "#/license_name"]]
