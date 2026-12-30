@@ -69,9 +69,10 @@ terms. An `SPDX-License-Identifier:` line still decides alone.
 When there is no comparison (`too long`, `limit reached`, `not located`, `no
 text`, or `compare()` raises, as for `X WITH Y`), the reading stays as today, with
 a `DEBUG:` note. As built, no line tells it: a text of more words than LicenseID
-compares matches no licence at all, so none was found that reaches it. The error is
-caught at the call: further out it would turn
-the file into one not read.
+compares matches no licence at all. One of more characters (400,000) can match, in the
+metadata only, for a file has a lower cap: its runs of spaces are made one space and it
+is compared again; still too long, it is read as today, and the page says so. The error
+is caught at the call: further out it would turn the file into one not read.
 
 ## What is said, and where
 

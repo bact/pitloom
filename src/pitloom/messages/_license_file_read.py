@@ -180,7 +180,11 @@ LICENSE_NEAR_MISS: Final = Message(
         *_NEAR_MISS_LINES,
         # the same, of a text found whole but for a word
         *(
-            replace(line, template=line.template.replace(_NOT_WHOLE, _OTHER_WORDS))
+            replace(
+                line,
+                template=line.template.replace(_NOT_WHOLE, _OTHER_WORDS),
+                since="0.26.1",
+            )
             for line in _NEAR_MISS_LINES
         ),
     ),

@@ -95,6 +95,7 @@ _LINK_WORDS: Final = re.compile(
 _LINK_MARKS: Final = "<>()[].,"
 
 
+_LAYOUT: Final = re.compile(r"\s{2,}")
 #: What starts a line of a comment.
 _COMMENT_SIGNS: Final = " \t#/*;%!>|-'\""
 #: How many characters are shown on each side of a word of limit.
@@ -260,15 +261,16 @@ def is_changed_run(run: TextRun) -> bool:
 
 def _holds_secret(text: str) -> bool:
     """Whether what looks like a credential is masked anywhere in *text*, as it
-    is, or on one line without the comment signs. Its two halves may stand in two
-    differences, or its name outside them, so none of the words can be shown."""
-    lines = (line.strip().lstrip(_COMMENT_SIGNS) for line in text.splitlines())
-    one_line = " ".join(" ".join(lines).split())
+    is, or on one line without the comment signs, the lines joined with a space or
+    with none. Its two halves may stand in two differences, or its name outside
+    them, so none of the words can be shown."""
+    lines = [line.strip().lstrip(_COMMENT_SIGNS) for line in text.splitlines()]
+    one_line, joined = (" ".join(by.join(lines).split()) for by in (" ", ""))
     # with a line break: a text of one line is masked as a log line, which leaves
     # a URL with a space before its password
     return any(
         mask_spaced_beside(masked_text(form)) != form
-        for form in (f"{text}\n", f"{one_line}\n")
+        for form in (f"{text}\n", f"{one_line}\n", f"{joined}\n")
     )
 
 
@@ -294,9 +296,17 @@ def _written(text: str, run: TextRun) -> str | None:
     return " ".join(text[start:end].split()).strip(",;.")
 
 
+def _one_space(space: re.Match[str]) -> str:
+    """The *space* between two words, or lines, as short as it goes; an empty
+    line stays one."""
+    lines = min(space[0].count("\n"), 2)
+    return "\n" * lines or " "
+
+
 def _uncompared(problem: str, licence: str) -> WordCheck:
     """The check that did not take place. No line tells it: a text of more words
-    than LicenseID compares matches no licence."""
+    than LicenseID compares matches no licence, and one of more characters, but
+    for its spaces, is a rare one."""
     _logger.debug("words not compared with those of %s: %s", licence, problem)
     return WordCheck(problem=problem)
 
@@ -307,6 +317,9 @@ def word_check(detector: LicenseDetector, text: str, licence: str) -> WordCheck:
     one text (``Apache-2.0 WITH LLVM-exception``)."""
     try:
         found = detector.compare(text, licence)
+        if found["status"] == "too long":  # so many characters, perhaps spaces
+            text = _LAYOUT.sub(_one_space, text)
+            found = detector.compare(text, licence)
     except InvalidInputError:
         return _uncompared("no text", licence)
     runs = found["runs"]

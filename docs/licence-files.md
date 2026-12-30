@@ -120,6 +120,8 @@ header, the line shows none of its words. A word added, left out or changed coun
 - a term in other words where a name may stand (`Neither the name of Acme
   (Germans excluded) nor`, `Evaluation use 30 days` in a copyright line) is not
   found, nor is a number left out;
+- a text in `pyproject.toml` or in a wheel's `METADATA` of over 400,000 characters,
+  runs of spaces counted as one, is not compared;
 - a text that LicenseID ranks alike for two licences is a
   [tie](message-codes-licences.md#license-ambiguoustie), which a stated licence
   settles, and a Hub model's licence files are not checked for this.

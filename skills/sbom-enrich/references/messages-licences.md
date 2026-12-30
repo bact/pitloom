@@ -156,6 +156,8 @@ values pages.
   INFO: PACKAGE=<package>: <field>: closest to <nearest>, but <word-change>; declared as <expression>, none concluded [license-ambiguous/near-miss]
   ```
 
+- **Since**: 0.26.0; lines 8-14: 0.26.1
+
 ### `license-ambiguous/notice`
 
 - **Level**: INFO.

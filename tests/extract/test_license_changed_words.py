@@ -283,6 +283,7 @@ def _detector(text: str, words: str | None, licence: str = "") -> LicenseDetecto
         ("for https://h.org/?token=\nhunter2SECRET fee", "fee", ""),
         ("for https://user: hunter2SECRET@h.org\n\n a fee", "fee", ""),
         ("for Authorization:\n # Basic hunter2SECRET fee", "fee", ""),
+        ("for https://h.org/?access_\n# token=hunter2SECRET fee", "fee", ""),
         ("for https:// user:hunter2SECRET@h.org a fee", "fee", ""),
         ("for https://h.org/?code=a&code_verifier = hunter2SECRET fee", "fee", ""),
     ],
@@ -295,6 +296,7 @@ def _detector(text: str, words: str | None, licence: str = "") -> LicenseDetecto
         "two-lines",
         "spaced",
         "comment",
+        "wrapped",
         "one",
         "beside",
     ],
@@ -404,6 +406,21 @@ def test_a_text_that_is_not_compared_is_read_as_before(read: Any, status: str) -
     found = read(detector)
     assert (found.outcome, found.expression) == (ID, "MIT")
     assert found.words == WordCheck(problem=status)
+
+
+def test_a_text_too_long_for_its_spaces_is_compared_without_them(read: Any) -> None:
+    detector: Any = detector_of([row("MIT")])
+    short = TEXT + "a b\nc\n\nd for a fee e"
+    at = short.index("for")
+    run = _run("free", "for a fee", start=at, end=at + 9)
+    detector.compare.side_effect = lambda text, _: (
+        {"status": "compared", "runs": [run]}
+        if text == short
+        else {"status": "too long", "runs": None}
+    )
+    found = read(detector, TEXT + "a \t b\n c \n \n\n d for  a fee" + " " * 9 + "e")
+    assert found.outcome == NEAR_MISS
+    assert found.words == WordCheck("free", "for a fee")
 
 
 @pytest.mark.parametrize(
