@@ -10,7 +10,10 @@ See also: tests/test_unreadable_input_surfaces.py (one the system refuses).
 
 from __future__ import annotations
 
+import errno
+import gzip
 import io
+import os
 import tarfile
 import zipfile
 from collections.abc import Callable
@@ -20,6 +23,7 @@ import pytest
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.core.internal_error import InternalError
+from pitloom.extract._license_link import ArchiveLinks
 from pitloom.extract.project import _sdist_scan
 from pitloom.extract.project._sdist_scan import read_named_member
 from pitloom.messages import CodedValueError, code_of
@@ -191,3 +195,51 @@ def test_a_licence_file_read_alone_names_the_member(tmp_path: Path) -> None:
     with pytest.raises(CodedValueError) as caught:
         read_named_member(sdist, "PKG-INFO")
     assert _MEMBER in str(caught.value)
+
+
+@pytest.mark.parametrize("error", [OverflowError, MemoryError, RecursionError])
+def test_a_header_past_what_python_holds_is_damage(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, error: type[Exception]
+) -> None:
+    """What a tar header's size raises depends on the Python version."""
+
+    def members(_: tarfile.TarFile) -> list[tarfile.TarInfo]:
+        raise error
+
+    path = tmp_path / "x-1.tar.gz"
+    path.write_bytes(_tar())
+    monkeypatch.setattr(tarfile.TarFile, "getmembers", members)
+    with pytest.raises(CodedValueError, match=error.__name__) as raised:
+        _sdist_scan.scan_archive(path)
+    assert code_of(raised.value) == "sdist-unreadable"
+
+
+@pytest.mark.parametrize("kind", [b"L", b"x"], ids=["name", "extended"])
+@pytest.mark.parametrize("power", [62, 64])
+def test_a_tar_header_of_a_huge_size_has_no_bare_error(
+    tmp_path: Path, kind: bytes, power: int
+) -> None:
+    info = tarfile.TarInfo("h")
+    info.size, info.type = 2**power, kind
+    path = tmp_path / "x-1.tar.gz"
+    path.write_bytes(gzip.compress(info.tobuf(tarfile.GNU_FORMAT) + b"\0" * 1024))
+    with pytest.raises(ValueError, match="x-1.tar.gz") as raised:
+        generate_project_sbom(path, output_path=tmp_path / "o.json")
+    assert code_of(raised.value) is not None
+
+
+@pytest.mark.parametrize("number", [errno.EIO, errno.EACCES])
+def test_a_licence_link_the_system_does_not_read_refuses_the_sdist(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, number: int
+) -> None:
+    """As a file of the sdist is, not a link to no member."""
+
+    def follow(_self: ArchiveLinks, _name: str, _files: object) -> str | None:
+        raise OSError(number, os.strerror(number))
+
+    path = tmp_path / "x-1.zip"
+    path.write_bytes(_linked(zipfile.ZIP_STORED))
+    monkeypatch.setattr(ArchiveLinks, "follow", follow)
+    with pytest.raises(OSError, match="x-1.zip") as raised:
+        _sdist_scan.scan_archive(path)
+    assert code_of(raised.value) == "file-unreadable"

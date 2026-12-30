@@ -78,11 +78,15 @@ _CHUNK_BYTES = 8192
 
 #: What a damaged archive raises, but for an :class:`OSError` without an
 #: ``errno``: a tar header's field that is no number, where one is due, is a
-#: ``ValueError``.
+#: ``ValueError``; the size or the count of headers it states, past what
+#: Python can hold, is one of the last three.
 _DAMAGED: Final[tuple[type[Exception], ...]] = (
     *MEMBER_READ_ERRORS,
     tarfile.TarError,
     ValueError,
+    OverflowError,
+    MemoryError,
+    RecursionError,
 )
 
 #: The links of an archive that has none to name.

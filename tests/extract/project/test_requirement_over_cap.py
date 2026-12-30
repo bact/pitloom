@@ -136,8 +136,10 @@ _OVER = f"a==1.{_LONG}"
         _parts(_OVER, ";python_version<'4' and "),
         _parts("a", f";python_version<'3.{_LONG}'"),
         _parts("", f"{_OVER};x y0;"),
+        _parts("a @ https://h/x", ";="),
+        _parts("a @ https://h/x", ";"),
     ],
-    ids=["words", "markers", "over-cap-markers", "over-cap-items"],
+    ids=["words", "markers", "over-cap-markers", "over-cap-items", "url", "empty"],
 )
 def test_a_one_line_value_is_split_in_linear_time(make: Callable[[int], str]) -> None:
     assert_linear_time(setup_cfg_requirement_lines, make, short=8_000)
@@ -161,6 +163,28 @@ def test_a_clones_listed_lines_are_told_in_linear_time() -> None:
             _requirements_files._is_kept(line)  # pylint: disable=protected-access
 
     assert_linear_time(told, make, short=8_000)
+
+
+def test_an_item_takes_its_marker_and_the_semicolons_of_its_url() -> None:
+    assert _requirements_files._MAX_ITEM_PARTS == 16  # pylint: disable=protected-access
+    url = "a @ https://h/x" + ";=" * 15
+    value = f'{url} ; os_name == "x"; b'
+    assert setup_cfg_requirement_lines(value) == [f'{url} ; os_name == "x"', "b"]
+    value = "a @ https://h/x" + ";=" * 17 + "; b"
+    assert setup_cfg_requirement_lines(value) == [
+        "a @ https://h/x" + ";=" * 16,
+        "=",
+        "b",
+    ]
+
+
+def test_an_item_after_one_over_a_cap_takes_its_marker() -> None:
+    value = f"{_OVER}; os_name=='x'; b; os_name=='y'; c"
+    assert setup_cfg_requirement_lines(value) == [
+        f"{_OVER}; os_name=='x'",
+        "b; os_name=='y'",
+        "c",
+    ]
 
 
 def test_an_item_over_a_cap_takes_one_marker_at_most() -> None:

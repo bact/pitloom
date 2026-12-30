@@ -94,6 +94,10 @@ _NAMED = re.compile(
     re.ASCII | re.IGNORECASE,
 )
 
+#: Most parts a one-line item takes after a ``;``, each of which parses it
+#: again: one is its marker, more only a ``;`` in its URL or in a string.
+_MAX_ITEM_PARTS = 16
+
 #: A listed file: its identity, else (none on this file system, or it
 #: could not be opened) its path as written.
 _FileKey = FileId | Path
@@ -144,17 +148,18 @@ def _split_one_line(value: str) -> list[str]:
     """*value* split on ``;``, a part that is a marker of the requirement
     before it (``six; python_version < "3"``) and no requirement itself kept
     with it. One over a cap, which no parse says is whole, takes one part at
-    most: a requirement has one marker."""
+    most, as a requirement has one marker; any other takes
+    :data:`_MAX_ITEM_PARTS`."""
     items: list[str] = []
-    open_item = False  # whether the last item may take a part
+    room = 0  # how many parts the last item may still take
     for part in value.split(";"):
-        joined = f"{items[-1]};{part}" if open_item else ""
-        if open_item and not _is_kept(part) and _is_kept(joined):
+        joined = f"{items[-1]};{part}" if room else ""
+        if room and not _is_kept(part) and _is_kept(joined):
             items[-1] = joined
-            open_item = not is_over_cap(joined)
+            room = 0 if is_over_cap(joined) else room - 1
         else:
             items.append(part)
-            open_item = True
+            room = _MAX_ITEM_PARTS
     return items
 
 
