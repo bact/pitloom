@@ -113,12 +113,11 @@ def record_copies_left_out(
     if room.reached is not None and not quiet:
         cap = replace(room.reached, subject="DIR")
         warn_over_cap(log, cap, str(project_path), room.outcome)
-    if not sides:
-        return
-    kept = ConflictSide(merged.version, entry)
-    records = [ruled_conflict(_VERSION, rule, kept, side) for side in sides]
-    found = distinct_candidates(one for each in records for one in each.candidates)
-    record = replace(records[0], candidates=found)
-    add_conflict(merged, _VERSION, record)
-    if over:
+    if sides:
+        kept = ConflictSide(merged.version, entry)
+        records = [ruled_conflict(_VERSION, rule, kept, side) for side in sides]
+        found = distinct_candidates(one for each in records for one in each.candidates)
+        record = replace(records[0], candidates=found)
+        add_conflict(merged, _VERSION, record)
+    if over and merged.field_conflicts.get(_VERSION):
         _count(merged, over)

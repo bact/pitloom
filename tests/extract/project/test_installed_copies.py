@@ -145,8 +145,9 @@ def test_the_licence_of_a_copy_left_out_changes_nothing(tmp_path: Path) -> None:
         ("PASSED_OVER_CAP", 2, "1.0", ["1.0", "2.0", "3.0"]),
         ("PASSED_OVER_CHARS_CAP", 5, None, ["1.0", "2.0"]),
         ("PASSED_OVER_CHARS_CAP", 2, None, None),
+        ("PASSED_OVER_CHARS_CAP", 2, "1.0", ["1.0"]),
     ],
-    ids=["entries", "own", "chars", "none"],
+    ids=["entries", "own", "chars", "none", "own-none"],
 )
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments,too-many-locals
 def test_the_versions_past_the_cap_are_counted(
