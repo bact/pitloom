@@ -406,7 +406,7 @@ def test_a_deeply_nested_element_is_walked_without_recursion() -> None:
     for _ in range(5000):
         node = {"extension": [node]}
     found = _one([node])
-    assert found.pointer.endswith("/0/software_homePage")
+    assert found.pointer.startswith("/extension/0/extension/0/")
 
 
 def test_a_pointer_token_escapes_tilde_and_slash() -> None:

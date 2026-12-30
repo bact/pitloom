@@ -36,6 +36,7 @@ __all__ = [
     "NOT_READ",
     "OF_FIELD_KEYS",
     "KeyPath",
+    "LONGEST_LICENCE_LINE",
     "PITLOOM_SCHEMA_PREFIX",
     "PROSE_FIELDS",
     "PROSE_READING",
@@ -79,7 +80,7 @@ class Reading:
     #: weak, in a field whose type is no URL.
     urls_only: bool = False
     #: A line names the credential alone, never the text around it
-    #: (:func:`~pitloom.export._spdx3_credentials._hit.hit_alone`).
+    #: (:func:`~pitloom.export._spdx3_credentials._hit.quoted`).
     hit_only: bool = False
     #: An access token anywhere in it is told too, by the token alone: text
     #: Pitloom writes, none it copies (:attr:`KeyPath.copied`).
@@ -229,11 +230,20 @@ _EXPRESSION_RE: Final = re.compile(
 )
 
 
+#: How many characters a licence value of one line may have to be read by its
+#: words: a longer one is a licence's whole text.
+LONGEST_LICENCE_LINE: Final = 500
+
+
 def claim_text_reading(field: str, value: str) -> Reading:
-    """How *value*, claimed of the free-text *field*, is read: a licence
-    expression by its words too (``MIT OR https://u:p@h``), any other as
-    prose."""
-    if field == "license" and _EXPRESSION_RE.search(value):
+    """How *value*, claimed of the free-text *field*, is read: a licence of one
+    line (:data:`LONGEST_LICENCE_LINE`) or an expression by its words too
+    (``Acme (https://u:p@h)``), any other as prose."""
+    if field != "license":
+        return PROSE_READING
+    line = value.strip()
+    is_line = len(line) <= LONGEST_LICENCE_LINE and len(line.splitlines()) == 1
+    if is_line or _EXPRESSION_RE.search(value):
         return NOTE_READING
     return PROSE_READING
 

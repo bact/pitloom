@@ -26,6 +26,11 @@ and this project adheres to
 
 - A PDM `pattern`, `tag_regex` or Mercurial `tag_filter` of the project's own
   needs `--allow-build`, else no version ([#1014])
+- The lines on a URL credential show the address that holds it, masked, and none of
+  the text beside it; the id of an element is cut at 500 characters ([#000])
+- A URL with a credential inside a declared licence of one line (500 characters
+  at most), such as `Acme (https://user:pw@host/x)`, is warned of; `refuse`
+  refuses it ([#000])
 
 ## [0.26.0] - 2026-12-30
 
@@ -937,6 +942,7 @@ and this project adheres to
 [#1005]: https://github.com/bact/pitloom/pull/1005
 [#1006]: https://github.com/bact/pitloom/pull/1006
 [#1007]: https://github.com/bact/pitloom/pull/1007
+[#000]: https://github.com/bact/pitloom/pull/000
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
