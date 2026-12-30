@@ -145,8 +145,8 @@ def test_the_values_past_the_cap_are_counted(
     records = _records(sbom)
     listed = {key: [v for v, *_ in _candidates(one)] for key, one in records.items()}
     assert listed == {"a": ["3", "1", "2"], "b": ["4", "1"]}
-    notes = [records[key]["candidate"][0].get("note") for key in "ab"]
-    assert notes == [None, "2 more value(s) of the key not listed"]
+    notes = [one.get("note") for key in "ab" for one in records[key]["candidate"]]
+    assert notes == [None] * 3 + ["2 more value(s) of the key not listed", None]
     assert "other values kept in conflict records" in capsys.readouterr().err
 
 
