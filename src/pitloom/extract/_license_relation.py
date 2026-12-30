@@ -339,7 +339,13 @@ def holds_licence(expression: str, licence: str) -> bool:
     )
 
 
-def texts_hold(licences: Collection[str], expression: str) -> bool:
+def texts_hold_all(licences: Collection[str], stated: Collection[str]) -> bool:
+    """Whether some are *stated* and the texts of *licences* hold each
+    (:func:`_texts_hold`)."""
+    return bool(stated) and all(_texts_hold(licences, one) for one in stated)
+
+
+def _texts_hold(licences: Collection[str], expression: str) -> bool:
     """Whether *licences*, each that of a whole text, hold every term of
     *expression*: the same licence, or the one text of its variants
     (``GPL-2.0`` for ``GPL-2.0-or-later``). ``False`` for an expression that
@@ -388,6 +394,6 @@ __all__ = [
     "relate",
     "statement_family",
     "states_proprietary",
-    "texts_hold",
+    "texts_hold_all",
     "terms_of",
 ]

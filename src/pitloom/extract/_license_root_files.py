@@ -24,7 +24,7 @@ from pitloom.extract._license_classify import is_weak_licence
 from pitloom.extract._license_detect import member_file
 from pitloom.extract._license_file_name import is_licence_file_name, pick_license_names
 from pitloom.extract._license_notice import without_copyright_lines
-from pitloom.extract._license_relation import holds_licence
+from pitloom.extract._license_relation import holds_licence, texts_hold_all
 from pitloom.extract._license_root_read import (
     DECLARED_KEY,
     RootLicence,
@@ -242,7 +242,7 @@ def say_files(
     """One line for each licence file of *files*, and the one *named* by a
     ``license.file`` table, with what it gave (an ``INFO:``; a ``WARNING:`` for
     several texts or a near miss that leave the project with no concluded
-    licence), true to
+    licence, not for texts that hold all the metadata states), true to
     what the SBOM holds (*given*), once per file, text and outcome per process.
     A dependency's is said with ``-v`` only
     (:func:`~pitloom.logging_config.details_wanted`).
@@ -271,7 +271,8 @@ def _say_file(read: RootRead, files: Sequence[RootRead], given: Outcome) -> None
     elif found.outcome == SEVERAL_TEXTS:
         beside = _blocked_by(read, given)
         licences = ", ".join(found.candidates)
-        is_open = _leaves_open(read, given)
+        agrees = texts_hold_all(found.candidates, given.stated)
+        is_open = _leaves_open(read, given) and not agrees
         say_license_several_texts(
             log,
             is_open=is_open,

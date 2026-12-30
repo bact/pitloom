@@ -48,7 +48,7 @@ from pitloom.extract._license_reading import (
 from pitloom.extract._license_relation import (
     statement_family,
     states_proprietary,
-    texts_hold,
+    texts_hold_all,
 )
 from pitloom.extract._license_statement import (
     NO_MATCH,
@@ -375,6 +375,7 @@ def leaving_open(stated: Sequence[RootRead]) -> list[RootRead]:
     return [
         r
         for r in stated
-        if not (r.is_of_file and r.statement.outcome == SEVERAL_TEXTS and named)
-        or not all(texts_hold(r.statement.candidates, one) for one in named)
+        if not r.is_of_file
+        or r.statement.outcome != SEVERAL_TEXTS
+        or not texts_hold_all(r.statement.candidates, named)
     ]

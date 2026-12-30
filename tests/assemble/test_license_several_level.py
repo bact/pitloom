@@ -165,3 +165,22 @@ def test_the_same_near_miss_is_said_beside_each_stated_licence(
         project_graph(read_project(root)[0])
     ends = [line.rpartition(" ")[2] for _, line in _lines(caplog)]
     assert ends == ["MIT", "ISC"]
+
+
+@pytest.mark.parametrize("route", ROUTES)
+def test_the_file_that_agrees_is_no_warning(
+    route: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Another file leaves the licence open, and has the one ``WARNING:``."""
+    files = {
+        "LICENSE": _KINDS["several-texts"].data,
+        "LICENSE-APACHE": APACHE_TEXT,
+    }
+    sources = Sources('license = "MIT"\n', "License-Expression: MIT\n", files)
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        assert said(ROUTES[route](tmp_path, sources)).concluded == []
+    assert _lines(caplog) == [("INFO", _KINDS["several-texts"].line)]
+    warned = [r for r in caplog.records if r.levelname == "WARNING"]
+    assert [getattr(r, CODE_ATTR, "") for r in warned] == [
+        "license-conflict/license-file"
+    ]

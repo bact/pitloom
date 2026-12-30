@@ -282,8 +282,8 @@ LICENSE_SEVERAL_TEXTS: Final = Message(
     "closest match is only one of them, "
     "and the texts do not say whether they combine with AND or OR. A WARNING "
     "when the package or model then has no concluded licence, an INFO when it "
-    "has one all the same (one that the caller gives, or that the metadata states "
-    "and whose text the file holds), and for a dependency (said with -v only).",
+    "has one all the same or the file holds the text of every licence that the "
+    "metadata states, and for a dependency (said with -v only).",
     did="Read no licence from the file, and no licence file after it. When the "
     "file holds the text of every licence that the metadata states, it agrees "
     "with the metadata, and its other texts are taken for those of bundled "
