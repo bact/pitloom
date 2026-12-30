@@ -55,7 +55,7 @@ from pitloom.core.run_settings import RunSettings
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
 from pitloom.extract.authors import dependency_author_splits
-from pitloom.extract.env import package_entries
+from pitloom.extract.env import package_entries, pipdeptree_tool
 from pitloom.id_registry import (
     PACKAGE_TYPE,
     IdRegistry,
@@ -135,7 +135,7 @@ def _resolve_deployed_package_hits(
     return hits
 
 
-# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments,too-many-locals
 def _build_deployed_package(
     pkg_info: dict[str, Any],
     metadata_name: str,
@@ -150,6 +150,7 @@ def _build_deployed_package(
     content_type_detector: str,
     licence_settings: LicenceSettings,
     required: bool,
+    tool: str,
 ) -> str:
     """Create, enrich, and register a software_Package element for a deployed dep.
 
@@ -173,6 +174,7 @@ def _build_deployed_package(
         _written_name(pkg_info),
         dep_name,
         _deployed_version(pkg_info),
+        tool=tool,
         required=required,
     )
     outcomes = _finish_dependency_enrichment(
@@ -397,6 +399,7 @@ def build_deployed(
 
     package_spdx_ids: dict[str, str] = {}
     required = _required_keys(env_tree)
+    tool = pipdeptree_tool()
     # One author-split warning for every package of the document.
     with dependency_author_splits():
         for node in env_tree:
@@ -417,6 +420,7 @@ def build_deployed(
                 content_type_detector,
                 licence_settings,
                 pkg_info.get("key") in required,
+                tool,
             )
             package_spdx_ids[lookup_key] = spdx_id
 
