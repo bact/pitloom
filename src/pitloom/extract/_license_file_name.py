@@ -143,14 +143,15 @@ def pick_license_names(names: Iterable[str], listed: Collection[str] = ()) -> li
     (``legal.txt``).
 
     When several names differ only in case (a case-sensitive file system or
-    an archive), the candidate's own spelling wins, else one *listed*, else the
+    an archive), one *listed* wins, else the candidate's own spelling, else the
     first in plain ``str`` order -- never the listing order."""
     by_key = _by_spelling(names)
     picked: list[str] = []
     for candidate in _PLAIN:
         matches = by_key.pop(candidate.lower(), None)
         if matches:
-            picked.append(candidate if candidate in matches else min(matches))
+            ours = [name for name in matches if name in listed] or matches
+            picked.append(candidate if candidate in ours else min(ours))
     for key in sorted(by_key):
         ours = [name for name in by_key[key] if _is_picked(name, listed)]
         if ours:

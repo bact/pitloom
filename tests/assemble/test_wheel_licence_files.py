@@ -84,6 +84,11 @@ def _listed(*names: str) -> str:
             {"licenses/legal.txt": MIT_TEXT, "licenses/LEGAL.TXT": b"x"},
             ["MIT"],
         ),
+        (
+            _listed("License.txt"),
+            {"licenses/License.txt": MIT_TEXT, "licenses/LICENSE.TXT": APACHE_TEXT},
+            ["MIT"],
+        ),
         ("", {"licenses/license": MIT_TEXT, "LICENSE": APACHE_TEXT}, ["MIT"]),
         (_listed("METADATA") + "\n" + APACHE_TEXT.decode(), {}, []),
     ],
@@ -101,6 +106,7 @@ def _listed(*names: str) -> str:
         "of-one-file",
         "listed-absent",
         "listed-and-another-case",
+        "plain-name-and-another-case",
         "another-case-in-both",
         "its-own-metadata",
     ],
@@ -239,3 +245,16 @@ def test_the_file_of_a_wheel_and_of_its_project_is_said_once(
     assert [getattr(r, CODE_ATTR, "") for r in warned] == codes
     (conflict,) = said(graph_of_sbom(sbom)).conflicts or [[]]
     assert len(conflict) == len(set(conflict))
+
+
+def test_a_field_of_the_project_is_another_statement(tmp_path: Path) -> None:
+    """The ``CITATION.cff`` of the project says the word that the wheel's file
+    holds: two sources agree."""
+    files = {"LICENSE": b"MIT\n", "CITATION.cff": b"license: MIT\n"}
+    root = write_project(tmp_path / "d", Sources(files=files))
+    wheel = _wheel(tmp_path, "", {"licenses/LICENSE": b"MIT\n"})
+    sbom = embed_wheel_sbom(
+        wheel, project_dir=root, pitloom_config=PitloomConfig(offline=True)
+    )[2]
+    found = said(graph_of_sbom(sbom))
+    assert (found.concluded, found.rule) == (["MIT"], "statements-agree")

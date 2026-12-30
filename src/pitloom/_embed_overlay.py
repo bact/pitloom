@@ -136,9 +136,13 @@ def add_project_licences(metadata: ProjectMetadata, project_dir: Path) -> None:
         held = {
             same_words(str(one.text))
             for one in metadata.stated_licences
-            if is_project_file(one)
+            if one.is_file and is_project_file(one)
         }
-        apart = [one for one in candidates if same_words(one.value) not in held]
+        apart = [
+            one
+            for one in candidates
+            if one.origin.ref.location or same_words(one.value) not in held
+        ]
         apply_in_package_license(metadata, apart, project_dir, found.tried)
 
 
