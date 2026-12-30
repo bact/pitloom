@@ -20,6 +20,7 @@ from unittest.mock import patch
 
 import pytest
 
+from pitloom.extract.project import read_project
 from pitloom.extract.project.pyproject_dynamic import (
     _extract_dynamic_version,
     _extract_setuptools_dynamic_version,
@@ -76,31 +77,86 @@ def test_extract_dynamic_version_setuptools_dynamic_file(tmp_path: Path) -> None
     )
 
 
-def test_extract_dynamic_version_setuptools_dynamic_missing_falls_through(
+_ATTR_TABLE = '[tool.setuptools.dynamic]\nversion = {attr = "pkg.v"}\n'
+_TABLE = "tool.setuptools.dynamic.version"
+_COMPUTED = {"pkg/__init__.py": "v = str(1)\n"}
+
+
+@pytest.mark.parametrize(
+    ("backend", "table", "files", "version", "setting"),
+    [
+        ("setuptools", _ATTR_TABLE, _COMPUTED, None, _TABLE),
+        # No build accepts it: no version, and no failed read.
+        ("setuptools", _ATTR_TABLE, {"pkg/__init__.py": "v = -1\n"}, None, _TABLE),
+        ("setuptools", _ATTR_TABLE.replace("attr", "file"), {}, None, _TABLE),
+        (
+            "setuptools",
+            "",
+            {"setup.cfg": "[metadata]\nversion = attr: pkg.v\n", **_COMPUTED},
+            None,
+            "build-backend setuptools",
+        ),
+        (
+            "setuptools",
+            "",
+            {"setup.cfg": "[metadata]\nversion = file: V\n", "V": "no version"},
+            None,
+            "build-backend setuptools",
+        ),
+        # A build made this file: not a guess.
+        (
+            "setuptools",
+            _ATTR_TABLE,
+            {"PKG-INFO": "Metadata-Version: 2.4\nName: pkg\nVersion: 2.5\n"},
+            "2.5",
+            None,
+        ),
+        # No directive that applies: the conventional files, as before.
+        ("setuptools", "", {}, "9.9.9", None),
+        ("setuptools", _ATTR_TABLE.replace("attr", "x"), {}, "9.9.9", None),
+        ("setuptools", _ATTR_TABLE.replace('"pkg.v"', "3"), {}, None, _TABLE),
+        (
+            "setuptools",
+            "",
+            {"setup.cfg": "[metadata]\nversion = no version\n"},
+            "9.9.9",
+            None,
+        ),
+        (
+            "setuptools",
+            "",
+            {"setup.cfg": "[metadata]\nversion = UNKNOWN\n"},
+            "9.9.9",
+            None,
+        ),
+        ("hatchling", _ATTR_TABLE, {}, "9.9.9", None),
+    ],
+    ids="attr no-version file cfg-attr cfg-file-invalid pkg-info none no-key "
+    "attr-number literal unknown other-backend".split(),
+)
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_a_directive_that_cannot_be_read_is_not_replaced_by_a_guess(
     tmp_path: Path,
+    backend: str,
+    table: str,
+    files: dict[str, str],
+    version: str | None,
+    setting: str | None,
 ) -> None:
-    """When ``[tool.setuptools.dynamic] version``'s ``attr:`` target
-    doesn't resolve to anything, extraction falls through to the
-    generic Hatchling/candidate-file scan rather than giving up."""
-    pyproject_data = {
-        "project": {"name": "pkg", "dynamic": ["version"]},
-        "tool": {
-            "setuptools": {"dynamic": {"version": {"attr": "nonexistent.__version__"}}}
-        },
-    }
-    (tmp_path / "pkg").mkdir()
-    (tmp_path / "pkg" / "__about__.py").write_text(
-        '__version__ = "9.9.9"\n', encoding="utf-8"
+    """``pkg/__about__.py`` holds a version; setuptools, told where its own
+    is, never reads that file."""
+    toml = (
+        f'[build-system]\nbuild-backend = "{backend}"\n'
+        f'[project]\nname = "pkg"\ndynamic = ["version"]\n{table}'
     )
-
-    version, source = _extract_dynamic_version(tmp_path, pyproject_data)
-
-    assert version == "9.9.9"
-    assert source == (
-        "Source: pkg/__about__.py | Kind: package-file | Location: __version__ | "
-        "Asserter: originator | Method: parsed | Technique: module-attribute | "
-        "Basis: declared"
-    )
+    about = {"pkg/__about__.py": '__version__ = "9.9.9"\n', "pyproject.toml": toml}
+    for name, text in {**about, **files}.items():
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    metadata = read_project(tmp_path)[0]
+    assert metadata.version == version
+    unread = metadata.unresolved_version
+    assert (unread and unread[1]) == setting
 
 
 def test_extract_dynamic_version_hatch_path_missing_file() -> None:

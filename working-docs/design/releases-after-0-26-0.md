@@ -63,9 +63,9 @@ described there.
   a list (7.3b): [roadmap.md](roadmap.md).
 - [ ] What is left of wiring steps 7 and 8 (7.3c, 7.3d, Q14):
   [steps-8-and-9-remaining.md](provenance-taxonomy/steps-8-and-9-remaining.md).
-- [ ] A changed licence text found word by word, with `compare()` of
+- [x] A changed licence text found word by word, with `compare()` of
   LicenseID 0.11 (required since 0.26.0):
-  [altered-licence-texts.md](altered-licence-texts.md).
+  [changed-licence-words-plan.md](changed-licence-words-plan.md).
 - [x] An installed package whose `METADATA` names another package:
   [installed-folder-of-two-names.md](../implementation/installed-folder-of-two-names.md).
 - [ ] The known bugs marked `0.26.1`: [known-bugs.md](known-bugs.md).

@@ -26,7 +26,12 @@ from typing import NamedTuple, TypeAlias
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.core.license_individuals import INDIVIDUAL_BY_KIND
-from pitloom.core.license_text_ref import BOM, TEXT_REF_PREFIX, text_ref
+from pitloom.core.license_text_ref import (
+    BOM,
+    TEXT_REF_PREFIX,
+    empty_blank_lines,
+    text_ref,
+)
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.untrusted_text import unescape_display_controls
 from pitloom.export.spdx3_json import (
@@ -34,10 +39,7 @@ from pitloom.export.spdx3_json import (
     is_text_wrapper,
     require_spdx_id,
 )
-from pitloom.extract._license import (
-    classify_license,
-    empty_blank_lines,
-)
+from pitloom.extract._license import classify_license
 from pitloom.extract._license_classify import ClassifiedLicense
 
 
