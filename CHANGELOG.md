@@ -46,6 +46,13 @@ and this project adheres to
   one of them, else none (`[dependency-pin-conflict/not-locked]`) ([#1024])
 - A Model Provenance Kit scan that compared no weights, its fingerprints not
   installed, is recorded `no-reference`, no longer `no-match` ([#1025])
+- A Poetry project with no name, or no `[project]` table and a build backend
+  that needs a name, is an error (`[project-name-missing]`); not with
+  `package-mode = false` ([#1036])
+- An sdist or a wheel that states no name gets a warning; its SBOM names it
+  `unknown` as before ([#1036])
+- A file that is no sdist, given as a project, is `[input-not-found]`, no longer
+  `[project-not-found]`, on the command line and in the library ([#1036])
 - A wheel's own licence files are read for its licence, as a project's are: one of
   another licence than `METADATA` states leaves none concluded ([#000])
 - A licence file with the text or notice of every licence the metadata states, and
@@ -103,6 +110,12 @@ and this project adheres to
 - "Or any later version" or "only" in a notice above a whole GPL, LGPL or AGPL
   text is read: such a package concludes `GPL-2.0-or-later`, no longer
   `GPL-2.0-only`; metadata that states the other is a conflict ([#1029])
+- The line on a PDM version source left to a build is said only where no other
+  source, such as an unpacked sdist's `PKG-INFO`, gives the version ([#1032])
+- Every `[license-conflict]` line names a project's `pyproject.toml` from the
+  project's directory ([#1036])
+- `registry_base_dir()` and `registry_key_for_path()` refuse an empty path, no
+  longer read as the current directory (`[option-invalid]`) ([#1036])
 - A changed text of a licence the metadata states, beside another whole text in one
   file, no longer leaves it concluded: it is a near miss ([#000])
 - Comparing the texts of licence files is capped, per file and per package; past
@@ -1023,11 +1036,13 @@ and this project adheres to
 [#1023]: https://github.com/bact/pitloom/pull/1023
 [#1016]: https://github.com/bact/pitloom/pull/1016
 [#1022]: https://github.com/bact/pitloom/pull/1022
+[#1032]: https://github.com/bact/pitloom/pull/1032
+[#000]: https://github.com/bact/pitloom/pull/000
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#1029]: https://github.com/bact/pitloom/pull/1029
-[#000]: https://github.com/bact/pitloom/pull/000
 [#1017]: https://github.com/bact/pitloom/pull/1017
+[#1036]: https://github.com/bact/pitloom/pull/1036
 [#1021]: https://github.com/bact/pitloom/pull/1021
 [#1024]: https://github.com/bact/pitloom/pull/1024
 [#1025]: https://github.com/bact/pitloom/pull/1025

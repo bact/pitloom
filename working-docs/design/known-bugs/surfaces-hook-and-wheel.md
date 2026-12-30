@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-28
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -64,11 +64,6 @@ entries come first; fixed entries stay in the last section for history.
   setuptools reads it as `[metadata]`; Pitloom's metadata reader does not, so a
   `version = 1.5` there is not in the SBOM, with no line. The file list does
   follow setuptools. *Found 2026-12-29, probe.*
-- [ ] **PDM's `[dynamic-field-needs-build]` line says "version not recorded"
-  where another source gives the version (low, 0.26.1).** An unpacked sdist
-  with `[tool.pdm.version] source = "call"` and a `PKG-INFO` of version 3.3:
-  the line is said, and the SBOM has 3.3. Say it as `VERSION_LINE` is, once no source gave one.
-  *Found 2026-12-29, review.*
 - [ ] **A PDM project's package folder that cannot be listed under `src` gives
   an empty file list without a line (S).** pdm-backend finds no package there
   and lists nothing. Fix: as for Hatchling, give the places it looks in to
@@ -353,3 +348,6 @@ release ships.
   too. Parse failure of a
   file the user named should be an error before the wheel is written.
   *Found 2026-10-28, 0.21.0 release review.*
+- [x] **PDM's `[dynamic-field-needs-build]` line says "version not recorded"
+  where another source gives the version (low).** Fixed in 0.26.1 (#1032): said
+  when the SBOM is made, as `VERSION_LINE` is. *Found 2026-12-29, review.*

@@ -142,10 +142,9 @@
     files: {demo/pyproject.toml: "[tool.poetry]\nversion = \"0.1\"\n", demo/demo/__init__.py: "X = 1\n"}
   run: project demo
   on: [cli, library]
+  exit: 1
   lines:
-    - {code: project-name-missing, level: WARNING, has: ["neither [tool.poetry] nor [project]"]}
-  counts: {files: 1, packages: 1}
-  package: {version: null, declared: [], concluded: [], licence_from: [], hashed: true}
+    - {code: project-name-missing, level: ERROR, has: ["neither [tool.poetry] nor [project]"]}
 
 - id: summary-two-lines
   problem: The description has two lines, which pyproject-metadata warns about.

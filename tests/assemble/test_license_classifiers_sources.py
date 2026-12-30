@@ -18,6 +18,7 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.assemble import generate_project_sbom
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project import read_project
 from pitloom.extract.project.sdist import read_sdist
@@ -270,3 +271,23 @@ def test_a_value_beside_its_classifiers(
     assert found == Said(declared, [], None, [])
     known = {_AMBIGUOUS, _CONFLICT, _PASSED}
     assert sorted({str(c) for c, _ in coded(caplog)} & known) == codes
+
+
+@pytest.mark.platform
+@pytest.mark.parametrize("trove", [_MIT, _ISC], ids=["same", "other"])
+def test_every_line_names_the_file_from_the_project_root(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    trove: str,
+) -> None:
+    """Classifiers that say what the expression says, and ones that do not,
+    are two rules with one subject, however the project was given."""
+    monkeypatch.chdir(tmp_path)
+    Path("demo").mkdir()
+    Path("demo/pyproject.toml").write_text(
+        f'{_TABLE}license = "MIT"\nclassifiers = ["{trove}"]\n', encoding="utf-8"
+    )
+    generate_project_sbom(Path("demo"), offline=True)
+    (line,) = [text for code, text in coded(caplog) if code == _REPLACED]
+    assert line.startswith("FILE=pyproject.toml: ")
