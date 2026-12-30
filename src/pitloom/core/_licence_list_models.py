@@ -97,7 +97,9 @@ MODEL_ROWS: Final = (
         reading=ONE,
         applied=ONE,
         note="read when the list of licences has an `other` beside a licence, in "
-        "a card read as above; an `other` alone stays as it is",
+        "a card read as above: the name with the link (`Acme (LICENSE.md)`), or "
+        "the name alone when it is an SPDX licence that the link does not "
+        "contradict; an `other` alone stays as it is",
         spec=Spec(
             title="Model card metadata",
             url=_MODEL_CARD_FIELDS,
