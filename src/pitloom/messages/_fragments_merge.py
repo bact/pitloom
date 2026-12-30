@@ -56,11 +56,19 @@ PROPERTY_CONFLICT_LINE: Final = _merge_line(
 ENTRY_CONFLICT_LINE: Final = _merge_line(
     "WARNING", f"%(property)s key %(entry_key)s differs; {_KEPT_DROPPED}"
 )
+#: SWHIDs of several commits on one element, and no location that tells which
+#: one is meant.
+COMMITS_KEPT_LINE: Final = _merge_line(
+    "WARNING",
+    "%(property)s does not tell which of %(number)s commits is meant; the swhid of "
+    "each kept, the first %(kept)s",
+    since="0.26.1",
+)
 
 FRAGMENT_CONFLICT: Final = Message(
     code="fragment-conflict",
     condition="conflict",
-    lines=(PROPERTY_CONFLICT_LINE, ENTRY_CONFLICT_LINE),
+    lines=(PROPERTY_CONFLICT_LINE, ENTRY_CONFLICT_LINE, COMMITS_KEPT_LINE),
     summary="Two sources of one merged element state different values for "
     "a property that holds one value, or for one key of a dictionary "
     "property: the project's own element in a project build, or an earlier "
@@ -68,19 +76,25 @@ FRAGMENT_CONFLICT: Final = Message(
     "is a respelling of the other (the same JSON, or a path ending in the "
     "other). A relationship restated under its own id is one element: two "
     "stated completeness values or two times conflict here (a completeness "
-    "of no assertion gives way to a stated one).",
+    "of no assertion gives way to a stated one). Or the sources name different "
+    "commits of it, each in an external identifier of type swhid.",
     did="Kept the value merged first (the project's, else the earlier "
     "fragment's) and dropped the other: the SBOM states the kept value, and a "
     "conflict record (an Annotation of the element) lists each value and "
     "where it is from. A placeholder such as UNKNOWN is not listed; when only "
     "one other value was stated there is no record, and only this line names "
-    "the dropped value.",
+    "the dropped value. Of two commits, kept the swhid of the one the kept "
+    "software_downloadLocation names, whichever came first, and dropped the other, "
+    "which this line names. When the location names none of them or several, or "
+    "there is none, kept each swhid.",
     effect="thinner",
     actor="user",
     advice="Tell the user the SBOM states the kept value and lists the "
     "dropped one, if at all, in the element's conflict record only. If the "
     "kept value is the wrong one, they fix whichever source is wrong (the "
-    "project metadata or the fragment) and generate again. Do not edit either "
+    "project metadata or the fragment) and generate again. Where each swhid "
+    "was kept, tell them the SBOM names several commits and does not say which "
+    "one it is of; they merge SBOMs of one commit. Do not edit either "
     f"for them; {ASK_FIRST}",
     subject_key="ELEMENT",
     since=_SINCE,
