@@ -16,7 +16,8 @@ library), [coreml-mlpackage-reader.md](coreml-mlpackage-reader.md) (its slices
 
 **Ruled (owner, 2026-12-30): Core ML and OpenVINO are the next formats to
 support**, before SavedModel, Flax and others. 0.26.1 and 0.26.2 come first.
-Everything below is a proposal.
+For Core ML, class labels, precision and training settings come first (owner,
+same day). Everything else below is a proposal.
 
 Both name an inference target (Apple devices; Intel hardware), and both are
 mostly converted from another model. So the facts that matter most are: from
@@ -76,8 +77,8 @@ Facts to read, first those found in these two files:
 - `rt_info` (the last element): the runtime's version, the framework converted
   from, and the versions of Optimum, Optimum Intel, NNCF, PyTorch and
   Transformers.
-- `rt_info/nncf/weight_compression`: mode (`int4_sym`, `int4_asym`), group size, ratio,
-  backup mode, AWQ or GPTQ or not.
+- `rt_info/nncf/weight_compression`: mode (`int4_sym`, `int4_asym`), group size,
+  ratio, backup mode, AWQ or GPTQ or not.
 - `Parameter` and `Result` layers: inputs and outputs, with names, types and
   shapes (`-1` is a free dimension).
 - Operator sets and the count of each operation type; `extension` operations
