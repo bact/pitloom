@@ -25,7 +25,7 @@ and this project adheres to
 ### Added
 
 - Several `.dist-info`/`.egg-info` folders of one project: the differing versions
-  of those left out are in a conflict record ([#000])
+  of those left out are in a conflict record ([#1017])
 
 ### Changed
 
@@ -963,7 +963,7 @@ and this project adheres to
 [#1016]: https://github.com/bact/pitloom/pull/1016
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
-[#000]: https://github.com/bact/pitloom/pull/000
+[#1017]: https://github.com/bact/pitloom/pull/1017
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
