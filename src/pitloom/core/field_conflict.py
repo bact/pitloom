@@ -107,25 +107,26 @@ def ruled_conflict(
     field: str,
     rule: str,
     kept: ConflictSide,
-    dropped: ConflictSide,
+    *dropped: ConflictSide,
 ) -> FieldConflict:
-    """The conflict of *field* between two sources, settled by the selection
+    """The conflict of *field* between its sources, settled by the selection
     *rule*: *kept* ``selected`` in the slot of the field (its name;
-    ``license_declared`` for a licence, step 8 Q14), *dropped*
-    ``passed-over``, in that order, and *rule* for the slot.
+    ``license_declared`` for a licence, step 8 Q14), each *dropped*
+    ``passed-over``, in that order (one the SBOM writes as another once),
+    and *rule* for the slot.
 
     Raises:
         pitloom.messages.CodedValueError: The entry of a side is no claim
             (``claim-invalid/entry``).
     """
+    over = (
+        claim_candidate(field, _claim_of(field, one), one.value, cm.PASSED_OVER)
+        for one in dropped
+    )
+    first = claim_candidate(field, _claim_of(field, kept), kept.value, cm.SELECTED)
     return cm.ConflictRecord(
         field=field,
-        candidates=(
-            claim_candidate(field, _claim_of(field, kept), kept.value, cm.SELECTED),
-            claim_candidate(
-                field, _claim_of(field, dropped), dropped.value, cm.PASSED_OVER
-            ),
-        ),
+        candidates=distinct_candidates((first, *over)),
         rules=((_slot_of(field), rule),),
     )
 
