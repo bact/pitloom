@@ -222,7 +222,7 @@ _CONCLUSION_RULE: Final = {
         "and another gives it."
     ),
     "text-variant": (
-        'The licence text states its variant itself, such as "or any later version".'
+        'The licence file states its variant itself, such as "or any later version".'
     ),
     "stated-twin": (
         "A licence text or a value gives no variant, and a stated licence names one."

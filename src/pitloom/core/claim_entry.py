@@ -11,8 +11,8 @@
 writes it under the claim's field; :func:`claims_entry` writes one or more
 claims of one field and keeps them (a location of several keys, a field two
 files state), and :func:`stand_in_mark` the mark of a stand-in value (no
-claim). :func:`place_entry` names a file read inside an archive or a
-repository.
+claim). :func:`place_entry` and :func:`place_record` name a file read inside
+an archive or a repository.
 
 See also: :mod:`pitloom.core.claim` (the claim model) and
 :mod:`pitloom.core.evidence` (:func:`record_fact`, whose ``entry`` takes a
@@ -36,6 +36,7 @@ __all__ = [
     "claims_entry",
     "needs_source",
     "place_entry",
+    "place_record",
     "record_claim",
     "stand_in_mark",
 ]
@@ -146,6 +147,18 @@ def place_entry(entry: str, old: str, target: cm.SourceRef) -> str:
     if target.container is None:
         return moved
     return contained_claim_text(moved, target.label, target.container)
+
+
+def place_record(
+    record: cm.ConflictRecord, old: str, target: cm.SourceRef
+) -> cm.ConflictRecord:
+    """*record*, a conflict of a file read under the label *old*, each
+    candidate naming the file as :func:`place_entry` names it."""
+    placed = tuple(
+        dataclasses.replace(one, claim=_placed(one.claim, old, target))
+        for one in record.candidates
+    )
+    return dataclasses.replace(record, candidates=placed)
 
 
 def _placed(claim: cm.Claim, old: str, target: cm.SourceRef) -> cm.Claim:

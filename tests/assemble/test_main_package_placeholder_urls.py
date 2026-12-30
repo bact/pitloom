@@ -207,7 +207,7 @@ def test_a_setup_py_placeholder_url_gives_way_to_setup_cfg(
 ) -> None:
     """``setup()``'s ``url`` and ``project_urls`` label stated empty or as
     the placeholder give way to ``setup.cfg``'s, with its claim."""
-    keywords = f"url='{stated}' or None, project_urls={{'Source': '{stated}'}}"
+    keywords = f"url={stated or None!r}, project_urls={{'Source': '{stated}'}}"
     root = write_setup_py(tmp_path / "p", keywords)
     (root / "setup.cfg").write_bytes(_SETUP_CFG.encode())
     sbom = surface(root, monkeypatch, capsys)

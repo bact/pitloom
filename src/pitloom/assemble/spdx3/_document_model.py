@@ -20,7 +20,10 @@ from collections.abc import Mapping
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._ai_base_model_identity import name_key
-from pitloom.assemble.spdx3._ai_conflicts import add_base_model_conflicts
+from pitloom.assemble.spdx3._ai_conflicts import (
+    add_base_model_conflicts,
+    add_file_conflicts,
+)
 from pitloom.assemble.spdx3._ai_member_files import add_member_files
 from pitloom.assemble.spdx3._ai_originators import add_model_originators
 from pitloom.assemble.spdx3._ai_package import package_provenance
@@ -246,6 +249,7 @@ def build_model(
     entries = add_base_model_conflicts(
         *named, model, lineage_ctx, package_provenance(model), escapes=escapes
     )
+    entries = add_file_conflicts(named[0], model, lineage_ctx, entries, escapes=escapes)
     emit_provenance(
         subject=ai_pkg,
         provenance=entries,

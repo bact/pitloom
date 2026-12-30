@@ -21,8 +21,8 @@ the SBOM records of each licence of a package is in
 ## How a licence source is chosen
 
 A project can state its licence in several places: its metadata
-(`project.license` in `pyproject.toml`, `[tool.poetry] license`, `license`
-in `setup.cfg`, the `License-Expression`/`License` field of an sdist's
+(`project.license` in `pyproject.toml`, `[tool.poetry] license`,
+`license_expression` or else `license` in `setup.cfg` or `setup.py`, the `License-Expression`/`License` field of an sdist's
 `PKG-INFO`) and its own files (`LICENSE`, `CITATION.cff`,
 `codemeta.json`). The metadata is one statement and each file another;
 Pitloom reads each alone and records each as `hasDeclaredLicense`: all are
@@ -41,7 +41,9 @@ conflict.
 - If they **agree**, or only one source states a licence, there is one
   `hasDeclaredLicense` and one `hasConcludedLicense`, pointing at the same
   licence (but a bare `GPL-2.0` is concluded as `GPL-2.0-only`, and a text
-  that names no licence concludes none). A licence name LicenseID reads as
+  that names no licence concludes none, nor does a licence file alone beside a
+  `license` that [`setup.py` computes](metadata-provenance-project.md#setup-files)).
+  A licence name LicenseID reads as
   the other value's id (a classifier's `MIT License` and a detected `MIT`,
   both `MIT`) agrees too.
   Which licence is concluded when one says more than the other is in

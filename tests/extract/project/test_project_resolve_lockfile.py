@@ -186,7 +186,7 @@ def test_resolve_project_with_lockfile_does_not_duplicate_setuptools_warning(
         )
 
     assert metadata.name == "pkg"
-    assert caplog.text.count("is not a literal; treated as undeclared") == 1
+    assert caplog.text.count("version is not a literal; value not read") == 1
 
 
 def test_resolve_project_with_lockfile_does_not_duplicate_fallback_warning(

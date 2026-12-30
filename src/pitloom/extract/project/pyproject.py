@@ -71,6 +71,10 @@ from pitloom.extract.project._pyproject_parse import (
     parse_standard_metadata_with_retry,
 )
 from pitloom.extract.project._setuptools_dynamic import read_setuptools_dynamic
+from pitloom.extract.project._setuptools_dynamic_fields import (
+    fill_dynamic_fields,
+    wanted_setup_files,
+)
 from pitloom.extract.project._unresolved_version import dynamic_version_source
 from pitloom.extract.project.poetry import extract_poetry_metadata
 from pitloom.extract.project.pyproject_dynamic import prepare_dynamic_version
@@ -266,8 +270,12 @@ def read_pyproject(
     if "dependencies" in provenance:
         metadata.record_dependencies_origin(PROJECT_DEPENDENCIES_ORIGIN)
     # Before the merge: a non-empty list wins it whole, as a static one.
-    dynamic = read_setuptools_dynamic(data, pyproject_path.parent, quiet=quiet)
+    setup_files = wanted_setup_files(data, pyproject_path.parent, quiet=quiet)
+    dynamic = read_setuptools_dynamic(
+        data, pyproject_path.parent, quiet=quiet, setup_files=setup_files
+    )
     dynamic.add_dependencies(metadata)
+    fill_dynamic_fields(metadata, data, pyproject_path.parent, setup_files, quiet=quiet)
     metadata, from_poetry, base_source = fill_from_poetry(
         metadata,
         data,

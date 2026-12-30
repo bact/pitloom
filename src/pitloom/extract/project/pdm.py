@@ -64,6 +64,7 @@ from pitloom.extract.project._setup_cfg_directives import (
     project_file_source,
     read_listed_file,
 )
+from pitloom.extract.project._unresolved_version import table_at
 from pitloom.messages import emit
 from pitloom.messages.dynamic_fields import (
     DYNAMIC_FIELD_NEEDS_BUILD,
@@ -193,7 +194,7 @@ def pattern_refused(
 ) -> bool:
     """Whether the version is left unread for a pattern of the project's own
     (:func:`_own_pattern`): no version is then guessed from another file."""
-    version_config = data.get("tool", {}).get("pdm", {}).get("version", {})
+    version_config = table_at(data, "tool", "pdm", "version")
     if not version_config:
         return False
     code = project_code(allowed=allow_build)
@@ -212,8 +213,9 @@ def _version_source(
     environment variable gives the version, which is not formatted."""
     source: str | None = version_config.get("source")
     if not source:
-        path = version_config.get("path", "")
-        source = "file" if path and (project_dir / path).exists() else None
+        path = version_config.get("path")
+        named = isinstance(path, str) and path and (project_dir / path).exists()
+        source = "file" if named else None
     if source == "file" and not _version_file_inside(project_dir, version_config):
         return None
     formatted = source == "scm" and "version_format" in version_config
@@ -375,7 +377,7 @@ def resolve_pdm_dynamic_version(
     if "version" not in dynamic_fields:
         return None, None
 
-    version_config = data.get("tool", {}).get("pdm", {}).get("version", {})
+    version_config = table_at(data, "tool", "pdm", "version")
     if not version_config:
         return None, None
 

@@ -311,7 +311,7 @@ def test_the_onnx_line_names_the_first_keys_and_how_many(
         _onnx_properties._warn_repeated_keys(list("abcd"))
     assert [r.getMessage() for r in caplog.records] == [
         "ONNX metadata_props: 4 key(s) appear more than once; kept the last value "
-        "of each: a, b, c, ..."
+        "of each (a conflict record can list the others): a, b, c, ..."
     ]
 
 

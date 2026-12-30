@@ -26,7 +26,7 @@ values pages.
 | [`installed-metadata-unusable/name`](#installed-metadata-unusablename) | WARNING | An installed .dist-info or .egg-info directory is named for one package while the METADATA (PKG-INFO) in it states the name of another, so which of the two is installed is not known. pip and uv refuse a wheel that would leave such a directory; another installer, or a directory renamed or edited by hand, can. | 0.26.1 |
 | [`installed-metadata-unusable/package`](#installed-metadata-unusablepackage) | WARNING | The metadata file of a package installed in the environment 'loom env' describes (METADATA of its .dist-info, PKG-INFO of its .egg-info) could not be opened, is not there, or has headers that are not UTF-8 or name no package; pipdeptree omits it silently. One with headers over Pitloom's cap is named too, its cause not always known. Or the file of a dependency installed where Pitloom runs could not be opened, is not there or is empty, or its RECORD could not be opened. | 0.26.0 |
 | [`metadata-conflict`](#metadata-conflict) | WARNING | Two sources of the project's metadata give one field two real values: setup.py and setup.cfg (a setup() keyword overrides the setup.cfg option, as setuptools does), the declared metadata and an installed .dist-info or .egg-info (a stale install), an sdist's PKG-INFO and its pyproject.toml (the ARCHIVE= line), or one source's licence field and its License :: classifiers (the FILE= line; PACKAGE= for a dependency's metadata). The DIR= line with 'names project' is an embed with a project directory (embed-wheel --project-dir) whose project is not the wheel's, by PEP 503 name; it prints since 0.25.0. | 0.25.0 |
-| [`metadata-invalid`](#metadata-invalid) | ERROR, WARNING | A project metadata value is not what its format allows: a [project] that pyproject-metadata refuses (its words), a [project] or [tool.poetry] that is no table, a name that is no string, a version with a number too long to parse, a [project] with no name, a value of the wrong type, a setup() keyword Pitloom cannot read statically, a tool.setuptools.dynamic entry that is no {file = ...} table, or a requirements file a setting lists that is not there. | 0.25.0 |
+| [`metadata-invalid`](#metadata-invalid) | ERROR, WARNING | A project metadata value is not what its format allows: a [project] that pyproject-metadata refuses (its words), a [project] or [tool.poetry] that is no table, a name that is no string, a version with a number too long to parse, a [project] with no name, a value of the wrong type, a setup() keyword Pitloom cannot read statically or that several setup() calls give differently, a setup.cfg value with a '%' where Pitloom reads no interpolation or a licence there that is a 'file:' directive, a tool.setuptools.dynamic entry that is no {file = ...} table, or a requirements file a setting lists that is not there. | 0.25.0 |
 | [`metadata-invalid/kept`](#metadata-invalidkept) | WARNING | pyproject-metadata warns about a [project] value it still accepts (its words): any warning it gives while reading pyproject.toml, such as a description of several lines, an invalid extra name, or License :: classifiers beside license-files. | 0.26.0 |
 | [`metadata-malformed`](#metadata-malformed) | ERROR, WARNING | A setup.py is not Python the parser of the Python Pitloom runs on can read: a syntax error or a NUL byte; the failure is the parser's. The 'Python not parsed' line is a setup.py over a limit of the parser (nested too deeply, too long, an integer of too many digits), which may be valid Python; as a WARNING it can also be the module that an attr: directive (setup.cfg, tool.setuptools.dynamic) names for the version. | 0.25.0 |
 | [`project-name-missing`](#project-name-missing) | ERROR, WARNING | No project name is found where the project's build backend reads it: a Poetry project names it in neither [tool.poetry] nor [project]; a [project] table without name, and no setup.cfg or setup.py to read instead; a pyproject.toml with neither table; an sdist or wheel whose metadata has none; a setuptools project in neither setup.cfg [metadata] nor a setup(name=...) string literal (a name computed by code is not read). A setup.py that does not parse says metadata-malformed first. | 0.25.0 |
@@ -202,20 +202,28 @@ values pages.
   that pyproject-metadata refuses (its words), a [project] or [tool.poetry] that
   is no table, a name that is no string, a version with a number too long to
   parse, a [project] with no name, a value of the wrong type, a setup() keyword
-  Pitloom cannot read statically, a tool.setuptools.dynamic entry that is no
+  Pitloom cannot read statically or that several setup() calls give differently,
+  a setup.cfg value with a '%' where Pitloom reads no interpolation or a licence
+  there that is a 'file:' directive, a tool.setuptools.dynamic entry that is no
   {file = ...} table, or a requirements file a setting lists that is not there.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: As an ERROR, wrote nothing: the command exits 1 (the Action
   step fails), the library raises ValueError carrying the code. As a WARNING,
-  read on without the value: a wrong type is ignored; a setup() keyword is
-  treated as undeclared, so a lower-priority source may give the field; a
-  [project] with no name leaves setup.cfg and setup.py to name the project; a
-  listed file not there gives no requirements; a [tool.poetry] relayed from a
-  Poetry read skips Poetry's gap-fill, while poetry.lock's pins still apply.
-  'loom fragment list' says a refused [project] or too long a number as a
-  WARNING too, and lists the fragments with SAME_DOCUMENT=-. A warning
-  pyproject-metadata gives before it refuses the [project] is said as a WARNING
-  ahead of the ERROR, once per file and text per process.
+  read on without the value: a wrong type is ignored; a setup() keyword that is
+  treated as undeclared leaves the field to setup.cfg, and one whose value only
+  running setup.py tells leaves it out, setup.cfg's too, as a build may use
+  either, but for a version that the PKG-INFO of an unpacked sdist states;
+  beside a licence so left out a licence classifier still counts, and a licence
+  file with nothing that agrees concludes none; of several setup() calls that
+  name different projects, one project's are read; a setup.cfg value that is not
+  read is left out; a [project] with no name leaves setup.cfg and setup.py to
+  name the project; a listed file not there gives no requirements; a
+  [tool.poetry] relayed from a Poetry read skips Poetry's gap-fill, while
+  poetry.lock's pins still apply. 'loom fragment list' says a refused [project]
+  or too long a number as a WARNING too, and lists the fragments with
+  SAME_DOCUMENT=-. A warning pyproject-metadata gives before it refuses the
+  [project] is said as a WARNING ahead of the ERROR, once per file and text per
+  process.
 - **Tell the user**: which value is refused or ignored and what was expected, as
   the line says; a WARNING leaves the field out of the SBOM or takes it from
   another source. They fix the value in the file named and generate again. Do
@@ -235,15 +243,22 @@ values pages.
   WARNING: FILE=<file>: [project] has no name; read setup.cfg and setup.py instead [metadata-invalid]
   WARNING: FILE=<file>: setup() keyword <name> is not read; treated as undeclared [metadata-invalid]
   WARNING: FILE=<file>: setup() keyword <name> is not a literal; treated as undeclared [metadata-invalid]
+  WARNING: FILE=<file>: setup() keyword <name> is not a literal; value not read, nor is setup.cfg's used [metadata-invalid]
+  WARNING: FILE=<file>: setup() keyword <name> is not a literal; PKG-INFO's <value> taken [metadata-invalid]
+  WARNING: FILE=<file>: setup() keyword <name> differs between the setup() calls; that of <value> read [metadata-invalid]
+  WARNING: FILE=<file>: setup() keyword <name> differs between the setup() calls; value not read, nor is setup.cfg's used [metadata-invalid]
+  WARNING: FILE=<file>: setup() keyword <name> may differ in a ** of another setup() call; value not read, nor is setup.cfg's used [metadata-invalid]
   WARNING: FILE=<file>: setup() keyword <name> has a value Pitloom does not read (<value>); treated as undeclared [metadata-invalid]
   WARNING: FILE=<file>: setup() keyword <name> is blank; treated as undeclared [metadata-invalid]
   WARNING: FILE=<file>: <field> is not a table with 'file'; ignored [metadata-invalid]
   WARNING: FILE=<file>: <field> has 'attr', not supported for requirements; ignored [metadata-invalid]
   WARNING: FILE=<file>: listed by <field>, not found; skipped [metadata-invalid]
   WARNING: FILE=<file>: listed by <field>, not a file name; skipped [metadata-invalid]
+  WARNING: FILE=<file>: <field> has a percent sign and is not read; ignored [metadata-invalid]
+  WARNING: FILE=<file>: <field> cannot be a 'file:' directive; ignored [metadata-invalid]
   ```
 
-- **Since**: 0.25.0; line 8: 0.26.0
+- **Since**: 0.25.0; line 8: 0.26.0; lines 12-16, 23-24: 0.26.1
 
 ### `metadata-invalid/kept`
 
