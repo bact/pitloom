@@ -18,7 +18,10 @@ against the static metadata).
 from __future__ import annotations
 
 import email.message
+import logging
 from collections.abc import Sequence
+from dataclasses import replace
+from pathlib import Path
 from typing import NamedTuple
 
 from pitloom.core import claim as cm
@@ -27,11 +30,15 @@ from pitloom.core.field_conflict import (
     distinct_candidates,
     ruled_conflict,
 )
+from pitloom.core.passed_over_room import PassedOverRoom
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._core_metadata import core_metadata_entry, folder_metadata_source
 from pitloom.extract.project._field_agreement import add_conflict, disagree
+from pitloom.messages.files import warn_over_cap
 
 __all__ = ["InstalledCopy", "record_copies_left_out"]
+
+log = logging.getLogger(__name__)
 
 _VERSION = "version"
 
@@ -46,7 +53,12 @@ class InstalledCopy(NamedTuple):
 
 
 def record_copies_left_out(
-    merged: ProjectMetadata, used: ProjectMetadata, copies: Sequence[InstalledCopy]
+    merged: ProjectMetadata,
+    used: ProjectMetadata,
+    copies: Sequence[InstalledCopy],
+    project_path: Path,
+    *,
+    quiet: bool = False,
 ) -> None:
     """Record in *merged*, the project's metadata with that of the folder
     *used* folded in, each version of *copies* that differs from the one that
@@ -54,7 +66,10 @@ def record_copies_left_out(
     rule is ``tie-break`` when the version is that of the folder used, which an
     order of Pitloom's own picked (owner, step 8 Q5), and ``source-order`` when
     the project's own files state it. No version is changed; with none that
-    stands there is no record."""
+    stands there is no record. Those over the limit on what records list
+    (:class:`~pitloom.core.passed_over_room.PassedOverRoom`) are counted in the
+    note of the one that stands, with one ``WARNING:`` that names
+    *project_path*, but not when *quiet* (a second read of the project)."""
     entry = merged.provenance.get(_VERSION)
     if not merged.version or entry is None:
         return
@@ -63,17 +78,27 @@ def record_copies_left_out(
         rule = cm.RULE_TIE_BREAK
     kept = ConflictSide(merged.version, entry)
     found: list[cm.Candidate] = []
+    room, over = PassedOverRoom(), 0
     for copy in copies:
         version = copy.message.get("Version")
         if not disagree(_VERSION, merged.version, version):
             continue
+        if not room.take(len(str(version))):
+            over += 1
+            continue
         source = folder_metadata_source(copy.file, copy.folder)
         side = ConflictSide(str(version), core_metadata_entry(_VERSION, source))
         found.extend(ruled_conflict(_VERSION, rule, kept, side).candidates)
-    if found:
-        record = cm.ConflictRecord(
-            field=_VERSION,
-            candidates=distinct_candidates(found),
-            rules=((_VERSION, rule),),
-        )
-        add_conflict(merged, _VERSION, record)
+    if room.reached is not None and not quiet:
+        cap = replace(room.reached, subject="DIR")
+        warn_over_cap(log, cap, str(project_path), room.outcome)
+    if not found:
+        return
+    first, *rest = distinct_candidates(found)
+    if over:
+        note = f"{over} more value(s) of the field not listed"
+        first = replace(first, claim=replace(first.claim, note=note))
+    record = cm.ConflictRecord(
+        field=_VERSION, candidates=(first, *rest), rules=((_VERSION, rule),)
+    )
+    add_conflict(merged, _VERSION, record)

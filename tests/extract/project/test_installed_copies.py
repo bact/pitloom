@@ -14,12 +14,14 @@ one used against the project's own files).
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from pitloom.assemble import generate_project_sbom
+from pitloom.core import passed_over_room
 from pitloom.extract.project import read_project
 from tests._author_routes import CREATED
 from tests._spdx3_validate import assert_spdx3_valid
@@ -134,3 +136,42 @@ def test_the_licence_of_a_copy_left_out_changes_nothing(tmp_path: Path) -> None:
     assert metadata.license_name == "MIT"
     assert "ISC" not in str(metadata.stated_licences)
     assert not metadata.field_conflicts
+
+
+@pytest.mark.parametrize(
+    ("cap", "limit", "version", "listed"),
+    [
+        ("PASSED_OVER_CAP", 2, None, ["1.0", "2.0", "3.0"]),
+        ("PASSED_OVER_CAP", 2, "1.0", ["1.0", "2.0", "3.0"]),
+        ("PASSED_OVER_CHARS_CAP", 5, None, ["1.0", "2.0"]),
+        ("PASSED_OVER_CHARS_CAP", 2, None, None),
+    ],
+    ids=["entries", "own", "chars", "none"],
+)
+def test_the_versions_past_the_cap_are_counted(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    cap: str,
+    limit: int,
+    version: str | None,
+    listed: list[str] | None,
+) -> None:
+    """A record the folder used has already says it too."""
+    small = replace(getattr(passed_over_room, cap), limit=limit)
+    monkeypatch.setattr(passed_over_room, cap, small)
+    more = {f"d{number}": f"Version: {number}.0" for number in range(2, 6)}
+    first = "Version: 6.0" if version else _V1
+    root = _project(tmp_path, version, d1=first, **more)
+    sbom = generate_project_sbom(root, creation_metadata=CREATED, offline=True)
+    records = _written(sbom)[1]
+    err = capsys.readouterr().err
+    assert err.count("other values kept in conflict records") == 1
+    if listed is None:
+        assert not records
+        return
+    (record,) = records
+    kept, *rest = record["candidate"]
+    values = [one["value"] for one in (kept, *rest)]
+    assert [one for one in values if one != "6.0"] == listed
+    assert kept["note"] == f"{5 - len(listed)} more value(s) of the field not listed"

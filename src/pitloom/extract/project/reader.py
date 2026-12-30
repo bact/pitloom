@@ -377,7 +377,7 @@ def _apply_installed_metadata(
         InstalledCopy(one.marker_path.name, one.label, one.message)
         for one in candidate.passed_over
     ]
-    record_copies_left_out(merged, installed, passed_over)
+    record_copies_left_out(merged, installed, passed_over, project_path, quiet=quiet)
     return merged
 
 
