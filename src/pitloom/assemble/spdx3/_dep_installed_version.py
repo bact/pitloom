@@ -35,6 +35,7 @@ from pitloom.assemble.spdx3._deps_pin_checks import (
 from pitloom.assemble.spdx3.deps_installed import (
     VERSION_FROM_ENVIRONMENT,
     VERSION_FROM_PIN,
+    environment_version,
 )
 from pitloom.core.locked_conflict import SeveralVersions, told_apart
 from pitloom.core.marker_here import is_true_here
@@ -93,7 +94,8 @@ def held_to_the_project(
     as the pin is what the project asks for, whatever is installed. With no such
     pin, one that is not locked is not taken (:class:`NotLocked`), unless a string
     of the package pins that release for any environment, and one outside the range
-    stands, each with a ``WARNING:`` (:func:`_say`)."""
+    stands, each with a ``WARNING:`` (:func:`_say`). A placeholder pin keeps its own
+    version (:func:`_beside_a_placeholder`)."""
     pins = [
         one
         for one in resolved
@@ -102,6 +104,7 @@ def held_to_the_project(
     here = [one for one in pins if applies_here(one)]
     held = []
     for one in resolved:
+        one = _beside_a_placeholder(one, pins, locked)
         others = _not_locked(one, locked)
         if any(_is_release_of(pin, one) for pin in pins):
             others = ()
@@ -120,6 +123,33 @@ def held_to_the_project(
         held.append(one)
     _say(held)
     return tuple(held)
+
+
+def _beside_a_placeholder(
+    declared: Declared,
+    pins: Iterable[Declared],
+    locked: Mapping[str, tuple[str, ...]],
+) -> Declared:
+    """*declared*, with the installed version that is not locked where it pins a
+    placeholder (``===UNKNOWN``) and none of *pins* is of its package: it has no
+    version of its own, and nothing else of that copy is taken either."""
+    if (
+        declared.version_from != VERSION_FROM_PIN
+        or not is_placeholder_pin(declared.version)
+        or canonicalize_name(declared.name) not in locked
+        or any(_is_of(pin, declared) for pin in pins)
+    ):
+        return declared
+    version = environment_version(declared.name)
+    if version is None:
+        return declared
+    installed = replace(
+        declared, version=version, version_from=VERSION_FROM_ENVIRONMENT
+    )
+    others = _not_locked(installed, locked)
+    if not others:
+        return declared
+    return replace(declared, not_locked=NotLocked(installed, others))
 
 
 def _not_locked(

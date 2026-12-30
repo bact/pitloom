@@ -56,7 +56,8 @@ _VERSION: Final = "version"
 class SeveralVersions(NamedTuple):
     """A *package* its lock pins at several releases: *versions*, one per
     release, each as the lock spells it. *others*: those the lock holds for
-    something else (a development group, or an entry from a URL or Git)."""
+    something else (a development group, or an entry from a URL or Git); with
+    no *versions*, the pass that read the project's own pins met none of it."""
 
     package: str
     versions: tuple[str, ...]
@@ -90,13 +91,15 @@ def told_apart(versions: Iterable[str]) -> tuple[str, ...]:
 def several_versions_conflicts(
     claim: cm.Claim, several: Iterable[SeveralVersions]
 ) -> tuple[cm.ConflictRecord, ...]:
-    """One record per package of *several*, its candidates made from
+    """One record per package of *several* with pins, its candidates made from
     *claim*, the lock's claim of its list; a record that breaks a rule of
     :func:`~pitloom.core.claim.conflict_problems` (fewer than two versions
     once a credential is masked, two that print alike) is not held: the ``WARNING:``
     alone says it."""
     held: list[cm.ConflictRecord] = []
     for found in several:
+        if not found.versions:
+            continue
         record = _record(claim, found)
         if codes := {problem.code for problem in cm.conflict_problems(record)}:
             log.debug(

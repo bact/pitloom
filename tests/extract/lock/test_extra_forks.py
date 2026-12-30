@@ -170,4 +170,5 @@ def test_a_version_of_a_group_is_no_candidate(
     assert old in lock
     pins, origin, lines = _read(tmp_path, caplog, name, lock.replace(old, new))
     assert sorted(pins) == ["numpy==2.2.6", "pandas==2"]
-    assert (origin.several_versions, lines) == ((), [])
+    assert not lines
+    assert not any(several.versions for several in origin.several_versions)

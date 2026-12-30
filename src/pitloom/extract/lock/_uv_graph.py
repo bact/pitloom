@@ -31,6 +31,7 @@ from pitloom.extract.lock.common import (
     is_usable_version,
     note_several_versions,
     other_versions,
+    stated_versions,
     warn_conflicting_versions,
     warn_malformed_entry_not_table,
     warn_missing_name,
@@ -157,7 +158,8 @@ def _note_several(name: str, versions: list[object], entries: object) -> None:
         return
     releases = distinct_versions((name, v) for v in texts)
     if len(releases) > 1:
-        others = other_versions(name, releases, entries)
+        held = stated_versions(entries).get(canonicalize_name(name), [])
+        others = other_versions(releases, held)
         note_several_versions(name, releases, others)
 
 

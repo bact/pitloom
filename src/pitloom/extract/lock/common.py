@@ -20,9 +20,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any, TypeGuard
 
 from packaging.utils import InvalidName, canonicalize_name
-from packaging.version import Version
 
-from pitloom.core.pep440 import parse_version
 from pitloom.extract.lock._common_warnings import (
     note_several_versions,
     note_unsupported_entry,
@@ -50,11 +48,15 @@ from pitloom.extract.lock._pins import (
     distinct_versions,
     group_by_canonical_name,
     is_same_version,
+    is_usable_version,
+    note_unpinned_versions,
     other_versions,
     packages_named,
     parse_exact_pin_requirement,
     resolve_pinned_dependencies,
     single_exact_pin,
+    stated_versions,
+    version_key,
 )
 from pitloom.messages.lock_files import KEY_LIST_LINE, Said, say_lock_entry
 
@@ -66,6 +68,7 @@ __all__ = [
     "canonical_name_and_pinned_version",
     "default_group_included",
     "distinct_versions",
+    "note_unpinned_versions",
     "other_versions",
     "packages_named",
     "find_first_present_key",
@@ -86,6 +89,7 @@ __all__ = [
     "several_versions_names",
     "shape_validated_package",
     "single_exact_pin",
+    "stated_versions",
     "unsupported_entries",
     "unsupported_names",
     "version_key",
@@ -133,14 +137,6 @@ def has_required_top_level_table(
     return isinstance(value, value_type) and not isinstance(value, bool)
 
 
-def version_key(version: str) -> Version | str:
-    """A hashable key equal under PEP 440 (``"1.0"`` == ``"1.0.0"``); the
-    raw string when *version* does not parse
-    (:func:`pitloom.core.pep440.parse_version`, an overlong number too)."""
-    parsed = parse_version(version)
-    return version if parsed is None else parsed
-
-
 def is_usable_name(name: object) -> TypeGuard[str]:
     """Whether *name* is a valid PEP 508 distribution name; rejects
     ``a @ url``, ``a[x]``, ``a; marker`` and control characters. The call
@@ -152,18 +148,6 @@ def is_usable_name(name: object) -> TypeGuard[str]:
     except InvalidName:
         return False
     return True
-
-
-def is_usable_version(version: object) -> TypeGuard[str]:
-    """Whether *version* is a non-empty string that parses as PEP 440 and
-    is not padded with white space (``"*"``, ``"not a version"`` and one
-    with an overlong number, see :func:`pitloom.core.pep440.parse_version`,
-    fail). The call site logs its own ``WARNING:``. A ``TypeGuard`` for
-    ``str``.
-    """
-    if not isinstance(version, str) or version != version.strip():
-        return False
-    return parse_version(version) is not None
 
 
 def find_first_present_key(

@@ -349,7 +349,7 @@ def _names_given(
     yield metadata.name
     for dep in (*metadata.dependencies, *transitive_only):
         yield dependency_name(dep) or ""
-    yield from (one.package for one in several)
+    yield from (one.package for one in several if one.versions)
 
 
 def _locked_entry(metadata: ProjectMetadata) -> str:
@@ -378,7 +378,8 @@ def project_dependencies(
     origin = metadata.stated_lock_origin()
     held = () if origin is None else origin.several_versions
     several = (*held, *several_versions)
-    if not locked_provenance and (locked_versions or transitive_only or several):
+    pinned = locked_versions or transitive_only or any(s.versions for s in several)
+    if not locked_provenance and pinned:
         locked_provenance = caller_list_entry(LOCKED_DEPENDENCIES)
     misnamed = MisnamedFolders(_names_given(metadata, transitive_only, several))
     direct = group_dependencies(

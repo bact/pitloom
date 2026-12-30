@@ -13,13 +13,14 @@ See also: :mod:`pitloom.extract.lock.common`, which re-exports these names.
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable, Iterator, Set
+from collections.abc import Container, Iterable, Iterator, Set
 from pathlib import Path
-from typing import Any, Literal, TypeVar
+from typing import Any, Literal, TypeGuard, TypeVar
 
 from packaging.requirements import InvalidRequirement
 from packaging.specifiers import SpecifierSet
 from packaging.utils import canonicalize_name
+from packaging.version import Version
 
 from pitloom.core.pep440 import parse_version
 from pitloom.core.pep508 import parse_requirement
@@ -65,6 +66,26 @@ def is_same_version(v1: str, v2: str) -> bool:
     if first is None or second is None:
         return v1 == v2
     return first == second
+
+
+def version_key(version: str) -> Version | str:
+    """A hashable key equal under PEP 440 (``"1.0"`` == ``"1.0.0"``); the
+    raw string when *version* does not parse
+    (:func:`pitloom.core.pep440.parse_version`, an overlong number too)."""
+    parsed = parse_version(version)
+    return version if parsed is None else parsed
+
+
+def is_usable_version(version: object) -> TypeGuard[str]:
+    """Whether *version* is a non-empty string that parses as PEP 440 and
+    is not padded with white space (``"*"``, ``"not a version"`` and one
+    with an overlong number, see :func:`pitloom.core.pep440.parse_version`,
+    fail). The call site logs its own ``WARNING:``. A ``TypeGuard`` for
+    ``str``.
+    """
+    if not isinstance(version, str) or version != version.strip():
+        return False
+    return parse_version(version) is not None
 
 
 def single_exact_pin(specifier_set: SpecifierSet) -> tuple[str, str] | None:
@@ -135,13 +156,14 @@ def distinct_versions(
     two that name one release (:func:`_same_pin`: ``1.0`` and ``1.0.0``)
     are one, the first by the sort of the pins, whatever order they were
     met in."""
-    kept: list[tuple[str, str, str]] = []
-    for name, op, version in sorted(
-        (pin[0], _pin_operator(pin), pin[-1]) for pin in pins
-    ):
-        if not any(_same_pin(seen, op, version) for seen in kept):
-            kept.append((name, op, version))
-    return tuple(sorted(version for _, _, version in kept))
+    kept: list[str] = []
+    seen: set[Version | str] = set()  # each kept release, and its own text
+    for _, op, version in sorted((pin[0], _pin_operator(pin), pin[-1]) for pin in pins):
+        release = version if op == "===" else version_key(version)
+        if seen.isdisjoint((version, release)):
+            kept.append(version)
+            seen.update((version, release))
+    return tuple(sorted(kept))
 
 
 def _real_pins(
@@ -178,18 +200,34 @@ def packages_named(packages: object, wanted: Set[str]) -> Iterator[dict[str, Any
 
 
 def other_versions(
-    package: str, versions: tuple[str, ...], entries: object
+    versions: Iterable[str], stated: Iterable[tuple[str, str]]
 ) -> tuple[str, ...]:
-    """The releases of *package* that the ``[[package]]`` tables *entries* of a
-    lock state, whatever their group or source, but for *versions*."""
-    stated = [
-        (package, entry["version"])
-        for entry in packages_named(entries, frozenset({canonicalize_name(package)}))
-        if isinstance(entry.get("version"), str)
-        and not is_placeholder("version", entry["version"])
-        and not any(is_same_version(entry["version"], one) for one in versions)
-    ]
-    return distinct_versions(stated)
+    """The releases of *stated*, the ``(name, version)`` pairs of one package
+    (:func:`stated_versions`), but for *versions*."""
+    known = {version_key(version) for version in versions}
+    return distinct_versions(pin for pin in stated if version_key(pin[1]) not in known)
+
+
+def stated_versions(entries: object) -> dict[str, list[tuple[str, str]]]:
+    """The name and version of each of a lock's tables *entries* that has a
+    usable one of both, by PEP 503 name."""
+    return group_by_canonical_name(
+        (raw["name"], raw["version"])
+        for raw in (entries if isinstance(entries, list) else [])
+        if isinstance(raw, dict)
+        and isinstance(raw.get("name"), str)
+        and is_usable_version(raw.get("version"))
+    )
+
+
+def note_unpinned_versions(entries: object, pinned: Container[str]) -> None:
+    """Note (:func:`~pitloom.extract.lock.common.note_several_versions`) each
+    package that a lock's tables *entries* hold at several versions with no pin of
+    the project's: *pinned* has not its PEP 503 name."""
+    for canonical, stated in stated_versions(entries).items():
+        others = () if canonical in pinned else distinct_versions(stated)
+        if len(others) > 1:
+            note_several_versions(stated[0][0], (), others)
 
 
 def resolve_pinned_dependencies(
@@ -222,7 +260,9 @@ def resolve_pinned_dependencies(
     file_label = lock_file.name if isinstance(lock_file, Path) else str(lock_file)
     dependencies: list[str] = []
     real_pins = _real_pins(pins, file_label)
-    for group in group_by_canonical_name(real_pins).values():
+    groups = group_by_canonical_name(real_pins)
+    held = stated_versions(entries)
+    for canonical, group in groups.items():
         first = group[0]
         name = first[0]
         version = first[-1]
@@ -244,8 +284,9 @@ def resolve_pinned_dependencies(
                 return None
             warn_conflicting_versions(file_label, name, all_versions, said=said)
             versions = distinct_versions(group)
-            others = other_versions(name, versions, entries)
+            others = other_versions(versions, held.get(canonical, ()))
             note_several_versions(name, versions, others)
             continue
         dependencies.append(f"{name}{op}{version}")
+    note_unpinned_versions(entries, groups)
     return dependencies

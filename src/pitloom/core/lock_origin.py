@@ -62,8 +62,9 @@ class LockOrigin(NamedTuple):
             directory, path, VCS or URL source, a ``Pipfile.lock`` version
             that is no exact pin), sorted, each once; empty for none.
         several_versions: Its packages pinned at several releases for the
-            project or its extras (no pin kept), sorted by PEP 503 name, each
-            once; empty for none.
+            project or its extras (no pin kept), and those it holds at several
+            for something else alone (no ``versions``), sorted by PEP 503 name,
+            each once; empty for none.
     """
 
     source: str

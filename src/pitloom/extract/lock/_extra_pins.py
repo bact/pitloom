@@ -116,7 +116,7 @@ def apply_extra_pins(
         requirement_names(metadata.dependencies, gated=True)
         - requirement_names(metadata.dependencies, gated=False)
         - requirement_names(metadata.locked_dependencies)
-        - {canonicalize_name(entry.package) for entry in several}
+        - {canonicalize_name(entry.package) for entry in several if entry.versions}
         - {canonicalize_name(metadata.name)}
     )
     pins = sorted(

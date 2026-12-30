@@ -50,11 +50,17 @@ version, and the SBOM had the installed one, 8.5.1.
 - Not a transitive package at several versions: it was in no list before either.
 - Not `requirements.txt` with one package at two versions: none of its pins is
   read, so it is no lock, and the installed version is taken as with none.
-- Not a lone placeholder pin (`===UNKNOWN`): its package has no version, and the
-  licence and author of what is installed, with no line, as without a lock.
+- A lone placeholder pin (`===UNKNOWN`) too: its package has no version anyway, and
+  nothing else of an installed copy that is not locked.
+- A package that no pin of the project is of, though its lock holds it at several
+  versions (all in another group, or from Git): its versions count too, and the
+  main package has no record of them, the project being pinned to none. For
+  `uv.lock` one from Git that the project refers to is in that record.
 - A pin for elsewhere of the installed release does not make a folder of two names
   give its version ([installed-folder-of-two-names.md](installed-folder-of-two-names.md)).
 - The `develop` section of `Pipfile.lock` is not looked at.
 - An entry with no version (a directory, some from Git) is no locked version: with
-  two others stated, the installed version must be one of those.
+  two others stated, the installed version must be one of those. Nor is a version
+  the reader skips as malformed; the reader of `uv.lock` skips none of a package the
+  project refers to.
 - Not `loom env`, a wheel or the build hook: none reads a lock.

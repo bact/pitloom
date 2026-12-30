@@ -43,6 +43,7 @@ from pitloom.extract.lock._uv_graph import (
 from pitloom.extract.lock.common import (
     is_format_version_number,
     load_lock_toml,
+    note_unpinned_versions,
     warn_not_genuine_lock_file,
     warn_top_level_key_wrong_type,
 )
@@ -144,9 +145,9 @@ def extract_uv_lock_dependencies(
         )
         return None
 
-    return collect_transitive_dependencies(
-        root_dependencies, by_name, reach_entries(root, by_name), said
-    )
+    reached = reach_entries(root, by_name)
+    note_unpinned_versions([one for held in by_name.values() for one in held], reached)
+    return collect_transitive_dependencies(root_dependencies, by_name, reached, said)
 
 
 def extract_uv_lock_extra_pins(
