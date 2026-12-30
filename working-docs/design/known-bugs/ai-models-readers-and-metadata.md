@@ -273,12 +273,6 @@ index. Fixed entries are in
   *Done 2026-12-28 (#000): at most 30,000,000 entries walked (fastText's
   own `MAX_VOCAB_SIZE`), about 1 s a million.*
   *Found 2026-12-02, review of #634.*
-- [ ] **A malformed tensor dimension leaves no source outcome (S).** A parameter
-  count over the cap gives the file the outcome `partial` and the count a
-  `not-measured` claim; a tensor dimension of -1 gives only
-  `[parameter-count-invalid]` on stderr, so the SBOM does not say why the
-  count is missing. For 0.26.1.
-  *Found 2026-12-29, reading of the user pages.*
 - [ ] **Two old Keras layouts give no input shape (S).** `Sequential.get_config`
   of Keras 1.2.2 returns a list of layers as `config` (later ones an object
   with `layers`): said as `[model-field-unreadable]`, and the name, layer count

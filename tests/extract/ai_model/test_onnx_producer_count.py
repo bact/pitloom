@@ -190,10 +190,19 @@ def test_counted_initializers(
 
 
 @pytest.mark.parametrize(
-    ("dims", "needle", "claimed"),
+    ("dims", "needle", "reason"),
     [
-        ([-1, 4], "not a non-negative integer", False),
-        ([10**8, 10**8], "parameter-count cap", True),
+        (
+            [-1, 4],
+            "not a non-negative integer",
+            "source-malformed | Reason-Class: fault"
+            " | Note: a tensor dimension is not a non-negative integer",
+        ),
+        (
+            [10**8, 10**8],
+            "parameter-count cap",
+            "over-reader-field-limit | Reason-Class: limit",
+        ),
     ],
     ids=["negative", "cap"],
 )
@@ -202,19 +211,15 @@ def test_rejected_dims_warn_once(
     caplog: pytest.LogCaptureFixture,
     dims: list[int],
     needle: str,
-    claimed: bool,
+    reason: str,
 ) -> None:
-    """A sum over the cap is claimed ``not-measured``; a dimension that is
-    no count leaves no claim."""
+    """The count is claimed ``not-measured``, with the reason."""
     graph = _graph([_tensor("ok", 3), _tensor("bad", *dims)])
     with caplog.at_level(logging.WARNING):
         meta = read_onnx(_write(tmp_path, graph))
     assert meta.parameter_count is None  # never the partial sum 3
-    entry = meta.provenance.get(PARAMETER_COUNT_PROVENANCE_KEY, "")
-    assert entry.endswith(
-        "Basis: not-measured | Reason: over-reader-field-limit | Reason-Class: limit"
-    ) == (claimed)
-    assert bool(entry) == claimed
+    entry = meta.provenance[PARAMETER_COUNT_PROVENANCE_KEY]
+    assert entry.endswith(f"Basis: not-measured | Reason: {reason}")
     [message] = logged_warnings(caplog)
     assert needle in message
 

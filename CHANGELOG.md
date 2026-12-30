@@ -94,6 +94,8 @@ and this project adheres to
   ignored with one line; PDM's and Hatch's ended the run ([#1028])
 - A credential in a URL inside a value that is shortened (a model name, a CRFsuite
   label, a licence name, a model card description) is masked first ([#000])
+- A model whose parameter count is missing for a malformed tensor dimension has a
+  `not-measured` claim with the reason `source-malformed` ([#000])
 
 ## [0.26.0] - 2026-12-30
 

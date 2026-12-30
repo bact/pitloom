@@ -253,3 +253,10 @@ Found by the fact-check of the AI SBOM workshop paper against 0.24.0
   configuration kept as text, an author field, a name PyPI answers) masks it
   before it cuts it, through `pitloom.core.masked_cut`.
   *Found 2026-12-28, review of #969.*
+- [x] **A malformed tensor dimension leaves no word in the SBOM (S, 0.26.1).**
+  Fixed by #000: the count is claimed `not-measured`, `source-malformed`, the
+  `Note` saying that a dimension is no count, as for a Core ML weight blob stated
+  with two element counts. The file has no `partial` outcome for it, as `partial`
+  may not carry that reason
+  ([reason.md](../provenance-taxonomy/reason.md)).
+  *Found 2026-12-29, reading of the user pages.*
