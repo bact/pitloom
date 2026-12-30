@@ -22,6 +22,11 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- An ONNX `metadata_props` key stated twice with different values has a conflict
+  record of the property, and the `WARNING:` names the values ([#1013])
+
 ## [0.26.0] - 2026-12-30
 
 ### Added
@@ -932,6 +937,7 @@ and this project adheres to
 [#1005]: https://github.com/bact/pitloom/pull/1005
 [#1006]: https://github.com/bact/pitloom/pull/1006
 [#1007]: https://github.com/bact/pitloom/pull/1007
+[#1013]: https://github.com/bact/pitloom/pull/1013
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

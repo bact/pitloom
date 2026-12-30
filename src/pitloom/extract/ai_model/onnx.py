@@ -21,7 +21,7 @@ from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMe
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_keys import INPUT_KEY, MODEL_FORMAT_VERSION_KEY, OUTPUT_KEY
 from pitloom.core.quote_source import quote_source
-from pitloom.core.source_metadata import source_metadata
+from pitloom.core.source_metadata import MODEL_ENTRIES_CAP, source_metadata
 from pitloom.extract.ai_model._content_claims import (
     content_source,
     record_model_claim,
@@ -33,10 +33,12 @@ from pitloom.extract.ai_model._onnx_properties import (
     resolve_onnx_originators,
 )
 from pitloom.extract.ai_model._stated_text import stated_text
+from pitloom.extract.ai_model.limits import field_cap
 from pitloom.extract.ai_model.onnx_type import onnx_type_of_model
 from pitloom.extract.ai_model.parameter_count import derived_parameter_count
 from pitloom.extract.ai_model.reader_requirements import missing_library
 from pitloom.logging_config import loggable
+from pitloom.messages.files import warn_over_cap
 
 log = logging.getLogger(__name__)
 
@@ -292,7 +294,13 @@ def read_onnx(model_path: Path) -> AiModelMetadata:
         version, is_semver = _decode_model_version(model.model_version)
         record_version(provenance, label, is_semver=is_semver)
 
-    properties, natives, locations = onnx_properties(model, label, provenance)
+    properties, natives, locations, conflicts, unlisted = onnx_properties(
+        model, label, provenance
+    )
+    if unlisted:
+        cap = field_cap(MODEL_ENTRIES_CAP, AiModelFormat.ONNX)
+        outcome = f"the first {cap.limit} other values kept in conflict records"
+        warn_over_cap(log, cap, str(model_path), outcome)
     license_expr = resolve_onnx_license(properties, label, provenance, locations)
 
     type_names = onnx.TensorProto.DataType
@@ -314,6 +322,7 @@ def read_onnx(model_path: Path) -> AiModelMetadata:
     )
 
     return AiModelMetadata(
+        field_conflicts=conflicts,
         format_info=AiModelFormatInfo(
             file_name=model_path.name,
             model_format=AiModelFormat.ONNX,

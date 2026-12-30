@@ -62,9 +62,10 @@ values pages.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Recorded what the file's own reader sees: the GGUF key as the
   file states it, not the length Pitloom would derive; the last value of each
-  repeated ONNX key, as protobuf keeps it.
+  repeated ONNX key, as protobuf keeps it, with a conflict record of the
+  property that lists its other values (none when every value is the same).
 - **Nothing to do**: the SBOM states what the model's own reader sees; the other
-  value is still in the model.
+  value is still in the model, and an ONNX key's is in the conflict record.
 - **Printed after**: `FORMAT=<format> FILE=<file>: <text>` (a model scan, before
   a model reader's own line), on its WARNING lines; the prefix is not part of
   the line.

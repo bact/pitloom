@@ -227,6 +227,7 @@ _H5 = AiModelFormat.HDF5
 _PROBLEM = ConfigProblem("model_config.config", "is not an object", ("name",))
 
 #: Each reader site: how to reach it, and the code its one record carries.
+_REPEATED = {"a": ["1", "2"], "b": ["1", "1"], "c": ["1", "2", "3"], "d": ["1", "2"]}
 _SITES: dict[str, tuple[Callable[[Path], object], str]] = {
     "fasttext-args": (lambda _: fasttext._extract_fasttext_args(_BROKEN, True), "u"),
     "fasttext-labels": (lambda _: fasttext._extract_fasttext_labels(_BROKEN), "u"),
@@ -279,7 +280,7 @@ _SITES: dict[str, tuple[Callable[[Path], object], str]] = {
     ),
     "gguf-length": (_gguf, "c"),
     "onnx-repeated": (
-        lambda _: _onnx_properties._warn_repeated_keys(list("abcd")),
+        lambda _: _onnx_properties._warn_repeated_keys(_REPEATED),
         "c",
     ),
     "not-recordable": (lambda _: log_unrecordable("gguf", "m", UNRECORDABLE), "n"),
@@ -308,10 +309,10 @@ def test_the_onnx_line_names_the_first_keys_and_how_many(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     with caplog.at_level(logging.WARNING, logger="pitloom"):
-        _onnx_properties._warn_repeated_keys(list("abcd"))
+        _onnx_properties._warn_repeated_keys(_REPEATED)
     assert [r.getMessage() for r in caplog.records] == [
         "ONNX metadata_props: 4 key(s) appear more than once; kept the last value "
-        "of each: a, b, c, ..."
+        "of each: a='2', not '1'; b='1'; c='3', not '1', ...; ..."
     ]
 
 

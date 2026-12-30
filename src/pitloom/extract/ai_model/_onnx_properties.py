@@ -19,19 +19,23 @@ from __future__ import annotations
 
 import dataclasses
 import logging
-from typing import Any
+from collections.abc import Mapping
+from itertools import islice
+from typing import Any, NamedTuple
 
 from pitloom.core import claim as cm
 from pitloom.core.claim_entry import record_claim
+from pitloom.core.field_conflict import broken_rules, claim_candidate
 from pitloom.core.field_origin import split_claim
-from pitloom.core.model_keys import PROPERTY_PREFIX
+from pitloom.core.model_keys import PROPERTY_PREFIX, property_key
 from pitloom.core.model_originators import (
     ORIGINATOR_PARTS_CAP,
     ORIGINATOR_PARTS_SKIPPED,
     ORIGINATORS_PROVENANCE_KEY,
     originator_names_cut,
 )
-from pitloom.core.source_metadata import record_scalar_property
+from pitloom.core.quote_source import quote_source
+from pitloom.core.source_metadata import MAX_MODEL_ENTRIES, record_scalar_property
 from pitloom.extract.ai_model._content_claims import (
     content_source,
     from_stated_claim,
@@ -71,23 +75,36 @@ _MODEL_LICENSE_KEY = _METADATA_PROPS_PREFIX + "model_license"
 _MODEL_AUTHOR_KEY = _METADATA_PROPS_PREFIX + "model_author"
 
 
+class OnnxProperties(NamedTuple):
+    """The properties of an ONNX file."""
+
+    properties: dict[str, str]
+    #: Each opset version as the integer it is, for
+    #: :func:`~pitloom.core.source_metadata.source_metadata`.
+    natives: dict[str, int]
+    #: Where each property is in the file: the field names of ``onnx.proto``
+    #: joined by ``/``, an entry of a repeated field by its index (ruled,
+    #: ``/metadata_props/2/value``), the entry kept for a repeated key.
+    locations: dict[str, str]
+    #: One record for each repeated key whose values differ.
+    conflicts: tuple[cm.ConflictRecord, ...]
+    #: How many values of those keys are in no record, for the cap
+    #: :data:`~pitloom.core.source_metadata.MAX_MODEL_ENTRIES` on them all.
+    unlisted: int
+
+
 def onnx_properties(
     model: Any, label: str, provenance: dict[str, str]
-) -> tuple[dict[str, str], dict[str, int], dict[str, str]]:
+) -> OnnxProperties:
     """Extract the producer, domain, opset versions, and metadata_props into
     a properties dict.
 
-    Returns ``(properties, natives, locations)``: *natives* holds each
-    opset version as the integer it is, for
-    :func:`~pitloom.core.source_metadata.source_metadata`; *locations* where
-    each property is in the file: the field names of ``onnx.proto`` joined
-    by ``/``, an entry of a repeated field by its index (ruled,
-    ``/metadata_props/2/value``), the entry kept for a repeated key.
-
     ``metadata_props`` keys get the ``metadata_props.`` prefix, so they never
     collide with ``producer_name``, ``domain`` or ``opset.<domain>``. A key
-    the file repeats (the ONNX checker rejects that) keeps its last value;
-    one warning per file names how many keys repeat and the first few.
+    the file repeats (the ONNX checker rejects that) keeps its last value,
+    as protobuf does; one warning per file names how many keys repeat and
+    the first few with their values, and each key whose values differ has a
+    conflict record.
     """
     properties: dict[str, str] = {}
     natives: dict[str, int] = {}
@@ -102,15 +119,17 @@ def onnx_properties(
             properties, natives, f"opset.{opset_domain}", opset.version
         )
         locations[f"opset.{opset_domain}"] = f"/opset_import/{index}/version"
-    repeated: dict[str, None] = {}  # insertion-ordered set
+    stated: dict[str, list[tuple[str, str]]] = {}
     for index, prop in enumerate(model.metadata_props):
         key = _METADATA_PROPS_PREFIX + prop.key
-        if key in properties:
-            repeated[prop.key] = None
         properties[key] = prop.value
         locations[key] = f"/metadata_props/{index}/value"
+        stated.setdefault(prop.key, []).append((prop.value, locations[key]))
+    repeated = {key: found for key, found in stated.items() if len(found) > 1}
     if repeated:
-        _warn_repeated_keys(list(repeated))
+        _warn_repeated_keys(
+            {key: [value for value, _ in found] for key, found in repeated.items()}
+        )
     record_key_claims(
         provenance,
         PROPERTY_PREFIX,
@@ -118,14 +137,79 @@ def onnx_properties(
         label,
         location=locations.__getitem__,
     )
-    return properties, natives, locations
+    records: list[cm.ConflictRecord] = []
+    left, unlisted = MAX_MODEL_ENTRIES, 0
+    for key, found in repeated.items():
+        record, over = _repeated_record(key, found, label, left)
+        unlisted += over
+        if record is not None:
+            records.append(record)
+            left -= len(record.candidates) - 1
+    return OnnxProperties(properties, natives, locations, tuple(records), unlisted)
 
 
-def _warn_repeated_keys(keys: list[str]) -> None:
-    """One warning for every repeated ``metadata_props`` key in a file,
-    naming the first few, each cut short."""
-    shown = ", ".join(one_line(key, limit=_SHOWN_KEY_CHARS) for key in keys[:3])
-    more = ", ..." if len(keys) > 3 else ""
+def _repeated_record(
+    key: str, found: list[tuple[str, str]], label: str, most: int
+) -> tuple[cm.ConflictRecord | None, int]:
+    """The conflict record of the ``metadata_props`` *key* that the file
+    *label* states by each value and location of *found*: the last stands, the
+    format's own reading (``source-order``: owner, step 8 Q5). It lists the
+    first *most* of the others, but an empty one, which states nothing; the
+    number left out is returned with it, and said in the note of the one that
+    stands. ``None`` when it lists no other."""
+    field = property_key(_METADATA_PROPS_PREFIX + key)
+    kept, at = found[-1]
+    others: dict[str, str] = {}
+    for value, place in found:
+        if value and value != kept:
+            others.setdefault(value, place)
+    listed = dict(islice(others.items(), most))
+    over = len(others) - len(listed)
+    note = f"{over} more value(s) of the key not listed" if over else None
+    record = cm.ConflictRecord(
+        field=field,
+        candidates=tuple(
+            claim_candidate(
+                field,
+                cm.Claim(
+                    field=field,
+                    source=content_source(label, place),
+                    asserter=cm.ORIGINATOR,
+                    basis=cm.DECLARED,
+                    note=note if value == kept else None,
+                ),
+                value,
+                cm.SELECTED if value == kept else cm.PASSED_OVER,
+            )
+            for value, place in ((kept, at), *listed.items())
+        ),
+        rules=((field, cm.RULE_SOURCE_ORDER),),
+    )
+    return (None if broken_rules(record) else record), over
+
+
+def _shown(text: str) -> str:
+    return one_line(text, limit=_SHOWN_KEY_CHARS)
+
+
+def _shown_values(key: str, values: list[str]) -> str:
+    """A repeated *key* with the value kept, then the first other one."""
+    kept = values[-1]
+    others = list(dict.fromkeys(value for value in values if value != kept))
+    if not others:
+        return f"{_shown(key)}={quote_source(_shown(kept))}"
+    more = ", ..." if others[1:] else ""
+    return (
+        f"{_shown(key)}={quote_source(_shown(kept))}, "
+        f"not {quote_source(_shown(others[0]))}{more}"
+    )
+
+
+def _warn_repeated_keys(keys: Mapping[str, list[str]]) -> None:
+    """One warning for every repeated ``metadata_props`` key in a file, each
+    with its values in file order, naming the first few, cut short."""
+    shown = "; ".join(_shown_values(*item) for item in islice(keys.items(), 3))
+    more = "; ..." if len(keys) > 3 else ""
     emit(
         log,
         MODEL_FIELD_CONFLICT,
