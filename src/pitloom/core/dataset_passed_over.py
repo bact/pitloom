@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from pitloom.core.claim import SourceRef
 from pitloom.core.claim_entry import place_entry
-from pitloom.core.passed_over_room import PassedOverRoom
+from pitloom.core.passed_over_room import PassedOverRoom, written_chars
 
 if TYPE_CHECKING:
     from pitloom.core.dataset_metadata import FurtherLicences
@@ -69,7 +69,7 @@ class PassedOverValues:
         if found in self.met:
             return
         self.met[found] = None
-        texts = [text for text in found.texts if self.room.take(len(text))]
+        texts = [text for text in found.texts if self.room.take(written_chars(text))]
         if texts:
             self.held[found.of(texts)] = None
         if over := len(found.texts) - len(texts):

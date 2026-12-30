@@ -105,8 +105,19 @@ def test_the_licences_not_kept_are_recorded(
     assert_spdx3_valid(path)
 
 
-def test_a_family_name_of_the_licence_kept_is_no_candidate() -> None:
-    texts = ("BSD License", "BSD-3-Clause", "MIT")
+@pytest.mark.parametrize(
+    "texts",
+    [
+        ("BSD License", "BSD-3-Clause", "MIT"),
+        ("BSD-3-Clause", "BSD License", "MIT"),
+        ("BSD-3-Clause", "MIT", "BSD License"),
+    ],
+    ids=["first", "second", "last"],
+)
+def test_a_family_name_of_the_licence_kept_is_no_candidate(
+    texts: tuple[str, ...],
+) -> None:
+    """Wherever its reference stands."""
     sbom = build(*(reference(f"{text}.md", license=text) for text in texts))
     (record,), _ = statements(sbom)
     assert sides(record) == [

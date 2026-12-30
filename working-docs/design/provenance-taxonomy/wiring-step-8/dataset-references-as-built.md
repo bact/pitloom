@@ -15,7 +15,12 @@ the ruling).
 (`DatasetMetadata.passed_over`, `core/dataset_passed_over.py`), through the merge
 in a GGUF reader, in `--enrich` and in the assembler;
 `assemble/spdx3/_dataset_conflicts.py` makes the records from what stands at the
-end. Every value written stays. Taken, owner to confirm:
+end. The value kept stays, but a credential in it is written masked in every place
+(the location, the PURL), accepted or not, as of each value of a conflict record
+([url-credentials.md](../../../../docs/url-credentials.md#values-of-a-conflict-record)).
+A PURL written masked is no credential, except that a URL in it with an `@` in
+its path too (`https://***:***%40x.org/@s/p`) is still told of and refused: the
+`@` cannot be told from the end of a password. Taken, owner to confirm:
 
 - The licence too: one that stands is `selected` in `license_declared` by
   `tie-break`; of several, each is `coexisting`. A licence of the other
@@ -30,8 +35,8 @@ end. Every value written stays. Taken, owner to confirm:
   collector keeps the first value before any reference is made, as before.
 - A value with no provenance is the library caller's; where no caller can be
   told there is no record, as no claim is made up.
-- At most 1,000 other values a dataset, each licence of a list one, up to 1,048,576 characters
-  (`core/passed_over_room.py`), the rest counted in a `note`, with an
+- At most 1,000 other values a dataset, each licence of a list one, up to
+  1,048,576 characters as written (`core/passed_over_room.py`), the rest counted in a `note`, with an
   `[over-cap]` `WARNING:`. Measured, 20,000 entries of one dataset in a GGUF:
   4.6 s before, 14.3 s with no cap, 5.7 s with it.
 

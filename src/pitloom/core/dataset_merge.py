@@ -176,6 +176,8 @@ def _settle_family(
     other: DatasetMetadata,
     model: DatasetModel,
     say_on: logging.Logger,
+    *,
+    said: bool,
 ) -> bool:
     """Whether one of the two licences names only a family (``BSD
     License``) the other is a licence of
@@ -184,7 +186,9 @@ def _settle_family(
     after the member's (:func:`_with_family`), and one ``INFO:``
     (``license-ambiguous/family``) says it. Not when either
     reference lists further licences: the family is then one of several, and
-    which one the other narrows is not known."""
+    which one the other narrows is not known. Nor, once a conflict of the
+    licence is *said*, when *target* names the family: "kept the first" stays
+    true."""
     if target.further_licenses or other.further_licenses:
         return False
     # Lazy: the import is circular at the top level, as in values_differ.
@@ -192,7 +196,7 @@ def _settle_family(
     from pitloom.extract._license_family import narrowing
 
     found = narrowing(target.license, other.license)
-    if found is None:
+    if found is None or (said and found.family_first):
         return False
     family = target if found.family_first else other
     stated = family.provenance.get(LICENSE_FIELD, "")
@@ -232,10 +236,8 @@ def merge_dataset_into(
             continue
         if _is_unset(mine):
             _fill(target, other, item.name)
-        elif (
-            item.name == "license"
-            and item.name not in warned
-            and _settle_family(target, other, model, say_on)
+        elif item.name == "license" and _settle_family(
+            target, other, model, say_on, said=item.name in warned
         ):
             continue
         elif values_differ(item.name, mine, theirs) or (
