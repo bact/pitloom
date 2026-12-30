@@ -213,8 +213,9 @@ entries come first; fixed entries stay in the last section for history.
   7.2g). Measured, no general rule:
   [licence-text-added-words.md](../licence-text-added-words.md). *Found 2026-12-28, message review.*
 - [ ] **An exception beside a GNU licence is not in the licence read (S-M).**
-  `offlineimap` (OpenSSL) reads as `GPL-2.0-or-later`, `pygit2` as `GPL-2.0`.
-  LicenseID names the first exception, not the second. *Found 2026-12-30, [as
+  `offlineimap` 8.0.3 (folder and sdist) is concluded `GPL-2.0-or-later`, without
+  the OpenSSL exception its `COPYING` states; `pygit2`'s file is declared
+  `GPL-2.0`. LicenseID names the first exception, not the second. *Found 2026-12-30, [as
   measured](../licence-text-added-words.md#an-exception-beside-a-gnu-licence).*
 - [ ] **A bundled part's licence is read as the package's (low).** `matplotlib`
   is declared OFL-1.1, a font's, from the end of its licence text. *Found
