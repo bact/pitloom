@@ -96,7 +96,7 @@ and this project adheres to
   text is read: such a package concludes `GPL-2.0-or-later`, no longer
   `GPL-2.0-only`; metadata that states the other is a conflict ([#1029])
 - The line on a PDM version source left to a build is said only where no other
-  source, such as an unpacked sdist's `PKG-INFO`, gives the version ([#000])
+  source, such as an unpacked sdist's `PKG-INFO`, gives the version ([#1032])
 
 ## [0.26.0] - 2026-12-30
 
@@ -1012,7 +1012,7 @@ and this project adheres to
 [#1023]: https://github.com/bact/pitloom/pull/1023
 [#1016]: https://github.com/bact/pitloom/pull/1016
 [#1022]: https://github.com/bact/pitloom/pull/1022
-[#000]: https://github.com/bact/pitloom/pull/000
+[#1032]: https://github.com/bact/pitloom/pull/1032
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#1029]: https://github.com/bact/pitloom/pull/1029
