@@ -19,8 +19,8 @@ from tests._root_licence import LGPL3_TEXT, ROUTES, Sources, said
 
 pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")]
 
-_LATER = b"""Demo is free software: you can redistribute it and/or modify it under
-the terms of the GNU Lesser General Public License as published by the Free
+_LATER = b"""This program is free software: you can redistribute it and/or modify it
+under the terms of the GNU Lesser General Public License as published by the Free
 Software Foundation, either version 3 of the License, or (at your option) any
 later version.
 

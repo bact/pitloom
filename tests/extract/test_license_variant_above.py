@@ -31,7 +31,7 @@ _NAMES = {
     "LGPL-3.0": "Lesser General Public License",
     "AGPL-3.0": "Affero General Public License",
 }
-_COPYRIGHT = "Demo, a tool\nCopyright (C) 2020 Ann Example\n\n"
+_COPYRIGHT = "Demo 1.3\nCopyright (C) 2020 Ann Example\n\n"
 _TITLE = "GNU GENERAL PUBLIC LICENSE\n   Version 2, June 1991\n\n Copyright"
 _LATER, _ONLY = "GPL-2.0-or-later", "GPL-2.0-only"
 
@@ -99,8 +99,9 @@ def test_the_notice_above_a_whole_text_states_its_variant(licence: str) -> None:
         ("# Under the GNU GPL, version 2 or\n# any later version.\n#\n", _LATER),
         ("Under GPL-2.0-only.", _ONLY),
         ("License: GPLv2+", _LATER),
-        ("Demo\nThis tool is licensed under the GPLv2+.", _LATER),
-        ("Demo is released under the terms of the GPL v2 or later.", _LATER),
+        ("This tool is licensed under the GPLv2+.", _LATER),
+        ("Released under the terms of the GPL v2 or later.", _LATER),
+        ("Demo is released under the terms of the GPL v2 or later.", None),
         ("Under the GPL, version 2 only, as published by the FSF.", _ONLY),
         ("Under GPLv2+.\n\nThe GNU General Public License is below.", _LATER),
         ("Under GPLv2+.\nA copy of the GNU GPL is included below.", _LATER),
@@ -138,18 +139,18 @@ def test_the_notice_above_a_whole_text_states_its_variant(licence: str) -> None:
         ("Demo is MIT.\n\nLicensed under GPLv2+.", None),
         ("It holds foo\n\nLicensed under GPLv2+, with foo.", None),
         # A heading, copyright lines and the paragraphs of a notice.
-        ("Demo\nLicensed under GPLv2+", _LATER),
+        ("Demo\nLicensed under GPLv2+", None),
         ("Demo version 1.3\nLicensed under GPLv2+", _LATER),
-        ("Demo - makes many things\nLicensed under GPLv2+", _LATER),
+        ("Demo - makes many things\nLicensed under GPLv2+", None),
         ("Demo - the server part\nLicensed under GPLv2+", None),
-        ("# My Demo Tool\nLicensed under GPLv2+", _LATER),
+        ("# Demo v1.3.2\nLicensed under GPLv2+", _LATER),
         ("My Own Demo Tool\nLicensed under GPLv2+", None),
         ("Demo, version 2 only\nLicensed under GPLv2+", None),
         ("Sample notice\nLicensed under GPLv2+", None),
         ("Demo is a tool\nLicensed under GPLv2+", None),
         ("Copyright (C) 1999 Free Software Foundation, Inc.\nUnder GPLv2+", _LATER),
         (
-            "License: GPLv2 or later\nLicense URI: https://www.gnu.org/licenses/gpl-2.0.html",
+            "License: GPLv2 or later\nLicense URI: https://www.gnu.org/licenses/gpl.html",
             _LATER,
         ),
         ("Under the GPL version 2 or later (GPLv2+).", _LATER),
@@ -159,7 +160,17 @@ def test_the_notice_above_a_whole_text_states_its_variant(licence: str) -> None:
         ("Under GPLv2+.\nIf not, see https://gnu.org/licenses\nFoo is not", None),
         ("Under GPLv2+.\nBoston, MA 02110-1301 USA\nFoo is under MIT", None),
         ("Under GPLv2+.\nhttps://h.example/licence", None),
+        # A name may be one of a part; a line may be a condition.
+        ("Server is under GPLv2+.", None),
+        ("The server\nLicensed under GPLv2+.", None),
+        ("Built with foo\nLicensed under GPLv2+.", None),
+        ("Since version 1.3\nLicensed under GPLv2+.", None),
+        ("Demo version 3\nLicensed under GPLv2+.", None),
+        ("libfoo: ISC\nThis program is under GPLv2+.", None),
+        ("Licensed under GPLv2+\n\nWithout any warranty", None),
+        ("Licensed under GPLv2+\n\nAll rights reserved", _LATER),
         # Signs and letters that no form has.
+        ("Licensed under GPLv2+ \u0e22\u0e01\u0e40\u0e27\u0e49\u0e19", None),
         ("- [ ] Under GPLv2+", None),
         ("~~Under GPLv2+~~", None),
         ("Under GPLv2+.\n\u0e22\u0e01\u0e40\u0e27\u0e49\u0e19 foo", None),

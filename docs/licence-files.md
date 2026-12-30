@@ -169,9 +169,10 @@ version 2 of the License, or (at your option) any later version", "GPLv2+",
 as the metadata could: a stated licence of the other variant is a conflict, with
 both declared and none concluded.
 
-It is read only when everything above the title of the text is known: a
-heading (the package's name, and in a few words what it is), copyright lines, the notice in one of its usual forms, and the paragraphs that go
-with it (no warranty, "You should have received a copy", where the text is).
+It is read only when everything above the title of the text is known: a name
+with its version (`Demo 1.3`), copyright lines, the notice in one of its usual
+forms, and the paragraphs that go with it (no warranty, "You should have received
+a copy", where the text is).
 Otherwise the variant is one that
 [nothing states](licence-decision-rules.md#the-variant-nothing-states). So
 nothing is read from:
@@ -180,7 +181,9 @@ nothing is read from:
   as an example;
 - "version 2 of the License" with neither "only" nor a later version;
 - a notice with a condition, or of a part: "or a later version at the discretion
-  of the author", "when built with x", "the server is under GPLv2+";
+  of the author", "when built with x", "the server is under GPLv2+". The notice
+  has to say "this program" (or package, library and the like) or name nothing,
+  as a name may be one of a part;
 - a notice of another licence or version than the text, or two that differ;
 - a notice beside any other sentence, such as one on a bundled work or an
   exception.
