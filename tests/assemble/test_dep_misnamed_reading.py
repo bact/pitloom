@@ -15,7 +15,7 @@ import logging
 import os
 import threading
 import zipfile
-from importlib import metadata
+from importlib.metadata import version as installed_version
 from pathlib import Path
 from unittest import mock
 
@@ -258,7 +258,7 @@ def test_a_right_copy_of_a_longer_name_is_not_said(
         with zipfile.ZipFile(place, "w") as zf:
             zf.writestr(folder, text)
     monkeypatch.syspath_prepend(str(place))
-    assert metadata.version("loom") == "1.0"
+    assert installed_version("loom") == "1.0"
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         graph = elements(tmp_path, monkeypatch, ["loom"])
     assert versions_of(graph) == {"loom": None}
