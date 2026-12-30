@@ -40,6 +40,7 @@ from pitloom.core.untrusted_text import (
     escape_display_controls_in_json,
     escape_lone_surrogates_in,
     holds_display_escape,
+    json_may_hold_display_controls,
 )
 from pitloom.export.spdx3_json import require_spdx_id
 
@@ -94,6 +95,8 @@ def display_statement(statement: dict[str, Any]) -> DisplayStatement:
     except ValueError as exc:  # It holds one: no UTF-8 text.
         reraise_internal(exc)
         text = canonical_json(escape_lone_surrogates_in(copy.deepcopy(statement))[0])
+    if not json_may_hold_display_controls(text):
+        return DisplayStatement(text, False)
     shown = escape_display_controls_in_json(text)
     return DisplayStatement(shown, shown != text)
 

@@ -71,6 +71,7 @@ __all__ = [
     "escape_lone_surrogates_in",
     "escape_lone_surrogates_in_elements",
     "holds_display_escape",
+    "json_may_hold_display_controls",
     "unescape_display_controls",
     "unescape_display_controls_any",
     "unescape_display_controls_in_iri",
@@ -241,6 +242,15 @@ def _escape_json_escape(match: re.Match[str]) -> str:
 _ESCAPED_CONTROL_RE = re.compile(r"\\[ubf]")
 
 
+def json_may_hold_display_controls(text: str) -> bool:
+    """Whether :func:`escape_display_controls_in_json` can change *text*, which
+    is RFC 8785 text: found without decoding it. Of other JSON text it may
+    change more (``NaN``, a repeated key)."""
+    return not DISPLAY_CONTROLS.isdisjoint(text) or bool(
+        _ESCAPED_CONTROL_RE.search(text)
+    )
+
+
 def escape_display_controls_in_json(text: str) -> str:
     """JSON *text* whose strings, keys and values, are each
     :func:`escape_display_controls`'d: decoding the result gives the
@@ -256,8 +266,6 @@ def escape_display_controls_in_json(text: str) -> str:
     one object that escape to the same text (``a`` and U+202E, and the
     seven characters ``a\\u202e``) are one key: the later one in the text
     stays, as a JSON parser keeps a repeated key."""
-    if DISPLAY_CONTROLS.isdisjoint(text) and not _ESCAPED_CONTROL_RE.search(text):
-        return text
     try:
         data = json.loads(text, parse_int=json_int)
         shown = _escape_strings(data)

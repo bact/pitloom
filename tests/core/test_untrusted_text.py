@@ -36,6 +36,7 @@ from pitloom.core.untrusted_text import (
     escape_lone_surrogates,
     escape_lone_surrogates_in,
     holds_display_escape,
+    json_may_hold_display_controls,
     unescape_display_controls_any,
     unescape_display_controls_in_iri,
 )
@@ -396,15 +397,12 @@ def test_every_bidi_helper_covers_the_one_set(helper: str) -> None:
             assert function(f"a{chr(code_point)}b") == f"a{chr(code_point)}b"
 
 
-def test_json_text_with_nothing_to_escape_is_not_read(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Every display control, as JSON writes it, is found without reading it."""
+def test_json_that_may_hold_a_display_control_is_told_without_decoding() -> None:
+    """Every one, as JSON writes it, and nothing of ordinary text."""
     for control in sorted(DISPLAY_CONTROLS):
         for text in (canonical_json(["a" + control]), json.dumps({control: 1})):
+            assert json_may_hold_display_controls(text)
             assert escape_display_controls_in_json(text) != text
-    read: list[str] = []
-    monkeypatch.setattr(untrusted_text, "_escape_strings", read.append)
     text = canonical_json({'k"': ["line\n\ttab \\ / \xe9 \U0001f600", 1.5, None]})
+    assert not json_may_hold_display_controls(text)
     assert escape_display_controls_in_json(text) == text
-    assert not read

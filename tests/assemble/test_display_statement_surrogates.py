@@ -16,6 +16,7 @@ record), test_lone_surrogates.py (the escape itself).
 
 from __future__ import annotations
 
+import copy
 import json
 from collections.abc import Callable
 from datetime import datetime, timezone
@@ -25,6 +26,7 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import generate_project_sbom
+from pitloom.assemble.spdx3._provenance_encoders import display_statement
 from pitloom.assemble.spdx3.provenance import (
     ENRICHMENT_SCHEMA_URL,
     PitloomEncoder,
@@ -140,3 +142,20 @@ def test_a_lone_surrogate_is_written_as_text(
     build: Callable[[Path], str], expected: str, tmp_path: Path
 ) -> None:
     assert build(tmp_path) == expected
+
+
+@pytest.mark.parametrize(
+    ("statement", "shown"),
+    [
+        ({"a": {"k": [_LONE]}}, '{"a":{"k":["' + _SHOWN_JSON + '"]}}'),
+        ({"a": {_LONE: 1}}, '{"a":{"' + _SHOWN_JSON + '":1}}'),
+        ({"a": {"k": ["b"]}}, '{"a":{"k":["b"]}}'),
+    ],
+    ids=["value", "key", "none"],
+)
+def test_a_statement_is_shown_and_left_as_it_was(
+    statement: dict[str, object], shown: str
+) -> None:
+    before = copy.deepcopy(statement)
+    assert display_statement(statement) == (shown, False)
+    assert statement == before

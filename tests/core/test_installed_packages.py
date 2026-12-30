@@ -214,3 +214,22 @@ def test_a_package_is_looked_for_once_within_one_environment(
     for _ in range(2):
         installed_distribution("packaging")
     assert asked[-2:] == ["packaging"] * 2
+
+
+def test_a_package_found_is_remembered_by_the_name_asked_for(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Python finds some old eggs by one spelling only: what one spelling finds
+    is no answer for another."""
+    site = _install(tmp_path, "ns_acme", "1.0")
+    library = importlib.metadata.distributions
+
+    def distributions(**context: Any) -> Any:
+        return library(**context) if context["name"] == "ns.acme" else iter(())
+
+    monkeypatch.setattr(installed_packages, "distributions", distributions)
+    with installed_packages_on([site]):
+        assert _version("ns.acme") == "1.0"
+        with pytest.raises(importlib.metadata.PackageNotFoundError):
+            installed_distribution("ns-acme")
+        assert _version("ns.acme") == "1.0"
