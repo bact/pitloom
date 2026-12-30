@@ -16,12 +16,12 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from dataclasses import replace
 from typing import cast
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim_entry import claims_entry
+from pitloom.extract._license import stating_file
 from pitloom.extract._license_classify import is_vague_license_value, is_weak_licence
 from pitloom.extract._license_declared import is_name_of
 from pitloom.extract._license_relation import relate
@@ -39,7 +39,12 @@ from pitloom.extract._license_statement import (
     read_statement,
 )
 
-__all__ = ["differing_licences", "model_licence_record", "names_no_licence_value"]
+__all__ = [
+    "differing_licences",
+    "model_licence_record",
+    "names_no_licence_value",
+    "stated_read",
+]
 
 
 def names_no_licence_value(text: str) -> bool:
@@ -93,36 +98,39 @@ def differing_licences(own: Sequence[str], others: Sequence[str]) -> tuple[str, 
     )
 
 
-def _root_read(text: str, claim: cm.Claim) -> RootRead:
+def stated_read(text: str, claim: cm.Claim) -> RootRead:
     """*text* with its *claim*, as the record of a package takes it."""
     licence = RootLicence(text, claims_entry(held=(claim,)))
-    return RootRead(_read(text), licence, "", text, claim.source)
+    shown = stating_file(licence.entry)
+    return RootRead(_read(text), licence, shown, text, claim.source)
 
 
 def model_licence_record(
-    model: AiModelMetadata, claims: Sequence[tuple[str, cm.Claim]]
+    model: AiModelMetadata,
+    claims: Sequence[tuple[str, cm.Claim]],
+    files: Sequence[RootRead] = (),
 ) -> cm.ConflictRecord | None:
     """The conflict record of the licence of *model*, whose own source states
     each licence of *claims*, with its claim, and whose card states another
-    (:attr:`~pitloom.core.ai_metadata.AiModelMetadata.beside_licences`): every
-    one that is declared is ``coexisting``. No reason why nothing is
-    concluded, as no licence of a model ever is. ``None`` with no such card."""
+    (:attr:`~pitloom.core.ai_metadata.AiModelMetadata.beside_licences`), or
+    whose licence *files* do: every one that is declared is ``coexisting``.
+    ``None`` when none differs."""
     beside = model.beside_licences
-    if beside is None:
+    if beside is None and not files:
         return None
-    declared = [*claims, *beside.differing_claims]
-    reads = [_root_read(text, claim) for text, claim in declared]
+    declared = [*claims, *(beside.differing_claims if beside else ())]
+    reads = [*(stated_read(text, claim) for text, claim in declared), *files]
     own = {licence_key(text) for text, _ in claims}
     agreeing = [
-        _root_read(text, claim)
-        for text, claim in beside.stated
+        stated_read(text, claim)
+        for text, claim in (beside.stated if beside else ())
         if licence_key(text) in own
     ]
-    record = licence_record(
+    return licence_record(
         Statements(
             declared=reads,
+            read=reads,
             metadata=[Group(agreeing, False)],
             disagree=True,
         )
     )
-    return None if record is None else replace(record, no_conclusion=None)

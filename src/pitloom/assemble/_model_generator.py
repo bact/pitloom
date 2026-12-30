@@ -13,6 +13,7 @@ See also: :mod:`pitloom.assemble._model_local` for the local-file steps
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from pathlib import Path
 
@@ -54,6 +55,7 @@ from pitloom.core.provenance_scan_options import (
 from pitloom.core.run_route import run_settings_of
 from pitloom.enrich import kit_runner, run_model_enrichers
 from pitloom.enrich.base import EnrichmentResult
+from pitloom.extract._model_licence_files import read_target_licences
 from pitloom.extract.model_target import model_path_of
 from pitloom.extract.remote import (
     is_huggingface_source,
@@ -113,6 +115,8 @@ def generate_model_sbom(
     credentials: CredentialPolicy | None = None,
     provenance_scan: ScanArgument = None,
     git_state: GitState | None = None,
+    license_variant: str | None = None,
+    licence_folder: Path | None = None,
 ) -> str:
     """Generate an Analyzed SPDX 3 AIBOM for a local model file or HF repository.
 
@@ -149,6 +153,15 @@ def generate_model_sbom(
     model, and what the run record keeps of the address. A Hugging Face URL
     that names a revision is kept in the run record too, as its files are
     read at the default branch.
+
+    *license_variant* (``"only"``, ``"or-later"``, ``"none"``) is the variant
+    of the licence concluded where none is stated, as for
+    :func:`~pitloom.assemble.generate_project_sbom`.
+
+    *licence_folder* is the folder whose licence files are the local model's
+    own: by default *source* when it is a folder, else none (a ``LICENSE``
+    beside a file named may be of something else). A caller that resolved a
+    folder to its one model file gives the folder.
 
     *credentials* (:class:`~pitloom.core.credential_policy.CredentialPolicy`)
     adds to the credentials *pitloom_config* accepts.
@@ -210,6 +223,7 @@ def generate_model_sbom(
             ),
             "enrich": enrich,
             "id_registry": id_registry,
+            "license_variant": license_variant,
             "max_download_bytes": max_download_bytes,
             "provenance_scan": scan_given,
         },
@@ -226,6 +240,7 @@ def generate_model_sbom(
         max_download_bytes=max_download_bytes,
         credentials=credentials,
         provenance_scan=scan_given,
+        license_variant=license_variant,
     )
     # offline is kept: nothing used the network, as the run record then says.
     dropped = [name for name in inert if name != "offline"]
@@ -261,6 +276,10 @@ def generate_model_sbom(
             refuse_credentials=cfg.credential_policy.refuse,
         )
         model = read_local_model(model_path, shown)
+        if licence_folder is None and os.path.isdir(source):
+            licence_folder = Path(source)
+        if licence_folder is not None:
+            model.licence_files = read_target_licences(licence_folder)
         digest = model_file_digests(model_path)
         held = model_registry_hits(
             resolved_registry,
@@ -289,6 +308,7 @@ def generate_model_sbom(
         ),
         git_state=git_state,
         asked=asked,
+        licence_settings=cfg.licence_settings,
     )
 
     sbom_json = exporter.to_json(

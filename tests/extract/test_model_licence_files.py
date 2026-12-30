@@ -1,0 +1,145 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""Which licence files are a model's own: those right in the folder given as
+the target, or in the folder of a project the model is in.
+
+See also: tests/assemble/test_model_licences.py (what the SBOM holds).
+"""
+
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+
+import pytest
+
+from pitloom.core import claim as cm
+from pitloom.core.ai_metadata import AiModelFormatInfo, AiModelMetadata
+from pitloom.core.clone_mark import reading_remote_clone
+from pitloom.extract._license_detect import LICENSE_FILES_MAX
+from pitloom.extract._model_licence_files import (
+    read_project_licences,
+    read_target_licences,
+)
+from tests._root_licence import MIT_TEXT
+from tests._symlink import CAN_SYMLINK
+
+pytestmark = pytest.mark.platform
+
+_POINTER = (
+    b"version https://git-lfs.github.com/spec/v1\n"
+    b"oid sha256:" + b"0" * 64 + b"\nsize 12\n"
+)
+
+
+def _write(folder: Path, *names: str, data: bytes = MIT_TEXT) -> Path:
+    for name in names:
+        (folder / name).parent.mkdir(parents=True, exist_ok=True)
+        (folder / name).write_bytes(data)
+    return folder
+
+
+def _labels(folder: Path) -> list[str]:
+    return [one.source.label for one in read_target_licences(folder).stated]
+
+
+def test_only_the_licence_files_right_in_the_target_folder(tmp_path: Path) -> None:
+    folder = _write(tmp_path / "repo" / "m", "LICENSE", "COPYING", "docs/LICENSE")
+    _write(folder, "NOTICE", "LICENSE.py")
+    _write(folder.parent, "LICENSE")
+    _write(folder, "CITATION.cff", data=b"license: ISC\n")
+    _write(folder, "codemeta.json", data=b'{"license": "ISC"}')
+    assert _labels(folder) == ["LICENSE", "COPYING"]
+    assert read_target_licences(folder).tried.labels == ("LICENSE", "COPYING")
+
+
+def test_a_pointer_is_recorded_and_not_read(tmp_path: Path) -> None:
+    found = read_target_licences(_write(tmp_path, "LICENSE", data=_POINTER))
+    (outcome,) = found.tried.outcomes
+    assert (found.stated, outcome.source.label) == ((), "LICENSE")
+    assert outcome.source.kind == cm.KIND_POINTER
+
+
+@pytest.mark.skipif(not CAN_SYMLINK, reason="no symlink privilege")
+def test_a_link_out_is_not_read_but_into_the_hub_cache(tmp_path: Path) -> None:
+    _write(tmp_path, "else/LICENSE", "models--o--n/blobs/abc")
+    cached = tmp_path / "models--o--n" / "snapshots" / "r"
+    for folder, target in (
+        (tmp_path / "m", "../else/LICENSE"),
+        (cached, "../../blobs/abc"),
+    ):
+        folder.mkdir(parents=True)
+        (folder / "LICENSE").symlink_to(target)
+    out = read_target_licences(tmp_path / "m")
+    assert (out.stated, len(out.tried.outcomes)) == ((), 1)
+    assert _labels(cached) == ["LICENSE"]
+    # in a clone nothing out of the folder is read, wherever it leads
+    with reading_remote_clone(str(cached)):
+        assert not _labels(cached)
+
+
+def test_files_past_the_limit_name_the_folder_of_a_clone(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    count = LICENSE_FILES_MAX + 1
+    folder = _write(tmp_path / "models", *(f"LICENSE-{n}" for n in range(count)))
+    with caplog.at_level(logging.WARNING), reading_remote_clone(str(tmp_path)):
+        assert len(_labels(folder)) == LICENSE_FILES_MAX
+    (line,) = [r.getMessage() for r in caplog.records]
+    assert line.startswith("DIR=models: ")
+    assert str(tmp_path) not in line
+
+
+def _of_project(project: Path, *paths: str | None) -> list[list[str] | None]:
+    """The licence files, by label, of each model at *paths* in *project*."""
+    models = [
+        AiModelMetadata(format_info=AiModelFormatInfo(physical_path=path))
+        for path in paths
+    ]
+    read_project_licences(models, project)
+    files = [model.licence_files for model in models]
+    return [one and [s.source.label for s in one.stated] for one in files]
+
+
+def test_the_folder_a_model_of_a_project_is_in(tmp_path: Path) -> None:
+    _write(tmp_path, "LICENSE", "p/LICENSE", "p/__init__.py", "w/LICENSE", "w/s/m")
+    _write(tmp_path, "w/bad/LICENSE", data=_POINTER)
+    found = _of_project(
+        tmp_path,
+        "m.gguf",  # the project's own files
+        "p/m.gguf",  # a package's
+        "w/a.gguf",
+        "w/b.gguf",
+        "w/s/m",
+        "gone/m.gguf",
+        str(tmp_path / "w" / "a.gguf"),  # of a build, by its absolute path
+        None,
+    )
+    assert found == [None, None, ["w/LICENSE"], ["w/LICENSE"], [], None, None, None]
+    model = AiModelMetadata(format_info=AiModelFormatInfo(physical_path="w/bad/m"))
+    read_project_licences([model], tmp_path)
+    assert model.licence_files is not None
+    (outcome,) = model.licence_files.tried.outcomes
+    assert outcome.source.label == "w/bad/LICENSE"
+
+
+def test_models_of_one_folder_share_one_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # pylint: disable-next=import-outside-toplevel
+    from pitloom.extract import _model_licence_files as module
+
+    _write(tmp_path, "w/LICENSE")
+    asked: list[Path] = []
+    real = module.read_license_sources
+
+    def spy(folder: Path, **kwargs: object) -> object:
+        asked.append(folder)
+        return real(folder, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(module, "read_license_sources", spy)
+    assert _of_project(tmp_path, "w/a", "w/b") == [["w/LICENSE"], ["w/LICENSE"]]
+    assert asked == [tmp_path / "w"]

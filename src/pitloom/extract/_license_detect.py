@@ -14,10 +14,11 @@ from __future__ import annotations
 import logging
 import os
 import re
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from pathlib import Path, PurePath
 from typing import NamedTuple
 
+from pitloom.core.clone_mark import clone_path
 from pitloom.core.lfs_pointer import (
     log_pointer_not_read,
     parse_lfs_pointer,
@@ -189,7 +190,9 @@ def _license_files(project_dir: Path) -> tuple[list[str], PastCap | None]:
     files = [n for n in names if os.path.isfile(os.path.join(project_dir, n))]
     picked = pick_license_names(files)
     linked = pick_license_names(link_failures(project_dir))
-    kept = within_files_cap(picked, str(project_dir), subject="DIR", links=linked)
+    # a Git URL's clone is in a temporary folder: by its path in the repository
+    shown, key = clone_path(project_dir) or str(project_dir), str(project_dir)
+    kept = within_files_cap(picked, shown, subject="DIR", links=linked, key=key)
     return kept, files_past_cap([*picked, *linked], kept)
 
 
@@ -446,7 +449,12 @@ class LicenceMembers(NamedTuple):
     tried: LicenceFilesTried
 
 
-def read_license_sources(project_dir: Path) -> LicenceMembers:
+def read_license_sources(
+    project_dir: Path,
+    *,
+    place: str | None = None,
+    bound: Callable[[Path], Path | None] | None = None,
+) -> LicenceMembers:
     """The licence sources in *project_dir* (``CITATION.cff``,
     ``codemeta.json`` and :func:`find_license_files`), as
     :func:`license_candidates_from_members` takes them. A source resolving
@@ -454,18 +462,25 @@ def read_license_sources(project_dir: Path) -> LicenceMembers:
     (:func:`read_license_bytes`), nor a link that leads to no file, which is
     said (:func:`~pitloom.extract._license_link.say_unread`). A Git LFS pointer
     in place of one is said (``license-lfs-pointer``), once per file and
-    process."""
+    process.
+
+    With *place*, *project_dir* is a model's folder: its licence files alone,
+    each named after *place* in a message, and outside the directory *bound*
+    gives for its path not read (``None``: read wherever it is)."""
     members: dict[str, bytes] = {}
+    of_model = place is not None
     kept, past = _license_files(project_dir)
     unread: dict[str, Unread] = {}
-    names = [CITATION_CFF, CODEMETA_JSON, *kept]
+    names = kept if of_model else [CITATION_CFF, CODEMETA_JSON, *kept]
     for name in names:
         path = project_dir / name
-        raw = _read_capped(path, project_dir, None)
+        shown = f"{place}{name}" if of_model else None
+        root = project_dir if bound is None else bound(path)
+        raw = _read_capped(path, root, shown)
         if isinstance(raw, Unread):
             unread[name] = raw
         elif raw is not None and parse_lfs_pointer(raw) is not None:
-            say_license_pointer(name, once=str(path))
+            say_license_pointer(shown or name, once=str(path))
             unread[name] = POINTER
         elif raw is not None:
             members[name] = raw

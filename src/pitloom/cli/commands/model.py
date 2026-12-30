@@ -12,7 +12,7 @@ import argparse
 from pathlib import Path
 from typing import Any
 
-from pitloom.assemble import generate_model_sbom
+from pitloom.assemble import generate_model_sbom, licence_folder_of
 from pitloom.cli.commands._remote import run_remote
 from pitloom.cli.commands.utils import (
     _print_sbom_output_path,
@@ -66,10 +66,11 @@ def _write_model_sbom(
     subject: str,
     shown: str | None = None,
     git_state: GitState | None = None,
+    licence_folder: Path | None = None,
 ) -> None:
     """Write the SBOM of the model *source* to *output_path*, with
     ``--config`` and every option resolved against it; the options *kind*
-    cannot use are said once against *subject*. *git_state*: as
+    cannot use are said once against *subject*. *git_state*, *licence_folder*: as
     :func:`~pitloom.assemble.generate_model_sbom`."""
     pitloom_config, options = explicit_config_and_options(args)
     if kind == GIT_MODEL:
@@ -95,7 +96,12 @@ def _write_model_sbom(
         config = forwarded["pitloom_config"]
         forwarded["pitloom_config"] = settle_configured(kind, subject, config)
     generate_model_sbom(
-        source, output_path=output_path, shown=shown, git_state=git_state, **forwarded
+        source,
+        output_path=output_path,
+        shown=shown,
+        git_state=git_state,
+        licence_folder=licence_folder,
+        **forwarded,
     )
 
 
@@ -107,6 +113,7 @@ def generate_model_from_args(
     subject: str,
     shown: str | None = None,
     git_state: GitState | None = None,
+    licence_folder: Path | None = None,
 ) -> Path:
     """Generate the SBOM of the local model file *model_path* from parsed
     arguments; return the output path it was written to: ``-o``, else the
@@ -118,7 +125,8 @@ def generate_model_from_args(
     fetch consumed) and ``loom generate`` on each of those. The options *kind*
     cannot use are said once against *subject*; messages name the file
     *shown* (default: *model_path*). *git_state* is what the Git URL
-    resolved to.
+    resolved to, *licence_folder* the folder the target is, for its licence
+    files.
     """
     output_path = _resolve_model_output_path(args.output, model_path.resolve())
     if args.verbose:
@@ -132,6 +140,7 @@ def generate_model_from_args(
         subject=subject,
         shown=shown,
         git_state=git_state,
+        licence_folder=licence_folder,
     )
     return output_path
 
@@ -184,7 +193,11 @@ def _run_model_command(args: argparse.Namespace) -> int:
     model_path = model_path_of(opened_path, subject=target)
     _print_sbom_output_path(
         generate_model_from_args(
-            args, model_path, kind=MODEL_FILE, subject=str(model_path)
+            args,
+            model_path,
+            kind=MODEL_FILE,
+            subject=str(model_path),
+            licence_folder=licence_folder_of(target),
         )
     )
     return 0

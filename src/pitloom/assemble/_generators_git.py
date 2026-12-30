@@ -63,11 +63,15 @@ GIT_SBOM_KINDS = frozenset({AUTO, PROJECT, MODEL})
 
 
 def _git_model_sbom(
-    url: str, model: ModelFile, state: GitState | None, options: dict[str, Any]
+    url: str,
+    model: ModelFile,
+    licence_folder: Path | None,
+    state: GitState | None,
+    options: dict[str, Any],
 ) -> str:
     """The SBOM of *model*, a file of the checkout of *url* which resolved
-    to *state*, each of *options* the model cannot use
-    said once against *url*."""
+    to *state*, with the licence files of *licence_folder*; each of *options*
+    the model cannot use said once against *url*."""
     project_metadata = options.pop("project_metadata")
     if project_metadata is not None:
         warn_no_effect(
@@ -81,7 +85,11 @@ def _git_model_sbom(
         GIT_MODEL, url, forwarded["pitloom_config"]
     )
     return generate_model_sbom(
-        model.path, shown=model.shown, git_state=state, **forwarded
+        model.path,
+        shown=model.shown,
+        licence_folder=licence_folder,
+        git_state=state,
+        **forwarded,
     )
 
 
@@ -198,6 +206,7 @@ def generate_git_sbom(
                 return _git_model_sbom(
                     url,
                     target.model,
+                    target.licence_folder,
                     checkout.state,
                     {
                         "output_path": output_path,

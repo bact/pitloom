@@ -243,6 +243,12 @@ def model_file_of(target: str) -> Path:
     return Path(target) if found.model is None else found.model.path
 
 
+def licence_folder_of(target: str) -> Path | None:
+    """The folder whose licence files are the own ones of the model *target*
+    leads to: *target* when it is a folder; ``None`` for a file."""
+    return Path(target) if os.path.isdir(target) else None
+
+
 def _generate_remote(
     classification: str,
     target: str,
@@ -456,7 +462,10 @@ def generate(
         )
         # A local file does not use check_url; passed as to every delegate.
         return generate_model_sbom(
-            model_file_of(target_str), **forwarded, check_url=check_url
+            model_file_of(target_str),
+            licence_folder=licence_folder_of(target_str),
+            **forwarded,
+            check_url=check_url,
         )
     project_target = Path(target_str)
     if not input_exists(project_target, shown=target):
