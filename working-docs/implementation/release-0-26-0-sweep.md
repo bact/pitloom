@@ -35,9 +35,9 @@ that does not say where a value of one of its kinds went. Put it right in
 place of `--base` and `--head`: it compares the runs in `OUT` anew.
 
 A rule names a kind by a pattern, so `seen.jsonl` holds a digest of the
-differences of each kind as they were read: `WARNING: KIND=...: not the
-differences read` tells of others under an old kind (not in `p-env`, which
-differs per machine). Read them, then record them with `--again --accept`. To
+differences of each kind as read: `WARNING: KIND=...: not the differences read`
+tells of others (not in `p-env`). Read them, then record them with
+`--again --accept`. To
 see what came since an earlier sweep alone, give its head as `--base`, with
 `--unread` and no `--report`: every difference is listed.
 
@@ -101,8 +101,10 @@ dependencies).
 The change log tells the rest of what that form drops ("Facts lost" below), but
 not the text of a dependency's `License` field (2 runs).
 
-The untold changes, listed below, are of ids and of the words of a line; no
-option or value of the SBOM.
+The untold changes, listed below, are of ids and of the words of a line.
+
+That no line says that an SBOM has no file (#1006 below) is a
+[known bug](../design/known-bugs/surfaces-hook-and-wheel.md).
 
 [#918]: https://github.com/bact/pitloom/pull/918
 [#937]: https://github.com/bact/pitloom/pull/937
