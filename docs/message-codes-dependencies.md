@@ -21,8 +21,9 @@ values pages.
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`dependency-name-ambiguous`](#dependency-name-ambiguous) | INFO | A dependency is a direct reference (name @ URL): its name may not be the PyPI project of that name, so PyPI's record of the name may not describe it. | 0.25.0 |
-| [`dependency-pin-conflict`](#dependency-pin-conflict) | WARNING | A project's lock file and its declared dependency disagree: the lock pins a version other than an exact declared pin (==), or one the declared constraint does not allow. A pin to the placeholder UNKNOWN (===UNKNOWN) is no version and gives way to the lock; the third line names the clauses left. An exact pin whose environment marker is false where Pitloom runs also gives way to the lock (dependency-pin-conflict/marker), and a range whose marker is false there is not compared. A lock file not regenerated after the declaration changed is the usual cause. Or, with no pin and no lock (the last line), the copy of the package installed where Pitloom runs is of a version the declared constraint does not allow. | 0.25.0 |
+| [`dependency-pin-conflict`](#dependency-pin-conflict) | WARNING | A project's lock file and its declared dependency disagree: the lock pins a version other than an exact declared pin (==), or one the declared constraint does not allow. A pin to the placeholder UNKNOWN (===UNKNOWN) is no version and gives way to the lock; the third line names the clauses left. An exact pin whose environment marker is false where Pitloom runs also gives way to the lock (dependency-pin-conflict/marker), and a range whose marker is false there is not compared. A lock file not regenerated after the declaration changed is the usual cause. Or, with no pin and no one locked version (the last line), the copy of the package installed where Pitloom runs is of a version the declared constraint does not allow. | 0.25.0 |
 | [`dependency-pin-conflict/marker`](#dependency-pin-conflictmarker) | INFO | A dependency is pinned to an exact version for another environment (six==1.10; python_version < "3"): its marker is false in the Python interpreter Pitloom runs in, and the project's lock file pins another version. The pin does not apply here, so it does not conflict with the lock. | 0.26.0 |
+| [`dependency-pin-conflict/not-locked`](#dependency-pin-conflictnot-locked) | WARNING | A project's lock file holds a dependency at several versions, one per environment marker or extra, so it gives no one version (lock-entry-conflict), and the copy installed where Pitloom runs is of another. Versions are compared by PEP 440: 1.0 is 1.0.0, and 1.0+cpu is not 1.0. | 0.26.1 |
 | [`dependency-pin-conflict/placeholder`](#dependency-pin-conflictplaceholder) | INFO | A dependency is pinned to the placeholder UNKNOWN (===UNKNOWN, any letter case), which names no release: in a declared requirement that has another clause, a lock's real version or a sibling string pinning a real version beside it (the first three lines), or in requirements.txt or Pipfile.lock (the last). A placeholder never conflicts with a real value. | 0.26.0 |
 | [`environment-ambiguous`](#environment-ambiguous) | INFO | A virtual or conda environment is active (VIRTUAL_ENV, else CONDA_PREFIX) and Pitloom runs in another one, so 'loom env' could describe either. pipdeptree, which lists the packages, takes the active one. | 0.26.0 |
 | [`environment-unreadable`](#environment-unreadable) | ERROR | 'loom env' (the library: generate_env_sbom) could not read the installed environment: pipdeptree, which lists it, is not installed in the interpreter Pitloom runs under, exited with an error (the line shows its last line of output), could not be started, or printed what is not its flat --json list (a pipdeptree too old or too new, or a wrapper printing other text). Or the directory VIRTUAL_ENV, else CONDA_PREFIX, names cannot be used: it is not there (an environment deleted while active), is not a directory, or cannot be looked at. | 0.25.0 |
@@ -62,9 +63,9 @@ values pages.
   exact pin whose environment marker is false where Pitloom runs also gives way
   to the lock (dependency-pin-conflict/marker), and a range whose marker is
   false there is not compared. A lock file not regenerated after the declaration
-  changed is the usual cause. Or, with no pin and no lock (the last line), the
-  copy of the package installed where Pitloom runs is of a version the declared
-  constraint does not allow.
+  changed is the usual cause. Or, with no pin and no one locked version (the
+  last line), the copy of the package installed where Pitloom runs is of a
+  version the declared constraint does not allow.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Recorded the version the line keeps: an exact declared pin
   over the lock, else the locked version, else the installed one. The SBOM is
@@ -110,6 +111,34 @@ values pages.
 
   ```text
   INFO: PACKAGE=<package>: the environment marker of its declared exact pin is false here; kept the locked <kept>, dropped the declared <dropped> [dependency-pin-conflict/marker]
+  ```
+
+### `dependency-pin-conflict/not-locked`
+
+- **Level**: WARNING.
+- **Means**: A project's lock file holds a dependency at several versions, one
+  per environment marker or extra, so it gives no one version
+  (lock-entry-conflict), and the copy installed where Pitloom runs is of
+  another. Versions are compared by PEP 440: 1.0 is 1.0.0, and 1.0+cpu is not
+  1.0.
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
+- **Pitloom did**: Recorded the package with no version, and nothing else read
+  from the installed copy (licence, author, URLs), as it is of another release.
+  An exact pin that applies here gives its own version, and a requirement that
+  allows it joins it, with no line. With no version, PyPI's record of the name,
+  asked when online, is that of the latest release. An installed version that
+  the lock does hold is recorded, whatever the marker it is locked for. The SBOM
+  has a conflict record of the versions. Said once per package. The SBOM is
+  written.
+- **Tell the user**: which dependency has no version in the SBOM, the versions
+  locked and the one installed. For an SBOM of one environment, they install the
+  project from its lock and generate with Pitloom in that environment. Do not
+  install a package or edit the lock for them; ask first, and with nobody to
+  ask, report it only.
+- **Lines**:
+
+  ```text
+  WARNING: PACKAGE=<package>: installed version is none of the several the lock holds, <locked-versions>; not used, dropped the installed <dropped> [dependency-pin-conflict/not-locked]
   ```
 
 ### `dependency-pin-conflict/placeholder`

@@ -73,9 +73,9 @@ DEPENDENCY_PIN_CONFLICT: Final = Message(
     "where Pitloom runs also gives way to the lock "
     "(dependency-pin-conflict/marker), and a range whose marker is false there "
     "is not compared. A lock file not regenerated after "
-    "the declaration changed is the usual cause. Or, with no pin and no lock "
-    "(the last line), the copy of the package installed where Pitloom runs is "
-    "of a version the declared constraint does not allow.",
+    "the declaration changed is the usual cause. Or, with no pin and no "
+    "one locked version (the last line), the copy of the package installed "
+    "where Pitloom runs is of a version the declared constraint does not allow.",
     did="Recorded the version the line keeps: an exact declared pin over the "
     "lock, else the locked version, else the installed one. The SBOM is "
     "written.",
@@ -188,4 +188,39 @@ DEPENDENCY_PIN_NOT_HERE: Final = Message(
     "record the declared pin instead.",
     subject_key="PACKAGE",
     since="0.26.0",
+)
+
+#: The lock holds the package at several versions, and the installed one is none.
+INSTALLED_NOT_LOCKED_LINE: Final = Line(
+    level="WARNING",
+    template="PACKAGE=%(package)s: installed version is none of the several the "
+    "lock holds, %(locked_versions)s; not used, dropped the installed %(dropped)s",
+)
+
+DEPENDENCY_PIN_NOT_LOCKED: Final = Message(
+    code="dependency-pin-conflict/not-locked",
+    condition="conflict",
+    lines=(INSTALLED_NOT_LOCKED_LINE,),
+    summary="A project's lock file holds a dependency at several versions, one "
+    "per environment marker or extra, so it gives no one version "
+    "(lock-entry-conflict), and the copy installed where Pitloom runs is of "
+    "another. Versions are compared by PEP 440: 1.0 is 1.0.0, and 1.0+cpu is "
+    "not 1.0.",
+    did="Recorded the package with no version, and nothing else read from the "
+    "installed copy (licence, author, URLs), as it is of another release. An "
+    "exact pin that applies here gives its own version, and a requirement that "
+    "allows it joins it, with no line. With no version, PyPI's record of the "
+    "name, asked when online, is that of the latest release. An "
+    "installed version that the lock does hold is recorded, whatever the "
+    "marker it is locked for. The SBOM has a conflict record of the versions. "
+    "Said once per package. The SBOM is written.",
+    effect="thinner",
+    actor="user",
+    advice="Tell the user which dependency has no version in the SBOM, the "
+    "versions locked and the one installed. For an SBOM of one environment, they "
+    "install the project from its lock and generate with Pitloom in that "
+    "environment. Do not install a package or edit the lock for them; "
+    f"{ASK_FIRST}",
+    subject_key="PACKAGE",
+    since="0.26.1",
 )

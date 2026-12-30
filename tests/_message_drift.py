@@ -142,6 +142,7 @@ SAMPLES: dict[str, object] = {
         "demo-1.0.dist-info/sboms/b.json",
     ),
     "minimum_version": "1.29.0",
+    "locked_versions": ["1.0", "2.0"],
     "metadata_fields": ["version", "optional-dependencies"],
     "module": "h5py",
     "name": "a.txt",

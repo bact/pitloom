@@ -136,6 +136,9 @@ see [changed-licence-words-plan.md](changed-licence-words-plan.md).
   for 0.26.1. Ruled (owner, 2026-12-30): neither name is chosen, with a warning; a
   version the folder and `METADATA` both give is used. See
   [installed-folder-of-two-names.md](../implementation/installed-folder-of-two-names.md).
+- [x] **An installed version beside a lock that holds several** (owner,
+  2026-12-30): used only if it is a locked one. See
+  [lock-of-several-versions.md](../implementation/lock-of-several-versions.md).
 - [x] **A concluded licence for dependencies** (BSI TR-03183-2 v2.1.0 asks
   one for every component; D5, ruled 2026-12-04: by default, by the main
   package's rules): built (#864, wiring step 7, 7.2c). See

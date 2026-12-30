@@ -372,7 +372,8 @@ precedence](dependency-sources.md)). The two disagree when
 
 A range whose environment marker is false for the Python that runs Pitloom is
 not compared. With no pin and no lock, the version installed where Pitloom runs
-is used, and it disagrees when it does not meet a declared range: it is kept,
+is used (where the lock holds several versions, only if it is [one of
+them](metadata-provenance-dependencies.md#version-conflicts)), and it disagrees when it does not meet a declared range: it is kept,
 with a `WARNING:` (`dependency-pin-conflict`). Where an exact pin of the same
 package that applies here meets the range, the range joins the package of that
 pin instead, and nothing is said.

@@ -141,7 +141,7 @@ def get_package_version(dep_name: str) -> str | None:
     return email.message_from_string(read.text).get("Version")
 
 
-def _environment_version(dep_name: str) -> str | None:
+def environment_version(dep_name: str) -> str | None:
     """The version of the installed *dep_name*; ``None`` when it is not
     installed, or its metadata states none or a placeholder."""
     try:
@@ -298,7 +298,7 @@ def _resolve_version(
 
     if warn and declared.dropped is not None:
         say_declared_placeholder(log, dep_name, declared.dropped, said=memo)
-    installed = _environment_version(dep_name)
+    installed = environment_version(dep_name)
     if installed is not None:
         return installed, VERSION_FROM_ENVIRONMENT
     return UNKNOWN_VERSION, None
