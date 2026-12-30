@@ -101,7 +101,7 @@ WARNING: FILE=LICENSE: closest to MIT, but it reads 'for a small fee' for 'free 
 Of a file with what looks like a URL's password or token, or an `Authorization:`
 header, or of over 50,000 characters, the line shows none of its words. This is no
 guarantee: a password that is broken up in an unusual way, or a header with
-no scheme or an uncommon one (`ApiKey`), is not told from other words.
+no scheme or an uncommon one (`ApiKey`), may not be told from other words.
 
 A word added, left out or changed counts. These do not:
 

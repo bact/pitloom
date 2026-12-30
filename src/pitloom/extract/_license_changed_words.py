@@ -106,8 +106,8 @@ _MARKS: Final = re.compile(r"\A[\W_]+")
 _HAS_LETTER: Final = re.compile(r"[^\W_]")
 #: What ends a line of a comment, a table or a list of strings, or goes on with
 #: it on the next.
-_LINE_ENDS: Final = ("*/", "-->", "*)", "\\n")
-_LINE_END_MARKS: Final = " \t|*#\\\"'`,;+"
+_LINE_ENDS: Final = ("*/", "-->", "*)", "\\n", '" +')
+_LINE_END_MARKS: Final = " \t|*#\\\"'`,;"
 #: The longest tag that ends a line: ``<br />``.
 _LONGEST_TAG: Final = 6
 #: How many such signs may follow each other: ``<br>*/``.
