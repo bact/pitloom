@@ -4,8 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """How many values passed over the conflict records of one input list, and how
-long together: a file can state a field any number of times, at any length, and
-each value is written in the SBOM.
+long together: a source can state a field any number of times, at any length,
+and each value is written in the SBOM.
 
 See also: :mod:`pitloom.core.field_conflict` (the candidates).
 """
@@ -16,20 +16,23 @@ from typing import Final
 
 from pitloom.messages.files import Cap
 
-__all__ = ["PASSED_OVER_CHARS_CAP", "PassedOverRoom"]
+__all__ = ["PASSED_OVER_CAP", "PASSED_OVER_CHARS_CAP", "PassedOverRoom"]
 
-#: The most characters of the values passed over, together.
+#: The most values passed over, and the most characters of them, together.
+MAX_PASSED_OVER: Final = 1000
 MAX_PASSED_OVER_CHARS: Final = 1024 * 1024
-PASSED_OVER_CHARS_CAP: Final = Cap(MAX_PASSED_OVER_CHARS, "character", "other-values")
+
+PASSED_OVER_CAP: Final = Cap(MAX_PASSED_OVER, "entry", "conflict-record")
+PASSED_OVER_CHARS_CAP: Final = Cap(
+    MAX_PASSED_OVER_CHARS, "character", "conflict-record"
+)
 
 
 class PassedOverRoom:
-    """The room left for values passed over: of the most *entries* and *chars*
-    together. The first values met are listed: none after one that is refused."""
+    """The room for the values passed over of one input. The first values met
+    are listed: none after one that is refused."""
 
-    def __init__(self, entries: Cap, chars: Cap) -> None:
-        self._entries = entries
-        self._chars = chars
+    def __init__(self) -> None:
         self._used = 0
         #: How many values are listed.
         self.listed = 0
@@ -39,10 +42,10 @@ class PassedOverRoom:
     def take(self, chars: int) -> bool:
         """Whether a value of *chars* characters has room, which it takes."""
         if self.reached is None:
-            if self.listed >= self._entries.limit:
-                self.reached = self._entries
-            elif self._used + chars > self._chars.limit:
-                self.reached = self._chars
+            if self.listed >= PASSED_OVER_CAP.limit:
+                self.reached = PASSED_OVER_CAP
+            elif self._used + chars > PASSED_OVER_CHARS_CAP.limit:
+                self.reached = PASSED_OVER_CHARS_CAP
         if self.reached is not None:
             return False
         self.listed += 1

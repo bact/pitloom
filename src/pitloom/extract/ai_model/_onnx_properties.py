@@ -33,8 +33,8 @@ from pitloom.core.model_originators import (
     ORIGINATORS_PROVENANCE_KEY,
     originator_names_cut,
 )
-from pitloom.core.passed_over_room import PASSED_OVER_CHARS_CAP, PassedOverRoom
-from pitloom.core.source_metadata import MODEL_ENTRIES_CAP, record_scalar_property
+from pitloom.core.passed_over_room import PassedOverRoom
+from pitloom.core.source_metadata import record_scalar_property
 from pitloom.extract.ai_model._content_claims import (
     content_source,
     from_stated_claim,
@@ -130,7 +130,7 @@ def onnx_properties(
         label,
         location=locations.__getitem__,
     )
-    room = PassedOverRoom(MODEL_ENTRIES_CAP, PASSED_OVER_CHARS_CAP)
+    room = PassedOverRoom()
     records = _repeated_records(stated, label, room)
     return OnnxProperties(properties, natives, locations, records, room)
 

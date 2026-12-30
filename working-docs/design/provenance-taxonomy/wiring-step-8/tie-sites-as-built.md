@@ -24,8 +24,8 @@ before: the last. Taken, owner to confirm:
 - Equal values are no conflict: the `WARNING:` alone says the key repeats.
 - An empty value passed over is absent, so no candidate; an empty value that
   stands over a real one is `selected`, as the real one is lost.
-- A file's records list 1,000 other values together (`MAX_MODEL_ENTRIES`) and
-  1,048,576 characters (`core/passed_over_room.py`), the first ones; the rest of a
+- A file's records list 1,000 other values together, up to 1,048,576 characters
+  (`core/passed_over_room.py`), the first ones; the rest of a
   key is counted in a `note`, and a key with none listed has no record. Measured:
   20,000 values of one key took 7.1 s with no cap (0.9 s before), 1,000 values of
   20 KB took 23 s and 20 MB with the first cap alone (now 1.4 s and 1.1 MB).

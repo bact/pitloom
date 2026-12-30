@@ -22,7 +22,7 @@ import pytest
 
 from pitloom import __main__
 from pitloom.assemble import generate_model_sbom, generate_project_sbom
-from pitloom.extract.ai_model import _onnx_properties
+from pitloom.core import passed_over_room
 from tests._author_routes import CREATED, hook_sbom
 from tests._license_graph import license_targets
 from tests._spdx3_validate import assert_spdx3_valid
@@ -193,8 +193,8 @@ def test_the_values_past_the_cap_are_counted(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """The cap is on the other values of all keys together."""
-    cap = replace(_onnx_properties.MODEL_ENTRIES_CAP, limit=3)
-    monkeypatch.setattr(_onnx_properties, "MODEL_ENTRIES_CAP", cap)
+    cap = replace(passed_over_room.PASSED_OVER_CAP, limit=3)
+    monkeypatch.setattr(passed_over_room, "PASSED_OVER_CAP", cap)
     keys = [("a", "123"), ("b", "1234"), ("c", "12")]
     props = [(key, value) for key, values in keys for value in values]
     sbom = _model(_write(tmp_path / "m.onnx", *props))
@@ -211,15 +211,15 @@ def test_the_length_of_the_values_is_capped(
 ) -> None:
     """Of all keys together; none is listed after one that has no room, and a
     key with none listed has no record."""
-    cap = replace(_onnx_properties.PASSED_OVER_CHARS_CAP, limit=10)
-    monkeypatch.setattr(_onnx_properties, "PASSED_OVER_CHARS_CAP", cap)
+    cap = replace(passed_over_room.PASSED_OVER_CHARS_CAP, limit=10)
+    monkeypatch.setattr(passed_over_room, "PASSED_OVER_CHARS_CAP", cap)
     long = "x" * 6
     props = [("a", long), ("a", "1234"), ("a", "z"), ("b", "y"), ("b", "z")]
     sbom = _model(_write(tmp_path / "m.onnx", *props))
     assert [v for v, *_ in _candidates(_records(sbom)["a"])] == ["z", "1234", long]
     assert list(_records(sbom)) == ["a"]
     err = capsys.readouterr().err
-    assert "larger than the 10-character other-values cap; the first 2 other" in err
+    assert "larger than the 10-character conflict-record cap; the first 2 other" in err
 
 
 def test_no_value_is_said(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
