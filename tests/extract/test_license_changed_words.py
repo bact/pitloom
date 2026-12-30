@@ -459,8 +459,9 @@ _COMMENTS = {
     "box": "* {}  *",
     "goes-on": "{}\\",
     "break": "{}<br>",
-    "break-xhtml": "{}<BR />",
-    "c-string": '"{}\\n"',
+    "break-in-c": "/* {}<BR />*/",
+    "strings": '"{}\\n",',
+    "slashes": "//{}//",
     "stars": "/* {}**/ \\",
     "table": "|{}|",
 }
