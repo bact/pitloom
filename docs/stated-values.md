@@ -130,6 +130,8 @@ dataset and lock file metadata, these are:
   `author`, `author_email` and the `Homepage` and `Source` URLs;
 - declared metadata against an installed `.egg-info` or `.dist-info`: version
   and licence;
+- several installed `.egg-info` or `.dist-info` folders of the project in its
+  directory: version, against the one that stands;
 - a licence field against a `License ::` classifier of one source;
 - the project's stated licence against the licence Pitloom detects in its
   files;

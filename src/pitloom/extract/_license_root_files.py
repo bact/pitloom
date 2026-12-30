@@ -393,13 +393,20 @@ def _say_naming(
         _say_tie(read, given, once)
 
 
+def _nearest(read: RootRead) -> dict[str, Any]:
+    """The licence that *read*, a near miss, is closest to, with the first
+    difference in words when the two were compared."""
+    words = read.statement.words
+    named: dict[str, Any] = {"nearest": read.statement.candidates[0]}
+    if words is not None:
+        named["word_change"] = (words.licence, words.file)
+    return named
+
+
 def _say_near_miss(read: RootRead, given: Outcome, once: str) -> None:
     """The line of the file *read*, a near miss: a ``WARNING:`` when it leaves
     the project with no concluded licence."""
-    named: dict[str, Any] = {
-        "file": read.shown,
-        "nearest": read.statement.candidates[0],
-    }
+    named: dict[str, Any] = {"file": read.shown, **_nearest(read)}
     beside = _blocked_by(read, given)
     if beside is not None:
         named["expression"] = beside
@@ -437,7 +444,7 @@ def say_metadata_text(
             once=f"{subject}|{reading_key(read.shown, read.text)}|{is_open}",
             **subject,
             field=DECLARED_KEY,
-            nearest=read.statement.candidates[0],
+            **_nearest(read),
             expression=text_ref(read.licence.value),
         )
 

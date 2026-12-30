@@ -120,6 +120,7 @@ def test_only_these_write_field_conflicts() -> None:
                 callers.add(rel)
     assert callers == {
         "extract/project/_sdist_licence.py",
+        "extract/project/_installed_copies.py",  # after the last merge
         "extract/project/_installed_reconcile.py",
         "extract/project/_setuptools_conflicts.py",
     }

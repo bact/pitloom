@@ -63,9 +63,9 @@ described there.
   a list (7.3b): [roadmap.md](roadmap.md).
 - [ ] What is left of wiring steps 7 and 8 (7.3c, 7.3d, Q14):
   [steps-8-and-9-remaining.md](provenance-taxonomy/steps-8-and-9-remaining.md).
-- [ ] A changed licence text found word by word, with `compare()` of
+- [x] A changed licence text found word by word, with `compare()` of
   LicenseID 0.11 (required since 0.26.0):
-  [altered-licence-texts.md](altered-licence-texts.md).
+  [changed-licence-words-plan.md](changed-licence-words-plan.md).
 - [ ] An installed package whose `METADATA` names another package:
   [roadmap.md](roadmap.md).
 - [ ] The known bugs marked `0.26.1`: [known-bugs.md](known-bugs.md).
@@ -143,8 +143,10 @@ for each tool. The Model Provenance Kit and Magika are its first two users.
   model's header, with no import from the rest, in place of whole-library reads.
   They may become a package of their own (owner, 2026-12-29):
   plan and order in [model-readers-plan.md](model-readers-plan.md).
-- [ ] More of Core ML (slices 2 to 4):
-  [coreml-mlpackage-reader.md](coreml-mlpackage-reader.md).
+- [ ] Core ML and OpenVINO, the next formats to support (owner, 2026-12-30; the
+  release is a proposal):
+  [next-formats-coreml-openvino.md](next-formats-coreml-openvino.md), with
+  slices 2 to 4 of [coreml-mlpackage-reader.md](coreml-mlpackage-reader.md).
 - [ ] A check on model type words: [model-family-check.md](model-family-check.md);
   the base models of a base model, asked of the Hub:
   [base-model-lineage-fetch.md](base-model-lineage-fetch.md).

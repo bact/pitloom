@@ -21,7 +21,7 @@ from pathlib import Path
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
 from pitloom.core.base_model_caller import mark_read
 from pitloom.core.claim import REASON_READER_NOT_RUN, SourceRef
-from pitloom.core.claim_entry import place_entry
+from pitloom.core.claim_entry import place_entry, place_record
 from pitloom.core.internal_error import InternalError
 from pitloom.core.source_metadata import model_cap
 from pitloom.extract._format_only import format_only, own_source, set_paths
@@ -54,12 +54,12 @@ def _restore_source_name(
     meta: AiModelMetadata, path: Path, candidate: ModelCandidate
 ) -> None:
     """Name *candidate*'s file in the entries a reader wrote under the name
-    of *path*, the copy it read: in the model's provenance and in that of
-    each dataset the reader found. A claim names the file by its path
-    inside what holds it, with that as its ``Container``
-    (:attr:`ModelCandidate.source_label`, :attr:`ModelCandidate.container`),
-    as its source outcome does; a claim of a file nothing holds, by the
-    file's own name.
+    of *path*, the copy it read: in the model's provenance, in its conflict
+    records and in the provenance of each dataset the reader found. A claim
+    names the file by its path inside what holds it, with that as its
+    ``Container`` (:attr:`ModelCandidate.source_label`,
+    :attr:`ModelCandidate.container`), as its source outcome does; a claim of
+    a file nothing holds, by the file's own name.
 
     The source only (:func:`~pitloom.core.claim_entry.place_entry`): a
     model's own metadata may contain the same text.
@@ -74,6 +74,9 @@ def _restore_source_name(
     for provenance in maps:
         for key, value in provenance.items():
             provenance[key] = place_entry(value, path.name, target)
+    meta.field_conflicts = tuple(
+        place_record(record, path.name, target) for record in meta.field_conflicts
+    )
 
 
 def _read_materialized(
