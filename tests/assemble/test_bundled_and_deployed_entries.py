@@ -121,8 +121,8 @@ def test_loom_wheel_contains_a_library_told_by_its_suffix(
 
 
 def test_a_package_of_an_environment() -> None:
-    entries = package_entries("PyYAML", "pyyaml", "6.0", required=True)
     tool = pipdeptree_tool()
+    entries = package_entries("PyYAML", "pyyaml", "6.0", tool=tool, required=True)
     head = "Source: pipdeptree | Kind: environment | Package: pyyaml"
     assert entries == {
         "name": f"{head} | Asserter: originator | Tool: {tool}"
@@ -138,7 +138,7 @@ def test_a_package_of_an_environment() -> None:
 
 
 def test_no_version_no_version_entry() -> None:
-    entries = package_entries("x", "x", "unknown", required=False)
+    entries = package_entries("x", "x", "unknown", tool="t", required=False)
     assert set(entries) == {"name", "dependency"}
     assert "Change" not in entries["name"]
     assert "Technique" not in entries["dependency"]
