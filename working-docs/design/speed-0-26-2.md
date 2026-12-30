@@ -61,13 +61,13 @@ ratio to about 0.1: the machine's own speed moved by a quarter between runs.
   | Entries of the packages found (`extract/env.py`) | 11 % |
   | The rest, the import with it | 14 % |
 
-  In 0.26.1, not here: `pipdeptree_tool()` asks for pipdeptree's version once
-  for each run, not for each package (about 0.14 s for 800 packages).
-
-  The credential check was in 0.25.2 too, and is a safety check: make it
-  faster, never narrower.
+  Not here: `pipdeptree_tool()` asks for pipdeptree's version once for each
+  run, not for each package (about 0.14 s for 800 packages,
+  [#1012](https://github.com/bact/pitloom/pull/1012)).
+  [What 0.26.2 does](#what-0262-does) takes off about a tenth; the rest is the
+  records themselves.
 - [ ] **Import**: 431 more modules, none large alone, so every command starts
-  0.2 s later. Join small modules, or import later what a command does not use.
+  0.2 s later. See [start-up](#start-up).
 - [ ] **Merge**: about 10 ms more for each fragment, spread over many small new
   checks. No single one to remove was found.
 - [ ] **A model with hundreds of metadata keys** (minor): each key has a claim
@@ -76,6 +76,80 @@ ratio to about 0.1: the machine's own speed moved by a quarter between runs.
   more keys it finds none again. With 1,000 keys: 1.64 s, and 1.51 s if it
   remembers 4,096. No clear gain for `loom env` or 4,000 files. The limit bounds
   memory, about 15 MB for hostile strings: raise it only with a bound on that.
+
+## What 0.26.2 does
+
+The result, stated plainly: `loom env` goes from about 1.8 to about 1.6 times the
+time of 0.25.2, not back to it. What is left is spread over many small steps, each
+the cost of a record 0.25.2 did not write.
+
+Whole runs vary by a tenth here, more than any one change gives. So each figure is
+of one step: its real arguments recorded in one run, then the old and the new code
+timed on them in one process, the least of 7 to 15. `env` is 800 packages (4.13 s
+in all), `merge` 400 fragments with 2,793 conflicts (6.06 s).
+
+| Step | env | merge | |
+| --- | -: | -: | --- |
+| The types of an SPDX object, asked once for each class | 0.17 | 0.40 | done |
+| RFC 8785 text, strings written by the standard library in C | 0.16 | 0.11 | done |
+| Indented output, by token and not by character | - | 0.12 | done |
+| A statement read for display escapes only when it can hold one | 0.05 | - | done |
+| An installed package looked for once | 0.05 | - | done |
+| Masking: a text found clean not searched again | 0.00 | 0.21 | not done |
+| Credential check: equal strings searched once | 0.08 | 0.02 | not done |
+| The graph handed over with no JSON written and read between | 0.05 | 0.07 | not done |
+
+- **Decided: the credential check and the masking stay as they are.** At most
+  0.2 s, in a merge with thousands of conflicts, and 0.08 s in a large
+  environment, is too little for a change in the code that keeps credentials
+  out of an SBOM.
+- **Decided: the JSON between the bindings and the exporter stays.** It also joins
+  two halves of a surrogate pair and makes a plain `str` of each subclass. A way
+  that keeps both saved nothing measurable.
+- **Decided: no fewer `fragment-conflict` lines.** Saying 2,793 of them takes 1.2 s
+  of the 6.06, more than any row above, but they are what the user is told.
+- Not worth it: settings of the garbage collector (105 collections, 0.09 s in all),
+  and reading each `METADATA` once (at most 0.05 s).
+
+## Start-up
+
+A command imports about 950 Pitloom modules (530 in 0.25.2), 1,400 in all. CPU
+seconds, least of 9 to 11 runs on one CPU, small generated inputs; the SBOM and
+stderr were the same bytes each time.
+
+| Command | 0.26.0, Python 3.13 | Imports moved by hand, 3.13 | 3.15 beta 4: now, all imports lazy |
+| --- | -: | -: | -: |
+| `--version` | 0.61 | 0.18 | 0.65, 0.08 |
+| `wheel` | 0.70 | 0.43 | 0.67, 0.28 |
+| `project` | 0.76 | 0.64 | 0.77, 0.47 |
+| `env`, 200 packages | 2.26 | 2.52 | 1.91, 1.61 |
+| `merge`, 100 fragments | 1.83 | 1.82 | 2.07, 1.59 |
+
+- "By hand" moved 7,575 imported names into the functions that use them, by a
+  script, to see the bound. It is no design: `env` got slower.
+- Moving a few does little. 135 names (`import pitloom`, `pitloom.assemble`, the
+  commands) gave nothing; 638 (the readers, LicenseID, YAML and enrichment too)
+  0.07 to 0.13 s for the first three rows.
+- Why all is loaded: `pitloom/__init__.py` imports `pitloom.assemble`;
+  `pitloom/extract/__init__.py` imports every reader; each command imports what
+  it runs at the top.
+- **Decided: no late loading in 0.26.2.** Tried in scratch: `pitloom`,
+  `pitloom.assemble` and `pitloom.extract` give their names on first use, and each
+  command imports what it needs as it starts. Least of 15 runs: `--version` 0.69 to
+  0.28 s and a bare `import pitloom` 0.66 to 0.01, but a small project 0.73 to 0.78
+  and a small wheel 0.64 to 0.67, no gain: `pitloom.assemble` still loads nearly
+  all on first use. The limit set was 0.15 s for `--version` and a small project.
+- Risks of a late import: `_isolated_sys_modules()`
+  (`core/_models_wheel_setuptools.py`) takes modules first imported within it out
+  of `sys.modules` when they are under the project, which is Pitloom's own code
+  when it describes itself (read from the code, not reproduced); a cycle shows in
+  the middle of a run, where `tests/test_import_order.py` does not look; 157
+  patches in 92 test files name a `pitloom.` path; a module of the scanned project
+  could be taken for another once `sys.path` has changed (not tested).
+- [ ] **Later, Python 3.15**: a module may name its late imports in
+  `__lazy_modules__` (PEP 810), which an older Python ignores: both checked, on
+  beta 4 and on 3.13, with one import. It could give most of the last column with
+  no import moved, to users of 3.15 only. Once CI runs 3.15.
 
 ## Grows faster than its input
 
