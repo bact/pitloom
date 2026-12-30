@@ -263,7 +263,6 @@ def read_wheel(
         named = wheel_container(zf, members, archive)
         if describe:
             say_name(archive, named, "the SBOM names it")
-        container = named.name
         choice = resolve_own_dist_info(archive, [name for name, _ in members])
         if choice.problem:
             warn_dist_info(log, archive, choice.problem, chosen=choice.prefix)
@@ -283,14 +282,14 @@ def read_wheel(
         listed = frozenset(() if msg is None else msg.get_all("License-File") or ())
         licences, tried = (
             wheel_license_files(
-                zf, members, choice.prefix, wheel_path_obj, container, listed
+                zf, members, choice.prefix, wheel_path_obj, named.name, listed
             )
             if choice.prefix and describe
             else ({}, None)
         )
 
     if msg is not None:
-        source = archive_metadata_source("METADATA", container)
+        source = archive_metadata_source("METADATA", named.name)
         _populate_identity(metadata, provenance, msg, source)
         if describe:
             _populate_metadata_from_email(
@@ -304,7 +303,7 @@ def read_wheel(
     apply_in_package_license_files(
         metadata,
         licences,
-        container,
+        named.name,
         project=wheel_path_obj,
         tried=tried,
         listed=listed,
