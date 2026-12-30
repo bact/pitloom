@@ -253,7 +253,7 @@ Found by the fact-check of the AI SBOM workshop paper against 0.24.0
   configuration kept as text, an author field, a name PyPI answers, a file's
   header) ends before a credential its cut would split, through
   `pitloom.core.masked_cut`; one that stands whole before the cut is left for the
-  check of the SBOM. The authors file of a dependency is read up to 64 KiB only.
+  check of the SBOM.
   *Found 2026-12-28, review of #969.*
 - [x] **A malformed tensor dimension leaves no word in the SBOM (S, 0.26.1).**
   Fixed by #000: the count is claimed `not-measured`, `source-malformed`, the
