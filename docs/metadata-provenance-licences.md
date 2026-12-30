@@ -27,7 +27,7 @@ A project can state its licence in several places: its metadata
 `codemeta.json`). The metadata is one statement and each file another;
 Pitloom reads each alone and records each as `hasDeclaredLicense`: all are
 the project's own statements, however they were read. Which files, for each subject, is in
-[Sources per subject](licence-decision-rules.md#sources-per-subject). A
+[Sources per subject](licence-decision-examples.md#sources-per-subject). A
 file's text is matched against known SPDX licences via LicenseID
 (`method: matched`, `technique: license-text`).
 

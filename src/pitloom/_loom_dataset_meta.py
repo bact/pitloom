@@ -78,8 +78,9 @@ __all__ = [
 #: The argument of a loom call that gives a dataset's licence.
 LICENSE_ARGUMENT: Final = "license_declared"
 
-#: Fields the loom call itself sets: never taken from a source.
-_DECLARED_FIELDS = frozenset({"name", "dataset_types", "provenance"})
+#: Fields never taken from a source: those the loom call itself sets, and what
+#: the merge of a model's references holds.
+_DECLARED_FIELDS = frozenset({"name", "dataset_types", "provenance", "passed_over"})
 #: Fields taken only with the one they follow.
 _FOLLOWERS = frozenset(FOLLOWER_FIELDS.values())
 

@@ -77,6 +77,7 @@ nav:
       - Metadata provenance, licences and copyright: metadata-provenance-licences.md
       - Metadata provenance, the licence claims of a package: metadata-provenance-licence-claims.md
       - Licence decision rules: licence-decision-rules.md
+      - Licence decision rules, sources and examples: licence-decision-examples.md
       - Licence files: licence-files.md
       - How a list of licences is read: licence-lists.md
       - Metadata provenance, authors: metadata-provenance-authors.md
