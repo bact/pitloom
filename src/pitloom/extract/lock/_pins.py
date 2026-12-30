@@ -13,7 +13,7 @@ See also: :mod:`pitloom.extract.lock.common`, which re-exports these names.
 from __future__ import annotations
 
 import logging
-from collections.abc import Container, Iterable, Iterator, Set
+from collections.abc import Container, Iterable, Iterator, Sequence, Set
 from pathlib import Path
 from typing import Any, Literal, TypeGuard, TypeVar
 
@@ -230,6 +230,16 @@ def note_unpinned_versions(entries: object, pinned: Container[str]) -> None:
             note_several_versions(stated[0][0], (), others)
 
 
+def _note_pinned_versions(
+    pins: Sequence[tuple[str, str] | tuple[str, str, str]],
+    stated: Iterable[tuple[str, str]],
+) -> None:
+    """Note the package that *pins* pin at several versions, and the others that
+    its lock states of it (*stated*)."""
+    versions = distinct_versions(pins)
+    note_several_versions(pins[0][0], versions, other_versions(versions, stated))
+
+
 def resolve_pinned_dependencies(
     pins: Iterable[tuple[str, str] | tuple[str, str, str]],
     lock_file: str | Path,
@@ -259,8 +269,7 @@ def resolve_pinned_dependencies(
     """
     file_label = lock_file.name if isinstance(lock_file, Path) else str(lock_file)
     dependencies: list[str] = []
-    real_pins = _real_pins(pins, file_label)
-    groups = group_by_canonical_name(real_pins)
+    groups = group_by_canonical_name(_real_pins(pins, file_label))
     held = stated_versions(entries)
     for canonical, group in groups.items():
         first = group[0]
@@ -283,9 +292,7 @@ def resolve_pinned_dependencies(
                 )
                 return None
             warn_conflicting_versions(file_label, name, all_versions, said=said)
-            versions = distinct_versions(group)
-            others = other_versions(versions, held.get(canonical, ()))
-            note_several_versions(name, versions, others)
+            _note_pinned_versions(group, held.get(canonical, ()))
             continue
         dependencies.append(f"{name}{op}{version}")
     note_unpinned_versions(entries, groups)
