@@ -25,6 +25,7 @@ from __future__ import annotations
 import base64
 import json
 import math
+import re
 from collections.abc import Mapping
 from typing import Any
 
@@ -39,6 +40,11 @@ from pitloom.core.scalar_text import (
     scalar_text,
     scalar_type,
 )
+
+#: A token of RFC 8785 text: a string, an empty object or array, a number or a
+#: literal, a mark. No two parts of the string take the same character, so a
+#: long one is read once.
+_TOKEN = re.compile(r'"[^"\\]*(?:\\.[^"\\]*)*"|\{\}|\[\]|[^"{}\[\],:]+|[{}\[\],:]')
 
 
 def _json_safe_scalar(value: Any) -> object:
@@ -135,34 +141,20 @@ def indent_canonical(text: str, indent: int = 2) -> str:
     An empty object or array stays ``{}`` or ``[]``.
     """
     out: list[str] = []
-    depth = 0
-    in_string = False
-    escaped = False
-    for index, char in enumerate(text):
-        out.append(char)
-        if in_string:
-            if escaped:
-                escaped = False
-            elif char == "\\":
-                escaped = True
-            elif char == '"':
-                in_string = False
-        elif char == '"':
-            in_string = True
-        elif char in "{[":
-            if text[index + 1 : index + 2] in ("}", "]"):
-                continue
-            depth += 1
-            out.append("\n" + " " * (indent * depth))
-        elif char in "}]":
-            if text[index - 1 : index] in ("{", "["):
-                continue
-            depth -= 1
-            out.insert(-1, "\n" + " " * (indent * depth))
-        elif char == ",":
-            out.append("\n" + " " * (indent * depth))
-        elif char == ":":
-            out.append(" ")
+    line = "\n"
+    for piece in _TOKEN.findall(text):
+        if piece in ("{", "["):
+            line += " " * indent
+            out += (piece, line)
+        elif piece in ("}", "]"):
+            line = line[: len(line) - indent]
+            out += (line, piece)
+        elif piece == ",":
+            out += (piece, line)
+        elif piece == ":":
+            out.append(": ")
+        else:
+            out.append(piece)
     return "".join(out)
 
 

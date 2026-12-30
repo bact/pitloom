@@ -13,6 +13,8 @@ embedded JSON text of every fixture model's SBOM is canonical).
 
 from __future__ import annotations
 
+import json
+import random
 import sys
 from decimal import Decimal
 from fractions import Fraction
@@ -171,3 +173,29 @@ def test_indent_width_is_a_parameter() -> None:
     assert (
         indent_canonical('{"a":[1]}', indent=4) == '{\n    "a": [\n        1\n    ]\n}'
     )
+
+
+@pytest.mark.parametrize("indent", [0, 2, 3])
+def test_indentation_is_that_of_the_standard_library(indent: int) -> None:
+    """On generated values whose strings hold every mark of JSON; numbers are
+    left out, as the standard library spells some otherwise."""
+    rng = random.Random(indent)
+    marks = [*'{}[],:"\\ \n\t/', "{}", "[]", '\\"', "\u2028", "\xe9", "\U0001f600"]
+
+    def text() -> str:
+        return "".join(rng.choices(marks, k=rng.randrange(5)))
+
+    def made(depth: int) -> object:
+        kind = rng.randrange(3) if depth else 0
+        if kind == 0:
+            return rng.choice([text(), 7, -1, True, None])
+        size = rng.randrange(4)
+        if kind == 1:
+            return [made(depth - 1) for _ in range(size)]
+        return {text(): made(depth - 1) for _ in range(size)}
+
+    for _ in range(500):
+        canonical = canonical_json([made(4)])
+        assert indent_canonical(canonical, indent) == json.dumps(
+            json.loads(canonical), indent=indent, ensure_ascii=False
+        )
