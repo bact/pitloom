@@ -160,3 +160,14 @@ In an SBOM, a PURL whose URL is written masked (`...=https://***:***%40host/x`) 
 credential. If the URL has a later `@` too (`.../@scope/x`), which could end a
 password, the PURL is still warned of, or refused, after its original value is
 accepted.
+
+## A value it shortens
+
+A value over a length limit is stated by its start: the name of a model or of
+what a model brings in (1024 characters), a CRFsuite label in the model's
+description (64), the name of a licence stated as a text (60), the description
+from a Hugging Face model card (500), a Keras configuration kept as text (500)
+and an author field (65536); so is the header of a file by its first 4096
+bytes. A URL credential the cut would split no longer reads as one: the start
+ends before it, with `***` in its place. One that stands before the cut is
+stated as its source states it, and treated as in any other value.
