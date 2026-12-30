@@ -112,6 +112,23 @@ def test_an_index_of_another_shape_is_left_to_the_library(
     assert calls[-2:] == people[1:]
 
 
+@pytest.mark.parametrize("asked", ["get_type", "get_compact_type"])
+def test_a_class_that_types_each_object_is_left_to_the_library(asked: str) -> None:
+    """As an extensible object is: two of one class may differ in type."""
+    named = type(
+        "Named",
+        (spdx3.software_Package,),
+        {"IS_ABSTRACT": False, asked: lambda self: f"https://example.org/{self.name}"},
+    )
+    held = [named(spdxId=f"https://example.org/{n}", name=n) for n in ("a", "b")]
+    ours, library = PitloomObjectSet(), spdx3.SHACLObjectSet()
+    for obj in held:
+        ours.add_index(obj)
+        library.add_index(obj)
+    assert "https://example.org/b" in library.obj_by_type
+    assert ours.obj_by_type == library.obj_by_type
+
+
 def test_an_object_of_no_spdx_class_is_refused_as_the_library_does() -> None:
     with pytest.raises(TypeError, match="SHACLObject"):
         PitloomObjectSet().add_index("x")  # type: ignore[arg-type]

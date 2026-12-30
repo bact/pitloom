@@ -55,7 +55,8 @@ class PitloomObjectSet(spdx3.SHACLObjectSet):
 def _read_types(obj: spdx3.SHACLObject) -> _Types | None:
     """What the library's own index of *obj* alone says of its class; ``None``
     when an object has a type of its own, or the index is not as known here."""
-    if isinstance(obj, spdx3.SHACLExtensibleObject):
+    cls, base = type(obj), spdx3.SHACLObject
+    if (cls.get_type, cls.get_compact_type) != (base.get_type, base.get_compact_type):
         return None
     alone = spdx3.SHACLObjectSet()
     alone.add_index(obj)
