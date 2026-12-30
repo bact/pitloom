@@ -20,21 +20,20 @@ A field listed in ``dynamic`` that the table has no key for keeps what
 ``extras_require``), as setuptools keeps it; the table's key wins over
 them.
 
-See also: :mod:`pitloom.extract.project.pyproject` (the caller) and
+See also: :mod:`pitloom.extract.project.pyproject` (the caller),
+:mod:`pitloom.extract.project._setuptools_dynamic_fields` (the other fields) and
 :mod:`pitloom.extract.project._optional_dependencies`.
 """
 
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from pitloom.core import claim as cm
 from pitloom.core.field_origin import FieldOrigin
-from pitloom.core.internal_error import reraise_internal
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.requirements import normalize_dependency_specifier
 from pitloom.extract.project._optional_dependencies import (
@@ -48,26 +47,22 @@ from pitloom.extract.project._requirements_files import (
     pep508_only,
     requirement_lines,
 )
+from pitloom.extract.project._setup_files import SetupFiles
 from pitloom.extract.project._setuptools_options import (
-    SetupOptions,
     extras_complete,
     merge_setup_options,
     option_located,
     option_origin,
     read_listed_requirements,
     split_extras,
-    unread_extras,
 )
 from pitloom.extract.project.setuptools import detect_build_backend
-from pitloom.extract.project.setuptools_cfg import read_setup_cfg_options
-from pitloom.extract.project.setuptools_py import read_setup_py_options
 from pitloom.messages import Line, emit
 from pitloom.messages.metadata import (
     DIRECTIVE_ATTR_LINE,
     DIRECTIVE_NOT_FILE_LINE,
     METADATA_INVALID,
     TYPE_LINE,
-    relay_coded_warning,
 )
 
 log = logging.getLogger(__name__)
@@ -80,7 +75,7 @@ _FIELDS = ("dependencies", "optional-dependencies")
 #: The provenance field an option's claim is of.
 _FIELD = "dependencies"
 #: The setuptools option a dynamic field keeps when the table has no key.
-_SETUP_OPTION = {
+SETUP_OPTION = {
     "dependencies": "install_requires",
     "optional-dependencies": "extras_require",
 }
@@ -179,12 +174,17 @@ class SetuptoolsDynamic:
 
 
 def read_setuptools_dynamic(
-    data: dict[str, Any], project_dir: Path, *, quiet: bool = False
+    data: dict[str, Any],
+    project_dir: Path,
+    *,
+    quiet: bool = False,
+    setup_files: SetupFiles | None = None,
 ) -> SetuptoolsDynamic:
     """The dependency fields *data* (a parsed ``pyproject.toml`` in
     *project_dir*) lists in ``dynamic``, as setuptools fills them: from
     ``[tool.setuptools.dynamic]``, else from ``setup.cfg``/``setup.py``.
-    *quiet* silences the ``WARNING:`` lines."""
+    *quiet* silences the ``WARNING:`` lines. *setup_files*: those two, when
+    the caller reads other fields of them too."""
     project = data.get("project")
     dynamic = project.get("dynamic") if isinstance(project, dict) else None
     if not isinstance(dynamic, list):
@@ -210,7 +210,12 @@ def read_setuptools_dynamic(
     files.warn_skipped()
     found = SetuptoolsDynamic(deps, optional, tuple(files.used), complete=complete)
     rest = [f for f in listed if f not in table]
-    return _from_setup_files(found, rest, project_dir, quiet) if rest else found
+    if not rest:
+        return found
+    if setup_files is None:
+        wanted = frozenset(SETUP_OPTION.values())
+        setup_files = SetupFiles(project_dir, wanted, quiet=quiet)
+    return _from_setup_files(found, rest, setup_files, quiet)
 
 
 def _subtable(data: dict[str, Any], *keys: str) -> dict[str, Any] | None:
@@ -293,38 +298,17 @@ def _directive_files(directive: object, key: str, quiet: bool) -> list[str] | No
     return None
 
 
-def read_setup_options(project_dir: Path, quiet: bool) -> SetupOptions:
-    """``setup.cfg``'s and ``setup.py``'s options merged as setuptools
-    merges them; one that cannot be read is left out with one ``WARNING:``
-    relaying why (:func:`~pitloom.messages.metadata.relay_coded_warning`)."""
-
-    def read(reader: Callable[[], SetupOptions]) -> SetupOptions:
-        try:
-            return reader()
-        except FileNotFoundError:
-            return {}
-        except ValueError as exc:
-            reraise_internal(exc)
-            # The fields left unfilled are the entry's `did`.
-            relay_coded_warning(log, exc, quiet=quiet)
-            return unread_extras()
-
-    cfg = read(lambda: read_setup_cfg_options(project_dir, read_config=False)[0])
-    py = read(lambda: read_setup_py_options(project_dir, quiet=quiet))
-    return merge_setup_options(cfg, py)
-
-
 def _from_setup_files(
-    found: SetuptoolsDynamic, rest: list[str], project_dir: Path, quiet: bool
+    found: SetuptoolsDynamic, rest: list[str], files: SetupFiles, quiet: bool
 ) -> SetuptoolsDynamic:
     """*found* with the dynamic fields *rest*, which the table has no key
     for, filled from ``setup.cfg``/``setup.py`` as setuptools fills them:
     ``install_requires`` and ``extras_require`` (an ``extra:marker`` key
     with no extra unconditional), each crediting its own source. An
     option no field in *rest* takes is not read."""
-    options = read_setup_options(project_dir, quiet)
-    taken = {_SETUP_OPTION[field] for field in rest}
-    merged, files = read_listed_requirements(
+    taken = {SETUP_OPTION[field] for field in rest}
+    options = merge_setup_options(files.cfg(taken), files.py())
+    merged, listed = read_listed_requirements(
         {key: option for key, option in options.items() if key in taken},
         quiet=quiet,
     )
@@ -349,7 +333,7 @@ def _from_setup_files(
     return SetuptoolsDynamic(
         deps,
         optional,
-        tuple(dict.fromkeys(found.files + tuple(files))),
+        tuple(dict.fromkeys(found.files + tuple(listed))),
         deps_source,
         optional_source,
         deps_claim,

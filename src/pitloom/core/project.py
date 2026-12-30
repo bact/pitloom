@@ -249,6 +249,9 @@ class ProjectMetadata:
     requires_python: str | None = None
     license_name: str | None = None
     license_concluded: str | None = None
+    #: Whether the project states a licence that could not be read (computed by
+    #: ``setup.py``): a licence file alone then concludes nothing.
+    licence_unread: bool = False
     #: What each source read says of the licence, as written, those that
     #: ``license_name`` was not taken from included, in the order read:
     #: the metadata, then the project's own files.

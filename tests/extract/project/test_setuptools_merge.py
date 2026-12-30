@@ -121,8 +121,8 @@ _ROWS: list[Any] = [
     pytest.param(
         _NAMED + "[options]\ninstall_requires = requests\n",
         "install_requires=DEPS",
-        {"dependencies": ["requests"]},
-        {"dependencies": "cfg"},
+        {"dependencies": []},
+        {"dependencies": None},
         id="py-list-var",
     ),
     pytest.param(

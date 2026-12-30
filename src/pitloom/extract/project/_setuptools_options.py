@@ -11,9 +11,11 @@ option only when the keyword's value is falsy
 (``setuptools.config.setupcfg.ConfigHandler.__setitem__``): per option
 (``author`` and ``author_email`` apart, ``url`` and ``project_urls`` apart),
 on the raw value, a list replacing the other, never joined. Pitloom reads
-``setup.py`` without running it, so a keyword it cannot use (not a
-literal, blank, of a type it does not read) is not an option here and
-``setup.cfg``'s is used, with a ``WARNING:``. A placeholder name,
+``setup.py`` without running it: a keyword that is no literal has no known
+value, and ``setup.cfg``'s is not used for it, as a build does not use it
+(:func:`unknown_option`; the name alone is taken from there). One that is
+blank or of a type Pitloom does not read is not an option here and
+``setup.cfg``'s is used. Each has a ``WARNING:``. A placeholder name,
 licence, author or version (``UNKNOWN``; each file's reader drops the
 version's) gives way to a real one in the other file, with no conflict
 and no line. A real disagreement on the name, the version, the licence,
@@ -77,7 +79,9 @@ class SetupOption:
     is the typed claim *source* is written from (``None`` with no origin),
     and the claim of ``setup.cfg``'s ``version``. *placeholder*: the file
     stated the placeholder ``UNKNOWN`` (a version), held as no value
-    (:func:`placeholder_option`).
+    (:func:`placeholder_option`). *unknown*: the file gives the option a
+    value that only running it tells (:func:`unknown_option`); a *value* is then
+    that of a build of the project, from its ``PKG-INFO``.
     """
 
     value: Any
@@ -87,10 +91,15 @@ class SetupOption:
     origin: FieldOrigin | None = None
     claim: cm.Claim | None = None
     placeholder: bool = False
+    unknown: bool = False
 
 
 #: A file's options, keyed by setuptools option name.
 SetupOptions = dict[str, SetupOption]
+
+
+#: The options that state the licence, the first that does taken.
+LICENCE_OPTIONS = ("license_expression", "license", "classifiers")
 
 
 def placeholder_option() -> SetupOption:
@@ -98,6 +107,36 @@ def placeholder_option() -> SetupOption:
     given (the other file's stands), not declared, no source; only
     :attr:`SetupOption.placeholder` says the file stated it."""
     return SetupOption(None, "", given=False, declared=False, placeholder=True)
+
+
+def unknown_option() -> SetupOption:
+    """An option ``setup.py`` gives a value that is not known, so the other
+    file's is not used (:func:`known_options`)."""
+    return SetupOption(None, "", declared=False, unknown=True)
+
+
+def known_options(
+    cfg: SetupOptions, py: SetupOptions
+) -> tuple[SetupOptions, SetupOptions]:
+    """*cfg* and *py* less each option whose value in *py* is not known: the
+    project states it, and neither file says what it is; one that a build of
+    the project told is kept in *py*. Another option of the same field stays, a
+    licence classifier beside an unknown ``license`` too (:func:`licence_unread`)."""
+    unknown = {key for key, option in py.items() if option.unknown}
+    return (
+        {key: option for key, option in cfg.items() if key not in unknown},
+        {
+            key: option
+            for key, option in py.items()
+            if key not in unknown or (option.unknown and option.value is not None)
+        },
+    )
+
+
+def licence_unread(py: SetupOptions) -> bool:
+    """Whether *py*, the options of ``setup.py`` before :func:`known_options`,
+    give a ``license_expression`` or a ``license`` whose value is not known."""
+    return any(key in py and py[key].unknown for key in LICENCE_OPTIONS[:-1])
 
 
 #: The key of an option that is no setuptools option: the file may declare
@@ -184,7 +223,9 @@ def option_origin(option: SetupOption) -> FieldOrigin:
 
 def merge_setup_options(cfg: SetupOptions, py: SetupOptions) -> SetupOptions:
     """*cfg* with each *py* option that setuptools keeps over it: one that is
-    given, or one ``setup.cfg`` does not have."""
+    given, or one ``setup.cfg`` does not have; neither's where *py*'s value is
+    not known (:func:`known_options`)."""
+    cfg, py = known_options(cfg, py)
     merged = dict(cfg)
     for key, option in py.items():
         if option.given or key not in cfg:
@@ -200,17 +241,19 @@ def option_value(options: SetupOptions, key: str) -> Any:
 def resolve_setuptools_licence(
     merged: SetupOptions, cfg: SetupOptions
 ) -> tuple[str | None, SetupOption | None]:
-    """``(licence, the option stating it)`` as a built wheel gives it -- the ``license``
-    setuptools keeps, then the ``License ::`` classifiers kept, by
+    """``(licence, the option stating it)`` as a built wheel gives it -- the
+    ``license_expression`` setuptools keeps, else the ``license``, then the
+    ``License ::`` classifiers kept, by
     :func:`~pitloom.extract._core_metadata.license_cascade` -- except that a
     placeholder there gives way to a real ``license`` in ``setup.cfg`` that
     ``setup.py``'s overrode. ``(None, None)`` when none states a licence."""
-    field, classifiers = merged.get("license"), merged.get("classifiers")
+    options = [merged.get(key) for key in LICENCE_OPTIONS]
+    *fields, classifiers = options
     index, licence = license_cascade(
-        [None if field is None else field.value],
+        [None if field is None else field.value for field in fields],
         [] if classifiers is None else classifiers.value,
     )
-    chosen = None if index is None else classifiers if index == 1 else field
+    chosen = None if index is None else options[index]
     overridden = cfg.get("license")
     # first_license([x, x]) is 0: no check that it is the same option
     if overridden is not None and first_license([licence, overridden.value]) == 1:
@@ -296,8 +339,7 @@ PRESENCE_GATED = {
 #: Each option -> the field it feeds, from the two tables above.
 _OPTION_FIELDS = {
     "name": "name",
-    "license": "license",
-    "classifiers": "license",
+    **dict.fromkeys(LICENCE_OPTIONS, "license"),
     **{key: field for field, key in VALUE_GATED.items()},
     **{key: field for field, keys in PRESENCE_GATED.items() for key in keys},
 }

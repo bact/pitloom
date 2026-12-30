@@ -15,8 +15,9 @@ states it (:mod:`pitloom.extract.project._version_beside`), falling back to a ge
 ``__about__.py``/``__version__.py``-file heuristic
 (:func:`_extract_dynamic_version`) for ``version`` when the backend
 isn't recognised or its own resolution comes up empty -- but never when
-setuptools is told where the version is (``attr:`` or ``file:``) and Pitloom
-cannot read it there, nor when PDM is and its pattern is refused
+setuptools or Hatchling is told where the version is (``attr:``, ``file:``,
+``tool.hatch.version.path``) and Pitloom cannot read it there, nor when PDM is
+and its pattern is refused
 (:func:`~pitloom.extract.project.pdm.pattern_refused`): another file's version
 is then a guess against the project's own word.
 
@@ -29,11 +30,15 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from pitloom.extract.project._hatch_version import hatch_version, states_hatch_path
 from pitloom.extract.project._package_dir import pyproject_package_dirs
 from pitloom.extract.project._setup_cfg_directives import (
-    directive_source,
-    read_listed_file,
+    read_static_version,
+    resolve_attr_directive,
+    resolve_version_files,
 )
+from pitloom.extract.project._static_module import built_version
+from pitloom.extract.project._tool_tables import drop_wrong_tables
 from pitloom.extract.project._unresolved_version import table_at
 from pitloom.extract.project._version_beside import version_beside
 from pitloom.extract.project.flit import resolve_flit_dynamic_metadata
@@ -96,13 +101,18 @@ def prepare_dynamic_version(
     :func:`pitloom.extract.project.read_project`'s too; *later* is
     :func:`~pitloom.extract.project.pdm.resolve_pdm_dynamic_version`'s.
     """
-    dynamic_fields = list(project_data.get("dynamic", []))
+    dynamic = project_data.get("dynamic")
+    # one of another type is refused by the parser of the table, after this
+    dynamic_fields = list(dynamic) if isinstance(dynamic, list) else []
     version_source: str | None = None
     description_source: str | None = None
     if not dynamic_fields:
         return data, dynamic_fields, version_source, description_source
 
     backend = detect_build_backend(pyproject_path.parent, pyproject_data=data)
+    data, dropped = drop_wrong_tables(data, backend, pyproject_path, quiet=quiet)
+    if dropped and said is not None:
+        said.add("version")
 
     if backend == "flit":
         resolved = resolve_flit_dynamic_metadata(
@@ -175,35 +185,17 @@ def _extract_setuptools_dynamic_version(
     if not isinstance(version_directive, dict):
         return None, None
 
-    # pylint: disable-next=import-outside-toplevel
-    from pitloom.extract.project._setup_cfg_directives import (
-        _resolve_cfg_version_file_directive,
-        resolve_attr_directive,
-    )
-
     what = "pyproject.toml tool.setuptools.dynamic.version"
     attr = version_directive.get("attr")
     if isinstance(attr, str) and attr:
         package_dirs = pyproject_package_dirs(pyproject_data, project_dir)
         return resolve_attr_directive(attr, project_dir, what, package_dirs)
 
-    file_list = version_directive.get("file")
-    if file_list:
-        # setuptools accepts either a single path or a list here. A real
-        # setuptools build concatenates every listed file's content with
-        # "\n" (setuptools.config.expand.read_files) -- reproducing that
-        # exactly isn't worth it here: _resolve_cfg_version_file_directive
-        # already rejects multi-line content as unresolvable, so a
-        # genuine multi-file list would fail there too either way. So only
-        # the first non-blank string entry is read; blank entries are
-        # skipped as setuptools skips them, and a non-string is no file.
-        names = file_list if isinstance(file_list, list) else [file_list]
-        path = next((n for n in names if isinstance(n, str) and n.strip()), None)
-        if path is None:
-            return None, None
-        return _resolve_cfg_version_file_directive(path, project_dir, what)
-
-    return None, None
+    # one path or a list; a blank entry, or one that is no string, is no file
+    listed = version_directive.get("file")
+    names = listed if isinstance(listed, list) else [listed]
+    paths = [name for name in names if isinstance(name, str) and name.strip()]
+    return resolve_version_files(paths, project_dir, what, built_version)
 
 
 def _extract_dynamic_version(
@@ -221,7 +213,7 @@ def _extract_dynamic_version(
     with neither ``tool.hatch.version.path`` nor a conventional file.
 
     Returns ``(version, provenance_source)`` or ``(None, None)`` if not
-    found, or if setuptools is told where it is and it cannot be read there.
+    found, or if *backend* is told where it is and it cannot be read there.
     """
     version, source = _extract_setuptools_dynamic_version(project_dir, pyproject_data)
     if version:
@@ -231,15 +223,9 @@ def _extract_dynamic_version(
     if beside.version or beside.directed or not guess:
         return beside.version, beside.entry
 
-    hatch_version_path = (
-        pyproject_data.get("tool", {}).get("hatch", {}).get("version", {}).get("path")
-    )
-    if isinstance(hatch_version_path, str) and hatch_version_path:
-        version, source = _read_dynamic_version(
-            project_dir, hatch_version_path, "tool.hatch.version.path"
-        )
-        if version:
-            return version, source
+    version, source = hatch_version(project_dir, pyproject_data)
+    if version or (backend == "hatchling" and states_hatch_path(pyproject_data)):
+        return version, source
 
     package_name = pyproject_data.get("project", {}).get("name", "").replace("-", "_")
     for name in (
@@ -252,30 +238,10 @@ def _extract_dynamic_version(
         "__about__.py",
         "__version__.py",
     ):
-        version, source = _read_dynamic_version(project_dir, name, "dynamic version")
+        version, source = read_static_version(
+            project_dir, name, "__version__", "dynamic version"
+        )
         if version:
             return version, source
 
-    return None, None
-
-
-def _read_dynamic_version(
-    project_dir: Path, name: str, what: str
-) -> tuple[str | None, str | None]:
-    """``(version, provenance_source)`` from the ``__version__ = "x.y.z"``
-    line of the file *name*, read for *what* inside *project_dir* only
-    (:func:`~pitloom.extract.project._setup_cfg_directives.read_listed_file`:
-    capped, warned when present but not read); ``(None, None)`` when none."""
-    _, text = read_listed_file(project_dir, name, what)
-    for line in (text or "").splitlines():
-        if "__version__" in line and "=" in line:
-            # partition() on a line already confirmed to contain "="
-            # always finds the separator.
-            _, _, value = line.partition("=")
-            version = value.strip().strip('"').strip("'")
-            if not version:
-                return None, None
-            return version, directive_source(
-                name, "dynamic_extraction", "__version__", project_dir
-            )
     return None, None
