@@ -74,6 +74,7 @@ def test_no_compare_past_the_budget(compare: Any) -> None:
         detector.compare.reset_mock()
         budget = CompareBudget(Cap(limit, "character", "x"))
         found = compare(detector, "aaaaaaaaaa", "ISC", ["MIT", "Zlib"], budget)
+        found = found[0] if compare is checked_apart else found
         # each other text has one character cut, an empty line put for it
         assert detector.compare.call_count <= limit // 10
         assert budget.reached is not None
@@ -132,3 +133,46 @@ def test_nothing_is_compared_when_no_text_is_looked_for(
     read = RootRead(statement, RootLicence("text", ""), "L", "text", None)
     assert changed.with_changed_texts([read], named) == [read]
     detector.compare.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("rival", "outcome"),
+    [
+        (_CHANGE, NEAR_MISS),
+        ({**_CHANGE, "license_text": "not a word"}, NEAR_MISS),
+        ("not located", NEAR_MISS),
+        (None, NO_MATCH),
+    ],
+    ids=["as-close", "further", "no-place", "closer"],
+)
+def test_a_changed_part_is_of_the_closest_licence(
+    detector: Any, rival: Any, outcome: str
+) -> None:
+    """A part changed from ISC by one word, from MIT by those of *rival*."""
+    runs = [] if rival is None else [rival]
+    of_mit = comparison(runs) if rival != "not located" else comparison(None, rival)
+
+    def compare(text: str, licence: str) -> dict[str, object]:
+        found = comparison([_CHANGE]) if licence == "ISC" else of_mit
+        return {**found, "start": 0, "end": len(text)} if found["runs"] != () else found
+
+    text = "a text of some length, " * 20
+    detector.texts.return_value = []
+    detector.detect.return_value = [row("MIT", texts=[])]
+    detector.compare.side_effect = compare
+    statement = LicenseStatement("L", MATCHED, NO_MATCH, path="L")
+    read = RootRead(statement, RootLicence(text, ""), "L", text, None)
+    (found,) = changed.with_changed_texts([read], ["ISC"])
+    assert found.statement.outcome == outcome
+    assert found.statement.candidates == (("ISC",) if outcome == NEAR_MISS else ())
+
+
+def test_a_part_whose_words_are_the_licence_s_is_read_alone(detector: Any) -> None:
+    """It is read as another licence's text, so it is no near miss."""
+    text = "a text of some length, " * 20
+    detector.texts.side_effect = [[], ["MIT"], ["MIT"]]
+    detector.compare.return_value = {**comparison([]), "start": 0, "end": len(text)}
+    statement = LicenseStatement("L", MATCHED, NO_MATCH, path="L")
+    read = RootRead(statement, RootLicence(text, ""), "L", text, None)
+    assert changed.with_changed_texts([read], ["ISC"]) == [read]
+    assert detector.detect.called

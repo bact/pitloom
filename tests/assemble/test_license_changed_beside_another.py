@@ -72,8 +72,10 @@ def test_a_changed_text_beside_one_other_is_not_concluded(
         ("BSD-3-Clause", _with(BSD3, b"Neither the name", b"The name"), ISC),
         ("BSD-3-Clause", _with(BSD3, b"Neither the name", b"The name"), BSD1),
         ("MIT OR ISC", _CHANGED_MIT, ISC),
+        # LicenseID gives the other text as the licence of the whole file
+        ("MIT", _CHANGED_MIT, APACHE_TEXT),
     ],
-    ids=["1", "ISC", "MIT", "MIT-0", "2", "4", "name-ISC", "name-1", "one-of-two"],
+    ids="1 ISC MIT MIT-0 2 4 name-ISC name-1 one-of-two Apache".split(),
 )
 def test_one_word_changed_beside_a_like_text(
     tmp_path: Path, stated: str, text: bytes, beside: bytes, is_first: bool
@@ -93,8 +95,11 @@ def test_one_word_changed_beside_a_like_text(
         ("MIT", ISC + b"\n\n" + APACHE_TEXT),
         # the changed text is of code the package bundles
         ("MIT", ISC + b"\n\n" + _with(BSD3, b"must retain", b"must not retain")),
+        ("BSD-3-Clause", _with(BSD2, b"must retain", b"must not retain") + ISC),
+        ("BSD-2-Clause", _with(BSD3, b"must retain", b"must not retain") + ISC),
+        ("MIT", _with(MIT_0, b"is hereby", b"is not hereby") + ISC),
     ],
-    ids=["like", "like-and-other", "copies", "MIT-0", "others", "bundled"],
+    ids="like like-and-other copies MIT-0 others bundled 2 3 bundled-MIT-0".split(),
 )
 def test_another_licence_s_text_is_no_near_miss_of_the_one_stated(
     tmp_path: Path, stated: str, text: bytes, caplog: pytest.LogCaptureFixture
@@ -103,6 +108,27 @@ def test_another_licence_s_text_is_no_near_miss_of_the_one_stated(
         said(ROUTES["directory"](tmp_path, _stated(stated, {"LICENSE": text})))
     assert "license-ambiguous/near-miss" not in [c for c, _ in coded(caplog)]
     assert f"closest to {stated}" not in caplog.text
+
+
+@pytest.mark.parametrize("route", ROUTES)
+def test_a_changed_text_of_a_like_licence_keeps_the_conclusion(
+    tmp_path: Path, route: str
+) -> None:
+    """It is of code the package bundles, whose own text is whole."""
+    bundled = _with(BSD2, b"must retain", b"must not retain") + b"\n\n" + ISC
+    sources = _stated("BSD-3-Clause", {"LICENSE": BSD3, "LICENSE-libs": bundled})
+    assert said(ROUTES[route](tmp_path, sources)).concluded == ["BSD-3-Clause"]
+
+
+@pytest.mark.parametrize("stated", ["MIT OR BSL-1.0", "BSL-1.0 OR MIT"])
+def test_the_line_names_the_licence_that_was_changed(
+    tmp_path: Path, stated: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    sources = _stated(stated, {"LICENSE": _CHANGED_MIT + b"\n\n" + ISC})
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        assert said(ROUTES["directory"](tmp_path, sources)).concluded == []
+    (line,) = [m for c, m in coded(caplog) if c == "license-ambiguous/near-miss"]
+    assert "closest to MIT" in line
 
 
 @pytest.mark.parametrize(
@@ -119,16 +145,18 @@ def test_a_tie_whose_words_are_changed_is_not_settled(
     assert said(ROUTES["directory"](tmp_path, sources)).concluded == concluded
 
 
+@pytest.mark.parametrize("text", [_CHANGED_MIT, MIT_TEXT], ids=["changed", "whole"])
 @pytest.mark.parametrize("route", ROUTES)
 def test_a_text_past_the_cap_leaves_none_concluded(
     tmp_path: Path,
     route: str,
+    text: bytes,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """A second file is over what the first left; ISC's text is the package's."""
-    text = _CHANGED_MIT + b"\n\n" + ISC
-    limit = 2 * len(text)
+    """A whole text of the licence stated that was not compared settles nothing."""
+    text += b"\n\n" + ISC
+    limit = len(text) // 2
     cap = Cap(limit, "character", "per-package-license-comparison")
     monkeypatch.setattr(_license_root_changed, "PACKAGE_CAP", cap)
     sources = _stated("MIT", {"LICENSE": text})

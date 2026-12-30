@@ -17,11 +17,12 @@ See also: :mod:`pitloom.extract._license_root` (the caller),
 from __future__ import annotations
 
 import logging
-from collections.abc import Collection, Iterable
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import replace
+from typing import TYPE_CHECKING, Final
 
 from pitloom.extract._license_changed_words import WordCheck
-from pitloom.extract._license_relation import holds_licence, terms_of, texts_name
+from pitloom.extract._license_relation import holds_licence, terms_of
 from pitloom.extract._license_root_read import RootRead
 from pitloom.extract._license_statement import (
     ID,
@@ -44,11 +45,22 @@ from pitloom.extract._license_texts_held import (
     checked_words,
     whole_texts,
 )
+from pitloom.extract._license_variant import listed_id
+from pitloom.extract._licenseid_relay import relay_licenseid_warnings
 from pitloom.messages.files import Cap, warn_over_comparison
+
+if TYPE_CHECKING:
+    from licenseid import LicenseDetector
 
 log = logging.getLogger(__name__)
 
 __all__ = ["with_changed_texts"]
+
+#: How many licences a changed text is compared with, to tell the closest.
+RIVALS: Final = 5
+#: What reading a part of a text costs, in comparisons of it: those with the
+#: rivals, and matching it.
+READING_COST: Final = 2 * RIVALS
 
 
 def with_changed_texts(
@@ -88,69 +100,101 @@ def _texts_of(read: RootRead) -> tuple[str, ...]:
 
 
 def _with_changed_text(
-    read: RootRead, terms: Collection[str], package: CompareBudget
+    read: RootRead, terms: Sequence[str], package: CompareBudget
 ) -> RootRead:
     """*read*, one of the files of :func:`with_changed_texts`; *terms*: the
     licences the metadata states."""
-    found = read.statement
-    if found.method != MATCHED or found.outcome == NOT_READ:
+    if not terms or not _is_to_compare(read.statement, terms):
         return read
-    if found.outcome == NEAR_MISS and set(found.candidates) & set(terms):
-        return read
-    declared = found.expression
-    if declared is not None:
-        if all(holds_licence(term, declared) for term in terms):
-            return read
-        if not any(texts_name(term, declared) for term in terms):
-            return read  # another licence than any stated: a conflict
     held = _texts_of(read)
     budget = CompareBudget(part_of=package)
     for term in terms:
         same = next((one for one in held if holds_licence(term, one)), None)
-        words = _compared(read.text, same or term, held, budget)
-        if words is None:
-            continue
-        near: tuple[str, ...] = (same or term,) if words.is_changed else ()
-        if same is None and not near:
-            near = _near_alone(read, term, words, budget)
+        if same is not None:
+            words = _changed_among(read.text, same, held, budget)
+        else:
+            words = _changed_apart(read, term, held, budget)
         if budget.reached is not None:
             return _not_compared(read, term, held, budget.reached)
-        if near:
-            changed = words if words.is_changed else None
-            return _as(read, NEAR_MISS, near, changed)
+        if words is not None:
+            shown = words if words.is_changed else None
+            return _as(read, NEAR_MISS, (same or term,), shown)
     return read
 
 
-def _compared(
+def _is_to_compare(found: LicenseStatement, terms: Sequence[str]) -> bool:
+    """Whether *found*, what a file says, leaves to ask if it has a changed text of
+    one of *terms*: not when it was not matched, is a near miss of one already, or
+    declares the one stated."""
+    if found.method != MATCHED or found.outcome == NOT_READ:
+        return False
+    if found.outcome == NEAR_MISS:
+        return set(found.candidates).isdisjoint(terms)
+    declared = found.expression
+    return declared is None or not all(holds_licence(term, declared) for term in terms)
+
+
+def _changed_among(
     text: str, licence: str, held: Collection[str], budget: CompareBudget
 ) -> WordCheck | None:
-    """The words of *licence* in *text*, which holds the whole texts *held*."""
-    compare = checked_among if licence in held else checked_apart
-    return ask_detector(
-        lambda detector: compare(detector, text, licence, held, budget), declared=True
+    """The words of *licence*, one of the whole texts *held* by *text*, if changed."""
+    words = ask_detector(
+        lambda detector: checked_among(detector, text, licence, held, budget),
+        declared=True,
     )
+    return words if words is not None and words.is_changed else None
 
 
-def _near_alone(
-    read: RootRead, licence: str, words: WordCheck, budget: CompareBudget
-) -> tuple[str, ...]:
-    """The licence that the part of *read*'s text at the place of *licence*, whose
-    *words* were compared, is a near miss of when read alone; ``()`` when it is
-    none. LicenseID marks a change that stands where a name may (``the name of`` for
-    ``Neither the name of``), and does not name the text among those it holds whole."""
-    if words.problem is not None or not budget.take(len(read.text)):
-        return ()
-    whole = ask_detector(
-        lambda detector: checked_words(detector, read.text, licence), declared=True
+def _changed_apart(
+    read: RootRead, licence: str, held: Collection[str], budget: CompareBudget
+) -> WordCheck | None:
+    """The words of *licence*, which is none of the whole texts *held* by *read*'s,
+    if a part of it is a changed text of *licence*: no other licence is closer to
+    that part (:func:`_is_closest`). A changed text of a like one (BSD-2-Clause for
+    BSD-3-Clause) is of code the package bundles.
+
+    The words may look unchanged: LicenseID marks a change that stands where a name
+    may (``the name of`` for ``Neither the name of``) when it reads the part, which
+    is then a near miss."""
+    found = ask_detector(
+        lambda detector: checked_apart(detector, read.text, licence, held, budget),
+        declared=True,
     )
-    if whole is None or whole.place is None:
-        return ()
-    start, end = whole.place
-    source = StatementSource(read.statement.label, read.statement.path)
-    alone = read_statement(read.text[start:end], source, beside_stated=True)
-    if alone is None or alone.outcome != NEAR_MISS:
-        return ()
-    return alone.candidates
+    if found is None or not found[1] or not budget.take(READING_COST * len(found[1])):
+        return None
+    words, part = found
+    if not words.is_changed:
+        source = StatementSource(read.statement.label, read.statement.path)
+        alone = read_statement(part, source, beside_stated=True)
+        if alone is None or alone.outcome != NEAR_MISS:
+            return None
+    is_closest = ask_detector(
+        lambda detector: _is_closest(detector, part, licence, words), declared=True
+    )
+    return words if is_closest else None
+
+
+def _is_closest(
+    detector: LicenseDetector, part: str, licence: str, words: WordCheck
+) -> bool:
+    """Whether none of the first :data:`RIVALS` licences that LicenseID ranks for
+    *part* has its text unchanged there, or differs from it in fewer words than
+    *licence*, whose *words* were compared. The words of *part* that a rival's text
+    does not reach are different ones too."""
+    with relay_licenseid_warnings(guesses=False):
+        rows = detector.detect(part)
+    ranked = [listed_id(str(row["expression"])) for row in rows]
+    for rival in dict.fromkeys(ranked[:RIVALS]):
+        if rival == listed_id(licence):
+            continue
+        check = checked_words(detector, part, rival)
+        if check.place is None:
+            continue
+        start, end = check.place
+        beside = f"{part[:start]} {part[end:]}".split()
+        if not check.is_changed or check.size + len(beside) < words.size:
+            return False
+    return True
 
 
 def _as(
