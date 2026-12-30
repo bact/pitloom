@@ -59,7 +59,7 @@ entries come first; fixed entries stay in the last section for history.
   dependencies installed in it have no version, licence or author in the SBOM,
   as if not installed (`importlib.metadata` skips the folder), and no line says
   why. Fix: list each folder of `sys.path` once and say a refusal
-  (`dir-unlistable`). *Found 2026-12-25, review of #000.*
+  (`dir-unlistable`). *Found 2026-12-25, review of #963.*
 - [ ] **A `setup.cfg` section written `[metadata.]` is not read (low).**
   setuptools reads it as `[metadata]`; Pitloom's metadata reader does not, so a
   `version = 1.5` there is not in the SBOM, with no line. The file list does
@@ -67,29 +67,29 @@ entries come first; fixed entries stay in the last section for history.
 - [ ] **A PDM project's package folder that cannot be listed under `src` gives
   an empty file list without a line (S).** pdm-backend finds no package there
   and lists nothing. Fix: as for Hatchling, give the places it looks in to
-  `note_refused` (`_models_wheel_pdm.py`). *Found 2026-12-25, review of #000.*
+  `note_refused` (`_models_wheel_pdm.py`). *Found 2026-12-25, review of #963.*
 - [ ] **PDM `includes` under a folder that cannot be opened lists nothing
   without a line (S).** `pdm-backend` globs each pattern of
   `[tool.pdm.build] includes`, and `glob` passes over a refused `src`. Fix: as
-  above. *Found 2026-12-26, review of #000.*
+  above. *Found 2026-12-26, review of #963.*
 - [ ] **setuptools `package-data` in a subfolder that can be listed but not
   searched is left out without a line (S).** Each match of the glob is asked for
   with `os.path.isfile()`, which answers `False` there, and no listing fails.
   Fix: give the matches to `note_refused` (`_models_wheel_setuptools.py`).
-  *Found 2026-12-26, review of #000.*
+  *Found 2026-12-26, review of #963.*
 - [ ] **A Poetry project whose `src` cannot be opened is said to have no package
   on Python 3.14 (S).** `Path.is_dir()` answers `False` there, so the line says
-  "not found", not the refusal. *Found 2026-12-26, review of #000.*
+  "not found", not the refusal. *Found 2026-12-26, review of #963.*
 - [ ] **`loom env` leaves out a package installed in a ZIP archive without a
   line (S).** `pipdeptree` (4.2.23) does not list one, damaged or not. *Found
-  2026-12-26, review of #000.*
+  2026-12-26, review of #963.*
 - [ ] **A damaged `METADATA` in a ZIP archive on `PYTHONPATH` ends every command
   at import (S).** `rdflib` asks `importlib.metadata` for every entry point
-  before Pitloom starts. *Found 2026-12-26, review of #000.*
+  before Pitloom starts. *Found 2026-12-26, review of #963.*
 - [ ] **A dependency whose own finder cannot say where its files are has no
   licence from them, without a line (S).** `installed_files`
   (`core_metadata_text.py`) takes each file as not there. *Found 2026-12-26,
-  review of #000.*
+  review of #963.*
 - [ ] **`verify-wheel` compares no file hash (S).** `embed-wheel --sbom` warns
   when the SBOM lists a file of the wheel with another SHA-256 or SHA-512
   (`wheel-sbom-conflict`); `verify-wheel` on the same wheel later prints
