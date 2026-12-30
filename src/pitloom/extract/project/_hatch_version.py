@@ -9,8 +9,9 @@ regular expression of the project.
 Hatchling's ``regex`` source (the default) finds the version in the file
 ``path`` with a ``pattern``: its own is applied here, one the project states is
 not, and no version is then read or guessed. Its ``code`` source runs the file
-and evaluates an ``expression``: one that is a name is read as ``attr:`` is
-(:mod:`pitloom.extract.project._static_module`).
+and evaluates an ``expression``: one that is a name is read where the file
+binds it once, to a version
+(:func:`pitloom.extract.project._static_module.sole_version`).
 
 See also: :mod:`pitloom.extract.project.pyproject_dynamic` (the caller) and
 :mod:`pitloom.extract.project._unresolved_version` (what is said of a version
@@ -29,6 +30,7 @@ from pitloom.extract.project._setup_cfg_directives import (
     read_listed_file,
     read_static_version,
 )
+from pitloom.extract.project._static_module import sole_version
 from pitloom.extract.project._unresolved_version import (
     HATCH_DEFAULT_PATTERN,
     hatch_own_pattern,
@@ -64,7 +66,9 @@ def hatch_version(
         name = table.get("expression") or "__version__"
         if not isinstance(name, str) or not name.isidentifier():
             return None, None
-        return read_static_version(project_dir, table["path"], name, _WHAT)
+        return read_static_version(
+            project_dir, table["path"], name, _WHAT, sole_version
+        )
     if hatch_own_pattern(data):
         return None, None
     _, text = read_listed_file(project_dir, table["path"], _WHAT)

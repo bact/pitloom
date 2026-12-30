@@ -15,6 +15,7 @@ import logging
 import posixpath
 import re
 from collections.abc import Callable, Sequence
+from functools import partial
 from pathlib import Path
 
 from pitloom.core import claim as cm
@@ -192,11 +193,10 @@ def resolve_attr_directive(
         found, raw = _read_listed_bytes(project_dir, name, what, regular_only=True)
         if not found:
             continue
-        version = (
-            None
-            if raw is None
-            else _module_version(raw, name, attr_name, project_dir / name, what)
-        )
+        if raw is None:
+            break
+        read = partial(static_version, raw, name, attr_name)
+        version = _module_version(read, name, attr_name, project_dir / name, what)
         if version is None:
             break
         source = directive_source(name, "attr_directive", attr_name, project_dir)
@@ -205,17 +205,18 @@ def resolve_attr_directive(
 
 
 def _module_version(
-    raw: bytes, name: str, attr_name: str, path: Path, what: str
+    read: Callable[[], str | None], name: str, attr_name: str, path: Path, what: str
 ) -> str | None:
-    """The version *raw*, the bytes of the module *path* (*name* as written),
-    assigns to *attr_name*, read for *what*
-    (:func:`~pitloom.extract.project._static_module.static_version`). A module
+    """The version that *read*
+    (:func:`~pitloom.extract.project._static_module.static_version` or
+    :func:`~pitloom.extract.project._static_module.sole_version`) finds in the
+    module *path* (*name* as written) as *attr_name*, for *what*. A module
     over a limit of the parser, or a version over
     :data:`~pitloom.extract.project._static_module.MAX_ATTR_VERSION_CHARS`, is
     skipped with one ``WARNING:`` per file and process; one that is no Python
     silently, as one with no such literal."""
     try:
-        return static_version(raw, name, attr_name)
+        return read()
     except VersionTooLongError:
         cap = Cap(MAX_ATTR_VERSION_CHARS, "character", "attr-version")
         outcome = f"{attr_name} skipped for {what}"
@@ -237,15 +238,20 @@ def _module_version(
 
 
 def read_static_version(
-    project_dir: Path, name: str, attr_name: str, what: str
+    project_dir: Path,
+    name: str,
+    attr_name: str,
+    what: str,
+    read: Callable[[bytes, str, str], str | None] = static_version,
 ) -> tuple[str | None, str | None]:
     """``(version, provenance)`` that the module file *name* assigns to
-    *attr_name*, read for *what* as :func:`resolve_attr_directive` reads one;
-    ``(None, None)`` for none, or no such file."""
+    *attr_name*, read for *what* by *read*, as :func:`resolve_attr_directive`
+    reads one by default; ``(None, None)`` for none, or no such file."""
     _, raw = _read_listed_bytes(project_dir, name, what, regular_only=True)
     if raw is None:
         return None, None
-    version = _module_version(raw, name, attr_name, project_dir / name, what)
+    found = partial(read, raw, name, attr_name)
+    version = _module_version(found, name, attr_name, project_dir / name, what)
     if version is None:
         return None, None
     return version, directive_source(name, "dynamic_extraction", attr_name, project_dir)

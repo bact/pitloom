@@ -144,3 +144,14 @@ def test_the_two_files_can_conflict(tmp_path: Path) -> None:
     metadata = _read(tmp_path, ["description"], files)
     assert metadata.description == "p"
     assert list(metadata.field_conflicts) == ["description"]
+
+
+@pytest.mark.parametrize("keyword", ["license", "license_expression"])
+def test_a_computed_licence_is_not_that_of_the_classifiers(
+    keyword: str, tmp_path: Path
+) -> None:
+    project = 'classifiers = ["License :: OSI Approved :: MIT License"]'
+    files = {"setup.cfg": _CFG, "setup.py": f"setup({keyword}=v)\n"}
+    metadata = _read(tmp_path, ["license"], files, project=project)
+    assert metadata.license_name is None
+    assert "license" not in metadata.provenance

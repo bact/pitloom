@@ -226,23 +226,106 @@ def test_the_licence_expression_of_setup_py(tmp_path: Path) -> None:
     assert [stated.text for stated in metadata.stated_licences] == ["MIT", "GPL", "BSD"]
 
 
+_MIT = "License :: OSI Approved :: MIT License"
+
+
 @pytest.mark.parametrize(
-    ("files", "version"),
+    ("keywords", "cfg", "licence"),
     [
-        ({"setup.cfg": _CFG}, "4.5"),
-        ({"setup.cfg": f"{_CFG}version = file: V\n"}, "4.5"),
-        ({"setup.py": "setup(name='D', version=v)\n"}, "4.5"),
-        ({"setup.cfg": f"{_CFG}version = 1\n"}, "1"),
-        ({"setup.cfg": "[metadata]\nname = other\n"}, None),
+        ("license_expression=v", "license = BSD\nlicense_expression = MIT", None),
+        (f"license_expression=v, license='X', classifiers=['{_MIT}']", "", None),
+        ("license=v", f"classifiers = {_MIT}", None),
+        (f"license=v, classifiers=['{_MIT}']", "", None),
+        ("license=v", "license_expression = MIT", "MIT"),
+        ("license='X', classifiers=v", f"classifiers = {_MIT}", "X"),
     ],
-    ids=["none", "unread-directive", "computed", "stated", "another-project"],
+    ids=["expression", "own", "licence", "own-classifier", "higher", "lower"],
 )
-def test_pkg_info_beside_the_files_gives_a_version_they_do_not(
-    files: dict[str, str], version: str | None, tmp_path: Path
+def test_a_computed_licence_ends_the_cascade(
+    keywords: str, cfg: str, licence: str | None, tmp_path: Path
 ) -> None:
-    pkg_info = "Metadata-Version: 2.1\nName: d\nVersion: 4.5\n"
-    metadata = _read(tmp_path, {**files, "PKG-INFO": pkg_info})
+    files = {"setup.cfg": f"{_CFG}{cfg}\n", "setup.py": f"setup({keywords})\n"}
+    metadata = _read(tmp_path, files)
+    assert metadata.license_name == licence
+    assert ("license" in metadata.provenance) == (licence is not None)
+    assert metadata.field_conflicts == {}
+
+
+@pytest.mark.parametrize("key", ["license_expression", "license", "license-expression"])
+def test_a_licence_of_setup_cfg_is_no_file(
+    key: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    cfg = f"{_CFG}{key} = file: L\nclassifiers = {_MIT}\n"
+    metadata = _read(tmp_path, {"setup.cfg": cfg, "L": "BSD-3-Clause\n"})
+    assert metadata.license_name == "MIT License"
+    assert coded(caplog) == [
+        (
+            "metadata-invalid",
+            f"FILE={tmp_path / 'setup.cfg'}: [metadata] {key} cannot be a 'file:'"
+            " directive; ignored",
+        )
+    ]
+
+
+_PKG_INFO = "Metadata-Version: 2.1\nName: d\nVersion: 4.5\n"
+_SCM = {"pyproject.toml": "[tool.setuptools_scm]\n"}
+
+
+@pytest.mark.parametrize(
+    ("files", "version", "line"),
+    [
+        ({"setup.py": "setup(name='D', version=v)\n"}, "4.5", "PKG-INFO's 4.5 taken"),
+        (
+            {"setup.cfg": f"{_CFG}version = 1\n", "setup.py": "setup(version=v)\n"},
+            "4.5",
+            "PKG-INFO's 4.5 taken",
+        ),
+        ({"setup.py": "setup(name='e', version=v)\n"}, None, "setup.cfg's used"),
+        ({"setup.cfg": _CFG, **_SCM}, "4.5", None),
+        ({"setup.py": "setup(name='d', use_scm_version=True)\n"}, "4.5", None),
+        ({"setup.cfg": f"{_CFG}version = file: V\n", **_SCM}, None, None),
+        ({"setup.cfg": _CFG}, None, None),
+        ({"setup.cfg": f"{_CFG}version = 1\n"}, "1", None),
+        ({"setup.cfg": f"{_CFG}version = UNKNOWN\n"}, None, None),
+        ({"setup.cfg": f"{_CFG}version = file: V\n", "V": "a b"}, None, None),
+        (
+            {
+                "setup.py": "if a:\n setup(name='d', version='1')\nelse:\n"
+                " setup(name='d', version='2')\n"
+            },
+            None,
+            "setup.cfg's used",
+        ),
+        (
+            {
+                "setup.py": "if a:\n setup(name='d', version='1')\nelse:\n"
+                " setup(name='d', version=v)\n"
+            },
+            None,
+            "setup.cfg's used",
+        ),
+    ],
+    ids=[
+        "computed", "over-cfg", "another-project", "scm", "scm-keyword",
+        "scm-directive", "none", "stated", "placeholder", "no-version", "differs",
+        "computed-in-one",
+    ],
+)  # fmt: skip
+def test_pkg_info_gives_a_version_a_build_would_find(
+    files: dict[str, str],
+    version: str | None,
+    line: str | None,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """One ``setup.py`` computes, which the line says, or setuptools-scm
+    finds; not one a build does not look for there."""
+    metadata = _read(tmp_path, {**files, "PKG-INFO": _PKG_INFO})
     assert metadata.version == version
     held = "Source: PKG-INFO | " in metadata.provenance.get("version", "")
     assert held == (version == "4.5")
     assert version is None or metadata.unresolved_version is None
+    assert metadata.field_conflicts == {}
+    said = [text for code, text in coded(caplog) if code == "metadata-invalid"]
+    assert len(said) == (line is not None)
+    assert line is None or said[0].endswith(line)

@@ -30,7 +30,7 @@ from pitloom.extract.project._setuptools_conflicts import (
     record_setuptools_conflicts,
 )
 from pitloom.extract.project._setuptools_dynamic import SETUP_OPTION
-from pitloom.extract.project._setuptools_options import known_options
+from pitloom.extract.project._setuptools_options import LICENCE_OPTIONS, known_options
 from pitloom.extract.project._unresolved_version import table_at
 from pitloom.extract.project.setuptools import detect_build_backend
 
@@ -105,6 +105,7 @@ def fill_dynamic_fields(
         return
     wanted = _options(fields)
     py = {key: option for key, option in files.py().items() if key in wanted}
+    computed = any(key in py and py[key].unknown for key in LICENCE_OPTIONS[:-1])
     cfg, py = known_options(files.cfg(wanted, raw=True), py)
     found, licence_from = build_setuptools_project(cfg, py, quiet=quiet)
     record_setuptools_conflicts(
@@ -119,6 +120,11 @@ def fill_dynamic_fields(
         if attribute is not None:
             setattr(metadata, attribute, getattr(found, attribute))
             _take_record(metadata, found, attribute)
+    if computed:
+        # A build has the computed licence, not that of the classifiers.
+        metadata.license_name = None
+        if "license" in metadata.provenance:
+            del metadata.provenance["license"]
     _fill_licence(metadata, found, "license" in fields)
 
 

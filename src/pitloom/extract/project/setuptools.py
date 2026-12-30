@@ -69,7 +69,6 @@ from pitloom.extract.project.setuptools_cfg import (
     read_setup_cfg_options,
 )
 from pitloom.extract.project.setuptools_py import (
-    _ast_literal,
     _extract_setup_kwargs,
     read_setup_py,
     read_setup_py_options,
@@ -87,7 +86,6 @@ log = logging.getLogger(__name__)
 __all__ = [
     "_DIRECTIVE_RE",
     "_NoProjectNameError",
-    "_ast_literal",
     "_extract_setup_kwargs",
     "_read_pitloom_config_from_cfg",
     "_resolve_cfg_version",
@@ -237,19 +235,19 @@ def _read_cfg_options(
         return {}, PitloomConfig()
 
 
-def _read_py_options(project_dir: Path, *, named: bool, quiet: bool) -> SetupOptions:
+def _read_py_options(project_dir: Path, *, name: str, quiet: bool) -> SetupOptions:
     """``setup.py``'s options, or none when it is absent or cannot be read
     or parsed: a ``WARNING:`` relays why
     (:func:`~pitloom.messages.metadata.relay_coded_warning`) and the read
-    goes on. Unless ``setup.cfg`` *named* the project, one the system
-    refuses is why nothing does, so its error stands."""
+    goes on. Unless ``setup.cfg`` gives the *name* (``""`` for none), one the
+    system refuses is why nothing does, so its error stands."""
     try:
-        return read_setup_py_options(project_dir, quiet=quiet)
+        return read_setup_py_options(project_dir, quiet=quiet, sdist_of=name)
     except FileNotFoundError:
         return {}
     except ValueError as exc:
         reraise_internal(exc)
-        if not named and code_of(exc) == FILE_UNREADABLE.code:
+        if not name and code_of(exc) == FILE_UNREADABLE.code:
             raise
         relay_coded_warning(log, exc, quiet=quiet)
         return unread_extras()
@@ -261,8 +259,9 @@ def read_setuptools(
     """Read project metadata from ``setup.cfg`` and/or ``setup.py``, a
     ``setup()`` keyword overriding the ``setup.cfg`` option as setuptools
     does (:mod:`pitloom.extract.project._setuptools_options`); a real value
-    overridden is recorded as a conflict. A version neither states is that of
-    a ``PKG-INFO`` of the project beside them.
+    overridden is recorded as a conflict. The version of an unpacked sdist
+    that ``setup.py`` computes, or that setuptools-scm finds where neither
+    file has a version, is that of its ``PKG-INFO``.
 
     ``quiet`` suppresses this read's own ``WARNING:`` lines (default
     ``False``) -- for a caller re-reading the same project a second time;
@@ -282,8 +281,9 @@ def read_setuptools(
             :class:`~pitloom.messages.CodedValueError`.
     """
     cfg_options, config = _read_cfg_options(project_dir, read_config)
-    named = bool(option_value(cfg_options, "name"))
-    py_options = _read_py_options(project_dir, named=named, quiet=quiet)
+    name = option_value(cfg_options, "name") or ""
+    py_options = _read_py_options(project_dir, name=name, quiet=quiet)
+    has_version = "version" in cfg_options or "version" in py_options
     cfg_options, py_options = known_options(cfg_options, py_options)
     metadata, licence_from = build_setuptools_project(
         cfg_options, py_options, quiet=quiet
@@ -303,16 +303,16 @@ def read_setuptools(
         str(project_dir / file) for file in metadata.version_placeholder_files
     )
     if not metadata.version:
-        # an unpacked sdist's, as beside a [project] table
-        version, entry = pkg_info_version(project_dir, metadata.name)
-        if version is not None and entry is not None:
-            metadata.version = version
-            metadata.provenance["version"] = entry
-    if not metadata.version:
         stated = cfg_options.get("version")
         metadata.unresolved_version = setuptools_version_setting(
             project_dir,
             read_pyproject_toml(project_dir),
             cfg_directive=stated is not None and not stated.placeholder,
         )
+    if metadata.unresolved_version is not None and not has_version:
+        # setuptools-scm, which reads an sdist's before it asks an SCM
+        version, entry = pkg_info_version(project_dir, metadata.name)
+        if version is not None and entry is not None:
+            metadata.version, metadata.unresolved_version = version, None
+            metadata.provenance["version"] = entry
     return metadata, config

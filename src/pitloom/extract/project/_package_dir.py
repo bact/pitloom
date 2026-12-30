@@ -37,9 +37,9 @@ from typing import Any, Final, NamedTuple
 from pitloom._toml_io import load_toml_file
 from pitloom.core.internal_error import reraise_internal
 from pitloom.extract.project._setup_cfg_values import cfg_list_items
+from pitloom.extract.project._setup_literal import setup_literal
 from pitloom.extract.project._unresolved_version import table_at
 from pitloom.extract.project.setup_calls import setup_calls
-from pitloom.extract.project.setuptools_py import setup_literal
 from pitloom.extract.python_parse import parse_source
 from pitloom.messages.targets import is_input_file
 

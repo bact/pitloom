@@ -11,9 +11,20 @@ See also: :mod:`pitloom.extract.project.setuptools_py` (their keywords).
 from __future__ import annotations
 
 import ast
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
+from typing import Final
 
-__all__ = ["iter_setup_calls", "setup_calls"]
+from packaging.utils import canonicalize_name
+
+__all__ = [
+    "calls_of_one_project",
+    "iter_setup_calls",
+    "possible_setup_calls",
+    "setup_calls",
+]
+
+#: The packages whose modules' ``setup()`` builds a distribution.
+_SETUP_PACKAGES: Final = ("setuptools", "distutils", "skbuild", "numpy.distutils")
 
 
 def _is_setup_call(node: ast.AST) -> bool:
@@ -36,18 +47,38 @@ def iter_setup_calls(tree: ast.AST) -> Iterator[ast.Call]:
             yield node
 
 
+def _constant_truth(test: ast.expr) -> bool | None:
+    """Whether *test* is true whatever the file is run with: of a constant, or
+    ``not`` one; ``None`` for any other."""
+    negated = isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not)
+    value = test.operand if isinstance(test, ast.UnaryOp) and negated else test
+    return bool(value.value) != negated if isinstance(value, ast.Constant) else None
+
+
+def _running_parts(node: ast.AST) -> Iterable[ast.AST]:
+    """The parts of *node* that may run where it stands: not the body of a
+    ``lambda``, nor the branch a constant test does not take."""
+    if isinstance(node, ast.Lambda):
+        return [node.args]
+    if isinstance(node, (ast.If, ast.While, ast.IfExp)):
+        truth = _constant_truth(node.test)
+        if truth is not None:
+            taken = node.body if truth else node.orelse
+            return taken if isinstance(taken, list) else [taken]
+    return ast.iter_child_nodes(node)
+
+
 # pylint: disable-next=too-few-public-methods
 class _RunningCode:
-    """What the code of a module that may run holds: its ``setup()`` calls
-    and the names it imports. The body of a function runs only when code
-    that runs names it (a call, an attribute, a string for ``getattr``); one
-    with a decorator, or of a class, may be called by other code. A function
-    of the file named ``setup`` stands for setuptools': its calls count, not
-    those in it."""
+    """The ``setup()`` calls in the code of a module that may run. The body of
+    a function runs only when code that runs names it (a call, an attribute, a
+    string for ``getattr``); one with a decorator, or of a class, may be called
+    by other code. A function of the file named ``setup`` stands for
+    setuptools': its calls count, not those in it (*wrapped*)."""
 
     def __init__(self, tree: ast.Module) -> None:
         self.calls: list[ast.Call] = []
-        self.imported: set[str] = set()
+        self.wrapped: list[ast.stmt] = []
         self._named: set[str] = set()
         #: The functions not named so far, by name.
         self._waiting: dict[str, list[ast.stmt]] = {}
@@ -65,11 +96,7 @@ class _RunningCode:
                 is_method = isinstance(part, (ast.FunctionDef, ast.AsyncFunctionDef))
                 self._left += ast.iter_child_nodes(part) if is_method else [part]
             return
-        if isinstance(node, (ast.Import, ast.ImportFrom)):
-            self.imported |= {
-                (alias.asname or alias.name).partition(".")[0] for alias in node.names
-            }
-        elif isinstance(node, ast.Name):
+        if isinstance(node, ast.Name):
             self._name(node.id)
         elif isinstance(node, ast.Attribute):
             self._name(node.attr)
@@ -77,15 +104,15 @@ class _RunningCode:
             self._name(node.value)
         elif isinstance(node, ast.Call) and _is_setup_call(node):
             self.calls.append(node)
-        self._left += ast.iter_child_nodes(node)
+        self._left += _running_parts(node)
 
     def _define(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
         """Take what the ``def`` statement *node* runs itself, and its body
         when it may run."""
         self._left += [node.args, *node.decorator_list]
         if node.name == "setup":
-            return
-        if node.decorator_list or node.name in self._named:
+            self.wrapped += node.body
+        elif node.decorator_list or node.name in self._named:
             self._left += node.body
         else:
             self._waiting.setdefault(node.name, []).extend(node.body)
@@ -95,22 +122,101 @@ class _RunningCode:
         self._left += self._waiting.pop(name, [])
 
 
-def _of_a_module(call: ast.Call, imported: set[str]) -> bool:
-    """Whether *call* calls plain ``setup``, or that of one of *imported*."""
-    if isinstance(call.func, ast.Name):
-        return True
+def _imported_names(tree: ast.Module) -> dict[str, set[str]]:
+    """Each name *tree* imports -> what it stands for, dotted."""
+    found: dict[str, set[str]] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                root = alias.name.partition(".")[0]
+                bound = (alias.asname, alias.name) if alias.asname else (root, root)
+                found.setdefault(bound[0], set()).add(bound[1])
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            for alias in node.names:
+                bound = alias.asname or alias.name, f"{node.module}.{alias.name}"
+                found.setdefault(bound[0], set()).add(bound[1])
+    return found
+
+
+def _is_of_a_build(call: ast.Call, imported: dict[str, set[str]]) -> bool:
+    """Whether *call* calls plain ``setup``, or that of a module of
+    :data:`_SETUP_PACKAGES`, by the names *imported*."""
     func: ast.expr = call.func
+    attributes: list[str] = []
     while isinstance(func, ast.Attribute):
+        attributes.append(func.attr)
         func = func.value
-    return isinstance(func, ast.Name) and func.id in imported
+    if not attributes:
+        return True
+    roots = imported.get(func.id, ()) if isinstance(func, ast.Name) else ()
+    called = (".".join([root, *reversed(attributes)]) for root in roots)
+    return any(
+        name.startswith(f"{package}.") for name in called for package in _SETUP_PACKAGES
+    )
+
+
+def _stated_name(call: ast.Call) -> str | None:
+    """The project name *call* states as a literal, normalised."""
+    for keyword in call.keywords:
+        if keyword.arg == "name" and isinstance(keyword.value, ast.Constant):
+            name = keyword.value.value
+            if isinstance(name, str) and name.strip():
+                return canonicalize_name(name.strip())
+    return None
+
+
+def _outside_functions(tree: ast.Module) -> set[int]:
+    """The ``id()`` of each ``setup()`` call of *tree* in no function."""
+    found: set[int] = set()
+    left: list[ast.AST] = [tree]
+    while left:
+        node = left.pop()
+        if _is_setup_call(node):
+            found.add(id(node))
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            left += ast.iter_child_nodes(node)
+    return found
+
+
+def possible_setup_calls(tree: ast.Module) -> list[ast.Call]:
+    """The ``setup()`` calls of *tree*, a ``setup.py``, that may be the
+    build's: those in no function first, then in the order written.
+
+    A call is one in code that may run, of plain ``setup`` or of a module of
+    :data:`_SETUP_PACKAGES`, not of another object (``django.setup()``). Where
+    there is none, the first such call in code nothing is seen to run, else
+    the first of any object. More than one where which of them runs is not
+    known: the branches of an ``if``, a ``try`` and its ``except``."""
+    code = _RunningCode(tree)
+    imported = _imported_names(tree)
+    calls = [call for call in code.calls if _is_of_a_build(call, imported)]
+    every = list(iter_setup_calls(tree))
+    if not calls:
+        first = [call for call in every if _is_of_a_build(call, imported)][:1]
+        return first or every[:1]
+    if not any(_stated_name(call) for call in calls):
+        # The file's own setup() may state the name its callers do not.
+        within = {id(node) for part in code.wrapped for node in ast.walk(part)}
+        if id(every[0]) in within and _stated_name(every[0]):
+            return every[:1]
+    outside = _outside_functions(tree)
+    return sorted(
+        calls, key=lambda call: (id(call) not in outside, call.lineno, call.col_offset)
+    )
+
+
+def calls_of_one_project(calls: list[ast.Call]) -> list[ast.Call]:
+    """*calls* themselves, or where the names they state as literals differ
+    (as projects' names do: PEP 503), those that state the first; one that
+    states none (or has a ``**``) agrees with any."""
+    names = [_stated_name(call) for call in calls]
+    stated = [name for name in names if name is not None]
+    if len(set(stated)) < 2:
+        return calls
+    return [call for call, name in zip(calls, names, strict=True) if name == stated[0]]
 
 
 def setup_calls(tree: ast.Module) -> list[ast.Call]:
-    """The ``setup()`` calls of *tree*, a ``setup.py``, that may be the
-    build's, in the order written: those in code that may run; not the
-    ``setup()`` of an object (``logger.setup()``) beside one of a module
-    (``setuptools.setup()``). More than one where which of them runs is not
-    known: the branches of an ``if``, a ``try`` and its ``except``."""
-    code = _RunningCode(tree)
-    calls = [call for call in code.calls if _of_a_module(call, code.imported)]
-    return sorted(calls or code.calls, key=lambda call: (call.lineno, call.col_offset))
+    """The ``setup()`` calls of *tree* that may build the project read:
+    :func:`possible_setup_calls`, :func:`calls_of_one_project`."""
+    return calls_of_one_project(possible_setup_calls(tree))

@@ -267,7 +267,7 @@ _IN_LIB = "d = {'': 'lib'}\n"
         pytest.param(f"{_IN_LIB}setup(**dict(package_dir=d))", id="unpacked"),
         # The first call is not the one that runs, or not known to be.
         pytest.param(
-            "if 0:\n    setup(package_dir={'': 'src'})\n"
+            "if setup is None:\n    setup(package_dir={'': 'src'})\n"
             "else:\n    setup(package_dir={'': 'lib'})",
             id="two-calls",
         ),

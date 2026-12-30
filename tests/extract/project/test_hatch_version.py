@@ -17,8 +17,10 @@ from unittest import mock
 
 import pytest
 from hatchling.version import core
+from hatchling.version.source.code import CodeSource
 from hatchling.version.source.regex import RegexSource
 
+from pitloom.core.pep440 import parse_version
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project import read_project
 from pitloom.extract.project._unresolved_version import HATCH_DEFAULT_PATTERN
@@ -104,3 +106,39 @@ def test_the_pattern_of_the_project_is_not_compiled(tmp_path: Path) -> None:
     ) as read:
         _read(tmp_path, "V = 1\n", 'pattern = "(?P<version>"')
     read.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("module", "version"),
+    [
+        ('"""D."""\nfrom os import *\n__version__: str = "1.2"\n', "1.2"),
+        ('__version__ = VERSION = "1.2.0-rc1"\n', "1.2.0rc1"),
+        ('__version__ = "1"\n__version__ += ".2"\n', None),
+        ('__version__ = "1"\nif 1:\n    __version__ = "2"\n', None),
+        ('__version__ = "1"\ndef __version__(): pass\n', None),
+        ('__version__ = "1"\nfrom os import name as __version__\n', None),
+        ('__version__ = "1"\nfrom os import *\n', None),
+        ('__version__ = "1"\ndel __version__\n', None),
+        ('if 1:\n    __version__ = "1"\n', None),
+        ("__version__ = 1.2\n", None),
+        ('__version__ = ("1", "2")\n', None),
+        ('__version__ = "1.2 beta"\n', None),
+        ('__version__ = " 1.2"\n', None),
+        ('__version__ = "1." + "2"\n', None),
+    ],
+    ids=[
+        "annotated", "chained", "augmented", "again", "function", "import", "star",
+        "deleted", "block", "number", "tuple", "rewritten", "space", "expression",
+    ],
+)  # fmt: skip
+def test_the_code_source_takes_a_name_bound_once(
+    module: str, version: str | None, tmp_path: Path
+) -> None:
+    """What is taken is what Hatchling's own run of the file gives."""
+    metadata = _read(tmp_path, module, 'source = "code"')
+    assert metadata.version == version
+    assert (metadata.unresolved_version is None) == (version is not None)
+    if version is not None:
+        source = CodeSource(str(tmp_path), {"path": "d/v.py"})
+        built = source.get_version_data()["version"]
+        assert parse_version(built) == parse_version(version)

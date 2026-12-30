@@ -80,7 +80,8 @@ class SetupOption:
     and the claim of ``setup.cfg``'s ``version``. *placeholder*: the file
     stated the placeholder ``UNKNOWN`` (a version), held as no value
     (:func:`placeholder_option`). *unknown*: the file gives the option a
-    value that only running it tells (:func:`unknown_option`).
+    value that only running it tells (:func:`unknown_option`); a *value* is then
+    that of a build of the project, from its ``PKG-INFO``.
     """
 
     value: Any
@@ -95,6 +96,10 @@ class SetupOption:
 
 #: A file's options, keyed by setuptools option name.
 SetupOptions = dict[str, SetupOption]
+
+
+#: The options that state the licence, the first that does taken.
+LICENCE_OPTIONS = ("license_expression", "license", "classifiers")
 
 
 def placeholder_option() -> SetupOption:
@@ -114,11 +119,21 @@ def known_options(
     cfg: SetupOptions, py: SetupOptions
 ) -> tuple[SetupOptions, SetupOptions]:
     """*cfg* and *py* less each option whose value in *py* is not known: the
-    project states it, and neither file says what it is."""
+    project states it, and neither file says what it is; one that a build of
+    the project told is kept in *py*. Of the licence
+    options, less those after it too: a build uses them where it states
+    none, which is not known."""
     unknown = {key for key, option in py.items() if option.unknown}
+    for index, key in enumerate(LICENCE_OPTIONS):
+        if key in unknown:
+            unknown.update(LICENCE_OPTIONS[index:])
     return (
         {key: option for key, option in cfg.items() if key not in unknown},
-        {key: option for key, option in py.items() if key not in unknown},
+        {
+            key: option
+            for key, option in py.items()
+            if key not in unknown or (option.unknown and option.value is not None)
+        },
     )
 
 
@@ -219,10 +234,6 @@ def merge_setup_options(cfg: SetupOptions, py: SetupOptions) -> SetupOptions:
 def option_value(options: SetupOptions, key: str) -> Any:
     option = options.get(key)
     return None if option is None else option.value
-
-
-#: The options that state the licence, the first that does taken.
-LICENCE_OPTIONS = ("license_expression", "license", "classifiers")
 
 
 def resolve_setuptools_licence(
