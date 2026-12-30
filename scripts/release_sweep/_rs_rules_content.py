@@ -39,6 +39,20 @@ CONTENT: tuple[Rule, ...] = (
     ),
     Rule(
         PROJECT,
+        "A local project's own code, and an installed plugin's metadata hook, "
+        "runs only with `--allow-build`: `[config-unsafe/project-code]` names "
+        "what is left out, and no such code makes the file listing fail",
+        (1006,),
+        "runs only with `--allow-build`; a `WARNING:` names what is",
+        (
+            "message WARNING [[]config-unsafe/project-code] added",
+            "message WARNING [[]file-discovery-unusable] gone",
+            "message WARNING [[]file-discovery-unusable] reworded",
+        ),
+        runs=("p-*", "cli-project-code-*"),
+    ),
+    Rule(
+        PROJECT,
         "No entry for the readme, keywords and Python requirement",
         (707,),
         "readme, keywords and Python requirement get no entry",
@@ -230,8 +244,7 @@ CONTENT: tuple[Rule, ...] = (
         lost="by which rule a licence file was read (`single-text`, "
         "`text-variant`, `stated-in-file`, `stated-twin`: 95 runs); a licence "
         "expression as written, where only case or order changed (`cc-by-4.0`, "
-        "`MPL-2.0 AND MIT`: 32 runs; the claim has `change: form`); the step "
-        "`trailing_name` of a name read (`MIT License (MIT)`: 8 runs; asked); the text "
+        "`MPL-2.0 AND MIT`: 33 runs; the claim has `change: form`); the text "
         "in a dependency's `License` field, and in its claim the file that has "
         "it (pip-api, pyshacl, fickling, html5rdf: 2 runs). Of the other runs "
         "counted here the same entries moved to the package",
