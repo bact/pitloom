@@ -22,6 +22,9 @@ and how it was found. This page has what that costs, and the places where the co
 grew faster than the input. Unless it says otherwise: CPU seconds, user and system,
 one Linux machine, Python 3.13, 0.25.2 against 0.26.0. Read a ratio to about 0.1.
 
+**Who read**: a "reader" or "review" on this page is an automated one, by a language
+model that had not seen the change before, not a person.
+
 **Provisional**: section 1 describes 0.26.0. Later releases change it, and a rerun
 of the benchmark on real packages will replace its numbers.
 
@@ -90,14 +93,14 @@ each was fixed, on machines more or less busy: read the growth, not the last dig
   Do: ask of each record type how its size grows with the number of candidates.
 - **The profile shows one loop; there are more behind it.** The licence comparison
   looked like one loop. Fixing it uncovered others: 600 plain-word classifiers had
-  taken 259 s, 600 broken expressions 84 s (busy machine). A fresh reader then found
-  three more routes to the same pairs, and a later reader one of 64.5 s for 400
+  taken 259 s, 600 broken expressions 84 s (busy machine). A fresh automated reader then found
+  three more routes to the same pairs, and a later one another, of 64.5 s for 400
   licences that share their words.
   Do: vary the shape of the input, not only its size: all equal, all different, all
   sharing one part, all broken.
 - **A regular expression written for a check can be the slow part.** `\s*` before
   `.*\s` took 1.0 / 3.9 / 15.9 s on 10,000 / 20,000 / 40,000 spaces. Found in
-  review, before it was merged; every test passed.
+  an automated review, before it was merged; every test passed.
   Do: give each new pattern a long run of the one character that two of its parts
   both take.
 
@@ -113,7 +116,7 @@ each was fixed, on machines more or less busy: read the growth, not the last dig
   Do: multiply a connect timeout by the addresses of the name.
 - **One byte every 2 s never times out.** A socket timeout starts again with each
   read. 8 dependencies took 109 s. The first fix bounded the body and forgot the
-  headers; a review found it, the tests had not.
+  headers; an automated review found it, the tests had not.
   Do: test with a server that drips the headers, and one that drips the body.
 - **The limit was for each wheel, and a job has many.** `embed-wheel dist/*.whl`
   waited and warned once for every wheel.
@@ -141,7 +144,7 @@ each was fixed, on machines more or less busy: read the growth, not the last dig
   tests failed, in the full suite only (#1005).
   Do: when provenance is read from the call stack, treat every new wrapper as a
   change of evidence.
-- **A reader who had not seen the code found what tests and author did not**: three
+- **A language model given the code fresh found what the tests and the author did not**: three
   slow routes, the headers of a slow server, the pattern above. All tests were green
   each time.
   Do: ask the reader for an input that is slow, not for an opinion of the code.

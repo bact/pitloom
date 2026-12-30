@@ -21,6 +21,10 @@ given an input whose problem is known, are the lines, the exit status and the
 SBOM's own records what the user pages promise? The numbers are those of
 Pitloom 0.26.0 and of the days before it, 2026-12-25 to 2026-12-30.
 
+**Who read**: every "reading", "review" and "reader" on this page is an automated
+one, by a language model, not by a person. No users were studied: "what a user is
+told" is what the lines say, not what people understood.
+
 ## 1. The method in numbers
 
 - **Write the expectation from the pages, before the first run.** A scenario is a
@@ -42,7 +46,7 @@ Pitloom 0.26.0 and of the days before it, 2026-12-25 to 2026-12-30.
   text; one that a run no longer shows fails the run as `gone`; a crash or a
   leaked secret cannot be listed at all (#925).
   Do: let the list of known faults only shrink by itself.
-- **The writer of an expectation errs too.** When the SBOM's values were added to
+- **The writer of an expectation errs too**, here a language model. When the SBOM's values were added to
   the expectations, about 15 of them differed because the page had been misread, not
   because the program was wrong (count noted at the time, not repeated).
   Do: correct an expectation from the page only, and say which sentence.
@@ -91,9 +95,9 @@ Pitloom 0.26.0 and of the days before it, 2026-12-25 to 2026-12-30.
 
 ## 3. Levels need one written rule
 
-Reading 13 lines side by side against one rule (what was left out or done instead
-is a `WARNING:`; a status or a hint is an `INFO:`) moved four up and one down, and
-corrected effects. Each had passed its own review.
+A language model read 13 lines side by side against one rule (what was left out or
+done instead is a `WARNING:`; a status or a hint is an `INFO:`). That moved four up
+and one down, and corrected effects. Each had passed its own automated review.
 
 - A withdrawn (yanked) release was read with an `INFO:`; the SBOM describes software
   its author took back. Now a `WARNING:` (#956).
@@ -105,17 +109,17 @@ corrected effects. Each had passed its own review.
   Do: put all lines of one level in one table with their effect, and read down
   the column. One line at a time, each looks right.
 
-## 4. What only reading found
+## 4. What only automated reading found
 
 The tool finds what its author thought to expect. Three other ways found the rest.
 
-- **Reading every line by eye.** After the scenarios passed, a reading of all lines
-  found an sdist called `DIR=`, a hint `did you mean offline?` for the misspelt
+- **Reading every line, not only the expected ones.** After the scenarios passed, a
+  language model read all lines and found an sdist called `DIR=`, a hint `did you mean offline?` for the misspelt
   setting `no-ofline` (its opposite), and Python's own words, `argument of type
   'int' is not iterable`, for a fragment that is the number 1 (#978).
   Do: for each hint, try the negation of the option it suggests.
-- **Reading the pages against the code.** A full read of the user pages corrected 24
-  of them (#984) and found six faults in the code (#995). The worst: embedding an SBOM
+- **Reading the pages against the code.** A language model read all user
+  pages; that corrected 24 of them (#984) and found six faults in the code (#995). The worst: embedding an SBOM
   replaced another party's SBOM of the same file name, exit 0, no line; one with
   another name was kept, with a warning. All scenarios passed at that time.
   Do: read the pages as claims, and run each one.
@@ -124,8 +128,9 @@ The tool finds what its author thought to expect. Three other ways found the res
   on each call, so a handler added there is gone. The example now uses the root
   logger (#984).
   Do: run each example of a page as a user would, and check its output.
-- **Answering questions from the lines.** 59 user questions on the same inputs were
-  answered from the lines and the skills. No answer was wrong, yet the
+- **Answering questions from the lines.** 59 questions on the same inputs,
+  written as a user might ask them, were answered by a language model from the lines
+  and the skills; no person asked or answered one. No answer was wrong, yet the
   exercise found lines that say too little: an embed that fails in a later step did
   not say that the wheel already holds the new SBOM (#980).
   Do: ask of each error line "what state are my files in now?"
@@ -136,8 +141,8 @@ The tool finds what its author thought to expect. Three other ways found the res
   of "free of charge" was declared and concluded `MIT`, with no line. The matcher
   scored it 0.992, and 1.0 with "never sell" added. No scenario had an altered text,
   because no page spoke of one. A file is now read as a licence only if its whole
-  text is there (#982); a small change inside the text is still not found, and
-  the page says so.
+  text is there (#982); in 0.26.0 a small change inside the text is still not
+  found, and the page says so; a check of the words is planned for 0.26.1.
   Do: list the inputs that no page mentions; they are the ones no
   page-derived test has.
 - **Coverage of codes is partial.** 126 of 300 codes have a scenario. The others
