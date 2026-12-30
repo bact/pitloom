@@ -40,6 +40,7 @@ prefix uses.
 | `<line>` | the line of a requirements file, counted from 1 as pip counts it (str.splitlines(); a continued line by its first) |
 | `<lock-key>` | the lock-file key the line is about: `_meta.pipfile-spec`, `category`, `created-by`, `default`, `default-groups`, `dependencies`, `extra`, `extras`, `groups`, `lock-version`, `marker`, `metadata.lock-version`, `metadata.lock_version`, `name`, `optional-dependencies`, `package`, `packages`, `version` |
 | `<lock-value>` | a value as the lock file or the line states it, on one line, a URL's credentials masked, cut to 120 characters (`...` after it when cut), in quotes, escaped when it holds a control character |
+| `<locked-versions>` | the several versions a lock holds one package at, sorted, comma-separated, each on one line, a URL's credentials masked, cut to 120 characters (`...` after it when cut), in quotes, escaped when it holds a control character |
 | `<sha256>` | the SHA-256 of the bytes read, in hex |
 | `'<member>'` | an archive member's name as the archive stores it, in quotes, a URL's credentials masked, cut to 500 characters with `...` before the closing quote, escaped when it holds a control character |
 | `<members>` | archive member names, each shown as a member is, comma-separated, at most 10 then `and N more` |

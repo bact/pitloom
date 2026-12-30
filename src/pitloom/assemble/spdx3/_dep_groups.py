@@ -33,6 +33,11 @@ from pitloom.assemble.spdx3._dep_declared_pin import (
     _declared_pin,
     _extract_exact_pin,
 )
+from pitloom.assemble.spdx3._dep_locked_several import (
+    NotLocked,
+    by_name,
+    without_other_installed,
+)
 from pitloom.assemble.spdx3._dep_misnamed import Fit, MisnamedFolders
 from pitloom.assemble.spdx3._dep_name import dependency_name, named_dependencies
 from pitloom.assemble.spdx3._dep_scope import DependencyScopes
@@ -109,6 +114,9 @@ class Declared:
     #: The installed folders of two names it could be in
     #: (:mod:`~pitloom.assemble.spdx3._dep_misnamed`).
     folders: tuple[Fit, ...] = ()
+    #: What it had, where its lock holds other versions
+    #: (:mod:`~pitloom.assemble.spdx3._dep_locked_several`).
+    not_locked: NotLocked | None = None
 
 
 @dataclass(frozen=True)
@@ -138,6 +146,14 @@ class DependencyGroup:
                 ):
                     return declared
         return None
+
+    @property
+    def not_locked(self) -> NotLocked | None:
+        """The installed version the package has not, as its lock holds others;
+        ``None`` where it has a version, or none is installed."""
+        if self.standing is not None:
+            return None
+        return next((d.not_locked for d in self.declared if d.not_locked), None)
 
     @property
     def on_pypi(self) -> bool:
@@ -296,6 +312,7 @@ def group_dependencies(
     locked_versions: dict[str, str] | None = None,
     claims_of: Callable[[str], tuple[cm.Claim, ...]] = lambda _: (),
     misnamed: MisnamedFolders | None = None,
+    several: Sequence[SeveralVersions] = (),
 ) -> DependencyGroups:
     """Resolve *dependencies* once (``resolve_dependency_with_conflict``,
     :mod:`pitloom.assemble.spdx3._dep_version_conflict`, which logs its
@@ -312,6 +329,9 @@ def group_dependencies(
     (:func:`_version_in_group`). An installed folder that is named for another
     package than its metadata states has one ``WARNING:``, and may give a
     version (*misnamed*, the folders of the document, its own when ``None``).
+    An installed version that is none of those the lock holds of a package of
+    *several* is not taken
+    (:func:`~pitloom.assemble.spdx3._dep_locked_several.without_other_installed`).
     *claims_of*: the claims of a string, none when its list's entry has them."""
     dependencies = named_dependencies(dependencies)
     scopes = DependencyScopes(dependencies, project_name)
@@ -325,7 +345,8 @@ def group_dependencies(
         if not scopes.is_self_reference(dep)
     )
     misnamed = MisnamedFolders([project_name]) if misnamed is None else misnamed
-    resolved = _against_installed(misnamed.settle(resolved))
+    resolved = without_other_installed(misnamed.settle(resolved), by_name(several))
+    resolved = _against_installed(resolved)
     misnamed.say(resolved)
     grouped: dict[tuple[str, str], list[Declared]] = {}
     real_pins, pins_here = _real_pins(resolved), _pins_here(resolved)
@@ -385,16 +406,14 @@ def _locked_conflicts(
 def _names_given(
     metadata: ProjectMetadata,
     transitive_only: Sequence[str],
-    several_versions: Sequence[SeveralVersions],
+    several: Sequence[SeveralVersions],
 ) -> Iterator[str]:
     """Each name *metadata* gives a package: the project's own, those it declares
-    and those of its lock, one pinned at several versions among them."""
+    and those of its lock, one pinned at several versions (*several*) among them."""
     yield metadata.name
     for dep in (*metadata.dependencies, *transitive_only):
         yield dependency_name(dep) or ""
-    origin = metadata.stated_lock_origin()
-    held = () if origin is None else origin.several_versions
-    yield from (one.package for one in (*held, *several_versions))
+    yield from (one.package for one in several)
 
 
 def _locked_entry(metadata: ProjectMetadata) -> str:
@@ -422,9 +441,10 @@ def project_dependencies(
     locked_provenance = _locked_entry(metadata)
     if not locked_provenance and (locked_versions or transitive_only):
         locked_provenance = caller_list_entry(LOCKED_DEPENDENCIES)
-    misnamed = MisnamedFolders(
-        _names_given(metadata, transitive_only, several_versions)
-    )
+    origin = metadata.stated_lock_origin()
+    held = () if origin is None else origin.several_versions
+    several = (*held, *several_versions)
+    misnamed = MisnamedFolders(_names_given(metadata, transitive_only, several))
     direct = group_dependencies(
         metadata.dependencies,
         metadata.name,
@@ -435,6 +455,7 @@ def project_dependencies(
             listing=metadata.provenance.get("dependencies", ""),
         ),
         misnamed=misnamed,
+        several=several,
     )
     transitive = group_dependencies(transitive_only, metadata.name, misnamed=misnamed)
     return ProjectDependencies(

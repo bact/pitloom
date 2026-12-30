@@ -83,7 +83,7 @@ The version claim follows the way the version was chosen
 | an exact pin of the requirement (`six==1.0.0`) | the declared list's claim, `Method: parsed`, located at the list's key (no index of the item) |
 | the lock's version | the lock's claim, `Location: version` (a pin file names no key), `Package: <name>` |
 | the environment Pitloom runs in | `Source: installed metadata`, `Kind: environment`, `Asserter: sbom-tool`, `Method: derived`, `Technique: environment-inspection`, `Basis: measured`; the source is the metadata file for [a folder of two names](#a-folder-of-two-names) |
-| none | no entry, and no `software_packageVersion` (Pitloom 0.25.2 wrote `unknown`, also for a bundled library) |
+| none, or an installed one that is none of the several the lock holds | no entry, and no `software_packageVersion` (Pitloom 0.25.2 wrote `unknown`, also for a bundled library) |
 
 `Rule: explicit-pin` is on the version claim when the version stood over
 another one the project states: see the next section.
@@ -146,7 +146,12 @@ It is read as [any `conflict/1` record](metadata-provenance-project.md#conflicts
 A package the lock pins at several versions, for the project's dependencies or
 for its extras, is left out of the lock's versions, with a `WARNING:`
 (`lock-entry-conflict`). Its package then has the version installed where
-Pitloom runs, or none. The main package has a
+Pitloom runs, if that is one of the locked ones (PEP 440), whatever the marker it
+is locked for. If it is another, the package has no version, and no licence,
+author or URL from the installed copy, which is of another release; a `WARNING:`
+says so (`dependency-pin-conflict/not-locked`), and the package's `conflict/1`
+record of `version` has each locked version and the installed one as
+`passed-over`, with the rule `no-rule`. The main package has a
 `conflict/1` record of it, field `locked_dependency`: each version is a
 `passed-over` candidate with `value_type: version` and the package's name in
 `package`, no candidate is `selected`, and the `rule` is `no-rule`. A

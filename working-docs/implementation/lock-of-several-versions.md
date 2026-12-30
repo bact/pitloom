@@ -1,0 +1,44 @@
+---
+Created: 2026-12-30
+Last-Modified: 2026-12-30
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# A dependency its lock holds at several versions
+
+See also: [roadmap.md](../design/roadmap.md),
+[installed-folder-of-two-names.md](installed-folder-of-two-names.md),
+`src/pitloom/assemble/spdx3/_dep_locked_several.py`,
+`src/pitloom/core/locked_conflict.py` (the lock's own record).
+
+**Status:** built for 0.26.1. flask 3.1.3's `uv.lock` holds `click` 8.1.8 and
+8.3.1, by marker; Pitloom evaluates no marker of a lock, so the lock gives no
+version, and the SBOM had the installed one, 8.5.1.
+
+## Ruling (owner, 2026-12-30)
+
+"Use installed version only if it's one of the locked ones."
+
+## Taken, owner to confirm
+
+- The installed version is used also when it is locked for a marker that is false
+  here: the ruling asks for a locked one, and a lock's marker is not evaluated.
+- Nothing else is read from an installed copy whose version is refused (licence,
+  author, URLs): it is another release. PyPI's record of the name is still asked
+  when online, as for any dependency with no version.
+- The reason is a conflict record of the dependency's `version`, each version
+  `passed-over` under `no-rule`, as the lock's own record on the main package,
+  which does not name the installed one. No source outcome has a fitting reason:
+  the copy was read, and nothing in it is wrong.
+- PEP 440 as it is: `2.1.0+cu118` installed is not `2.1.0` locked.
+
+## What it reaches
+
+- The project's declared dependencies, extras included, with `pylock.toml`,
+  `uv.lock`, `poetry.lock`, `pdm.lock` or `Pipfile.lock`.
+- Not a transitive package at several versions: it was in no list before either.
+- Not `requirements.txt` with one package at two versions: none of its pins is
+  read, so it is no lock.
+- Not `loom env`, a wheel or the build hook: none reads a lock.

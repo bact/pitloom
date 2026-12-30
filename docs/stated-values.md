@@ -260,6 +260,7 @@ warnings for the project's other fields are printed too.
 | exact pin whose marker is false here, lock | the locked version | one `INFO:` (`dependency-pin-conflict/marker`) |
 | dataset references | the first | one `WARNING:` (`dataset-conflict`) |
 | lock file entries | neither: the package is left out of the transitive list | one `WARNING:` (`lock-entry-conflict`) |
+| lock file entries, installed | the installed version if the lock has it, else none | for none, a conflict annotation and one `WARNING:` (`dependency-pin-conflict/not-locked`) |
 
 A `NONE` against a real licence is a conflict where licences are compared.
 By default a dependency's stated `NONE` is final: its licence files are not

@@ -28,6 +28,8 @@ and this project adheres to
   gives a dependency only its version, if both agree
   (`[installed-metadata-unusable/name]`) ([#000])
 - `loom env` warns of such a folder ([#000])
+- A dependency locked at several versions has the installed version only if it is
+  one of them, else none (`[dependency-pin-conflict/not-locked]`) ([#000])
 
 ## [0.26.0] - 2026-12-30
 
