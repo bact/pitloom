@@ -117,9 +117,13 @@ WARNING: FILE=pyproject.toml: the project's own build code is not run without --
 
 - The file list may miss a file that code would add.
 - A PDM version can depend on the flag: a `source = "scm"` with a
-  `version_format`, or in a repository whose own Git settings define a clean
-  filter, which Git would start. It is read with `--allow-build`; without
-  it the line names the flag (`[dynamic-field-needs-build]`).
+  `version_format`, with a `tag_regex` other than PDM's own, a `tag_filter` in a Mercurial
+  repository, or in a repository whose own Git settings define a clean filter,
+  which Git would start; also a `source = "file"` with a `pattern` other than
+  PDM's own. A pattern the project wrote can take time without end. Such a
+  version is read with `--allow-build`; without it the line says that it is
+  not, and names the flag where the run has one
+  (`[dynamic-field-needs-build]`).
   With the flag `pdm_build.py` is loaded for the version too, as in a build:
   one that sets `PDM_BUILD_SCM_VERSION` decides it.
 - The name and other metadata do not: Pitloom reads them without running
