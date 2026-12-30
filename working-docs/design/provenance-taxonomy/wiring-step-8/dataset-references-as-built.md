@@ -18,8 +18,8 @@ in a GGUF reader, in `--enrich` and in the assembler;
 end. The value kept stays, but a credential in it is written masked in every place
 (the location, the PURL), accepted or not, as of each value of a conflict record
 ([url-credentials.md](../../../../docs/url-credentials.md#values-of-a-conflict-record)).
-A PURL written masked is no credential, except that a URL in it with an `@` in
-its path too (`https://***:***%40x.org/@s/p`) is still told of and refused: the
+A PURL written masked is no credential, except that a URL in it with a later
+`@` too, in its path or query (`https://***:***%40x.org/@s/p`), is still told of and refused: the
 `@` cannot be told from the end of a password. Taken, owner to confirm:
 
 - The licence too: one that stands is `selected` in `license_declared` by

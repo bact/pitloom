@@ -17,7 +17,7 @@ from dataclasses import dataclass, replace
 from typing import Final
 
 from pitloom.core.claim import Claim
-from pitloom.core.untrusted_text import escape_display_controls
+from pitloom.core.untrusted_text import escape_display_controls, escape_lone_surrogates
 from pitloom.messages.files import Cap
 
 __all__ = [
@@ -41,8 +41,8 @@ PASSED_OVER_CHARS_CAP: Final = Cap(
 def written_chars(text: str) -> int:
     """How many characters the SBOM takes for *text*, a value of a record: a
     string of a statement, itself a string of the document, so a control
-    character is nine."""
-    written = escape_display_controls(text)
+    character written as an escape (``\\u0001``) is nine."""
+    written = escape_display_controls(escape_lone_surrogates(text))
     for _ in range(2):
         written = json.dumps(written, ensure_ascii=False)
     return len(written) - len(json.dumps('""'))
