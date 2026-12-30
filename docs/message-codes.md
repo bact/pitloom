@@ -157,7 +157,7 @@ the table of prefixes.
   `license-db-missing`, `license-db-unusable`, `license-lfs-pointer`,
   `license-record-invalid`, `license-relationship-invalid`
 - [Licence conflicts](message-codes-licence-conflicts.md): `license-conflict`,
-  `license-conflict/license-file`
+  `license-conflict/fragment`, `license-conflict/license-file`
 - [Licence expressions](message-codes-licence-expressions.md):
   `license-expression-invalid`, `license-expression-invalid/resolved`,
   `license-expression-malformed`

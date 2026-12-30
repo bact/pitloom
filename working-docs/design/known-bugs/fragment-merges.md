@@ -17,6 +17,18 @@ What `loom merge` and a build with fragments do with elements of one id.
 
 ## Open
 
+- [ ] **A merge that drops a model's concluded licence can leave no conflict
+  record (S-M).** For 0.26.1. The SBOM of a model folder concludes `MIT` by its
+  `LICENSE`, the fragment of `loom enrich` declares the card's `Apache-2.0`:
+  merged, both are declared and none concluded, with the `WARNING:`
+  `license-conflict/fragment`, but no `conflict/1` record. Where the model file
+  itself states a licence the fragment has the record. Fix: build it in
+  `PitloomConclusions.drop_superseded` (`_fragments_concluded.py`) from the
+  declared claims of the package's two `fields/1` annotations, one for each
+  `hasDeclaredLicense`; the parts exist (`parse_claims`, `licence_record`,
+  `add_licence_record`). It takes a claim matched to its element by the value
+  shown, and a rule for a declared licence with no claim (`detail = minimal`).
+  *Found 2026-12-30, with the licence files of a model folder.*
 - [ ] **A merge repeated with one of its parts adds an `other` relationship that
   says nothing (S).** Only for one whose `spdxId` another relationship holds in
   the other file: `loom merge` of the result and that fragment again gives one

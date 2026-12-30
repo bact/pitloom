@@ -279,7 +279,7 @@ def generate_model_sbom(
         if licence_folder is None and os.path.isdir(source):
             licence_folder = Path(source)
         if licence_folder is not None:
-            model.licence_files = read_target_licences(licence_folder)
+            model.licence_files = read_target_licences(licence_folder, model_path)
         digest = model_file_digests(model_path)
         held = model_registry_hits(
             resolved_registry,

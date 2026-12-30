@@ -182,8 +182,8 @@ the base document declares: with a `loom enrich` fragment the placeholder stays 
 too, and the package's comment does not say that the card lists several licences.
 `--enrich` has neither limit. A licence that a library caller gives
 is never compared with a card. A merge that joins a licence a model's SBOM
-concludes with one of a fragment that differs drops the conclusion, with one `INFO:`
-([`generated-value-conflict`](message-codes-fragment-merges.md#generated-value-conflict));
+concludes with one of a fragment that differs drops the conclusion, with one `WARNING:`
+([`license-conflict/fragment`](message-codes-licence-conflicts.md#license-conflictfragment));
 a conflict record is written only where the fragment has one, that is where the
 model file itself states its licence. On the Hub, Pitloom reads the card and not the
 licence in the header of a model file.

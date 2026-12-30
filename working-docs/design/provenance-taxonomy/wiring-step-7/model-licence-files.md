@@ -117,8 +117,8 @@ None has a concluded licence today.
 - Beside several stated licences, or a card that differs, a licence file is
   declared only when it differs from them all.
 - The Hub is as before (`"hf.model_id"` in `extra_data`) until 7.2g.
-- A merge: a licence that Pitloom concluded for a model goes, with an `INFO:`
-  (`generated-value-conflict`), when a fragment declares one that differs
+- A merge: a licence that Pitloom concluded for a model goes, with a `WARNING:`
+  (`license-conflict/fragment`), when a fragment declares one that differs
   (`_fragments_model_licences.py`). `loom enrich` reads no licence file, so its
   fragment has no conflict record of a folder's `LICENSE` and the card.
 
@@ -127,7 +127,8 @@ Taken, owner to confirm:
 - `CITATION.cff` and `codemeta.json` of a model folder are not read;
 - a file is named by its name alone in a claim, as the model file is, with no
   container for a Git clone;
-- a model that is a directory inside a project: its files are those of the
-  folder that holds the directory;
+- a model that is a directory inside a project or a folder given: its files are
+  those right in the directory and those of the folder that holds it, compared as
+  any two;
 - `generate_model_sbom(licence_folder=...)` is ignored for a Hub source, as
   `shown` is.

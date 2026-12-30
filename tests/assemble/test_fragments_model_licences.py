@@ -29,7 +29,7 @@ from .fragment_licences_shared import concluding, merge_files
 
 pytestmark = pytest.mark.platform  # files written, read and merged
 
-_CODE = "generated-value-conflict"
+_CODE = "license-conflict/fragment"
 
 
 def _parts(folder: Path, card: str, own: str | None = None) -> tuple[Path, Path, str]:
@@ -81,8 +81,9 @@ def test_a_card_that_differs_leaves_none_concluded(
         left = license_targets(graph, ("hasConcludedLicense",))
         assert left == ([] if differs else ["MIT"])
         assert [m for c, m in coded(caplog) if c == _CODE] == [
-            f"Merge: ELEMENT={package}: licence concluded by Pitloom dropped, as a "
-            "fragment states one that differs; dropped 'MIT', none concluded"
+            f"Merge: ELEMENT={package}: licence concluded by Pitloom dropped, as "
+            "another document states one that differs; each is declared, none "
+            "concluded; dropped 'MIT'"
         ] * differs
         # the claim of the conclusion goes with it
         rules = [e for e in graph if "sole-statement" in e.get("statement", "")]

@@ -126,6 +126,32 @@ def test_the_folder_a_model_of_a_project_is_in(tmp_path: Path) -> None:
     assert outcome.source.label == "w/bad/LICENSE"
 
 
+def test_a_model_that_is_a_directory_has_its_own_files_too(tmp_path: Path) -> None:
+    """Those in it first, also where the folder around it is not the model's."""
+    _write(tmp_path, "LICENSE", "m.mlpackage/LICENSE")
+    _write(tmp_path, "w/LICENSE", "w/s/LICENSE", "p/__init__.py", "p/s/LICENSE")
+    found = _of_project(tmp_path, "m.mlpackage", "w/s", "p/s")
+    assert found == [
+        ["m.mlpackage/LICENSE"],
+        ["w/s/LICENSE", "w/LICENSE"],
+        ["p/s/LICENSE"],
+    ]
+    folder = tmp_path / "w"
+    given = read_target_licences(folder, folder / "s")
+    assert [one.source.label for one in given.stated] == ["s/LICENSE", "LICENSE"]
+    assert given.tried.labels == ("s/LICENSE", "LICENSE")
+    itself = read_target_licences(folder, folder)
+    assert [one.source.label for one in itself.stated] == ["LICENSE"]
+
+
+@pytest.mark.skipif(not CAN_SYMLINK, reason="no symlink privilege")
+def test_a_link_out_of_the_target_in_a_directory_model(tmp_path: Path) -> None:
+    _write(tmp_path, "LICENSE", "m/s/model")
+    (tmp_path / "m" / "s" / "LICENSE").symlink_to("../../LICENSE")
+    found = read_target_licences(tmp_path / "m", tmp_path / "m" / "s")
+    assert (found.stated, len(found.tried.outcomes)) == ((), 1)
+
+
 def test_models_of_one_folder_share_one_read(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -54,7 +54,7 @@ and this project adheres to
   folder agree, or one alone states it; two that differ leave none ([#000])
 - `--license-variant` applies to a local model too ([#000])
 - A merge drops the licence Pitloom concluded for a model when a fragment
-  declares one that differs, with one line ([#000])
+  declares one that differs, with a warning ([#000])
 
 ### Fixed
 

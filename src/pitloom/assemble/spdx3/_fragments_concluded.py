@@ -15,7 +15,7 @@ document, holds. Each document is read before it is merged, and
 the rule is applied to the merged graph, so the order of the fragments does
 not matter.
 Two conclusions that are both Pitloom's (two of its SBOMs merged) both stay.
-Pitloom's conclusion for a model goes too, with one ``INFO:``, where another
+Pitloom's conclusion for a model goes too, with one ``WARNING:``, where another
 document, such as the fragment of ``loom enrich``, declares a licence that
 differs (:mod:`pitloom.assemble.spdx3._fragments_model_licences`).
 
@@ -51,10 +51,9 @@ from pitloom.core.license_individuals import INDIVIDUAL_BY_REFERENCE
 from pitloom.export.spdx3_describe import property_names
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract._license_root import DECLARED_KEY
-from pitloom.messages.fragment_merges import (
-    say_conclusion_dropped,
-    say_conclusion_replaced,
-)
+from pitloom.messages import emit
+from pitloom.messages.fragment_merges import say_conclusion_replaced
+from pitloom.messages.licence_conflicts import LICENSE_FRAGMENT_CONFLICT
 
 __all__ = ["PitloomConclusions"]
 
@@ -311,7 +310,13 @@ class PitloomConclusions:
                     log, spdx_id=subject, kept=_shown(stated), dropped=_shown(lost)
                 )
             elif mine and subject in differing:
-                say_conclusion_dropped(log, spdx_id=subject, dropped=_shown(lost))
+                emit(
+                    log,
+                    LICENSE_FRAGMENT_CONFLICT,
+                    logging.WARNING,
+                    spdx_id=subject,
+                    dropped=_shown(lost),
+                )
                 none_left.add(subject)
             else:
                 continue

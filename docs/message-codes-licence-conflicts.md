@@ -21,6 +21,7 @@ values pages.
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`license-conflict`](#license-conflict) | WARNING | An SPDX license expression (PEP 639: project.license, or License-Expression in core metadata) stands beside License :: trove classifiers, which PEP 639 forbids and pyproject-metadata refuses. A project moving to PEP 639 often declares both. The line that names the classifiers: they name licences that the expression does not. The other line: they name the same licence, the same without an exception (GPL-2.0-or-later WITH Classpath-exception-2.0), or one that Pitloom cannot compare (LicenseRef-Acme beside the BSD one). PACKAGE= for a dependency, which has no line for the same licence. | 0.25.0 |
+| [`license-conflict/fragment`](#license-conflictfragment) | WARNING | In a merge, one document concludes a licence for a model, by Pitloom's own rules, and another, such as the fragment of loom enrich, declares a licence for it that differs. A document whose author concludes a licence has a line of its own (generated-value-conflict). | 0.26.1 |
 | [`license-conflict/license-file`](#license-conflictlicense-file) | WARNING | The metadata of a project, or of a dependency (the PACKAGE= line), states one licence and a file of the package (LICENSE, COPYING, CITATION.cff, codemeta.json) another, neither a more precise form of the other: Proprietary beside the MIT text; for a project also Apache-2.0 beside it. The line names the first such file. When the metadata differs from none, it names the first two files that differ from each other (LICENSE-GPL, LICENSE-MIT); not the COPYING.LESSER (LGPL) and COPYING (GPL) of one package, as the LGPL adds to the GPL, nor files that all state licences a license-ambiguous line named. Or a model file states one licence and a licence file of the model's own directory another, or the model card beside it, read with --enrich or loom enrich: FILE= is that file or card. The files of a dependency are read only when its metadata names no SPDX licence, or a list of which one name is only a family's. | 0.26.0 |
 
 ### `license-conflict`
@@ -56,6 +57,26 @@ values pages.
   ```
 
 - **Since**: 0.25.0; lines 2-4: 0.26.0
+
+### `license-conflict/fragment`
+
+- **Level**: WARNING.
+- **Means**: In a merge, one document concludes a licence for a model, by
+  Pitloom's own rules, and another, such as the fragment of loom enrich,
+  declares a licence for it that differs. A document whose author concludes a
+  licence has a line of its own (generated-value-conflict).
+- **SBOM effect**: weaker: what the SBOM says is less sure.
+- **Pitloom did**: Kept each declared licence and dropped Pitloom's conclusion
+  with its provenance, as loom model --enrich concludes none there. Said once
+  per model.
+- **Tell the user**: which licence was dropped and which the model declares in
+  the merged SBOM. Only the publisher of the model can say which is right. Do
+  not choose one or edit the SBOM.
+- **Lines**:
+
+  ```text
+  WARNING: Merge: ELEMENT=<spdx-id>: licence concluded by Pitloom dropped, as another document states one that differs; each is declared, none concluded; dropped <dropped> [license-conflict/fragment]
+  ```
 
 ### `license-conflict/license-file`
 

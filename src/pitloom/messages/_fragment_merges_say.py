@@ -27,7 +27,6 @@ from pitloom.messages._fragments_merge import (
     AMBIGUOUS_REFERENCE_LINE,
     AMBIGUOUS_REFERENCES_LINE,
     COMMITS_KEPT_LINE,
-    CONCLUSION_DROPPED_LINE,
     CONCLUSION_REPLACED_LINE,
     ENTRY_CONFLICT_LINE,
     FRAGMENT_CONFLICT,
@@ -265,20 +264,6 @@ def say_conclusion_replaced(
         line=CONCLUSION_REPLACED_LINE,
         spdx_id=spdx_id,
         kept=kept,
-        dropped=dropped,
-    )
-
-
-def say_conclusion_dropped(log: logging.Logger, *, spdx_id: str, dropped: str) -> None:
-    """The one ``INFO:`` on *log* for the model *spdx_id*, for which Pitloom
-    concluded the licence *dropped* and none any more, as a fragment declares
-    one that differs (``generated-value-conflict``)."""
-    emit(
-        log,
-        GENERATED_VALUE_CONFLICT,
-        logging.INFO,
-        line=CONCLUSION_DROPPED_LINE,
-        spdx_id=spdx_id,
         dropped=dropped,
     )
 
