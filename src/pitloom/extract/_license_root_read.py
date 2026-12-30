@@ -14,10 +14,12 @@ statements of the metadata that differ).
 from __future__ import annotations
 
 import functools
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from types import MappingProxyType
 from typing import Any, Final, NamedTuple
+
+from licenseid import LicenseDetector
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ReadEntry
@@ -26,6 +28,7 @@ from pitloom.core.invocation import caller_claim
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license import stating_file
+from pitloom.extract._license_changed_words import WordCheck
 from pitloom.extract._license_claims import statement_claims
 from pitloom.extract._license_classify import (
     classify_license,
@@ -49,14 +52,19 @@ from pitloom.extract._license_relation import (
     statement_family,
     states_proprietary,
     texts_hold_all,
+    texts_name,
 )
 from pitloom.extract._license_statement import (
+    NEAR_MISS,
     NO_MATCH,
     SEVERAL_TEXTS,
     LicenseStatement,
     StatementSource,
     read_statement,
 )
+from pitloom.extract._license_text_match import ask_detector
+from pitloom.extract._license_texts_held import checked_words
+from pitloom.extract._license_variant import variant_candidates
 
 __all__ = [
     "CONCLUDED_KEY",
@@ -75,6 +83,7 @@ __all__ = [
     "settled_licence",
     "subject_of",
     "read_beside",
+    "with_changed_text",
 ]
 
 #: The provenance keys of the main package's two licences.
@@ -361,6 +370,32 @@ def read_beside(
     """Each of *stated* as it reads beside the rest and *others*."""
     told = told_beside(one.statement for one in (*stated, *others))
     return [one.beside(told) for one in stated]
+
+
+def with_changed_text(read: RootRead, named: Collection[str]) -> RootRead:
+    """*read*, a licence file; when it holds several texts, and that of a licence
+    among those *named* by the metadata has a word changed
+    (:func:`~pitloom.extract._license_texts_held.checked_words`), it is a near miss
+    of that licence, as it is alone in a file. A changed text of another licence
+    is of code the package bundles."""
+    found = read.statement
+    if found.outcome != SEVERAL_TEXTS:
+        return read
+    for licence in found.candidates:
+        if not any(texts_name(one, licence) for one in named):
+            continue
+
+        # a bare id has the text of its variants
+        listed = next(iter(variant_candidates(licence).get(licence, ())), licence)
+
+        def check(detector: LicenseDetector, listed: str = listed) -> WordCheck:
+            return checked_words(detector, read.text, listed)
+
+        words = ask_detector(check, declared=True)
+        if words is not None and words.is_changed:
+            near = replace(found, outcome=NEAR_MISS, candidates=(licence,), words=words)
+            return replace(read, statement=near)
+    return read
 
 
 def leaving_open(stated: Sequence[RootRead]) -> list[RootRead]:

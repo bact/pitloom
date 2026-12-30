@@ -31,6 +31,7 @@ from tests._root_licence import (
 
 pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")]
 
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 _SEVERAL = MIT_TEXT + b"\n\n" + APACHE_TEXT
 
 
@@ -91,3 +92,37 @@ def test_a_file_table_of_several_texts_is_said(
     with caplog.at_level(logging.INFO, logger="pitloom"):
         assert said(ROUTES[route](tmp_path, sources)).concluded == []
     assert [c for c, _ in coded(caplog)].count("license-ambiguous/several-texts") == 1
+
+
+_CHANGED_MIT = MIT_TEXT.replace(b"free of charge", b"for a small fee")
+_GPL2 = (FIXTURES / "license-texts" / "pylint-4.1.1-LICENSE").read_bytes()
+_CHANGED_GPL2 = _GPL2.replace(b"verbatim copies", b"altered copies")
+
+
+@pytest.mark.parametrize("route", ROUTES)
+@pytest.mark.parametrize(
+    ("stated", "text", "concluded"),
+    [
+        ("MIT", _CHANGED_MIT + b"\n\n" + APACHE_TEXT, []),
+        ("MIT OR Apache-2.0", _CHANGED_MIT + b"\n\n" + APACHE_TEXT, []),
+        # the changed text is of code the package bundles
+        ("Apache-2.0", _CHANGED_MIT + b"\n\n" + APACHE_TEXT, ["Apache-2.0"]),
+        # List texts have the ids of the variants alone
+        ("GPL-2.0-only", MIT_TEXT + b"\n\n" + _CHANGED_GPL2, []),
+        ("GPL-2.0-only", MIT_TEXT + b"\n\n" + _GPL2, ["GPL-2.0-only"]),
+    ],
+    ids=["one-stated", "one-of-two-stated", "bundled", "bare-id", "bare-id-whole"],
+)
+def test_a_changed_text_of_a_licence_stated_is_a_near_miss(
+    tmp_path: Path,
+    route: str,
+    stated: str,
+    text: bytes,
+    concluded: list[str],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    sources = Sources(*_stated(stated), {"LICENSE": text})
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        assert said(ROUTES[route](tmp_path, sources)).concluded == concluded
+    code = "several-texts" if concluded else "near-miss"
+    assert [c for c, _ in coded(caplog)].count(f"license-ambiguous/{code}") == 1

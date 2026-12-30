@@ -95,7 +95,8 @@ A file that matches a licence's text, and is more than
 only when LicenseID finds its whole text in the file, and the words are the
 licence's. Otherwise the file is a
 near miss: nothing is declared from it, and no licence is concluded, also when
-the metadata states the same licence, which stays declared. When only words
+the metadata states the same licence, which stays declared. In a file of several
+licences, the text of each one the metadata states is compared so. When only words
 differ, the line names the first (else that the text was not found whole):
 
 ```text
