@@ -13,8 +13,8 @@ from __future__ import annotations
 
 import pytest
 
-from pitloom.extract import _license_statement as statement_module
 from pitloom.extract import _license_variant as variant_module
+from pitloom.extract._license_match_row import number_of
 from pitloom.extract._license_variant import (
     bare_id,
     variant_candidates,
@@ -82,8 +82,7 @@ def test_a_resolver_that_cannot_be_asked(monkeypatch: pytest.MonkeyPatch) -> Non
     ids=["bool", "int", "float", "none", "str"],
 )
 def test_a_number_is_no_bool(value: object, expected: float | None) -> None:
-    # pylint: disable-next=protected-access
-    assert statement_module._number(value) == expected
+    assert number_of(value) == expected
 
 
 def test_what_licenseid_did_not_measure_stays_none(

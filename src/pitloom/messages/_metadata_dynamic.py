@@ -29,8 +29,8 @@ _SINCE: Final = "0.25.0"
 _NO_EDIT: Final = f"Do not edit the project for them; {ASK_FIRST}"
 #: What a build-only field leaves.
 _BUILD_ONLY: Final = (
-    "A built wheel or sdist states the value: an SBOM of it (loom wheel, an "
-    "sdist with PKG-INFO) records it."
+    "Where the project builds, its wheel or sdist states the value: an SBOM "
+    "of it (loom wheel, an sdist with PKG-INFO) records it."
 )
 
 #: A PDM version source only running project code resolves.
@@ -55,6 +55,31 @@ def _pdm_source_build(surface: str) -> Line:
 PDM_SOURCE_BUILD_LINES: Final = Twins.no_hook(
     cli=_pdm_source_build(SURFACE_CLI), library=_pdm_source_build(SURFACE_LIBRARY)
 )
+
+#: A version source that has a regular expression of the project's own run
+#: (no code of it, but nothing stops one), not offered a build.
+PDM_PATTERN_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: PDM version source %(value)s is not resolved, as "
+    "it can take time without end; version not recorded",
+    since="0.26.1",
+)
+
+
+def _pdm_pattern_build(surface: str) -> Line:
+    return Line(
+        level="WARNING",
+        template="FILE=%(file)s: PDM version source %(value)s is not resolved "
+        f"without {ALLOW_BUILD_NAMES[surface]}, as it can take time without "
+        "end; version not recorded",
+        since="0.26.1",
+    )
+
+
+#: One that is resolved where the user allows a build.
+PDM_PATTERN_BUILD_LINES: Final = Twins.no_hook(
+    cli=_pdm_pattern_build(SURFACE_CLI), library=_pdm_pattern_build(SURFACE_LIBRARY)
+)
 #: An sdist's dynamic fields with no PKG-INFO to state them.
 SDIST_DYNAMIC_LINE: Final = Line(
     level="WARNING",
@@ -66,8 +91,8 @@ SDIST_DYNAMIC_LINE: Final = Line(
 VERSION_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: dynamic version (%(field)s) not read without a "
-    "build; the SBOM states none, one of a built wheel does",
-    since="0.26.0",
+    "build; the SBOM states none, the SBOM of a built wheel may",
+    since="0.26.1",
 )
 
 DYNAMIC_FIELD_NEEDS_BUILD: Final = Message(
@@ -76,18 +101,25 @@ DYNAMIC_FIELD_NEEDS_BUILD: Final = Message(
     lines=(
         PDM_SOURCE_LINE,
         *PDM_SOURCE_BUILD_LINES.members,
+        PDM_PATTERN_LINE,
+        *PDM_PATTERN_BUILD_LINES.members,
         SDIST_DYNAMIC_LINE,
         VERSION_LINE,
     ),
     summary="A [project] field is dynamic and only a build computes it: a "
     "PDM version source other than a file or SCM tag (a call into the "
-    "project's code, a version_format, a filter in the repository's own Git "
-    "settings), an sdist's dynamic fields when the archive holds no "
+    "project's code, a version_format, a version pattern or tag_regex of the "
+    "project's own, a filter in the repository's own Git settings), an "
+    "sdist's dynamic fields when the archive holds no "
     "PKG-INFO to state them, or a version of an SCM tag (hatch-vcs, "
     "uv-dynamic-versioning, setuptools-scm, poetry-dynamic-versioning), an "
-    "environment variable or a file or attribute that holds no plain one. "
+    "environment variable, a file or attribute that holds no plain one, or a "
+    "setuptools attribute whose package directory only running the project tells. "
+    "A version that the build itself refuses, such as one that is not PEP 440, "
+    "gives the same line. "
     "Pitloom runs project code to read metadata only where the line names "
-    "--allow-build (a PDM version with a version_format or such a filter); "
+    "--allow-build (a PDM version with a version_format, such a pattern or such "
+    "a filter); "
     "otherwise --allow-build builds for the file list only.",
     did="Read the project without the value: the SBOM records no version "
     "(or no such field) for it.",

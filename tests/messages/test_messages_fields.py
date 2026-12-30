@@ -516,12 +516,12 @@ def test_entities_take_a_list_or_tuple_only(value: object) -> None:
         entities_text(value)
 
 
-@pytest.mark.parametrize("name", sorted(LICENCE_FIELDS.keys() - {"other_path"}))
+@pytest.mark.parametrize(
+    "name", sorted(LICENCE_FIELDS.keys() - {"other_path", "word_change"})
+)
 def test_a_licence_field_taking_any_text_is_free(name: str) -> None:
-    """A value as read takes any text: a template may not start with it or
-    put it beside another field. ``other_path``, a path, is in quotes."""
-    field = LICENCE_FIELDS[name]
-    assert (field.pattern, field.free) == (r".+", True)
+    """No template starts with it or puts it beside another field."""
+    assert (LICENCE_FIELDS[name].pattern, LICENCE_FIELDS[name].free) == (r".+", True)
 
 
 @pytest.mark.parametrize(

@@ -17,12 +17,14 @@ from __future__ import annotations
 
 import ast
 import re
+import warnings
 from collections.abc import Callable, Iterable
 from contextvars import copy_context
 from functools import partial
 from pathlib import Path
 from typing import Final, TypeVar
 
+from pitloom.core.warning_capture import WARNINGS_LOCK
 from pitloom.extract._usage_parse import CHECKS_DEPTH, fits_a_stack, on_stack_for
 
 __all__ = [
@@ -134,8 +136,14 @@ def python_limit(exc: BaseException) -> ValueError | None:
 def parse_source(source: str | bytes, filename: str) -> ast.Module:
     """*source*, the Python text of *filename*, as a module tree
     (:func:`with_room_to_parse`): :func:`ast.parse`, which honours a
-    byte-order mark and a coding line in bytes, and raises what it raises."""
-    tree: ast.Module = with_room_to_parse(
-        partial(ast.parse, source, filename), _nesting_size(source)
-    )
+    byte-order mark and a coding line in bytes, and raises what it raises.
+    What the parser warns of (an invalid escape) is the project's matter and
+    is dropped: Python would print it untagged. The filters are process-wide,
+    so :data:`~pitloom.core.warning_capture.WARNINGS_LOCK` is held, by this
+    thread, which may hold it already."""
+    with WARNINGS_LOCK, warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        tree: ast.Module = with_room_to_parse(
+            partial(ast.parse, source, filename), _nesting_size(source)
+        )
     return tree

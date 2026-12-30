@@ -24,13 +24,22 @@ relate), :mod:`pitloom.extract._license_conclude` (the licence concluded),
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from typing import Final, Literal, NamedTuple
 
 from licenseid import Detection, LicenseDetector
 
+from pitloom.extract._license_changed_words import WordCheck
 from pitloom.extract._license_classify import classify_license
+from pitloom.extract._license_match_row import (
+    declared_id,
+    has_measured_words,
+    ids_of,
+    is_changed,
+    number_of,
+    ranked_first,
+)
 from pitloom.extract._license_notice import (
     is_long_offer,
     named_among,
@@ -39,15 +48,14 @@ from pitloom.extract._license_notice import (
 from pitloom.extract._license_resolve import DeclaredResolution
 from pitloom.extract._license_text_match import (
     _MIN_LICENSE_TEXT_LENGTH,
-    _first_ranked,
     _fragment,
     _same_text,
     _several_licences,
     ask_detector,
 )
+from pitloom.extract._license_texts_held import checked_words
 from pitloom.extract._license_variant import (
     bare_id,
-    open_name,
     value_variant_stated,
     variant_candidates,
     variant_twins,
@@ -72,7 +80,7 @@ NOTICE: Final = "notice"
 #: Several licences ranked first alike, of texts the input cannot tell apart.
 TIE: Final = "tie"
 #: A match close to the licence it names: one under the gate, or one over it
-#: whose text LicenseID does not find whole in the input.
+#: whose text LicenseID does not find whole in the input, or with other words.
 NEAR_MISS: Final = "near-miss"
 #: The texts of several licences.
 SEVERAL_TEXTS: Final = "several-texts"
@@ -150,7 +158,8 @@ class LicenseStatement:
     (:func:`~pitloom.extract._license_variant.value_variant_stated`).
     *resolution*: LicenseID's reading that made the expression of a read
     value, with its operands (``None`` for a match, for ``NONE`` and when
-    no licence is declared)."""
+    no licence is declared). *words*: what comparing the text with the
+    licence's, word by word, gave (``None`` when they were not compared)."""
 
     label: str
     method: Method
@@ -167,6 +176,7 @@ class LicenseStatement:
     same_text: tuple[str, ...] = ()
     texts: tuple[str, ...] | None = None
     resolution: DeclaredResolution | None = None
+    words: WordCheck | None = None
 
     @property
     def open_ids(self) -> tuple[str, ...]:
@@ -177,18 +187,6 @@ class LicenseStatement:
         if self.method != MATCHED or self.variant_stated is True:
             return ()
         return self.same_text
-
-
-def _number(value: object) -> float | None:
-    """*value* as a float when it is a number (a bool is none)."""
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        return None
-    return float(value)
-
-
-def _ids(value: object) -> tuple[str, ...] | None:
-    """*value* as a tuple of ids when it is a list; else ``None``."""
-    return tuple(str(i) for i in value) if isinstance(value, list) else None
 
 
 def _matched(
@@ -203,29 +201,11 @@ def _matched(
         outcome,
         path=source.path,
         exact=exact if isinstance(exact, bool) else None,
-        similarity=_number(row.get("similarity")),
-        coverage=_number(row.get("coverage")),
+        similarity=number_of(row.get("similarity")),
+        coverage=number_of(row.get("coverage")),
         variant_stated=stated if isinstance(stated, bool) else None,
         same_text=tuple(sorted(_same_text(row) - {str(row["expression"])})),
-        texts=_ids(row.get("texts")),
-    )
-
-
-def _declared_id(lead: Detection) -> str | None:
-    """The id the match *lead* declares: its own, or, when LicenseID guessed
-    its variant (``variant_stated`` false), the bare id (:func:`open_name`);
-    ``None`` when the variant is a guess and no bare id names the licence
-    (the GFDL families)."""
-    own = str(lead["expression"])
-    if lead.get("variant_stated") is not False:
-        return own
-    named = open_name(own)
-    if named != own:
-        return named
-    return (
-        None
-        if variant_twins(own.split(" WITH ", 1)[0]) or len(_same_text(lead)) > 1
-        else own
+        texts=ids_of(row.get("texts")),
     )
 
 
@@ -247,41 +227,29 @@ def _tie(source: StatementSource, rows: Sequence[Detection]) -> LicenseStatement
     )
 
 
-def _ranked_first(rows: Sequence[Detection], gate: float) -> list[Detection]:
-    """The matches of *rows* ranked first (:func:`_first_ranked`), in an
-    order of Pitloom's own, never LicenseID's: a match whose variant the
-    text states before one it does not, then by id."""
-    return sorted(
-        _first_ranked(rows, gate),
-        key=lambda row: (row.get("variant_stated") is not True, str(row["expression"])),
-    )
-
-
-def _is_changed(match: Detection) -> bool:
-    """Whether *match* is a text match, no fragment, whose text LicenseID does
-    not find whole in the input (``texts``). One with no ``similarity`` is an
-    offer of licences (:func:`~pitloom.extract._license_notice.is_long_offer`)."""
-    if match.get("method") != "text" or match.get("similarity") is None:
-        return False
-    held = set(_ids(match.get("texts")) or ())
-    return held.isdisjoint(_same_text(match)) and not _fragment(match)
+#: Compares the words of the text a match is of with the licence's; ``None``
+#: when there is nothing to compare.
+_Check = Callable[[Detection], "WordCheck | None"]
 
 
 def _near_miss(source: StatementSource, match: Detection) -> LicenseStatement:
     """The near miss of *match*'s licence, named as it would be declared."""
-    named = _declared_id(match) or str(match["expression"])
+    named = declared_id(match) or str(match["expression"])
     return replace(_matched(source, match, NEAR_MISS), candidates=(named,))
 
 
-def _one_text(source: StatementSource, lead: Detection) -> LicenseStatement:
+def _one_text(
+    source: StatementSource, lead: Detection, check: _Check
+) -> LicenseStatement:
     """The statement of matches ranked first that all have *lead*'s text:
-    its declared id (:func:`_declared_id`); a near miss, however high the
-    score, when the text is changed (:func:`_is_changed`); a tie of the ids
+    its declared id (:func:`declared_id`); a near miss, however high the
+    score, when the text is changed (:func:`is_changed`) or, by *check*, a word
+    of it is; a tie of the ids
     sharing the text when none names them; or a notice, which declares none
     (:func:`_whole_notice` may), when the input is a fragment of the text."""
-    if _is_changed(lead):
+    if is_changed(lead):
         return _near_miss(source, lead)
-    declared = _declared_id(lead)
+    declared = declared_id(lead)
     if declared is None:
         return _tie(source, [lead])
     shared = _same_text(lead)
@@ -290,7 +258,15 @@ def _one_text(source: StatementSource, lead: Detection) -> LicenseStatement:
     if _fragment(lead):
         notice = _matched(source, lead, NOTICE)
         return replace(notice, candidates=(declared,), same_text=others)
-    return replace(_matched(source, lead, ID), expression=declared, same_text=others)
+    words = check(lead)
+    if words is not None and words.is_changed:
+        return replace(_near_miss(source, lead), words=words)
+    return replace(
+        _matched(source, lead, ID),
+        expression=declared,
+        same_text=others,
+        words=words,
+    )
 
 
 def _whole_notice(
@@ -307,15 +283,15 @@ def _whole_notice(
     within the thresholds of a notice."""
     source, thresholds = reading
     texts: list[Detection] = []
-    for row in _ranked_first(rows, thresholds.gate):
+    for row in ranked_first(rows, thresholds.gate):
         if not any(str(row["expression"]) in _same_text(kept) for kept in texts):
             texts.append(row)
     lead = texts[0] if len(texts) == 1 else named_among(detector, texts, rest)
     if lead is None or not _fragment(lead):
         return None
-    similarity = _number(lead.get("similarity"))
-    coverage = _number(lead.get("coverage"))
-    declared = _declared_id(lead)
+    similarity = number_of(lead.get("similarity"))
+    coverage = number_of(lead.get("coverage"))
+    declared = declared_id(lead)
     if (
         similarity is None
         or coverage is None
@@ -346,7 +322,7 @@ def _under_gate(
         default=None,
     )
     if nearest is not None:
-        similarity = _number(nearest.get("similarity"))
+        similarity = number_of(nearest.get("similarity"))
         if similarity is not None and similarity >= thresholds.near_miss_similarity:
             return _near_miss(source, nearest)
     return LicenseStatement(source.label, MATCHED, NO_MATCH, path=source.path)
@@ -356,11 +332,13 @@ def _from_results(
     source: StatementSource,
     results: Sequence[Detection],
     several: tuple[str, ...],
-    thresholds: ReadingThresholds,
+    judged: tuple[ReadingThresholds, _Check],
 ) -> LicenseStatement:
-    """The statement of LicenseID's *results* for one text; *several*: its licences."""
+    """The statement of LicenseID's *results* for one text; *several*: its
+    licences. *judged*: what a match is judged by."""
+    thresholds, check = judged
     if several:
-        texts = _ids(results[0].get("texts")) if results else None
+        texts = ids_of(results[0].get("texts")) if results else None
         return LicenseStatement(
             source.label,
             MATCHED,
@@ -369,14 +347,14 @@ def _from_results(
             candidates=several,
             texts=texts,
         )
-    first = _ranked_first(results, thresholds.gate)
+    first = ranked_first(results, thresholds.gate)
     if not first:
         return _under_gate(source, results, thresholds)
     lead = first[0]
     twins = _same_text(lead)
     if any(str(row["expression"]) not in twins for row in first[1:]):
         return _tie(source, first)
-    return _one_text(source, lead)
+    return _one_text(source, lead, check)
 
 
 def _read_text(
@@ -400,7 +378,13 @@ def _read_text(
         several = _several_licences(detector, text, results, thresholds.gate)
         if not several and is_long_offer(results, text):
             return _near_miss(source, results[0])
-        return _from_results(source, results, several, thresholds)
+
+        def check(lead: Detection) -> WordCheck | None:
+            if not has_measured_words(lead):
+                return None
+            return checked_words(detector, text, str(lead["expression"]))
+
+        return _from_results(source, results, several, (thresholds, check))
 
     def whole(detector: LicenseDetector) -> LicenseStatement | None:
         rest = without_copyright_lines(text)
