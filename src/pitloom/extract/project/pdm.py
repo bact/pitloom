@@ -79,6 +79,8 @@ _FORMATTED = "scm with version_format"
 _FILTERED = "scm with a filter in the Git settings"
 _PATTERNED = "file with a pattern of the project's own"
 _TAG_PATTERNED = "scm with a tag_regex of the project's own"
+_HG_FILTERED = "scm with a tag_filter in a Mercurial repository"
+_PATTERN_REFUSALS = (_PATTERNED, _TAG_PATTERNED, _HG_FILTERED)
 
 #: The label of the repository a ``source = "scm"`` version is made from
 #: (pdm-backend asks Git, else Mercurial, and does not say which, nor
@@ -156,17 +158,30 @@ def _version_file_inside(project_dir: Path, version_config: dict[str, Any]) -> b
     return listed_file_readable(project_dir, path, "tool.pdm.version.path")
 
 
-def _own_pattern(source: str, version_config: dict[str, Any]) -> str | None:
-    """:data:`_PATTERNED` or :data:`_TAG_PATTERNED` where *source* has
-    pdm-backend run a regular expression that the project wrote: one can take
-    time without end, and nothing stops it in this process. ``None`` with
-    pdm-backend's own, or none."""
+def _own_pattern(
+    project_dir: Path, source: str, version_config: dict[str, Any]
+) -> str | None:
+    """Which of :data:`_PATTERN_REFUSALS` *source* is: one that has a regular
+    expression the project wrote run, which can take time without end with
+    nothing to stop it. pdm-backend runs a ``pattern`` and a ``tag_regex`` in
+    this process, and gives ``tag_filter`` to Mercurial as one (Git takes it
+    as a glob). ``None`` with pdm-backend's own, or none."""
     if source == "file":
         pattern = version_config.get("pattern")
-        own = pattern is not None and pattern != _PDM_DEFAULT_PATTERN
+        own = bool(pattern) and pattern != _PDM_DEFAULT_PATTERN
         return _PATTERNED if own else None
-    if source == "scm" and not os.environ.get("PDM_BUILD_SCM_VERSION"):
-        return _TAG_PATTERNED if version_config.get("tag_regex") else None
+    if source != "scm" or os.environ.get("PDM_BUILD_SCM_VERSION"):
+        return None
+    # pylint: disable-next=import-outside-toplevel
+    from pdm.backend.hooks.version.scm import DEFAULT_TAG_REGEX
+
+    if version_config.get("tag_regex") not in (None, "", DEFAULT_TAG_REGEX.pattern):
+        return _TAG_PATTERNED
+    root = project_dir.resolve()
+    if version_config.get("tag_filter") and any(
+        (folder / ".hg").is_dir() for folder in (root, *root.parents)
+    ):
+        return _HG_FILTERED
     return None
 
 
@@ -180,7 +195,7 @@ def pattern_refused(
         return False
     code = project_code(allowed=allow_build)
     found = _version_source(project_dir, version_config, code)
-    return found in (_PATTERNED, _TAG_PATTERNED)
+    return found in _PATTERN_REFUSALS
 
 
 def _version_source(
@@ -201,9 +216,9 @@ def _version_source(
     formatted = source == "scm" and "version_format" in version_config
     if formatted and not (code.runs or os.environ.get("PDM_BUILD_SCM_VERSION")):
         return _FORMATTED
-    pattern = (
-        None if code.runs or source is None else _own_pattern(source, version_config)
-    )
+    pattern = None
+    if source is not None and not code.runs:
+        pattern = _own_pattern(project_dir, source, version_config)
     return pattern or source
 
 
@@ -255,7 +270,7 @@ def _say_needs_build(project_dir: Path, source: str, code: ProjectCode) -> None:
         DYNAMIC_FIELD_NEEDS_BUILD,
         logging.WARNING,
         line=PDM_SOURCE_BUILD_LINES
-        if offered and source in (_FORMATTED, _FILTERED, _PATTERNED, _TAG_PATTERNED)
+        if offered and source in (_FORMATTED, _FILTERED, *_PATTERN_REFUSALS)
         else PDM_SOURCE_LINE,
         file=project_dir / "pyproject.toml",
         value=source,

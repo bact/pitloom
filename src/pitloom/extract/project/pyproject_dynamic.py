@@ -126,6 +126,7 @@ def prepare_dynamic_version(
             data,
             backend,
             guess=backend != "pdm"
+            or not version_used
             or not pattern_refused(pyproject_path.parent, data, allow_build),
         )
         data, project_data, dynamic_fields = _resolve_field(
