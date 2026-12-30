@@ -24,6 +24,7 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
+from pitloom.core.license_text_ref import empty_blank_lines
 from pitloom.core.value_strength import (
     LICENCE_NOASSERTION,
     LICENCE_NONE,
@@ -125,18 +126,6 @@ _license_resolve.is_licence_id`; a ``+`` after it left out)."""
         for token in _EXPRESSION_TOKEN_RE.findall(cased)
         if not _EXPRESSION_OPERATOR_RE.fullmatch(token)
     )
-
-
-#: A line of spaces and tabs only, after any line break (CR, LF, CRLF): a
-#: Core Metadata writer folding with more than 8 spaces (numpy's 9) leaves
-#: one on every blank line; a file may have them too.
-_BLANK_LINE_RE = re.compile(r"(?<![^\r\n])[ \t]+(?![^\r\n])")
-
-
-def empty_blank_lines(text: str) -> str:
-    """*text* with each line of only spaces and tabs emptied, so a licence
-    text compares and records alike from a file and from Core Metadata."""
-    return _BLANK_LINE_RE.sub("", text)
 
 
 def classify_license(

@@ -143,7 +143,10 @@ def _folders(value: object) -> dict[str, str] | None:
 
 
 def _is_root(where: str, project_dir: Path) -> bool:
-    """Whether the folder *where* is *project_dir* itself, links followed."""
+    """Whether the folder *where* is *project_dir* itself, links followed. One
+    with a NUL is none: only some systems refuse to ask for it."""
+    if "\0" in where:
+        return False
     return os.path.realpath(project_dir / where) == os.path.realpath(project_dir)
 
 
@@ -251,8 +254,9 @@ def _package_dirs(
     """*folders* when it holds any; with none, the project itself, or the
     ``src`` directory that setuptools looks for unless one of *listings* (the
     packages and modules stated) is given. A *legacy* build imports a module
-    that is not there from the project itself."""
-    if folders is None:
+    that is not there from the project itself. No build takes a folder with a
+    NUL in its name."""
+    if folders is None or any("\0" in folder for folder in folders.values()):
         return PackageDirs()
     if folders:
         return PackageDirs((folders,), legacy)
@@ -270,11 +274,7 @@ def setup_files_package_dirs(
     """Where ``setup.cfg``'s own ``attr:`` is looked for: by *project_dir*'s
     ``setup.py`` and *cfg*, its parsed ``setup.cfg``."""
     keywords = _from_setup_py(project_dir)
-    try:
-        folders = _beside(keywords, cfg, project_dir)
-    except ValueError as exc:  # a NUL in a path
-        reraise_internal(exc)
-        return PackageDirs()
+    folders = _beside(keywords, cfg, project_dir)
     listed = [_cfg_option(cfg, name) for name in ("packages", "py_modules")]
     legacy = _is_legacy(_read_pyproject(project_dir))
     return _package_dirs(folders, [*keywords[1:], *listed], project_dir, legacy)
@@ -315,12 +315,8 @@ def pyproject_package_dirs(
     if cfg is None or own is None:
         return PackageDirs()
     keywords = _from_setup_py(project_dir)
-    try:
-        beside = _beside(keywords, cfg, project_dir)
-        filled = _filled(own, setuptools.get("packages"), project_dir)
-    except ValueError as exc:  # a NUL in a path
-        reraise_internal(exc)
-        return PackageDirs()
+    beside = _beside(keywords, cfg, project_dir)
+    filled = _filled(own, setuptools.get("packages"), project_dir)
     if filled is None or beside is None:
         return PackageDirs()
     # setup.py's ext_modules do not stop the look for "src" here.
