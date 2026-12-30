@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-02
-Last-Modified: 2026-12-21
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -25,7 +25,7 @@ item gives the exact format, byte value, version or measured number; the PR
 that found or fixed it; and one "Do:" rule. Items the AI-model notes already
 cover are linked, not repeated. Every claim was checked against the current
 code, a repository fixture, a live interpreter or the cited PR's own record on
-the day it was added (2026-10-02 to 2026-11-23).
+the day it was added (2026-10-02 to 2026-12-30), unless the item says otherwise.
 
 ## Files
 
@@ -167,7 +167,6 @@ the day it was added (2026-10-02 to 2026-11-23).
   PyPI page; the Hub's missing, private and gated answers; one-part model
   ids; dataset roles by run; advice per surface; blank nodes joined by a
   validator's merge (#556 to #566).
-
 - [dependency-licences-declared-and-concluded.md](dependency-licences-declared-and-concluded.md):
   licence files when the metadata names none; a dual licence a file must not
   narrow; generic classifiers and "narrowing"; declared versus concluded by
@@ -177,6 +176,63 @@ the day it was added (2026-10-02 to 2026-11-23).
   worktree and a fix session pushing to the PR branch; relayed rulings that
   cross; checking every reported push; green tests and killed mutants with a
   bug left; merge-ready checked per head.
+- [licence-text-wrapper-lessons.md](licence-text-wrapper-lessons.md): a
+  validator that does not check a relationship's end types; a wrapper whose
+  ref is derived from content (and the shared-ref merge bug); one copy of a
+  fact; review rounds that find the last round's fixes (#471).
+
+### December 2026 (0.26.0)
+
+In these pages a "reader" or a "review" is an automated one, by a language
+model, not a person; a paper that uses a labelled count needs a person to redo
+the labels.
+
+- [release-0-26-0-lessons.md](release-0-26-0-lessons.md): what a release showed
+  after green tests: skills tested by their answers, green on one system, a
+  comparison with the wrong tree, an Action "tested" by imitating it.
+- [release-comparison-lessons.md](release-comparison-lessons.md): 0.25.2 against
+  0.26.0 over 198 inputs: 27,521 differences as 408 kinds under 92 rules, a loss
+  users were not told of, how the comparison itself was wrong, and what it cannot
+  see (#919, #944, #1006, #1011).
+- [dependency-version-sources.md](dependency-version-sources.md): which source a
+  dependency's version comes from: one stated version in five was the scanning
+  machine's; an installed version the project forbids; markers, forked locks,
+  edge classes for extras, and one folder that four tools read in two ways
+  (#817 to #975).
+- [conflicts-between-sources.md](conflicts-between-sources.md): how often sources
+  disagree, and about what; what a conflict record must say; silent agreement;
+  what SPDX 3 cannot say (#725 to #958).
+- [typed-claims-and-stable-ids.md](typed-claims-and-stable-ids.md): claims in
+  place of provenance text, closed vocabularies, ids and determinism across the
+  change (#681 to #997).
+- [skills-read-by-their-follower.md](skills-read-by-their-follower.md): what
+  running every command of the skills found, a refusal that is not damage,
+  altered licences read as the original (#888 to #987).
+- [setuptools-files-read-without-running.md](setuptools-files-read-without-running.md):
+  `setup.py` and `setup.cfg` read as text: a list lost for one element, a
+  docstring's version taken for the release, which file wins per option,
+  requirements that go missing (#732 to #974).
+- [model-provenance-kit-scores.md](model-provenance-kit-scores.md): what a
+  weight-comparison score says about lineage: one field holding two kinds of
+  evidence, a `no-match` with nothing compared, no direction (#758 to #850).
+- [model-headers-and-lineage.md](model-headers-and-lineage.md): what each model
+  format's header really states; stated versus derived values; base models from
+  the file, the card and the Hub; deciding a conflict last (#726 to #995).
+- [licence-sources-families-and-lists.md](licence-sources-families-and-lists.md):
+  declared and concluded when sources differ; families and "cannot tell"; a list
+  as a choice or not, by format (#819 to #952).
+- [licence-text-altered-and-near-miss.md](licence-text-altered-and-near-miss.md):
+  MIT "for a small fee" read as MIT; a word check on 2,854 and 3,484 real files;
+  excuses that open holes (#982).
+- [licence-matcher-limits-and-cost.md](licence-matcher-limits-and-cost.md): what a
+  matcher's score cannot say; a better answer that switches a rule off; the cost
+  of matching (#858 to #996).
+- [messages-tested-by-known-problems.md](messages-tested-by-known-problems.md):
+  194 inputs with a known problem against what users are told; 25 findings by
+  kind; what only reading found (#925 to #995).
+- [cost-of-evidence.md](cost-of-evidence.md): where the time of an SBOM goes; work
+  that grew faster than its input; waiting without a bound; speed-ups that did not
+  help (#741 to #1005).
 
 ## Five rules that cover most items
 
@@ -190,7 +246,3 @@ the day it was added (2026-10-02 to 2026-11-23).
    type of each value, not only the presence of each key.
 5. Absent data is silent; a failed read is one message, worded once, on
    every surface.
-- [licence-text-wrapper-lessons.md](licence-text-wrapper-lessons.md): a
-  validator that does not check a relationship's end types; a wrapper whose
-  ref is derived from content (and the shared-ref merge bug); one copy of a
-  fact; review rounds that find the last round's fixes (#471).

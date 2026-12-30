@@ -31,13 +31,17 @@ from pitloom.core._ai_model_format import AiModelFormat
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.claim_entry import claims_entry
 from pitloom.core.dataset_metadata import FurtherLicences
+from pitloom.core.document import DocumentModel
+from pitloom.core.project import ProjectMetadata
 from pitloom.core.untrusted_text import DISPLAY_CONTROLS
 from pitloom.export.spdx3_json import Spdx3JsonExporter, sha256_hash
-from pitloom.extract import _license_classify
+from pitloom.extract import _license_classify, env
 from pitloom.extract import _license_resolve as resolve
 from pitloom.id_registry import IdRegistry, _mints
 from pitloom.id_registry._counters import RESERVE_CEILING
 from pitloom.id_registry._types import RegistryEntry
+from tests._assembling import build_deployed
+from tests._author_routes import CREATED
 
 _NS = "https://spdx.org/spdxdocs/base"
 
@@ -197,7 +201,7 @@ def test_the_claims_of_many_licences_are_not_compared_in_pairs(
             )
             for text in texts
         ]
-        entries = {cm.LICENSE_FIELD: claims_entry(*claims)}
+        entries: dict[str, str] = {cm.LICENSE_FIELD: claims_entry(*claims)}
         further = FurtherLicences(tuple(texts[1:]), "model card")
         with monkeypatch.context() as patch:
             calls = _counted(patch, _license_classify, "classify_license")
@@ -224,3 +228,28 @@ def test_plain_text_is_the_text_the_escapes_leave_alone(
 def test_the_plain_text_of_a_subclass_is_a_str() -> None:
     text = provenance.sanitize_provenance_text(AiModelFormat.GGUF)
     assert text.__class__ is str and text == AiModelFormat.GGUF
+
+
+def test_the_version_of_pipdeptree_is_asked_once_for_each_run(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Of each run, not of the process: a later one may find another."""
+    calls: list[str] = []
+
+    def versioned(name: str) -> str:
+        calls.append(name)
+        return f"{name} {len(calls)}.0"
+
+    monkeypatch.setattr(env, "backend_tool", versioned)
+    tree = [
+        {"package": {"key": k, "package_name": k, "installed_version": "1"}}
+        for k in ("loom-a", "loom-b", "loom-c")
+    ]
+    for run in (1, 2):
+        project = ProjectMetadata(name="root", version="0")
+        doc = DocumentModel(project=project, creation_metadata=CREATED)
+        sbom = build_deployed(doc, tree, offline=True).to_json()
+        assert calls == ["pipdeptree"] * run
+        # Name, version and dependency of each package.
+        named = f'\\"tool\\":\\"pipdeptree {run}.0\\"'
+        assert sbom.count(named) == 3 * len(tree)
