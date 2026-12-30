@@ -243,9 +243,9 @@ linked [reference-not-found/dataset]`), even though a registry keys
 both to one package.
 
 Have one run at a time in a process: a run opened in one thread while that of
-another is open mixes the two, and a fragment can be missing. Threads started inside a
-run may each add their own datasets to it; one dataset added by two threads at
-once can be recorded twice.
+another is open mixes the two, and a fragment can be missing. Threads started
+inside a run may each add their own datasets to it; one dataset added by two
+threads at once can be recorded twice.
 
 ### Provenance of a run
 

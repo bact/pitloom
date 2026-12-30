@@ -16,6 +16,8 @@ from typing import Any
 #: reader (a lock) needs them.
 LET_IN = 5
 
+_NONE_GIVEN = object()
+
 
 class TableReadTwice(OrderedDict[Any, Any]):
     """A table whose first read, once :meth:`let_in` is called, runs a call in
@@ -56,9 +58,10 @@ class TableReadTwice(OrderedDict[Any, Any]):
         self._read()
         return found
 
-    def pop(self, key: Any, default: Any = None) -> Any:
+    def pop(self, key: Any, default: Any = _NONE_GIVEN) -> Any:
         """The value of *key*, or *default*, taken before the other thread's call."""
-        found = super().pop(key, default)
+        given = () if default is _NONE_GIVEN else (default,)
+        found = super().pop(key, *given)
         self._read()
         return found
 

@@ -44,12 +44,13 @@ Odd inputs that need a hand-damaged or rare file. The open ones were found
 
 ## Fixed
 
-- [x] **Builds of several projects in threads can fail on their lock files (S).**
-  Fixed by [#0000]: the cache of parsed lock files is replaced, never changed.
-  It was changed by one thread between two steps of another: `KeyError`, or `RuntimeError: dictionary changed size during
-  iteration`, in 5 of 1,000 builds of 8 projects with a `uv.lock`, a thread each.
-  The answers of LicenseID on a licence text (`_license_texts_held.py`) were kept
-  the same way: `KeyError` in a forced overlap, once 256 are kept.
+- [x] **Builds of several projects in threads can fail on their lock files
+  (S).** Fixed by [#0000]: the cache of parsed lock files is replaced, never
+  changed. It was changed by one thread between two steps of another:
+  `KeyError`, or `RuntimeError: dictionary changed size during iteration`, in 5
+  of 1,000 builds of 8 projects with a `uv.lock`, a thread each. The answers of
+  LicenseID on a licence text (`_license_texts_held.py`) were kept the same way:
+  `KeyError` in a forced overlap, once 256 are kept.
   *Found 2026-12-30, fresh read of the thread fix.*
 
 [#0000]: https://github.com/bact/pitloom/pull/0000

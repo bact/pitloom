@@ -317,6 +317,8 @@ def test_lock_file_cache_keeps_the_two_most_recent_files(tmp_path: Path) -> None
     load_lock_toml(first)
     load_lock_toml(second)
     load_lock_toml(first)  # first is now the most recent
+    load_lock_toml(first)  # read again: second is still kept
+    assert [key[0] for key in lock_io._LOCK_FILE_CACHE] == [second, first]
     load_lock_toml(third)
     assert [key[0] for key in lock_io._LOCK_FILE_CACHE] == [first, third]
     lock_io._LOCK_FILE_CACHE.clear()
@@ -348,6 +350,7 @@ def test_a_file_is_kept_while_another_thread_keeps_one(
     cache = TableReadTwice()
     monkeypatch.setattr(lock_io, "_LOCK_FILE_CACHE", cache)
     cache.update((lock_io._lock_file_cache_key(path), {}) for path in paths[:2])
+    before = list(cache)
 
     def parse(_raw: bytes) -> object:
         cache.let_in(lambda: load_lock_toml(paths[3]))
@@ -355,6 +358,7 @@ def test_a_file_is_kept_while_another_thread_keeps_one(
 
     assert lock_io._load_lock(paths[2], parse) == {"n": 2}
     assert cache.others() == {"n": 3}
+    assert list(cache) == before  # what a thread may be reading never changes
     assert len(lock_io._LOCK_FILE_CACHE) == 2
 
 

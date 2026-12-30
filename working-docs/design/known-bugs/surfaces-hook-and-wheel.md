@@ -55,10 +55,11 @@ entries come first; fixed entries stay in the last section for history.
   [says](../../../docs/python-api-tracking.md) one run at a time per process.
   An active run per thread would lose what a thread started inside a run adds.
   *Found 2026-12-30, fresh read of the thread fix.*
-- [ ] **Threads that add one dataset to one run record it twice (S).** The look for
-  the package and its record are two steps (`_loom_dataset.py`): 20 of 80 runs of
-  8 threads had 2 to 4 packages for one file. Different datasets were right. By
-  reading, the run's files and pending model ids are kept the same way.
+- [ ] **Threads that add one dataset to one run record it twice (S).** The look
+  for the package and its record are two steps (`_loom_dataset.py`): 20 of 80
+  runs of 8 threads had 2 to 4 packages for one file. Different datasets were
+  right. By reading, the run's files and pending model ids are kept the same
+  way.
   *Found 2026-12-30, fresh read of the thread fix.*
 - [ ] **A listing that finds no file is not said (S).** A setuptools project
   with no package folder gives an SBOM of 0 files and no line about it; 0.25.2
