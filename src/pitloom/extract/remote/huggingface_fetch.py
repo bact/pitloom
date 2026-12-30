@@ -33,7 +33,7 @@ from typing import Any, NamedTuple
 
 from pitloom.core import claim as cm
 from pitloom.core import run_settings
-from pitloom.core.claim_entry import record_claim
+from pitloom.core.claim_entry import claims_entry, record_claim
 from pitloom.core.dataset_metadata import FurtherLicences
 from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.core.internal_error import reraise_internal
@@ -423,6 +423,8 @@ class HubLicence(NamedTuple):
     #: The card's value that names no licence (``other``), as written, for
     #: ``extra_data["hf.license_raw"]``.
     vague: str | None = None
+    #: Whether a licence text of the card held a lone surrogate.
+    lone: bool = False
 
 
 def _resolve_license(
@@ -443,11 +445,19 @@ def _resolve_license(
     hub_info: dict[str, Any] = hf_data.get("hub_info") or {}
     raw_revision = hub_info.get("sha")
     revision = str(raw_revision) if raw_revision else None
-    stated = card_licences(card_data.get("license"), repo_page_url(model_id))
+    stated = card_licences(card_data, repo_page_url(model_id))
     from_card = card_claim(cm.LICENSE_FIELD, CARD_LICENSE_POINTER, repo)
-    if stated.texts:
+    if stated.other:
+        provenance[cm.LICENSE_FIELD] = claims_entry(
+            *(
+                replace(card_claim(cm.LICENSE_FIELD, at, repo), value=text)
+                for text, at in stated.stated
+            )
+        )
+    elif stated.texts:
         record_claim(provenance, from_card)
-        return HubLicence(stated.texts[0], stated.further, stated.vague)
+    if stated.texts:
+        return HubLicence(stated.texts[0], stated.further, stated.vague, stated.lone)
 
     detected_id, file = _detect_license_from_hf_files(
         hub, model_id, revision=revision, license_files=hub_info.get("license_files")

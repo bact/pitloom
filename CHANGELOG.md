@@ -30,6 +30,8 @@ and this project adheres to
   record of the property that lists them ([#1026])
 - A dataset that a model's references describe differently has a conflict record
   of each such field ([#1030])
+- An `other` in a model card's `license` list is declared by the card's
+  `license_name` and `license_link`, on the Hub and with `--enrich` ([#1035])
 
 ### Changed
 
@@ -1009,6 +1011,7 @@ and this project adheres to
 [#1005]: https://github.com/bact/pitloom/pull/1005
 [#1006]: https://github.com/bact/pitloom/pull/1006
 [#1007]: https://github.com/bact/pitloom/pull/1007
+[#1035]: https://github.com/bact/pitloom/pull/1035
 [#1023]: https://github.com/bact/pitloom/pull/1023
 [#1016]: https://github.com/bact/pitloom/pull/1016
 [#1022]: https://github.com/bact/pitloom/pull/1022
