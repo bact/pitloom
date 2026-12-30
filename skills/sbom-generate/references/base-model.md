@@ -33,8 +33,6 @@ loom model ./my-model --enrich --provenance-scan -o sbom.spdx3.json
   model files are trusted: the kit loads the weights, and a scan may contact
   the Hugging Face Hub. Non-interactive without both: do not run it; report
   the declared base model and the command.
-- `--provenance-scan` is newer than Pitloom 0.25.2: if `loom model --help`
-  does not list it, say the installed release cannot check weights.
 - The kit (`provenancekit`) is installed separately; never install it
   yourself. Missing: `ERROR:` `[provenance-kit-missing]`, exit 1, no SBOM (so
   is a kit that cannot be run: `[provenance-scan-unusable/kit-command]`,

@@ -81,7 +81,7 @@ dependencies = [
     "rfc8785>=0.1.4",
     # No ceiling: a Git URL's clone uses private setuptools pieces; one gone
     # fails that discovery, said (pitloom.core._models_wheel_setuptools_clone).
-    "setuptools>=84.0.0",
+    "setuptools>=84.1.0",
     "spdx-python-model==0.0.6",
     "tomli>=2.4.1; python_version<'3.11'",
 ]
@@ -150,7 +150,7 @@ lint = [
     "flake8>=7.3.0",
     "flake8-cognitive-complexity>=0.1.0",
     "pip-audit>=2.10.1",
-    "pylint>=4.0.8",
+    "pylint>=4.0.9",
     "ruff>=0.16.7",
 ]
 # Git pins: neither build is on PyPI. spdx3-validate needs the `model_dir`

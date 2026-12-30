@@ -246,7 +246,7 @@ def _resolve_project_generation_settings(
     if explicit is None and ignore_project_config:
         explicit = PitloomConfig()
     project_metadata, pitloom_config, config_path = resolve_project_with_lockfile(
-        project_dir, args.use_lockfile, explicit
+        project_dir, args.use_lockfile, explicit, allow_build=args.allow_build
     )
     if explicit is not None:
         config_path = getattr(args, "config", None)

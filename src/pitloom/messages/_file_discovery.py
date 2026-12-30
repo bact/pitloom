@@ -130,6 +130,20 @@ IMPERATIVE_LINE: Final = _line(
     "setup.py passes %(kwargs)s imperatively; file list read from static "
     "config may be incomplete"
 )
+#: The files a setuptools plugin takes from version control, without an answer.
+TRACKED_FILES_LINE: Final = Line(
+    level="WARNING",
+    template="DIR=%(dir)s: no list of the files under version control; file list "
+    "read from static config may be incomplete",
+    since="0.26.0",
+)
+#: An installed plugin, not run nor loaded: whether it changes files is not known.
+PLUGIN_NOT_RUN_LINE: Final = Line(
+    level="WARNING",
+    template="DIR=%(dir)s: an installed %(backend)s plugin is not run; file list read "
+    "from static config may miss what it changes",
+    since="0.26.0",
+)
 #: Flit's external-data with a version only importing the module gives.
 FLIT_EXTERNAL_DATA_LINE: Final = _line(
     "no static version for [tool.flit.external-data] without running the "
@@ -148,16 +162,23 @@ FILE_DISCOVERY_NEEDS_BUILD: Final = Message(
         BUILD_FAILED_NO_PROJECT_LINE,
         *UV_OVERRIDES_LINES.members,
         IMPERATIVE_LINE,
+        TRACKED_FILES_LINE,
+        PLUGIN_NOT_RUN_LINE,
         FLIT_EXTERNAL_DATA_LINE,
     ),
     summary="The project's wheel file list cannot be read from static "
     "configuration; only a build gives it: no static config the backend's "
     "discoverer reads, a build-backend no discoverer reads (the line names "
     "it as declared), uv_build overrides the heuristic does not read, a "
-    "setup.py passing file-selection keywords as code, or Flit "
+    "setup.py passing file-selection keywords as code, an installed setuptools "
+    "plugin that adds the files under version control where Git does not list "
+    "them (no Git, another tool, a source archive), an installed PDM or "
+    "setuptools plugin that may change the file list, or Flit "
     "external-data with a version only importing the module gives.",
     did=f"{_UNSUPPORTED} A setup.py passing keywords as code keeps the list "
-    "static config gives; Flit's external-data files are left out.",
+    "static config gives, as does one whose tracked files Git does not list, "
+    "or beside such a plugin; "
+    "Flit's external-data files are left out.",
     effect="weaker",
     actor="user",
     advice="Tell the user that the SBOM's file list may differ from what a "

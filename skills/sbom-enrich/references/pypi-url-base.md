@@ -13,7 +13,7 @@ Companion to `../SKILL.md`. The field-by-field reading of the record is in
 https://github.com/bact/pitloom/blob/main/skills/sbom-generate/references/).
 
 An SBOM from `loom wheel <url>`, `loom project <url>` or `loom generate <url>`
-on `https://pypi.org/project/<name>/[<version>/]` (Pitloom 0.24.0 or later) is
+on `https://pypi.org/project/<name>/[<version>/]` (Pitloom 0.26.0 or later) is
 the SBOM of a wheel or an sdist whose main package's `software_downloadLocation`
 is the exact URL of the file fetched and whose `verifiedUsing` holds its
 SHA-256, plus one provenance record on the main package: PyPI's claims

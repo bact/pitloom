@@ -28,6 +28,7 @@ from pitloom.core._models_wheel_types import (
     to_posix_distribution_path,
     warn_discovery_failed,
 )
+from pitloom.core._project_code import ProjectCode
 from pitloom.core.internal_error import reraise_internal
 from pitloom.messages.file_discovery import FLIT_EXTERNAL_DATA_LINE, warn_discovery
 
@@ -106,6 +107,8 @@ def discover(
     pyproject_data: dict[str, object] | None = None,
     # pylint: disable-next=unused-argument
     build_dir: Path | None = None,
+    # pylint: disable-next=unused-argument
+    code: ProjectCode = ProjectCode.LEFT_OUT,
 ) -> list[IncludedFile] | None:
     """Discover a wheel's file set using flit-core's own module resolution.
 

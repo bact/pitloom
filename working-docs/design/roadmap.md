@@ -1,6 +1,6 @@
 ---
 Created: 2026-04-14
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -32,13 +32,13 @@ status lines refreshed on 2026-12-21 for the pull requests merged since
 ## Done
 
 [roadmap-completed.md](../implementation/roadmap-completed.md): everything
-shipped up to 0.25.2 (0.20.0 #226-#286 on 2026-10-05, 0.20.1 on 2026-10-07,
+shipped up to 0.26.0 (0.20.0 #226-#286 on 2026-10-05, 0.20.1 on 2026-10-07,
 0.20.2 on 2026-10-09, 0.21.0 #300-#361 and 0.21.1 #364-#366 on 2026-10-28,
 0.22.0 #374-#408 on 2026-10-30, 0.22.1 #413-#433 on 2026-11-03, 0.23.0
 #434-#449 on 2026-11-05, 0.23.1 #450-#456 and 0.23.2 #457-#459 on 2026-11-07,
 0.23.3 #461 and 0.23.4 #462, #464 and #465 on 2026-11-09, 0.24.0 #468, #469
 and #471 on 2026-11-11, 0.25.0 on 2026-11-27, 0.25.1 #566-#576 on 2026-11-28,
-0.25.2 #577-#654 on 2026-12-03), with each release's highlights and
+0.25.2 #577-#654 on 2026-12-03, 0.26.0 #655-#1006 on 2026-12-30), with each release's highlights and
 requirements.
 User-facing documentation is in `docs/` ([index](../../docs/index.md)).
 
@@ -47,9 +47,9 @@ User-facing documentation is in `docs/` ([index](../../docs/index.md)).
 Order (2026-11-04): 0.21.0 -> 0.21.1 -> 0.22.0 -> 0.22.1 -> 0.23.0 -> 0.24.0 ->
 1.0; 0.25.0 was added for the catalogue work. Every release up to 0.24.0
 (2026-11-11) has shipped, 0.25.0 too (2026-11-27), 0.25.1 (2026-11-28:
-#566 to #576, a hardening release, with LicenseID 0.10.0) and 0.25.2
-(2026-12-03: #577 to #654, a fix release, with LicenseID 0.10.1); what each
-built, and what it requires, is in
+#566 to #576, a hardening release, with LicenseID 0.10.0), 0.25.2
+(2026-12-03: #577 to #654, a fix release, with LicenseID 0.10.1) and 0.26.0
+(2026-12-30: #655 to #1006, with LicenseID 0.11.1); what each built, and what it requires, is in
 [roadmap-completed.md](../implementation/roadmap-completed.md), the procedure
 in [release-checklist.md](../implementation/release-checklist.md). What is
 next is under "After 0.25.2" (in order: the provenance taxonomy, then the
@@ -60,8 +60,7 @@ is under "After 0.24.0" below. No date for 1.0.
 review before each release tag. See
 [testing-and-review-policy.md](../implementation/testing-and-review-policy.md).
 
-**Scope (owner, 2026-12-26 and 2026-12-29):** 0.26.0 takes only correctness and
-consistency fixes and the known security points; then 0.26.1 the rest of the
+**Scope (owner, 2026-12-29):** 0.26.1 takes the rest of the
 provenance work and of security, 0.26.2 performance and resources, 0.26.3
 reorganisation and the foundation for more metadata extraction.
 See [releases-after-0-26-0.md](releases-after-0-26-0.md).
@@ -256,9 +255,9 @@ and counts are in
 [message-catalogue-migration-plan.md](message-catalogue-migration-plan.md).
 
 - [ ] **LLMSC 2027 paper camera-ready** (user, 2026-11-23): keep its structure,
-  update only the data. First thing after 0.26.0 (user, 2026-12-29): run
-  SBOM-MinBench and its header probe again with 0.26.0, and use the numbers here
-  and in the MSR idea. Steps:
+  update only the data. After 0.26.1 and 0.26.2 are finished (user,
+  2026-12-30): run SBOM-MinBench and its header probe again with 0.26.2, and use
+  the numbers here and in the MSR idea. Steps:
   [model-metadata-mining-paper.md](model-metadata-mining-paper.md#data-after-0260).
 - [ ] **Message review before 0.26.0**: inputs with a known problem, their
   lines and records against the docs. See [message-review.md](message-review.md).

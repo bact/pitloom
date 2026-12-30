@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-09
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -178,10 +178,11 @@ refactor of `hdf5_config.py`.
   `custom-hook`, `run-setuptools`).
   1. *Neutralise in a clone only:* the settings are dropped before discovery,
      with one `config-unsafe/build-code` `WARNING:`, inside a clone
-     (`in_remote_clone()`); a local project still runs its own hooks, as a
-     build would, so its file list stays that of the build. *Rejected:*
-     dropping them for local projects too (changes the output for the user's
-     own project), a sandbox subprocess (platform-specific).
+     (`in_remote_clone()`). *Since 0.26.0* (owner ruling) a local project's
+     are dropped too unless `--allow-build` is given
+     (`config-unsafe/project-code`): `project_code()` in
+     `core/_project_code.py` decides once, and each discoverer is told
+     (`code`). *Rejected:* a sandbox subprocess (platform-specific).
   2. *`fetch_git_project` confines by default:* its block sets the clone mark
      (`reading_remote_clone`), so a library caller that reads `co.folder`
      itself gets the same confinement and reader gate; `reading()` stays and

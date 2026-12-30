@@ -96,7 +96,8 @@ the table of prefixes.
   `sbom-name-invalid`
 - [Configuration](messages-config.md): `config-invalid`, `config-malformed`,
   `config-moved`, `config-unknown-key`, `config-unsafe`,
-  `config-unsafe/build-code`, `datetime-unpinned`, `source-date-epoch-invalid`
+  `config-unsafe/build-code`, `config-unsafe/project-code`, `datetime-unpinned`,
+  `source-date-epoch-invalid`
 - [Project metadata](messages-metadata.md): `installed-metadata-ambiguous`,
   `installed-metadata-ambiguous/package`, `installed-metadata-unusable`,
   `installed-metadata-unusable/package`, `metadata-conflict`,

@@ -154,13 +154,13 @@ inputs:
       SECURITY: allow Pitloom to invoke the scanned project's own PEP 517
       build backend (subprocess; may install build-requires from the
       network) to discover a wheel's real file list, when static
-      discovery has no module for the backend or that backend's own
-      static discovery fails ("true"/"false"). Executes third-party
-      build-time code from the project being scanned -- only enable this
-      for a project whose build script you trust. Unlike every other
-      flag above, this has no [tool.pitloom] config-file equivalent and
-      is never silently enabled; the default here is "false", not empty
-      string, to match that -- there is no config layer to defer to.
+      discovery has no module for the backend or fails, and to run the
+      code its build configuration names (hooks, cmdclass) while the files
+      are listed, or for a PDM version ("true"/"false"). Executes third-party build-time code
+      from the project being scanned -- only enable this for a project
+      whose build script you trust. Unlike every other flag above, this
+      has no [tool.pitloom] config-file equivalent and is never silently
+      enabled; the default is "false", not empty, to match that.
     required: false
     default: "false"
   no-build-isolation:
@@ -228,7 +228,7 @@ inputs:
     default: ""
   pitloom-version:
     description: >-
-      Pitloom version or version specifier to install, e.g. "0.25.2" or
+      Pitloom version or version specifier to install, e.g. "0.26.0" or
       ">=0.23,<1.0". Empty (default) installs the version of the ref this
       action is pinned to; fails if that version is not on PyPI.
     required: false

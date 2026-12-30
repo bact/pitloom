@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-26
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -18,6 +18,9 @@ Ruled by the owner:
   2026-12-29).
 - **0.26.3**: reorganisation, and the foundation to extract more metadata, also
   what tools such as Magika and the Model Provenance Kit give (2026-12-29).
+
+0.26.1 and 0.26.2 are finished before SBOM-MinBench and the data of the LLMSC
+paper are run again (2026-12-30).
 
 Which item goes to which release below is a proposal, but for those of 0.26.0
 and 0.26.2. See also: [roadmap.md](roadmap.md). An item with a link is
@@ -37,8 +40,8 @@ described there.
   2026-12-28 (#969).*
 - [x] A redirect of a Git server is held to the rules of the URL given, and one
   to `ftp` is refused. *Done 2026-12-28 (#968, #970).*
-- [ ] An installed setuptools file finder still runs `git` in the clone:
-  [remote-sources-lfs-and-datasets.md](known-bugs/remote-sources-lfs-and-datasets.md).
+- [x] An installed setuptools file finder still runs `git` in the clone.
+  *Done 2026-12-30 (#1006).*
 - [x] The fastText layout walk has no cap on the dictionary's entry count, so
   a hostile file is slow:
   [ai-models-readers-and-metadata.md](known-bugs/ai-models-readers-and-metadata.md).
@@ -72,6 +75,8 @@ described there.
   and any point of 0.26.0 above still open.
 - [ ] Security: a credential warning quotes the value by the place where it was
   found.
+- [ ] Speed: `loom env` asks for pipdeptree's installed version once for each run,
+  not for each package (about 0.14 s of 5.9 s for 800 packages).
 
 ## 0.26.2: performance, optimisation, resources
 

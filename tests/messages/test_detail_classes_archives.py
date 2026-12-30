@@ -20,6 +20,7 @@ from __future__ import annotations
 import errno
 from pathlib import Path
 from typing import Any, cast
+from unittest import mock
 
 import pytest
 
@@ -158,16 +159,43 @@ def _header_case(function: str, trigger: Trigger, tag: str) -> Case:
     )
 
 
-def _setuptools_piece_gone(env: Env) -> Outcome:
-    pytest.importorskip("setuptools")
-    # pylint: disable-next=import-outside-toplevel
-    from setuptools.config import pyprojecttoml
-
+def _setuptools_project(env: Env) -> None:
     (env.tmp / "pyproject.toml").write_bytes(
         b'[build-system]\nrequires = ["setuptools"]\n'
         b'build-backend = "setuptools.build_meta"\n'
         b'[project]\nname = "demo"\nversion = "1"\n'
     )
+
+
+_FINALIZE = "setuptools.command.build_py.build_py.finalize_options"
+
+
+def _backend_exits(env: Env) -> Outcome:
+    _setuptools_project(env)
+    leave = mock.Mock(side_effect=SystemExit(3))
+    env.monkeypatch.setattr(_FINALIZE, leave)
+    return call(env, lambda: discover(env.tmp))
+
+
+def _module_of_a_clone(env: Env) -> Outcome:
+    _setuptools_project(env)
+    module = compile("", str(env.tmp / "mod.py"), "exec")
+
+    def run(*_args: object, **_kwargs: object) -> None:
+        # pylint: disable-next=exec-used
+        exec(module, {})  # nosec B102
+
+    env.monkeypatch.setattr(_FINALIZE, run)
+    with reading_remote_clone(str(env.tmp)):
+        return call(env, lambda: discover(env.tmp))
+
+
+def _setuptools_piece_gone(env: Env) -> Outcome:
+    pytest.importorskip("setuptools")
+    # pylint: disable-next=import-outside-toplevel
+    from setuptools.config import pyprojecttoml
+
+    _setuptools_project(env)
     env.monkeypatch.delattr(pyprojecttoml, "_apply")
     with reading_remote_clone(str(env.tmp)):
         return call(env, lambda: discover(env.tmp))
@@ -271,6 +299,22 @@ CASES = [
         ("src/pitloom/core/_models_wheel_setuptools_clone.py", "_private"),
         "detail",
         _setuptools_piece_gone,
+        code="file-discovery-unusable",
+    ),
+    Case(
+        "CloneCodeRefusedError",
+        ("pitloom.core._models_wheel_types", "CloneCodeRefusedError"),
+        ("src/pitloom/core/_models_wheel_guard.py", "_Deadline.__exit__"),
+        "detail",
+        _module_of_a_clone,
+        code="file-discovery-unusable",
+    ),
+    Case(
+        "DiscoveryExitError",
+        ("pitloom.core._models_wheel_types", "DiscoveryExitError"),
+        ("src/pitloom/core/_models_wheel_guard.py", "exits_fail"),
+        "detail",
+        _backend_exits,
         code="file-discovery-unusable",
     ),
 ]

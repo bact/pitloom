@@ -7,13 +7,14 @@
 
 See also: :mod:`pitloom.core._models_wheel_dispatch` (dispatch facade),
 :mod:`pitloom.core._models_wheel_types`, :mod:`pitloom.core._models_wheel_clone`
-(what a clone leaves out).
+(what is left out).
 """
 
 from __future__ import annotations
 
 import logging
 import os
+from contextlib import nullcontext
 from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -24,13 +25,21 @@ from pitloom.core._models_wheel_clone import (
     warn_build_code_ignored,
     warn_entries_left_out,
 )
-from pitloom.core._models_wheel_guard import discovery_deadline
+from pitloom.core._models_wheel_guard import (
+    discovery_deadline,
+    exits_fail,
+    off_import_path,
+    relative_import_path,
+)
+from pitloom.core._models_wheel_lock import _DISCOVERY_LOCK
 from pitloom.core._models_wheel_types import (
     IncludedFile,
+    failures_unsaid,
     to_posix_distribution_path,
     warn_discovery_failed,
 )
 from pitloom.core._models_wheel_unlistable import note_refused
+from pitloom.core._project_code import ProjectCode
 from pitloom.core.clone_mark import in_remote_clone
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.unseen_payload import collected_payload
@@ -42,31 +51,39 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 
+def _setting(
+    hatch: dict[str, Any], pyproject_hatch: object, table: str, name: str
+) -> tuple[str, str]:
+    """The file that declares *name*, a setting of *table* of the merged
+    *hatch* settings, and its name there."""
+    if isinstance(pyproject_hatch, dict) and pyproject_hatch.get(table) is hatch[table]:
+        return "pyproject.toml", f"tool.hatch.{name}"
+    return "hatch.toml", name
+
+
 def _without_hooks(
-    hatch: dict[str, Any], pyproject_hatch: object, project_dir: Path
+    hatch: dict[str, Any],
+    pyproject_hatch: object,
+    project_dir: Path,
+    code: ProjectCode,
 ) -> dict[str, Any]:
     """*hatch* (the merged ``[tool.hatch]`` and ``hatch.toml`` settings)
-    without its metadata hooks, which load the repository's own code
-    (``hatch_build.py``, a ``path``) when the file list is resolved, said
-    in one ``WARNING:`` naming the file that declares them."""
+    without the metadata hooks, which choose no file of the wheel: the
+    ``custom`` one is the project's own code (``hatch_build.py``, a ``path``),
+    an installed plugin's may run what the project's settings name (a template,
+    a command that gives the version), and with any, Hatchling reads the
+    version first, which the ``code`` source does by running a file of the
+    project. One ``WARNING:`` (*code*) names the file that declares them: all
+    in a clone, else the ``custom`` one."""
     metadata = hatch.get("metadata")
     hooks = metadata.get("hooks") if isinstance(metadata, dict) else None
     if not (isinstance(metadata, dict) and isinstance(hooks, dict) and hooks):
         return hatch
-    in_pyproject = (
-        isinstance(pyproject_hatch, dict)
-        and pyproject_hatch.get("metadata") is metadata
-    )
-    file, setting = (
-        ("pyproject.toml", "tool.hatch.metadata.hooks")
-        if in_pyproject
-        else ("hatch.toml", "metadata.hooks")
-    )
-    warn_build_code_ignored(project_dir, file, [setting])
-    return {
-        **hatch,
-        "metadata": {key: value for key, value in metadata.items() if key != "hooks"},
-    }
+    named = "metadata.hooks" if in_remote_clone() else "metadata.hooks.custom"
+    if in_remote_clone() or "custom" in hooks:
+        file, name = _setting(hatch, pyproject_hatch, "metadata", named)
+        warn_build_code_ignored(project_dir, file, [name], code)
+    return {**hatch, "metadata": {**metadata, "hooks": {}}}
 
 
 def _force_include_kept(
@@ -89,19 +106,19 @@ def _force_include_kept(
     return {**table, "force-include": kept}
 
 
-def _confine(builder: WheelBuilder, project_dir: Path) -> None:
-    """Have *builder*, in a clone, run none of the repository's code and
-    walk none of the host's directories: its metadata hooks and the
+def _confine(builder: WheelBuilder, project_dir: Path, code: ProjectCode) -> None:
+    """Have *builder* run none of the project's code and, in a clone, walk
+    none of the host's directories: its metadata hooks and the
     ``force-include`` sources out of the clone are left out of its
     settings before anything reads them."""
     metadata = builder.metadata
     tool = metadata.config.get("tool")
     hatch_table = tool.get("hatch") if isinstance(tool, dict) else None
-    hatch = _without_hooks(dict(metadata.hatch.config), hatch_table, project_dir)
+    hatch = _without_hooks(dict(metadata.hatch.config), hatch_table, project_dir, code)
     declared = hatch.get("build")
     left: list[str] = []
     ignored: list[str] = []
-    if isinstance(declared, dict):
+    if in_remote_clone() and isinstance(declared, dict):
         build = _force_include_kept(declared, project_dir, left)
         targets = build.get("targets")
         if isinstance(targets, dict) and isinstance(targets.get("wheel"), dict):
@@ -180,6 +197,7 @@ def discover(
     *,
     # pylint: disable-next=unused-argument
     pyproject_data: dict[str, object] | None = None,
+    code: ProjectCode = ProjectCode.LEFT_OUT,
 ) -> list[IncludedFile] | None:
     """Discover a wheel's file set using Hatchling's own ``WheelBuilder``.
 
@@ -190,9 +208,10 @@ def discover(
     method from ``WheelBuilder.build()`` and never runs custom Hatchling
     build hooks (``[tool.hatch.build.hooks.*]``'s ``initialize``/
     ``finalize``), so this stays a static-config read, not a build. A
-    metadata hook does run (the project's name is read through it): in a
-    Git URL's clone it is left out, as is a ``force-include`` source out of
-    the clone (:func:`_confine`).
+    metadata hook does run (the project's name is read through it) if the
+    project's *code* runs; else each is left out, as is a ``force-include``
+    source out of a Git URL's clone (:func:`_confine`). Then no hook is
+    looked for in the working directory either.
 
     Returns ``None`` on any discovery failure (e.g. not a Hatchling
     project, malformed config) -- the caller falls back accordingly.
@@ -205,10 +224,15 @@ def discover(
     from hatchling.builders.wheel import WheelBuilder
 
     try:
-        with discovery_deadline(project_dir):
+        on_path = code.runs or not relative_import_path()
+        with (
+            nullcontext() if on_path else off_import_path(project_dir),
+            nullcontext() if code is ProjectCode.RUN_IN_BUILD else exits_fail(),
+            discovery_deadline(project_dir),
+        ):
             builder = WheelBuilder(str(project_dir))
-            if in_remote_clone():
-                _confine(builder, project_dir)
+            if not code.runs:
+                _confine(builder, project_dir, code)
             unseen = collected_payload()
             if unseen is not None:
                 unseen.excludes = partial(_excludes, builder.config)
@@ -227,3 +251,24 @@ def discover(
         reraise_internal(exc)
         warn_discovery_failed(log, "Hatchling", project_dir, exc)
         return None
+
+
+def discover_in_turn(project_dir: Path, code: ProjectCode) -> list[IncludedFile]:
+    """The files Hatchling lists; without the project's *code* when it
+    failed, but in a build. Hatchling's ``discover()`` never touches the
+    working directory (*project_dir* is absolute: see ``get_wheel_files``),
+    so concurrent calls are only kept out of a writer's chdir window, unless
+    it must take entries off the import path (looked for under the lock: a
+    writer does)."""
+    files: list[IncludedFile] | None = None
+    with _DISCOVERY_LOCK.read():
+        shared = code.runs or not relative_import_path()
+        if shared:
+            files = discover(project_dir, code=code)
+    if not shared:
+        with _DISCOVERY_LOCK.write():
+            files = discover(project_dir, code=code)
+    if files is None and code is ProjectCode.RUN:
+        with failures_unsaid():
+            return discover_in_turn(project_dir, ProjectCode.FAILED)
+    return files or []

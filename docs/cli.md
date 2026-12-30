@@ -68,10 +68,10 @@ the messages.
 > **Limitation:** the per-file inventory (file list and hashes) is
 > backend-aware and accurate for Flit-core, PDM-backend, Poetry, Hatchling,
 > setuptools and uv_build (uv_build needs [`--allow-build`](allow-build.md)).
+> A file that only the project's own build code adds needs that flag too.
 > A `pyproject.toml` declaring no `build-backend` is read as setuptools, as
-> PEP 517 build frontends build it.
-> Other backends (maturin, scikit-build-core, meson-python, ...) fall back to
-> a heuristic and log a `WARNING:`.
+> PEP 517 build frontends build it. Other backends (maturin, scikit-build-core,
+> meson-python, ...) fall back to a heuristic and log a `WARNING:`.
 
 If a lock file (`pylock.toml`, `uv.lock`, `poetry.lock`, `pdm.lock`,
 `Pipfile.lock`, or a fully pinned `requirements.txt`) sits next to
@@ -110,7 +110,7 @@ URL](pypi-urls.md).
 To embed SBOMs in wheels, check them, or recompute a package hash, see
 [Wheel SBOMs and PEP 770 embedding](wheel-sbom.md).
 
-Generate a **Deployed SBOM** of the [active environment](metadata-provenance-dependencies.md#a-package-of-an-environment), which an `INFO:` line names (under `uvx` or `pipx`, activate yours first):
+Generate a **Deployed SBOM** of the [active environment](metadata-provenance-dependencies.md#a-package-of-an-environment), by starting its Python; an `INFO:` line names it (under `uvx` or `pipx`, activate yours first):
 
 ```bash
 loom env -o env.spdx3.json

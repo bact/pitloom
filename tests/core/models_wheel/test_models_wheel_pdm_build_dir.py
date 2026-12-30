@@ -65,8 +65,8 @@ def _writing_hook(monkeypatch: pytest.MonkeyPatch) -> None:
     """Give every PDM builder made in discovery :class:`_WritingHook`."""
     real = _models_wheel_pdm.wheel_builder
 
-    def with_hook(project_dir: Path, plugins: list[Any] | None = None) -> Any:
-        builder = real(project_dir, plugins)
+    def with_hook(project_dir: Path, **kwargs: Any) -> Any:
+        builder = real(project_dir, **kwargs)
         # pylint: disable-next=protected-access
         hooks: list[Any] = builder._hooks
         hooks.append(_WritingHook())
@@ -137,8 +137,8 @@ def test_a_failed_discovery_removes_the_build_directory_at_once(
     """pdm-backend fails: nothing is handed over, so the directory goes
     before the dispatch falls back."""
 
-    def broken(project_dir: Path, plugins: list[Any] | None = None) -> Any:
-        raise ValueError(f"no builder for {project_dir} {plugins}")
+    def broken(project_dir: Path, **_kwargs: Any) -> Any:
+        raise ValueError(f"no builder for {project_dir}")
 
     monkeypatch.setattr(_models_wheel_pdm, "wheel_builder", broken)
     with caplog.at_level("WARNING"):
@@ -154,8 +154,8 @@ def test_an_error_escaping_discovery_removes_the_build_directory(
     """An ``InternalError`` goes on through the dispatch, and the directory
     goes with it: nothing was handed over."""
 
-    def broken(project_dir: Path, plugins: list[Any] | None = None) -> Any:
-        raise InternalError(f"broken for {project_dir} {plugins}")
+    def broken(project_dir: Path, **_kwargs: Any) -> Any:
+        raise InternalError(f"broken for {project_dir}")
 
     monkeypatch.setattr(_models_wheel_pdm, "wheel_builder", broken)
     with pytest.raises(InternalError):
