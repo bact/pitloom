@@ -261,7 +261,8 @@ def _note(folder: Misnamed) -> str:
 def misnamed_outcomes(group: DependencyGroup) -> tuple[cm.SourceOutcome, ...]:
     """The outcome of each folder that *group*'s package could be in and has no
     version from, when nothing else gives it one. A folder that gives one is not
-    asked where a string of the package pins it, though for elsewhere."""
+    asked where a string of the package pins it, though for elsewhere; one whose
+    version the lock does not hold is in the conflict record."""
     if group.version != UNKNOWN_VERSION:
         return ()
     outcomes = [
@@ -272,6 +273,6 @@ def misnamed_outcomes(group: DependencyGroup) -> tuple[cm.SourceOutcome, ...]:
             note=f"{_note(folder)}; {problem or _PINNED}",
         )
         for folder, problem in group.declared[0].folders
-        if problem != _PASSED_OVER
+        if problem != _PASSED_OVER and (problem is not None or group.not_locked is None)
     ]
     return tuple(dict.fromkeys(outcomes))

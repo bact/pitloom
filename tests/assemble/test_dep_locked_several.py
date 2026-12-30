@@ -292,6 +292,7 @@ def test_a_folder_of_two_names(
     assert "software_packageVersion" not in _packages(graph)[0]
     (record,) = _conflicts(graph)
     assert record["candidate"][-1]["source"] == "loom_b-3.0.dist-info/METADATA"
+    assert "source_outcome" not in json.dumps(graph)
     lines = dict(coded(caplog))
     assert _CODE in lines
     assert lines["installed-metadata-unusable/name"].endswith(
