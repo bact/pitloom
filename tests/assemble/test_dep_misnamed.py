@@ -49,6 +49,7 @@ _AGREED = Copy(_FOLDER, "loom-b", "1.0")
 _DIFFER = "the two versions differ"
 _MISSING = "a version is missing or is not a version"
 _BOTH = "the project names both"
+_PINNED = "the project pins it"
 _OTHERS = "other such directories give no version or another"
 
 #: What is needed, what is installed, the versions the SBOM has, and for each
@@ -168,8 +169,18 @@ _CASES: dict[
         {},
     ),
     "pin": (["loom-b==7"], [_AGREED], {"loom-b": "7"}, {}),
-    "placeholder-pin": (["loom-b===UNKNOWN"], [_AGREED], {"loom-b": None}, {}),
-    "pinned-elsewhere": (["loom-b==1.0", "loom-b"], [_AGREED], {"loom-b": None}, {}),
+    "placeholder-pin": (
+        ["loom-b===UNKNOWN"],
+        [_AGREED],
+        {"loom-b": None},
+        {"loom-b": [_PINNED]},
+    ),
+    "pinned-elsewhere": (
+        ["loom-b==1.0", "loom-b"],
+        [_AGREED],
+        {"loom-b": None},
+        {"loom-b": [_PINNED]},
+    ),
     "own-name": (
         ["loom-b"],
         [Copy("demo-1.dist-info", "loom-b", "1")],
@@ -479,10 +490,10 @@ def test_two_folders_are_said_by_path(
         monkeypatch.syspath_prepend(str(archive))
         graph = elements(tmp_path, monkeypatch, ["loom-z", "loom-d", "loom-a"])
     assert versions_of(graph) == {"loom-z": "3", "loom-d": "1", "loom-a": "1.0"}
-    assert [line.partition(": named")[0].rstrip("/\\") for line in _said(caplog)] == [
+    assert [line.partition(": named")[0] for line in _said(caplog)] == [
         f"DIR={tmp_path / 'site' / _FOLDER}",
         f"DIR={tmp_path / 'site' / second.folder}",
-        f"DIR={archive}",
+        f"DIR={archive}/loom_z-1.0.dist-info",
     ]
 
 

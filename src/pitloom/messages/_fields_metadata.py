@@ -77,7 +77,8 @@ METADATA_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             free_name_text,
             "<metadata-package>",
             "the package the metadata in an installed directory states, with its "
-            "version, or `(no version)`; cut and escaped as a package's name is",
+            "version, `(no version)`, or `(version not read: <cap>)` when it is not "
+            "in the headers up to the cap; cut and escaped as a package's name is",
             free=True,
         ),
         "kwargs": Field(

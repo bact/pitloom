@@ -14,6 +14,8 @@ from __future__ import annotations
 import os
 import re
 from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Final
 
@@ -26,6 +28,7 @@ __all__ = [
     "folder_version",
     "is_source_egg_info",
     "metadata_files",
+    "listed_once",
     "of_folder",
 ]
 
@@ -33,6 +36,22 @@ __all__ = [
 _METADATA_FILE: Final = {".dist-info": "METADATA", ".egg-info": "PKG-INFO"}
 #: The project in the name of such a folder: ``acme-1.0``, ``acme-1.0-py3.8``.
 _FOLDER_NAME: Final = re.compile(r"(.+)-(\d[^-]*)(?:-py[\d.]+.*)?")
+
+#: The files of each directory by project, within :func:`listed_once`.
+_LISTED: ContextVar[dict[str, dict[str, list[Path]]] | None] = ContextVar(
+    "listed_folders", default=None
+)
+
+
+@contextmanager
+def listed_once() -> Iterator[None]:
+    """Have :func:`files_named` list a directory once, however many names are
+    asked for; what changes in it meanwhile is not seen."""
+    token = _LISTED.set({})
+    try:
+        yield
+    finally:
+        _LISTED.reset(token)
 
 
 def metadata_files(folders: Iterable[str]) -> Iterator[Path]:
@@ -95,9 +114,13 @@ def files_named(place: object, name: str) -> list[Path]:
     that is named for the package *name*; none for a *place* that is no path."""
     if not isinstance(place, (str, os.PathLike)):  # listdir(None) lists "."
         return []
-    wanted = canonicalize_name(name)
-    return [
-        path
-        for path in metadata_files([os.fspath(place)])
-        if canonicalize_name(of_folder(path)) == wanted
-    ]
+    folder = os.fspath(place)
+    listed = _LISTED.get()
+    by_name = None if listed is None else listed.get(folder)
+    if by_name is None:
+        by_name = {}
+        for path in metadata_files([folder]):
+            by_name.setdefault(canonicalize_name(of_folder(path)), []).append(path)
+        if listed is not None:
+            listed[folder] = by_name
+    return list(by_name.get(canonicalize_name(name), ()))

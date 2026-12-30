@@ -79,6 +79,8 @@ def test_an_entry_that_is_one_file(tmp_path: Path) -> None:
         ("acme-1.0", "2.0", False),
         ("acme-1.0", "", False),
         ("acme-1.x", "1.x", False),
+        ("acme-1_2.0", "1!2.0", True),
+        ("acme-1_2.0", "2!2.0", False),
     ],
 )
 def test_one_version_is_compared_by_pep_440(

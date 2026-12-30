@@ -20,21 +20,23 @@ from __future__ import annotations
 import os
 import re
 import sys
+import zipfile
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from importlib.metadata import (
     Distribution,
     PackageNotFoundError,
+    PathDistribution,
     distributions,
 )
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 
 from packaging.utils import canonicalize_name
 
 from pitloom.core.core_metadata_text import distribution_name, located
-from pitloom.core.installed_folders import entry_of, files_named
+from pitloom.core.installed_folders import entry_of, files_named, of_folder
 from pitloom.core.placeholder_words import is_placeholder_word
 
 __all__ = [
@@ -47,6 +49,7 @@ __all__ = [
 
 #: What an install writes as ``-`` or ``_`` in the name of the folder.
 _NOT_IN_FOLDER: Final = re.compile(r"[^A-Za-z0-9.]+")
+_SLASHES: Final = "/" + os.sep
 #: Where to look; ``None``: where the running interpreter does.
 _PATH: ContextVar[tuple[str, ...] | None] = ContextVar("installed_path", default=None)
 
@@ -138,6 +141,20 @@ def installed_distribution(name: str) -> Distribution:
     return bare
 
 
+def _entries_named(place: Any, name: str) -> list[Any]:
+    """The path of each folder named for *name* in *place*, a directory of the
+    system or of a ZIP archive (a :class:`zipfile.Path`); none for another."""
+    if not isinstance(place, zipfile.Path):
+        return [entry_of(file) for file in files_named(place, name)]
+    wanted = canonicalize_name(name)
+    return [
+        one
+        for one in place.iterdir()
+        if one.name.endswith((".dist-info", ".egg-info"))
+        and canonicalize_name(of_folder(Path(one.name))) == wanted
+    ]
+
+
 def misnamed_folders(name: str) -> list[tuple[str, str]]:
     """The folders :func:`installed_distribution` passes over before it finds
     *name*, as each states the name of another package: the path, and that
@@ -151,9 +168,10 @@ def misnamed_folders(name: str) -> list[tuple[str, str]]:
         place = located(dist, "")
         entries = [
             entry
-            for entry in map(entry_of, files_named(place, name))
-            if distribution_name(Distribution.at(entry)) == stated
+            for entry in _entries_named(place, name)
+            if distribution_name(PathDistribution(entry)) == stated
         ]
-        for folder in map(str, entries) if entries else [str(place or "unknown")]:
-            found[folder] = stated
+        for folder in entries or [place or "unknown"]:
+            # A folder of an archive, and the archive itself, end in a slash.
+            found[str(folder).rstrip(_SLASHES) or str(folder)] = stated
     return sorted(found.items())

@@ -16,7 +16,8 @@ from __future__ import annotations
 import errno
 import json
 import logging
-from contextlib import AbstractContextManager, nullcontext
+from collections.abc import Iterator
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -25,6 +26,7 @@ import pytest
 
 from pitloom import generate_project_sbom
 from pitloom.core.internal_error import InternalError
+from pitloom.extract import installed_headers
 from pitloom.messages.metadata import (
     METADATA_NO_NAME,
     METADATA_NOT_UTF8,
@@ -97,18 +99,28 @@ def test_metadata_of_another_package_gives_no_detail_and_is_said(
     ]
 
 
-def _failing(file: Path, code: int) -> AbstractContextManager[Any]:
+@contextmanager
+def _failing(file: Path, code: int) -> Iterator[None]:
     """Each read of *file* ends in the errno *code*, as a looped link
     (``ELOOP``) or a bad disk (``EIO``) does; ``importlib.metadata`` lets
     these through."""
-    real = Path.open
+    real, regular = Path.open, installed_headers.open_regular_file
 
     def opened(self: Path, *args: Any, **kwargs: Any) -> Any:
         if self == file:
             raise OSError(code, "no", str(self))
         return real(self, *args, **kwargs)
 
-    return mock.patch.object(Path, "open", opened)
+    def opened_regular(path: Path) -> Any:
+        if path == file:
+            raise OSError(code, "no", str(path))
+        return regular(path)
+
+    with (
+        mock.patch.object(Path, "open", opened),
+        mock.patch.object(installed_headers, "open_regular_file", opened_regular),
+    ):
+        yield
 
 
 #: What the file holds, how the read of it ends, and what the line says is
