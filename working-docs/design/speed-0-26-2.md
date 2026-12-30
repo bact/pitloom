@@ -61,9 +61,8 @@ ratio to about 0.1: the machine's own speed moved by a quarter between runs.
   | Entries of the packages found (`extract/env.py`) | 11 % |
   | The rest, the import with it | 14 % |
 
-  One small fix is ready: `pipdeptree_tool()` reads the installed version of
-  pipdeptree again for each package. Asked once, the SBOM is the same and
-  800 packages take about 0.14 s less.
+  In 0.26.1, not here: `pipdeptree_tool()` asks for pipdeptree's version once
+  for each run, not for each package (about 0.14 s for 800 packages).
 
   The credential check was in 0.25.2 too, and is a safety check: make it
   faster, never narrower.
