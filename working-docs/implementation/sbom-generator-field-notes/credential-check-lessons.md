@@ -162,7 +162,6 @@ has no size cap (#741).
 | A corpus run through old and new code | that no finding was lost in a speed fix |
 | A timing at growing size | the quadratic scans, after the unit tests passed |
 
-
 ## Not checked
 
 - The gaps are public, in `docs/url-credentials-not-detected.md`. How often each
