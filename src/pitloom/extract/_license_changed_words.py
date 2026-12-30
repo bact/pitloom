@@ -22,12 +22,15 @@ See also: :mod:`pitloom.extract._license_statement` (the reading that asks) and
 
 from __future__ import annotations
 
+import logging
 import re
 from typing import Final, NamedTuple
 
 from licenseid import LicenseDetector
 from licenseid.comparetypes import TextRun
 from licenseid.errors import InvalidInputError
+
+_logger = logging.getLogger(__name__)
 
 __all__ = ["WordCheck", "is_changed_run", "word_check"]
 
@@ -212,6 +215,13 @@ def _written(text: str, run: TextRun) -> str | None:
     return " ".join(text[start:end].split()).strip(",;.")
 
 
+def _uncompared(problem: str, licence: str) -> WordCheck:
+    """The check that did not take place. No line tells it: a text of more words
+    than LicenseID compares matches no licence."""
+    _logger.debug("words not compared with those of %s: %s", licence, problem)
+    return WordCheck(problem=problem)
+
+
 def word_check(detector: LicenseDetector, text: str, licence: str) -> WordCheck:
     """Compare *text* with the List text of *licence*, an id LicenseID matched
     it with. Raises what LicenseID raises but for an expression, which has no
@@ -219,10 +229,10 @@ def word_check(detector: LicenseDetector, text: str, licence: str) -> WordCheck:
     try:
         found = detector.compare(text, licence)
     except InvalidInputError:
-        return WordCheck(problem="no text")
+        return _uncompared("no text", licence)
     runs = found["runs"]
     if runs is None:
-        return WordCheck(problem=str(found["status"]))
+        return _uncompared(str(found["status"]), licence)
     changed = next(filter(is_changed_run, runs), None)
     if changed is None:
         return WordCheck()

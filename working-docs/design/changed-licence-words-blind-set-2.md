@@ -46,11 +46,13 @@ They gave 47 of 57 the same kind, and agree on good or not for 53.
   whose trade mark exception is narrowed; the Tomorrow Open Source licence, read
   today as `Pixar` (3).
 - **What it drops wrongly**: names are half. Six are `BSD-2-Clause-Views`, whose
-  last sentence names the holder, where the List's text has no place for a name;
-  others put their own name for the PSF's. A place for a name in that one template
-  would be for LicenseID.
-- "Paid" in `Agent Paid Ltd` was taken for a word of limit in a copyright line. A
-  copyright notice should be excused before the words are looked at.
+  last words name the holder. The List's text has a place for the name there, but
+  `compare()` gives it as words added inside the terms, for the text ends with that
+  place: one for LicenseID. Others put their own name for the PSF's.
+- "Paid" in `Agent Paid Ltd` was taken for a word of limit in a copyright line. The
+  rule as built takes it for part of a name: **56 files (1.6%), 28 to 30 of them
+  good (0.8 to 0.9%)**; no other file of the two sets moves. The built reading gives
+  the same 56, and the same 49 of the first set.
 
 ## Each file
 

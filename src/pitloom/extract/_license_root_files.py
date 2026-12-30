@@ -58,7 +58,6 @@ from pitloom.messages.licences import (
     LICENSE_FILE_NOT_TEXT,
     LICENSE_FILE_PLACEHOLDER,
     LICENSE_FILE_READ,
-    LICENSE_FILE_READ_UNCOMPARED,
     LICENSE_FILE_VALUE,
     LICENSE_NEAR_MISS,
     LICENSE_TIE,
@@ -263,13 +262,7 @@ def _say_file(read: RootRead, files: Sequence[RootRead], given: Outcome) -> None
     if read.declares:
         value = found.expression or read.licence.value
         once = f"{once}|read|{value}"
-        named = {"file": file, "expression": value}
-        problem = found.words.problem if found.words is not None else None
-        if problem is None:
-            say_summary(log, LICENSE_FILE_READ, once=once, **named)
-        else:
-            named["uncompared"] = problem
-            say_summary(log, LICENSE_FILE_READ_UNCOMPARED, once=once, **named)
+        say_summary(log, LICENSE_FILE_READ, once=once, file=file, expression=value)
     elif found.written and is_weak_licence(found.written):
         text = found.written
         say_summary(log, LICENSE_FILE_PLACEHOLDER, once=once, file=file, license=text)

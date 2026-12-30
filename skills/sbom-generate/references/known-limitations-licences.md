@@ -93,12 +93,15 @@ of the library gave the conclusion, and for a dependency). A licence's notice, o
 the licence, that is the whole file but for copyright lines declares that
 licence; its last sentences alone, or a notice with other words in a text of 30
 words or more, declare none
-(`[license-ambiguous/notice]`, an `INFO:`). A file closest to a licence whose
-whole text is not found in it declares none, and none is concluded, also beside
-that licence stated (`[license-ambiguous/near-miss]`, a `WARNING:`; an `INFO:`
-as above). A small change of the terms (`for a small fee` in MIT), or a term
-added before or after the text, is mostly missed and the file is read as that
-licence (`MIT`): never tell the user that Pitloom checked the text is unchanged.
+(`[license-ambiguous/notice]`, an `INFO:`). A file closest to a licence, but
+not found whole in it or with a word changed, declares none, and none is
+concluded, also beside that licence stated (`[license-ambiguous/near-miss]`, a
+`WARNING:`; an `INFO:` as above). The line names the first words that differ
+(`it reads 'for a small fee' for 'free of charge'`); a typo or a name can be all
+there is: the user compares the file, you do not judge it. A term added before or
+after the text, or where a name may stand, is mostly missed and the file is
+read as that licence: never tell the user that Pitloom checked the text is
+unchanged.
 None is a failure; relay the advice. A stated value that names only a family of licences (`BSD License`)
 is no conflict with a licence of it (`BSD-3-Clause`), which the SBOM concludes.
 Two licences the project declares that disagree are both in the SBOM with a

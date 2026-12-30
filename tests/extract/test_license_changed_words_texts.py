@@ -16,6 +16,7 @@ from __future__ import annotations
 import html
 import re
 from pathlib import Path
+from typing import cast
 
 import pytest
 from licenseid import LicenseDetector, get_default_db_path
@@ -48,8 +49,10 @@ def _detector() -> LicenseDetector:
 def _text_of(detector: LicenseDetector, licence: str) -> str:
     """The words of *licence*'s own terms, as the database holds them."""
     details = detector.db.get_license_details(licence)
-    assert details is not None and details["core_text"]
-    return str(details["core_text"])
+    # a column of the database that LicenseID does not declare
+    words = cast("dict[str, object]", details).get("core_text")
+    assert isinstance(words, str) and words
+    return words
 
 
 def _read(text: str) -> LicenseStatement:

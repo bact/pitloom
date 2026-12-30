@@ -17,7 +17,7 @@ See also: [../README.md](../README.md) (every generated file) and
 | --- | --- | --- |
 | `several-texts` | `inconclusive` | The file holds the texts of several licences. |
 | `partial-notice` | `inconclusive` | The file holds only a notice or a part of a licence, and nothing stated agrees with it. |
-| `near-miss` | `inconclusive` | The text is closest to a licence whose whole text was not found in it. |
+| `near-miss` | `inconclusive` | The text is closest to a licence, and is not its text: not found whole, or with a word changed. |
 | `tie-unbroken` | `inconclusive` | Two licences match equally well, and nothing picks one. |
 | `no-match` | `inconclusive` | What was compared matches nothing in the known set. |
 | `names-no-license` | `inconclusive` | The stated value, or the text of the file, names no licence. |

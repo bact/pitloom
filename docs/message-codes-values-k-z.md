@@ -111,5 +111,4 @@ prefix uses.
 | `<word-change>` | the first difference in words between a text and the licence it is closest to: `it reads 'for a small fee' for 'free of charge'`, `it adds '...'`, `it lacks '...'`; each side on one line, a URL's credentials masked, cut to 60 characters. Of an HTML file: `it has other words for '...'` or `it adds words` |
 | `<skipped>` | how many wheels were skipped |
 | `<subcommand>` | the `loom` command that failed (`generate`, `fragment validate`) |
-| `<uncompared>` | why LicenseID did not compare the text with the licence word by word: `limit reached`, `no text`, `not located`, `too long` |
 | `<warned>` | how many wheels a WARNING was said of |

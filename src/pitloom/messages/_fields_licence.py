@@ -25,7 +25,7 @@ from typing import Final
 from pitloom.core.internal_error import InternalError
 from pitloom.core.quote_source import quote_source
 from pitloom.log_masking import masked_text
-from pitloom.messages._field_type import QUOTED, Field, one_of
+from pitloom.messages._field_type import QUOTED, Field
 from pitloom.messages._field_writers import (
     cut_masked,
     free_text,
@@ -43,10 +43,6 @@ def masked_free_text(value: object) -> str:
     credentials of a URL in it masked."""
     return free_text(masked_text(plain_text(value)))
 
-
-#: Why LicenseID did not compare a text with a licence word by word: the
-#: statuses of :meth:`licenseid.LicenseDetector.compare` but ``compared``.
-UNCOMPARED: Final = ("limit reached", "no text", "not located", "too long")
 
 #: The most characters of a side of a difference in words a line shows.
 WORDS_SHOWN: Final = 60
@@ -144,13 +140,6 @@ LICENCE_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             "the SPDX id of the licence a file's text is closest to (`MIT`); "
             "escaped when it holds a control character",
             free=True,
-        ),
-        "uncompared": Field(
-            one_of(UNCOMPARED),
-            plain_text,
-            "<uncompared>",
-            "why LicenseID did not compare the text with the licence word by "
-            "word: " + ", ".join(f"`{status}`" for status in UNCOMPARED),
         ),
         "word_change": Field(
             rf"it lacks (?:{QUOTED})|it adds (?:words|{QUOTED})"

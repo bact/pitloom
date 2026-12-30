@@ -517,7 +517,7 @@ def test_entities_take_a_list_or_tuple_only(value: object) -> None:
 
 
 #: The licence fields of a fixed shape.
-_SHAPED = {"other_path", "uncompared", "word_change"}
+_SHAPED = {"other_path", "word_change"}
 
 
 @pytest.mark.parametrize("name", sorted(LICENCE_FIELDS.keys() - _SHAPED))

@@ -437,10 +437,3 @@ there is usually nothing to do.
   ```text
   INFO: FILE=<file>: licence file read as <expression>
   ```
-
-- The same, where LicenseID gave no comparison word by word (a file of over
-  400,000 characters), so a changed word goes unseen.
-
-  ```text
-  INFO: FILE=<file>: licence file read as <expression>; its words were not compared with the licence's (<uncompared>)
-  ```

@@ -33,13 +33,6 @@ LICENSE_FILE_READ: Final = Summary(
     "this line with -v only.",
     topic=_TOPIC,
 )
-LICENSE_FILE_READ_UNCOMPARED: Final = Summary(
-    template="FILE=%(file)s: licence file read as %(expression)s; its words were "
-    "not compared with the licence's (%(uncompared)s)",
-    meaning="The same, where LicenseID gave no comparison word by word (a file of "
-    "over 400,000 characters), so a changed word goes unseen.",
-    topic=_TOPIC,
-)
 LICENSE_FILE_AS_STATED: Final = Summary(
     template="FILE=%(file)s: licence file names %(expression)s, as stated",
     meaning="A licence file that does not settle its licence alone (a notice, "
@@ -98,7 +91,6 @@ LICENSE_FILE_NAMES_LICENSES_OPEN: Final = Summary(
 #: The lines with no code.
 SUMMARIES: Final = (
     LICENSE_FILE_READ,
-    LICENSE_FILE_READ_UNCOMPARED,
     LICENSE_FILE_AS_STATED,
     LICENSE_FILE_AS_ANOTHER,
     LICENSE_FILE_VALUE,

@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The first difference in words between a licence text and its licence, as a line
-shows it: masked, cut and quoted; and the line of a text that was not compared.
+shows it: masked, cut and quoted.
 
 See also: tests/extract/test_license_changed_words.py (which difference it is) and
 tests/assemble/test_license_several_level.py (the line on every surface).
@@ -13,7 +13,6 @@ tests/assemble/test_license_several_level.py (the line on every surface).
 from __future__ import annotations
 
 import json
-import logging
 import re
 from pathlib import Path
 
@@ -59,21 +58,6 @@ def test_a_difference_in_words_is_one_safe_phrase(
 def test_what_is_no_pair_of_sides_is_refused(value: object) -> None:
     with pytest.raises(ValueError, match="not"):
         _FIELD.write(value)
-
-
-@pytest.mark.usefixtures("licenseid_db_path")
-def test_a_text_too_long_to_compare_is_read_and_says_so(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    text = MIT_TEXT + b"\n" * 400_000
-    with caplog.at_level(logging.INFO, logger="pitloom"):
-        found = said(ROUTES["directory"](tmp_path, Sources(files={"LICENSE": text})))
-    assert found.concluded == ["MIT"]
-    lines = [r.getMessage() for r in caplog.records if "licence file" in r.getMessage()]
-    assert lines == [
-        "FILE=LICENSE: licence file read as MIT; its words were not compared with "
-        "the licence's (too long)"
-    ]
 
 
 @pytest.mark.usefixtures("licenseid_db_path")
