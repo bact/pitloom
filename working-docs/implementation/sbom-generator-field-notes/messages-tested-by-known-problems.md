@@ -46,8 +46,8 @@ told" is what the lines say, not what people understood.
   text; one that a run no longer shows fails the run as `gone`; a crash or a
   leaked secret cannot be listed at all (#925).
   Do: let the list of known faults only shrink by itself.
-- **The writer of an expectation errs too**, here a language model. When the SBOM's values were added to
-  the expectations, about 15 of them differed because the page had been misread, not
+- **The writer of an expectation errs too**, here a language model. When the
+  SBOM's values were added to the expectations, about 15 of them differed because the page had been misread, not
   because the program was wrong (count noted at the time, not repeated).
   Do: correct an expectation from the page only, and say which sentence.
 
@@ -114,13 +114,13 @@ and one down, and corrected effects. Each had passed its own automated review.
 The tool finds what its author thought to expect. Three other ways found the rest.
 
 - **Reading every line, not only the expected ones.** After the scenarios passed, a
-  language model read all lines and found an sdist called `DIR=`, a hint `did you mean offline?` for the misspelt
-  setting `no-ofline` (its opposite), and Python's own words, `argument of type
+  language model read all lines and found an sdist called `DIR=`, a hint `did you mean
+  offline?` for the misspelt setting `no-ofline` (its opposite), and Python's own words, `argument of type
   'int' is not iterable`, for a fragment that is the number 1 (#978).
   Do: for each hint, try the negation of the option it suggests.
 - **Reading the pages against the code.** A language model read all user
-  pages; that corrected 24 of them (#984) and found six faults in the code (#995). The worst: embedding an SBOM
-  replaced another party's SBOM of the same file name, exit 0, no line; one with
+  pages; that corrected 24 of them (#984) and found six faults in the code (#995). The worst:
+  embedding an SBOM replaced another party's SBOM of the same file name, exit 0, no line; one with
   another name was kept, with a warning. All scenarios passed at that time.
   Do: read the pages as claims, and run each one.
 - **An example in the pages that never worked.** The logging example meant to show a

@@ -93,8 +93,8 @@ each was fixed, on machines more or less busy: read the growth, not the last dig
   Do: ask of each record type how its size grows with the number of candidates.
 - **The profile shows one loop; there are more behind it.** The licence comparison
   looked like one loop. Fixing it uncovered others: 600 plain-word classifiers had
-  taken 259 s, 600 broken expressions 84 s (busy machine). A fresh automated reader then found
-  three more routes to the same pairs, and a later one another, of 64.5 s for 400
+  taken 259 s, 600 broken expressions 84 s (busy machine). A fresh automated reader then
+  found three more routes to the same pairs, and a later one another, of 64.5 s for 400
   licences that share their words.
   Do: vary the shape of the input, not only its size: all equal, all different, all
   sharing one part, all broken.
@@ -144,8 +144,8 @@ each was fixed, on machines more or less busy: read the growth, not the last dig
   tests failed, in the full suite only (#1005).
   Do: when provenance is read from the call stack, treat every new wrapper as a
   change of evidence.
-- **A language model given the code fresh found what the tests and the author did not**: three
-  slow routes, the headers of a slow server, the pattern above. All tests were green
+- **A language model given the code fresh found what the tests and the author did
+  not**: three slow routes, the headers of a slow server, the pattern above. All tests were green
   each time.
   Do: ask the reader for an input that is slow, not for an opinion of the code.
 
