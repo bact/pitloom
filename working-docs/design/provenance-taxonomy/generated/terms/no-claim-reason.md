@@ -19,7 +19,7 @@ See also: [../README.md](../README.md) (every generated file) and
 | `partial-notice` | `inconclusive` | The file holds only a notice or a part of a licence, and nothing stated agrees with it. |
 | `near-miss` | `inconclusive` | The text is closest to a licence, and is not its text: not found whole, or with a word changed. |
 | `tie-unbroken` | `inconclusive` | Two licences match equally well, and nothing picks one. |
-| `no-match` | `inconclusive` | What was compared matches nothing in the known set. |
+| `no-match` | `inconclusive` | No match was found: what was compared matches nothing in the known set, or it cannot be told whether anything was compared. |
 | `names-no-license` | `inconclusive` | The stated value, or the text of the file, names no licence. |
 | `no-weight-signals` | `inconclusive` | A tool computed nothing from the model's weights that it could compare. |
 | `no-reference` | `inconclusive` | A tool had no reference to compare the model's weights with, so it compared none. |

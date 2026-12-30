@@ -17,8 +17,8 @@ compared, as there was no reference for the model, gets a reason of its own,
 `no-reference`, in 0.26.1, so that a reader can tell it from "compared, and no
 match". Class and outcome `inconclusive`, as every no-claim reason.
 
-Rule 10 of [README.md](README.md) holds: `no-match` keeps its meaning and is
-written less often. A new word keeps the schema version
+Rule 10 of [README.md](README.md) holds: `no-match` stays the word for what
+cannot be told apart, and is written less often. A new word keeps the schema version
 ([talk-questions.md](talk-questions.md)).
 
 ## Which results mean "nothing compared"
@@ -49,8 +49,11 @@ that were not compared: the report looks like one of nothing compared.
 
 ## Taken while building, owner to confirm
 
-- A `compare` that ran makes it `no-match`, whatever it says: one that compared
-  did, and one that did not had a base model to compare with.
+- A `compare` that ran and did not fail makes it `no-match`: either it compared
+  weights, or its report does not say which side had none. So does one whose
+  report cannot be tied to the model's file.
+- A kit version Pitloom was not tested with, or that cannot be read, is
+  `no-match`: it may keep its fingerprints another way.
 - A database that cannot be listed whole (none found, a directory that is a
   link or cannot be read, over 20,000 names) is "not known": `no-match`.
 - Any `.parquet` file in the database counts as a fingerprint, one of a broken
@@ -58,7 +61,9 @@ that were not compared: the report looks like one of nothing compared.
 - A wrapper script that has the kit use another database is not seen through,
   as for `Reference`.
 - A scan that does not say whether the model had weight signals is `no-match`.
-- Definition of the word: "A tool had no reference to compare the model's
+- Definition of `no-match`, widened by "or it cannot be told whether anything was
+  compared", as its cases above need.
+- Definition of `no-reference`: "A tool had no reference to compare the model's
   weights with, so it compared none." The kit may still have compared the
   configuration and the tokenizer.
 - No new message: a line that says to install the fingerprints is not ruled.

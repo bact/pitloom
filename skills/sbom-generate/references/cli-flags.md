@@ -129,8 +129,8 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   failed (`tool-failed`, output over the cap included, or
   `tool-incompatible` for output that is no report,
   `provenance-report-malformed`; a report of no weight
-  signals is `inconclusive`, `no-weight-signals`; one of a kit with no
-  weight fingerprints installed, which compared no weights, is
+  signals is `inconclusive`, `no-weight-signals`; a scan with no
+  weight fingerprints installed, and no compare run, compared no weights:
   `inconclusive`, `no-reference`, not `no-match`), and the command goes
   on; so is a kit version not tested
   (`provenance-kit-unsupported`). A finding is recorded of the one file the

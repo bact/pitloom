@@ -15,7 +15,7 @@ installed in: they are a download of their own). A ``compare`` that says it
 compared no weights never proves that the reference was missing: the model
 may be the side with nothing to compare, which its scan does not say.
 
-See also: :mod:`pitloom.enrich.provenance_kit._enricher` (which writes the
+See also: :mod:`pitloom.enrich.provenance_kit._kit_outcome` (which writes the
 outcome) and :mod:`pitloom.enrich.provenance_kit._kit_reference` (what the
 database holds).
 """
@@ -29,7 +29,13 @@ from pitloom.core.claim import outcome_names as on
 from pitloom.core.kit_report import KitReport
 from pitloom.enrich.provenance_kit._kit_result import RunResult
 
-__all__ = ["no_claim_reason"]
+__all__ = ["has_untied_compare", "no_claim_reason"]
+
+
+def has_untied_compare(results: Iterable[RunResult]) -> bool:
+    """Whether a compare among *results* ran whose report is not tied to the
+    model's file."""
+    return any(r.kind == "compare" and r.unattributed is not None for r in results)
 
 
 def _scan_of_nothing(report: KitReport) -> bool:
@@ -43,17 +49,22 @@ def _scan_of_nothing(report: KitReport) -> bool:
 
 
 def no_claim_reason(
-    results: Iterable[RunResult], fingerprints: Callable[[], bool | None]
+    results: Iterable[RunResult],
+    fingerprints: Callable[[], bool | None],
+    *,
+    untied_compare: bool = False,
 ) -> str:
     """The reason of *results*, runs of one model that finished and gave no
     claim: ``no-weight-signals`` when one has no report for want of them;
     ``no-reference`` when each is a scan that lists nothing it compared and
     the kit's database holds no weight fingerprint (*fingerprints*, asked
-    only then; ``None``: not known); else ``no-match``."""
+    only then; ``None``: not known), and no compare ran besides that is not
+    tied to the model's file (*untied_compare*); else ``no-match``."""
     reports = [result.report for result in results]
     known = [report for report in reports if report is not None]
     if len(known) < len(reports):
         return on.NO_CLAIM_NO_WEIGHT_SIGNALS
-    if all(map(_scan_of_nothing, known)) and fingerprints() is False:
+    nothing = not untied_compare and all(map(_scan_of_nothing, known))
+    if nothing and fingerprints() is False:
         return on.NO_CLAIM_NO_REFERENCE
     return cm.NO_CLAIM_NO_MATCH

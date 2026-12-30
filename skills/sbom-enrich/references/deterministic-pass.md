@@ -96,7 +96,8 @@ model not compared as a source outcome `refused` (`tool-not-applicable`, `not-ca
 A source outcome `inconclusive`, reason `no-reference`, says the kit compared
 no weights, as its weight fingerprints are not installed: never report it as
 "no match found". `no-match` says no match was confirmed. The user installs
-them with `provenancekit download-deepsignals-fingerprint`; do not run it.
+them with `provenancekit download-deepsignals-fingerprint`, run with the same
+executable as the scan; do not run it.
 
 Only a match the weights confirm is recorded: a claim under
 `base_model_match` (`Method: matched`, the kit as `Tool`; `Agrees` when it

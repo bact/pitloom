@@ -117,6 +117,12 @@ _NOT_CACHED = RunResult(
         ([_scan(_NOTHING), _compare()], False, _NO_MATCH),
         ([_silent_scan()], False, _NO_MATCH),
         ([_compare()], False, _NO_MATCH),
+        # It ran, though its report is not tied to the model's file.
+        (
+            [_scan(_NOTHING), RunResult("compare", _BASE, unattributed="x")],
+            False,
+            _NO_MATCH,
+        ),
         (
             [RunResult("scan", failure=FAILED_NO_SIGNALS)],
             False,
@@ -143,6 +149,7 @@ _NOT_CACHED = RunResult(
         "compare-uncompared",
         "signals-unsaid",
         "compare-alone",
+        "compare-untied",
         "no-signals",
         "compare-failed",
     ],
@@ -155,6 +162,12 @@ def test_the_reason_of_runs_that_gave_no_claim(
     outcome = model.source_outcome[0]
     assert (outcome.outcome, outcome.reason) == expected
     assert not kit_claims(model)
+
+
+def test_the_database_is_looked_at_only_when_it_decides() -> None:
+    for run, asked in ((_scan(_COMPARED), 0), (_scan(_NOTHING), 1)):
+        _result, runner = enrich_with(kit_model(), run, fingerprints=False)
+        assert runner.holds_fingerprints.call_count == asked
 
 
 def test_the_outcome_as_written() -> None:

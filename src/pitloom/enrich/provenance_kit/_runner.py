@@ -307,8 +307,9 @@ class KitRunner:
         """Whether the kit's database holds a weight fingerprint for a scan
         to compare with (:func:`._kit_reference.holds_fingerprints`), looked
         at now: asked after a scan, so that a download that ended during it
-        counts."""
-        return holds_fingerprints(self.executable)
+        counts. ``None`` (not known) for a kit Pitloom was not tested with:
+        it may keep its fingerprints another way."""
+        return None if self.unsupported else holds_fingerprints(self.executable)
 
     def results_for(
         self, model: AiModelMetadata, model_dir: Path | None

@@ -141,9 +141,9 @@ Source outcome/1: Source: tiny_savedmodel | Kind: artifact-content | Outcome: fa
 A run of the Model Provenance Kit (`--provenance-scan`, [Model Provenance
 Kit](model-provenance-kit.md)) that gave no claim of the model leaves one
 outcome, its `Source` the model file: `Outcome: inconclusive`, reason
-`no-match`, when the kit ran and confirmed no match, or `no-reference`, when
-its scan compared no weights, as it had no reference to compare them with
-(its weight fingerprints are not installed); `Outcome: failed` when a run
+`no-reference`, when its scan compared no weights, as it had no reference to
+compare them with (its weight fingerprints are not installed), else `no-match`,
+when it confirmed no match; `Outcome: failed` when a run
 gave no report, reason `tool-failed` when it did not finish properly (stopped at the time limit,
 its output over the cap, exited with an error status, wrote nothing, broke
 off, or was left running after its kill) and `tool-incompatible` when it
