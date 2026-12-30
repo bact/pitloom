@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -328,12 +328,6 @@ the one list.
 - [ ] **"names no package" is said for a `Name` that holds U+FFFD or a
   control character (low).** `_left_out` (`extract/env_left_out.py`) gives it
   the line of a blank name.
-- [ ] **A requirement with an over-cap version is dropped from `setup.cfg` and
-  `setup.py` with no line that says so (S, 0.26.1).** `install_requires =
-  a==1.<700 digits>` leaves `a` out of the SBOM; `[project]` and a wheel keep
-  the name, with no version. Both print only `larger than the 640-digit
-  version-number cap; not parsed [over-cap]`. *Found 2026-12-29, reading the
-  user pages.*
 
 ## Fixed
 
@@ -451,35 +445,6 @@ release ships.
   Fixed by #600: only the raised exception's call (`Raise.exc`) is a
   mention; its `from` cause is read like any other call.
   *Found 2026-11-03, review of the 0.22.1 release.*
-- [x] **A fragment value loses to a generated one (S-M, fixed).** Probe: a
-  Hatchling project holding a CRFsuite model, with a fragment giving the model
-  another `description`; the merged SBOM kept the generated one. See the P0
-  entry "A fragment value may lose to an extracted one".
-  *Found 2026-10-23.*
-- [x] **`_merge_dictionary_entries` dropped a differing value without a warning
-  (S, found outside the set).** Fixed in #357: two fragments giving one
-  `ai_hyperparameter` or `ai_metric` key different values keep the first and
-  say so (`Merge: conflicting 'ai_hyperparameter' key 'k' on ...: keeping X,
-  dropping Y.`); equal and same-JSON values stay quiet.
-  *Found 2026-10-27, combined review of #352 to #357.*
-- [x] **The PyPI prefetch resolves versions a second time (S).** Fixed by #418.
-  `_document_locked_deps` calls `_resolve_version(..., warn=False)` apart from
-  `_dep_groups.group_dependencies`, so the version it fetches can drift from
-  the one the grouped rule states.
-  *Found 2026-10-30, from #407 (registry package key).*
-- [x] **A host thread started during the usage scan's thread start may get the
-  8 MiB floor (low, decided: kept).** From Python 3.12 an audit hook (the
-  host's, or the one `core/_models_wheel_unlistable.py` installs for good)
-  runs between the stack-size set and the thread start, and other threads run
-  with it. Documented in `_start_with_stack`; harmless.
-  *Found 2026-11-03, review of the 0.22.1 release.*
-- [x] **A hash-conflict line named `<other-digest>` by set order (low).**
-  Fixed: the smallest digest of the elements of that name.
-  *Found 2026-11-23, review of catalogue PR 15.*
-- [x] **A merge wrote an agent that is no agent (S-M).** A property naming an
-  object of another fragment of the wrong type, which the bindings refuse to
-  read back, fails the merge: `reference-type-invalid`.
-  *Found 2026-12-24, review of #876.*
 - [ ] **A number as a Poetry `branch`, `tag`, `rev` or `subdirectory` is taken
   silently (low).** It goes into the requirement's URL as it is.
   *Found 2026-12-26, review of the dependency message lines.*

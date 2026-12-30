@@ -26,11 +26,28 @@ and this project adheres to
 
 - Several `.dist-info`/`.egg-info` folders of one project: the differing versions
   of those left out are in a conflict record ([#000])
+### Changed
+
+- A licence text with a word of its terms added, left out or changed is a near
+  miss: no licence is read from it, none concluded; the line names the words
+  ([#1016])
 
 ### Fixed
 
 - A PDM `pattern`, `tag_regex` or Mercurial `tag_filter` of the project's own
   needs `--allow-build`, else no version ([#1014])
+- A setuptools `attr:` version is read as setuptools reads it: the first
+  top-level literal (a tuple or number too), never a docstring, function or
+  `try:` ([#1015])
+- An `attr:` module is looked for where setuptools looks: the `package_dir` or
+  `packages.find` `where` declared, else `src`; beside `setup.cfg` too with no
+  `build-backend` ([#1015])
+- An `attr:` value that is no PEP 440 version, or whose `package_dir` only
+  running `setup.py` tells, gives no version, with one line ([#1015])
+- A setuptools `attr:` or `file:` version that cannot be read is left out, with
+  one line, no longer guessed from `__about__.py` ([#1015])
+- Python's own warnings about a project's source, such as an invalid escape,
+  are no longer printed ([#1015])
 
 ## [0.26.0] - 2026-12-30
 
@@ -942,6 +959,8 @@ and this project adheres to
 [#1005]: https://github.com/bact/pitloom/pull/1005
 [#1006]: https://github.com/bact/pitloom/pull/1006
 [#1007]: https://github.com/bact/pitloom/pull/1007
+[#1016]: https://github.com/bact/pitloom/pull/1016
+[#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
