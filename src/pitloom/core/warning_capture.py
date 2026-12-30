@@ -13,7 +13,7 @@ restore them, in overlapping order, can leave the state of the one that
 entered second in force for good: a recording ``showwarning`` then takes
 every later warning of the process into a list nobody reads. Every block of
 Pitloom that changes that state (the LicenseID relay, the setuptools
-relay, the usage scan's parse) holds :data:`WARNINGS_LOCK` for the whole
+relay, the parse of a project's source) holds :data:`WARNINGS_LOCK` for the whole
 block, so no two of them overlap. Code outside Pitloom (the host, another
 library) does not take it.
 
@@ -57,7 +57,8 @@ class _ShowWarning(Protocol):
 
 #: Held for a whole block of Pitloom's that changes the warning filters or
 #: ``warnings.showwarning``. Reentrant: a relay may run inside another of
-#: the same thread. Never held while waiting for another thread.
+#: the same thread. Never held while waiting for another thread that
+#: takes it.
 WARNINGS_LOCK = threading.RLock()
 
 
