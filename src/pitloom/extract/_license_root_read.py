@@ -63,8 +63,7 @@ from pitloom.extract._license_statement import (
     read_statement,
 )
 from pitloom.extract._license_text_match import ask_detector
-from pitloom.extract._license_texts_held import checked_words
-from pitloom.extract._license_variant import variant_candidates
+from pitloom.extract._license_texts_held import checked_among
 
 __all__ = [
     "CONCLUDED_KEY",
@@ -375,9 +374,10 @@ def read_beside(
 def with_changed_text(read: RootRead, named: Collection[str]) -> RootRead:
     """*read*, a licence file; when it holds several texts, and that of a licence
     among those *named* by the metadata has a word changed
-    (:func:`~pitloom.extract._license_texts_held.checked_words`), it is a near miss
-    of that licence, as it is alone in a file. A changed text of another licence
-    is of code the package bundles."""
+    (:func:`~pitloom.extract._license_texts_held.checked_among`), it is a near miss
+    of that licence, as it is alone in a file; not when the file has a second copy,
+    unchanged, for LicenseID finds one place of a licence. A changed text of another
+    licence is of code the package bundles."""
     found = read.statement
     if found.outcome != SEVERAL_TEXTS:
         return read
@@ -385,11 +385,8 @@ def with_changed_text(read: RootRead, named: Collection[str]) -> RootRead:
         if not any(texts_name(one, licence) for one in named):
             continue
 
-        # a bare id has the text of its variants
-        listed = next(iter(variant_candidates(licence).get(licence, ())), licence)
-
-        def check(detector: LicenseDetector, listed: str = listed) -> WordCheck:
-            return checked_words(detector, read.text, listed)
+        def check(detector: LicenseDetector, licence: str = licence) -> WordCheck:
+            return checked_among(detector, read.text, licence, found.candidates)
 
         words = ask_detector(check, declared=True)
         if words is not None and words.is_changed:

@@ -128,11 +128,13 @@ class WordCheck(NamedTuple):
     shown as they are written (an HTML file has no places in its text; the text
     holds a credential, or is too long to look for one). For a word of limit
     where a name may stand, *licence* is ``None``: the word is added to the
-    name."""
+    name. *place*: where in the text the licence was found, its start and end, if
+    LicenseID tells it."""
 
     licence: str | None = None
     file: str | None = None
     problem: str | None = None
+    place: tuple[int, int] | None = None
 
     @property
     def is_changed(self) -> bool:
@@ -403,6 +405,7 @@ def word_check(detector: LicenseDetector, text: str, licence: str) -> WordCheck:
     """Compare *text* with the List text of *licence*, an id LicenseID matched
     it with. Raises what LicenseID raises but for an expression, which has no
     one text (``Apache-2.0 WITH LLVM-exception``)."""
+    given = text
     try:
         found = detector.compare(text, licence)
         if found["status"] == "too long":  # so many characters, perhaps spaces
@@ -414,9 +417,16 @@ def word_check(detector: LicenseDetector, text: str, licence: str) -> WordCheck:
     if runs is None:
         return _uncompared(str(found["status"]), licence)
     changed = next(filter(is_changed_run, runs), None)
+    start, end = found["start"], found["end"]
+    # the places of a text laid out anew are not those of the one given
+    place = None
+    if text == given and start is not None and end is not None:
+        place = (start, end)
     if changed is None:
-        return WordCheck()
+        return WordCheck(place=place)
     is_name = _is_of_name(changed) and bool(_limits(changed))
     return WordCheck(
-        None if is_name else changed["license_text"], _written(text, changed)
+        None if is_name else changed["license_text"],
+        _written(text, changed),
+        place=place,
     )
