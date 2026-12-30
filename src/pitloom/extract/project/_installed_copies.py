@@ -30,7 +30,7 @@ from pitloom.core.field_conflict import (
     distinct_candidates,
     ruled_conflict,
 )
-from pitloom.core.passed_over_room import PassedOverRoom
+from pitloom.core.passed_over_room import PassedOverRoom, with_count
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._core_metadata import core_metadata_entry, folder_metadata_source
 from pitloom.extract.project._field_agreement import add_conflict, disagree
@@ -78,8 +78,7 @@ def _count(metadata: ProjectMetadata, over: int) -> None:
     two records of one version are joined only when they state it alike."""
     *before, record = metadata.field_conflicts[_VERSION]
     first, *rest = record.candidates
-    note = f"{over} more value(s) of the field not listed"
-    first = replace(first, claim=replace(first.claim, note=note))
+    first = replace(first, claim=with_count(first.claim, over, "the field"))
     counted = replace(record, candidates=(first, *rest))
     metadata.field_conflicts[_VERSION] = (*before, counted)
 

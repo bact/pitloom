@@ -23,7 +23,7 @@ Taken, owner to confirm:
   "the value stays". The other fields have no record against installed metadata.
 - With no version that stands (the folder used states none), no record: a
   candidate must be `selected`, and the version left out is not taken instead.
-- The first 1,000 versions left out are listed, up to 1,048,576 characters
+- At most 1,000 versions left out are listed, up to 1,048,576 characters
   (`core/passed_over_room.py`), the rest counted in a `note` and said by one
   `WARNING:`. Measured with no cap: 1,000 folders with a version of 20 KB took
   20 s and 20 MB (0.8 s before).

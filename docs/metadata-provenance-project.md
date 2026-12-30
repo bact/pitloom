@@ -234,7 +234,7 @@ To read one:
   With several `.dist-info`/`.egg-info` folders of the project in its directory,
   the version of each one left out is listed too when it differs; the rule is
   `tie-break` when the version kept is that of the folder used, picked by an
-  order of Pitloom's own (`.dist-info` first, then by name). The first 1,000
+  order of Pitloom's own (`.dist-info` first, then by name). At most 1,000
   are listed, up to 1,048,576 characters; a `WARNING:` says when there were
   more, and the `note` of the version that stands counts them. When no version
   stands there is no record.
