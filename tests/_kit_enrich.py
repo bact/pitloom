@@ -94,12 +94,14 @@ def enrich_with(
     model: AiModelMetadata, *results: RunResult, **runner: Any
 ) -> tuple[Any, mock.Mock]:
     """Enrich *model* with a runner that gives *results* (*runner*: its
-    version, whether unsupported, its reference set); the result and the
+    version, whether unsupported, its reference set, whether its database
+    holds fingerprints); the result and the
     stand-in."""
     stub = mock.create_autospec(KitRunner, instance=True)
     stub.version = runner.get("version", "1.2.0")
     stub.unsupported = runner.get("unsupported", False)
     stub.reference = runner.get("reference", REFERENCE)
+    stub.fingerprints = runner.get("fingerprints", True)
     stub.results_for.return_value = list(results)
     result = ProvenanceKitEnricher(stub).enrich(model, model_dir=Path("ft"))
     stub.results_for.assert_called_once_with(model, Path("ft"))

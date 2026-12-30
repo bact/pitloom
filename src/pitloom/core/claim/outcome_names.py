@@ -5,8 +5,9 @@
 
 """The reasons of a model reader's limits and failures, the two of
 model provenance (weights not decoded, no writer yet; a format with no
-reader), the four of a tool run (held to a local cache; one that did not
-finish; one that does not apply; a report of no weight signals), the two
+reader), the five of a tool run (held to a local cache; one that did not
+finish; one that does not apply; a report of no weight signals; no reference to compare
+with), the two
 of a licence file not read (past a limit, outside its project), and the
 two outcomes no caller records, from the one vocabulary
 (:mod:`pitloom.core.claim._vocab_outcome`),
@@ -19,6 +20,7 @@ See also: :mod:`pitloom.core.claim` (the other outcomes and reasons) and
 from __future__ import annotations
 
 from pitloom.core.claim._vocab_outcome import (
+    NO_CLAIM_NO_REFERENCE,
     NO_CLAIM_NO_WEIGHT_SIGNALS,
     OUTCOME_UNAVAILABLE,
     OUTCOME_USED,
@@ -36,6 +38,7 @@ from pitloom.core.claim._vocab_outcome import (
 )
 
 __all__ = [
+    "NO_CLAIM_NO_REFERENCE",
     "NO_CLAIM_NO_WEIGHT_SIGNALS",
     "OUTCOME_UNAVAILABLE",
     "OUTCOME_USED",

@@ -22,6 +22,11 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- A Model Provenance Kit run that compared no weights, its fingerprints not
+  installed, is recorded `no-reference`, no longer `no-match` ([#000])
+
 ### Fixed
 
 - A PDM `pattern`, `tag_regex` or Mercurial `tag_filter` of the project's own

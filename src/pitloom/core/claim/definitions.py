@@ -341,6 +341,10 @@ _NO_CLAIM_REASON: Final = {
     "no-weight-signals": (
         "A tool computed nothing from the model's weights that it could compare."
     ),
+    "no-reference": (
+        "A tool had no reference to compare the model's weights with, so it "
+        "compared none."
+    ),
 }
 
 _NO_CONCLUSION_REASON: Final = {

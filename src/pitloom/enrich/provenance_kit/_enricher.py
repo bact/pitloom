@@ -39,8 +39,10 @@ Runs that gave no claim leave one source outcome: ``failed`` when a run
 gave no report, reason ``tool-failed`` when it did not finish properly,
 ``tool-incompatible`` when its output is no report Pitloom reads; else
 ``inconclusive``, reason ``no-weight-signals`` for a report of no weight
-signals, else ``no-match``, unless a confirmed match was left unrecorded (one
-named by no Hub id, or by the model's own name: each said by its line):
+signals, ``no-reference`` when no weights were compared for want of a
+reference (:func:`~._kit_inconclusive.no_claim_reason`), else ``no-match``,
+unless a confirmed match was left unrecorded (one named by no Hub id, or by
+the model's own name: each said by its line):
 the runs did match, so nothing says they did not. Its ``Note`` names the
 runs in fixed words; beside a claim, only the runs that failed, as
 ``failed``. A run not started leaves one more, ``refused``, beside any
@@ -70,7 +72,6 @@ from pitloom.core.base_model_display import statement_hub_id
 from pitloom.core.base_model_key import hub_model_of
 from pitloom.core.base_model_statements import BaseStatement, settled_claims
 from pitloom.core.base_models import stated_base_models
-from pitloom.core.claim import outcome_names as on
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.claim.outcome_names import REASON_TOOL_FAILED
 from pitloom.core.claim.technique_names import (
@@ -95,6 +96,7 @@ from pitloom.enrich.provenance_kit._kit_bases import (
     declared_statements,
 )
 from pitloom.enrich.provenance_kit._kit_executable import KIT_PROGRAM
+from pitloom.enrich.provenance_kit._kit_inconclusive import no_claim_reason
 from pitloom.enrich.provenance_kit._runner import FAILED_NO_SIGNALS as NO_SIGNALS
 from pitloom.enrich.provenance_kit._runner import UNFINISHED, KitRunner, RunResult
 from pitloom.extract._format_only import source_outcome
@@ -352,9 +354,14 @@ class ProvenanceKitEnricher:
             )
         failed = [r for r in ran if r.failure is not None]
         given = failed if found.claims else ran
-        outcome = _outcome(model, given, matched=found.unrecorded) if given else None
-        if outcome is not None:
-            model.source_outcome.append(outcome)
+        if given:
+            outcome = _outcome(
+                model,
+                given,
+                matched=found.unrecorded,
+                fingerprints=self._runner.fingerprints,
+            )
+            model.source_outcome += () if outcome is None else (outcome,)
         model.source_outcome += not_run
         if not found.claims:
             return EnrichmentResult(self.name)
@@ -449,14 +456,19 @@ def _not_run_outcome(model: AiModelMetadata, result: RunResult) -> cm.SourceOutc
 
 
 def _outcome(
-    model: AiModelMetadata, results: list[RunResult], *, matched: bool
+    model: AiModelMetadata,
+    results: list[RunResult],
+    *,
+    matched: bool,
+    fingerprints: bool | None,
 ) -> cm.SourceOutcome | None:
     """The outcome of the kit's runs for *model* that gave no claim:
     ``failed`` when one gave no report, reason ``tool-failed`` when the
     first that failed did not finish properly
     (:data:`~._runner.UNFINISHED`), else ``tool-incompatible``; else
-    ``inconclusive``, ``no-weight-signals`` when a report says it computed
-    none, else ``no-match``; its note names each run and, for one that
+    ``inconclusive``, its reason by
+    :func:`~._kit_inconclusive.no_claim_reason` (*fingerprints*: whether the
+    kit's database holds any, when known); its note names each run and, for one that
     gave nothing, why, in fixed words. ``None`` when no run failed and a
     confirmed match was left unrecorded (*matched*): no outcome says that
     truly."""
@@ -466,7 +478,7 @@ def _outcome(
     if matched and not told:
         return None
     if not failures:
-        reason = on.NO_CLAIM_NO_WEIGHT_SIGNALS if told else cm.NO_CLAIM_NO_MATCH
+        reason = no_claim_reason(results, fingerprints)
     elif failures[0] in UNFINISHED:
         reason = REASON_TOOL_FAILED
     else:

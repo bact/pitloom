@@ -280,7 +280,7 @@
         "reason": {
           "$ref": "#/$defs/word",
           "not": {
-            "enum": ["entry-unsupported", "several-texts", "partial-notice", "near-miss", "tie-unbroken", "no-match", "names-no-license", "no-weight-signals", "no-statement", "differs", "relation-unknown", "notice-not-agreed", "not-combined", "statement-blocks"]
+            "enum": ["entry-unsupported", "several-texts", "partial-notice", "near-miss", "tie-unbroken", "no-match", "names-no-license", "no-weight-signals", "no-reference", "no-statement", "differs", "relation-unknown", "notice-not-agreed", "not-combined", "statement-blocks"]
           }
         },
         "reason_class": {"$ref": "#/$defs/word"},

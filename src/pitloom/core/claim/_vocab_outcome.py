@@ -175,6 +175,10 @@ NO_CLAIM_NAMES_NO_LICENSE: Final = "names-no-license"
 #: no weight signals for the model (a Model Provenance Kit run whose
 #: ``has_weight_signals`` is false), so it matched nothing it could tell.
 NO_CLAIM_NO_WEIGHT_SIGNALS: Final = "no-weight-signals"
+#: Ruled 2026-12-30: a tool had no reference to compare the model's weights
+#: with, so it compared nothing (a Model Provenance Kit scan with no weight
+#: fingerprints installed); ``no-match`` is of one that did compare.
+NO_CLAIM_NO_REFERENCE: Final = "no-reference"
 NO_CLAIM_REASONS: Final[tuple[str, ...]] = (
     NO_CLAIM_SEVERAL_TEXTS,
     NO_CLAIM_PARTIAL_NOTICE,
@@ -183,6 +187,7 @@ NO_CLAIM_REASONS: Final[tuple[str, ...]] = (
     NO_CLAIM_NO_MATCH,
     NO_CLAIM_NAMES_NO_LICENSE,
     NO_CLAIM_NO_WEIGHT_SIGNALS,
+    NO_CLAIM_NO_REFERENCE,
 )
 #: The no-claim reasons of a source that names a licence without declaring
 #: it, so that the licence is a ``passed-over`` candidate (conflict.md,

@@ -69,7 +69,8 @@ Pitloom did, what to tell the user):
   `format-unsupported`, `file-unreadable`, `lfs-pointer`, `no-reader`,
   `tool-missing` or `tool-incompatible`; a Model Provenance Kit run that did not finish:
   `tool-failed`; a kit report of no weight signals: `Outcome:
-  inconclusive | Reason: no-weight-signals | Reason-Class: inconclusive`; a compare whose base model is
+  inconclusive | Reason: no-weight-signals | Reason-Class: inconclusive`, and one of a kit
+  with no weight fingerprints installed, which compared nothing: `Reason: no-reference`; a compare whose base model is
   not cached: `Outcome:
   refused | Reason: not-cached | Reason-Class: policy`; a kit run that cannot be of the model or a
   base model: `refused | Reason: tool-not-applicable | Reason-Class: unable`; a Git URL's file: its path in the repository,

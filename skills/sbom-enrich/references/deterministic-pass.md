@@ -93,6 +93,10 @@ For a local model target the SBOM records each model not scanned and base
 model not compared as a source outcome `refused` (`tool-not-applicable`, `not-cached` or
 `address-refused`; `loom enrich`'s fragment holds claims only).
 
+A source outcome `inconclusive`, reason `no-reference`, says the kit compared
+no weights, as its weight fingerprints are not installed: never report it as
+"no match found" (`no-match` is that); installing them is the user's choice.
+
 Only a match the weights confirm is recorded: a claim under
 `base_model_match` (`Method: matched`, the kit as `Tool`; `Agrees` when it
 is a declared base model, a compare's `Value` naming the one it compared
