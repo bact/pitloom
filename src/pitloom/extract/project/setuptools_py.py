@@ -5,7 +5,8 @@
 
 """Extractor for Python project metadata from setup.py using AST parsing.
 
-See also: :mod:`pitloom.extract.project.setuptools_cfg` (setup.cfg parsing)
+See also: :mod:`pitloom.extract.project.setup_calls` (which call),
+:mod:`pitloom.extract.project.setuptools_cfg` (setup.cfg parsing)
 and :mod:`pitloom.extract.project.setuptools` (facade).
 """
 
@@ -13,9 +14,9 @@ from __future__ import annotations
 
 import ast
 import logging
-from collections.abc import Callable, Iterator
+from collections.abc import Collection
 from pathlib import Path
-from typing import Any
+from typing import Any, Final, NamedTuple
 
 from pitloom.core.config import PitloomConfig
 from pitloom.core.field_origin import FieldOrigin
@@ -23,22 +24,38 @@ from pitloom.core.internal_error import reraise_internal
 from pitloom.core.placeholder_words import is_placeholder_word
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.project._field_agreement import shown_value
-from pitloom.extract.project._requirements_files import requirement_lines
+from pitloom.extract.project._pkg_info import pkg_info_version
+from pitloom.extract.project._setup_keyword_values import (
+    SETUP_OPTIONS,
+    UNREADABLE,
+    same_value,
+)
+from pitloom.extract.project._setup_literal import UNRESOLVABLE, ast_literal
 from pitloom.extract.project._setuptools_build import build_setuptools_metadata
 from pitloom.extract.project._setuptools_options import (
     SetupOption,
     SetupOptions,
     placeholder_option,
     stated_option,
+    unknown_option,
     unread_extras,
 )
-from pitloom.extract.project._static_module import number_text
+from pitloom.extract.project.setup_calls import (
+    calls_of_one_project,
+    possible_setup_calls,
+    setup_calls,
+)
 from pitloom.extract.python_parse import parse_source, python_limit
 from pitloom.messages import CodedValueError, Line, emit
 from pitloom.messages.files import file_unreadable_error
 from pitloom.messages.metadata import (
     KEYWORD_BLANK_LINE,
+    KEYWORD_COMPUTED_LINE,
+    KEYWORD_DIFFERS_UNKNOWN_LINE,
+    KEYWORD_ELSEWHERE_LINE,
+    KEYWORD_NAME_DIFFERS_LINE,
     KEYWORD_NOT_LITERAL_LINE,
+    KEYWORD_SDIST_LINE,
     KEYWORD_UNPACKED_LINE,
     KEYWORD_UNREAD_LINE,
     METADATA_INVALID,
@@ -52,74 +69,6 @@ from pitloom.messages.metadata import (
 from pitloom.messages.targets import input_not_found, is_input_file
 
 log = logging.getLogger(__name__)
-
-
-def iter_setup_calls(tree: ast.AST) -> Iterator[ast.Call]:
-    """Yield every ``setup()``/``x.setup()``-named call in *tree*, in
-    ``ast.walk`` order -- matched on the callable's own name only (bound
-    to any object, e.g. ``setuptools.setup``), not on where it's
-    imported from. A caller that only wants the real setuptools call
-    among several matches (e.g. an unrelated ``logger.setup()`` earlier
-    in the file) must inspect the yielded calls itself; this generator
-    makes no such distinction."""
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Call):
-            continue
-        func = node.func
-        if (isinstance(func, ast.Name) and func.id == "setup") or (
-            isinstance(func, ast.Attribute) and func.attr == "setup"
-        ):
-            yield node
-
-
-#: Sentinel for "not a resolvable literal" (a variable, function call,
-#: f-string, ...), distinct from a genuine literal ``None`` constant
-#: (``Constant(value=None)``) -- conflating the two would make a real
-#: ``[None]`` list element indistinguishable from an unresolvable one.
-_UNRESOLVABLE = object()
-
-
-def _ast_literal(node: ast.expr) -> Any:
-    """Extract a Python literal value from an AST expression.
-
-    Returns :data:`_UNRESOLVABLE` for non-literal expressions (variables,
-    function calls, f-strings, etc.) rather than raising -- never ``None``
-    for that case, so a genuine literal ``None`` stays distinguishable.
-    """
-    if isinstance(node, ast.Constant):
-        return node.value
-    if isinstance(node, (ast.List, ast.Tuple)):
-        # All-or-nothing, as the dict branch below: silently dropping
-        # just the unresolvable elements would misrepresent a list like
-        # `install_requires=[SOME_CONSTANT]` as the literal empty list
-        # `[]` -- a "no dependencies" claim indistinguishable from a
-        # genuinely empty `install_requires=[]`, which downstream
-        # presence-based provenance treats as authoritative.
-        # `_UNRESOLVABLE` here correctly propagates "not a resolvable
-        # literal" instead, without colliding with a real `None` element.
-        values = [_ast_literal(elt) for elt in node.elts]
-        return _UNRESOLVABLE if any(v is _UNRESOLVABLE for v in values) else values
-    if isinstance(node, ast.Dict):
-        # All-or-nothing too: a dict missing its unresolvable entries would
-        # override setup.cfg's with less than setup.py states.
-        result: dict[str, Any] = {}
-        for key, value in zip(node.keys, node.values, strict=False):
-            if key is None:  # **unpacking
-                return _UNRESOLVABLE
-            k = _ast_literal(key)
-            v = _ast_literal(value)
-            if not isinstance(k, str) or v is _UNRESOLVABLE:
-                return _UNRESOLVABLE
-            result[k] = v
-        return result
-    return _UNRESOLVABLE
-
-
-def setup_literal(node: ast.expr, default: Any) -> Any:
-    """The literal *node*, a ``setup()`` keyword's value, holds, a tuple as a
-    list; *default* when it is none (:func:`_ast_literal`)."""
-    value = _ast_literal(node)
-    return default if value is _UNRESOLVABLE else value
 
 
 def _warn_undeclared(
@@ -144,123 +93,101 @@ def _warn_undeclared(
         )
 
 
+class SetupKeywords(NamedTuple):
+    """The keywords of a ``setup.py``'s ``setup()`` call of
+    :data:`~pitloom.extract.project._setup_keyword_values.SETUP_OPTIONS`:
+    those *stated* as a literal, with their values, and those *given* in
+    another way, whose value only running the file tells, with the ``WARNING:``
+    line that says why."""
+
+    stated: dict[str, Any]
+    given: dict[str, Line]
+
+
+#: The keywords of one ``setup()`` call, ``None`` for its ``**``.
+_Call = dict[str | None, ast.expr]
+
+
+def _agreed(key: str, calls: list[_Call]) -> tuple[Any, Line | None]:
+    """The value the *calls* give the keyword *key* alike, in any spelling
+    (:func:`~pitloom.extract.project._setup_keyword_values.same_value`), as
+    the first writes it, or the line that says why there is none."""
+    values: list[Any] = []  # at most two: the first, and one that differs
+    computed = elsewhere = False
+    for call in calls:
+        if key not in call and None in call:
+            elsewhere = True
+            continue
+        value = ast_literal(call[key]) if key in call else None
+        if value is UNRESOLVABLE:
+            computed = True
+            continue
+        if len(values) < 2 and not (values and same_value(key, values[0], value)):
+            values.append(value)
+    if computed and not any(value is not None for value in values):
+        return None, KEYWORD_COMPUTED_LINE
+    if elsewhere:
+        return None, KEYWORD_ELSEWHERE_LINE
+    if computed:
+        return None, KEYWORD_DIFFERS_UNKNOWN_LINE
+    return values[0], None if len(values) == 1 else KEYWORD_DIFFERS_UNKNOWN_LINE
+
+
+def _stated_name(calls: list[_Call]) -> tuple[Any, Line | None]:
+    """The ``name`` of the first of *calls* that states one as a literal, with
+    the line for another that computes it, or the line that says why there is
+    none."""
+    values = [ast_literal(call["name"]) for call in calls if "name" in call]
+    computed = any(value is UNRESOLVABLE for value in values)
+    literals = [value for value in values if value is not UNRESOLVABLE]
+    for value in literals:
+        if isinstance(value, str) and value.strip():
+            return value, KEYWORD_NAME_DIFFERS_LINE if computed else None
+    if computed:
+        return None, KEYWORD_NOT_LITERAL_LINE
+    return next((value for value in literals if value is not None), None), None
+
+
 def _extract_setup_kwargs(
     tree: ast.Module, *, file: Path, quiet: bool = False
-) -> dict[str, Any]:
-    """Extract keyword arguments from a ``setup()`` or ``setuptools.setup()``
-    call in *file* (parsed to *tree*).
-
-    Returns the first matching call's kwargs as a dict. A kwarg whose value
-    isn't a resolvable literal (a variable, function call, ...) is omitted
-    from the result -- Pitloom has no actual value to report for it, so
-    treating it as "declared" would assert a confidently wrong empty
-    container (e.g. ``install_requires=[]``) instead of leaving the field
-    open for ``setup.cfg``'s value. A ``WARNING:`` names a dropped kwarg
-    Pitloom reads (:data:`_OPTIONS`), and each ``**`` unpacking (it may hold
-    one), so this isn't a silent deviation --
-    unless *quiet* (default ``False``), for a caller re-reading the same
-    file a second time.
+) -> SetupKeywords:
+    """The keywords of the ``setup()`` call of *file* (parsed to *tree*), of
+    several calls that may run
+    (:func:`~pitloom.extract.project.setup_calls.possible_setup_calls`) those
+    they all give alike, but for the ``name``, which one need not state. Of
+    calls that name different projects, those of the first are read, with a
+    ``WARNING:``; so has each ``**`` unpacking (it may hold a keyword), once
+    per name; none when *quiet* (default ``False``), for a caller re-reading
+    the same file a second time.
     """
-    node = next(iter_setup_calls(tree), None)
-    if node is None:
-        return {}
-    kwargs: dict[str, Any] = {}
-    for kw in node.keywords:
-        if kw.arg is None:  # **expansion: the keywords it holds are unknown
-            # Named only when a plain name: unparsing an expression recurses.
-            held = kw.value.id if isinstance(kw.value, ast.Name) else "..."
-            _warn_undeclared(file, KEYWORD_UNPACKED_LINE, quiet, name=f"**{held}")
+    possible = possible_setup_calls(tree)
+    found = calls_of_one_project(possible)
+    calls: list[_Call] = [{kw.arg: kw.value for kw in c.keywords} for c in found]
+    name, name_line = _stated_name(calls)
+    if name is not None and (name_line is not None or len(found) < len(possible)):
+        line, name_line = KEYWORD_NAME_DIFFERS_LINE, None
+        _warn_undeclared(file, line, quiet, name="name", value=shown_value(name))
+    # Named only when a plain name: unparsing an expression recurses.
+    held = [kw.value for call in found for kw in call.keywords if kw.arg is None]
+    names = [value.id if isinstance(value, ast.Name) else "..." for value in held]
+    for unpacked in dict.fromkeys(names):
+        _warn_undeclared(file, KEYWORD_UNPACKED_LINE, quiet, name=f"**{unpacked}")
+    stated: dict[str, Any] = {}
+    given: dict[str, Line] = {}
+    for key in dict.fromkeys(key for call in calls for key in call):
+        if key is None or key not in SETUP_OPTIONS:
+            continue
+        value, why = (name, name_line) if key == "name" else _agreed(key, calls)
+        if why is None:
+            stated[key] = value
         else:
-            value = _ast_literal(kw.value)
-            if value is _UNRESOLVABLE:
-                if kw.arg not in _OPTIONS:
-                    continue
-                _warn_undeclared(file, KEYWORD_NOT_LITERAL_LINE, quiet, name=kw.arg)
-                continue
-            kwargs[kw.arg] = value
-    return kwargs
+            given[key] = why
+    return SetupKeywords(stated, given)
 
 
-#: A value of a type setuptools would not take for the option.
-_UNREADABLE = object()
-
-
-def _parse_str(raw: Any) -> Any:
-    return raw.strip() if isinstance(raw, str) else _UNREADABLE
-
-
-def _parse_version(raw: Any) -> Any:
-    """setuptools takes a number for the version (``str(1.0)``); not one
-    with no version text (``1e999``) or too long to convert."""
-    if isinstance(raw, (int, float)):
-        text = number_text(raw)
-        return _UNREADABLE if text is None else text
-    return _parse_str(raw)
-
-
-def _parse_license(raw: Any) -> Any:
-    """As written: the licence element builder normalises a text's ends."""
-    return raw if isinstance(raw, str) else _UNREADABLE
-
-
-def _parse_strings(raw: Any) -> Any:
-    if not isinstance(raw, (list, tuple)) or not all(isinstance(x, str) for x in raw):
-        return _UNREADABLE
-    return [x.strip() for x in raw if x.strip()]
-
-
-def _parse_requirements(raw: Any) -> Any:
-    """A string or a list of strings, read as setuptools reads them
-    (:func:`~pitloom.extract.project._requirements_files.requirement_lines`)."""
-    if isinstance(raw, str):
-        return requirement_lines(raw)
-    strings = _parse_strings(raw)
-    return strings if strings is _UNREADABLE else requirement_lines("\n".join(raw))
-
-
-def _parse_extras(raw: Any) -> Any:
-    """``extras_require``: extra name -> a string or a list of strings, each
-    read as :func:`_parse_requirements` does."""
-    if not isinstance(raw, dict) or not all(isinstance(k, str) for k in raw):
-        return _UNREADABLE
-    parsed = {key: _parse_requirements(value) for key, value in raw.items()}
-    return _UNREADABLE if _UNREADABLE in parsed.values() else parsed
-
-
-def _parse_setup_keywords(raw: Any) -> Any:
-    """``setup(keywords=...)`` as a list: a string is split on commas and
-    whitespace."""
-    if isinstance(raw, str):
-        return [k.strip() for k in raw.replace(",", " ").split() if k.strip()]
-    return _parse_strings(raw)
-
-
-def _parse_project_urls(raw: Any) -> Any:
-    if not isinstance(raw, dict) or not all(
-        isinstance(k, str) and isinstance(v, str) for k, v in raw.items()
-    ):
-        return _UNREADABLE
-    return dict(raw)
-
-
-#: setuptools option -> (its provenance's keyword, parser).
-_OPTIONS: dict[str, tuple[str, Callable[[Any], Any]]] = {
-    "name": ("name", _parse_str),
-    "version": ("version", _parse_version),
-    "description": ("description", _parse_str),
-    "long_description": ("long_description", _parse_str),
-    "license": ("license", _parse_license),
-    "classifiers": ("classifiers", _parse_strings),
-    "keywords": ("keywords", _parse_setup_keywords),
-    "author": ("author", _parse_str),
-    "author_email": ("author", _parse_str),
-    "url": ("url", _parse_str),
-    "project_urls": ("url", _parse_project_urls),
-    "install_requires": ("install_requires", _parse_requirements),
-    "python_requires": ("python_requires", _parse_str),
-    "extras_require": ("extras_require", _parse_extras),
-}
-
+#: The options of which ``setup.cfg``'s value is taken where ``setup.py``'s is
+#: not known: a project with no name has no SBOM.
+_ELSE_SETUP_CFG: Final = frozenset({"name"})
 
 #: Options setuptools normalises before applying ``setup.cfg``
 #: (``Distribution.__init__``): ``version=0`` is ``"0"``, given;
@@ -279,9 +206,9 @@ def _option(key: str, raw: Any, file: Path, quiet: bool) -> SetupOption | None:
     :func:`~pitloom.extract.project._setuptools_options.placeholder_option`."""
     if raw is None:
         return None
-    label, parse = _OPTIONS[key]
+    label, parse = SETUP_OPTIONS[key]
     value = parse(raw)
-    if value is _UNREADABLE:
+    if value is UNREADABLE:
         _warn_undeclared(
             file, KEYWORD_UNREAD_LINE, quiet, name=key, value=shown_value(raw)
         )
@@ -303,17 +230,53 @@ def _hides_extras(tree: ast.Module) -> bool:
     """Whether *tree* may declare extras that cannot be read: its
     ``setup()`` call has an ``extras_require`` other than ``None``, or a
     ``**`` unpacking; or there is no such call to be found."""
-    node = next(iter_setup_calls(tree), None)
-    return node is None or any(
+    calls = setup_calls(tree)
+    return not calls or any(
         kw.arg is None
-        or (kw.arg == "extras_require" and _ast_literal(kw.value) is not None)
-        for kw in node.keywords
+        or (kw.arg == "extras_require" and ast_literal(kw.value) is not None)
+        for call in calls
+        for kw in call.keywords
     )
 
 
-def read_setup_py_options(project_dir: Path, *, quiet: bool = False) -> SetupOptions:
+def _given_options(
+    keywords: SetupKeywords, file: Path, quiet: bool, sdist_of: str | None
+) -> SetupOptions:
+    """The options whose value *file* computes, or its calls do not agree on:
+    not known, but for the ``name``, with a ``WARNING:`` for each. A computed
+    ``version`` is that of the ``PKG-INFO`` a build of the project left beside
+    *file*, where *sdist_of* (the name ``setup.cfg`` gives, ``""`` for none)
+    is not ``None``."""
+    options: SetupOptions = {}
+    for key, line in keywords.given.items():
+        if key == "version" and sdist_of is not None and line is KEYWORD_COMPUTED_LINE:
+            name = keywords.stated.get("name") or sdist_of
+            version, entry = pkg_info_version(file.parent, name)
+            if version is not None and entry is not None:
+                options[key] = SetupOption(version, entry, unknown=True)
+                taken = KEYWORD_SDIST_LINE
+                _warn_undeclared(file, taken, quiet, name=key, value=version)
+                continue
+        _warn_undeclared(file, line, quiet, name=key)
+        if key not in _ELSE_SETUP_CFG:
+            options[key] = unknown_option()
+    return options
+
+
+def read_setup_py_options(
+    project_dir: Path,
+    *,
+    quiet: bool = False,
+    wanted: Collection[str] | None = None,
+    sdist_of: str | None = None,
+) -> SetupOptions:
     """The setuptools options ``setup.py``'s ``setup()`` call states as
-    literals (see :func:`_extract_setup_kwargs`), ``name`` not required.
+    literals (see :func:`_extract_setup_kwargs`), ``name`` not required; one
+    given in another way is
+    :func:`~pitloom.extract.project._setuptools_options.unknown_option`, so
+    ``setup.cfg``'s is not taken for it, but for the ``name``: a project needs
+    one. Only the options *wanted*, when given. *sdist_of* as in
+    :func:`_given_options`.
     Extras it may declare but that cannot be read are marked
     (:func:`~pitloom.extract.project._setuptools_options.unread_extras`).
 
@@ -349,14 +312,20 @@ def read_setup_py_options(project_dir: Path, *, quiet: bool = False) -> SetupOpt
             file=setup_py_path,
             failure=limit or exc,
         ) from exc
-    kwargs = _extract_setup_kwargs(tree, file=setup_py_path, quiet=quiet)
-    options = {
-        key: _option(key, kwargs[key], setup_py_path, quiet)
-        for key in _OPTIONS
-        if key in kwargs
-    }
-    read = {key: option for key, option in options.items() if option is not None}
-    if "extras_require" not in read and _hides_extras(tree):
+    keywords = _extract_setup_kwargs(tree, file=setup_py_path, quiet=quiet)
+    if wanted is not None:
+        keywords = SetupKeywords(
+            {key: value for key, value in keywords.stated.items() if key in wanted},
+            {key: line for key, line in keywords.given.items() if key in wanted},
+        )
+    read = _given_options(keywords, setup_py_path, quiet, sdist_of)
+    for key in SETUP_OPTIONS:
+        if key in keywords.stated:
+            option = _option(key, keywords.stated[key], setup_py_path, quiet)
+            if option is not None:
+                read[key] = option
+    extras = read.get("extras_require")
+    if (extras is None or extras.unknown) and _hides_extras(tree):
         read.update(unread_extras())
     return read
 

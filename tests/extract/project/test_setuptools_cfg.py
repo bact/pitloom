@@ -27,14 +27,12 @@ from pitloom.extract.project._setup_cfg_directives import (
     _resolve_cfg_file_directive,
     _resolve_cfg_version,
 )
+from pitloom.extract.project._setup_cfg_options import _parse_cfg_project_urls
 from pitloom.extract.project.setuptools import (
     read_setup_cfg,
     read_setuptools,
 )
-from pitloom.extract.project.setuptools_cfg import (
-    _parse_cfg_project_urls,
-    read_setup_cfg_options,
-)
+from pitloom.extract.project.setuptools_cfg import read_setup_cfg_options
 from tests.extract.project.test_setuptools_merge import write_project
 
 from ..conftest import assert_declared_empty_authors_no_copyright_text

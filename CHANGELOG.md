@@ -64,6 +64,32 @@ and this project adheres to
 - A URL with a credential inside a declared licence of one line (500 characters
   at most), such as `Acme (https://user:pw@host/x)`, is warned of; `refuse`
   refuses it ([#1023])
+- A `setup()` keyword that is not a literal has no value: `setup.cfg`'s no
+  longer stands in for it, but for the name ([#1028])
+- Beside a `license` that `setup.py` computes, a licence file that nothing else
+  agrees with is declared, no longer concluded ([#1028])
+- A `setup()` call that cannot run, or of another module (`django.setup()`), is
+  not read; calls that may each run count only where they agree ([#1028])
+- `setup.cfg` `description = file:` gives the first line of the file's text, as
+  in a wheel ([#1028])
+- A setuptools version file with a comment or a byte-order mark gives no version,
+  no longer recorded or ending the run ([#1028])
+- A one-line `install_requires = six; python_version < "3"` keeps its marker
+  ([#1028])
+- `[project] dynamic` fields that setuptools takes from `setup.cfg` or
+  `setup.py` (description, licence, authors, URLs) are read ([#1028])
+- `setup.cfg` keys such as `home-page` and `author-email`, and
+  `license_expression`, are read ([#1028])
+- `tool.hatch.version` is read as Hatchling reads it; a `pattern` of the
+  project's own is not run and gives no version ([#1028])
+- `tool.hatch.version` with `source = "code"` gives a version only where the
+  file binds the name once, to a version string ([#1028])
+- An unpacked sdist with no `[project]` table takes from its `PKG-INFO` a
+  version `setup.py` computes or setuptools-scm finds ([#1028])
+- A `file:` licence in `setup.cfg`, which setuptools refuses, is left out with
+  one line ([#1028])
+- A PDM, Hatch or setuptools `[tool]` table for the version that is no table is
+  ignored with one line; PDM's and Hatch's ended the run ([#1028])
 - "Or any later version" or "only" in a notice above a whole GPL, LGPL or AGPL
   text is read: such a package concludes `GPL-2.0-or-later`, no longer
   `GPL-2.0-only`; metadata that states the other is a conflict ([#000])
@@ -804,6 +830,7 @@ and this project adheres to
 - `loom`, and `python -m pitloom`, take no module or program from the current
   directory through an empty `PATH` or `PYTHONPATH` entry ([#1006])
 
+[#1028]: https://github.com/bact/pitloom/pull/1028
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
 [#702]: https://github.com/bact/pitloom/pull/702

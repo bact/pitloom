@@ -30,8 +30,10 @@ from pitloom.extract.python_parse import parse_source
 __all__ = [
     "MAX_ATTR_VERSION_CHARS",
     "VersionTooLongError",
+    "built_version",
     "module_files",
     "number_text",
+    "sole_version",
     "static_version",
 ]
 
@@ -99,7 +101,7 @@ def _version_text(value: object) -> str | None:
     return ".".join(texts) if len(texts) == len(parts) else None
 
 
-def _built_version(text: str) -> str | None:
+def built_version(text: str) -> str | None:
     """*text* when a build takes it for a version (PEP 440), else as
     setuptools rewrites it (``safe_version``: ``1.0 beta`` is ``1.0.beta``);
     ``None`` where its build fails on both."""
@@ -151,4 +153,43 @@ def static_version(source: bytes, filename: str, name: str) -> str | None:
     text = _version_text(literal)
     if text is not None and len(text) > MAX_ATTR_VERSION_CHARS:
         raise VersionTooLongError
-    return None if text is None else _built_version(text)
+    return None if text is None else built_version(text)
+
+
+def _binds(node: ast.AST, name: str) -> bool:
+    """Whether *node* itself binds or deletes *name*, in any scope."""
+    if isinstance(node, ast.Name):
+        return node.id == name and not isinstance(node.ctx, ast.Load)
+    if isinstance(node, ast.alias):
+        return (node.asname or node.name.partition(".")[0]) == name
+    # a def, a class, an except clause, a match pattern
+    return name in (getattr(node, "name", None), getattr(node, "rest", None))
+
+
+def sole_version(source: bytes, filename: str, name: str) -> str | None:
+    """The version *name* holds once the module *source* of *filename* has
+    run, where the text tells it: the one binding of *name* in the module is a
+    statement of the module itself, no ``import *`` follows it, and it
+    assigns a string that is a version (PEP 440) as written. Else ``None``.
+
+    Raises:
+        VersionTooLongError, SyntaxError, ValueError, RecursionError,
+            MemoryError: as :func:`static_version`.
+    """
+    tree = parse_source(source, filename)
+    value = _first_assigned(tree, name)
+    if not isinstance(value, ast.Constant) or not isinstance(value.value, str):
+        return None
+    bound = [node for node in ast.walk(tree) if _binds(node, name)]
+    later = (
+        node.lineno >= value.lineno
+        for node in ast.walk(tree)
+        if isinstance(node, ast.ImportFrom) and node.names[0].name == "*"
+    )
+    if len(bound) != 1 or any(later):
+        return None
+    text = value.value
+    if len(text) > MAX_ATTR_VERSION_CHARS:
+        raise VersionTooLongError
+    written = text == text.strip() and parse_version(text) is not None
+    return text if written else None
