@@ -21,7 +21,7 @@ import pytest
 
 from pitloom.assemble import generate_project_sbom, generate_wheel_sbom
 from pitloom.core import claim as cm
-from pitloom.core.license_text_ref import text_ref
+from pitloom.core.license_text_ref import TEXT_REF_PREFIX, text_ref
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
@@ -233,3 +233,34 @@ def test_the_same_text_of_two_packages_is_said_of_each(
         "PACKAGE=one",
         "PACKAGE=two",
     ]
+
+
+def _declared_ref(graph: list[dict[str, Any]]) -> str:
+    """The one ``LicenseRef-`` the SBOM declares."""
+    key = "simplelicensing_licenseExpression"
+    (ref,) = {node[key] for node in graph if TEXT_REF_PREFIX in node.get(key, "")}
+    return str(ref)
+
+
+@pytest.mark.parametrize(
+    ("text", "code"),
+    [(_CHANGED, _CODE), (_OWN.decode(), "license-ambiguous/custom-text")],
+    ids=["metadata", "file"],
+)
+def test_the_id_of_the_line_is_the_one_of_the_sbom(
+    text: str, code: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Also of a text with a space on a blank line, which the SBOM leaves out."""
+    spaced = text.replace("\n\n", "\n \n")
+    assert spaced != text
+    sources = Sources(_table(spaced))
+    if code != _CODE:
+        sources = Sources(files={"LICENSE": spaced.encode()})
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        ref = _declared_ref(ROUTES["directory"](tmp_path, sources))
+    (line,) = [
+        record.getMessage()
+        for record in caplog.records
+        if getattr(record, CODE_ATTR, "") == code
+    ]
+    assert ref == text_ref(text) and ref in line

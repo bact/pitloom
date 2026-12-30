@@ -18,6 +18,7 @@ from typing import Final
 __all__ = [
     "BOM",
     "TEXT_REF_PREFIX",
+    "empty_blank_lines",
     "is_plain_text",
     "reading_key",
     "text_ref",
@@ -39,6 +40,18 @@ _NOT_TEXT: Final = re.compile("[\x00-\x08\x0b\x0e-\x1f\x7f-\x9f\ufffd]")
 _DOCUMENTS: Final = ("%PDF-", "%!PS", "{\\rtf")
 
 
+#: A line of spaces and tabs only, after any line break (CR, LF, CRLF): a
+#: Core Metadata writer folding with more than 8 spaces (numpy's 9) leaves
+#: one on every blank line; a file may have them too.
+_BLANK_LINE_RE: Final = re.compile(r"(?<![^\r\n])[ \t]+(?![^\r\n])")
+
+
+def empty_blank_lines(text: str) -> str:
+    """*text* with each line of only spaces and tabs emptied, so a licence
+    text compares and records alike from a file and from Core Metadata."""
+    return _BLANK_LINE_RE.sub("", text)
+
+
 def is_plain_text(text: str) -> bool:
     """Whether *text*, a file's bytes decoded as UTF-8 with stand-ins, is
     plain text: every byte was UTF-8, with no control character but tabs,
@@ -57,10 +70,10 @@ def reading_key(file: str, text: str) -> str:
 
 
 def text_ref(text: str) -> str:
-    """The ``LicenseRef-`` naming *text* (stripped, and without a byte order
-    mark): the first 16 hex digits
+    """The ``LicenseRef-`` naming *text* as an SBOM records it (stripped, without
+    a byte order mark, its lines of blank space emptied): the first 16 hex digits
     (64 bits) of its SHA-256, unique within one document in practice (about
     3 in 10^14 that two of 1,000 different texts share one)."""
-    words = text.strip().removeprefix(BOM).strip()
+    words = empty_blank_lines(text.strip().removeprefix(BOM).strip())
     digest = hashlib.sha256(words.encode("utf-8")).hexdigest()
     return TEXT_REF_PREFIX + digest[:16]
