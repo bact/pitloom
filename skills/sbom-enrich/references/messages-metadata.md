@@ -38,7 +38,9 @@ values pages.
   directory names the project (an old install left beside a new one).
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Used the one the line names: a .dist-info before an
-  .egg-info, then by name, so the same directories give the same choice.
+  .egg-info, then by name, so the same directories give the same choice. A
+  version that another one states, when it differs from the one that stands, is
+  in the conflict record of the version.
 - **Tell the user**: which directories were found and which was used, as the
   line says. They remove the stale ones and generate again. Do not delete
   anything for them; ask first, and with nobody to ask, report it only.

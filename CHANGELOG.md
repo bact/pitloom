@@ -22,6 +22,11 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- Several `.dist-info`/`.egg-info` folders of one project: the differing versions
+  of those left out are in a conflict record ([#1017])
+
 ### Changed
 
 - A licence text with a word of its terms added, left out or changed is a near
@@ -962,6 +967,8 @@ and this project adheres to
 [#1016]: https://github.com/bact/pitloom/pull/1016
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
+[#1017]: https://github.com/bact/pitloom/pull/1017
+[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
