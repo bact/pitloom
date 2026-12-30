@@ -28,7 +28,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from pitloom.extract.project._package_dir import pyproject_package_dir
+from pitloom.extract.project._package_dir import pyproject_package_dirs
 from pitloom.extract.project._setup_cfg_directives import (
     directive_source,
     read_listed_file,
@@ -171,8 +171,8 @@ def _extract_setuptools_dynamic_version(
     what = "pyproject.toml tool.setuptools.dynamic.version"
     attr = version_directive.get("attr")
     if isinstance(attr, str) and attr:
-        package_dir = pyproject_package_dir(setuptools, project_dir)
-        return resolve_attr_directive(attr, project_dir, what, package_dir)
+        package_dirs = pyproject_package_dirs(setuptools, project_dir)
+        return resolve_attr_directive(attr, project_dir, what, package_dirs)
 
     file_list = version_directive.get("file")
     if file_list:

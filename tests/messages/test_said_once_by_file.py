@@ -48,7 +48,7 @@ _MARKER = Marker("saved_model.pb", True)
 
 def _setup_cfg_nested(at: Path) -> None:
     with mock.patch.object(_static_module, "parse_source", side_effect=RecursionError):
-        _setup_cfg_directives.resolve_attr_directive("m.v", at, "t", {})
+        _setup_cfg_directives.resolve_attr_directive("m.v", at, "t", [{}])
 
 
 def _wheel_marker(at: Path) -> None:

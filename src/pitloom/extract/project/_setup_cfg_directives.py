@@ -10,22 +10,25 @@ See also: :mod:`pitloom.extract.project.setuptools_cfg` (the reader).
 
 from __future__ import annotations
 
+import configparser
 import logging
 import posixpath
 import re
-from collections.abc import Mapping
 from pathlib import Path
 
 from pitloom.core import claim as cm
 from pitloom.core.claim_entry import claims_entry
 from pitloom.core.field_origin import FieldOrigin, origin_source, stated_claim_entry
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.path_confine import open_inside
+from pitloom.core.path_confine import NotRegularFileError, open_inside
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.project import project_relative_or_fallback
 from pitloom.core.source_path import SourceNames, label_names
 from pitloom.extract._license_detect import decode_text
-from pitloom.extract.project._package_dir import setup_files_package_dir
+from pitloom.extract.project._package_dir import (
+    PackageDirs,
+    setup_files_package_dirs,
+)
 from pitloom.extract.project._static_module import module_files, static_version
 from pitloom.extract.python_parse import python_limit
 from pitloom.logging_config import once_path
@@ -53,13 +56,14 @@ MAX_LISTED_FILE_BYTES = 1024 * 1024
 
 
 def _read_listed_bytes(
-    project_dir: Path, name: str, what: str
+    project_dir: Path, name: str, what: str, *, regular_only: bool = False
 ) -> tuple[bool, bytes | None]:
     """``(found, content)`` for the file *name* a directive lists, opened as
     written and only inside *project_dir*
     (:func:`~pitloom.core.path_confine.open_inside`). A missing one (a
     dangling symlink too) is ``(False, None)``, silently, as setuptools
-    skips it; one that is not read (outside the project, not a regular
+    skips it; so is one that is no regular file, with *regular_only*. One
+    that is not read (outside the project, not a regular
     file, no permission, over :data:`MAX_LISTED_FILE_BYTES`) is ``(True,
     None)`` with one ``WARNING:`` per file and *what* (e.g. ``"setup.cfg
     metadata.version"``) per process, since one run reads a project more
@@ -69,7 +73,8 @@ def _read_listed_bytes(
         with open_inside(path, project_dir) as handle:
             raw = handle.read(MAX_LISTED_FILE_BYTES + 1)
     except OSError as exc:
-        if is_missing_errno(exc):
+        not_here = regular_only and isinstance(exc, NotRegularFileError)
+        if not_here or is_missing_errno(exc):
             return False, None
         _warn_unread(path, name, what, exc)
         return True, None
@@ -136,17 +141,19 @@ def _resolve_cfg_version_file_directive(
 
 
 def resolve_attr_directive(
-    value: str, project_dir: Path, what: str, package_dir: Mapping[str, str]
+    value: str, project_dir: Path, what: str, package_dirs: PackageDirs
 ) -> tuple[str | None, str | None]:
     """Resolve an ``attr:`` directive, read for *what*, as setuptools does
     without an import (:mod:`pitloom.extract.project._static_module`): the
-    module is the first file found where *package_dir*, the project's own
-    (empty: it declares none), puts it, opened as :func:`read_listed_file`
-    opens one (inside *project_dir* only, capped, warned when present but not
-    read)."""
+    module is the first file found in *package_dirs*, those of the project in
+    order (:mod:`pitloom.extract.project._package_dir`; none when it cannot
+    be told), opened as :func:`read_listed_file` opens one (inside
+    *project_dir* only, capped, warned when present but not read); a
+    directory of its name is not it."""
     module, _, attr_name = value.strip().rpartition(".")
-    for name in module_files(module, package_dir):
-        found, raw = _read_listed_bytes(project_dir, name, what)
+    names = (name for folders in package_dirs for name in module_files(module, folders))
+    for name in names:
+        found, raw = _read_listed_bytes(project_dir, name, what, regular_only=True)
         if not found:
             continue
         version = (
@@ -252,7 +259,7 @@ def directive_source(
 def _resolve_cfg_version(
     raw: str,
     project_dir: Path,
-    package_dir: str = "",
+    cfg: configparser.RawConfigParser | None = None,
 ) -> tuple[str | None, str | None]:
     """Resolve a version string from ``setup.cfg``, handling directives.
 
@@ -260,8 +267,8 @@ def _resolve_cfg_version(
     * Literal values: ``version = 1.2.3``
     * File directive: ``version = file: VERSION``
     * Attr directive (no import): ``version = attr: package.__version__``,
-      the package in ``setup.py``'s ``package_dir``, else in *package_dir*,
-      ``setup.cfg``'s own as written
+      the package where ``setup.py`` and *cfg*, the parsed ``setup.cfg``,
+      put it
     """
     if not raw:
         return None, None
@@ -283,7 +290,7 @@ def _resolve_cfg_version(
         value,
         project_dir,
         "setup.cfg metadata.version",
-        setup_files_package_dir(project_dir, package_dir),
+        setup_files_package_dirs(project_dir, cfg or configparser.ConfigParser()),
     )
 
 

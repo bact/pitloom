@@ -19,37 +19,44 @@ from __future__ import annotations
 import ast
 import math
 import posixpath
-from collections.abc import Iterator, Mapping, Sequence
+import re
+from collections.abc import Iterator, Mapping
+from typing import Final
 
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.pep440 import parse_version
 from pitloom.extract.python_parse import parse_source
 
 __all__ = ["module_files", "number_text", "static_version"]
 
-#: Where a package is when the project declares no ``package_dir``: beside
-#: the project file, then under ``src``, which setuptools finds by itself.
-_UNDECLARED: Sequence[Mapping[str, str]] = ({}, {"": "src"})
+#: What setuptools' ``safe_version`` writes as ``-`` in a version that is not
+#: one as written.
+_UNSAFE: Final = re.compile(r"[^A-Z0-9._-]+", re.IGNORECASE)
 
 
 def _package_path(module: str, package_dir: Mapping[str, str]) -> str:
     """The path of *module* with no suffix, relative to the project: under
-    the most specific package *package_dir* names, else its ``""``."""
-    parts = module.split(".")
-    for count in range(len(parts), 0, -1):
-        parent = package_dir.get(".".join(parts[:count]))
-        if parent is not None:
-            return posixpath.join(parent, *parts[count:])
-    return posixpath.join(*package_dir.get("", "").split("/"), *parts)
+    the most specific package *package_dir* names, else its ``""``. Each
+    name is looked for in *module*, not the reverse: a directive may be as
+    long as its file."""
+    named = [
+        name for name in package_dir if module == name or module.startswith(f"{name}.")
+    ]
+    if not named:
+        root = package_dir.get("", "").split("/")
+        return posixpath.join(*root, *module.split("."))
+    package = max(named, key=len)
+    rest = module[len(package) + 1 :]
+    return posixpath.join(package_dir[package], *(rest.split(".") if rest else ()))
 
 
 def module_files(module: str, package_dir: Mapping[str, str]) -> Iterator[str]:
-    """Each file *module* (``""``: the project's own ``__init__``) can be, in
-    setuptools' order; under each of :data:`_UNDECLARED` when *package_dir*
-    is empty. A compiled module is left out: only an import reads one."""
-    for folder in [package_dir] if package_dir else _UNDECLARED:
-        path = _package_path(module or "__init__", folder)
-        yield f"{path}.py"
-        yield posixpath.join(path, "__init__.py")
+    """Each file *module* (``""``: the project's own ``__init__``) can be
+    under *package_dir*, in setuptools' order. A compiled module is left out:
+    only an import reads one."""
+    path = _package_path(module or "__init__", package_dir)
+    yield f"{path}.py"
+    yield posixpath.join(path, "__init__.py")
 
 
 def number_text(value: object) -> str | None:
@@ -69,15 +76,24 @@ def number_text(value: object) -> str | None:
 
 def _version_text(value: object) -> str | None:
     """*value* as setuptools' ``version()`` makes it a string: a string, a
-    number, or a list or tuple of them joined with ``.``. ``None`` for a
-    value with no version in it (``None``, a dict, a nested list), which
-    setuptools writes as text no version has, or for an empty one."""
+    number, or a list or tuple of them joined with ``.``. ``None`` for any
+    other value (setuptools joins a set and a dict's keys too)."""
     if not isinstance(value, (list, tuple)):
-        text = value if isinstance(value, str) else number_text(value)
-        return (text or "").strip() or None
+        return value if isinstance(value, str) else number_text(value)
     parts = [item if isinstance(item, str) else number_text(item) for item in value]
     texts = [part for part in parts if part is not None]
-    return ".".join(texts).strip() or None if len(texts) == len(parts) else None
+    return ".".join(texts) if len(texts) == len(parts) else None
+
+
+def _built_version(text: str) -> str | None:
+    """*text* when a build takes it for a version (PEP 440), else as
+    setuptools rewrites it (``safe_version``: ``1.0 beta`` is ``1.0.beta``);
+    ``None`` where its build fails on both."""
+    spaced = text.replace(" ", ".")
+    for written in (spaced, _UNSAFE.sub("-", spaced)):
+        if parse_version(written) is not None:
+            return written.strip()
+    return None
 
 
 def _first_assigned(tree: ast.Module, name: str) -> ast.expr | None:
@@ -99,8 +115,9 @@ def _first_assigned(tree: ast.Module, name: str) -> ast.expr | None:
 
 def static_version(source: bytes, filename: str, name: str) -> str | None:
     """The version the Python *source* of *filename* assigns to *name*, or
-    ``None`` where setuptools would import the module: the text is no Python,
-    or the first assignment is absent or no literal.
+    ``None`` where setuptools would import the module (the text is no Python,
+    or the first assignment is absent or no literal) or its build would fail:
+    the value is no version.
 
     Raises:
         SyntaxError, ValueError, RecursionError, MemoryError: *source* is
@@ -116,4 +133,5 @@ def static_version(source: bytes, filename: str, name: str) -> str | None:
     except (ValueError, TypeError, SyntaxError) as exc:
         reraise_internal(exc)
         return None
-    return _version_text(literal)
+    text = _version_text(literal)
+    return None if text is None else _built_version(text)

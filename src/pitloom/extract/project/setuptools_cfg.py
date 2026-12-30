@@ -153,14 +153,17 @@ _PLAIN_OPTIONS: tuple[tuple[str, str, str, Callable[[str], Any]], ...] = (
 
 
 def _resolved_options(
-    sections: dict[str, dict[str, str]], project_dir: Path
+    cfg: configparser.ConfigParser,
+    sections: dict[str, dict[str, str]],
+    project_dir: Path,
 ) -> SetupOptions:
-    """The options whose value needs a directive resolved or two spellings."""
+    """The options whose value needs a directive resolved or two spellings;
+    *sections* are those of *cfg*."""
     options: SetupOptions = {}
-    metadata, folders = sections["metadata"], sections["options"].get("package_dir", "")
+    metadata = sections["metadata"]
     if metadata.get("version", "").strip():
         stated = metadata["version"].strip()
-        version, source = _resolve_cfg_version(stated, project_dir, folders)
+        version, source = _resolve_cfg_version(stated, project_dir, cfg)
         claim = None
         if isinstance(source, ce.ClaimEntry):
             (claim,) = source.claims
@@ -244,7 +247,7 @@ def read_setup_cfg_options(
         raise CodedValueError(
             CONFIG_MALFORMED, line=INI_FILE_LINE, file=setup_cfg_path, failure=exc
         ) from exc
-    options = _resolved_options(sections, project_dir)
+    options = _resolved_options(cfg, sections, project_dir)
     for section, key, field, parse in _PLAIN_OPTIONS:
         if key in sections[section]:
             options[key] = stated_option(

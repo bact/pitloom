@@ -55,10 +55,6 @@ from pitloom.core.internal_error import reraise_internal
 if TYPE_CHECKING:
     from setuptools.dist import Distribution
 
-#: What Pitloom's own version reader reads an ``attr`` directive for, as
-#: the metadata reader names it (its warnings are said once per name).
-_PYPROJECT_VERSION = "pyproject.toml tool.setuptools.dynamic.version"
-_SETUP_CFG_VERSION = "setup.cfg metadata.version"
 #: The setting a ``setup.cfg`` ``[global]`` section is named as: the whole
 #: section, as a dotted setting names its table.
 _GLOBAL = "global"
@@ -77,29 +73,21 @@ class _Ignored(LeftOut):
 
     def __init__(self, project_dir: Path, code: ProjectCode) -> None:
         super().__init__(project_dir, code)
-        #: An ``attr`` version left out: its attribute, what it is read for
-        #: and its setting.
-        self.attr: tuple[str, str, str] | None = None
+        #: An ``attr`` version left out: its attribute and its setting.
+        self.attr: tuple[str, str] | None = None
 
-    def attr_version(self, attr: str, what: str, setting: str) -> None:
+    def attr_version(self, attr: str, setting: str) -> None:
         """Note the ``attr`` version *attr* left out."""
-        self.attr = (attr, what, setting)
+        self.attr = (attr, setting)
 
     def warn_applied(self, file: str, package_dir: Mapping[str, str] | None) -> None:
         """Say what *file* had left out, its packages being in
-        *package_dir*; an ``attr`` version only when Pitloom cannot read it
-        statically there."""
-        if self.attr is not None:
-            # Imported here: pitloom.extract imports this package's modules.
-            # pylint: disable-next=import-outside-toplevel
-            from pitloom.extract.project.setuptools import resolve_attr_directive
-
-            attr, what, setting = self.attr
-            folders = package_dir or {}
-            read, _ = resolve_attr_directive(attr, self.project_dir, what, folders)
-            # Else the metadata reader's line of the version says it.
-            failed = read is None and self.project_code is ProjectCode.FAILED
-            if failed and _would_import(attr, package_dir, self.project_dir):
+        *package_dir*; an ``attr`` version only when a listing failed that
+        imported a module for it, else the metadata reader's line of the
+        version says it."""
+        if self.attr is not None and self.project_code is ProjectCode.FAILED:
+            attr, setting = self.attr
+            if _would_import(attr, package_dir, self.project_dir):
                 self.code.append(setting)
         self.warn(file)
 
@@ -243,9 +231,7 @@ def _confine_dynamic(dynamic: dict[str, Any], ignored: _Ignored) -> None:
         # Left dynamic and unset: setuptools resolves a dynamic version only
         # from this table, and the wheel's file list does not need it.
         del dynamic["version"]
-        ignored.attr_version(
-            version["attr"], _PYPROJECT_VERSION, "tool.setuptools.dynamic.version"
-        )
+        ignored.attr_version(version["attr"], "tool.setuptools.dynamic.version")
     extras = dynamic.get("optional-dependencies")
     directives = [*dynamic.values(), *(extras.values() if extras else ())]
     for directive in directives:
@@ -374,9 +360,7 @@ def _confine_setup_cfg(
     _source, version = metadata.get("version", ("", ""))
     if version.startswith("attr:"):
         del metadata["version"]
-        ignored.attr_version(
-            version[len("attr:") :].strip(), _SETUP_CFG_VERSION, "metadata.version"
-        )
+        ignored.attr_version(version[len("attr:") :].strip(), "metadata.version")
     if not ignored.clone:
         return
     _confine_cfg_paths(options, ignored)

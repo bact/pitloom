@@ -86,6 +86,8 @@ _COMPUTED = {"pkg/__init__.py": "v = str(1)\n"}
     ("backend", "table", "files", "version", "setting"),
     [
         ("setuptools", _ATTR_TABLE, _COMPUTED, None, _TABLE),
+        # No build accepts it: no version, and no failed read.
+        ("setuptools", _ATTR_TABLE, {"pkg/__init__.py": "v = -1\n"}, None, _TABLE),
         ("setuptools", _ATTR_TABLE.replace("attr", "file"), {}, None, _TABLE),
         (
             "setuptools",
@@ -112,6 +114,7 @@ _COMPUTED = {"pkg/__init__.py": "v = str(1)\n"}
         # No directive that applies: the conventional files, as before.
         ("setuptools", "", {}, "9.9.9", None),
         ("setuptools", _ATTR_TABLE.replace("attr", "x"), {}, "9.9.9", None),
+        ("setuptools", _ATTR_TABLE.replace('"pkg.v"', "3"), {}, None, _TABLE),
         (
             "setuptools",
             "",
@@ -128,8 +131,8 @@ _COMPUTED = {"pkg/__init__.py": "v = str(1)\n"}
         ),
         ("hatchling", _ATTR_TABLE, {}, "9.9.9", None),
     ],
-    ids="attr file cfg-attr cfg-file-invalid pkg-info none no-key literal unknown "
-    "other-backend".split(),
+    ids="attr no-version file cfg-attr cfg-file-invalid pkg-info none no-key "
+    "attr-number literal unknown other-backend".split(),
 )
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def test_a_directive_that_cannot_be_read_is_not_replaced_by_a_guess(

@@ -27,8 +27,10 @@ and this project adheres to
 - A setuptools `attr:` version is read as setuptools reads it: the first
   top-level literal (a tuple or number too), never a docstring, function or
   `try:` ([#000])
-- An `attr:` module is looked for in the declared `package_dir` of `setup.py`,
-  `setup.cfg` or `pyproject.toml` ([#000])
+- An `attr:` module is looked for where setuptools looks: the `package_dir` or
+  `packages.find` `where` declared, else `src` first ([#000])
+- An `attr:` value that is no PEP 440 version, or whose `package_dir` only
+  running `setup.py` tells, gives no version, with one line ([#000])
 - A setuptools `attr:` or `file:` version that cannot be read is left out, with
   one line, no longer guessed from `__about__.py` ([#000])
 - Python's own warnings about a project's source, such as an invalid escape,

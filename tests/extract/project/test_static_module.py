@@ -7,8 +7,8 @@
 the same assignment of the same module file, and no version where setuptools
 would run the module.
 
-See also: test_setup_cfg_directives.py (``file:``) and
-test_unresolved_version.py (the line that says a version is not read).
+See also: test_package_dir.py (where the module is), test_setup_cfg_directives.py
+(``file:``) and test_unresolved_version.py (the line that says a version is not read).
 """
 
 from __future__ import annotations
@@ -16,15 +16,19 @@ from __future__ import annotations
 import logging
 import os
 from pathlib import Path
+from typing import Any
 
 import pytest
+from packaging.version import Version
+from setuptools.command.egg_info import egg_info
 from setuptools.config import expand
 from setuptools.discovery import find_package_path
+from setuptools.dist import Distribution
 
-from pitloom.extract.project import _setup_cfg_directives, read_project
+from pitloom.extract.project import _setup_cfg_directives
 from pitloom.extract.project._setup_cfg_directives import resolve_attr_directive
 from pitloom.extract.project._static_module import module_files, static_version
-from tests._bounded import run_bounded_in_child
+from tests._bounded import run_bounded, run_bounded_in_child
 
 pytestmark = pytest.mark.platform
 
@@ -59,6 +63,7 @@ _DECOY = "__version__ = '9.9.9'\n"
         pytest.param("__version__ = [1, 2.5]\n", "1.2.5", id="list"),
         pytest.param("__version__ = 1.0\n", "1.0", id="float"),
         pytest.param("__version__ = 0\n", "0", id="zero"),
+        pytest.param("__version__ = 'v1.0-1'\n", "v1.0-1", id="not-normalised"),
         pytest.param(f"p = '\\d'\n{_REAL}", "1.0.0", id="invalid-escape"),
         pytest.param(f"__version__ = '{'1' * 300}'\n", "1" * 300, id="long-line"),
         pytest.param(b"\xef\xbb\xbf__version__ = '1.0'\n", "1.0", id="bom"),
@@ -74,7 +79,7 @@ def test_an_attribute_is_read_as_setuptools_reads_it(
 ) -> None:
     data = source if isinstance(source, bytes) else source.encode()
     (tmp_path / "m.py").write_bytes(data)
-    found = resolve_attr_directive("m.__version__", tmp_path, "t", {})
+    found = resolve_attr_directive("m.__version__", tmp_path, "t", [{}])
     assert found == (version, _CLAIM.format("m.py"))
     assert expand.version(expand.read_attr("m.__version__", {}, tmp_path)) == version
 
@@ -91,10 +96,14 @@ def test_an_attribute_is_read_as_setuptools_reads_it(
         pytest.param("__version__ += '9'\n", id="augmented"),
         pytest.param("__version__ = f'9'\n", id="f-string"),
         pytest.param("__version__ = {[]: 1}\n", id="unhashable-key"),
-        # Literals of which setuptools makes text that is no version.
+        # setuptools joins the keys; not read here.
+        pytest.param("__version__ = {'9': 1}\n", id="dict"),
+        # Literals of which setuptools makes text that no build accepts.
         pytest.param("__version__ = None\n", id="none"),
         pytest.param("__version__ = True\n", id="true"),
-        pytest.param("__version__ = {'9': 1}\n", id="dict"),
+        pytest.param("__version__ = -1\n", id="negative"),
+        pytest.param("__version__ = 'dev'\n", id="no-version"),
+        pytest.param("__version__ = ' 1.0 '\n", id="spaces-around"),
         pytest.param("__version__ = (1, (2, 3))\n", id="nested"),
         pytest.param("__version__ = ' '\n", id="blank"),
         pytest.param("__version__ = ()\n", id="empty"),
@@ -115,12 +124,45 @@ def test_no_version_where_only_an_import_could_tell(
     (tmp_path / "src").mkdir()
     (tmp_path / "src" / "m.py").write_text(_DECOY, encoding="utf-8")
     with caplog.at_level(logging.WARNING, logger="pitloom"):
-        found = resolve_attr_directive("m.__version__", tmp_path, "t", {})
+        found = resolve_attr_directive("m.__version__", tmp_path, "t", [{}])
     assert found == (None, None)
     assert not caplog.records
 
 
-@pytest.mark.parametrize("module", ["a.b.c", "a", "__init__"])
+@pytest.mark.parametrize(
+    ("text", "version"),
+    [("1.0 beta", "1.0.beta"), ("1.0?rc1", "1.0-rc1"), ("1.0\n", "1.0")],
+    ids=["space", "unsafe", "line-end"],
+)
+def test_a_text_setuptools_rewrites_is_the_version_it_builds(
+    text: str, version: str
+) -> None:
+    assert static_version(f"v = {text!r}".encode(), "m.py", "v") == version
+    dist = Distribution({"name": "m"})
+    dist.metadata.version = text
+    command: Any = egg_info(dist)
+    assert command.tagged_version() == str(Version(version))
+
+
+def test_no_file_is_named_like_a_directory(tmp_path: Path) -> None:
+    """setuptools asks for a regular file: the next name is looked at."""
+    (tmp_path / "m.py").mkdir()
+    (tmp_path / "m").mkdir()
+    (tmp_path / "m" / "__init__.py").write_text(_REAL, encoding="utf-8")
+    found = resolve_attr_directive("m.__version__", tmp_path, "t", [{}])
+    assert found == ("1.0.0", _CLAIM.format("m/__init__.py"))
+    assert expand.read_attr("m.__version__", {}, tmp_path) == "1.0.0"
+
+
+@pytest.mark.parametrize("key", ["", "a.a", "b"])
+def test_a_long_module_name_is_split_once(key: str) -> None:
+    """A directive may be as long as its file; not one prefix at a time."""
+    module = ".".join(["a"] * 500_000)
+    first, _ = run_bounded(lambda: list(module_files(module, {key: "lib"})))
+    assert first.startswith("a/a/" if key == "b" else "lib/a/")
+
+
+@pytest.mark.parametrize("module", ["a.b.c", "a", "a..b", ".a", "__init__"])
 @pytest.mark.parametrize(
     "package_dir",
     [
@@ -133,6 +175,7 @@ def test_no_version_where_only_an_import_could_tell(
         {"a.b.c": "z"},
         {"other": "lib"},
         {"a": ""},
+        {"a.": "x", "a.b.": "y", "ab": "z"},
     ],
     ids=lambda folders: ",".join(f"{k}={v}" for k, v in folders.items()),
 )
@@ -146,114 +189,6 @@ def test_a_module_is_looked_for_where_setuptools_looks(
     assert ours == [str(Path(path)) for path in expected]
 
 
-_CFG = "[metadata]\nname = demo\nversion = attr: {}\n"
-_TOML = (
-    '[build-system]\nbuild-backend = "setuptools.build_meta"\n'
-    '[project]\nname = "demo"\ndynamic = ["version"]\n'
-    '[tool.setuptools.dynamic]\nversion = {{attr = "{}"}}\n'
-)
-_SETUP = "from setuptools import setup\nsetup({})\n"
-_V = "pk.__version__"
-
-
-@pytest.mark.parametrize(
-    ("files", "where"),
-    [
-        pytest.param(
-            {"setup.cfg": _CFG.format(_V)}, "pk/__init__.py", id="undeclared-flat"
-        ),
-        pytest.param(
-            {
-                "setup.cfg": _CFG.format(_V)
-                + "[options]\npackage_dir =\n    = lib\n    other = o\n"
-            },
-            "lib/pk/__init__.py",
-            id="cfg",
-        ),
-        pytest.param(
-            {
-                "setup.cfg": _CFG.format("pk.v.__version__")
-                + "[options]\npackage_dir = pk=lib/x, =src\n"
-            },
-            "lib/x/v.py",
-            id="cfg-one-package-commas",
-        ),
-        pytest.param(
-            {
-                "setup.cfg": _CFG.format(_V) + "[options]\npackage_dir =\n    =src\n",
-                "setup.py": _SETUP.format("package_dir={'': 'lib'}"),
-            },
-            "lib/pk/__init__.py",
-            id="setup-py-over-cfg",
-        ),
-        pytest.param(
-            {
-                "setup.cfg": _CFG.format(_V) + "[options]\npackage_dir =\n    =lib\n",
-                "setup.py": _SETUP.format("package_dir=folders()"),
-            },
-            "lib/pk/__init__.py",
-            id="setup-py-computed-so-cfg",
-        ),
-        pytest.param(
-            {
-                "setup.cfg": _CFG.format(_V) + "[options]\npackage_dir =\n    =lib\n",
-                "setup.py": "setup(",
-            },
-            "lib/pk/__init__.py",
-            id="setup-py-malformed-so-cfg",
-        ),
-        pytest.param(
-            {
-                "pyproject.toml": _TOML.format(_V)
-                + '[tool.setuptools]\npackage-dir = {"" = "lib"}\n'
-            },
-            "lib/pk/__init__.py",
-            id="pyproject",
-        ),
-        pytest.param(
-            {
-                "pyproject.toml": _TOML.format(_V)
-                + '[tool.setuptools]\npackage-dir = {"" = "src"}\n',
-                "setup.cfg": "[options]\npackage_dir =\n    =lib\n",
-            },
-            "lib/pk/__init__.py",
-            id="cfg-over-pyproject",
-        ),
-        pytest.param(
-            {
-                "pyproject.toml": _TOML.format(_V)
-                + '[tool.setuptools]\npackage-dir = {"" = "lib"}\n',
-                "setup.cfg": "[options\n",
-            },
-            "lib/pk/__init__.py",
-            id="cfg-malformed-so-pyproject",
-        ),
-        pytest.param(
-            {"setup.cfg": _CFG.format("__version__")}, "__init__.py", id="no-module"
-        ),
-    ],
-)
-def test_the_declared_package_dir_says_which_file_is_read(
-    tmp_path: Path, files: dict[str, str], where: str
-) -> None:
-    """Each other place holds a version too, so a wrong one is told."""
-    modules = dict.fromkeys(
-        (
-            f"{at}pk/{name}.py"
-            for at in ("", "src/", "lib/")
-            for name in ("v", "__init__")
-        ),
-        _DECOY,
-    )
-    for name, text in {**modules, **files, where: _REAL}.items():
-        path = tmp_path / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
-    metadata = read_project(tmp_path, quiet=True)[0]
-    assert metadata.version == "1.0.0"
-    assert metadata.provenance["version"] == _CLAIM.format(where)
-
-
 def test_a_package_dir_out_of_the_project_is_not_followed(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -261,7 +196,7 @@ def test_a_package_dir_out_of_the_project_is_not_followed(
     root.mkdir()
     (tmp_path / "m.py").write_text(_DECOY, encoding="utf-8")
     with caplog.at_level(logging.WARNING, logger="pitloom"):
-        found = resolve_attr_directive("m.__version__", root, "t", {"": ".."})
+        found = resolve_attr_directive("m.__version__", root, "t", [{"": ".."}])
     assert found == (None, None)
     (message,) = caplog.messages
     assert "could not read for t; outside the project directory" in message
@@ -278,7 +213,7 @@ def test_a_module_over_the_cap_is_not_parsed(
     monkeypatch.setattr(_setup_cfg_directives, "MAX_LISTED_FILE_BYTES", cap)
     (tmp_path / "m.py").write_bytes((_REAL + "#" * over).encode())
     with caplog.at_level(logging.WARNING, logger="pitloom"):
-        found = resolve_attr_directive("m.__version__", tmp_path, "t", {})
+        found = resolve_attr_directive("m.__version__", tmp_path, "t", [{}])
     assert found[0] == (None if over else "1.0.0")
     line = f"FILE=m.py: larger than the {cap}-byte file-directive cap; skipped for t"
     assert caplog.messages == [line] * over
@@ -309,7 +244,7 @@ def test_a_deep_or_large_module_never_ends_the_run(
     assert len(text) < _setup_cfg_directives.MAX_LISTED_FILE_BYTES
     (tmp_path / "m.py").write_text(text, encoding="utf-8")
     target = f"{resolve_attr_directive.__module__}:{resolve_attr_directive.__name__}"
-    version, _ = run_bounded_in_child(target, "m.__version__", tmp_path, "t", {})
+    version, _ = run_bounded_in_child(target, "m.__version__", tmp_path, "t", [{}])
     if assigned:
         assert version is None or version == deep.strip("'")
         assert version != "7"

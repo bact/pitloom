@@ -58,12 +58,11 @@ gaps), and the
   (`_read_dynamic_version`), and `tool.hatch.version.pattern` is ignored, silently.
   A pattern is untrusted and can backtrack without end: never run it unbounded
   in-process. *Found 2026-12-30.*
-- [ ] **An undeclared layout is read flat before `src` (S).** With both `pk.py`
-  and `src/pk/`, setuptools' discovery takes `src`; `attr:` reads `pk.py`.
-  *Found 2026-12-30, compared with setuptools 84.*
-- [ ] **`packages.find` `where` is no `package_dir` for `attr:` (S, low).**
-  setuptools fills one from the other; Pitloom states no version, with the
-  usual line. *Found 2026-12-30, compared with setuptools 84.*
+- [ ] **Several `packages.find` `where` folders give no `attr:` version (S-M,
+  low).** setuptools places each package by the folder it finds it in, so only
+  the search (`include`, `exclude`) tells where the module is; so too for one
+  `where` that is not the declared `package-dir`. Pitloom states no version,
+  with the usual line. *Found 2026-12-30, compared with setuptools 84.*
 - [ ] **A requirement with an over-cap version is dropped from `setup.cfg` and
   `setup.py` with no line that says so (S, 0.26.1).** `install_requires =
   a==1.<700 digits>` leaves `a` out of the SBOM; `[project]` and a wheel keep
