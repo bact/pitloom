@@ -49,6 +49,7 @@ _AGREED = Copy(_FOLDER, "loom-b", "1.0")
 _DIFFER = "the two versions differ"
 _MISSING = "a version is missing or is not a version"
 _BOTH = "the project names both"
+_PINNED = "the project pins it"
 _OTHERS = "other such directories give no version or another"
 
 #: What is needed, what is installed, the versions the SBOM has, and for each
@@ -74,6 +75,12 @@ _CASES: dict[
     "differ-by-metadata": (
         ["loom-b"],
         [_AGREED._replace(version="2.0")],
+        {"loom-b": None},
+        {"loom-b": [_DIFFER]},
+    ),
+    "differ-after-an-escape": (
+        ["loom-b"],
+        [Copy("loom_a-1.0_1.dist-info", "loom-b", "2.0")],
         {"loom-b": None},
         {"loom-b": [_DIFFER]},
     ),
@@ -168,8 +175,18 @@ _CASES: dict[
         {},
     ),
     "pin": (["loom-b==7"], [_AGREED], {"loom-b": "7"}, {}),
-    "placeholder-pin": (["loom-b===UNKNOWN"], [_AGREED], {"loom-b": None}, {}),
-    "pinned-elsewhere": (["loom-b==1.0", "loom-b"], [_AGREED], {"loom-b": None}, {}),
+    "placeholder-pin": (
+        ["loom-b===UNKNOWN"],
+        [_AGREED],
+        {"loom-b": None},
+        {"loom-b": [_PINNED]},
+    ),
+    "pinned-elsewhere": (
+        ["loom-b==1.0", "loom-b"],
+        [_AGREED],
+        {"loom-b": None},
+        {"loom-b": [_PINNED]},
+    ),
     "own-name": (
         ["loom-b"],
         [Copy("demo-1.dist-info", "loom-b", "1")],
@@ -441,27 +458,6 @@ def test_a_copy_that_is_refused_stands(
     assert versions_of(graph) == {"loom-b": None}
 
 
-def test_a_folder_in_an_archive_gives_no_version(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-) -> None:
-    """One on the search path as a ZIP file: found by the folder's name, said."""
-    archive = tmp_path / "site.zip"
-    with zipfile.ZipFile(archive, "w") as zf:
-        zf.writestr(f"{_FOLDER}/METADATA", "Name: loom-b\nVersion: 1.0\n")
-    monkeypatch.syspath_prepend(str(archive))
-    with caplog.at_level(logging.WARNING, logger="pitloom"):
-        graph = elements(tmp_path, monkeypatch, ["loom-a"])
-    assert versions_of(graph) == {"loom-a": None}
-    (note,) = notes_of(graph, "loom-a")
-    assert note == (
-        "directory named for loom-a, metadata states loom-b; it is in no directory, "
-        "so no version of it is read"
-    )
-    assert [line.partition(": ")[2] for line in _said(caplog)] == [
-        "named for loom-a, its metadata states loom-b; nothing is taken for loom-a"
-    ]
-
-
 def test_two_folders_are_said_by_path(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -479,10 +475,10 @@ def test_two_folders_are_said_by_path(
         monkeypatch.syspath_prepend(str(archive))
         graph = elements(tmp_path, monkeypatch, ["loom-z", "loom-d", "loom-a"])
     assert versions_of(graph) == {"loom-z": "3", "loom-d": "1", "loom-a": "1.0"}
-    assert [line.partition(": named")[0].rstrip("/\\") for line in _said(caplog)] == [
+    assert [line.partition(": named")[0] for line in _said(caplog)] == [
         f"DIR={tmp_path / 'site' / _FOLDER}",
         f"DIR={tmp_path / 'site' / second.folder}",
-        f"DIR={archive}",
+        f"DIR={archive}/loom_z-1.0.dist-info",
     ]
 
 

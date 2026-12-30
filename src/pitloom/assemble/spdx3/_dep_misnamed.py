@@ -37,7 +37,9 @@ from pitloom.assemble.spdx3.deps_installed import (
 )
 from pitloom.core import claim as cm
 from pitloom.core.claim.outcome_names import REASON_SOURCE_MALFORMED
+from pitloom.core.core_metadata_text import distribution_name
 from pitloom.core.dependency_claims import environment_version_claim
+from pitloom.core.installed_folders import listed_once
 from pitloom.core.installed_packages import (
     installed_distribution,
     installed_path,
@@ -64,8 +66,10 @@ log = logging.getLogger(__name__)
 #: Why a folder gives a dependency no version.
 _DIFFER: Final = "the two versions differ"
 _MISSING: Final = "a version is missing or is not a version"
+_OVER_CAP: Final = "the version in its metadata is not read"
 _NOT_READ: Final = "it is in no directory, so no version of it is read"
 _BOTH_NAMED: Final = "the project names both"
+_PINNED: Final = "the project pins it"
 _NO_AGREEMENT: Final = "other such directories give no version or another"
 #: Of a folder passed over for a copy installed under the dependency's own name.
 _PASSED_OVER: Final = "passed over"
@@ -84,9 +88,11 @@ def _is_installed(name: str) -> bool:
     it, or whose metadata the system refuses to open. A folder with none, which
     an uninstall left, is no copy."""
     try:
-        installed_distribution(name)
+        dist = installed_distribution(name)
     except PackageNotFoundError:
         return False
+    if distribution_name(dist) is not None:
+        return True
     unread = unread_metadata(name)
     return unread is None or unread[1] == METADATA_REFUSED
 
@@ -100,6 +106,8 @@ def _own_problem(folder: Misnamed, given: Collection[str]) -> str | None:
         return None
     if not folder.is_read:
         return _NOT_READ
+    if folder.unread and folder.stated_version is None:
+        return _OVER_CAP
     return _MISSING if None in folder.releases else _DIFFER
 
 
@@ -154,6 +162,10 @@ class MisnamedFolders:
         """*resolved*, each with the folders it could be in, and one of a package
         that no string of it pins and nothing gives a version, with that of the
         folders, if they give one."""
+        with listed_once():
+            return self._settled(resolved)
+
+    def _settled(self, resolved: Sequence[Declared]) -> tuple[Declared, ...]:
         names = {canonicalize_name(one.name) for one in resolved}
         fits = {name: self._fits(name, names | self._beside) for name in names}
         pinned = {
@@ -248,7 +260,8 @@ def _note(folder: Misnamed) -> str:
 
 def misnamed_outcomes(group: DependencyGroup) -> tuple[cm.SourceOutcome, ...]:
     """The outcome of each folder that *group*'s package could be in and has no
-    version from, when nothing else gives it one."""
+    version from, when nothing else gives it one. A folder that gives one is not
+    asked where a string of the package pins it, though for elsewhere."""
     if group.version != UNKNOWN_VERSION:
         return ()
     outcomes = [
@@ -256,9 +269,9 @@ def misnamed_outcomes(group: DependencyGroup) -> tuple[cm.SourceOutcome, ...]:
             source=cm.SourceRef(label=folder.label, kind=cm.KIND_ENVIRONMENT),
             outcome=cm.OUTCOME_FAILED,
             reason=REASON_SOURCE_MALFORMED,
-            note=f"{_note(folder)}; {problem}",
+            note=f"{_note(folder)}; {problem or _PINNED}",
         )
         for folder, problem in group.declared[0].folders
-        if problem not in (None, _PASSED_OVER)
+        if problem != _PASSED_OVER
     ]
     return tuple(dict.fromkeys(outcomes))

@@ -299,8 +299,14 @@ version: Source: other-1.0.dist-info/METADATA | Kind: environment | Package: not
 ```
 
 - else it has no version, and a source outcome that says why: the two versions
-  differ, one is missing or is not a version, the project names both, as
-  itself, a dependency or in its lock (the folder can be only one of them), or several such folders do not agree
+  differ, one is missing, is not a version or is not read (it comes after the
+  cap on the headers, or the folder is in a ZIP archive), a requirement of the
+  project pins the dependency (for another environment, say), the project
+  names both, as itself, a dependency or in its lock (the folder can be only one
+  of them), or several such folders do not agree
+
+A folder in a ZIP archive or an `.egg` on the search path is found only by the
+name it has, not by the name its metadata states.
 
 `loom env` lists such a package as pipdeptree does, by the name and version its
 metadata states.

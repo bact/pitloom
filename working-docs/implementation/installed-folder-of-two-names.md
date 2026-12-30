@@ -38,6 +38,9 @@ installed metadata), `src/pitloom/extract/installed_misnamed.py` (the folders),
 - **Several such folders for one dependency**: a version only when all agree. One
   that contradicts itself vetoes; the first on the search path is no better, as the
   path says nothing about the name in `METADATA`.
+- **Another string of the dependency pins it, but not for here**: the folder gives
+  the package of the other string no version, and the outcome says that the project
+  pins it.
 - The outcome is `failed`, `source-malformed`: the folder of an installed package
   must be named for it (the packaging specification of installed projects).
 
@@ -70,6 +73,10 @@ reading can be called the right one.
   and gives no version.
 - A name counts from the lock entries read: not one only in an entry that its reader
   skips, nor in a pin file refused whole.
-- A package in an `.egg` directory is not said, and gives no version.
+- A package in an `.egg` directory on the search path is found by its folder's name
+  only, and is read as any other.
+- A `Name` after the cap on the headers is found by the folder's name only.
+- A FIFO as the `METADATA` of a package the project needs still blocks: Python's own
+  `importlib.metadata` waits for it (0.26.0 too). One of any other package does not.
 - The headers of every installed package are read once per document (11 ms for 164
   packages).
