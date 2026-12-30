@@ -156,14 +156,15 @@ INSTALLED_METADATA_UNUSABLE_NAME: Final = Message(
     "fits, and no copy installed under its own name, no pin and no lock gives a "
     "version, has the version when the directory and its metadata give the same "
     "one, and nothing else from it: no licence, author or URL. It has none "
-    "when the two differ or one is missing, when the project needs both names, "
+    "when the two differ or one is missing, when the project names both, "
     "or when several such directories do not agree; its provenance has a source "
     "outcome (failed) that says which. 'loom env' lists the package as "
     "pipdeptree does, by the name and version its metadata states.",
     effect="weaker",
     actor="user",
     advice="Tell the user which directory it is, the two names, and what the SBOM "
-    "takes from it, as the line says. They find out which package it is and "
+    "takes from it: what a line on a dependency says, or for 'loom env' the name "
+    "and version of the metadata. They find out which package it is and "
     "reinstall that one, or remove the directory, and generate again. Do not "
     f"reinstall or delete it for them; {ASK_FIRST}",
     subject_key="DIR",

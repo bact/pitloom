@@ -77,8 +77,15 @@ class Misnamed(NamedTuple):
     def version(self) -> Version | None:
         """The version both give, compared as PEP 440 versions; ``None`` when
         they differ, or one is missing or no version."""
-        named = parse_version(self.named_version)
-        return named if named == parse_version(self.stated_version) else None
+        named, stated = self.releases
+        return named if named == stated else None
+
+    @property
+    def releases(self) -> tuple[Version | None, Version | None]:
+        """The two versions; an install writes the ``-`` of one (``1.0-1``) as
+        ``_`` in the folder's name."""
+        named = (self.named_version or "").replace("_", "-")
+        return parse_version(named), parse_version(self.stated_version)
 
     def _release(self, name: str, version: str | None) -> str:
         if not self.is_read:
@@ -106,9 +113,8 @@ def _misnamed(path: Path) -> Misnamed | None:
     headers up to their cap."""
     block, _ = header_block(path)
     stated, named = stated_name(block), of_folder(path)
-    entry = entry_of(path)
     # Python takes the name up to the first hyphen, whatever follows it.
-    first = entry.name.rpartition(".")[0].partition("-")[0]
+    first = entry_of(path).name.rpartition(".")[0].partition("-")[0]
     if not is_other_name(stated, named) or not is_other_name(stated, first):
         return None
     return _of(path, stated, block)
@@ -127,13 +133,18 @@ def _of(path: Path, stated: str, block: bytes) -> Misnamed:
     )
 
 
-def misnamed_at(path: str, name: str, stated: str) -> Misnamed:
+def misnamed_at(path: str, name: str, stated: str) -> Misnamed | None:
     """The one at *path*, found by *name*, whose metadata states *stated*
-    (:func:`~pitloom.core.installed_packages.misnamed_folders`); not read when it
-    is in no directory (a ZIP archive, a finder of its own)."""
-    for file in files_named(os.path.dirname(path), name):
-        if str(entry_of(file)) == path:
-            return _of(file, stated, header_block(file)[0])
+    (:func:`~pitloom.core.installed_packages.misnamed_folders`, which reads a
+    name with a control character too). Not read when it is in no directory (a ZIP
+    archive, a finder of its own). ``None`` for any other directory: Python takes
+    ``acme-kit-1.0.dist-info`` for one of ``acme``, which neither name is."""
+    files = files_named(os.path.dirname(path) or os.curdir, name)
+    file = next((one for one in files if str(entry_of(one)) == path), None)
+    if file is not None:
+        return _of(file, stated, header_block(file)[0])
+    if os.path.isdir(path):
+        return None
     return Misnamed(path, "", name, None, stated, None, is_read=False)
 
 

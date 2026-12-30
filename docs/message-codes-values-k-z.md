@@ -23,8 +23,7 @@ prefix uses.
 | `<kind>` | what the element is: `dataset`, `dataset package`, `entity`, `file`, `model` |
 | `'<type>'` | an element type as the ID registry file names it, in quotes (`'software_File'`), escaped when it holds a control character |
 | `<part>` | the part of a wheel's identity: `name` or `version` |
-| `<name-and-version>` | the package an installed directory is named for, with the version in its name, or `(no version)`; cut and escaped as a package's name is |
-| `<name-and-version>` | the package the metadata in an installed directory states, with its version, or `(no version)`; cut and escaped as a package's name is |
+| `<metadata-package>` | the package the metadata in an installed directory states, with its version, or `(no version)`; cut and escaped as a package's name is |
 | `<kept>` | what a conflict kept (a lock file, a version, a value), on one line, a URL's credentials masked, cut to 120 characters (`...` after it when cut), in quotes, escaped when it holds a control character; a value merged from SBOM fragments that is not a text: an element (`ai_AIPackage <spdx-id> 'name'`), a structure (`Hash(algorithm=..., hashValue='...')`) or a number, not in quotes |
 | `<kept-base>` | the earlier spelling of a base model, as `<base>` names one |
 | `<kept-bases>` | the base models one statement names alike, each as `<base>` names one, with the version and organisation stated of it, comma-separated |

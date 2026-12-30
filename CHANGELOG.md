@@ -24,10 +24,10 @@ and this project adheres to
 
 ### Changed
 
-- A dependency found only in an installed folder whose `METADATA` names another
-  package, `[installed-metadata-unusable/name]`, by either name, has the version
-  if both give the same one, else a source outcome; `loom env` says such folders
-  ([#000])
+- An installed folder named for one package while its `METADATA` names another
+  gives a dependency only its version, if both agree
+  (`[installed-metadata-unusable/name]`) ([#000])
+- `loom env` warns of such a folder ([#000])
 
 ## [0.26.0] - 2026-12-30
 

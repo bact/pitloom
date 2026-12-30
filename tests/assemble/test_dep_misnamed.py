@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import logging
+import sys
 import zipfile
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -21,7 +22,11 @@ from typing import Any, NamedTuple
 import pytest
 
 from pitloom import generate_project_sbom
+from pitloom.assemble.spdx3._dep_groups import project_dependencies
+from pitloom.core.locked_conflict import SeveralVersions
+from pitloom.core.project import ProjectMetadata
 from tests._code_records import coded
+from tests._symlink import CAN_SYMLINK
 
 pytestmark = pytest.mark.platform
 
@@ -114,6 +119,13 @@ def _notes(graph: list[dict[str, Any]], name: str) -> list[str]:
     return [one.partition(" | Note: ")[2] for one in found]
 
 
+def _version_claim(graph: list[dict[str, Any]], name: str) -> dict[str, Any]:
+    (fields,) = [r["field"] for r in _records(graph, name) if "field" in r]
+    claim: Any = fields["version"]
+    found: dict[str, Any] = claim[0] if isinstance(claim, list) else claim
+    return found
+
+
 def _said(caplog: pytest.LogCaptureFixture) -> list[str]:
     return [text for code, text in coded(caplog) if code == _CODE]
 
@@ -121,7 +133,7 @@ def _said(caplog: pytest.LogCaptureFixture) -> list[str]:
 _AGREED = _Copy(_FOLDER, "loom-b", "1.0")
 _DIFFER = "the two versions differ"
 _MISSING = "a version is missing or is not a version"
-_BOTH = "the project needs both"
+_BOTH = "the project names both"
 _OTHERS = "other such directories give no version or another"
 
 #: What is needed, what is installed, the versions the SBOM has, and for each
@@ -161,6 +173,24 @@ _CASES: dict[
         [_AGREED._replace(version="one")],
         {"loom-b": None},
         {"loom-b": [_MISSING]},
+    ),
+    "same-name-in-two-directories": (
+        ["loom-a"],
+        [_AGREED._replace(version="2"), _AGREED._replace(version="2", site="later")],
+        {"loom-a": None},
+        {"loom-a": [_DIFFER]},
+    ),
+    "both-needed-and-another-folder": (
+        ["loom-a", "loom-b"],
+        [_AGREED, _Copy("loom_c-1.0.dist-info", "loom-b", "1.0")],
+        {"loom-a": None, "loom-b": None},
+        {"loom-a": [_BOTH], "loom-b": [_BOTH, _OTHERS]},
+    ),
+    "hyphen-in-the-folder": (
+        ["loom-kit"],
+        [_Copy("loom-kit-1.0.dist-info", "other", "1.0")],
+        {"loom-kit": "1.0"},
+        {},
     ),
     "no-folder-version": (
         ["loom-b"],
@@ -223,6 +253,26 @@ _CASES: dict[
         {},
     ),
     "pin": (["loom-b==7"], [_AGREED], {"loom-b": "7"}, {}),
+    "placeholder-pin": (["loom-b===UNKNOWN"], [_AGREED], {"loom-b": None}, {}),
+    "pinned-elsewhere": (["loom-b==1.0", "loom-b"], [_AGREED], {"loom-b": None}, {}),
+    "own-name": (
+        ["loom-b"],
+        [_Copy("demo-1.dist-info", "loom-b", "1")],
+        {"loom-b": None},
+        {"loom-b": [_BOTH]},
+    ),
+    "own-name-stated": (
+        ["loom-a"],
+        [_AGREED._replace(name="Demo")],
+        {"loom-a": None},
+        {"loom-a": [_BOTH]},
+    ),
+    "post-release": (
+        ["loom-b"],
+        [_Copy("loom_a-1.0_1.dist-info", "loom-b", "1.0-1")],
+        {"loom-b": "1.0-1"},
+        {},
+    ),
 }
 
 
@@ -257,26 +307,88 @@ def test_the_search_path_changes_nothing(
     """Two folders that agree, in either order of their directories: one
     version, in one spelling, and the same claims."""
     one, two = _AGREED, _Copy("loom_c-1.dist-info", "loom-b", "1", "z")
-    found = []
     for run, copies in (("x", (one, two)), ("y", (two, one))):
         with monkeypatch.context() as patch:
             (tmp_path / run).mkdir()
             graph = _elements(tmp_path / run, patch, ["loom-b"], *copies)
-        fields = [
-            r["field"]["version"] for r in _records(graph, "loom-b") if "field" in r
+        assert _versions(graph) == {"loom-b": "1"}
+        claim = _version_claim(graph, "loom-b")
+        assert claim["source"] == "loom_c-1.dist-info/METADATA"
+        assert claim["note"] == "directory named for loom_c 1, metadata states loom-b 1"
+        assert sorted(tuple(sorted(one.items())) for one in claim["agrees"]) == [
+            (("kind", "artifact-name"), ("source", _FOLDER)),
+            (("kind", "artifact-name"), ("source", "loom_c-1.dist-info")),
+            (("kind", "environment"), ("source", f"{_FOLDER}/METADATA")),
         ]
-        found.append((_versions(graph), fields))
-    assert found[0] == found[1]
-    assert found[0][0] == {"loom-b": "1"}
+
+
+def test_one_folder_name_in_two_directories_is_one_source(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Each is said, by its path."""
+    later = _AGREED._replace(site="later")
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        graph = _elements(tmp_path, monkeypatch, ["loom-a"], _AGREED, later)
+    assert _version_claim(graph, "loom-a")["agrees"] == [
+        {"kind": "artifact-name", "source": _FOLDER}
+    ]
+    assert len(_said(caplog)) == 2
+
+
+def test_a_folder_of_a_longer_name_is_not_said(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Python finds both for ``loom``, the text before the first hyphen."""
+    right = _Copy("loom-kit-1.0.dist-info", "loom-kit", "1.0")
+    other = _Copy("loom-set-1.0.dist-info", "other", "1.0")
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        graph = _elements(tmp_path, monkeypatch, ["loom"], right, other)
+    assert _versions(graph) == {"loom": None}
+    assert not _notes(graph, "loom") and not _said(caplog)
+
+
+@pytest.mark.parametrize("name", ["loom-a", "loom-b"])
+@pytest.mark.parametrize("entry", ["", "."])
+def test_the_current_directory_on_the_search_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str, entry: str
+) -> None:
+    """``""`` is what an interactive Python puts there."""
+    _install(tmp_path, _AGREED)
+    monkeypatch.chdir(tmp_path / "site")
+    monkeypatch.setattr(sys, "path", [entry, *sys.path])
+    assert _versions(_elements(tmp_path, monkeypatch, [name])) == {name: "1.0"}
+
+
+@pytest.mark.skipif(not CAN_SYMLINK, reason="needs symlinks")
+def test_a_directory_on_the_search_path_by_two_names(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    (tmp_path / "site").mkdir()
+    (tmp_path / "link").symlink_to(tmp_path / "site", target_is_directory=True)
+    monkeypatch.syspath_prepend(str(tmp_path / "link"))
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        graph = _elements(
+            tmp_path, monkeypatch, ["loom-a"], _AGREED._replace(site="link")
+        )
+    monkeypatch.syspath_prepend(str(tmp_path / "site"))
+    assert _versions(graph) == {"loom-a": "1.0"}
+    assert len(_said(caplog)) == 1
+
+
+def test_long_text_is_cut_in_the_note(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    copy = _AGREED._replace(name="b" * 100_000, version="2")
+    graph = _elements(tmp_path, monkeypatch, ["loom-a"], copy)
+    (note,) = _notes(graph, "loom-a")
+    assert "..." in note and len(note) < 1000
 
 
 def test_the_claim_names_both_sources(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     graph = _elements(tmp_path, monkeypatch, ["loom-b"], _AGREED)
-    (fields,) = [r["field"] for r in _records(graph, "loom-b") if "field" in r]
-    claim = fields["version"]
-    claim = claim[0] if isinstance(claim, list) else claim
+    claim = _version_claim(graph, "loom-b")
     assert claim["source"] == f"{_FOLDER}/METADATA"
     assert claim["kind"] == "environment"
     assert claim["agrees"] == [{"kind": "artifact-name", "source": _FOLDER}]
@@ -291,9 +403,10 @@ def test_the_claim_names_both_sources(
         (["loom-b"], "2.0", "nothing is taken for loom-b"),
         (["loom-b==1.0"], "1.0", "nothing is taken for loom-b"),
         (["loom-b", "loom-a"], "1.0", "nothing is taken for loom-a and loom-b"),
-        (["loom-b>=0", "loom-b<9"], "1.0", "only the version is taken, for loom-b"),
+        (["Loom_B>=0", "loom-b<9"], "1.0", "only the version is taken, for loom-b"),
+        (["loom-b", "loom-b==7"], "1.0", "nothing is taken for loom-b"),
     ],
-    ids=["used", "differ", "pinned", "both", "twice"],
+    ids=["used", "differ", "pinned", "both", "twice", "once-pinned"],
 )
 def test_each_folder_is_said_once(
     tmp_path: Path,
@@ -358,11 +471,37 @@ def test_a_name_only_the_lock_holds_counts_as_needed(
     """The one folder may be that package; it is said once for both lists."""
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         graph = _elements(
-            tmp_path, monkeypatch, ["loom-a"], _AGREED, pins="loom-b==1.0\n"
+            tmp_path, monkeypatch, ["loom-a"], _AGREED, pins="Loom_B==1.0\n"
         )
     assert _versions(graph) == {"loom-a": None, "loom-b": "1.0"}
     assert [note.rpartition("; ")[2] for note in _notes(graph, "loom-a")] == [_BOTH]
     assert len(_said(caplog)) == 1
+
+
+def test_a_name_the_lock_pins_twice_counts_as_needed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Though it is in no list of packages."""
+    pins = "loom-b==1.0\nloom-b==2.0\n"
+    graph = _elements(tmp_path, monkeypatch, ["loom-a"], _AGREED, pins=pins)
+    assert _versions(graph) == {"loom-a": None}
+    assert [note.rpartition("; ")[2] for note in _notes(graph, "loom-a")] == [_BOTH]
+
+
+@pytest.mark.parametrize("listed", ["locked", "several"])
+def test_a_folder_is_of_neither_of_two_lists(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, listed: str
+) -> None:
+    """A locked name with no version, and a package given at several versions by
+    a caller."""
+    _install(tmp_path, _AGREED)
+    monkeypatch.syspath_prepend(str(tmp_path / "site"))
+    metadata = ProjectMetadata(name="demo", version="1", dependencies=["loom-a"])
+    several = SeveralVersions("loom-b", ("1", "2"))
+    locked = ["loom-b"] if listed == "locked" else []
+    found = project_dependencies(metadata, locked, {}, () if locked else [several])
+    groups = [*found.direct.groups, *found.transitive.groups]
+    assert [group.version for group in groups] == ["unknown"] * (1 + len(locked))
 
 
 @pytest.mark.parametrize("content", [None, b""], ids=["absent", "empty"])
@@ -404,6 +543,30 @@ def test_a_folder_in_an_archive_gives_no_version(
     )
     assert [line.partition(": ")[2] for line in _said(caplog)] == [
         "named for loom-a, its metadata states loom-b; nothing is taken for loom-a"
+    ]
+
+
+def test_two_folders_are_said_by_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Whatever the order of the dependencies; one in an archive passed over
+    for an own copy is said too."""
+    archive = tmp_path / "zip.zip"
+    with zipfile.ZipFile(archive, "w") as zf:
+        zf.writestr("loom_z-1.0.dist-info/METADATA", "Name: other\nVersion: 1.0\n")
+    own = _Copy("loom_z-3.dist-info", "loom-z", "3")
+    second = _Copy("loom_c-1.dist-info", "loom-d", "1")
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        for copy in (own, second, _AGREED):
+            _install(tmp_path, copy)
+        monkeypatch.syspath_prepend(str(tmp_path / "site"))
+        monkeypatch.syspath_prepend(str(archive))
+        graph = _elements(tmp_path, monkeypatch, ["loom-z", "loom-d", "loom-a"])
+    assert _versions(graph) == {"loom-z": "3", "loom-d": "1", "loom-a": "1.0"}
+    assert [line.partition(": named")[0].rstrip("/\\") for line in _said(caplog)] == [
+        f"DIR={tmp_path / 'site' / _FOLDER}",
+        f"DIR={tmp_path / 'site' / second.folder}",
+        f"DIR={archive}",
     ]
 
 

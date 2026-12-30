@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -476,10 +476,10 @@ release ships.
 - [x] **A hash-conflict line named `<other-digest>` by set order (low).**
   Fixed: the smallest digest of the elements of that name.
   *Found 2026-11-23, review of catalogue PR 15.*
-- [x] **A merge wrote an agent that is no agent (S-M).** A property naming an
-  object of another fragment of the wrong type, which the bindings refuse to
-  read back, fails the merge: `reference-type-invalid`.
-  *Found 2026-12-24, review of #876.*
 - [ ] **A number as a Poetry `branch`, `tag`, `rev` or `subdirectory` is taken
   silently (low).** It goes into the requirement's URL as it is.
   *Found 2026-12-26, review of the dependency message lines.*
+- [ ] **An installed folder of one version whose `METADATA` states another is
+  taken at `METADATA`'s, in silence (low).** `other-1.0.dist-info` with
+  `Version: 2.0`: pip and PyPA's `installer` install such a wheel, uv refuses it.
+  *Found 2026-12-30, work on [installed-folder-of-two-names.md](../../implementation/installed-folder-of-two-names.md).*

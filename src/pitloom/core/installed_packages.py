@@ -17,6 +17,7 @@ See also: :mod:`pitloom.extract.env` (``loom env``, which describes another).
 
 from __future__ import annotations
 
+import os
 import re
 import sys
 from collections.abc import Iterator, Sequence
@@ -63,9 +64,10 @@ def installed_packages_on(path: Sequence[str] | None) -> Iterator[None]:
 
 
 def installed_path() -> tuple[str, ...]:
-    """The directories an installed package is looked up in, in their order."""
+    """The directories an installed package is looked up in, in their order;
+    ``""``, the current one to Python, as ``"."``."""
     path = _PATH.get()
-    return tuple(sys.path) if path is None else path
+    return tuple(one or os.curdir for one in (sys.path if path is None else path))
 
 
 def _spelt(name: str) -> str:

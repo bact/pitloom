@@ -20,7 +20,7 @@ See also: :mod:`pitloom.assemble.spdx3._package_ids` (the lookups),
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, replace
 from functools import partial
 from typing import NamedTuple, cast
@@ -324,7 +324,7 @@ def group_dependencies(
         for dep in dependencies
         if not scopes.is_self_reference(dep)
     )
-    misnamed = MisnamedFolders() if misnamed is None else misnamed
+    misnamed = MisnamedFolders([project_name]) if misnamed is None else misnamed
     resolved = _against_installed(misnamed.settle(resolved))
     misnamed.say(resolved)
     grouped: dict[tuple[str, str], list[Declared]] = {}
@@ -382,6 +382,21 @@ def _locked_conflicts(
     return held
 
 
+def _names_given(
+    metadata: ProjectMetadata,
+    transitive_only: Sequence[str],
+    several_versions: Sequence[SeveralVersions],
+) -> Iterator[str]:
+    """Each name *metadata* gives a package: the project's own, those it declares
+    and those of its lock, one pinned at several versions among them."""
+    yield metadata.name
+    for dep in (*metadata.dependencies, *transitive_only):
+        yield dependency_name(dep) or ""
+    origin = metadata.stated_lock_origin()
+    held = () if origin is None else origin.several_versions
+    yield from (one.package for one in (*held, *several_versions))
+
+
 def _locked_entry(metadata: ProjectMetadata) -> str:
     """The entry of *metadata*'s locked list, ``""`` for none. A claim given as
     its string is made one that names its field: a lock's list is told from a
@@ -407,7 +422,9 @@ def project_dependencies(
     locked_provenance = _locked_entry(metadata)
     if not locked_provenance and (locked_versions or transitive_only):
         locked_provenance = caller_list_entry(LOCKED_DEPENDENCIES)
-    misnamed = MisnamedFolders(filter(None, map(dependency_name, transitive_only)))
+    misnamed = MisnamedFolders(
+        _names_given(metadata, transitive_only, several_versions)
+    )
     direct = group_dependencies(
         metadata.dependencies,
         metadata.name,

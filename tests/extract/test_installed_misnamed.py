@@ -74,7 +74,7 @@ def test_an_entry_that_is_one_file(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("folder", "version", "same"),
     [
-        ("acme-1.0", "1.0.0", True),
+        ("acme-1.0", "1.0.0  ", True),
         ("acme-1.0", "1.0+local", False),
         ("acme-1.0", "2.0", False),
         ("acme-1.0", "", False),

@@ -30,7 +30,10 @@ from typing import TYPE_CHECKING, Final, NamedTuple
 from packaging.utils import canonicalize_name
 
 from pitloom.assemble.spdx3._dep_version_conflict import installed_conflict
-from pitloom.assemble.spdx3.deps_installed import VERSION_FROM_ENVIRONMENT
+from pitloom.assemble.spdx3.deps_installed import (
+    VERSION_FROM_ENVIRONMENT,
+    VERSION_FROM_PIN,
+)
 from pitloom.core import claim as cm
 from pitloom.core.claim.outcome_names import REASON_SOURCE_MALFORMED
 from pitloom.core.dependency_claims import environment_version_claim
@@ -39,7 +42,6 @@ from pitloom.core.installed_packages import (
     installed_path,
     misnamed_folders,
 )
-from pitloom.core.pep440 import parse_version
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.extract.env_left_out import unread_metadata
 from pitloom.extract.installed_misnamed import (
@@ -48,6 +50,7 @@ from pitloom.extract.installed_misnamed import (
     misnamed_in,
     place_of,
 )
+from pitloom.messages import cut_name
 from pitloom.messages.metadata import METADATA_REFUSED, warn_misnamed_dependency
 
 if TYPE_CHECKING:
@@ -61,7 +64,7 @@ log = logging.getLogger(__name__)
 _DIFFER: Final = "the two versions differ"
 _MISSING: Final = "a version is missing or is not a version"
 _NOT_READ: Final = "it is in no directory, so no version of it is read"
-_BOTH_NEEDED: Final = "the project needs both"
+_BOTH_NAMED: Final = "the project names both"
 _NO_AGREEMENT: Final = "other such directories give no version or another"
 #: Of a folder passed over for a copy installed under the dependency's own name.
 _PASSED_OVER: Final = "passed over"
@@ -87,23 +90,22 @@ def _is_installed(name: str) -> bool:
     return unread is None or unread[1] == METADATA_REFUSED
 
 
-def _own_problem(folder: Misnamed, needed: Collection[str]) -> str | None:
-    """Why *folder* on its own gives no version, *needed* being each name the
-    project depends on."""
-    if folder.names <= set(needed):
-        return _BOTH_NEEDED
+def _own_problem(folder: Misnamed, given: Collection[str]) -> str | None:
+    """Why *folder* on its own gives no version, *given* being each name the
+    project gives a package: it can be of one of them only."""
+    if folder.names <= set(given):
+        return _BOTH_NAMED
     if folder.version is not None:
         return None
     if not folder.is_read:
         return _NOT_READ
-    versions = (folder.named_version, folder.stated_version)
-    return _MISSING if None in map(parse_version, versions) else _DIFFER
+    return _MISSING if None in folder.releases else _DIFFER
 
 
-def _judged(folders: Sequence[Misnamed], needed: Collection[str]) -> tuple[Fit, ...]:
+def _judged(folders: Sequence[Misnamed], given: Collection[str]) -> tuple[Fit, ...]:
     """*folders*, all that fit one dependency: each gives a version only when
     every one gives the same."""
-    problems = [_own_problem(one, needed) for one in folders]
+    problems = [_own_problem(one, given) for one in folders]
     agreed = not any(problems) and len({one.version for one in folders}) == 1
     return tuple(
         Fit(one, problem if problem or agreed else _NO_AGREEMENT)
@@ -113,8 +115,8 @@ def _judged(folders: Sequence[Misnamed], needed: Collection[str]) -> tuple[Fit, 
 
 class MisnamedFolders:
     """The folders of one document's installed packages, read once, each said
-    once. *beside*: the names of its packages that are in another list than the
-    one settled (the lock's)."""
+    once. *beside*: the names the project gives packages that are not in the list
+    settled: its own, and those of its other lists."""
 
     def __init__(self, beside: Iterable[str] = ()) -> None:
         self._beside = frozenset(map(canonicalize_name, beside))
@@ -128,33 +130,43 @@ class MisnamedFolders:
             }
         return self._found
 
-    def _fits(self, name: str, needed: Collection[str]) -> tuple[Fit, ...]:
+    def _fits(self, name: str, given: Collection[str]) -> tuple[Fit, ...]:
         """The folders the package *name* could be in, by path: with no copy of
         its own, any that one of the two names fits; else those passed over as
-        that copy was looked for. *needed*: :func:`_judged`."""
-        found = {
-            place_of(path): misnamed_at(path, name, stated)
-            for path, stated in misnamed_folders(name)
-        }
-        among = {key: one for key, one in self._all().items() if name in one.names}
+        that copy was looked for. *given*: :func:`_own_problem`."""
+        every, found = self._all(), {}
+        for path, stated in misnamed_folders(name):
+            place = place_of(path)
+            one = every.get(place) or misnamed_at(path, name, stated)
+            if one is not None:
+                found[place] = one
+        among = {key: one for key, one in every.items() if name in one.names}
         own = bool(found or among) and _is_installed(name)
         if not own:
             found |= among
         folders = sorted(found.values(), key=lambda one: one.path)
         if own:
             return tuple(Fit(one, _PASSED_OVER) for one in folders)
-        return _judged(folders, needed)
+        return _judged(folders, given)
 
     def settle(self, resolved: Sequence[Declared]) -> tuple[Declared, ...]:
-        """*resolved*, each with the folders it could be in, and one that has no
-        version yet with that of the folders, if they give one."""
+        """*resolved*, each with the folders it could be in, and one of a package
+        that no string of it pins and nothing gives a version, with that of the
+        folders, if they give one."""
         names = {canonicalize_name(one.name) for one in resolved}
         fits = {name: self._fits(name, names | self._beside) for name in names}
+        pinned = {
+            canonicalize_name(one.name)
+            for one in resolved
+            if one.version_from == VERSION_FROM_PIN
+        }
         settled = []
         for one in resolved:
-            found = fits[canonicalize_name(one.name)]
-            given = _version_of(found)
-            if one.version == UNKNOWN_VERSION and given is not None:
+            name = canonicalize_name(one.name)
+            found = fits[name]
+            chosen = None if name in pinned else _chosen(found)
+            given = None if chosen is None else chosen.stated_version
+            if one.version_from is None and given is not None:
                 one = replace(
                     one,
                     version=given,
@@ -188,16 +200,13 @@ class MisnamedFolders:
             )
 
 
-def _version_of(fits: Sequence[Fit]) -> str | None:
-    """The version of *fits*, as a metadata file spells it; of several
-    spellings the shortest, then the first in order, whatever their folders."""
+def _chosen(fits: Sequence[Fit]) -> Misnamed | None:
+    """The folder of *fits* whose version a dependency has, as its metadata
+    spells it; ``None`` when they give none. They agree on the release: the first
+    by spelling, then by path."""
     if not fits or fits[0].problem is not None:
         return None
-    return min((one.folder.stated_version or "" for one in fits), key=_by_length)
-
-
-def _by_length(text: str) -> tuple[int, str]:
-    return len(text), text
+    return min((one.folder for one in fits), key=lambda one: one.stated_version or "")
 
 
 def gives_version(declared: Declared) -> bool:
@@ -205,7 +214,7 @@ def gives_version(declared: Declared) -> bool:
     name gives one where they do."""
     return (
         declared.version_from == VERSION_FROM_ENVIRONMENT
-        and _version_of(declared.folders) is not None
+        and _chosen(declared.folders) is not None
     )
 
 
@@ -213,23 +222,27 @@ def misnamed_version_claim(declared: Declared, package: str) -> cm.Claim | None:
     """The claim of the version of *package* where *declared* has it from such a
     folder: of the metadata, with the name of the folder, and any other folder,
     as sources that agree. ``None`` where it has not."""
-    if not gives_version(declared):
+    chosen = _chosen(declared.folders) if gives_version(declared) else None
+    if chosen is None:
         return None
     folders = [fit.folder for fit in declared.folders]
-    agrees = [
-        cm.Agreeing(source=one.label, kind=cm.KIND_ENVIRONMENT) for one in folders[1:]
-    ] + [cm.Agreeing(source=one.entry, kind=cm.KIND_ARTIFACT_NAME) for one in folders]
+    # Two directories of the search path can each hold one of the same name.
+    others = dict.fromkeys(one.label for one in folders if one.label != chosen.label)
+    entries = dict.fromkeys(one.entry for one in folders)
     return replace(
-        environment_version_claim(package, folders[0].label),
-        agrees=tuple(agrees),
-        note=_note(folders[0]),
+        environment_version_claim(package, chosen.label),
+        agrees=(
+            *(cm.Agreeing(source=one, kind=cm.KIND_ENVIRONMENT) for one in others),
+            *(cm.Agreeing(source=one, kind=cm.KIND_ARTIFACT_NAME) for one in entries),
+        ),
+        note=_note(chosen),
     )
 
 
 def _note(folder: Misnamed) -> str:
-    return (
-        f"directory named for {folder.in_folder}, metadata states {folder.in_metadata}"
-    )
+    """The two, each cut and masked as in the message."""
+    named, stated = cut_name(folder.in_folder), cut_name(folder.in_metadata)
+    return f"directory named for {named}, metadata states {stated}"
 
 
 def misnamed_outcomes(group: DependencyGroup) -> tuple[cm.SourceOutcome, ...]:
@@ -237,7 +250,7 @@ def misnamed_outcomes(group: DependencyGroup) -> tuple[cm.SourceOutcome, ...]:
     version from, when nothing else gives it one."""
     if group.version != UNKNOWN_VERSION:
         return ()
-    return tuple(
+    outcomes = [
         cm.SourceOutcome(
             source=cm.SourceRef(label=folder.label, kind=cm.KIND_ENVIRONMENT),
             outcome=cm.OUTCOME_FAILED,
@@ -246,4 +259,5 @@ def misnamed_outcomes(group: DependencyGroup) -> tuple[cm.SourceOutcome, ...]:
         )
         for folder, problem in group.declared[0].folders
         if problem not in (None, _PASSED_OVER)
-    )
+    ]
+    return tuple(dict.fromkeys(outcomes))

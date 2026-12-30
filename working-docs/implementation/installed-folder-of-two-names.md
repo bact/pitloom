@@ -31,9 +31,10 @@ installed metadata), `src/pitloom/extract/installed_misnamed.py` (the folders),
 
 - Only the version is taken, no licence, author or URL: those are of whichever
   package it really is.
-- **A project that needs both names**: neither has a version, as the folder can be
-  only one of them. Decided from the names the project declares or locks, not from
-  which still lacks a version, so a pin on one does not change the other.
+- **A project that names both**, as itself, a dependency or in its lock: neither
+  has a version, as the folder can be only one of them. Decided from the names, not
+  from which still lacks a version, nor from the markers, so a pin or an installed
+  copy of one does not change the other.
 - **Several such folders for one dependency**: a version only when all agree. One
   that contradicts itself vetoes; the first on the search path is no better, as the
   path says nothing about the name in `METADATA`.
@@ -67,5 +68,7 @@ reading can be called the right one.
 
 - A package in a ZIP archive on the search path is found by its folder's name only,
   and gives no version.
+- A name a lock has only in an entry that its reader skips does not count.
+- A package in an `.egg` directory is not said, and gives no version.
 - The headers of every installed package are read once per document (11 ms for 164
   packages).

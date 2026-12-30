@@ -67,7 +67,7 @@ METADATA_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
         "in_folder": Field(
             r".+",
             free_name_text,
-            "<name-and-version>",
+            "<directory-package>",
             "the package an installed directory is named for, with the version in "
             "its name, or `(no version)`; cut and escaped as a package's name is",
             free=True,
@@ -75,7 +75,7 @@ METADATA_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
         "in_metadata": Field(
             r".+",
             free_name_text,
-            "<name-and-version>",
+            "<metadata-package>",
             "the package the metadata in an installed directory states, with its "
             "version, or `(no version)`; cut and escaped as a package's name is",
             free=True,

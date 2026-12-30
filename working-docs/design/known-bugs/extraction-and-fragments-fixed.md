@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-28
-Last-Modified: 2026-12-28
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -41,3 +41,7 @@ release ships.
   *Done 2026-12-28 (#000): each expression is read once, its parts first, and
   one over a cap is remembered as such, so callers see what they saw.*
   *Found 2026-11-03, review of the 0.22.1 release.*
+- [x] **A merge wrote an agent that is no agent (S-M).** A property naming an
+  object of another fragment of the wrong type, which the bindings refuse to
+  read back, fails the merge: `reference-type-invalid`.
+  *Found 2026-12-24, review of #876.*
