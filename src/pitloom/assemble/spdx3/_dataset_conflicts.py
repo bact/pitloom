@@ -35,7 +35,7 @@ from pitloom.core.dataset_metadata import (
     FurtherLicences,
     provenance_key,
 )
-from pitloom.core.dataset_passed_over import MAX_PASSED_OVER, PassedOver
+from pitloom.core.dataset_passed_over import PassedOver
 from pitloom.core.field_conflict import (
     ConflictSide,
     claim_candidate,
@@ -45,15 +45,12 @@ from pitloom.core.field_conflict import (
 from pitloom.core.invalid_claim import caller_entry, given_claims, is_no_entry
 from pitloom.core.invocation import called_by_script, caller_claim
 from pitloom.export.spdx3_json import Spdx3JsonExporter, require_spdx_id
-from pitloom.extract._license_classify import same_licence
-from pitloom.messages.files import Cap, warn_over_cap
+from pitloom.extract._license_classify import licence_identity
+from pitloom.messages.files import warn_over_cap
 
 __all__ = ["add_dataset_conflicts", "dataset_conflicts"]
 
 log = logging.getLogger(__name__)
-
-#: The cap on the values held for one dataset.
-_VALUES_CAP = Cap(MAX_PASSED_OVER, "entry", "dataset-conflict", "DATASET")
 
 #: The ``value_type`` of a value that is no text, by its type.
 _VALUE_TYPES: Final[dict[type, str]] = {list: "list", int: "integer"}
@@ -120,11 +117,12 @@ def _of_licence(
     )
     status: cm.CandidateStatus = cm.SELECTED if len(stands) == 1 else cm.COEXISTING
     kept = [claim_candidate(field, claim, text, status) for text, claim in stands]
+    declared = {licence_identity(text) for text, _ in stands}
     dropped = [
         claim_candidate(field, claim, text, cm.PASSED_OVER)
         for one in over
         for text, claim in _licences(one.entry, one.text, one.further)
-        if not any(same_licence(text, held) for held, _ in stands)
+        if licence_identity(text) not in declared
     ]
     if not (kept and dropped):
         return None
@@ -174,9 +172,10 @@ def dataset_conflicts(
             found.append(written)
             if key in ruled:
                 ruled[key] = with_rule(ruled[key], written)
-    if meta.passed_over.more:
-        outcome = f"the first {MAX_PASSED_OVER} other values kept in conflict records"
-        warn_over_cap(log, _VALUES_CAP, meta.name, outcome)
+    room = meta.passed_over.room
+    if room.reached is not None:
+        cap = replace(room.reached, subject="DATASET")
+        warn_over_cap(log, cap, meta.name, room.outcome)
     return DatasetConflicts(tuple(found), ruled)
 
 

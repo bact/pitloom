@@ -68,7 +68,9 @@ def _restore_source_name(
     if candidate.source_label is not None:
         target = SourceRef(label=candidate.source_label, container=candidate.container)
     maps = [meta.provenance]
-    maps.extend(ref.metadata.provenance for ref in meta.datasets)
+    for ref in meta.datasets:
+        maps.append(ref.metadata.provenance)
+        ref.metadata.passed_over.place(path.name, target)
     for provenance in maps:
         for key, value in provenance.items():
             provenance[key] = place_entry(value, path.name, target)

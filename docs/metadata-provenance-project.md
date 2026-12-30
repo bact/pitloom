@@ -253,8 +253,10 @@ are `conflict/1` too. So is that of each field of a dataset that two references
 of a model state differently (a file that lists it twice, a file and its card):
 the first value is `selected` by `tie-break`, each other `passed-over`. A list is
 written as a JSON array with `"value_type": "list"`, a size with `"integer"`. Of
-several licences that stand each is `coexisting`. One dataset's records list at
-most 1,000 other values; a `note` counts the rest.
+several licences that stand each is `coexisting`. One dataset's records list
+the first 1,000 other values, up to 1,048,576 characters; a `WARNING:` says when
+there were more, and the `note` of the value that stands counts those of its
+field that are not listed.
 
 A version stated as `UNKNOWN` (exactly, in upper case; surrounding white
 space is stripped) states none, in

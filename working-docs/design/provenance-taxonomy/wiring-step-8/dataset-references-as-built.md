@@ -25,7 +25,8 @@ end. Every value written stays. Taken, owner to confirm:
 - `keywords` has no record: no SPDX 3.0.1 element holds it.
 - A value with no provenance is the library caller's; where no caller can be
   told there is no record, as no claim is made up.
-- At most 1,000 other values a dataset, the rest counted in a `note`, with an
+- At most 1,000 other values a dataset, up to 1,048,576 characters
+  (`core/passed_over_room.py`), the rest counted in a `note`, with an
   `[over-cap]` `WARNING:`. Measured, 20,000 entries of one dataset in a GGUF:
   4.6 s before, 14.3 s with no cap, 5.7 s with it.
 

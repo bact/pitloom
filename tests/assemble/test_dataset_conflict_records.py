@@ -15,15 +15,18 @@ from __future__ import annotations
 
 import json
 import struct
+import sys
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from pitloom import __main__
 from pitloom.assemble import generate_model_sbom
 from pitloom.assemble.spdx3 import _dataset_conflicts
 from pitloom.core import claim as cm
-from pitloom.core import dataset_passed_over
+from pitloom.core import passed_over_room
 from pitloom.core.ai_metadata import (
     AiModelFormat,
     AiModelFormatInfo,
@@ -36,10 +39,12 @@ from pitloom.core.dataset_metadata import (
     FurtherLicences,
     provenance_key,
 )
-from pitloom.core.dataset_passed_over import PassedOverValues
+from pitloom.core.dataset_passed_over import PassedOver, PassedOverValues
+from pitloom.extract import _license_classify
 from tests._assembling import build_model
 from tests._author_routes import CREATED
 from tests._spdx3_validate import assert_spdx3_valid
+from tests._wheel_models import write_model_wheel
 from tests.extract.ai_model.gguf_builders import STRING, UINT32, gguf_file, kv, string
 
 pytestmark = pytest.mark.platform
@@ -180,8 +185,8 @@ def test_the_values_past_the_cap_are_counted(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     """The cap is on the values of all fields of the dataset together."""
-    monkeypatch.setattr(dataset_passed_over, "MAX_PASSED_OVER", 3)
-    monkeypatch.setattr(_dataset_conflicts, "MAX_PASSED_OVER", 3)
+    cap = replace(passed_over_room.PASSED_OVER_CAP, limit=3)
+    monkeypatch.setattr(passed_over_room, "PASSED_OVER_CAP", cap)
     versions = [_reference("r.md", version=str(n)) for n in (*range(6), 1)]
     creators = [_reference("r.md", creator=name) for name in "AB"]
     sbom = _build(*creators, *versions)
@@ -198,6 +203,67 @@ def test_what_two_holders_count_is_added() -> None:
     held.more["version"], other.more["version"] = 1, 2
     held.add_all(other)
     assert held.more == {"version": 3}
+
+
+def test_the_length_of_the_values_is_capped(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The licences listed after one count too; what a holder was over is
+    said of the one that takes its values."""
+    cap = replace(passed_over_room.PASSED_OVER_CHARS_CAP, limit=9)
+    monkeypatch.setattr(passed_over_room, "PASSED_OVER_CHARS_CAP", cap)
+    held, other = PassedOverValues(), PassedOverValues()
+    other.add(PassedOver("license", "MIT", further=FurtherLicences(("0BSD",), "l")))
+    other.add(PassedOver("version", "12"))
+    other.add(PassedOver("version", "123"))
+    held.add_all(other)
+    assert [one.text for one in held.held] == ["MIT", "12"]
+    assert (held.more, held.room.reached) == ({"version": 1}, cap)
+    _build(*(_reference("r.md", version=text * 5) for text in "abc"))
+    assert "DATASET=d: larger than the 9-character conflict-record cap" in caplog.text
+
+
+def _loom_wheel(tmp: Path, model: Path) -> str:
+    wheel = write_model_wheel(tmp / "w", {"demo/m.gguf": model.read_bytes()})
+    out = tmp / "o.json"
+    with pytest.MonkeyPatch.context() as patch:
+        argv = ["loom", "wheel", str(wheel), "--trust-model-files"]
+        patch.setattr(sys, "argv", [*argv, "--offline", "-o", str(out)])
+        assert __main__.main() == 0
+    return out.read_text("utf-8")
+
+
+@pytest.mark.parametrize("wheel", [False, True], ids=["file", "wheel"])
+def test_each_value_names_the_file_as_its_claim_does(
+    tmp_path: Path, wheel: bool
+) -> None:
+    """In a wheel too, where the reader reads a copy; and a byte that is no
+    UTF-8 is written as text."""
+    pytest.importorskip("gguf")
+    model = tmp_path / "m.gguf"
+    url = "https://x.org"
+    data = _gguf(("1", f"{url}/a"), ("1", f"{url}/b"), ("2~", f"{url}/c"))
+    model.write_bytes(data.replace(b"2~", b"2\xff"))
+    if wheel:
+        sbom = _loom_wheel(tmp_path, model)
+    else:
+        sbom = generate_model_sbom(model, creation_metadata=CREATED)
+    records, claims = _statements(sbom)
+    assert sorted(one["field"] for one in records) == ["download_url", "version"]
+    for record in records:
+        named = {(one["source"], one.get("container")) for one in record["candidate"]}
+        claim = claims[record["field"]]
+        assert named == {(claim["source"], claim.get("container"))}
+        assert claim["source"] == ("demo/m.gguf" if wheel else "m.gguf")
+    values = [o["value"] for one in records for o in one["candidate"]]
+    assert {"2\\udcff", f"{url}/b"} <= set(values)
+
+
+def test_two_values_equal_once_escaped() -> None:
+    values = ("1\ud800", "1\\ud800", "2\ud800")
+    sbom = _build(*(_reference("r.md", version=text) for text in values))
+    (record,), _ = _statements(sbom)
+    assert [one["value"] for one in record["candidate"]] == ["1\\ud800", "2\\ud800"]
 
 
 def test_a_family_name_of_the_licence_kept_is_no_candidate() -> None:
@@ -282,3 +348,26 @@ def test_no_claim_is_made_up_where_no_caller_can_be_told(
     references[given].metadata.provenance.clear()
     assert _statements(_build(*references))[0] == []
     assert "claim-invalid" not in caplog.text
+
+
+def test_the_licences_of_two_lists_are_not_compared_in_pairs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[str] = []
+    read = _license_classify.classify_license
+
+    def counting(value: str, **options: Any) -> Any:
+        calls.append(value)
+        return read(value, **options)
+
+    monkeypatch.setattr(_license_classify, "classify_license", counting)
+
+    def reads(number: int) -> int:
+        calls.clear()
+        lists = [[f"{word} {at}" for at in range(number)] for word in ("Terms", "Or")]
+        found = [_reference("r.md", **_listed(*texts)) for texts in lists]
+        (record,), _ = _statements(_build(*found))
+        assert len(record["candidate"]) == 2 * number
+        return len(calls)
+
+    assert 0 < reads(40) <= 2 * reads(20)

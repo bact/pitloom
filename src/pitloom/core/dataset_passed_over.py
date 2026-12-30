@@ -15,16 +15,16 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Final, NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
+
+from pitloom.core.claim import SourceRef
+from pitloom.core.claim_entry import place_entry
+from pitloom.core.passed_over_room import PassedOverRoom
 
 if TYPE_CHECKING:
     from pitloom.core.dataset_metadata import FurtherLicences
 
-__all__ = ["MAX_PASSED_OVER", "PassedOver", "PassedOverValues"]
-
-#: The most values held for one dataset: a file can state a dataset any
-#: number of times, and each value is a candidate of a record.
-MAX_PASSED_OVER: Final = 1000
+__all__ = ["PassedOver", "PassedOverValues"]
 
 
 class PassedOver(NamedTuple):
@@ -38,19 +38,29 @@ class PassedOver(NamedTuple):
     entry: str = ""
     further: FurtherLicences | None = None
 
+    @property
+    def chars(self) -> int:
+        """How long the value is."""
+        texts = self.further.texts if self.further else ()
+        return sum(map(len, (self.text, *texts)))
+
 
 @dataclass
 class PassedOverValues:
     """The values of one dataset not kept, in the order met."""
 
-    #: Each value once, at most :data:`MAX_PASSED_OVER`.
+    #: Each value once, those that had :attr:`room`.
     held: dict[PassedOver, None] = field(default_factory=dict)
     #: How many more were met, by field.
     more: Counter[str] = field(default_factory=Counter)
+    #: The room of the values held.
+    room: PassedOverRoom = field(default_factory=PassedOverRoom, compare=False)
 
     def add(self, found: PassedOver) -> None:
         """Hold *found*, or count it."""
-        if found in self.held or len(self.held) < MAX_PASSED_OVER:
+        if found in self.held:
+            return
+        if self.room.take(found.chars):
             self.held[found] = None
         else:
             self.more[found.field] += 1
@@ -60,6 +70,15 @@ class PassedOverValues:
         for found in other.held:
             self.add(found)
         self.more.update(other.more)
+        self.room.reached = self.room.reached or other.room.reached
+
+    def place(self, old: str, target: SourceRef) -> None:
+        """Name the file read under the label *old* as *target* does, in each
+        provenance (:func:`~pitloom.core.claim_entry.place_entry`)."""
+        self.held = {
+            one._replace(entry=place_entry(one.entry, old, target)): None
+            for one in self.held
+        }
 
     def by_field(self) -> Iterable[tuple[str, list[PassedOver]]]:
         """The values held of each field, in the order the fields were met."""

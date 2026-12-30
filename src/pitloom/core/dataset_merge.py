@@ -28,7 +28,6 @@ from dataclasses import dataclass
 from typing import Any
 
 from pitloom.core.ai_metadata import AiModelMetadata
-from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import LICENSE_FIELD
 from pitloom.core.claim.entry import ClaimEntry
 from pitloom.core.dataset_metadata import (
@@ -42,6 +41,7 @@ from pitloom.core.dataset_passed_over import PassedOver
 from pitloom.core.hub_dataset_id import hub_dataset_page
 from pitloom.core.invocation import called_by_script
 from pitloom.core.licence_claims import licence_claims
+from pitloom.core.untrusted_text import canonical_json_of_read, escape_lone_surrogates
 from pitloom.core.value_strength import Strength, strength_of
 from pitloom.messages.datasets import DatasetModel, warn_dataset_conflict
 from pitloom.messages.licences import say_dataset_family
@@ -123,8 +123,10 @@ def _differ(field_name: str, mine: Any, theirs: Any) -> bool:
 
 def value_text(value: Any) -> str:
     """*value* of a dataset's field, not unset, as a conflict record states
-    it: a text as it is, any other (a list, a number) as JSON."""
-    return value if isinstance(value, str) else canonical_json(value)
+    it: a text as it is, any other (a list, a number) as JSON, each lone
+    surrogate written as text: two values equal in the SBOM are one."""
+    text = value if isinstance(value, str) else canonical_json_of_read(value)
+    return escape_lone_surrogates(text)
 
 
 def _pass_over(target: DatasetMetadata, other: DatasetMetadata, name: str) -> None:
