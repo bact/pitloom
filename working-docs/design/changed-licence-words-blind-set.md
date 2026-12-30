@@ -24,8 +24,9 @@ projects (as far as five minutes reached) and of 3,000 projects drawn from all o
 PyPI: 3,430 different files, none of them on the machine the rule was tuned on.
 2,892 are read as a licence today, 2,865 of them by their text. For 11 of these
 `compare()` finds no place (`not located`), and the reading stays. The rule was not
-changed after the run. One reader gave the labels, from each file's differences; a
-second, who did not see them, agreed on good or not for 57 of the 64.
+changed after the run. An automated reader (a language model, not a person) gave the
+labels, from each file's differences; a second one, which did not see them, agreed on
+good or not for 57 of the 64. A paper needs a person to label the 64 again.
 
 ## The 64 files
 

@@ -14,7 +14,8 @@ first set, which shaped this change).
 
 **In short: 57 of 3,498 files (1.6%) would lose their licence: 26 to 28 whose terms
 differ or that are another licence, and 29 to 31 good files (0.8 to 0.9%).** The
-range is that of two readers, neither of whom saw the other's labels.
+range is that of two automated readers (language models, not people), neither of
+which saw the other's labels. A paper needs a person to label the 57 again.
 
 ## The rule and the set
 
