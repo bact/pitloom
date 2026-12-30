@@ -210,3 +210,17 @@ def test_two_licences_equal_once_escaped(route: str, tmp_path: Path) -> None:
     graph = graph_of_sbom(_sbom(route, tmp_path, own, license=listed))
     declared = said(graph, _model(graph)["spdxId"]).declared
     assert sorted(declared) == ["A\\ud800", *(["MIT"] if own else [])]
+
+
+@pytest.mark.parametrize("route", ["hub", "local", "beside"])
+def test_a_password_in_a_link_is_warned_of(
+    route: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The check of the finished document reads the link after the name."""
+    link = "https://bob:FAKEpw12345@acme.example/L"
+    card = {"license": ["mit", "other"], "license_name": "Acme", "license_link": link}
+    own = b"ISC" if route == "beside" else None
+    _sbom(route, tmp_path, own, **card)
+    codes = [str(getattr(one, "pitloom_code", "")) for one in caplog.records]
+    assert any(code.startswith("credentials-unsafe") for code in codes)
+    assert "FAKEpw" not in caplog.text
