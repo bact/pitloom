@@ -89,8 +89,10 @@ _FIELDS_OF: dict[str, tuple[str, ...]] = {
     "extract/dataset/licence.py": ("huggingface-dataset-license-name",),
     "assemble/spdx3/_deps_license_files.py": ("dependency-licence-files",),
     "assemble/spdx3/deps_pypi.py": ("core-metadata-license", "trove-classifiers"),
-    "enrich/readme.py": ("huggingface-model-card",),
-    "extract/card_licence.py": ("huggingface-model-card",),
+    "extract/card_licence.py": (
+        "huggingface-model-card",
+        "huggingface-model-license-name",
+    ),
     "extract/_core_metadata_license.py": (
         "core-metadata-license-expression",
         "core-metadata-license",
@@ -125,6 +127,7 @@ _FIELDS_OF: dict[str, tuple[str, ...]] = {
 #: The module -> why no row is asked of it.
 _NO_ROW = {
     "assemble/spdx3/_ai_licence.py": "writes what a reader recorded",
+    "assemble/spdx3/_dataset_conflicts.py": "writes what a reader recorded",
     "enrich/_readme_licence.py": "adds what extract/card_licence.py reads",
     "core/_config_parse_scan.py": "reads the setting of a variant, no licence",
     "core/dataset_merge.py": "merges what a reader recorded",

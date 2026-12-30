@@ -59,9 +59,11 @@ described there.
 ## 0.26.1: provenance and security
 
 - [ ] Licence files that give no licence yet: a wheel's own and a model
-  folder's (slice 7.2f), a Hub model's (7.2g), and a card's `license: other` in
-  a list (7.3b): [roadmap.md](roadmap.md).
-- [ ] What is left of wiring steps 7 and 8 (7.3c, 7.3d, Q14):
+  folder's (slice 7.2f), and a Hub model's (7.2g): [roadmap.md](roadmap.md).
+- [x] A card's `license: other` in a list (7.3b). *Built 2026-12-30.*
+- [ ] What is left of wiring step 8: a conflict record for a repeated key of an
+  ONNX file, for several installed copies of a project, and for two references
+  to one dataset (8.4; 7.3c, 7.3d and Q14 were built in 0.26.0):
   [steps-8-and-9-remaining.md](provenance-taxonomy/steps-8-and-9-remaining.md).
 - [x] A changed licence text found word by word, with `compare()` of
   LicenseID 0.11 (required since 0.26.0):

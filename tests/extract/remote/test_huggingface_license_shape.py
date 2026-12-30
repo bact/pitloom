@@ -32,7 +32,7 @@ def test_a_card_licence_that_is_no_text_is_refused(
     value, *rest = _resolve_license(
         hub, {"card_data": {"license": stated}}, "o/m", provenance, _REPO
     )
-    assert (value, rest, provenance) == (None, [None, None], {})
+    assert (value, rest, provenance) == (None, [None, None, False], {})
     assert [getattr(r, "pitloom_code", None) for r in caplog.records] == [
         "card-malformed"
     ]

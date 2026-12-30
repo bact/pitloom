@@ -127,7 +127,7 @@ for each licence declared. Pitloom concludes none for them.
 | Source | Claim |
 | --- | --- |
 | A model file's own key | `Source: m.safetensors \| Kind: artifact-content \| Location: #/__metadata__/license` |
-| A model card, on the Hub or beside the file (`--enrich`) | `Source: README.md \| Kind: card \| Location: #/license`, and on the Hub the repository's page as `Container` |
+| A model card, on the Hub or beside the file (`--enrich`) | `Source: README.md \| Kind: card \| Location: #/license`, and on the Hub the repository's page as `Container`; `Location` is a list for an `other` that `license_name` names |
 | A Hub model's licence file | `Source: LICENSE \| Kind: package-file \| Container: <the page> \| Method: matched \| Technique: license-text` |
 | A dataset card or a Croissant file | `Kind: card`; `Location` is the key read, a list where `license_name` or `license_link` was read too |
 | `license_declared=` of the [`loom` SDK](python-api-tracking.md) | `Source: train.py \| Kind: caller \| Location: license_declared \| Note: function fit` |

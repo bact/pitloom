@@ -274,11 +274,19 @@ def is_vague_license_value(value: str | None) -> bool:
 def same_value(first: str, second: str) -> bool:
     """Whether two classified values are one: equal, or a ``License ::``
     classifier and its name (its last part, ``BSD License``)."""
-    prefix = "License :: "
-    names = [
-        v.rpartition(" :: ")[2] if v.startswith(prefix) else v for v in (first, second)
-    ]
-    return names[0] == names[1]
+    return _name_of(first) == _name_of(second)
+
+
+def _name_of(value: str) -> str:
+    """The name of a ``License ::`` classifier; another *value* itself."""
+    return value.rpartition(" :: ")[2] if value.startswith("License :: ") else value
+
+
+def licence_identity(value: str) -> str | None:
+    """What *value* is one licence by: two are one (:func:`same_licence`)
+    when theirs are equal. ``None`` for a value that states none."""
+    read = classify_license(value, warn=False)
+    return None if read is None else _name_of(read.value)
 
 
 def same_licence(first: str, second: str) -> bool:
@@ -290,10 +298,7 @@ def same_licence(first: str, second: str) -> bool:
     and its name (:func:`same_value`). The placeholders
     ``NOASSERTION`` and ``UNKNOWN`` read as one value; a value that states
     none compares as empty."""
-    one, other = (classify_license(v, warn=False) for v in (first, second))
-    if one is None or other is None:
-        return one is None and other is None
-    return same_value(one.value, other.value)
+    return licence_identity(first) == licence_identity(second)
 
 
 def is_weak_licence(value: str | None) -> bool:

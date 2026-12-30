@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-27
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -174,7 +174,7 @@ that is not a string raises `TypeError` (`option-invalid`). `other` with a `lice
 `license_link` (a Hugging Face card's fields) is written as that name followed
 by the link, unless the name reads as an SPDX licence and the link does not
 read as a different one: then the name alone is written. This is the rule for
-dataset cards; a model card keeps `license_name` only as extra data. Each
+dataset cards; in a model card it holds for an `other` listed beside a licence. Each
 field the licence was read from is named in the package's provenance
 (`license: Source: data/corpus/README.md | Kind: card | Location: #/license | ...`).
 A list of several

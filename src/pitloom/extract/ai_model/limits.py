@@ -260,7 +260,12 @@ def recordable_labels(
 
 
 def settle_read_text(
-    meta: AiModelMetadata, fmt: str, where: str, *, of_file: bool = False
+    meta: AiModelMetadata,
+    fmt: str,
+    where: str,
+    *,
+    of_file: bool = False,
+    lone: bool = False,
 ) -> list[Cap]:
     """The text rules for a model as read, each said once naming *where*:
     every lone surrogate, which no UTF-8 output can hold, written as text
@@ -272,11 +277,12 @@ def settle_read_text(
     ``read_huggingface`` for a Hugging Face model. A model file's path is
     kept as read for its later warnings first
     (:attr:`~pitloom.core.ai_metadata.AiModelFormatInfo.logged_path`).
-    Returns the limits reached; *of_file*: as :func:`warn_name_cut`."""
+    Returns the limits reached; *of_file*: as :func:`warn_name_cut`; *lone*:
+    a text of *meta* had a lone surrogate, escaped before."""
     shown = meta.format_info.shown_path
     if shown is not None:
         meta.format_info.logged_path = loggable(shown)
-    if escape_lone_surrogates_in(meta)[1]:
+    if escape_lone_surrogates_in(meta)[1] or lone:
         warn_lone_surrogates(log, file=where, model_format=fmt)
     reached = warn_name_cut(meta, fmt, where, of_file=of_file)
     notice_unrecordable(meta, fmt, where)

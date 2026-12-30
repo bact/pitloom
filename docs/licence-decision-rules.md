@@ -11,7 +11,9 @@ SPDX-License-Identifier: CC0-1.0
 See also: [Metadata provenance: licences and
 copyright](metadata-provenance-licences.md) for how a licence value is
 recorded and the provenance keys it carries,
-[Licence files](licence-files.md) for the files that are read, and the
+[Licence files](licence-files.md) for the files that are read,
+[Sources and examples](licence-decision-examples.md) for the sources of each
+subject and worked examples, and the
 [licence message codes](message-codes-licences.md).
 
 This page is where to look up how Pitloom decides a licence from a
@@ -196,7 +198,8 @@ declared nor in a conflict, and names more, is named in an `INFO:`
 
 Each licence of a model card's `license` list is declared and none is
 concluded; the package's comment says that the card does not tell AND from OR.
-Items that name none (`other`, `unknown`, `NOASSERTION`) are left out beside
+Items that name none ([`other`](licence-lists.md), `unknown`, `NOASSERTION`) are
+left out beside
 one that does, with an `INFO:`, and kept in the provenance.
 
 ## What Pitloom concludes for a dependency
@@ -212,7 +215,7 @@ from what its installed copy states:
   before the text of a `License` header: the files are read when one of them
   names only a family (`BSD License`) that the header does not name, and not
   when each names an SPDX licence
-  ([Sources per subject](#sources-per-subject)). So most conclusions rest on
+  ([Sources per subject](licence-decision-examples.md#sources-per-subject)). So most conclusions rest on
   the headers alone (`sole-statement`).
 - With `read-dependency-license-files` on
   (`--read-dependency-license-files`), the files are read whatever the headers
@@ -289,7 +292,7 @@ sentence of it.
 ### What counts as stated
 
 The **stated** licence is the licence the subject's own metadata states
-(see [Sources per subject](#sources-per-subject) for which field that is
+(see [Sources per subject](licence-decision-examples.md#sources-per-subject) for which field that is
 on each route). It counts as every id Pitloom reads in it when it records
 the declared licence: an SPDX id or expression as written, or a name
 LicenseID reads as an id, List names included (`Apache License 2.0` states
@@ -321,7 +324,7 @@ every licence file of a project or a dependency is read.
 | --- | --- | --- |
 | The file holds the whole texts of several licences (numpy's `LICENSE.txt`: BSD-3-Clause, BSD-3-Clause-Open-MPI and GPL-3.0), stated or not | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts) | no: a later file would name one licence of several |
 | A notice of the licence ranked first beside the whole text of another licence (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text), stated or not; when the other text ranks first, the rules above decide as for that text (BSD-3-Clause: `single-text`; GPL 2.0: `variant-default`), and its score can fall under the gate (the notice before the MIT text: 0.845, no licence) | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts) | no |
-| A notice or fragment, and nothing stated agrees with it; for a project or a dependency, one that is [not the whole file](#worked-examples) (none stated, another stated, or a name read as no id) | [`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice) | yes |
+| A notice or fragment, and nothing stated agrees with it; for a project or a dependency, one that is [not the whole file](licence-decision-examples.md#worked-examples) (none stated, another stated, or a name read as no id) | [`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice) | yes |
 | Two texts ranked first alike (a tie), and nothing stated picks one, or the file is only a fragment of the one stated (for a Hub model, the two-sentence Apache 2.0 grant ties `Apache-2.0` and `FSL-1.1-ALv2`) | as below | yes |
 | The score ranked first is below 0.85, or (a project, a dependency) the licence's whole text is not found or has a word changed; [none is concluded](licence-files.md#a-changed-licence-text), stated or not | [`license-ambiguous/near-miss`](message-codes-licences.md#license-ambiguousnear-miss), or as below | yes |
 | The text is under 100 characters | as below | yes |
@@ -334,36 +337,6 @@ record](metadata-provenance-licences.md#the-conflict-record) lists each licence
 the file names, `passed-over`, with the `reason` (`several-texts`,
 `partial-notice`, `near-miss`, `tie-unbroken`). A file whose words name no
 licence is in no record beside one that states one.
-
-## Sources per subject
-
-| Subject | Stated licence (declared) | Licence files read | What the files give |
-| --- | --- | --- | --- |
-| Project directory, `loom project`, `generate_project_sbom()`, the Hatchling build hook | `project.license`, `[tool.poetry] license`, `setup.cfg`/`setup.py` `license`, the `License ::` classifiers, then (not on the hook) a `.egg-info`/`.dist-info` beside the project for a licence these leave unstated | every one of `CITATION.cff`, `codemeta.json`, then the [licence files](licence-files.md#names-of-licence-files) at the root, read after every stated licence | A **declared** licence each. A stated placeholder (`UNKNOWN`, `NOASSERTION`) gives way to one, with one `INFO:` ([`metadata-no-effect/placeholder`](message-codes-metadata-no-effect.md#metadata-no-effectplaceholder)). |
-| sdist | `License-Expression`/`License` of its `PKG-INFO`, the `License ::` classifiers; its `pyproject.toml` when these state none or a placeholder. Two that differ are a conflict, with one `WARNING:` ([`metadata-conflict`](message-codes-metadata.md#metadata-conflict)): `PKG-INFO`'s stands | the same files at the root of the directory holding `PKG-INFO` | As for a project directory. |
-| Wheel, `loom wheel` | `License-Expression`/`License` of its `METADATA`, the `License ::` classifiers | none | Nothing: the declared licence is the one statement. |
-| Wheel, `loom embed-wheel` with `--project-dir` | the wheel's `METADATA`, as above | the project directory's, as for a project | As for a project directory. |
-| Dependency (installed, in a project SBOM or `loom env`) | installed `License-Expression`/`License`, then `License ::` classifiers, then the PyPI record | its `License-File` entries (under `.dist-info/licenses/`, else at the `.dist-info` root; with none, the [licence files](licence-files.md#names-of-licence-files) at that root), only when the first of these that is stated names no SPDX licence, or is several classifiers of which one names none; always with `read-dependency-license-files` | A **declared** licence each, as for a project directory. |
-| Hugging Face Hub model | the model card's `license`, each of a list | `LICENSE`, `LICENCE`, `COPYING` (bare, `.txt` or `.md`) and `NOTICE` that the repository lists, only when the card states no licence or a vague one (`other`, `custom`, `unknown`, `unlicensed`, `n/a`) | The **declared** licence. Each file is read as text (rule 1 does not apply), and nothing counts as stated, so a notice alone gives none. |
-
-A dependency stating `License: GNU LGPL` (no SPDX licence) and the `LGPLv3+`
-classifier has its files read; beside the verbatim LGPL 3.0 text the
-classifier makes the conclusion `LGPL-3.0-or-later`, rule `stated-twin`. With
-the classifier alone the files are not read, unless
-`read-dependency-license-files` is on. When its files are read, the licence they name is declared beside the stated value,
-unless that names no licence:
-
-- No stated value, or `NOASSERTION`/`UNKNOWN`, or a text that names no licence
-  (`see LICENSE`, `Expat license`): the files' licence is the declared one.
-  An `INFO:` names the text passed over.
-- A `License` header that holds the licence text the files hold: that licence,
-  declared by the header.
-- A stated text that names only the family of the files' licence (`Apache
-  Software License` beside `Apache-2.0`): both are declared, the files'
-  licence is concluded, and there is no conflict.
-- A stated family the files' licence is outside (`BSD License` beside `MIT`):
-  both are declared, none is concluded, and a `conflict` Annotation lists both,
-  each `coexisting`.
 
 ## What LicenseID gives and what Pitloom adds
 
@@ -386,68 +359,3 @@ Pitloom adds:
 - the order of the licence files and where the search stops;
 - which licence is declared and which concluded, the `Rule` in the
   provenance, the `conflict` Annotation and the `INFO:` lines.
-
-## Worked examples
-
-A project states `GPLv2` and ships the GPL 2.0 text as `LICENSE`:
-
-- declared `GPL-2.0`: `GPLv2` re-spelt, and the text, which states no
-  variant; a bare deprecated id stays as written, its provenance noting the
-  two ids it could mean;
-- concluded `GPL-2.0-only`, rule `variant-default`: nothing states the
-  variant, so it is that of [`license-variant`](#the-variant-nothing-states),
-  `only` by default;
-- the two are no conflict: the conclusion only says more.
-
-A project's `LICENSE` holds only the Apache 2.0 notice, after the
-copyright lines:
-
-- the whole notice declares `Apache-2.0`, whatever else is stated;
-- so does a part of it, word for word and with no gap, that LicenseID tells
-  is of that licence: its first sentence, alone or with the one that gives the
-  address. Its first line alone (under 100 characters) and its last sentences,
-  which do not name the licence, declare no Apache-2.0;
-- a text of under 30 words is matched by the licence's name in it, so the
-  first sentence declares `Apache-2.0` with a few other words beside it too;
-- any other file that holds more, even three words beside the whole notice, or
-  sentences of it with a gap between them, declares nothing. It is said unless
-  the licence it names is concluded:
-
-  ```text
-  INFO: FILE=LICENSE: only a notice or fragment of Apache-2.0; not concluded without a stated licence that agrees [license-ambiguous/notice]
-  ```
-
-A project's `LICENSE` holds only a sentence that offers two licences
-("dual-licensed under the Apache License, Version 2.0 and the GNU General
-Public License ..."): `Apache-2.0 OR GPL-2.0-or-later` is declared and
-concluded, when the installed LicenseID reads such a sentence (the lowest
-version Pitloom accepts does not). The same sentence in a README or in a source
-file's header gives the package no licence.
-
-python-dateutil's `LICENSE` is the Apache 2.0 notice, then the
-BSD-3-Clause text:
-
-- as a project's licence file it declares no licence, and none is concluded
-  whatever else is stated:
-
-  ```text
-  WARNING: FILE=LICENSE: holds several licences (Apache-2.0, BSD-3-Clause); none concluded from it [license-ambiguous/several-texts]
-  ```
-
-- the declared licence is what the project states (`Apache-2.0 AND
-  BSD-3-Clause` stays that expression);
-- as an installed dependency, python-dateutil 4.0.0 states
-  `License-Expression: BSD-3-Clause`, so its licence files are not read by
-  default.
-  A release that states only the `BSD License` and `Apache Software
-  License` classifiers declares each of the two, and its files are read: a
-  file of several texts adds nothing, with the line above, and none is
-  concluded.
-
-numpy's `LICENSE.txt` holds the BSD-3-Clause text, then the texts of
-bundled libraries (BSD-3-Clause-Open-MPI, GPL-3.0):
-
-- as a project's licence file it gives no licence, stated or not,
-  `license-ambiguous/several-texts` naming the three;
-- as an installed dependency, numpy states its `License-Expression`, so
-  its licence files are not read by default.

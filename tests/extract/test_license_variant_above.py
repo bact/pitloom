@@ -11,7 +11,6 @@ tests/assemble/test_license_variant_above_routes.py (each route).
 
 from __future__ import annotations
 
-import time
 from pathlib import Path
 from typing import cast
 
@@ -20,6 +19,7 @@ from licenseid import LicenseDetector, get_default_db_path
 
 from pitloom.extract._license_statement import StatementSource, read_statement
 from pitloom.extract._license_variant_above import variant_above
+from tests._linear_time import assert_linear_time
 
 pytestmark = pytest.mark.platform
 
@@ -296,16 +296,11 @@ def test_no_notice_above_a_text_of_the_family(text: str, licence: str) -> None:
     ],
 )
 def test_the_time_is_linear(shape: str) -> None:
-    def spent(size: int) -> float:
-        text = shape * (size // len(shape)) + _TITLE
-        tries = []
-        for _ in range(3):
-            start = time.process_time()
-            variant_above(text, "GPL-2.0")
-            tries.append(time.process_time() - start)
-        return min(tries)
-
-    assert spent(80_000) < 8 * spent(20_000) + 0.05
+    assert_linear_time(
+        lambda text: variant_above(text, "GPL-2.0"),
+        lambda size: shape * (size // len(shape)) + _TITLE,
+        short=20_000,
+    )
 
 
 def test_another_version_of_a_short_name_is_seen() -> None:
