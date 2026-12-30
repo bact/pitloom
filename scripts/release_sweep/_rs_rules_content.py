@@ -39,6 +39,39 @@ CONTENT: tuple[Rule, ...] = (
     ),
     Rule(
         PROJECT,
+        "A local project's own code runs only with `--allow-build`: "
+        "`[config-unsafe/project-code]` names the build code left out, "
+        "`[dynamic-field-needs-build]` a version from it; a plugin's metadata hook "
+        "is left out with no line. File listing no longer fails by it: in 6 "
+        "runs (projects without their package folder) no line now says that the "
+        "SBOM has no file; in 4 it fails for another reason",
+        (1006,),
+        "runs only with `--allow-build`; a `WARNING:` names what is",
+        (
+            "message WARNING [[]config-unsafe/project-code] added",
+            "message WARNING [[]file-discovery-unusable] gone",
+            "message WARNING [[]file-discovery-unusable] reworded",
+            "message untagged the project's code runs gone",
+        ),
+        runs=(
+            "cli-project-code-*",
+            "p-extras-hatchling-service-identity-*",
+            "p-extras-setuptools-dulwich-*",
+            "p-extras-setuptools-resolvelib-*",
+            "p-locks-pylock-pipenv-*",
+            "p-locks-pylock-pylock-attestations-*",
+        ),
+    ),
+    Rule(
+        PROJECT,
+        "A version that only a build gives is said: `[dynamic-field-needs-build]`",
+        (971,),
+        "A dynamic version only a build gives",
+        ("message WARNING [[]dynamic-field-needs-build] added",),
+        runs=("p-*", "cli-project-code-attr/*"),
+    ),
+    Rule(
+        PROJECT,
         "No entry for the readme, keywords and Python requirement",
         (707,),
         "readme, keywords and Python requirement get no entry",
@@ -52,8 +85,8 @@ CONTENT: tuple[Rule, ...] = (
     ),
     Rule(
         PROJECT,
-        "Project metadata is written as claims, one per URL label; "
-        "stand-in values under `stand_in`",
+        "Project metadata is written as claims, one per URL label "
+        "used (`Homepage`, `Source`); stand-in values under `stand_in`",
         (707, 717),
         "Project-metadata provenance is written as claims",
         (
@@ -63,8 +96,10 @@ CONTENT: tuple[Rule, ...] = (
             "provenance Package project_url*",
             "stand-in Package *",
         ),
-        instead="one entry for each URL label (`project_url.<label>`); the root of "
-        "`loom env` has stand-ins in place of claims",
+        lost="where the project's URLs of other labels were read (10 of these runs "
+        "have no URL entry left; no SPDX property holds these URLs)",
+        lost_in=("provenance Package project_url gone",),
+        instead="the root of `loom env` has stand-ins in place of claims",
     ),
     Rule(
         PROJECT,
@@ -77,11 +112,11 @@ CONTENT: tuple[Rule, ...] = (
     ),
     Rule(
         PROJECT,
-        "The root of `loom env` has no entry for a version (it has none)",
-        (707, 721),
-        "no version where none was found",
+        "The version `0.0.0` of the root of `loom env` is marked a stand-in",
+        (707, 717),
+        "Project-metadata provenance is written as claims",
         ("provenance Package version gone",),
-        instead="`Pitloom generator` told of the placeholder `unknown`",
+        instead="its entry is `stand-in-root`, under `stand_in`",
         runs=("p-env/*",),
     ),
     Rule(
@@ -139,8 +174,9 @@ CONTENT: tuple[Rule, ...] = (
     ),
     Rule(
         PROJECT,
-        "A package locked at several versions has a `conflict/1` record",
-        (731, 878),
+        "A package locked at several versions, or whose installed version is "
+        "outside its range, has a `conflict/1` record",
+        (731, 878, 960, 975),
         "a package locked at several versions gets one of `locked_dependency`",
         (
             "conflict Package locked_dependency added",
@@ -197,6 +233,19 @@ CONTENT: tuple[Rule, ...] = (
     ),
     Rule(
         LICENCE,
+        "A `loom enrich` fragment declares the licence the card adds",
+        (958,),
+        "A `loom enrich` fragment declares the licences the card adds",
+        (
+            "element LicenseExpression added",
+            "relationship AIPackage hasDeclaredLicense LicenseExpression added",
+            "property SpdxDocument profileConformance changed",
+        ),
+        instead="`simpleLicensing` is added",
+        runs=("cli-enrich-merge/*",),
+    ),
+    Rule(
+        LICENCE,
         "Each dependency, and each project whose licence file agrees, gets "
         "a concluded licence",
         (846, 864),
@@ -214,10 +263,9 @@ CONTENT: tuple[Rule, ...] = (
             "provenance Package license_concluded gone",
         ),
         lost="by which rule a licence file was read (`single-text`, "
-        "`text-variant`, `stated-in-file`, `stated-twin`: 95 runs); a licence "
+        "`text-variant`, `stated-in-file`: 95 runs); a licence "
         "expression as written, where only case or order changed (`cc-by-4.0`, "
-        "`MPL-2.0 AND MIT`: 32 runs; the claim has `change: form`); the step "
-        "`trailing_name` of a name read (`MIT License (MIT)`: 8 runs; asked); the text "
+        "`MPL-2.0 AND MIT`: 33 runs; the claim has `change: form`); the text "
         "in a dependency's `License` field, and in its claim the file that has "
         "it (pip-api, pyshacl, fickling, html5rdf: 2 runs). Of the other runs "
         "counted here the same entries moved to the package",
