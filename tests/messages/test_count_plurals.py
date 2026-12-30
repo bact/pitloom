@@ -28,6 +28,7 @@ _TWO_OR_MORE: Final = "2 or more by construction"
 #: (where, field and noun) -> why the count is never 1.
 _ALLOWED: Final = {
     ("build-failed", "%(number)s wheels"): "0 or 2 or more: the line says 'not one'",
+    ("download-network-failed", "%(limit)s requests"): _CAP,
     ("download-network-failed/pypi-metadata", "%(limit)s requests"): _CAP,
     ("download-network-failed/pypi-metadata", "%(number)s dependencies"): "at "
     "least as many as the requests (limit)",

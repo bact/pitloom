@@ -183,11 +183,24 @@ GIT_NETWORK_FAILED_LINE: Final = Line(
     level="ERROR", template="git %(command)s failed: %(error)s; nothing fetched"
 )
 
+#: The host of authors files is asked for no other in this run.
+AUTHORS_NO_ANSWER_LINE: Final = Line(
+    level="WARNING",
+    template="URL=%(url)s: no answer to %(limit)s requests; stopped asking, "
+    "authors files not read: %(number)s",
+    since="0.26.0",
+)
+
 #: A request to a remote source that failed.
 DOWNLOAD_FAILED: Final = Message(
     code="download-network-failed",
     condition="network-failed",
-    lines=(DOWNLOAD_FAILED_LINE, GIT_NETWORK_FAILED_LINE, DOWNLOAD_FAILED_WARNING_LINE),
+    lines=(
+        DOWNLOAD_FAILED_LINE,
+        GIT_NETWORK_FAILED_LINE,
+        DOWNLOAD_FAILED_WARNING_LINE,
+        AUTHORS_NO_ANSWER_LINE,
+    ),
     summary="A request to a remote source failed. PyPI, a Hugging Face "
     "file: an HTTP status other than 404 (a 401 or 403 of the host is "
     "access-denied; a 404 of a file PyPI itself lists counts here), a "
@@ -209,7 +222,8 @@ DOWNLOAD_FAILED: Final = Message(
     did="Wrote no SBOM (the error: pypi.download-failed, git.clone-failed; "
     "read_croissant raises ValueError carrying the code); "
     "for a Hugging Face file, left that file out and read the rest; for an "
-    "authors file, kept no text of it; for a "
+    "authors file, kept no text of it, and after 3 in a row, or 10 in all, "
+    "without an answer from a host asked it for no other in the run; for a "
     "Hub API request, recorded none of what it states, as the line's outcome "
     "names, and read the rest (the warning). Where "
     "the line ends in 'no model read', wrote no SBOM: input-not-found/hub follows.",

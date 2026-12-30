@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-19
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-26
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -12,14 +12,18 @@ See also: [Command line](cli.md) for every other subcommand and flag --
 this page covers `--allow-build`/`--no-build-isolation`/`--build-timeout`
 only, split out because of its own size.
 
-Available on `project`/`generate`/`embed-wheel` only (not `wheel`/`enrich`/
-`env`/`model`, which never rescan a project directory), and not for a project
-fetched from a Git URL: a downloaded repository is untrusted, so its build
-backend is never run and the flag is reported as having no effect.
+Available on `project`/`generate`/`embed-wheel` only: `wheel`, `env` and
+`model` never rescan a project directory, and `enrich --project-dir` (like
+`fragment list`) lists its files but runs none of its code. A base SBOM made
+with `--allow-build` whose code added files or gave the version has another id
+than such a fragment refers to. Not available for a project fetched from a Git URL: a
+downloaded repository is untrusted, so its build backend is never run and the
+flag is reported as having no effect.
 
 By default, Pitloom's file discovery is a **static read** of a project's
 build-backend config (Hatchling, setuptools, Poetry, PDM, Flit) -- it
-never executes the project's own build. For a backend with no static
+never executes the project's own build, nor its own code (see [What does not
+run without it](#what-does-not-run-without-it)). For a backend with no static
 introspection at all (currently: uv_build), or when a supported
 backend's own static discovery fails on a given project, Pitloom falls
 back to a Hatchling-based heuristic and prints a `WARNING:` -- the file
@@ -33,6 +37,11 @@ wheel's real file list. This is a **security-relevant** decision --
 it executes third-party build-time code from the project being scanned
 -- so:
 
+- It covers three things: a real build, for a backend Pitloom cannot read or
+  whose own discovery failed; the project's code that a supported
+  backend runs while Pitloom lists the files (the settings below); and a PDM
+  version that code gives. The last two run in Pitloom's own process and
+  environment.
 - It's off by default and must be passed explicitly every time; like
   `--trust-model-files` and `--allow-signed-wheel`, it has **no**
   `[tool.pitloom]` config-file equivalent. A target project's own
@@ -84,6 +93,85 @@ loom project . --allow-build --no-build-isolation -o sbom.json
 loom project . --allow-build --build-timeout 15m -o sbom.json
 ```
 
+## What does not run without it
+
+Some settings name Python code of the project that a build backend runs while
+it lists the files. Without `--allow-build` Pitloom leaves them out, and lists
+the files from the rest of the configuration:
+
+| Backend | Left out |
+| :------ | :------- |
+| Hatchling | The `custom` metadata hook (`hatch_build.py` or its `path`), in `pyproject.toml` or `hatch.toml`. The metadata hooks of installed plugins too: they choose no file, so no line says so |
+| PDM | `pdm_build.py`, `custom-hook` and `run-setuptools` |
+| setuptools | `cmdclass`, whatever class it names; `command_packages`; an `attr` version |
+
+One `WARNING:` for each configuration file names the file and the settings
+(an `attr` version that no source gives has its own line,
+`[dynamic-field-needs-build]`):
+
+```text
+WARNING: FILE=pyproject.toml: the project's own build code is not run without --allow-build; tool.setuptools.cmdclass ignored, file list may miss what it adds [config-unsafe/project-code]
+```
+
+- The file list may miss a file that code would add.
+- A PDM version can depend on the flag: a `source = "scm"` with a
+  `version_format`, or in a repository whose own Git settings define a clean
+  filter, which Git would start. It is read with `--allow-build`; without
+  it the line names the flag (`[dynamic-field-needs-build]`).
+  With the flag `pdm_build.py` is loaded for the version too, as in a build:
+  one that sets `PDM_BUILD_SCM_VERSION` decides it.
+- The name and other metadata do not: Pitloom reads them without running
+  code, with `--allow-build` too. A version that other code gives is then not
+  recorded either: an `attr` that is no literal, Hatchling's `source = "code"`
+  or PDM's `source = "call"` (the same code, no flag in the line).
+- Nothing is said of a project with none of these settings, nor of a literal
+  `attr` (`__version__ = "1.2"`), which is read.
+- With `--allow-build`, when listing the files with that code fails (and, but
+  for Hatchling, the build does too), they are listed again without it, and the
+  line says so. The Hatchling heuristic for another backend runs none.
+- A plugin installed beside Pitloom is not the project's code, but a project's
+  settings can name code for it to run, so these are left out:
+    - A Hatchling metadata hook (`hatch-fancy-pypi-readme`), and the version
+      plugin that Hatchling asks with one (`hatch-vcs`).
+    - A setuptools plugin (`setuptools-scm`, `pbr`), be it a hook into every
+      project, a command, a keyword or a file of `egg-info`. Where one is
+      installed that adds the files under version control, Pitloom lists those
+      itself, with `git`. A line says so (`[file-discovery-needs-build]`)
+      where `git` gives none (a Mercurial repository, an unpacked source
+      archive), and of a plugin that adds other files (`setuptools-gettext`)
+      or replaces a command that lists files.
+    - A PDM plugin. As it may change the file list, a line says so
+      (`[file-discovery-needs-build]`), also of one that does not, such as
+      `pdm-build-locked`: Pitloom loads none to find out.
+- The Hatchling build hook runs inside a build you started, whose code runs
+  anyway: it leaves nothing out.
+- For a Poetry project, for a PDM version of `source = "scm"` and for that
+  list, `git` (for PDM `hg` too) is asked about the project's repository, with
+  settings that keep it from starting a file system monitor, a hook or an
+  extension that the repository's own settings name. A clean filter would
+  still run for a PDM version, so where the repository's own settings (or a
+  submodule's) define one, git is not asked and the version is not recorded
+  (`PDM_BUILD_SCM_VERSION` states it). With `--allow-build` PDM asks for its
+  version as in a build, with the repository's settings as they are. A filter
+  of your user settings runs, as does Git LFS's own wherever it is installed,
+  unless the repository adds an extension to it. Without the flag, a Mercurial
+  before 5.3 is not started.
+- Start Pitloom as `loom`, not `python -m pitloom`, inside a project you do
+  not trust. Pitloom takes the current directory off the import path first of
+  all, but `python -m` looks there for `pitloom` itself, and for modules it
+  needs to find it (`types.py`), and an empty entry in
+  `PYTHONPATH` (`PYTHONPATH=:/lib`) lets Python take a `sitecustomize.py` there,
+  before Pitloom runs. A project that `PYTHONPATH` names in full stays on it.
+- `loom` and `python -m pitloom` drop an empty entry in `PATH`, which means the
+  current directory. They keep a `.` in it, and the programs Pitloom starts by
+  name are looked for there too.
+- Used as a library, Pitloom does not change the caller's import path. Where
+  that path has the current directory on it (`python -c`, an interactive
+  session), modules there are imported before installed ones of the same name.
+- `loom env` starts the Python of the active environment (`VIRTUAL_ENV` or
+  `CONDA_PREFIX`), which processes that environment's `.pth` files as at any
+  start. It does not start the Python of an environment that is not active.
+
 ## When static file discovery falls short
 
 Without `--allow-build`, a project's file list is read from its static
@@ -101,7 +189,7 @@ value in place of each `<name>`:
 | `file-discovery-conflict` | `WARNING: DIR=<dir>: two files map to wheel path <entry>; kept <kept>, dropped <dropped> [file-discovery-conflict]` |
 
 A `needs-build` line is the one `--allow-build` answers: a real build lists
-the files exactly.
+the files exactly, or the backend lists them with its installed plugins.
 
 ## What Pitloom says about a build
 
@@ -238,7 +326,9 @@ Pass `build_options=BuildOptions(allow=True)` to
 `generate()`/`generate_project_sbom()` to let Pitloom invoke a project's own
 PEP 517 build backend to discover its real file list, when static discovery
 has no module for the backend (e.g. `uv_build`) or a supported backend's own
-static discovery fails. The security rationale above applies identically.
+static discovery fails, and to run [the project's own
+code](#what-does-not-run-without-it) its build configuration names. The
+security rationale above applies identically.
 Unlike `use_lockfile=`, it has **no** `[tool.pitloom]` config-file equivalent
 and must be passed explicitly every call: there is no
 config layer for a scanned project to silently opt itself into.

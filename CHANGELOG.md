@@ -391,6 +391,12 @@ and this project adheres to
 - LicenseID 0.11.1 is required (`licenseid>=0.11.1,<0.12`): run `licenseid
   update --source packaged` after the upgrade, or no `LICENSE` file is matched
   ([#996])
+- A local project's own code (Hatchling custom metadata hook, setuptools
+  `cmdclass`, `command_packages` or `attr` version, PDM hook or
+  `version_format`) runs only with `--allow-build`; a `WARNING:` names what is
+  left out ([#1006])
+- Without `--allow-build`, no installed plugin's Hatchling metadata hook or PDM
+  build hook runs; a `WARNING:` tells of a plugin that may change files ([#1006])
 
 ### Fixed
 
@@ -733,6 +739,20 @@ and this project adheres to
   file, author or licence, so large input takes less time ([#1004])
 - `loom id generate` never gives another file an id numbered above 1,000,000,000
   that a changed file had ([#1004])
+- A dependency's authors file is fetched in 10 seconds at most, connecting
+  included; a host that does not answer 3 in a row is asked no more ([#1005])
+- `--content-type` no longer calls a Safetensors or GGUF file `text/plain` when
+  `magika` takes it for text ([#1005])
+- The build settings of a Git URL's repository are read as its backend reads
+  them, and no function a project names is run for its version ([#1006])
+- Without `--allow-build`, Git and Mercurial, asked about a scanned project,
+  start no program its repository's settings name, and no installed setuptools
+  plugin is asked while files are listed ([#1006])
+- With a setuptools plugin that adds the files under version control, Pitloom
+  asks Git for them; a `WARNING:` says so where Git has none, as in an unpacked
+  source archive ([#1006])
+- `loom`, and `python -m pitloom`, take no module or program from the current
+  directory through an empty `PATH` or `PYTHONPATH` entry ([#1006])
 
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
@@ -905,6 +925,8 @@ and this project adheres to
 [#1001]: https://github.com/bact/pitloom/pull/1001
 [#1003]: https://github.com/bact/pitloom/pull/1003
 [#1004]: https://github.com/bact/pitloom/pull/1004
+[#1005]: https://github.com/bact/pitloom/pull/1005
+[#1006]: https://github.com/bact/pitloom/pull/1006
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

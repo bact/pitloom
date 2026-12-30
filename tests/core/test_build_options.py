@@ -377,7 +377,10 @@ def test_every_surface_takes_one_build_options(entry_point: object) -> None:
     params = inspect.signature(entry_point).parameters  # type: ignore[arg-type]
     assert not {"allow_build", "no_build_isolation", "build_timeout"} & set(params)
     param = params["build_options"]
-    assert param.annotation in (BuildOptions, "BuildOptions")
+    allowed = [BuildOptions, "BuildOptions"]
+    if entry_point is get_wheel_files:  # None: a caller that offers no build.
+        allowed = ["BuildOptions | None"]
+    assert param.annotation in allowed
     assert param.default == BuildOptions()
 
 

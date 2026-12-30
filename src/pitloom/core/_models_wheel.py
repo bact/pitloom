@@ -45,6 +45,7 @@ from pitloom.core._models_wheel_types import (
     override_sources,
 )
 from pitloom.core._models_wheel_unlistable import warn_unlistable_dirs
+from pitloom.core._project_code import project_code
 from pitloom.core.build_options import BuildOptions
 from pitloom.core.build_signals import TerminationGuard
 from pitloom.core.content_type_config import ContentTypeOverride
@@ -211,7 +212,8 @@ def get_wheel_files(
     assume_backend: str | None = None,
     skip_merkle_root: bool = False,
     bytes_as_is: bool = False,
-    build_options: BuildOptions = BuildOptions(),
+    build_options: BuildOptions | None = BuildOptions(),
+    inside_build: bool = False,
     exclude_path: Path | None = None,
     on_left_out: Callable[[Path], None] = warn_registry_left_out,
     unseen: UnseenPayload | None = None,
@@ -316,9 +318,19 @@ def get_wheel_files(
     options earlier (e.g. a CLI command handler), so this is only ever
     the first (and only) warning for a direct library caller of this
     function.
+
+    The project's own code that its backend's static discovery would run (a
+    metadata hook, an ``attr`` version, a ``cmdclass``, a PDM build hook) runs
+    only with ``allow`` on, or *inside_build*: the caller is part of a build
+    of the project the user started (the Hatchling hook), whose code runs
+    anyway. Else those settings are ignored with one ``WARNING:``
+    (:func:`~pitloom.core._models_wheel_clone.warn_build_code_ignored`).
+    *build_options* of ``None``, from a caller with no option to allow a
+    build, allows none, and no line names such an option.
     """
     project_dir = project_dir.resolve()
-    build_options = build_options.settle(project_dir)
+    options = (build_options or BuildOptions()).settle(project_dir)
+    allowed = None if build_options is None else options.allow
     parse_header = None
     if scan_file_headers:
         # pylint: disable-next=import-outside-toplevel
@@ -359,7 +371,8 @@ def get_wheel_files(
                     included_files, cleanup_discovery = _discover_included_files(
                         project_dir,
                         assume_backend=assume_backend,
-                        build=build_options.settings(),
+                        build=options.settings(),
+                        code=project_code(allowed=allowed, inside_build=inside_build),
                     )
             except InternalError:
                 raise

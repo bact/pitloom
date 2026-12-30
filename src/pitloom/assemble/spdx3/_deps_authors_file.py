@@ -16,7 +16,9 @@ recorded, never assumed: a text fetched gets a ``read`` claim
 outcome (``access-denied`` for HTTP 401 or 403, ``download-timeout``,
 else ``download-network-failed``, an HTML page included), a redirect that
 leaves the file a ``refused`` one (``address-refused``), each said as a
-``WARNING:`` by the fetch; a file the host does not have (HTTP 404 or 410)
+``WARNING:`` by the fetch; a file not asked for, its host having given no
+answer (:func:`one_authors_run`), is a failed fetch too, one ``WARNING:`` for
+all; a file the host does not have (HTTP 404 or 410)
 is absent data, ``unavailable``, and an empty one states nothing: neither
 gets a record; a text Pitloom composes in its place gets no entry (the
 composed sentence is Pitloom's, with no source).
@@ -28,12 +30,17 @@ and :mod:`pitloom.extract.remote.authors_file`, the fetch.
 from __future__ import annotations
 
 import codecs
+import contextlib
 import functools
 import logging
+from collections.abc import Iterator
+from contextvars import ContextVar
+from dataclasses import dataclass, field
 from typing import Final, NamedTuple
 from urllib.parse import urlparse
 
 from pitloom.core import claim as cm
+from pitloom.core.bounded_calls import Silence
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.untrusted_text import (
     escape_display_controls,
@@ -41,16 +48,20 @@ from pitloom.core.untrusted_text import (
 )
 from pitloom.core.url_masking import sanitize_url
 from pitloom.extract._file_headers import guess_content_type
-from pitloom.extract.remote.authors_file import fetch_authors_text
+from pitloom.extract.remote.authors_file import RAW_BASES, fetch_authors_text
+from pitloom.messages import emit
 from pitloom.messages.files import Cap, warn_over_cap
+from pitloom.messages.network import AUTHORS_NO_ANSWER_LINE, DOWNLOAD_FAILED
 
 __all__ = [
     "AUTHORS_FILE_CAP",
     "Attribution",
     "AuthorsFile",
     "attribution",
+    "authors_file_in_run",
     "authors_file_claim",
     "authors_file_outcome",
+    "one_authors_run",
     "resolve_remote_authors_file",
 ]
 
@@ -165,6 +176,70 @@ def _hosted(base_url: str, filename: str) -> _Hosted | None:
     return None
 
 
+@dataclass
+class _HostRun:
+    """What one run asked one host: the *silence* so far, and the pages
+    of the files *left* unasked once it was stopped."""
+
+    silence: Silence = field(default_factory=Silence)
+    left: set[str] = field(default_factory=set)
+
+
+#: The hosts a run asked (``None``: no run, so no fetch counts another).
+_run: ContextVar[dict[str, _HostRun] | None] = ContextVar("_run", default=None)
+
+
+@contextlib.contextmanager
+def one_authors_run() -> Iterator[None]:
+    """Make the documents built in the block, on this thread, one run for the
+    hosts of authors files: one that gives no answer to a few fetches is asked
+    for no other file, said once at the end, as a ``WARNING:``. A block
+    inside another is part of that one's run."""
+    if _run.get() is not None:
+        yield
+        return
+    hosts: dict[str, _HostRun] = {}
+    token = _run.set(hosts)
+    try:
+        yield
+    finally:
+        _run.reset(token)
+        for host, asked in sorted(hosts.items()):
+            if asked.left:
+                emit(
+                    log,
+                    DOWNLOAD_FAILED,
+                    logging.WARNING,
+                    line=AUTHORS_NO_ANSWER_LINE,
+                    url=RAW_BASES[host],
+                    limit=asked.silence.stopped_after,
+                    number=len(asked.left),
+                )
+
+
+class _NotAskedError(Exception):
+    """The host is asked for no other file in this run. Raised, not returned:
+    a later run may ask, so the cache of
+    :func:`resolve_remote_authors_file` must not keep it."""
+
+
+def authors_file_in_run(
+    repo_url: str, filename: str, offline: bool, content_type_detector: str
+) -> AuthorsFile:
+    """:func:`resolve_remote_authors_file`, or a failed fetch for a file not
+    asked for (:func:`one_authors_run`)."""
+    try:
+        return resolve_remote_authors_file(
+            repo_url, filename, offline, content_type_detector
+        )
+    except _NotAskedError:
+        # Not through the cache: it would push out a file that was read.
+        unread: AuthorsFile = resolve_remote_authors_file.__wrapped__(
+            repo_url, filename, True, content_type_detector
+        )
+        return unread._replace(failure=cm.REASON_DOWNLOAD_NETWORK_FAILED)
+
+
 @functools.lru_cache(maxsize=256)
 def resolve_remote_authors_file(
     repo_url: str,
@@ -174,7 +249,11 @@ def resolve_remote_authors_file(
 ) -> AuthorsFile:
     """The authors file *filename* of the repository *repo_url*, fetched
     unless *offline*, *content_type_detector* is ``extension`` or it is a
-    GitLab URL that is not ``http(s)``, or a GitHub one with a user or port."""
+    GitLab URL that is not ``http(s)``, or a GitHub one with a user or port.
+
+    Raises:
+        _NotAskedError: The host is asked no more in this run.
+    """
     base_url = repo_url[:-4] if repo_url.endswith(".git") else repo_url
     base_url = base_url.rstrip("/")
     hosted = _hosted(base_url, filename)
@@ -185,8 +264,13 @@ def resolve_remote_authors_file(
     if offline or content_type_detector == "extension" or not hosted.fetchable:
         return AuthorsFile(hosted.page, by_extension, None)
 
+    hosts = _run.get()
+    asked = _HostRun() if hosts is None else hosts.setdefault(hosted.host, _HostRun())
+    if asked.silence.stopped_after:
+        asked.left.add(hosted.page)
+        raise _NotAskedError
     content, cut, failure = fetch_authors_text(
-        hosted.host, hosted.project_path, filename, AUTHORS_FILE_CAP
+        hosted.host, hosted.project_path, filename, AUTHORS_FILE_CAP, asked.silence
     )
     if content is None:
         return AuthorsFile(hosted.page, by_extension, None, failure=failure)

@@ -91,9 +91,11 @@ values pages.
 - **Pitloom did**: Wrote no SBOM (the error: pypi.download-failed,
   git.clone-failed; read_croissant raises ValueError carrying the code); for a
   Hugging Face file, left that file out and read the rest; for an authors file,
-  kept no text of it; for a Hub API request, recorded none of what it states, as
-  the line's outcome names, and read the rest (the warning). Where the line ends
-  in 'no model read', wrote no SBOM: input-not-found/hub follows.
+  kept no text of it, and after 3 in a row, or 10 in all, without an answer from
+  a host asked it for no other in the run; for a Hub API request, recorded none
+  of what it states, as the line's outcome names, and read the rest (the
+  warning). Where the line ends in 'no model read', wrote no SBOM:
+  input-not-found/hub follows.
 - **Tell the user**: the request failed, with the reason the line gives. They
   check the network (and the proxy, where the line names one) and run again. For
   a dataset the Hub does not find they check its id, or, for a private one, set
@@ -105,7 +107,10 @@ values pages.
   ERROR: URL=<url>: <failure>; not read [download-network-failed]
   ERROR: git <command> failed: <error>; nothing fetched [download-network-failed]
   WARNING: URL=<url>: <failure>; <outcome> [download-network-failed]
+  WARNING: URL=<url>: no answer to <limit> requests; stopped asking, authors files not read: <number> [download-network-failed]
   ```
+
+- **Since**: 0.24.0; line 4: 0.26.0
 
 ### `download-network-failed/pypi-metadata`
 

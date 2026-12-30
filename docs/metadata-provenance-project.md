@@ -142,6 +142,7 @@ told, is a claim on that file's element:
 | `license`, `copyright_text`, `file_type`, `file_contributor` | `Source: <the file> \| Kind: artifact-content \| Location: <the tag> \| Asserter: originator \| Basis: declared`, the tag `SPDX-License-Identifier`, `SPDX-FileCopyrightText`, `SPDX-FileType` or `SPDX-FileContributor` |
 | `copyright_text`, from a `Copyright (c) ...` line with no tag | no `Location`, and `Method: parsed \| Technique: copyright-lines` |
 | `content_type`, from the content | `Kind: artifact-content \| Asserter: sbom-tool \| Method: matched \| Technique: content-type \| Tool: magika <version> \| Basis: detected` |
+| `content_type`, `application/octet-stream` for a binary model that `magika` takes for text | `Kind: artifact-content \| Asserter: sbom-tool \| Method: derived \| Technique: format-signature \| Basis: measured` |
 | `content_type`, from the file name's extension | `Kind: artifact-name \| Asserter: sbom-tool \| Method: synthesized \| Technique: file-extension \| Basis: inferred` |
 | `content_type`, set by an [override](configuration-subtables.md#toolpitloomcontent-typeoverride) | `Source: pyproject.toml \| Kind: config \| Location: tool.pitloom.content-type.override \| Asserter: sbom-author \| Basis: declared` |
 

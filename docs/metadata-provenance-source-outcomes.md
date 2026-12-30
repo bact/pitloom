@@ -269,7 +269,9 @@ A dependency's authors file fetched for its attribution text (see
 `repository`, the repository URL as `Container`), with reason
 `access-denied` (HTTP 401 or 403), `download-timeout` or
 `download-network-failed`; one whose address redirects away from the file
-is `refused`, with `address-refused`. One `WARNING:` says each.
+is `refused`, with `address-refused`. One `WARNING:` says each. A file not asked
+for, because its host gave no answer about others, is `failed` too, with
+`download-network-failed`; one `WARNING:` gives the number of them.
 
 The root package of `loom env` has an outcome for each installed package that
 [is not in the SBOM](metadata-provenance-dependencies.md) because its metadata

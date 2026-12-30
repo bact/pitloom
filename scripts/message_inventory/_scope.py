@@ -75,6 +75,8 @@ DETAIL_EXC = frozenset(
         "_NonJsonConstant",
         "_NotComparableJson",
         "BackendPieceMissingError",
+        "CloneCodeRefusedError",
+        "DiscoveryExitError",
         "NotStopped",
         "ReportShapeError",
         "NotJsonNumber",

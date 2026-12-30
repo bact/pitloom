@@ -13,13 +13,18 @@ test_models_wheel_pdm.py for the sibling wheel-discovery module.
 
 import logging
 import subprocess
+import sys
+from contextlib import nullcontext
 from importlib.metadata import version as dist_version
 from pathlib import Path
 
 import pytest
 
+from pitloom.core.clone_mark import reading_remote_clone
+from pitloom.extract.project import resolve_project_with_lockfile
 from pitloom.extract.project.pdm import resolve_pdm_dynamic_version
 from pitloom.extract.project.pyproject import read_pyproject
+from tests._git_http_server import git
 
 FIXTURES = Path(__file__).parent.parent.parent / "fixtures" / "projects"
 PDM_FIXTURE = FIXTURES / "sampleproject-pdm"
@@ -233,3 +238,157 @@ def test_resolve_pdm_dynamic_version_file_source_without_path(
         version, source = resolve_pdm_dynamic_version(PDM_FIXTURE, data, ["version"])
     assert (version, source) == (None, None)
     assert "PDM dynamic version not resolved" in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("table", "said"),
+    [
+        ({"path": "not_there.py"}, []),
+        (
+            {"source": "call", "getter": "a:b", "version_format": "a:b"},
+            [
+                "PDM version source call is not resolvable without running project "
+                "code; version not recorded"
+            ],
+        ),
+    ],
+    ids=["path-missing", "call"],
+)
+def test_a_source_is_named_as_declared(
+    caplog: pytest.LogCaptureFixture, table: dict[str, str], said: list[str]
+) -> None:
+    data = {"tool": {"pdm": {"version": table}}}
+    answer = resolve_pdm_dynamic_version(PDM_FIXTURE, data, ["version"])
+    assert answer == (None, None)
+    assert [r.getMessage().partition(": ")[2] for r in caplog.records] == said
+
+
+@pytest.mark.parametrize("clone", [False, True], ids=["local", "clone"])
+@pytest.mark.parametrize("stated", [False, True], ids=["scm", "stated"])
+@pytest.mark.parametrize("allow", [None, False], ids=["no-option", "not-allowed"])
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments,too-many-locals
+def test_a_version_format_is_not_run_unless_allowed(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    clone: bool,
+    stated: bool,
+    allow: bool | None,
+) -> None:
+    """The function of the project that writes an SCM version: the version of
+    the environment variable, which it does not write, is still read."""
+    root = tmp_path / "proj"
+    root.mkdir()
+    marker = tmp_path / "RAN"
+    (root / "fmt_mod.py").write_text(
+        f"open({str(marker)!r}, 'w').close()\ndef fmt(version):\n    return '9'\n",
+        encoding="utf-8",
+    )
+    (root / "pyproject.toml").write_text(
+        '[project]\nname = "pkg"\ndynamic = ["version"]\n', encoding="utf-8"
+    )
+    if stated:
+        monkeypatch.setenv("PDM_BUILD_SCM_VERSION", "3.1")
+    else:
+        monkeypatch.delenv("PDM_BUILD_SCM_VERSION", raising=False)
+    table = {"source": "scm", "version_format": "fmt_mod:fmt", "fallback_version": "2"}
+    data = {"tool": {"pdm": {"version": table}}}
+    with reading_remote_clone(str(root)) if clone else nullcontext():
+        version, _source = resolve_pdm_dynamic_version(
+            root, data, ["version"], allow_build=allow
+        )
+    assert version == ("3.1" if stated else None)
+    assert not marker.exists()
+    said = [r.getMessage().partition(": ")[2] for r in caplog.records]
+    named = "PDM version source scm with version_format is not "
+    no_option = "resolvable without running project code; version not recorded"
+    option = (
+        "resolved without BuildOptions.allow, as it runs code of the project; "
+        "version not recorded"
+    )
+    told = option if allow is False and not clone else no_option
+    assert said == ([] if stated else [named + told])
+
+
+@pytest.mark.parametrize("clone", [False, True], ids=["local", "clone"])
+@pytest.mark.parametrize("exits", [False, True], ids=["returns", "exits"])
+def test_a_version_format_is_run_when_allowed_but_a_clones(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    clone: bool,
+    exits: bool,
+) -> None:
+    """One that ends the program fails the version, not the run."""
+    monkeypatch.delenv("PDM_BUILD_SCM_VERSION", raising=False)
+    monkeypatch.delitem(sys.modules, "fmt_run", raising=False)
+    (tmp_path / "fmt_run.py").write_text(
+        "def fmt(version):\n    "
+        + ("raise SystemExit(3)" if exits else "return f'{version.version}+a'"),
+        encoding="utf-8",
+    )
+    (tmp_path / "pyproject.toml").write_text(
+        '[project]\nname = "pkg"\ndynamic = ["version"]\n', encoding="utf-8"
+    )
+    table = {"source": "scm", "version_format": "fmt_run:fmt"}
+    data = {"tool": {"pdm": {"version": table}}}
+    git(tmp_path, "init", "-q")
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-qm", "x")
+    git(tmp_path, "tag", "v3.1")
+    with reading_remote_clone(str(tmp_path)) if clone else nullcontext():
+        version, _source = resolve_pdm_dynamic_version(
+            tmp_path, data, ["version"], allow_build=True
+        )
+    sys.modules.pop("fmt_run", None)
+    assert version == (None if clone or exits else "3.1+a")
+    said = [r.getMessage() for r in caplog.records]
+    assert len(said) == (clone or exits)
+    if clone:
+        assert "is not resolvable without running project code" in said[0]
+    elif exits:
+        assert "PDM dynamic version not resolved; sys.exit(3)" in said[0]
+
+
+_HOOK_SETS_VERSION = "import os\nos.environ['PDM_BUILD_SCM_VERSION'] = '7.7'\n"
+
+
+@pytest.mark.parametrize("use_lockfile", [None, True, False])
+@pytest.mark.parametrize("allow", [False, True], ids=["default", "allowed"])
+@pytest.mark.parametrize("hook", [_HOOK_SETS_VERSION, "raise SystemExit(3)\n"])
+def test_the_projects_hook_is_loaded_for_the_version_only_if_allowed(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    hook: str,
+    allow: bool,
+    use_lockfile: bool | None,
+) -> None:
+    """As a real build does, on each route to the reader."""
+    # Set first, so that what the hook sets is undone.
+    monkeypatch.setenv("PDM_BUILD_SCM_VERSION", "3.1")
+    (tmp_path / "pdm_build.py").write_text(hook, encoding="utf-8")
+    (tmp_path / "pyproject.toml").write_text(
+        '[build-system]\nrequires = ["pdm-backend"]\nbuild-backend = "pdm.backend"\n'
+        '[project]\nname = "pkg"\ndynamic = ["version"]\n'
+        '[tool.pdm.version]\nsource = "scm"\n',
+        encoding="utf-8",
+    )
+    metadata, _config, _path = resolve_project_with_lockfile(
+        tmp_path, use_lockfile, allow_build=allow
+    )
+    with_hook = "7.7" if hook is _HOOK_SETS_VERSION else None
+    assert metadata.version == (with_hook if allow else "3.1")
+
+
+def test_a_call_source_names_no_option(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """No option resolves it."""
+    data = {"tool": {"pdm": {"version": {"source": "call", "getter": "a:b"}}}}
+    for allow in (False, True):
+        assert resolve_pdm_dynamic_version(
+            tmp_path, data, ["version"], allow_build=allow
+        ) == (None, None)
+    said = [r.getMessage() for r in caplog.records]
+    assert len(said) == 2
+    assert all("not resolvable without running project code" in s for s in said)

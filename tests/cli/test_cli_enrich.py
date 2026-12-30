@@ -177,6 +177,34 @@ def test_enrich_command_verbose_mode(
     assert sbom_output_path(captured.out) == str(out)
 
 
+def test_enrich_runs_no_project_code_and_names_no_option_it_lacks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    model_path = tmp_path / "model.safetensors"
+    model_path.write_bytes(SAFETENSORS_FIXTURE.read_bytes())
+    marker = tmp_path / "RAN"
+    root = tmp_path / "proj"
+    (root / "demo").mkdir(parents=True)
+    (root / "demo" / "__init__.py").touch()
+    (root / "hatch_build.py").write_text(
+        f"import pathlib; pathlib.Path({str(marker)!r}).touch()\n", encoding="utf-8"
+    )
+    (root / "pyproject.toml").write_text(
+        '[build-system]\nrequires = ["hatchling"]\n'
+        'build-backend = "hatchling.build"\n[project]\nname = "demo"\n'
+        'version = "1"\n[tool.hatch.metadata.hooks.custom]\n',
+        encoding="utf-8",
+    )
+    out = str(tmp_path / "o.json")
+    argv = ["loom", "enrich", str(model_path), "-o", out, "--project-dir", str(root)]
+    monkeypatch.setattr(sys, "argv", argv)
+    assert __main__.main() == 0
+    assert not marker.exists()
+    err = capsys.readouterr().err
+    assert "own build code is not run; tool.hatch.metadata.hooks.custom" in err
+    assert "--allow-build" not in err
+
+
 @pytest.mark.parametrize(
     ("flag", "configured", "expected"),
     [

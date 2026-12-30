@@ -16,12 +16,14 @@ import logging
 import os
 import re
 import threading
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
+from contextlib import contextmanager
 from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING, NamedTuple, Protocol, TypedDict
 
 from pitloom.core._models_wheel_unlistable import is_said_unlistable
+from pitloom.core._project_code import ProjectCode
 from pitloom.core.claim import KIND_CONFIG, SourceRef
 from pitloom.core.clone_mark import in_remote_clone
 from pitloom.core.content_type_config import ConfigOrigin, ContentTypeOverride
@@ -62,6 +64,21 @@ class BackendPieceMissingError(Exception):
     and the file list falls back. Its text is Pitloom's own."""
 
 
+class DiscoveryExitError(Exception):
+    """A ``sys.exit()`` while a discovery listed the files (of the project's
+    code, or of a backend): the discovery fails, not the run."""
+
+    def __init__(self, status: object) -> None:
+        super().__init__(f"sys.exit({status!r}) while listing files")
+
+
+class CloneCodeRefusedError(Exception):
+    """A module of a Git URL's clone, or a program that takes its settings from
+    the clone, was about to run in a discovery
+    (:func:`pitloom.core._models_wheel_guard.discovery_deadline`). Its text is
+    Pitloom's own."""
+
+
 def discovery_failure_text(exc: BaseException, project_dir: Path) -> str:
     """What a ``WARNING:`` says of *exc*, the failure of a file discovery of
     *project_dir*: its text, on one line; a refusal of the system's is its
@@ -69,8 +86,9 @@ def discovery_failure_text(exc: BaseException, project_dir: Path) -> str:
     (:func:`~pitloom.core._models_wheel_unlistable.is_said_unlistable`); in a
     Git URL's clone its type alone, as a backend's text can quote a file it
     read (a ``.git/config``, a host file a setting names), unless Pitloom
-    wrote it (a :class:`BackendPieceMissingError`)."""
-    if not in_remote_clone() or isinstance(exc, BackendPieceMissingError):
+    wrote it."""
+    ours = (BackendPieceMissingError, CloneCodeRefusedError)
+    if not in_remote_clone() or isinstance(exc, ours):
         if isinstance(exc, OSError) and not is_missing_errno(exc):
             return _refusal_text(exc, project_dir)
         return one_line(exc)
@@ -94,8 +112,9 @@ def warn_discovery_failed(
     discovery raised, just before it returns ``None`` (the caller then
     falls back), saying *exc* as :func:`discovery_failure_text` does; none
     for a :class:`DiscoveryTimeoutError`, already said. *backend* is the
-    display name, e.g. ``"Hatchling"``."""
-    if isinstance(exc, DiscoveryTimeoutError):
+    display name, e.g. ``"Hatchling"``. None either within
+    :func:`failures_unsaid`."""
+    if isinstance(exc, DiscoveryTimeoutError) or failure_is_unsaid():
         mark_discovery_failed()
         return
     warn_discovery(
@@ -113,6 +132,22 @@ def mark_discovery_failed() -> None:
     about to return ``None`` (:func:`warn_discovery_failed` does; a discoverer
     with a failure message of its own calls this)."""
     _DISCOVERY_FAILURE.reported = True
+
+
+@contextmanager
+def failures_unsaid() -> Iterator[None]:
+    """Within it, on this thread, a discoverer that fails says nothing: it is
+    asked again, after a failure that was said."""
+    _DISCOVERY_FAILURE.unsaid = True
+    try:
+        yield
+    finally:
+        _DISCOVERY_FAILURE.unsaid = False
+
+
+def failure_is_unsaid() -> bool:
+    """Whether this thread is within :func:`failures_unsaid`."""
+    return getattr(_DISCOVERY_FAILURE, "unsaid", False) is True
 
 
 def take_discovery_failure() -> bool:
@@ -156,7 +191,9 @@ class BackendDiscoverer(Protocol):
     ``WheelBuilder``) still accepts and ignores the keyword. *build_dir*,
     given to a backend registered as needing one (PDM), is an empty
     directory Pitloom made and removes once the SBOM is written; every
-    other backend accepts and ignores it."""
+    other backend accepts and ignores it. *code* says what a backend
+    that would run the project's own code (Hatchling, PDM, setuptools) does
+    with the settings that name it."""
 
     def __call__(
         self,
@@ -164,6 +201,7 @@ class BackendDiscoverer(Protocol):
         *,
         pyproject_data: dict[str, object] | None = None,
         build_dir: Path | None = None,
+        code: ProjectCode = ProjectCode.LEFT_OUT,
     ) -> list[IncludedFile] | None: ...
 
 

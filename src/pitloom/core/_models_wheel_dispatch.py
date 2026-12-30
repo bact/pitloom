@@ -31,10 +31,12 @@ from pitloom.core._models_wheel_types import (
     BackendDiscoverer,
     BuildSettings,
     IncludedFile,
+    failures_unsaid,
     has_resolvable_pyproject_config,
     has_uv_build_backend_overrides,
     take_discovery_failure,
 )
+from pitloom.core._project_code import ProjectCode
 from pitloom.core.build_signals import PDM_DISCOVERY_ACTIVITY, TerminationGuard
 from pitloom.core.temp_dirs import registered_temp_dir
 from pitloom.messages import BUILD_FRAME, PDM_FRAME, emit
@@ -141,7 +143,7 @@ def _skip_hatchling_fallback(
 
 
 def _uv_overrides_unseen(
-    backend: str, pyproject_data: dict[str, object] | None, *, allow_build: bool
+    backend: str, pyproject_data: dict[str, object] | None, *, hint: bool
 ) -> bool:
     """Whether the "not backend-aware" fallback ``WARNING:`` below is
     followed by the ``uv_build`` hint -- true only for the one known,
@@ -149,14 +151,14 @@ def _uv_overrides_unseen(
     :func:`~pitloom.core._models_wheel_types.has_uv_build_backend_overrides`'s
     docstring), never a general "you might want --allow-build" nudge.
 
-    Suppressed when *allow_build* is already ``True``: this call site is
-    only reached after build-and-read was already tried and failed (see
+    Suppressed without *hint*: the caller has no such option, or this call
+    site is reached after build-and-read was already tried and failed (see
     :func:`_discover_with_no_static_module`), so suggesting the user pass
     a flag they already passed -- and that just failed -- would be
     self-contradictory, not a genuine hint.
     """
     return (
-        not allow_build
+        hint
         and backend == "uv_build"
         and pyproject_data is not None
         and has_uv_build_backend_overrides(pyproject_data)
@@ -233,10 +235,12 @@ def _discover_with_no_static_module(
     pyproject_data: dict[str, object] | None,
     *,
     build: BuildSettings | None,
+    hint: bool,
 ) -> tuple[list[IncludedFile], Callable[[], None]] | None:
     """No static module for this backend at all: ``uv_build``, an
     unrecognised backend, or a Track B backend (maturin, scikit-build-core,
-    meson-python). With *build* given (``--allow-build``) the generic
+    meson-python). *hint*: whether the caller has the option to allow a
+    build, which a line may name. With *build* given (``--allow-build``) the generic
     build-and-read mechanism handles any of them.
 
     Returns a result to return immediately, or ``None`` to fall through
@@ -265,28 +269,21 @@ def _discover_with_no_static_module(
     # Hatchling-branded error for a project that has nothing to do with it.
     declared = _declared(backend, pyproject_data)
     warn_discovery(log, line, dir=project_dir, backend=declared)
-    if _uv_overrides_unseen(backend, pyproject_data, allow_build=build is not None):
+    if _uv_overrides_unseen(backend, pyproject_data, hint=hint and build is None):
         warn_discovery(log, UV_OVERRIDES_LINES, dir=project_dir)
     if not has_project:
         return [], _noop_cleanup
     return None
 
 
-def _discover_with_registered_backend(
-    backend: str,
+def _discover_statically(
     registered: _RegisteredBackend,
     project_dir: Path,
     pyproject_data: dict[str, object] | None,
-    *,
-    build: BuildSettings | None,
+    code: ProjectCode,
 ) -> tuple[list[IncludedFile], Callable[[], None]] | None:
-    """*backend* has its own static discovery module -- try that first,
-    then (with *build* given, i.e. ``--allow-build``) a real build as a
-    robustness fallback for when the static discoverer gives up, before
-    finally deferring to the Hatchling heuristic.
-
-    Returns a result to return immediately, or ``None`` to fall through
-    to the Hatchling heuristic."""
+    """The files *registered*'s discoverer lists and their cleanup, or
+    ``None`` when it gave up."""
     # A "writer" backend (registered.needs_write_lock, see
     # _RegisteredBackend) process-wide os.chdir()s for the duration of
     # its call and needs _DISCOVERY_LOCK's exclusive write mode -- see
@@ -298,17 +295,21 @@ def _discover_with_registered_backend(
         if registered.needs_write_lock
         else _DISCOVERY_LOCK.read()
     )
-    take_discovery_failure()
     build_dir, remove_build_dir = (
         _owned_build_dir() if registered.needs_build_dir else (None, _noop_cleanup)
     )
     try:
         with lock_ctx:
             files = (
-                registered.discoverer(project_dir, pyproject_data=pyproject_data)
+                registered.discoverer(
+                    project_dir, pyproject_data=pyproject_data, code=code
+                )
                 if build_dir is None
                 else registered.discoverer(
-                    project_dir, pyproject_data=pyproject_data, build_dir=build_dir
+                    project_dir,
+                    pyproject_data=pyproject_data,
+                    build_dir=build_dir,
+                    code=code,
                 )
             )
     except BaseException:
@@ -318,6 +319,29 @@ def _discover_with_registered_backend(
     if files is not None:
         return files, remove_build_dir
     remove_build_dir()
+    return None
+
+
+def _discover_with_registered_backend(
+    backend: str,
+    registered: _RegisteredBackend,
+    project_dir: Path,
+    pyproject_data: dict[str, object] | None,
+    *,
+    build: BuildSettings | None,
+    code: ProjectCode,
+) -> tuple[list[IncludedFile], Callable[[], None]] | None:
+    """*backend* has its own static discovery module -- try that first,
+    then (with *build* given, i.e. ``--allow-build``) a real build as a
+    robustness fallback for when the static discoverer gives up, before
+    finally deferring to the Hatchling heuristic.
+
+    Returns a result to return immediately, or ``None`` to fall through
+    to the Hatchling heuristic."""
+    take_discovery_failure()
+    found = _discover_statically(registered, project_dir, pyproject_data, code)
+    if found is not None:
+        return found
     failed = take_discovery_failure()
     # The registered backend's own static discoverer gave up. This is
     # the "robustness fallback for Track A" of the build-and-read
@@ -337,6 +361,13 @@ def _discover_with_registered_backend(
         )
         if build_result is not None:
             return build_result
+    if code.runs:
+        # The project's code may be what failed: the list without it.
+        with failures_unsaid():
+            code = ProjectCode.FAILED
+            found = _discover_statically(registered, project_dir, pyproject_data, code)
+        if found is not None:
+            return found
     if _skip_hatchling_fallback(backend, pyproject_data, project_dir, failed=failed):
         return [], _noop_cleanup
     return None
@@ -347,6 +378,7 @@ def _discover_included_files(
     *,
     assume_backend: str | None = None,
     build: BuildSettings | None = None,
+    code: ProjectCode = ProjectCode.LEFT_OUT,
 ) -> tuple[list[IncludedFile], Callable[[], None]]:
     """Resolve the wheel's file list via the project's build backend.
 
@@ -371,6 +403,11 @@ def _discover_included_files(
     detecting the backend entirely and dispatches straight to that
     backend -- for callers that already know it by construction (e.g.
     the Hatchling build hook, which is definitionally always Hatchling).
+
+    *code* (:func:`~pitloom.core._project_code.project_code`): whether the
+    project's own backend runs the project's code while it lists the files.
+    No fallback does: neither the same discovery made again when it failed,
+    nor the Hatchling heuristic for another backend.
     """
     # pylint: disable-next=import-outside-toplevel
     from pitloom.core._models_wheel_flit import discover as discover_flit
@@ -434,6 +471,7 @@ def _discover_included_files(
                 project_dir,
                 pyproject_data,
                 build=build,
+                hint=code is not ProjectCode.NOT_OFFERED,
             )
             if registered is None
             else _discover_with_registered_backend(
@@ -442,14 +480,12 @@ def _discover_included_files(
                 project_dir,
                 pyproject_data,
                 build=build,
+                code=code,
             )
         )
         if result is not None:
             return result
-
-    # Hatchling's discover() never touches cwd (project_dir is always
-    # already absolute here -- see get_wheel_files), so concurrent
-    # Hatchling calls only need to be kept out of a concurrent writer's
-    # chdir window, never out of each other's way.
-    with _DISCOVERY_LOCK.read():
-        return _models_wheel_hatchling.discover(project_dir) or [], _noop_cleanup
+        # The heuristic for a project another backend builds, which loads
+        # none of Hatchling's hooks.
+        code = ProjectCode.UNUSED
+    return _models_wheel_hatchling.discover_in_turn(project_dir, code), _noop_cleanup

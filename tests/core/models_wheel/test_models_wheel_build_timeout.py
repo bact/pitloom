@@ -30,6 +30,7 @@ import pytest
 
 from pitloom.core._models_wheel_build_and_read import build_and_read_wheel
 from pitloom.core._models_wheel_types import IncludedFile
+from pitloom.core._project_code import ProjectCode
 from pitloom.core.build_options import BuildOptions
 from pitloom.core.models import get_wheel_files
 from pitloom.logging_config import CODE_ATTR
@@ -64,9 +65,12 @@ def test_allow_build_settings_reach_build_and_read_registered_backend(
     # The explicit None is the failure signal; mypy requires the return.
     # pylint: disable-next=useless-return
     def _failed_setuptools_discover(
-        project_dir: Path, *, pyproject_data: dict[str, object] | None = None
+        project_dir: Path,
+        *,
+        pyproject_data: dict[str, object] | None = None,
+        code: ProjectCode = ProjectCode.LEFT_OUT,
     ) -> list[IncludedFile] | None:
-        del project_dir, pyproject_data
+        del project_dir, pyproject_data, code
         return None
 
     monkeypatch.setattr(
@@ -89,7 +93,7 @@ def test_allow_build_security_warning_shows_timeout(
     mock_build = mock.create_autospec(build_and_read_wheel, return_value=None)
     monkeypatch.setattr(BUILD_AND_READ, mock_build)
     monkeypatch.setattr(
-        "pitloom.core._models_wheel_hatchling.discover", lambda project_dir: []
+        "pitloom.core._models_wheel_hatchling.discover", lambda project_dir, **_: []
     )
 
     with caplog.at_level(logging.WARNING):
@@ -116,7 +120,7 @@ def test_allow_build_timeout_fallback_warning_still_fires(
     mock_build = mock.create_autospec(build_and_read_wheel, return_value=None)
     monkeypatch.setattr(BUILD_AND_READ, mock_build)
     monkeypatch.setattr(
-        "pitloom.core._models_wheel_hatchling.discover", lambda project_dir: []
+        "pitloom.core._models_wheel_hatchling.discover", lambda project_dir, **_: []
     )
 
     with caplog.at_level(logging.WARNING):

@@ -53,6 +53,7 @@ def _resolve_field(
     return data, project_data, dynamic_fields
 
 
+# pylint: disable-next=too-many-arguments,too-many-locals
 def prepare_dynamic_version(
     data: dict[str, Any],
     project_data: dict[str, Any],
@@ -60,6 +61,8 @@ def prepare_dynamic_version(
     *,
     quiet: bool = False,
     said: set[str] | None = None,
+    allow_build: bool | None = None,
+    version_used: bool = True,
 ) -> tuple[dict[str, Any], list[str], str | None, str | None]:
     """Resolve dynamic ``version``/``description`` in project metadata, if
     declared.
@@ -78,7 +81,8 @@ def prepare_dynamic_version(
     (default ``False``) -- forwarded to both; see
     :func:`pitloom.extract.project.read_project`'s own ``quiet``. *said*
     gets ``"version"`` when such a line tells that it is not read (or would,
-    but for ``quiet``).
+    but for ``quiet``). *allow_build* and *version_used*, for PDM, are
+    :func:`pitloom.extract.project.read_project`'s too.
     """
     dynamic_fields = list(project_data.get("dynamic", []))
     version_source: str | None = None
@@ -101,9 +105,14 @@ def prepare_dynamic_version(
             else:
                 description_source = entry
 
-    if backend == "pdm" and "version" in dynamic_fields:
+    if backend == "pdm" and "version" in dynamic_fields and version_used:
         version, source = resolve_pdm_dynamic_version(
-            pyproject_path.parent, data, dynamic_fields, quiet=quiet, said=said
+            pyproject_path.parent,
+            data,
+            dynamic_fields,
+            quiet=quiet,
+            said=said,
+            allow_build=allow_build,
         )
         data, project_data, dynamic_fields = _resolve_field(
             data, project_data, dynamic_fields, "version", version

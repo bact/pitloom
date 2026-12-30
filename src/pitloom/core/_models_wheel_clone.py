@@ -7,8 +7,10 @@
 build backend lists outside it (a ``force-include`` of an absolute or ``..``
 path, a link out) or in its ``.git`` directory are left out unread, and a
 setting that would have the file discovery run the repository's own code
-is ignored. A local project keeps every file its backend lists, and runs
-what its backend runs.
+is ignored. A local project keeps every file its backend lists; its settings
+that name code are ignored too, unless the user allows a build
+(``--allow-build``): a backend's ``discover()`` is told by its
+``code`` (:mod:`pitloom.core._project_code`).
 
 See also: :mod:`pitloom.core._models_wheel` (the one loop every discovered
 file passes through), :func:`pitloom.core.clone_mark.reading_remote_clone`
@@ -28,12 +30,19 @@ from contextlib import contextmanager
 from pathlib import Path, PurePath
 
 from pitloom.core._models_wheel_types import IncludedFile
+from pitloom.core._project_code import ProjectCode
 from pitloom.core.clone_mark import in_remote_clone, remote_clone_root
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_confine import inside_clone_but_not_git
 from pitloom.core.unseen_payload import UnseenPayload, collected_payload
 from pitloom.messages import emit
-from pitloom.messages.config import CONFIG_UNSAFE_BUILD_CODE
+from pitloom.messages.config import (
+    CONFIG_UNSAFE_BUILD_CODE,
+    CONFIG_UNSAFE_PROJECT_CODE,
+    PROJECT_CODE_FAILED_LINE,
+    PROJECT_CODE_LINES,
+    PROJECT_CODE_NOT_OFFERED_LINE,
+)
 from pitloom.messages.files import (
     FILE_UNREADABLE_OUTSIDE_REPOSITORY,
     OUTSIDE_REPOSITORY_COUNT_LINE,
@@ -89,31 +98,47 @@ def warn_entries_left_out(
         )
 
 
+#: What is said of a local project's settings left out, but for want of the
+#: option that would run them.
+_LOCAL_LINES = {
+    ProjectCode.FAILED: PROJECT_CODE_FAILED_LINE,
+    ProjectCode.NOT_OFFERED: PROJECT_CODE_NOT_OFFERED_LINE,
+}
+
+
 def warn_build_code_ignored(
-    project_dir: Path, file: str, settings: Sequence[str]
+    project_dir: Path, file: str, settings: Sequence[str], code: ProjectCode
 ) -> None:
-    """One ``WARNING:`` (``config-unsafe/build-code``) naming the settings
-    of *file* (relative to *project_dir*) that were ignored, once per
-    project, file and settings; nothing for none."""
-    if settings:
+    """One ``WARNING:`` (``config-unsafe/build-code`` in a clone, else
+    ``config-unsafe/project-code``) naming the settings of *file* (relative
+    to *project_dir*) that were ignored, and why (*code*), once per project,
+    file and settings; nothing for none, or for ``ProjectCode.UNUSED``."""
+    if settings and code is not ProjectCode.UNUSED:
         shown = sorted(settings)
+        clone = in_remote_clone()
+        local = _LOCAL_LINES.get(code, PROJECT_CODE_LINES)
+        key = ("build-code", str(project_dir), file, code.value, *shown)
         emit(
             log,
-            CONFIG_UNSAFE_BUILD_CODE,
+            CONFIG_UNSAFE_BUILD_CODE if clone else CONFIG_UNSAFE_PROJECT_CODE,
             logging.WARNING,
+            line=None if clone else local,
             file=file,
             settings=shown,
-            once=f"build-code:{project_dir}\x00{file}\x00{','.join(shown)}",
+            once="\x00".join(key),
         )
 
 
 class LeftOut:
-    """What a clone's build configuration leaves out before a discovery
-    reads it: the settings that name code, and the entries out of the clone
-    or in its ``.git``, each named as written by :meth:`warn`."""
+    """What a build configuration leaves out before a discovery reads it:
+    the settings that name code and, in a clone (:attr:`clone`; a local
+    project keeps them), the entries out of it or in its ``.git``, each
+    named as written by :meth:`warn`."""
 
-    def __init__(self, project_dir: Path) -> None:
+    def __init__(self, project_dir: Path, project_code: ProjectCode) -> None:
         self.project_dir = project_dir
+        self.project_code = project_code
+        self.clone = in_remote_clone()
         self.root = clone_root(project_dir)
         self.code: list[str] = []
         self.entries: list[str] = []
@@ -141,7 +166,7 @@ class LeftOut:
         """Whether the directory or file *path* (relative to the project) is
         out of the clone or in its ``.git`` (:func:`left_out`), added to the
         entries left out when it is."""
-        if left_out(os.path.join(self.project_dir, path), self.root):
+        if self.clone and left_out(os.path.join(self.project_dir, path), self.root):
             self._leave(path)
             return True
         return False
@@ -151,6 +176,8 @@ class LeftOut:
         clone (absolute: rooted or with a drive; from the home directory;
         or with a ``..`` part) or into its ``.git``, added to the entries
         left out when it can."""
+        if not self.clone:
+            return False
         written = pattern.replace("\\", "/")
         parts = written.split("/")
         if (
@@ -173,7 +200,7 @@ class LeftOut:
 
     def warn(self, file: str) -> None:
         """Say what *file* had left out."""
-        warn_build_code_ignored(self.project_dir, file, self.code)
+        warn_build_code_ignored(self.project_dir, file, self.code, self.project_code)
         warn_entries_left_out(self.project_dir, self.entries, self.payload)
 
 

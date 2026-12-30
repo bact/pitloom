@@ -212,6 +212,8 @@ Other arguments that mirror a CLI flag or config key:
   warns that it has no effect.
 - `build_options=BuildOptions(...)`: `--allow-build` and its companions, with
   no config-file equivalent; see [`--allow-build`](allow-build.md#from-python).
+  Without it, [no code of the project runs](allow-build.md#what-does-not-run-without-it);
+  Pitloom does not change your `sys.path`.
 
 What `scan_model_usage` records, and which wheel models are listed without
 metadata and why: [Configuration](configuration.md) and [AI model scan

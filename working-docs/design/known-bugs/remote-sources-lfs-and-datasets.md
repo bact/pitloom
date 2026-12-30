@@ -119,17 +119,14 @@ entries stay in the last section for history.
   setuptools discovery fail (S).** It falls back to the Hatchling heuristic,
   with warnings, so the file list can differ from a real build.
   *Found 2026-11-09, review of #464.*
-- [ ] **A clone drops all Hatchling metadata hooks, installed plugins' too,
-  while PDM keeps installed plugin hooks (S).** Inconsistent; decide one rule.
-  *Found 2026-11-09, review of #464.*
+- [x] **A clone drops all Hatchling metadata hooks, installed plugins' too,
+  while PDM keeps installed plugin hooks (S).** Neither runs without
+  `--allow-build`, nor in a clone.
+  *Found 2026-11-09, review of #464. Fixed 2026-12-29.*
 - [ ] **Setuptools in a clone relies on private pieces (S).**
   `pyprojecttoml._apply`, `Distribution._finalize_license_files`,
   `_finalize_requires` and distutils `parse_config_files`: a setuptools release
   can change them with no signal short of a test.
-  *Found 2026-11-09, review of #464.*
-- [ ] **Installed setuptools file finders (setuptools-scm) still run `git` in
-  the clone (S, security).** Third-party code of the Pitloom environment, not
-  the repository's, but it reads the clone's Git data.
   *Found 2026-11-09, review of #464.*
 - [ ] **`loom project missingdir` prints an uncoded `ERROR: project directory
   not found` (low).** `cli/options_resolve.py` (about l.107) and
@@ -140,8 +137,8 @@ entries stay in the last section for history.
   into the clone.
   *Found 2026-11-09, review of #464.*
 - [ ] **Residuals of round 4 (S).** The 60 s cap cannot stop a call blocked in
-  C and is lost if a library swallows `BaseException` (dropping folder links is
-  the main loop guard). A licence file pointing into `.git` now fails to read.
+  C, and code that swallows it goes on until it starts a module or a program
+  (dropping folder links is the main loop guard). A licence file pointing into `.git` now fails to read.
   `fetch_git_project(file:///C:/...)` is untested on Windows.
 - [ ] **A base model is matched to the model itself by name alone (S).**
   `_add_base_model_lineage` (`assemble/spdx3/_ai_base_model.py`) reads a base
