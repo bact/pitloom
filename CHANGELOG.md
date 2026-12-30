@@ -36,6 +36,8 @@ and this project adheres to
   running `setup.py` tells, gives no version, with one line ([#1015])
 - A setuptools `attr:` or `file:` version that cannot be read is left out, with
   one line, no longer guessed from `__about__.py` ([#1015])
+- Python's own warnings about a project's source, such as an invalid escape,
+  are no longer printed ([#1015])
 - A `setup()` keyword that is not a literal has no value: `setup.cfg`'s, which a
   build does not use, no longer stands in for it, except for the name ([#000])
 - A `setup()` call in a function that nothing calls is not read; calls that may
@@ -56,8 +58,6 @@ and this project adheres to
   version its files do not state ([#000])
 - A `[tool.pdm]`, `[tool.hatch]` or `[tool.setuptools]` version setting of the
   wrong type is ignored with one line; it ended the run ([#000])
-- Python's own warnings about a project's source, such as an invalid escape,
-  are no longer printed ([#1015])
 
 ## [0.26.0] - 2026-12-30
 
@@ -795,6 +795,7 @@ and this project adheres to
 - `loom`, and `python -m pitloom`, take no module or program from the current
   directory through an empty `PATH` or `PYTHONPATH` entry ([#1006])
 
+[#000]: https://github.com/bact/pitloom/pull/000
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
 [#702]: https://github.com/bact/pitloom/pull/702
