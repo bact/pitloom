@@ -20,6 +20,12 @@ from typing import Any
 import pytest
 
 from pitloom import generate_project_sbom
+from pitloom.assemble.spdx3._dep_groups import project_dependencies
+from pitloom.assemble.spdx3._dep_version_record import version_conflict
+from pitloom.core import claim as cm
+from pitloom.core.claim_entry import claims_entry
+from pitloom.core.locked_conflict import SeveralVersions
+from pitloom.core.project import ProjectMetadata
 from tests._code_records import coded
 
 pytestmark = pytest.mark.platform
@@ -72,7 +78,33 @@ def _uv(*versions: str) -> tuple[str, str]:
     )
 
 
-_LOCKS = {"pylock": _pylock, "poetry": _poetry, "uv": _uv}
+def _pdm(*versions: str) -> tuple[str, str]:
+    more = 'groups = ["default"]\n'
+    return "pdm.lock", '[metadata]\ngroups = ["default"]\nlock_version = "4.5.0"\n' + (
+        "".join(
+            _ENTRY.format(table="package", name="loom-a", version=one, more=more)
+            for one in versions
+        )
+    )
+
+
+_LOCKS = {"pdm": _pdm, "pylock": _pylock, "poetry": _poetry, "uv": _uv}
+
+
+def _install(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    installed: str,
+    folder: str = "loom_a",
+) -> None:
+    info = tmp_path / "site" / f"{folder}-{installed}.dist-info"
+    info.mkdir(parents=True)
+    (info / "METADATA").write_bytes(
+        f"Metadata-Version: 2.1\nName: loom-a\nVersion: {installed}\nAuthor: Ann\n"
+        "License-Expression: MIT\nHome-page: https://example.com/x\n"
+        "Summary: One\n".encode()
+    )
+    monkeypatch.syspath_prepend(str(tmp_path / "site"))
 
 
 def _graph(
@@ -85,14 +117,7 @@ def _graph(
     folder: str = "loom_a",
 ) -> list[dict[str, Any]]:
     if installed is not None:
-        info = tmp_path / "site" / f"{folder}-{installed}.dist-info"
-        info.mkdir(parents=True)
-        (info / "METADATA").write_bytes(
-            f"Metadata-Version: 2.1\nName: loom-a\nVersion: {installed}\nAuthor: Ann\n"
-            "License-Expression: MIT\nHome-page: https://example.com/x\n"
-            "Summary: One\n".encode()
-        )
-        monkeypatch.syspath_prepend(str(tmp_path / "site"))
+        _install(tmp_path, monkeypatch, installed, folder)
     project = tmp_path / "p"
     project.mkdir()
     (project / "demo.py").write_text("", encoding="utf-8")
@@ -165,7 +190,7 @@ def test_an_installed_version_that_is_not_locked_is_not_taken(
     ]
     assert [text for code, text in coded(caplog) if code == _CODE] == [
         "PACKAGE=loom-a: installed version is none of the several the lock holds, "
-        "'1.0', '2.0'; no version recorded, dropped the installed '3.0'"
+        "'1.0', '2.0'; not used, dropped the installed '3.0'"
     ]
 
 
@@ -203,10 +228,14 @@ def test_the_versions_are_compared_by_pep_440(
     ("needs", "versions", "lines"),
     [
         (("loom-a==3.0",), ["3.0"], 0),
+        (("loom-a==5.0", "loom-a>=1", "loom-a"), ["5.0"], 0),
+        (("loom-a==5.0", "loom-a<5"), ["5.0", None], 1),
+        (("loom-a==5.0; python_version < '3'", "loom-a"), ["5.0", None], 1),
+        (("loom-a===UNKNOWN", "loom-a>=1"), [None], 1),
         (("loom-a>=1", "Loom_A<9"), [None], 1),
         (("loom-a>=4",), [None], 1),
     ],
-    ids=["pin", "two-strings", "range"],
+    ids="pin joined not-met pin-elsewhere placeholder two-strings range".split(),
 )
 def test_the_strings_of_one_package(
     tmp_path: Path,
@@ -216,14 +245,16 @@ def test_the_strings_of_one_package(
     versions: list[str | None],
     lines: int,
 ) -> None:
-    """A pin stands; several strings are one package, said once; a range the
-    dropped version does not meet is not said too."""
+    """A pin that applies here stands, and a string that allows it joins it;
+    several strings are one package, said once; a range the dropped version does
+    not meet is not said too. Each line has its record."""
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         graph = _graph(tmp_path, monkeypatch, _pylock("1.0", "2.0"), "3.0", needs)
     found = [one.get("software_packageVersion") for one in _packages(graph)]
     assert found == versions
     codes = [code for code, _ in coded(caplog)]
-    assert codes.count(_CODE) == lines
+    assert codes.count(_CODE) == lines == len(_conflicts(graph))
+    assert not lines or not any("description" in one for one in _packages(graph))
     assert "dependency-pin-conflict" not in codes
 
 
@@ -254,3 +285,32 @@ def test_a_folder_of_two_names(
     assert lines["installed-metadata-unusable/name"].endswith(
         "nothing is taken for loom-a"
     )
+
+
+def test_a_callers_versions_and_an_entry_of_two_claims(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The several versions met in a list a caller made; when its entry keeps two
+    claims, no record can be made, which is said."""
+    _install(tmp_path, monkeypatch, "3.0")
+    metadata = ProjectMetadata(name="demo", version="1", dependencies=["loom-a"])
+    several = [SeveralVersions("Loom_A", ("1.0", "2.0"))]
+    first, second = (
+        cm.Claim(
+            field="locked_dependencies",
+            source=cm.SourceRef(label=label, kind=cm.KIND_LOCK_FILE),
+            asserter=cm.ORIGINATOR,
+            basis=cm.DECLARED,
+        )
+        for label in ("a.lock", "b.lock")
+    )
+    for claims, records in (((first,), 1), ((first, second), 0)):
+        listing = claims_entry(*claims)
+        groups = project_dependencies(metadata, [], {}, several).direct
+        caplog.clear()
+        (group,) = groups.groups
+        assert group.version == "unknown" and group.not_locked is not None
+        with caplog.at_level(logging.WARNING, logger="pitloom"):
+            found = version_conflict(group, "", listing)
+        assert (found is not None) == records
+        assert len(coded(caplog)) == 1 - records

@@ -10,7 +10,7 @@ SPDX-License-Identifier: CC0-1.0
 
 See also: [roadmap.md](../design/roadmap.md),
 [installed-folder-of-two-names.md](installed-folder-of-two-names.md),
-`src/pitloom/assemble/spdx3/_dep_locked_several.py`,
+`src/pitloom/assemble/spdx3/_dep_installed_version.py`,
 `src/pitloom/core/locked_conflict.py` (the lock's own record).
 
 **Status:** built for 0.26.1. flask 3.1.3's `uv.lock` holds `click` 8.1.8 and
@@ -32,6 +32,8 @@ version, and the SBOM had the installed one, 8.5.1.
   `passed-over` under `no-rule`, as the lock's own record on the main package,
   which does not name the installed one. No source outcome has a fitting reason:
   the copy was read, and nothing in it is wrong.
+- An exact pin of another string of the package that applies here comes first, as
+  it does over a range: the string joins the pin's package, with no line.
 - PEP 440 as it is: `2.1.0+cu118` installed is not `2.1.0` locked.
 
 ## What it reaches
@@ -40,5 +42,5 @@ version, and the SBOM had the installed one, 8.5.1.
   `uv.lock`, `poetry.lock`, `pdm.lock` or `Pipfile.lock`.
 - Not a transitive package at several versions: it was in no list before either.
 - Not `requirements.txt` with one package at two versions: none of its pins is
-  read, so it is no lock.
+  read, so it is no lock, and the installed version is taken as with none.
 - Not `loom env`, a wheel or the build hook: none reads a lock.

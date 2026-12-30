@@ -212,7 +212,8 @@ such a dependency is left out of the transitive list
 rather than added with a possibly wrong version. One your project declares
 itself is still listed. It has the version installed where Pitloom runs only if
 that is one of the locked ones; else it has none, with a `WARNING:`
-(`dependency-pin-conflict/not-locked`). Check stderr for a
+(`dependency-pin-conflict/not-locked`). A `requirements.txt` with such a
+package is not read at all, so it says nothing of the installed version. Check stderr for a
 `WARNING:` naming the skipped package (`lock-entry-conflict`, or
 `lock-entry-malformed` for an entry that cannot be read, or
 `lock-entry-unsupported` for one Pitloom does not support) if a dependency

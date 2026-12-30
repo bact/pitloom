@@ -47,7 +47,7 @@ from typing import Final
 
 from pitloom.assemble.spdx3._conflict_written import say_not_written
 from pitloom.assemble.spdx3._dep_groups import Declared, DependencyGroup
-from pitloom.assemble.spdx3._dep_locked_several import NotLocked
+from pitloom.assemble.spdx3._dep_installed_version import NotLocked
 from pitloom.assemble.spdx3._dep_misnamed import misnamed_version_claim
 from pitloom.assemble.spdx3.deps_installed import (
     VERSION_FROM_ENVIRONMENT,

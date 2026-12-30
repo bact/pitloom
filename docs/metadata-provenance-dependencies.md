@@ -156,7 +156,7 @@ record of `version` has each locked version and the installed one as
 `passed-over` candidate with `value_type: version` and the package's name in
 `package`, no candidate is `selected`, and the `rule` is `no-rule`. A
 `requirements.txt` with such a package is not used at all, so it has no
-record. Two versions that differ only in a credential, which the SBOM masks,
+record, and the installed version is taken as with no lock. Two versions that differ only in a credential, which the SBOM masks,
 are one; a package left with one version has no record. The versions for the
 project's dependencies and for its extras count together: a project and its
 extra never hold two versions in one environment, so two mean the lock forks by

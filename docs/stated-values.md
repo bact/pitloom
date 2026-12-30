@@ -225,7 +225,7 @@ versions or platforms.
 | `author`, `author_email` | not the same set of names and addresses (letter case counts), unless the two files' options together name what `setup.cfg` names alone |
 | project URL | not the same text once stripped, under one label |
 | exact dependency pin | the locked version is not allowed by the pin |
-| dependency range | the locked version does not satisfy it; with no lock, the installed one |
+| dependency range | the locked version does not satisfy it; with no pin and no one locked version, the installed one |
 | lock file entries | not the same PEP 440 release |
 | dataset download URL | not the same text ignoring letter case; two spellings of one Hub dataset page agree |
 | dataset licence | not the same licence once both are read (`mit` and `MIT` agree) |
