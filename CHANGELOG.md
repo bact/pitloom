@@ -37,7 +37,7 @@ and this project adheres to
   (`[installed-metadata-unusable/name]`) ([#1021])
 - `loom env` warns of such a folder ([#1021])
 - A dependency locked at several versions has the installed version only if it is
-  one of them, else none (`[dependency-pin-conflict/not-locked]`) ([#000])
+  one of them, else none (`[dependency-pin-conflict/not-locked]`) ([#1024])
 
 ### Fixed
 
@@ -971,7 +971,7 @@ and this project adheres to
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#1017]: https://github.com/bact/pitloom/pull/1017
 [#1021]: https://github.com/bact/pitloom/pull/1021
-[#000]: https://github.com/bact/pitloom/pull/000
+[#1024]: https://github.com/bact/pitloom/pull/1024
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
