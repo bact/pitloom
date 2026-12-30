@@ -280,7 +280,7 @@ def read_wheel(
             if choice.prefix
             else None
         )
-        listed = [] if msg is None else msg.get_all("License-File") or []
+        listed = frozenset(() if msg is None else msg.get_all("License-File") or ())
         licences, tried = (
             wheel_license_files(
                 zf, members, choice.prefix, wheel_path_obj, container, listed

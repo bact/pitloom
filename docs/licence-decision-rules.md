@@ -65,7 +65,7 @@ whose licences a `license-ambiguous` line named:
 | `GPL-3.0-or-later`, and the GPL 3.0 text, which states no variant | `GPL-3.0-or-later`, `GPL-3.0` | `GPL-3.0-or-later` | `stated-twin` |
 | `GPLv2`, no variant stated anywhere | `GPL-2.0` | `GPL-2.0-only`, or as [`license-variant`](#the-variant-nothing-states) says | `variant-default` |
 | `Apache-2.0`, and an MIT `LICENSE` | both | none, with a `conflict` and a `WARNING:` | |
-| `MIT`, and a `LICENSE` that holds the MIT text and those of bundled code | `MIT` | `MIT`; one `INFO:` names the licences of the file, and a `conflict` lists the others as `passed-over` | `sole-statement` |
+| `MIT`, and a `LICENSE` that holds the MIT text, or its notice, and those of bundled code | `MIT` | `MIT`; one `INFO:` names the licences of the file, and a `conflict` lists the others as `passed-over` | `sole-statement` |
 | `MIT`, and a `LICENSE` of several licences' texts, none the MIT one | `MIT` | none, with one `WARNING:` and a `conflict` that lists the licences of the file | |
 | `Commercial`, which names no licence, and an MIT `LICENSE` | `MIT` | `MIT`; one `INFO:` ([`metadata-no-effect/no-license-named`](message-codes-metadata-no-effect.md#metadata-no-effectno-license-named)) names the value passed over | `sole-statement` |
 | `Proprietary`, alone in its field, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` and a `WARNING:` | |
@@ -427,31 +427,5 @@ concluded, when the installed LicenseID reads such a sentence (the lowest
 version Pitloom accepts does not). The same sentence in a README or in a source
 file's header gives the package no licence.
 
-python-dateutil's `LICENSE` is the Apache 2.0 notice, then the
-BSD-3-Clause text:
-
-- as a project's licence file it declares no licence, and with none stated, or one
-  it does not hold, none is concluded:
-
-  ```text
-  WARNING: FILE=LICENSE: holds several licences (Apache-2.0, BSD-3-Clause); none concluded from it [license-ambiguous/several-texts]
-  ```
-
-- the declared licence is what the project states: `Apache-2.0 AND
-  BSD-3-Clause` stays that expression, and is concluded, as the file names both;
-- as an installed dependency, python-dateutil 4.0.0 states
-  `License-Expression: BSD-3-Clause`, so its licence files are not read by
-  default.
-  A release that states only the `BSD License` and `Apache Software
-  License` classifiers declares each of the two, and its files are read: a
-  file of several texts adds nothing, with the line above, and none is
-  concluded.
-
-numpy's `LICENSE.txt` holds the BSD-3-Clause text, then the texts of
-bundled libraries (BSD-3-Clause-Open-MPI, GPL-3.0):
-
-- as a project's licence file it gives no licence, stated or not,
-  `license-ambiguous/several-texts` naming the three. A stated `BSD-3-Clause` is
-  concluded, as the file holds its text; a licence that it does not hold is not;
-- as an installed dependency, numpy states its `License-Expression`, so
-  its licence files are not read by default.
+Two files of several licences, python-dateutil's and numpy's:
+[A file of several licences](licence-files.md#a-file-of-several-licences).

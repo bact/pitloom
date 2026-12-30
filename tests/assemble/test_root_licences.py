@@ -9,7 +9,8 @@ a wheel (which holds no ``CITATION.cff`` or ``codemeta.json``).
 
 See also: tests/extract/test_license_root.py (the rules, statement by
 statement) and tests/assemble/test_fragments_concluded.py (a fragment that
-concludes otherwise).
+concludes otherwise). A file with the text of all that is stated:
+test_license_text_of_all_stated.py.
 """
 
 from __future__ import annotations
@@ -38,6 +39,7 @@ from tests._root_licence import (
     ROUTES,
     Said,
     Sources,
+    folded,
     main_package,
     said,
     write_project,
@@ -335,38 +337,6 @@ _TEXTS: dict[str, tuple[Sources, Said]] = {
         Sources(*_expression("ISC"), {"LICENSE": _SEVERAL}),
         Said(["ISC"], [], None, [["Apache-2.0", "ISC", "MIT"]]),
     ),
-    # The text of all that is stated, and one of code the package bundles.
-    "several-texts-one-stated": (
-        Sources(*_expression("MIT"), {"LICENSE": _SEVERAL}),
-        Said(["MIT"], ["MIT"], "sole-statement", [["Apache-2.0", "MIT"]]),
-    ),
-    "several-texts-all-stated": (
-        Sources(*_expression("MIT AND Apache-2.0"), {"LICENSE": _SEVERAL}),
-        Said(["Apache-2.0 AND MIT"], ["Apache-2.0 AND MIT"], "sole-statement", []),
-    ),
-    "several-texts-one-stated-of-two": (
-        Sources(*_expression("MIT AND ISC"), {"LICENSE": _SEVERAL}),
-        Said(["ISC AND MIT"], [], None, [["Apache-2.0", "ISC AND MIT"]]),
-    ),
-    "several-texts-a-variant-stated": (
-        Sources(
-            *_expression("LGPL-2.1-or-later"),
-            {"LICENSE": LGPL_TEXT + b"\n\n" + APACHE_TEXT},
-        ),
-        Said(
-            ["LGPL-2.1-or-later"],
-            ["LGPL-2.1-or-later"],
-            "sole-statement",
-            [["Apache-2.0", "LGPL-2.1-or-later"]],
-        ),
-    ),
-    # Another file differs still.
-    "several-texts-and-another-file": (
-        Sources(
-            *_expression("MIT"), {"LICENSE": _SEVERAL, "LICENSE-APACHE": APACHE_TEXT}
-        ),
-        Said(["Apache-2.0", "MIT"], [], None, [["Apache-2.0", "MIT"]]),
-    ),
 }
 
 
@@ -378,18 +348,13 @@ def test_a_licence_text_is_one_statement(tmp_path: Path, case: str, route: str) 
     assert said(ROUTES[route](tmp_path, sources)) == expected
 
 
-def _folded(text: bytes) -> str:
-    """*text* as a ``License`` header holds it."""
-    return "License: " + "\n        ".join(text.decode().split("\n")) + "\n"
-
-
 @pytest.mark.usefixtures("licenseid_db_path")
 @pytest.mark.parametrize("route", ROUTES)
 def test_a_file_table_and_its_file_are_one_source(tmp_path: Path, route: str) -> None:
     """The same text in the ``file`` table's ``License`` header and in the
     file counts once; a second file is another statement."""
     table = 'license = {file = "LICENSE"}\n'
-    sources = Sources(table, _folded(MIT_TEXT), {"LICENSE": MIT_TEXT})
+    sources = Sources(table, folded(MIT_TEXT), {"LICENSE": MIT_TEXT})
     (tmp_path / "one").mkdir()
     (tmp_path / "two").mkdir()
     one = said(ROUTES[route](tmp_path / "one", sources))
@@ -509,19 +474,6 @@ def test_a_one_line_file_that_names_none_is_said(
     assert "FILE=LICENSE: licence file names no licence; none read from it" in [
         r.getMessage() for r in caplog.records
     ]
-
-
-@pytest.mark.usefixtures("licenseid_db_path")
-@pytest.mark.parametrize("route", ROUTES)
-def test_a_file_table_of_several_texts_is_said(
-    tmp_path: Path, route: str, caplog: pytest.LogCaptureFixture
-) -> None:
-    sources = Sources(
-        'license = {file = "LICENSE"}\n', _folded(_SEVERAL), {"LICENSE": _SEVERAL}
-    )
-    with caplog.at_level(logging.INFO, logger="pitloom"):
-        assert said(ROUTES[route](tmp_path, sources)).concluded == []
-    assert [c for c, _ in coded(caplog)].count("license-ambiguous/several-texts") == 1
 
 
 def test_a_classifier_that_differs_is_said_once(

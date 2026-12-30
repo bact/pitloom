@@ -163,3 +163,34 @@ Or the file holds another version, another licence too, or a list of notices. Pi
 does not judge whether the words change a term. When none is changed, an
 `SPDX-License-Identifier:` line with the licence's id makes it read as that
 licence.
+
+## A file of several licences
+
+python-dateutil's `LICENSE` is the Apache 2.0 notice, then the
+BSD-3-Clause text:
+
+- as a project's licence file it declares no licence, and with none stated, or one
+  it does not hold, none is concluded:
+
+  ```text
+  WARNING: FILE=LICENSE: holds several licences (Apache-2.0, BSD-3-Clause); none concluded from it [license-ambiguous/several-texts]
+  ```
+
+- the declared licence is what the project states: `Apache-2.0 AND
+  BSD-3-Clause` stays that expression, and is concluded, as the file names both;
+- as an installed dependency, python-dateutil 4.0.0 states
+  `License-Expression: BSD-3-Clause`, so its licence files are not read by
+  default.
+  A release that states only the `BSD License` and `Apache Software
+  License` classifiers declares each of the two, and its files are read: a
+  file of several texts adds nothing, with the line above, and none is
+  concluded.
+
+numpy's `LICENSE.txt` holds the BSD-3-Clause text, then the texts of
+bundled libraries (BSD-3-Clause-Open-MPI, GPL-3.0):
+
+- as a project's licence file it gives no licence, stated or not,
+  `license-ambiguous/several-texts` naming the three. A stated `BSD-3-Clause` is
+  concluded, as the file holds its text; a licence that it does not hold is not;
+- as an installed dependency, numpy states its `License-Expression`, so
+  its licence files are not read by default.

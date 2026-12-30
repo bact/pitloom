@@ -365,8 +365,8 @@ def read_beside(
 
 def leaving_open(stated: Sequence[RootRead]) -> list[RootRead]:
     """*stated*, but for each licence file with the texts of several licences,
-    among them that of every licence the metadata states: it agrees with the
-    metadata, and its other texts are of code the package bundles."""
+    among them the text or notice of every licence the metadata states: it agrees
+    with the metadata, and its other texts are of code the package bundles."""
     named = [
         r.statement.expression
         for r in stated

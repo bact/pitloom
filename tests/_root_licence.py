@@ -147,6 +147,11 @@ ROUTES: dict[str, Callable[[Path, Sources], list[dict[str, Any]]]] = {
 }
 
 
+def folded(text: bytes) -> str:
+    """*text* as a ``License`` header holds it."""
+    return "License: " + "\n        ".join(text.decode().split("\n")) + "\n"
+
+
 def main_package(graph: list[dict[str, Any]]) -> str:
     """The id of the main package of *graph*."""
     (sbom,) = [e for e in graph if e["type"] == "software_Sbom"]

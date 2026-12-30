@@ -143,22 +143,27 @@ def pick_license_names(names: Iterable[str], listed: Collection[str] = ()) -> li
     (``legal.txt``).
 
     When several names differ only in case (a case-sensitive file system or
-    an archive), the candidate's own spelling wins, else the first in plain
-    ``str`` order -- never the listing order."""
+    an archive), the candidate's own spelling wins, else one *listed*, else the
+    first in plain ``str`` order -- never the listing order."""
     by_key = _by_spelling(names)
     picked: list[str] = []
     for candidate in _PLAIN:
         matches = by_key.pop(candidate.lower(), None)
         if matches:
             picked.append(candidate if candidate in matches else min(matches))
-    others = (min(by_key[key]) for key in sorted(by_key))
-    return picked + [
-        name
-        for name in others
-        if "/" not in name
-        and (name in listed or is_licence_file_name(name))
-        and is_of_the_package(name)
-    ]
+    for key in sorted(by_key):
+        ours = [name for name in by_key[key] if _is_picked(name, listed)]
+        if ours:
+            picked.append(min(ours, key=lambda name: (name not in listed, name)))
+    return picked
+
+
+def _is_picked(name: str, listed: Collection[str]) -> bool:
+    """Whether *name* is that of a licence file of the package, or one of
+    *listed* (:func:`pick_license_names`)."""
+    if "/" in name or not (name in listed or is_licence_file_name(name)):
+        return False
+    return is_of_the_package(name)
 
 
 def first_license_names(names: Sequence[str], limit: int) -> list[str]:

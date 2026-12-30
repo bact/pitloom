@@ -173,14 +173,11 @@ def test_a_file_of_the_project_that_gave_no_claim(
     data, record, line = _CASES[case]
     with caplog.at_level(logging.INFO, logger="pitloom"):
         graph = ROUTES[route](tmp_path, _MIT._replace(files={"LICENSE": data}))
-    # one not read is named by its place in the wheel
     unread = route == "wheel" and "refused" in record
-    folder = f"{DIST_INFO}/licenses/" if unread else ""
-    assert outcomes_of(graph, main_package(graph)) == [
-        f"Source: {folder}LICENSE | {_in(record, route)}"
-    ]
+    source = f"{DIST_INFO}/licenses/LICENSE" if unread else "LICENSE"
+    expected = [f"Source: {source} | {_in(record, route)}"]
+    assert outcomes_of(graph, main_package(graph)) == expected
     assert len([m for m in caplog.messages if line in m]) == 1
-    # the stated licence is the one declared, whatever the file is
     assert said(graph).declared == ["MIT"]
 
 
@@ -231,10 +228,8 @@ def test_a_file_of_a_dependency_that_gave_no_claim(
         ("Dual", ["near-miss"], ["near-miss"]),
         ("Proprietary", ["near-miss"], []),
         ("BSD", ["near-miss"], []),
-        # only the one that is why, or each that is enough alone
         ("Apache-2.0", ["partial-notice", "tie-unbroken"], ["tie-unbroken"]),
         ("ISC", ["several-texts", "tie-unbroken"], ["several-texts", "tie-unbroken"]),
-        # the several hold the text of the one stated
         ("MIT", ["several-texts", "tie-unbroken"], ["tie-unbroken"]),
         # a second licence stops it: that file is a claim, this one is not why
         ("MIT", ["apache", "near-miss"], []),
@@ -290,10 +285,8 @@ def test_the_conflict_record_gives_the_same_reason(
         if (candidate.get("source"), candidate["status"]) == ("LICENSE", "passed-over")
     ]
     assert set(passed) == {case}
-    of_file = [
-        o for o in outcomes_of(graph, main_package(graph)) if o.startswith("Source: L")
-    ]
-    assert of_file == [f"Source: LICENSE | {_CASES[case].record}"]
+    found = [o for o in outcomes_of(graph, main_package(graph)) if "LICENSE" in o]
+    assert found == [f"Source: LICENSE | {_CASES[case].record}"]
 
 
 @pytest.mark.parametrize("route", DEPENDENCY_ROUTES)

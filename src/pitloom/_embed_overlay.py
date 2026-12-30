@@ -36,6 +36,7 @@ from pitloom.extract._license_detect import (
     license_candidates_from_members,
     read_license_sources,
 )
+from pitloom.extract._license_root_read import is_project_file, same_words
 from pitloom.extract.authors import warn_project_authors_unread
 from pitloom.extract.project import read_project
 from pitloom.messages import emit
@@ -124,13 +125,21 @@ def add_project_licences(metadata: ProjectMetadata, project_dir: Path) -> None:
     (:func:`~pitloom.extract._license.apply_in_package_license`): beside
     the licence the wheel's ``METADATA`` states they are statements of
     their own; where it states none, or a placeholder, the first that
-    declares a licence is the declared one. An sdist *project_dir* gives
+    declares a licence is the declared one. One whose text a file of the wheel
+    has is that file, not another statement. An sdist *project_dir* gives
     none, though ``loom project`` on that sdist reads its licence files.
     """
     if project_dir.is_dir():
         found = read_license_sources(project_dir)
         candidates = license_candidates_from_members(found.members, project=project_dir)
-        apply_in_package_license(metadata, candidates, project_dir, found.tried)
+        # a file that the wheel holds too is one with it
+        held = {
+            same_words(str(one.text))
+            for one in metadata.stated_licences
+            if is_project_file(one)
+        }
+        apart = [one for one in candidates if same_words(one.value) not in held]
+        apply_in_package_license(metadata, apart, project_dir, found.tried)
 
 
 def adopt_project_authors(

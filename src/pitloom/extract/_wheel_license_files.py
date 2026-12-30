@@ -16,6 +16,7 @@ import logging
 import zipfile
 from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
+from typing import Final
 
 from pitloom.core.lfs_pointer import parse_lfs_pointer, say_license_pointer
 from pitloom.core.stated_licence import LicenceFilesTried
@@ -39,6 +40,13 @@ __all__ = ["wheel_license_files"]
 
 log = logging.getLogger(__name__)
 
+#: The files that every ``.dist-info`` has, no licence's though one be listed.
+_RECORDS: Final = frozenset({"METADATA", "WHEEL", "RECORD"})
+
+
+def _base(path: str) -> str:
+    return path.rsplit("/", 1)[-1]
+
 
 def wheel_license_files(
     zf: zipfile.ZipFile,
@@ -58,28 +66,32 @@ def wheel_license_files(
     file it leads to. One that is not read is left out, and said
     (:func:`_read`). Also the files tried, by their names in the wheel,
     *container* in a claim."""
+    # one name whatever its case, as in one folder
     picked: dict[str, list[str]] = {}
     for folder in (f"{prefix}licenses/", prefix):
         # A nested name ("vendor/LICENSE") is no licence-file name.
         here = [name[len(folder) :] for name, _ in members if name.startswith(folder)]
+        if folder == prefix:
+            here = [name for name in here if name not in _RECORDS]
         for base in pick_license_names(here, listed):
-            picked.setdefault(base, []).append(f"{folder}{base}")
-    kept = within_files_cap(list(picked), wheel.name, key=str(wheel))
+            picked.setdefault(base.lower(), []).append(f"{folder}{base}")
+    first = {_base(paths[0]): paths for paths in picked.values()}
+    kept = within_files_cap(list(first), wheel.name, key=str(wheel))
     files = {name: info for name, info in members if not is_zip_link(info)}
     links = zip_links(zf)
     found: dict[str, bytes] = {}
     unread: dict[str, Unread] = {}
     for base in kept:
-        for name in picked[base]:
+        for name in first[base]:
             data = _read(zf, files, links, name, wheel)
             if isinstance(data, bytes):
-                found[base] = data
+                found[_base(name)] = data
                 break
             if data is not None:
                 unread[name] = data
-    past = files_past_cap(list(picked), kept)
+    past = files_past_cap(list(first), kept)
     if past is not None:
-        past = past.renamed(lambda base: picked[base][0])
+        past = past.renamed(lambda base: first[base][0])
     return found, tried_files((), unread, container, past=past)
 
 

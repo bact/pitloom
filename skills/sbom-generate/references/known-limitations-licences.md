@@ -87,7 +87,7 @@ A `LICENSE` file holding the texts of several licences (the project's, then
 a bundled library's; or a notice that LicenseID ranks first beside another
 licence's whole text, as in python-dateutil's; when the other text ranks
 first, it is read as that text alone) declares no licence. The licence that the
-metadata states is concluded when the file holds the text of all it names, with an
+metadata states is concluded when the file holds the text or notice of all it names, with an
 `INFO:`; else none is concluded for the project, with a `WARNING:`
 (`[license-ambiguous/several-texts]`; an `INFO:` too where the caller
 of the library gave the conclusion, and for a dependency). A licence's notice, or a part of it that names

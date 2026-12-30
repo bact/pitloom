@@ -22,6 +22,7 @@ from pitloom.assemble import generate_wheel_sbom
 from pitloom.core.config import PitloomConfig
 from pitloom.core.creation import CreationMetadata
 from pitloom.embed import embed_wheel_sbom
+from pitloom.logging_config import CODE_ATTR
 from tests._lfs import lfs_pointer_bytes
 from tests._licence_outcomes import outcomes_of
 from tests._raw_archive import write_raw_zip
@@ -77,6 +78,14 @@ def _listed(*names: str) -> str:
         (_listed("third_party.txt"), {"licenses/third_party.txt": MIT_TEXT}, []),
         (_listed("a.png.license"), {"licenses/a.png.license": MIT_TEXT}, []),
         (_listed("LICENSE"), {}, []),
+        # one name whatever its case: the listed one, that of licenses/
+        (
+            _listed("legal.txt"),
+            {"licenses/legal.txt": MIT_TEXT, "licenses/LEGAL.TXT": b"x"},
+            ["MIT"],
+        ),
+        ("", {"licenses/license": MIT_TEXT, "LICENSE": APACHE_TEXT}, ["MIT"]),
+        (_listed("METADATA") + "\n" + APACHE_TEXT.decode(), {}, []),
     ],
     ids=[
         "licenses-folder",
@@ -91,6 +100,9 @@ def _listed(*names: str) -> str:
         "third-party",
         "of-one-file",
         "listed-absent",
+        "listed-and-another-case",
+        "another-case-in-both",
+        "its-own-metadata",
     ],
 )
 def test_which_files_of_a_wheel_state_its_licence(
@@ -197,3 +209,33 @@ def test_the_file_of_the_wheel_and_of_its_project_are_one_licence(
     assert (found.declared, found.concluded) == (["MIT"], ["MIT"])
     assert not found.conflicts
     assert texts[0] == texts[1]
+
+
+@pytest.mark.parametrize("headers", ["", "License-Expression: ISC\n"])
+@pytest.mark.parametrize(
+    ("text", "codes"),
+    [
+        (MIT_TEXT + b"\n\n" + APACHE_TEXT, ["license-ambiguous/several-texts"]),
+        (
+            MIT_TEXT.replace(b"free of charge", b"for a small fee"),
+            ["license-ambiguous/near-miss"],
+        ),
+    ],
+    ids=["several-texts", "near-miss"],
+)
+def test_the_file_of_a_wheel_and_of_its_project_is_said_once(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    headers: str,
+    text: bytes,
+    codes: list[str],
+) -> None:
+    root = write_project(tmp_path / "d", Sources(files={"LICENSE": text}))
+    wheel = _wheel(tmp_path, headers, {"licenses/LICENSE": text})
+    sbom = embed_wheel_sbom(
+        wheel, project_dir=root, pitloom_config=PitloomConfig(offline=True)
+    )[2]
+    warned = [r for r in caplog.records if r.levelname == "WARNING"]
+    assert [getattr(r, CODE_ATTR, "") for r in warned] == codes
+    (conflict,) = said(graph_of_sbom(sbom)).conflicts or [[]]
+    assert len(conflict) == len(set(conflict))
