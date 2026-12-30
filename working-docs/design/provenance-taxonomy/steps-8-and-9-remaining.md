@@ -33,8 +33,9 @@ ruling pages: corrections are made in place; what it added is marked
 > present host, `conflict/1` below means the 0.25.2 shape, and nothing reads
 > 0.25.2 forms, the credential check included
 > ([removal](wiring-step-9/removal.md)); slice 16's release is 0.26.0
-> (2026-12-30). Left, for 0.26.1: three sites of 8.4 (`dataset-conflict`,
-> ONNX's repeated key, `installed-metadata-ambiguous`). Two get no record
+> (2026-12-30). The three sites of 8.4 left then are built for 0.26.1:
+> `dataset-conflict` (#1030), ONNX's repeated key (#1026) and
+> `installed-metadata-ambiguous` (#1017). Two get no record
 > (owner, 2026-12-30): `file-discovery-conflict` and the `dist-info-ambiguous`
 > `WARNING:` ([conflict.md](conflict.md#sites-of-rules-9-and-10)).
 
@@ -54,7 +55,7 @@ ruling pages: corrections are made in place; what it added is marked
 | 8.3a `unification/2` | done, #703 | `provenance.py:66` |
 | 8.3b `artifact-metadata/3` | built | [as built](wiring-step-8/artifact-metadata-as-built.md) |
 | 8.3c `enrichment/2` | built | [as built](wiring-step-8/enrichment-record-as-built.md); the card's licence and dataset keep their old entries on the element (7.3) |
-| 8.4 a record at selections with none | `fragment-conflict` built ([as built](wiring-step-8/fragment-conflict-as-built.md)); three sites left, two get none (above) | `tie-break` is written by `loom merge` alone |
+| 8.4 a record at selections with none | `fragment-conflict` built ([as built](wiring-step-8/fragment-conflict-as-built.md)), and three sites for 0.26.1; two get none (above) | `tie-break` is written by `loom merge` alone |
 | 8.5 one run-record scope per element | built | [as built](wiring-step-8/one-run-record-scope-as-built.md) |
 | Q13 b, key `eligibility_rule` | built (slice 2), held, not written | [as built](wiring-step-8/candidate-holds-claim-as-built.md) |
 | Q14 B, Q18 B | built and written (slices 1, 3b, 7a, 10) | [as built](wiring-step-8/rulings-14-18-as-built.md); `selected` in the declared slot where the record names a rule for it |
