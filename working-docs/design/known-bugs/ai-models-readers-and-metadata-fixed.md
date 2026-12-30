@@ -258,9 +258,9 @@ Found by the fact-check of the AI SBOM workshop paper against 0.24.0
 - [x] **A malformed tensor dimension leaves no word in the SBOM (S, 0.26.1).**
   Fixed by #000: the count is claimed `not-measured`, `source-malformed`, the
   `Note` saying that a dimension is no count, as for a Core ML weight blob stated
-  with two element counts. The file has no `partial` outcome for it, as `partial`
-  may not carry that reason
-  ([reason.md](../provenance-taxonomy/reason.md)). A dimension with no fixed size
+  with two element counts. The claim carries the reason; the source outcome stays as
+  it is, by design (`partial` may not carry that reason,
+  [reason.md](../provenance-taxonomy/reason.md)). A dimension with no fixed size
   (Core ML `unknown`, PT2 symbolic) is `format-unsupported` instead, with it.
   *Found 2026-12-29, reading of the user pages.*
 - [x] **Two old Keras layouts give no input shape (S, 0.26.1).** Fixed by #000: a
