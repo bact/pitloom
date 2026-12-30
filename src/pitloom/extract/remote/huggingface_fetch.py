@@ -423,6 +423,8 @@ class HubLicence(NamedTuple):
     #: The card's value that names no licence (``other``), as written, for
     #: ``extra_data["hf.license_raw"]``.
     vague: str | None = None
+    #: Whether a licence text of the card held a lone surrogate.
+    lone: bool = False
 
 
 def _resolve_license(
@@ -446,17 +448,16 @@ def _resolve_license(
     stated = card_licences(card_data, repo_page_url(model_id))
     from_card = card_claim(cm.LICENSE_FIELD, CARD_LICENSE_POINTER, repo)
     if stated.other:
-        places = zip(stated.texts, stated.pointers, strict=True)
         provenance[cm.LICENSE_FIELD] = claims_entry(
             *(
                 replace(card_claim(cm.LICENSE_FIELD, at, repo), value=text)
-                for text, at in places
+                for text, at in stated.stated
             )
         )
     elif stated.texts:
         record_claim(provenance, from_card)
     if stated.texts:
-        return HubLicence(stated.texts[0], stated.further, stated.vague)
+        return HubLicence(stated.texts[0], stated.further, stated.vague, stated.lone)
 
     detected_id, file = _detect_license_from_hf_files(
         hub, model_id, revision=revision, license_files=hub_info.get("license_files")

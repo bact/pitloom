@@ -147,7 +147,7 @@ def test_the_name_of_an_other_in_a_list(
     found = card_licences(card, "c.md")
     assert (found.texts, found.vague) == (texts, vague)
     if pointers is not None:
-        assert found.pointers == pointers
+        assert tuple(at for _, at in found.stated) == pointers
 
 
 @pytest.mark.parametrize(

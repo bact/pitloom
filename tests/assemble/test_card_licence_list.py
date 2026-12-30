@@ -156,3 +156,57 @@ def test_a_local_card_licence_that_is_no_text_is_said(
     )
     assert said(graph, _model(graph)["spdxId"]).declared == []
     assert "model card license is not a text" in caplog.text
+
+
+def _sbom(route: str, folder: Path, own: bytes | None = None, **card: Any) -> str:
+    """The SBOM of a model on *route* whose card has the keys *card*; a local
+    file states the licence *own*, or none."""
+    if route == "hub":
+        with _patch_hf_calls(card_data=_make_card_data() | card):
+            return generate_model_sbom("acme/model", creation_metadata=CREATED)
+    model = _local(folder / "m", "mit")
+    if own is not None:
+        header = b'{"__metadata__":{"license":"%s"}}' % own
+        model.write_bytes(struct.pack("<Q", len(header)) + header)
+    # JSON is YAML, and writes a lone surrogate as an escape
+    text = f"---\n{json.dumps(card)}\n---\n"
+    (model.parent / "README.md").write_text(text, "utf-8")
+    return generate_model_sbom(model, creation_metadata=CREATED, enrich=True)
+
+
+@pytest.mark.parametrize(
+    ("licences", "name", "declared"),
+    [
+        (["mit", "other"], "Acme \ud800", ["Acme \\ud800", "MIT"]),
+        (["mit", "other"], "Acme \ud83d\ude00", ["Acme \\ud83d\\ude00", "MIT"]),
+        (["mit", "B\ud800", "other"], "Acme", ["Acme", "B\\ud800", "MIT"]),
+        (["mit", "B\ud800", "B\\ud800", "other"], "Acme", ["Acme", "B\\ud800", "MIT"]),
+        (["mit", "B\\ud800", "other"], "B\ud800", ["B\\ud800", "MIT"]),
+    ],
+    ids=["name", "pair", "item", "equal-items", "equal-name"],
+)
+@pytest.mark.parametrize("route", ["hub", "local", "beside"])
+def test_a_lone_surrogate_is_written_as_text(
+    route: str,
+    licences: list[str],
+    name: str,
+    declared: list[str],
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Two texts equal once escaped are one licence, on every route."""
+    own = b"MIT" if route == "beside" else None
+    graph = graph_of_sbom(
+        _sbom(route, tmp_path, own, license=licences, license_name=name)
+    )
+    assert sorted(said(graph, _model(graph)["spdxId"]).declared) == declared
+    assert caplog.text.count("lone surrogates written") == 1
+
+
+@pytest.mark.parametrize("route", ["hub", "local", "beside"])
+def test_two_licences_equal_once_escaped(route: str, tmp_path: Path) -> None:
+    own = b"MIT" if route == "beside" else None
+    listed = ["A\ud800", "A\\ud800"]
+    graph = graph_of_sbom(_sbom(route, tmp_path, own, license=listed))
+    declared = said(graph, _model(graph)["spdxId"]).declared
+    assert sorted(declared) == ["A\\ud800", *(["MIT"] if own else [])]

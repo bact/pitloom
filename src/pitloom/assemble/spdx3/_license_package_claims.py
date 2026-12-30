@@ -41,7 +41,11 @@ from pitloom.core.invocation import called_by_script
 from pitloom.core.licence_claims import licence_claims
 from pitloom.core.license_text_ref import text_ref
 from pitloom.extract._license_change import ValueChange, value_change
-from pitloom.extract._license_classify import ClassifiedLicense, same_licence
+from pitloom.extract._license_classify import (
+    ClassifiedLicense,
+    licence_identity,
+    same_licence,
+)
 from pitloom.extract._license_compare import same_place
 from pitloom.extract._license_resolve import resolve_value
 from pitloom.extract._license_root import (
@@ -301,14 +305,27 @@ def _shared_out(
     """
     read = [(value, recorded_licence(value)) for value in values]
     stated = [(value, licence) for value, licence in read if licence is not None]
+    # As _is_of() compares a claim with one licence, by a key: a card can list
+    # thousands, each with its claim.
+    shown: dict[str, list[int]] = {}
+    known: dict[str | None, list[int]] = {}
+    for at, (_, licence) in enumerate(stated):
+        shown.setdefault(_shown(licence), []).append(at)
+        known.setdefault(licence_identity(licence.value), []).append(at)
+    claims_of: list[list[cm.Claim]] = [[] for _ in stated]
     for claim in claims:
-        if claim.value is None or any(_is_of(claim, one) for _, one in stated):
-            continue
-        listed = ", ".join(licence.value for _, licence in stated)
-        raise contradicting_entry(cm.LICENSE_FIELD, claim, listed)
+        given = claim.value
+        places: Iterable[int] = range(len(stated))
+        if given is not None:
+            named = known.get(licence_identity(given), ())
+            places = {*shown.get(given, ()), *named}
+            if not places:
+                listed = ", ".join(licence.value for _, licence in stated)
+                raise contradicting_entry(cm.LICENSE_FIELD, claim, listed)
+        for at in places:
+            claims_of[at].append(claim)
     found: list[RootLicence] = []
-    for value, licence in stated:
-        own = [c for c in claims if c.value is None or _is_of(c, licence)]
+    for (value, _), own in zip(stated, claims_of, strict=True):
         if not own and called_by_script():
             own = [*licence_claims("", cm.LICENSE_FIELD)]
         found += (RootLicence(value, claims_entry(held=(one,))) for one in own)

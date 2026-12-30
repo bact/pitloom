@@ -28,6 +28,7 @@ from typing import Final, NamedTuple
 from pitloom.core.dataset_metadata import FurtherLicences
 from pitloom.core.licence_list import read_list
 from pitloom.core.repeated_objects import each_once
+from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.extract._license_classify import (
     classify_license,
     is_vague_license_value,
@@ -80,7 +81,8 @@ class OtherLicence(NamedTuple):
 
 
 class CardLicences(NamedTuple):
-    """What a card's ``license`` states."""
+    """What a card's ``license`` states: its texts as an SBOM can hold them,
+    a lone surrogate written as text."""
 
     #: Each licence it names, in its order; ``NOASSERTION`` when it states
     #: that alone.
@@ -91,13 +93,20 @@ class CardLicences(NamedTuple):
     vague: str | None = None
     #: The one of :attr:`texts` that ``license_name`` states.
     other: OtherLicence | None = None
+    #: Whether a text of the card held a lone surrogate, for the warning.
+    lone: bool = False
 
     @property
-    def pointers(self) -> tuple[str | tuple[str, ...], ...]:
-        """Where the card states each of :attr:`texts`."""
+    def stated(self) -> tuple[tuple[str, str | tuple[str, ...]], ...]:
+        """Each of :attr:`texts` with where the card states it."""
         other = self.other
         return tuple(
-            other.pointers if other and text == other.text else CARD_LICENSE_POINTER
+            (
+                text,
+                other.pointers
+                if other and text == other.text
+                else CARD_LICENSE_POINTER,
+            )
             for text in self.texts
         )
 
@@ -210,7 +219,8 @@ def card_licences(frontmatter: Mapping[str, object], card: str) -> CardLicences:
     warning) states."""
     left: list[str] = []
     vague = weak = None
-    stated = _texts(frontmatter.get("license"), card)
+    # Before any two are compared: two texts can be equal once escaped.
+    stated, lone = escape_lone_surrogates_in(_texts(frontmatter.get("license"), card))
     for text in stated:
         if is_vague_license_value(text):
             left.append(text)
@@ -222,14 +232,17 @@ def card_licences(frontmatter: Mapping[str, object], card: str) -> CardLicences:
     if len(left) == len(stated):
         return CardLicences(() if weak is None else (weak,), vague)
     has_other = any(text.lower() == _OTHER for text in left)
-    other = _other_licence(frontmatter, card) if has_other else None
+    other, lone_other = escape_lone_surrogates_in(
+        _other_licence(frontmatter, card) if has_other else None
+    )
+    lone = lone or lone_other
     if other:
         left = [text for text in left if text.lower() != _OTHER]
     texts = read_list(_KIND, _by_licence(stated, other).values()).statements
     if other and (other.text not in texts or other.text in stated):
         other = None  # the list states that licence itself
     if not left:
-        return CardLicences(texts, other=other)
+        return CardLicences(texts, other=other, lone=lone)
     left_out = ", ".join(dict.fromkeys(left))
     emit(
         log,
@@ -241,4 +254,4 @@ def card_licences(frontmatter: Mapping[str, object], card: str) -> CardLicences:
         license=left_out,
         expression=", ".join(texts),
     )
-    return CardLicences(texts, left_out, other)
+    return CardLicences(texts, left_out, other, lone)

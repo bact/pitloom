@@ -69,7 +69,6 @@ from pitloom.enrich._readme_licence import (
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.extract._beside import LeftFolderError, link_leaves, open_regular
 from pitloom.extract.card_licence import (
-    CARD_LICENSE_POINTER,
     CardLicences,
     card_licences,
 )
@@ -395,8 +394,8 @@ class ReadmeEnricher:
         # Only the keys read below, and only their texts: YAML aliases
         # make the whole frontmatter an expanded tree of exponential size (or
         # a cycle), and a list one text repeated past any size: each object
-        # is read once. A "\ud800" in YAML is a lone
-        # surrogate no output can hold.
+        # is read once. A "\ud800" in YAML is a lone surrogate no output can
+        # hold: card_licences() has escaped its own.
         licences = (
             CardLicences()
             if keeps_own_licence(model)
@@ -408,33 +407,30 @@ class ReadmeEnricher:
         read = {
             "base_model": base_model_texts(frontmatter.get("base_model"), card_path),
             "base_model_relation": None if relation is None else relation.word,
-            "license": licences.texts or ((licences.vague,) if licences.vague else ()),
-            "license_raw": licences.vague,
-            "license_name": licences.other.name if licences.other else None,
             "datasets": card_dataset_texts(frontmatter.get("datasets"), card_path),
         }
         read, lone = escape_lone_surrogates_in(read)
-        if lone:
+        if lone or licences.lone:
             warn_lone_surrogates(log, file=card_path, once=True)
         if relation is not None:
             relation = relation._replace(word=read["base_model_relation"])
 
-        left_out = read["license_raw"] if licences.texts else None
+        # A value that names no licence stands where the card states no other.
+        alone = CardLicences((licences.vague,) if licences.vague else ())
         silent = not model.license
         changed = add_card_licences(
             model,
             CardLicenceText(
-                tuple(read["license"]),
-                licences.pointers or (CARD_LICENSE_POINTER,) * len(read["license"]),
-                left_out,
-                read["license_name"],
+                licences.stated or alone.stated,
+                licences.vague if licences.texts else None,
+                licences.other.name if licences.other else None,
                 card_path.name,
                 str(card_path),
             ),
         )
         if licences.vague and (silent or changed):
             # as a Hub card's: the value that names no licence, as written
-            model.extra_data.setdefault("hf.license_raw", read["license_raw"])
+            model.extra_data.setdefault("hf.license_raw", licences.vague)
 
         bases = add_card_base_models(model, read["base_model"], card_path, relation)
         changed += bases.fields
