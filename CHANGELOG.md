@@ -49,13 +49,13 @@ and this project adheres to
   one line, no longer guessed from `__about__.py` ([#1015])
 - Python's own warnings about a project's source, such as an invalid escape,
   are no longer printed ([#1015])
+- A merge of two SBOMs of one package read from two Git commits keeps the
+  `swhid` of the commit its download location names, with a warning ([#1022])
 - The lines on a URL credential show the address that holds it, masked, and none of
   the text beside it; the id of an element is cut at 500 characters ([#000])
 - A URL with a credential inside a declared licence of one line (500 characters
   at most), such as `Acme (https://user:pw@host/x)`, is warned of; `refuse`
   refuses it ([#000])
-- A merge of two SBOMs of one package read from two Git commits keeps the
-  `swhid` of the commit its download location names, with a warning ([#1022])
 
 ## [0.26.0] - 2026-12-30
 
