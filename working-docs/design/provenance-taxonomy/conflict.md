@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -295,7 +295,7 @@ is work for the code stage under "What is recorded", item 1.
 | `fragment-conflict`: `assemble/spdx3/_fragments_props.py` (`_merge_scalar`, `_merge_colliding_entry`) | a property, or a dictionary key, set twice: the value merged first stays (the project's own element, then the fragments in merge order; `loom merge` merges its files sorted by name, `assemble/spdx3/_fragments_read.py`, `fragment_files`) | `source-order` (rule 5), also between configured fragments; `tie-break` between two files of `loom merge` | yes, and one `WARNING:` naming kept and dropped |
 | `installed-metadata-ambiguous`: `extract/project/installed.py` (`_sort_key`, `_discover_candidate`) | several in-tree `.dist-info`/`.egg-info` of the project: `.dist-info` before `.egg-info`, then by marker path | `source-order` (the kind), then `tie-break` (the path) | no: one `WARNING:` listing the candidates |
 | `file-discovery-conflict`: `core/_models_wheel_setuptools.py` (`_dedupe_by_distribution_path`) | two source files of one wheel path: the first found stays | `tie-break` (the discovery order). A member of a file set, not a field's value | no: one `WARNING:` |
-| `model-field-conflict`, ONNX: `extract/ai_model/onnx.py` (`_extract_onnx_properties`, `_warn_repeated_keys`) | a `metadata_props` key repeated: the last value stays, as protobuf keeps it | not decided: the format's own reading (`source-order` on one source) or `tie-break` | no: one `WARNING:` naming the keys |
+| `model-field-conflict`, ONNX: `extract/ai_model/onnx.py` (`_extract_onnx_properties`, `_warn_repeated_keys`) | a `metadata_props` key repeated: the last value stays, as protobuf keeps it | `source-order`: the format's own reading | yes, and one `WARNING:` naming the values |
 | `lock-entry-conflict`: `extract/lock/_pins.py` (`resolve_pinned_dependencies`), `assemble/spdx3/_document_locked_deps.py` (`_dedup_and_locked_versions`) | one package at several versions in a lock, or in the locked dependencies of a document: no pin is written (a `requirements.txt` is dropped whole) | `no-rule` | no: the versions are on the `WARNING:` line only |
 | `dist-info-ambiguous`, `WARNING:` route: `core/wheel_dist_info.py` (`resolve_own_dist_info`), `extract/wheel.py` (`read_wheel`) | several top-level `.dist-info` that the file name does not pick: none is read; the package is named `unknown` | `no-rule` (the name is a candidate stand-in; the members are open under C7) | no |
 
