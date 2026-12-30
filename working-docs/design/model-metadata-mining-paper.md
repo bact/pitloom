@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-29
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -119,8 +119,10 @@ What the pilots teach for the design:
 
 ## Data after 0.26.0
 
-SBOM-MinBench reads with Pitloom and LicenseID (owner, 2026-12-29): once 0.26.0
-is out, run it again and collect more. The owner commits to that repository.
+SBOM-MinBench reads with Pitloom and LicenseID: once 0.26.1 and 0.26.2 are
+finished (owner, 2026-12-30), run it again with 0.26.2 and collect more. The
+steps below were written for 0.26.0: read 0.26.2 for it, and try the pins again.
+The owner commits to that repository.
 
 1. Raise its pins, Pitloom 0.25.1 to 0.26.0 and LicenseID 0.10.0 to the version
    0.26.0 is tested with. Tried on 2026-12-29 with a copy: every Pitloom function

@@ -255,9 +255,9 @@ and counts are in
 [message-catalogue-migration-plan.md](message-catalogue-migration-plan.md).
 
 - [ ] **LLMSC 2027 paper camera-ready** (user, 2026-11-23): keep its structure,
-  update only the data. First thing after 0.26.0 (user, 2026-12-29): run
-  SBOM-MinBench and its header probe again with 0.26.0, and use the numbers here
-  and in the MSR idea. Steps:
+  update only the data. After 0.26.1 and 0.26.2 are finished (user,
+  2026-12-30): run SBOM-MinBench and its header probe again with 0.26.2, and use
+  the numbers here and in the MSR idea. Steps:
   [model-metadata-mining-paper.md](model-metadata-mining-paper.md#data-after-0260).
 - [ ] **Message review before 0.26.0**: inputs with a known problem, their
   lines and records against the docs. See [message-review.md](message-review.md).
