@@ -38,6 +38,8 @@ and this project adheres to
 - `loom env` warns of such a folder ([#1021])
 - A dependency locked at several versions has the installed version only if it is
   one of them, else none (`[dependency-pin-conflict/not-locked]`) ([#1024])
+- A Model Provenance Kit scan that compared no weights, its fingerprints not
+  installed, is recorded `no-reference`, no longer `no-match` ([#1025])
 
 ### Fixed
 
@@ -975,6 +977,7 @@ and this project adheres to
 [#1017]: https://github.com/bact/pitloom/pull/1017
 [#1021]: https://github.com/bact/pitloom/pull/1021
 [#1024]: https://github.com/bact/pitloom/pull/1024
+[#1025]: https://github.com/bact/pitloom/pull/1025
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
