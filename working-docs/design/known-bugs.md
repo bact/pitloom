@@ -60,7 +60,7 @@ lists its open entries first, ranked as described under
 | - | -: | -: | -: | -: | -: | -: | -: | -: |
 | [AI model readers and metadata](known-bugs/ai-models-readers-and-metadata.md) | - | - | - | 33 | 10 | - | 43 | 2 |
 | [AI model readers and metadata, fixed](known-bugs/ai-models-readers-and-metadata-fixed.md) | - | - | - | - | - | - | - | 29 |
-| [Licences and LicenseID](known-bugs/licences-and-licenseid.md) | - | - | 3 | 3 | 20 | - | 26 | 25 |
+| [Licences and LicenseID](known-bugs/licences-and-licenseid.md) | - | - | 3 | 3 | 22 | - | 28 | 25 |
 | [ID registry and identity](known-bugs/id-registry-and-identity.md) | - | 2 | - | - | 28 | 1 | 31 | 18 |
 | [Messages, catalogue and provenance](known-bugs/messages-and-provenance.md) | - | - | - | 3 | 44 | - | 47 | - |
 | [Messages, catalogue and provenance, fixed](known-bugs/messages-and-provenance-fixed.md) | - | - | - | - | - | - | - | 19 |
@@ -72,7 +72,7 @@ lists its open entries first, ranked as described under
 | [Process, tooling and release checks](known-bugs/process-tooling-and-release-checks.md) | - | - | - | 2 | 10 | - | 12 | 12 |
 | [Extraction, fragments and merge, fixed](known-bugs/extraction-and-fragments-fixed.md) | - | - | - | - | - | - | - | 9 |
 | [Lock and pin files](known-bugs/lock-files.md) | - | - | - | - | 10 | - | 10 | - |
-| **Total** | **-** | **2** | **7** | **56** | **243** | **3** | **311** | **157** |
+| **Total** | **-** | **2** | **7** | **56** | **240** | **3** | **308** | **158** |
 
 Open = the `- [ ]` entries plus the Leads, which are plain bullets with no box;
 Fixed = the `- [x]` entries. The P and Found columns count `- [ ]` entries only.

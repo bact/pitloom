@@ -210,7 +210,15 @@ entries come first; fixed entries stay in the last section for history.
   after an offer. Left: a term added before or after the text (MIT, then a
   no-commercial-use sentence); a tie that a stated id settles; an offered text
   cut short, which LicenseID does not locate; a Hub model's licence files (slice
-  7.2g). *Found 2026-12-28, message review.*
+  7.2g). Measured, no general rule:
+  [licence-text-added-words.md](../licence-text-added-words.md). *Found 2026-12-28, message review.*
+- [ ] **An exception beside a GNU licence is not in the licence read (S-M).**
+  `offlineimap` (OpenSSL) reads as `GPL-2.0-or-later`, `pygit2` as `GPL-2.0`.
+  LicenseID names the first exception, not the second. *Found 2026-12-30, [as
+  measured](../licence-text-added-words.md#an-exception-beside-a-gnu-licence).*
+- [ ] **A bundled part's licence is read as the package's (low).** `matplotlib`
+  is declared OFL-1.1, a font's, from the end of its licence text. *Found
+  2026-12-30, [as measured](../licence-text-added-words.md#a-licence-far-down-a-file).*
 - [ ] **A harmless licence text is a near miss (low).** About 20 of 3,300 real
   files: a holder's name in the third clause of BSD, `don't` for `do not`. And 26 List
   licences of under 40 words (`Fair`, `SunPro`) with any other line, a copyright
