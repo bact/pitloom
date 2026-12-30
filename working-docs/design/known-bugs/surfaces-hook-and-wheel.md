@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-28
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -59,42 +59,37 @@ entries come first; fixed entries stay in the last section for history.
   dependencies installed in it have no version, licence or author in the SBOM,
   as if not installed (`importlib.metadata` skips the folder), and no line says
   why. Fix: list each folder of `sys.path` once and say a refusal
-  (`dir-unlistable`). *Found 2026-12-25, review of #000.*
+  (`dir-unlistable`). *Found 2026-12-25, review of #1036.*
 - [ ] **A `setup.cfg` section written `[metadata.]` is not read (low).**
   setuptools reads it as `[metadata]`; Pitloom's metadata reader does not, so a
   `version = 1.5` there is not in the SBOM, with no line. The file list does
   follow setuptools. *Found 2026-12-29, probe.*
-- [ ] **PDM's `[dynamic-field-needs-build]` line says "version not recorded"
-  where another source gives the version (low, 0.26.1).** An unpacked sdist
-  with `[tool.pdm.version] source = "call"` and a `PKG-INFO` of version 3.3:
-  the line is said, and the SBOM has 3.3. Say it as `VERSION_LINE` is, once no source gave one.
-  *Found 2026-12-29, review.*
 - [ ] **A PDM project's package folder that cannot be listed under `src` gives
   an empty file list without a line (S).** pdm-backend finds no package there
   and lists nothing. Fix: as for Hatchling, give the places it looks in to
-  `note_refused` (`_models_wheel_pdm.py`). *Found 2026-12-25, review of #000.*
+  `note_refused` (`_models_wheel_pdm.py`). *Found 2026-12-25, review of #1036.*
 - [ ] **PDM `includes` under a folder that cannot be opened lists nothing
   without a line (S).** `pdm-backend` globs each pattern of
   `[tool.pdm.build] includes`, and `glob` passes over a refused `src`. Fix: as
-  above. *Found 2026-12-26, review of #000.*
+  above. *Found 2026-12-26, review of #1036.*
 - [ ] **setuptools `package-data` in a subfolder that can be listed but not
   searched is left out without a line (S).** Each match of the glob is asked for
   with `os.path.isfile()`, which answers `False` there, and no listing fails.
   Fix: give the matches to `note_refused` (`_models_wheel_setuptools.py`).
-  *Found 2026-12-26, review of #000.*
+  *Found 2026-12-26, review of #1036.*
 - [ ] **A Poetry project whose `src` cannot be opened is said to have no package
   on Python 3.14 (S).** `Path.is_dir()` answers `False` there, so the line says
-  "not found", not the refusal. *Found 2026-12-26, review of #000.*
+  "not found", not the refusal. *Found 2026-12-26, review of #1036.*
 - [ ] **`loom env` leaves out a package installed in a ZIP archive without a
   line (S).** `pipdeptree` (4.2.23) does not list one, damaged or not. *Found
-  2026-12-26, review of #000.*
+  2026-12-26, review of #1036.*
 - [ ] **A damaged `METADATA` in a ZIP archive on `PYTHONPATH` ends every command
   at import (S).** `rdflib` asks `importlib.metadata` for every entry point
-  before Pitloom starts. *Found 2026-12-26, review of #000.*
+  before Pitloom starts. *Found 2026-12-26, review of #1036.*
 - [ ] **A dependency whose own finder cannot say where its files are has no
   licence from them, without a line (S).** `installed_files`
   (`core_metadata_text.py`) takes each file as not there. *Found 2026-12-26,
-  review of #000.*
+  review of #1036.*
 - [ ] **`verify-wheel` compares no file hash (S).** `embed-wheel --sbom` warns
   when the SBOM lists a file of the wheel with another SHA-256 or SHA-512
   (`wheel-sbom-conflict`); `verify-wheel` on the same wheel later prints
@@ -353,3 +348,6 @@ release ships.
   too. Parse failure of a
   file the user named should be an error before the wheel is written.
   *Found 2026-10-28, 0.21.0 release review.*
+- [x] **PDM's `[dynamic-field-needs-build]` line says "version not recorded"
+  where another source gives the version (low).** Fixed in 0.26.1 (#1032): said
+  when the SBOM is made, as `VERSION_LINE` is. *Found 2026-12-29, review.*

@@ -27,7 +27,7 @@ release ships.
   `extract/project/_setup_cfg_directives.py` and
   `core/_models_wheel_setuptools.py`. Not run on a 3.10 build; the repro is
   the usage scan's (a chain of about 150,000 links under `ulimit -s 2048`).
-  *Done 2026-12-28 (#000): reproduced on 3.10 for `setup.py` and a Flit module;
+  *Done 2026-12-28 (#1036): reproduced on 3.10 for `setup.py` and a Flit module;
   both are parsed with `extract/python_parse.py` now. Setuptools' own read of a
   `setup.cfg` `attr:` module still crashed there.*
   *Found 2026-11-03, review of the 0.22.1 release.*
@@ -38,7 +38,7 @@ release ships.
   times faster with identical output on 15,000 fuzz programs, but it turns
   `_UsageOverCap` into `None` beyond the cap, which changes what the caller reports
   there. Decide that first.
-  *Done 2026-12-28 (#000): each expression is read once, its parts first, and
+  *Done 2026-12-28 (#1036): each expression is read once, its parts first, and
   one over a cap is remembered as such, so callers see what they saw.*
   *Found 2026-11-03, review of the 0.22.1 release.*
 - [x] **A host thread started during the usage scan's thread start may get the

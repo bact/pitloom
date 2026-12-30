@@ -477,5 +477,5 @@ release ships.
 - [x] **`registry_base_dir("")` and `registry_key_for_path(registry, "")` answer
   an empty path (S).** They give `''` and `'.'`; the other functions of the
   library refuse one (`option-invalid`). For 0.26.1.
-  Fixed by #000: `option-invalid` for both, and for what is no path.
+  Fixed by #1036: `option-invalid` for both, and for what is no path.
   *Found 2026-12-29, reading of the user pages.*

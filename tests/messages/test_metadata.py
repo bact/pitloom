@@ -338,15 +338,6 @@ _FLIT = (
     ("text", "member", "expected"),
     [
         (
-            _PDM + '[tool.pdm.version]\nsource = "call"\ngetter = "x:y"\n',
-            None,
-            (
-                "dynamic-field-needs-build",
-                "PDM version source call is not resolvable without running "
-                "project code",
-            ),
-        ),
-        (
             _PDM + '[tool.pdm.version]\nsource = "file"\npath = "d/__init__.py"\n',
             "d/__init__.py",
             ("dynamic-field-unusable", "PDM dynamic version not resolved; "),
@@ -357,7 +348,7 @@ _FLIT = (
             ("dynamic-field-unusable", "Flit dynamic metadata not resolved; "),
         ),
     ],
-    ids=["pdm-source", "pdm-failed", "flit-failed"],
+    ids=["pdm-failed", "flit-failed"],
 )
 @pytest.mark.parametrize("quiet", [False, True], ids=["said", "quiet"])
 def test_a_dynamic_field_a_backend_cannot_resolve_is_said_once_with_its_code(

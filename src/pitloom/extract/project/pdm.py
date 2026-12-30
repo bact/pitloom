@@ -50,7 +50,7 @@ import tempfile
 import uuid
 from contextlib import nullcontext
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any, TypeAlias
 
 from pitloom.core import claim as cm
 from pitloom.core._project_code import ProjectCode, project_code
@@ -75,6 +75,12 @@ from pitloom.messages.dynamic_fields import (
     PDM_SOURCE_BUILD_LINES,
     PDM_SOURCE_LINE,
 )
+
+if TYPE_CHECKING:
+    from pitloom.messages import Line, Twins
+
+    #: A version source left to a build, and the line that tells of it.
+    UnreadVersions: TypeAlias = list[tuple[str, Line | Twins[Line]]]
 
 log = logging.getLogger(__name__)
 
@@ -266,9 +272,19 @@ def _version_context(builder: Any, project_dir: Path) -> Any:
     )
 
 
-def _say_needs_build(project_dir: Path, source: str, code: ProjectCode) -> None:
-    """Say that the version's *source* is resolved by project code alone, and
-    by which option where one lets it run (*code*)."""
+# pylint: disable-next=too-many-arguments
+def _tell_needs_build(
+    project_dir: Path,
+    source: str,
+    code: ProjectCode,
+    *,
+    quiet: bool,
+    said: set[str] | None,
+    later: UnreadVersions | None,
+) -> None:
+    """Tell that the version's *source* is resolved by project code alone, and
+    by which option where one lets it run (*code*): put in *later* for the
+    caller to say, else said here, as *quiet* and *said* have it."""
     offered = code is ProjectCode.LEFT_OUT and not in_remote_clone()
     if source in _PATTERN_REFUSALS:
         line = PDM_PATTERN_BUILD_LINES if offered else PDM_PATTERN_LINE
@@ -276,6 +292,12 @@ def _say_needs_build(project_dir: Path, source: str, code: ProjectCode) -> None:
         line = PDM_SOURCE_BUILD_LINES
     else:
         line = PDM_SOURCE_LINE
+    if later is not None:
+        later.append((source, line))
+        return
+    _add_version(said)
+    if quiet:
+        return
     emit(
         log,
         DYNAMIC_FIELD_NEEDS_BUILD,
@@ -350,7 +372,7 @@ def _resolved(
         return str(resolve(context, **options)), options
 
 
-# pylint: disable-next=too-many-return-statements
+# pylint: disable-next=too-many-arguments,too-many-return-statements
 def resolve_pdm_dynamic_version(
     project_dir: Path,
     data: dict[str, Any],
@@ -359,6 +381,7 @@ def resolve_pdm_dynamic_version(
     quiet: bool = False,
     said: set[str] | None = None,
     allow_build: bool | None = None,
+    later: UnreadVersions | None = None,
 ) -> tuple[str | None, str | None]:
     """Resolve PDM's dynamic ``version`` field from ``[tool.pdm.version]``.
 
@@ -373,6 +396,8 @@ def resolve_pdm_dynamic_version(
     :func:`pitloom.extract.project.read_project`'s own ``quiet``. *said*
     gets ``"version"`` when such a line tells of it, *quiet* or not.
     *allow_build*: see :func:`pitloom.extract.project.read_project`.
+    *later* gets a source left to a build, *quiet* or not, in place of its
+    line and *said*: a source read later may still give the version.
     """
     if "version" not in dynamic_fields:
         return None, None
@@ -386,17 +411,17 @@ def resolve_pdm_dynamic_version(
     if source is None:
         return None, None
     if source not in _RESOLVABLE_SOURCES:
-        _add_version(said)
-        if not quiet:
-            _say_needs_build(project_dir, source, code)
+        _tell_needs_build(
+            project_dir, source, code, quiet=quiet, said=said, later=later
+        )
         return None, None
 
     try:
         version, options = _resolved(project_dir, source, version_config, code)
     except RepositoryFilterError:
-        _add_version(said)
-        if not quiet:
-            _say_needs_build(project_dir, _FILTERED, code)
+        _tell_needs_build(
+            project_dir, _FILTERED, code, quiet=quiet, said=said, later=later
+        )
         return None, None
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:

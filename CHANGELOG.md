@@ -102,6 +102,8 @@ and this project adheres to
 - "Or any later version" or "only" in a notice above a whole GPL, LGPL or AGPL
   text is read: such a package concludes `GPL-2.0-or-later`, no longer
   `GPL-2.0-only`; metadata that states the other is a conflict ([#1029])
+- The line on a PDM version source left to a build is said only where no other
+  source, such as an unpacked sdist's `PKG-INFO`, gives the version ([#1032])
 - Every `[license-conflict]` line names a project's `pyproject.toml` from the
   project's directory ([#000])
 - `registry_base_dir()` and `registry_key_for_path()` refuse an empty path, no
@@ -1021,7 +1023,9 @@ and this project adheres to
 [#1023]: https://github.com/bact/pitloom/pull/1023
 [#1016]: https://github.com/bact/pitloom/pull/1016
 [#1022]: https://github.com/bact/pitloom/pull/1022
+[#1032]: https://github.com/bact/pitloom/pull/1032
 [#1015]: https://github.com/bact/pitloom/pull/1015
+[#000]: https://github.com/bact/pitloom/pull/000
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#1029]: https://github.com/bact/pitloom/pull/1029
 [#1017]: https://github.com/bact/pitloom/pull/1017
@@ -1029,7 +1033,6 @@ and this project adheres to
 [#1024]: https://github.com/bact/pitloom/pull/1024
 [#1025]: https://github.com/bact/pitloom/pull/1025
 [#1026]: https://github.com/bact/pitloom/pull/1026
-[#000]: https://github.com/bact/pitloom/pull/000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

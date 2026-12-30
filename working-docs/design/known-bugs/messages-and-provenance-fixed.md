@@ -183,7 +183,7 @@ release ships.
   0.26.0 says it (`project-name-missing`, a `WARNING:`). Make it the `ERROR:` a
   nameless `[project]` is; decide `package-mode = false`, which needs no name. An
   sdist with no `Name` anywhere is a package named `unknown`, with no line.
-  Fixed by #000: an `ERROR:` for a Poetry project, as Poetry refuses it (not
+  Fixed by #1036: an `ERROR:` for a Poetry project, as Poetry refuses it (not
   with `package-mode = false`), and for neither table with a build backend that
   needs a name (Hatchling, Flit, PDM, Poetry, uv, scikit-build-core). setuptools, no `[build-system]` and a backend that may
   read the name elsewhere build it: still a `WARNING:`. An sdist or a wheel
@@ -193,12 +193,12 @@ release ships.
   `loom project pyproject.toml` says `project-not-found`; it is neither a
   directory nor an sdist: use `input-not-found`, as other files get.
   `tests/test_unreadable_input_surfaces.py` holds the present code.
-  Fixed by #000: `input-not-found`, `project path not found: '<path>' is not a
+  Fixed by #1036: `input-not-found`, `project path not found: '<path>' is not a
   directory or an sdist archive`, for every command and library call that reads a
   project, `embed-wheel` and `enrich --project-dir` included.
   *Found 2026-12-28, message review.*
 - [x] **One `pyproject.toml` is named two ways in one run (low, 0.26.1).** Two
   `license-conflict` lines say `FILE=./demo/pyproject.toml` and
   `FILE=pyproject.toml`. Use the project-relative form.
-  Fixed by #000: both say `FILE=pyproject.toml`.
+  Fixed by #1036: both say `FILE=pyproject.toml`.
   *Found 2026-12-28, message review.*
