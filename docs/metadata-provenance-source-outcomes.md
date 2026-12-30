@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -142,9 +142,9 @@ A run of the Model Provenance Kit (`--provenance-scan`, [Model Provenance
 Kit](model-provenance-kit.md)) that gave no claim of the model leaves one
 outcome, its `Source` the model file: `Outcome: inconclusive`, reason
 `no-match`, when the kit ran and confirmed no match, or `no-reference`, when
-it compared no weights, as it had no reference to compare them with (its
-weight fingerprints are not installed); `Outcome: failed` when a run gave no report, reason
-`tool-failed` when it did not finish properly (stopped at the time limit,
+its scan compared no weights, as it had no reference to compare them with
+(its weight fingerprints are not installed); `Outcome: failed` when a run
+gave no report, reason `tool-failed` when it did not finish properly (stopped at the time limit,
 its output over the cap, exited with an error status, wrote nothing, broke
 off, or was left running after its kill) and `tool-incompatible` when it
 wrote output Pitloom cannot read as a report; its `Note` names each run and

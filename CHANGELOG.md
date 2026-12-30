@@ -24,7 +24,7 @@ and this project adheres to
 
 ### Changed
 
-- A Model Provenance Kit run that compared no weights, its fingerprints not
+- A Model Provenance Kit scan that compared no weights, its fingerprints not
   installed, is recorded `no-reference`, no longer `no-match` ([#000])
 
 ### Fixed

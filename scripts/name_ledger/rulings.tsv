@@ -349,7 +349,7 @@ word-method-class	synthesized	ruled	name-ledger/README.md	2026-12-25	each of the
 word-no-claim-reason	names-no-license	ruled	reason.md	2026-12-08	its reasons are `several-texts`, `partial-notice`, `near-miss`, `tie-unbroken`, `no-match` and `names-no-license`		
 word-no-claim-reason	near-miss	ruled	reason.md	2026-12-08	its reasons are `several-texts`, `partial-notice`, `near-miss`, `tie-unbroken`, `no-match` and `names-no-license`		
 word-no-claim-reason	no-match	ruled	reason.md	2026-12-08	its reasons are `several-texts`, `partial-notice`, `near-miss`, `tie-unbroken`, `no-match` and `names-no-license`		
-word-no-claim-reason	no-reference	ruled	no-reference.md	2026-12-30	gets the reason		
+word-no-claim-reason	no-reference	ruled	no-reference.md	2026-12-30	`no-reference`, in 0.26.1		
 word-no-claim-reason	no-weight-signals	ruled	../../implementation/model-claims-replay/open-rulings/vocabulary-and-schema.md	2026-12-23	final as `no-weight-signals` (owner, 2026-12-23)		
 word-no-claim-reason	partial-notice	ruled	reason.md	2026-12-08	its reasons are `several-texts`, `partial-notice`, `near-miss`, `tie-unbroken`, `no-match` and `names-no-license`		
 word-no-claim-reason	several-texts	ruled	reason.md	2026-12-08	its reasons are `several-texts`, `partial-notice`, `near-miss`, `tie-unbroken`, `no-match` and `names-no-license`		

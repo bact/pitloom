@@ -30,8 +30,11 @@ catalogue's families and leaves a marker file,
   identifies it.
 
 :func:`holds_fingerprints` tells whether the database holds any weight
-fingerprint (a ``.parquet`` file), as a scan with none compares no weights:
-found by its files, not by the marker.
+fingerprint: a scan with none compares no weights. It looks for the files
+(``.parquet``, anywhere in the database), not for the marker.
+
+Both look at the database Pitloom's environment and the kit's installation
+name: a wrapper script that has the kit use another one is not seen through.
 
 A marker or a manifest that cannot be read, is no regular file (a FIFO
 is never waited on), or is not of that form, gives ``None``: no identity is

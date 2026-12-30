@@ -234,10 +234,6 @@ class KitRunner:
         reference: What identifies the kit's reference set
             (:func:`._kit_reference.reference_set`); ``None`` when the
             kit's version does, or nothing can be told.
-        fingerprints: Whether the kit's database holds a weight fingerprint
-            for a scan to compare with
-            (:func:`._kit_reference.holds_fingerprints`); ``None`` when
-            that cannot be told.
         endpoint_refusal: Why the ``HF_ENDPOINT`` the kit would get is not
             used, when Pitloom's own Hub check refuses it (then no Hub id
             is passed and the run is offline for the kit), offline too;
@@ -254,7 +250,6 @@ class KitRunner:
     version: str | None = None
     unsupported: bool = False
     reference: str | None = None
-    fingerprints: bool | None = None
     endpoint_refusal: str | None = None
     leading: tuple[str, ...] = ()
     _done: dict[_Run, RunResult] = field(default_factory=dict)
@@ -305,9 +300,15 @@ class KitRunner:
             version,
             unsupported,
             reference_set(executable),
-            holds_fingerprints(executable),
             None if refused is None else refused.why,
         )
+
+    def holds_fingerprints(self) -> bool | None:
+        """Whether the kit's database holds a weight fingerprint for a scan
+        to compare with (:func:`._kit_reference.holds_fingerprints`), looked
+        at now: asked after a scan, so that a download that ended during it
+        counts."""
+        return holds_fingerprints(self.executable)
 
     def results_for(
         self, model: AiModelMetadata, model_dir: Path | None

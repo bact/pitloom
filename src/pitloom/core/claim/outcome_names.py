@@ -6,12 +6,12 @@
 """The reasons of a model reader's limits and failures, the two of
 model provenance (weights not decoded, no writer yet; a format with no
 reader), the five of a tool run (held to a local cache; one that did not
-finish; one that does not apply; a report of no weight signals; no reference to compare
-with), the two
-of a licence file not read (past a limit, outside its project), and the
-two outcomes no caller records, from the one vocabulary
-(:mod:`pitloom.core.claim._vocab_outcome`),
-for a caller outside :mod:`pitloom.core.claim` (the other outcomes are public there).
+finish; one that does not apply; a report of no weight signals; no
+reference to compare with), the two of a licence file not read (past a
+limit, outside its project), and the two outcomes no caller records, from
+the one vocabulary (:mod:`pitloom.core.claim._vocab_outcome`), for a
+caller outside :mod:`pitloom.core.claim` (the other outcomes are public
+there).
 
 See also: :mod:`pitloom.core.claim` (the other outcomes and reasons) and
 :mod:`pitloom.extract._source_outcomes` (the records that carry these).

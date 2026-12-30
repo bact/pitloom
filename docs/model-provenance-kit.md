@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-17
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -34,6 +34,7 @@ name its executable with `--provenance-kit-command`:
 
 ```bash
 pipx install cisco-ai-provenance-kit     # or pip install, in its own venv
+provenancekit download-deepsignals-fingerprint   # the weights a scan compares with
 loom model ./my-model --enrich --provenance-scan
 loom project . --provenance-scan --provenance-kit-command ~/kit/bin/provenancekit
 loom enrich ./my-model/model.safetensors --provenance-scan
@@ -391,8 +392,8 @@ the relationship `descendantOf`). What the kit adds beside it:
 | A match with another model, or the model declares none | The claims, and a relationship `other` with the comment `weight match: sharesWeightsWith` to a package for that model: SPDX 3.0.1 has no type for shared weights without a direction, and `sharesWeightsWith` is the symmetric type Pitloom proposes (not `descendantOf`: shared weights prove no lineage) |
 | A match with none of the declared base models | Also a conflict record of `base_model`, a declared value first (of several, the first that names a Hub model, whether or not a compare ran with it, as the `WARNING:` names it), then the kit's |
 | A `compare` against the declared base model that is `Not Matched` | No claim and no conflict record: the declared `descendantOf` stays, and the disagreement is said by a `WARNING:` only. The source outcome below is written when no other run confirms a match |
-| Nothing confirmed | No claim; a source outcome `inconclusive`, reason `no-match` |
-| Nothing compared: the kit's weight fingerprints are not installed (no `.parquet` file in its database), and no `compare` compared weights either | No claim; a source outcome `inconclusive`, reason `no-reference`. It says nothing of the model: install the fingerprints to have it compared. Where Pitloom cannot tell, the reason stays `no-match` |
+| Nothing confirmed, or Pitloom cannot tell whether weights were compared | No claim; a source outcome `inconclusive`, reason `no-match` |
+| A `scan` that compared no weights, as the kit's weight fingerprints are not installed, and no `compare` ran | No claim; a source outcome `inconclusive`, reason `no-reference`: it says nothing of the model |
 | A confirmed match that is not recorded (named by no Hugging Face model id, or by the model's own name) and no other | No claim, and no `no-match` outcome either: the runs did match |
 | A run that did not finish properly (stopped at the time limit, its output over the cap, exited with an error status, wrote nothing, broke off, or left running after its kill) | A source outcome `failed`, reason `tool-failed`, its note saying why in fixed words, beside any claim |
 | A run whose output is no report Pitloom reads | A source outcome `failed`, reason `tool-incompatible`, its note saying why in fixed words, beside any claim |

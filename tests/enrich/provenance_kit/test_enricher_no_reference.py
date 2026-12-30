@@ -54,6 +54,14 @@ def _empty_scan() -> RunResult:
     return RunResult("scan", report=dataclasses.replace(report, candidates=()))
 
 
+def _scan_without_score() -> RunResult:
+    """A scan that has no ``identity_score`` for its first model."""
+    data = capture_json(_NOTHING)
+    del data["matches"][0]["scores"]["identity_score"]
+    report = read_report(json.dumps(data).encode("utf-8"), "provenancekit scan")
+    return RunResult("scan", report=report)
+
+
 def _silent_scan() -> RunResult:
     """A scan that does not say whether the model had weight signals."""
     report = _scan(_NOTHING).report
@@ -62,8 +70,8 @@ def _silent_scan() -> RunResult:
 
 
 def _compare(**scores: Any) -> RunResult:
-    """A compare, as kit 1.2.0 reports one with a base model whose folder
-    holds no weights; *scores* changes it."""
+    """A compare, as kit 1.2.0 reports one in which either side has no
+    weight signals; *scores* changes it."""
     data = capture_json("compare-unrelated-not-matched.json")
     data["scores"] |= {
         "identity_score": None,
@@ -86,17 +94,16 @@ _NOT_CACHED = RunResult(
     [
         ([_scan(_NOTHING)], False, _NO_REFERENCE),
         ([_empty_scan()], False, _NO_REFERENCE),
-        ([_scan(_NOTHING), _compare()], False, _NO_REFERENCE),
         ([_scan(_NOTHING), _NOT_CACHED], False, _NO_REFERENCE),
         # The scan may have compared models it does not list.
         ([_scan(_NOTHING)], True, _NO_MATCH),
         ([_empty_scan()], True, _NO_MATCH),
-        ([_scan(_NOTHING), _compare()], True, _NO_MATCH),
         ([_scan(_NOTHING)], None, _NO_MATCH),
         ([_scan(_COMPARED)], False, _NO_MATCH),
         # One candidate of three was compared.
         ([_scan(_NOTHING, identity_score=0.4)], False, _NO_MATCH),
         ([_scan(_NOTHING, verification="weights_only")], False, _NO_MATCH),
+        ([_scan_without_score()], False, _NO_MATCH),
         # The compare did compare.
         (
             [
@@ -107,6 +114,7 @@ _NOT_CACHED = RunResult(
             _NO_MATCH,
         ),
         # The model itself may be the side with nothing to compare.
+        ([_scan(_NOTHING), _compare()], False, _NO_MATCH),
         ([_silent_scan()], False, _NO_MATCH),
         ([_compare()], False, _NO_MATCH),
         (
@@ -123,16 +131,16 @@ _NOT_CACHED = RunResult(
     ids=[
         "nothing",
         "none-listed",
-        "nothing-and-compare",
         "nothing-and-not-cached",
         "with-fingerprints",
         "none-listed-with-fingerprints",
-        "compare-with-fingerprints",
         "database-unknown",
         "compared",
         "one-scored",
         "one-weights-only",
+        "one-without-score",
         "compare-compared",
+        "compare-uncompared",
         "signals-unsaid",
         "compare-alone",
         "no-signals",

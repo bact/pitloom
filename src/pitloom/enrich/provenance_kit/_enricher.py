@@ -39,8 +39,8 @@ Runs that gave no claim leave one source outcome: ``failed`` when a run
 gave no report, reason ``tool-failed`` when it did not finish properly,
 ``tool-incompatible`` when its output is no report Pitloom reads; else
 ``inconclusive``, reason ``no-weight-signals`` for a report of no weight
-signals, ``no-reference`` when no weights were compared for want of a
-reference (:func:`~._kit_inconclusive.no_claim_reason`), else ``no-match``,
+signals, ``no-reference`` when a scan had no reference to compare the
+weights with (:func:`~._kit_inconclusive.no_claim_reason`), else ``no-match``,
 unless a confirmed match was left unrecorded (one named by no Hub id, or by
 the model's own name: each said by its line):
 the runs did match, so nothing says they did not. Its ``Note`` names the
@@ -60,6 +60,7 @@ See also: :mod:`pitloom.core.kit_report` (what a run reported),
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import ClassVar, Final
@@ -359,7 +360,7 @@ class ProvenanceKitEnricher:
                 model,
                 given,
                 matched=found.unrecorded,
-                fingerprints=self._runner.fingerprints,
+                fingerprints=self._runner.holds_fingerprints,
             )
             model.source_outcome += () if outcome is None else (outcome,)
         model.source_outcome += not_run
@@ -460,15 +461,15 @@ def _outcome(
     results: list[RunResult],
     *,
     matched: bool,
-    fingerprints: bool | None,
+    fingerprints: Callable[[], bool | None],
 ) -> cm.SourceOutcome | None:
     """The outcome of the kit's runs for *model* that gave no claim:
     ``failed`` when one gave no report, reason ``tool-failed`` when the
     first that failed did not finish properly
     (:data:`~._runner.UNFINISHED`), else ``tool-incompatible``; else
     ``inconclusive``, its reason by
-    :func:`~._kit_inconclusive.no_claim_reason` (*fingerprints*: whether the
-    kit's database holds any, when known); its note names each run and, for one that
+    :func:`~._kit_inconclusive.no_claim_reason` (*fingerprints* tells
+    whether the kit's database holds any); its note names each run and, for one that
     gave nothing, why, in fixed words. ``None`` when no run failed and a
     confirmed match was left unrecorded (*matched*): no outcome says that
     truly."""

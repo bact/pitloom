@@ -101,7 +101,7 @@ def enrich_with(
     stub.version = runner.get("version", "1.2.0")
     stub.unsupported = runner.get("unsupported", False)
     stub.reference = runner.get("reference", REFERENCE)
-    stub.fingerprints = runner.get("fingerprints", True)
+    stub.holds_fingerprints.return_value = runner.get("fingerprints", True)
     stub.results_for.return_value = list(results)
     result = ProvenanceKitEnricher(stub).enrich(model, model_dir=Path("ft"))
     stub.results_for.assert_called_once_with(model, Path("ft"))

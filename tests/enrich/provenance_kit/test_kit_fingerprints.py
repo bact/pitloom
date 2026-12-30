@@ -124,5 +124,6 @@ def test_a_scan_of_each_database(
     model: AiModelMetadata = kit_model()
     model.format_info.physical_path = str(folder / "model.safetensors")
     runner = KitRunner.create(options, offline=False)
+    assert model.format_info.file_name and not model.source_outcome
     ProvenanceKitEnricher(runner).enrich(model, model_dir=folder)
     assert [outcome.reason for outcome in model.source_outcome] == [reason]

@@ -176,8 +176,8 @@ NO_CLAIM_NAMES_NO_LICENSE: Final = "names-no-license"
 #: ``has_weight_signals`` is false), so it matched nothing it could tell.
 NO_CLAIM_NO_WEIGHT_SIGNALS: Final = "no-weight-signals"
 #: Ruled 2026-12-30: a tool had no reference to compare the model's weights
-#: with, so it compared nothing (a Model Provenance Kit scan with no weight
-#: fingerprints installed); ``no-match`` is of one that did compare.
+#: with, so it compared none (a Model Provenance Kit scan with no weight
+#: fingerprints installed). One that cannot be told is ``no-match``.
 NO_CLAIM_NO_REFERENCE: Final = "no-reference"
 NO_CLAIM_REASONS: Final[tuple[str, ...]] = (
     NO_CLAIM_SEVERAL_TEXTS,
