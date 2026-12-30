@@ -11,13 +11,13 @@ a text). All credentials are made up.
 
 from __future__ import annotations
 
-import time
 from collections.abc import Callable
 
 import pytest
 
 from pitloom.core.shown_address import shown_address
 from pitloom.messages import url_credentials
+from tests._linear_time import assert_linear_time
 
 _FINGERPRINT = "sha256:" + "0" * 16
 
@@ -143,13 +143,6 @@ def test_each_line_shows_an_address_so(
     ],
 )
 def test_the_time_is_linear(shape: str) -> None:
-    """At most six times the processor time for four times the text, the best
-    of three tries."""
-
-    def spent(size: int) -> float:
-        text = shape * (size // len(shape))
-        start = time.process_time()
-        shown_address(text)
-        return time.process_time() - start
-
-    assert min(spent(80_000) / spent(20_000) for _ in range(3)) < 6
+    assert_linear_time(
+        shown_address, lambda size: shape * (size // len(shape)), short=20_000
+    )
