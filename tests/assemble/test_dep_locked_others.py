@@ -16,6 +16,9 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.assemble.spdx3._dep_groups import _names_given, project_dependencies
+from pitloom.core.locked_conflict import SeveralVersions
+from pitloom.core.project import ProjectMetadata
 from tests._code_records import coded
 from tests._forked_locks import (
     ENTRY,
@@ -120,6 +123,50 @@ def test_versions_the_lock_pins_none_of_count(
     assert not main_records(graph)
 
 
+@pytest.mark.parametrize("version", ["1.0", "garbage x", None])
+def test_one_uv_version_that_is_no_pin_counts_with_the_others(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    version: str | None,
+) -> None:
+    """The project refers to one entry, from Git, malformed or with no version;
+    the lock has others for something else."""
+    source = 'source = { git = "https://example.com/a" }\n'
+    more = source if version == "1.0" else UV_SOURCE
+    dep = (
+        '{ name = "loom-a" }'
+        if version is None
+        else (f'{{ name = "loom-a", version = "{version}", {more.strip()} }}')
+    )
+    text = ENTRY.format(table="package", name="loom-a", version=version, more=more)
+    if version is None:
+        text = text.replace('version = "None"\n', "")
+    for other in ("2.0", "2.5"):
+        text += ENTRY.format(
+            table="package", name="loom-a", version=other, more=UV_SOURCE
+        )
+    text += '[[package]]\nname = "demo"\nversion = "1"\nsource = { editable = "." }\n'
+    lock = "uv.lock", f"version = 1\n{text}dependencies = [{dep}]\n"
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        graph = locked_graph(tmp_path, monkeypatch, lock, "3.0")
+    assert "software_packageVersion" not in packages(graph)[0]
+    assert _CODE in dict(coded(caplog))
+
+
+def test_versions_that_are_no_pin_name_no_package_and_claim_nothing() -> None:
+    others = SeveralVersions("loom-a", (), ("1", "2"))
+    pinned = SeveralVersions("loom-c", ("1", "2"))
+    metadata = ProjectMetadata(name="demo", version="1", dependencies=["loom-b"])
+    assert list(_names_given(metadata, [], [others, pinned])) == [
+        "demo",
+        "loom-b",
+        "loom-c",
+    ]
+    assert not project_dependencies(metadata, [], {}, [others]).locked_provenance
+    assert project_dependencies(metadata, [], {}, [pinned]).locked_provenance
+
+
 @pytest.mark.parametrize("version", ["", "garbage x", " 9.0", "UNKNOWN"])
 @pytest.mark.parametrize("lock", ["pdm", "pylock", "poetry"])
 def test_a_version_the_reader_skips_is_not_said_as_locked(
@@ -129,7 +176,7 @@ def test_a_version_the_reader_skips_is_not_said_as_locked(
     lock: str,
     version: str,
 ) -> None:
-    """uv's reader skips none of a package the project refers to."""
+    """uv's reader skips none of the several versions the project refers to."""
     file, text = LOCKS[lock]("1.0", "2.0", version)
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         locked_graph(tmp_path, monkeypatch, (file, text), "3.0")

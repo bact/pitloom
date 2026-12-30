@@ -146,8 +146,9 @@ def extract_uv_lock_dependencies(
         return None
 
     reached = reach_entries(root, by_name)
-    note_unpinned_versions([one for held in by_name.values() for one in held], reached)
-    return collect_transitive_dependencies(root_dependencies, by_name, reached, said)
+    pins = collect_transitive_dependencies(root_dependencies, by_name, reached, said)
+    note_unpinned_versions([one for held in by_name.values() for one in held], pins)
+    return pins
 
 
 def extract_uv_lock_extra_pins(

@@ -53,6 +53,7 @@ from pitloom.extract.lock.common import (
     has_required_top_level_table,
     is_usable_version,
     load_lock_toml,
+    note_unpinned_versions,
     packages_named,
     resolve_pinned_dependencies,
     shape_validated_package,
@@ -150,7 +151,9 @@ def extract_pdm_lock_dependencies(
     pairs = [(pkg["name"], pkg["version"]) for pkg in default_group_packages]
     extras = _declared_extras(project_dir)
     pairs += extra_pairs(packages, pairs, lambda raw: _in_groups(raw, extras))
-    return resolve_pinned_dependencies(pairs, _LOCK_NAME, said=said, entries=packages)
+    pins = resolve_pinned_dependencies(pairs, _LOCK_NAME, said=said, entries=packages)
+    note_unpinned_versions(packages, pins or ())
+    return pins
 
 
 def _declared_extras(project_dir: Path) -> frozenset[str]:

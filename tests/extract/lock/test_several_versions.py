@@ -56,8 +56,9 @@ def _project(tmp_path: Path, lock_name: str, lock: str) -> Path:
         ([("X", "1.0"), ("x", "1.0")], ("1.0",)),
         ([("x", "===", "1.0"), ("x", "1.0.0")], ("1.0", "1.0.0")),
         ([("x", "===", "1.0"), ("x", "==", "1.0")], ("1.0",)),
+        ([("X", "===", "1.0"), ("x", "==", "1.0")], ("1.0",)),
     ],
-    ids=["pep440-equal", "name-spelling", "arbitrary-exact", "arbitrary-same-text"],
+    ids=["pep440-equal", "name-spelling", "exact", "same-text", "other-name"],
 )
 def test_one_version_per_release(
     pins: list[tuple[str, ...]], expected: tuple[str, ...]

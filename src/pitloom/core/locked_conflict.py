@@ -57,7 +57,8 @@ class SeveralVersions(NamedTuple):
     """A *package* its lock pins at several releases: *versions*, one per
     release, each as the lock spells it. *others*: those the lock holds for
     something else (a development group, or an entry from a URL or Git); with
-    no *versions*, the pass that read the project's own pins met none of it."""
+    no *versions*, none of the project's own dependencies is pinned to it, though
+    an extra's may be."""
 
     package: str
     versions: tuple[str, ...]

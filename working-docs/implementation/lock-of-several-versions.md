@@ -61,6 +61,6 @@ version, and the SBOM had the installed one, 8.5.1.
 - The `develop` section of `Pipfile.lock` is not looked at.
 - An entry with no version (a directory, some from Git) is no locked version: with
   two others stated, the installed version must be one of those. Nor is a version
-  the reader skips as malformed; the reader of `uv.lock` skips none of a package the
-  project refers to.
+  the reader skips as malformed. Of the several that a project's references reach in
+  `uv.lock` none is skipped: its record and its line list each as it is written.
 - Not `loom env`, a wheel or the build hook: none reads a lock.

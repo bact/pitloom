@@ -13,7 +13,7 @@ See also: :mod:`pitloom.extract.lock.common`, which re-exports these names.
 from __future__ import annotations
 
 import logging
-from collections.abc import Container, Iterable, Iterator, Sequence, Set
+from collections.abc import Iterable, Iterator, Sequence, Set
 from pathlib import Path
 from typing import Any, Literal, TypeGuard, TypeVar
 
@@ -220,10 +220,12 @@ def stated_versions(entries: object) -> dict[str, list[tuple[str, str]]]:
     )
 
 
-def note_unpinned_versions(entries: object, pinned: Container[str]) -> None:
+def note_unpinned_versions(entries: object, pins: Iterable[str]) -> None:
     """Note (:func:`~pitloom.extract.lock.common.note_several_versions`) each
-    package that a lock's tables *entries* hold at several versions with no pin of
-    the project's: *pinned* has not its PEP 503 name."""
+    package that a lock's tables *entries* hold at several versions and that is
+    none of *pins*, those read for the project's own dependencies."""
+    found = (canonical_name_and_pinned_version(pin) for pin in pins)
+    pinned = {pin[0] for pin in found if pin is not None}
     for canonical, stated in stated_versions(entries).items():
         others = () if canonical in pinned else distinct_versions(stated)
         if len(others) > 1:
@@ -295,5 +297,4 @@ def resolve_pinned_dependencies(
             _note_pinned_versions(group, held.get(canonical, ()))
             continue
         dependencies.append(f"{name}{op}{version}")
-    note_unpinned_versions(entries, groups)
     return dependencies

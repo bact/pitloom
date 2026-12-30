@@ -63,8 +63,8 @@ class LockOrigin(NamedTuple):
             that is no exact pin), sorted, each once; empty for none.
         several_versions: Its packages pinned at several releases for the
             project or its extras (no pin kept), and those it holds at several
-            for something else alone (no ``versions``), sorted by PEP 503 name,
-            each once; empty for none.
+            with no pin of the project's own dependencies (no ``versions``),
+            sorted by PEP 503 name, each once; empty for none.
     """
 
     source: str

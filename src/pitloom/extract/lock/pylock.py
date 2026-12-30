@@ -42,6 +42,7 @@ from pitloom.extract.lock.common import (
     is_usable_name,
     is_usable_version,
     load_lock_toml,
+    note_unpinned_versions,
     resolve_pinned_dependencies,
     warn_malformed_entry_not_table,
     warn_missing_name,
@@ -227,7 +228,9 @@ def extract_pylock_dependencies(project_dir: Path) -> list[str] | None:
         for pair in (_pinned_pair_for_package(pkg, environment) for pkg in packages)
         if pair is not None
     ]
-    return resolve_pinned_dependencies(pairs, _LOCK_NAME, entries=packages)
+    pins = resolve_pinned_dependencies(pairs, _LOCK_NAME, entries=packages)
+    note_unpinned_versions(packages, pins or ())
+    return pins
 
 
 def _default_group_environment(

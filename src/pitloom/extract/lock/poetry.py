@@ -36,6 +36,7 @@ from pitloom.extract.lock.common import (
     has_required_top_level_table,
     is_usable_version,
     load_lock_toml,
+    note_unpinned_versions,
     packages_named,
     resolve_pinned_dependencies,
     shape_validated_package,
@@ -107,7 +108,9 @@ def extract_poetry_lock_dependencies(
         pairs,
         lambda raw: raw.get("optional") is True and _is_main_group(raw, said),
     )
-    return resolve_pinned_dependencies(pairs, _LOCK_NAME, said=said, entries=packages)
+    pins = resolve_pinned_dependencies(pairs, _LOCK_NAME, said=said, entries=packages)
+    note_unpinned_versions(packages, pins or ())
+    return pins
 
 
 _NON_PEP508_SOURCE_TYPES = frozenset({"directory", "file", "git", "url"})
