@@ -189,6 +189,16 @@ def _embed(_corpus: Path) -> Steps:
     ]
 
 
+def _own_code(files: dict[str, str]) -> Callable[[Path], Steps]:
+    """A project of *files*, its build configuration naming its own code."""
+
+    def make(_corpus: Path) -> Steps:
+        _project(**files)
+        return [["project", "demo", "--offline", *_OUT]]
+
+    return make
+
+
 def _credentials(meta: str, *flags: str) -> Callable[[Path], Steps]:
     """A wheel whose METADATA has *meta*, a URL with a made-up password in
     it: a line about it that goes, or a refusal, is a difference."""
@@ -290,6 +300,43 @@ def _run_script(corpus: Path) -> Steps:
 
 
 _HEADER = "# SPDX-FileCopyrightText: 2026 A\n# SPDX-License-Identifier: MIT\n"
+#: The code of a project that its build configuration names tells that it runs:
+#: on stderr, or by an error where Pitloom holds the output back (setuptools).
+_RUNS = """import sys
+
+print("the project's code runs", file=sys.stderr)
+"""
+_HATCH_HOOK = """
+from hatchling.metadata.plugin.interface import MetadataHookInterface
+
+class Hook(MetadataHookInterface):
+    def update(self, metadata):
+        metadata["description"] = "set by the hook"
+"""
+_FAILS = """raise RuntimeError("the project's code runs")
+"""
+_SETUPTOOLS = _DEMO.replace("hatchling.build", "setuptools.build_meta").replace(
+    "hatchling", "setuptools"
+)
+_PDM_HOOK = """
+def pdm_build_initialize(context):
+    context.config.metadata["description"] = "set by the hook"
+"""
+_ATTR = (
+    _SETUPTOOLS.replace('version = "0.1"', 'dynamic = ["version"]')
+    + """
+[tool.setuptools]
+packages = ["demo"]
+
+[tool.setuptools.dynamic]
+version = {attr = "demo.release.VERSION"}
+"""
+)
+_CMDCLASS = """
+[tool.setuptools]
+packages = ["demo"]
+cmdclass = {build_py = "demo_build.Build"}
+"""
 _BARE_URL = "Requires-Dist: https://u:FAKEpw12345@ex.org/x.whl\n"
 _HOME_URL = "Project-URL: Homepage, https://u:FAKEpw12345@ex.org/x\n"
 _CLASSIFIERS = """classifiers = [
@@ -341,6 +388,33 @@ SCENARIOS: dict[str, Callable[[Path], Steps]] = {
     "merge-old-hand": _merge_old("hand"),
     "model-folder-enriched": _model_enriched,
     "model-registry": _registry,
+    "project-code-hatchling": _own_code(
+        {
+            "pyproject.toml": _DEMO
+            + 'dynamic = ["description"]\n\n[tool.hatch.metadata.hooks.custom]\n',
+            "hatch_build.py": _RUNS + _HATCH_HOOK,
+        }
+    ),
+    "project-code-pdm": _own_code(
+        {
+            "pyproject.toml": _DEMO.replace("hatchling.build", "pdm.backend").replace(
+                "hatchling", "pdm-backend"
+            ),
+            "pdm_build.py": _RUNS + _PDM_HOOK,
+        }
+    ),
+    "project-code-attr": _own_code(
+        {
+            "pyproject.toml": _ATTR,
+            "demo__release.py": _FAILS,
+        }
+    ),
+    "project-code-setuptools": _own_code(
+        {
+            "pyproject.toml": _SETUPTOOLS + _CMDCLASS,
+            "demo_build.py": _FAILS,
+        }
+    ),
     "project-file-header": _licences(
         {"demo__a.py": _HEADER}, "\n[tool.pitloom]\nextract-file-header = true\n"
     ),
