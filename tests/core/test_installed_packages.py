@@ -184,3 +184,33 @@ def test_no_name_finds_nothing(tmp_path: Path) -> None:
     with installed_packages_on([_install(tmp_path, "acme", "1.0")]):
         with pytest.raises(importlib.metadata.PackageNotFoundError):
             installed_distribution("")
+
+
+def test_a_package_is_looked_for_once_within_one_environment(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """And again outside it, or in another; one not found, each time."""
+    one = _install(tmp_path / "a", "acme", "1.0")
+    two = _install(tmp_path / "b", "acme", "2.0")
+    asked: list[str] = []
+    library = importlib.metadata.distributions
+
+    def distributions(**context: Any) -> Any:
+        asked.append(context["name"])
+        return library(**context)
+
+    monkeypatch.setattr(installed_packages, "distributions", distributions)
+    with installed_packages_on([one]):
+        assert [_version("acme") for _ in range(3)] == ["1.0"] * 3
+        assert asked == ["acme"]
+        with installed_packages_on([two]):
+            assert _version("acme") == "2.0"
+        assert _version("acme") == "1.0"
+        assert asked == ["acme"] * 2
+        for _ in range(2):
+            with pytest.raises(importlib.metadata.PackageNotFoundError):
+                installed_distribution("absent")
+    assert asked == ["acme"] * 2 + ["absent"] * 2
+    for _ in range(2):
+        installed_distribution("packaging")
+    assert asked[-2:] == ["packaging"] * 2

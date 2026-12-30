@@ -46,17 +46,25 @@ __all__ = [
 _NOT_IN_FOLDER: Final = re.compile(r"[^A-Za-z0-9.]+")
 #: Where to look; ``None``: where the running interpreter does.
 _PATH: ContextVar[tuple[str, ...] | None] = ContextVar("installed_path", default=None)
+#: What :func:`installed_distribution` found within
+#: :func:`installed_packages_on`, by the name asked for; ``None`` outside it.
+_FOUND: ContextVar[dict[str, Distribution] | None] = ContextVar(
+    "installed_found", default=None
+)
 
 
 @contextmanager
 def installed_packages_on(path: Sequence[str] | None) -> Iterator[None]:
     """Look installed packages up in the directories *path* only, in their
     order; ``None``: where the running interpreter looks. Of this thread: one
-    started within looks in the latter."""
+    started within looks in the latter. A package found is not looked for again
+    within it, so one installed or removed meanwhile is not seen."""
     token = _PATH.set(None if path is None else tuple(path))
+    found = _FOUND.set({})
     try:
         yield
     finally:
+        _FOUND.reset(found)
         _PATH.reset(token)
 
 
@@ -115,6 +123,19 @@ def installed_distribution(name: str) -> Distribution:
     Raises:
         importlib.metadata.PackageNotFoundError: It is not installed there.
     """
+    found = _FOUND.get()
+    if found is not None and name in found:
+        return found[name]
+    dist = _find_distribution(name)
+    if dist is None:
+        raise PackageNotFoundError(name)
+    if found is not None:
+        found[name] = dist
+    return dist
+
+
+def _find_distribution(name: str) -> Distribution | None:
+    """:func:`installed_distribution`, looked for; ``None``: not there."""
     bare = None
     for dist, stated in _by_folder(name):
         if stated is None:
@@ -123,8 +144,6 @@ def installed_distribution(name: str) -> Distribution:
             bare = bare or dist
         elif not is_other_name(stated, name):
             return dist
-    if bare is None:
-        raise PackageNotFoundError(name)
     return bare
 
 
