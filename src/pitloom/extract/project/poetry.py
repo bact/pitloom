@@ -99,6 +99,7 @@ from pitloom.extract._core_metadata import (
 )
 from pitloom.extract._extract_utils import field_declared
 from pitloom.extract.authors import author_entry, states_authors
+from pitloom.extract.project._pkg_info import pkg_info_version
 from pitloom.extract.project._poetry_deps import parse_poetry_deps
 from pitloom.extract.project._poetry_extras import (
     drop_ignored_dependencies,
@@ -124,7 +125,6 @@ from pitloom.extract.project._unresolved_version import (
     poetry_version_is_stand_in,
     pyproject_version_setting,
 )
-from pitloom.extract.project._version_beside import pkg_info_version
 from pitloom.messages import CodedValueError
 from pitloom.messages.metadata import (
     METADATA_INVALID,

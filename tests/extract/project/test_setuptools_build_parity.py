@@ -12,7 +12,8 @@ for the accepted differences, asserted as ``(Pitloom, built)``:
 
 * a placeholder licence (``UNKNOWN``) gives way to a real one in the other file
   (Pitloom), where setuptools writes the ``setup()`` placeholder;
-* ``setup.py`` is read statically: a variable keyword is ignored (Pitloom).
+* ``setup.py`` is read statically: a variable keyword has no value
+  (Pitloom), nor is ``setup.cfg``'s taken.
 
 Not compared: ``Home-page`` vs ``Homepage`` key spelling (``urls`` keys are
 compared as Pitloom's reader names them on both sides), ``Description`` and
@@ -150,8 +151,8 @@ _ROWS: list[Any] = [
         "[metadata]\nname = c\nversion = 1.0\n",
         "version=VERSION",
         'VERSION = "2.0"\n',
-        {"version": "1.0"},
-        {"version": ("1.0", "2.0")},
+        {},
+        {"version": (None, "2.0")},
         id="py-version-var",
     ),
     pytest.param(

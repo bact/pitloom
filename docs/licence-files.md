@@ -196,3 +196,37 @@ bundled libraries (BSD-3-Clause-Open-MPI, GPL-3.0):
   concluded, as the file holds its text; a licence that it does not hold is not;
 - as an installed dependency, numpy states its `License-Expression`, so
   its licence files are not read by default.
+
+## A notice above a GNU text
+
+The texts of the GPL, LGPL and AGPL do not say whether a later version may be
+used. A licence file often says it itself, in a notice above the text: "either
+version 2 of the License, or (at your option) any later version", "GPLv2+",
+"GPL version 2 only". The file then states `GPL-2.0-or-later` or `GPL-2.0-only`,
+as the metadata could: a stated licence of the other variant is a conflict, with
+both declared and none concluded.
+
+It is read only when everything above the title of the text is known: copyright
+lines, the notice in one of its usual forms, and the paragraphs that go with it
+(no warranty, "You should have received a copy", where the text is).
+Otherwise the variant is one that
+[nothing states](licence-decision-rules.md#the-variant-nothing-states). So
+nothing is read from:
+
+- a notice below the title: the text's own "How to Apply These Terms" shows one
+  as an example;
+- "version 2 of the License" with neither "only" nor a later version;
+- a notice with a condition, or of a part: "or a later version at the discretion
+  of the author", "when built with x", "the server is under GPLv2+". The notice
+  has to say "this program" (or package, library and the like) or name nothing,
+  as a name may be one of a part;
+- a notice of another licence or version than the text, or two that differ; or one
+  of a later version with "only" said of that version below the title;
+- a notice beside any other line, such as a heading (`Demo 1.3`), a sentence on a
+  bundled work or an exception;
+- a notice in quotation marks, with a `?` or behind a box to tick.
+
+An SPDX id with its variant in the notice (`GPL-2.0-or-later`) is read whatever
+stands beside it, as in any licence file.
+A notice of another work that stands alone above the text cannot be told from the
+package's own. A Hub model's licence text is not read for a notice above it.
