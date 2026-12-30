@@ -52,6 +52,22 @@ def test_a_document_two_threads_begin_is_numbered_in_each() -> None:
     assert mint() == "File-3"
 
 
+def test_beginning_a_document_leaves_the_others_alone() -> None:
+    """Neither one this thread has begun nor one it shares starts anew."""
+    begun, other = (compute_doc_uuid(name, "1.0", []) for name in ("one", "two"))
+    shared = str(uuid4())
+
+    def mint(doc_uuid: str) -> str:
+        spdx_id = generate_spdx_id("File", doc_name="any", doc_uuid=doc_uuid)
+        return spdx_id.rpartition("#")[2]
+
+    _clear_doc_counters(begun)
+    assert [mint(begun), mint(shared)] == ["File-1", "File-1"]
+    _clear_doc_counters(other)
+    assert [mint(begun), mint(shared), mint(other)] == ["File-2", "File-2", "File-1"]
+    _forget_shared_counters(shared)
+
+
 def test_a_document_no_thread_has_begun_is_numbered_for_all() -> None:
     """As a ``loom.run()``'s, whose elements any thread may add."""
     doc_uuid = str(uuid4())

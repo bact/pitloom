@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-28
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -359,8 +359,8 @@ release ships.
   is the same for the same input: each build cleared it and then counted on in it
   with the other. So ids were shifted, or the build failed with
   `InternalError: Duplicate spdxId`, for every library function that makes an
-  SBOM. Threads on different inputs, and every command, were right. A
-  `loom.run()` keeps one numbering for all its threads.
+  SBOM. Builds of different inputs have different document ids and did not share
+  numbers. A `loom.run()` keeps one numbering for all its threads.
   *Found 2026-12-30, fresh reads of the 0.26.2 speed branches.*
 
 [#000]: https://github.com/bact/pitloom/pull/000
