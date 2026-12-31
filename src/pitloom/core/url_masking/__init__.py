@@ -61,7 +61,11 @@ from pitloom.core.url_masking._params import (
     strip_param,
     sub_params,
 )
-from pitloom.core.url_masking._spaces import without_spaces, without_url_spaces
+from pitloom.core.url_masking._spaces import (
+    without_separator_spaces,
+    without_spaces,
+    without_url_spaces,
+)
 from pitloom.core.url_masking._tokens import TOKEN_RE
 from pitloom.core.url_masking._userinfo import (
     is_account_name,
@@ -97,6 +101,7 @@ __all__ = [
     "strip_secret_params",
     "userinfo_end",
     "without_format",
+    "without_separator_spaces",
     "without_spaces",
     "without_url_spaces",
 ]

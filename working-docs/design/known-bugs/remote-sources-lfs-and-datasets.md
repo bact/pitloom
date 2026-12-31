@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-28
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -194,6 +194,9 @@ entries stay in the last section for history.
   (`parse_hf_model_id("huggingface.co/gpt2")` returns it as the model id;
   `is_huggingface_source` is true for both inputs); the fetch itself needs
   the network and was not run.*
+- [ ] **A Hub file that times out has no source outcome (low).** Its `WARNING:` is
+  said; the SBOM does not record why the file was not read. For 0.26.2.
+  *Found 2026-12-31, read of the Hub reads.*
 
 ## Fixed
 

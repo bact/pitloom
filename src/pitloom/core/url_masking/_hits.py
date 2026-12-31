@@ -83,6 +83,7 @@ from pitloom.core.url_masking._hit import FindingKind, Hit
 from pitloom.core.url_masking._loose import loose_urls
 from pitloom.core.url_masking._netloc import netloc_userinfos
 from pitloom.core.url_masking._normalise import (
+    as_written,
     normalised,
     split_enclosed,
     without_format,
@@ -102,6 +103,7 @@ from pitloom.core.url_masking._purl_parts import (
     qualifier_levels,
 )
 from pitloom.core.url_masking._runs import url_runs
+from pitloom.core.url_masking._spaces import without_separator_spaces
 from pitloom.core.url_masking._tokens import TOKEN_RE
 from pitloom.core.url_masking._urls import WIDE_URL_START, FoundUrl, find_urls
 from pitloom.core.url_masking._userinfo import is_scp, scp_start
@@ -434,19 +436,22 @@ def iter_hits(
     anywhere in it too (``urn:x:https://u:p@h``), as written and after each
     percent-decode, as a PURL qualifier is read."""
     given = text
-    text = normalised(text)
+    spaced = as_written(text)
+    text = without_separator_spaces(spaced)
     hits = _whole_hits(text, scp=scp, account=account)
+    if not hits and spaced != text:  # joining a separator hides no other hit
+        hits = _whole_hits(spaced, scp=scp, account=account)
     if embedded:
         hits += _levels_hits(_embedded_hits, text, text, None, scp=scp, account=account)
     if any(hit.kind == "secret" for hit in hits):
         return hits
     # Read as given: the masker reads a tab or a line break in a loose URL as
-    # the end of a word.
+    # the end of a word; only the white space of a separator is dropped.
     levels = qualifier_levels(given)[0] if embedded else [given]
     return hits + [
         Hit("secret", url, around=None if depth == 0 else "")
         for depth, level in enumerate(levels)
-        for url in loose_urls(level)
+        for url in loose_urls(without_separator_spaces(level))
     ]
 
 

@@ -67,6 +67,7 @@ from pitloom.plugins._hatch_document import (
     build_document_model,
     default_hook_sbom_basename,
 )
+from pitloom.plugins._hatch_failure import shown_failure
 
 log = logging.getLogger(__name__)
 
@@ -197,7 +198,10 @@ class PitloomBuildHook(PitloomBuildHookBase):
         :meth:`finalize`.  Any failure is reported once, on one line, as
         ``ERROR: Pitloom build hook: <reason>`` (`` [code]`` after it when
         the exception carries a catalogued one) and then raised, failing
-        the build.
+        the build, with no exception it is chained to and its text masked
+        (:func:`~pitloom.plugins._hatch_failure.shown_failure`); one whose
+        text had to be masked is of a built-in class, not of its own
+        (an ``InternalError`` keeps its class).
         The ``editable`` variant is skipped with an ``INFO:``.
 
         Args:
@@ -237,9 +241,12 @@ class PitloomBuildHook(PitloomBuildHookBase):
                 self._generate(version, build_data)
         except Exception as exc:
             # The one place a failure is reported, as the CLI's handler does;
-            # the re-raise fails the build, with Hatchling's own traceback.
+            # the raise fails the build, with Hatchling's own traceback, which
+            # shows no exception this one is chained to.
             _report_failure(exc)
-            raise
+            log.debug("Pitloom build hook: the failure as raised", exc_info=True)
+            shown = shown_failure(exc)
+            raise shown from None
 
     def _generate(self, version: str, build_data: dict[str, Any]) -> None:
         """:meth:`initialize` without its error report."""

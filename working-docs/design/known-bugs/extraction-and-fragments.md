@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-30
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -179,12 +179,6 @@ the one list.
   Exceeds the limit (4300 digits)` traceback before the hook runs. Not
   Pitloom's to catch; noted so the difference between the surfaces is known.
   *Found 2026-10-27, combined review of #352 to #357.*
-- [ ] **A control character in a dependency version is written as stated
-  (S).** `qux===a\u001bb` passes PEP 508, and the ESC reaches
-  `software_packageVersion` and the registry key unescaped; ids stayed stable
-  across runs. Decide whether a version gets the display escape.
-  *Found 2026-11-02, cold review of the merges since 0.22.0 (noticed, not
-  examined further).*
 - [ ] **`group_dependencies` is quadratic (low).** It scans all groups for
   each requirement string, O(n^2) on a huge lock file. The code was moved
   in the recent merges, not written there; watch it.

@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-30
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -157,6 +157,17 @@ and this project adheres to
 - "Or later" is no longer lost where the metadata names a GNU licence in full (`GNU
   General Public License, version 3 or later`) beside its text; in words that are not
   read, no licence is concluded, not that version only ([#1050])
+- A URL with white space inside its `://` (an author's name, a model card's dataset
+  or base model) is checked for a credential, and masked in messages ([#1051])
+- A warning of a credential in the SBOM says `(not shown)` for a text it cannot mask
+  whole ([#1051])
+- A failure that stops the Hatchling hook leaves with its text masked, without the
+  exception it came from ([#1051])
+- A base model URL over 1,024 characters is not recorded (`[over-cap]`) ([#1051])
+- A control character in a dependency's version is escaped (`[text-unsafe]`), as in
+  its PURL and registry key, and in a unification annotation ([#1051])
+- PT2 tags nested too deeply are kept as text, and the rest of the model is read
+  ([#1051])
 
 ## [0.26.0] - 2026-12-30
 
@@ -1083,6 +1094,7 @@ and this project adheres to
 [#1047]: https://github.com/bact/pitloom/pull/1047
 [#1048]: https://github.com/bact/pitloom/pull/1048
 [#1050]: https://github.com/bact/pitloom/pull/1050
+[#1051]: https://github.com/bact/pitloom/pull/1051
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#1029]: https://github.com/bact/pitloom/pull/1029

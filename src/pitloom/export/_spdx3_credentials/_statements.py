@@ -29,7 +29,7 @@ from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_keys import ENRICHED_DATASET_PREFIX
 from pitloom.core.provenance import unescape_provenance_value
 from pitloom.core.unkept_params import undo_escapes
-from pitloom.core.url_masking import without_url_spaces
+from pitloom.core.url_masking import without_separator_spaces, without_url_spaces
 from pitloom.export._spdx3_credentials._fields import (
     COPIED_SCHEMA_PREFIXES,
     COPYING_SCHEMA_PREFIXES,
@@ -251,7 +251,7 @@ def _unread_values(statement: str, at: At) -> Iterator[Value]:
     only where it holds a stronger credential than its parts show, so one
     URL is one finding. Each distinct text is read once."""
     # A URL parser deletes a tab, CR or LF, which would split the URL here.
-    statement = without_url_spaces(statement)
+    statement = without_url_spaces(without_separator_spaces(statement))
     strengths: dict[str, int] = {}
 
     def strength(text: str) -> int:
