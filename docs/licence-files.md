@@ -138,8 +138,9 @@ A word added, left out or changed counts. These do not:
   clause just before "END OF TERMS AND CONDITIONS";
 - a term in other words where a name may stand (`Neither the name of Acme
   (Germans excluded) nor`, `Evaluation use 30 days` in a copyright line) is not
-  found, nor is `Academic Use` with capitals in a holder's name, a limit in the name
-  of a product (`for use in the evaluation server`), nor a number left out;
+  found, nor is `Academic Use` with capitals in a holder's name, a limit in or before
+  the name of such a product (`for use in the evaluation server`, `for use in the
+  home or a school project`), nor a number left out;
 - a text in `pyproject.toml` or in a wheel's `METADATA` of over 400,000 characters,
   runs of spaces counted as one, is not compared;
 - a text that LicenseID ranks alike for two licences is a
