@@ -287,8 +287,8 @@ LICENSE_SEVERAL_TEXTS: Final = Message(
     did="Read no licence from the file. When the file holds the text or notice of "
     "every licence that the metadata states, it agrees with the metadata, and its "
     "other texts are taken for those of bundled code; else none is concluded. "
-    "A line that says so concluded none beside the stated licence either. Said once per file, text and "
-    "outcome per process.",
+    "A line that says so concluded none beside the stated licence either. "
+    "Said once per file, text and outcome per process.",
     effect="weaker",
     actor="user",
     advice="Tell the user, for a WARNING, which licences the file holds and that "
