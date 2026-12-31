@@ -354,6 +354,6 @@ release ships.
   where another source gives the version (low).** Fixed in 0.26.1 (#1032): said
   when the SBOM is made, as `VERSION_LINE` is. *Found 2026-12-29, review.*
 - [x] **The member names and tar headers of an archive had no limit (S).** Fixed
-  in 0.26.1 (#0000): see
+  in 0.26.1 (#1054): see
   [archive-member-names.md](../../implementation/archive-member-names.md).
   *Found 2026-12-31, review.*
