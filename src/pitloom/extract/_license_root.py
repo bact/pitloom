@@ -156,7 +156,7 @@ def _files_of(
     beside = [] if main is None else [main, *other_metadata(main, metadata)]
     named = [e for r in beside if (e := r.statement.expression) is not None]
     files = with_changed_texts([r for r in read if r is not None], named)
-    files = without_gpl_of_lgpl(files, named)
+    files = without_gpl_of_lgpl(files, [r.statement for r in beside])
     return files, [r for r in files if same_words(r.text) != words]
 
 

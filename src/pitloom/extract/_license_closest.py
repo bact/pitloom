@@ -35,6 +35,11 @@ class Part(NamedTuple):
     size: int
 
     @property
+    def own(self) -> str:
+        """The text of the licence, without what is after it."""
+        return self.text[: self.size]
+
+    @property
     def cost(self) -> int:
         """The characters that are compared: with the licence once more
         (:func:`if_closest`), with its rivals, and when the part is read alone."""

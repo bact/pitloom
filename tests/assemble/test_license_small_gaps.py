@@ -29,6 +29,7 @@ from pitloom.messages.files import Cap
 from tests import _installed_dependency as installed
 from tests._root_licence import (
     APACHE_TEXT,
+    LGPL_TEXT,
     MIT_TEXT,
     ROUTES,
     Said,
@@ -36,7 +37,7 @@ from tests._root_licence import (
     said,
     write_project,
 )
-from tests.assemble._license_texts import BSD2
+from tests.assemble._license_texts import BSD2, BSD3
 
 pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")]
 
@@ -182,6 +183,13 @@ For more information, please refer to <https://unlicense.org>
             + BSD2.replace(b"must retain", b"must not retain"),
             ["BSD-3-Clause OR MIT"],
         ),
+        (
+            _OFFER.replace(b"ISC", b"BSD-2-Clause")
+            + MIT_TEXT
+            + b"\n\n"
+            + BSD3.replace(b"are permitted", b"are not permitted"),
+            ["BSD-2-Clause OR MIT"],
+        ),
         # a bare id has the text of its variants
         (_OFFER.replace(b"ISC", b"GPL-3.0") + MIT_TEXT, ["GPL-3.0-only OR MIT"]),
     ],
@@ -194,6 +202,7 @@ For more information, please refer to <https://unlicense.org>
         "as-text",
         "long-changed",
         "bundled",
+        "bundled-near",
         "bare-id",
     ],
 )
@@ -212,7 +221,43 @@ def test_a_changed_text_after_an_offer_is_a_near_miss(
     assert _codes(caplog).count(near) == (not concluded)
 
 
-@pytest.mark.parametrize("texts", [1, 3, 5])
+_LATER = _OFFER.replace(b"ISC", b"LGPL-2.1-or-later")
+_BSD = _OFFER.replace(b"ISC", b"BSD-3-Clause")
+
+
+@pytest.mark.parametrize(
+    ("text", "old", "new"),
+    [
+        # LicenseID takes the words for a name when the text is not alone
+        (_BSD + MIT_TEXT + b"\n\n" + BSD3, b"Neither the name", b"The name"),
+        (_BSD + BSD3 + b"\n\n" + MIT_TEXT, b"Neither the name", b"The name"),
+        # both variants have one text
+        (_LATER + LGPL_TEXT, b"is not allowed", b"is never not allowed"),
+        (
+            b"\n\n" + _UNLICENSE_OFFER + _LONG + MIT_TEXT,
+            b"is hereby granted",
+            b"is not hereby granted",
+        ),
+    ],
+    ids=["name", "name-first", "or-later", "blank-lines"],
+)
+@pytest.mark.parametrize("line_end", [b"\n", b"\r\n"], ids=["lf", "crlf"])
+def test_the_text_offered_is_concluded_only_unchanged(
+    tmp_path: Path, text: bytes, old: bytes, new: bytes, line_end: bytes
+) -> None:
+    assert text.count(old) == 1
+    counts = []
+    for number, one in enumerate((text, text.replace(old, new))):
+        (root := tmp_path / str(number)).mkdir()
+        files = {"LICENSE": one.replace(b"\n", line_end)}
+        concluded = said(ROUTES["directory"](root, Sources(files=files))).concluded
+        counts.append(len(concluded))
+    assert counts[1] == 0
+    # two whole texts are several
+    assert counts[0] == (BSD3 not in text)
+
+
+@pytest.mark.parametrize("texts", [1, 2, 4])
 def test_an_offered_text_past_the_cap_is_not_taken_as_whole(
     tmp_path: Path,
     texts: int,

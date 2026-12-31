@@ -19,7 +19,6 @@ from __future__ import annotations
 import logging
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import replace
-from typing import TYPE_CHECKING
 
 from pitloom.extract._license_changed_words import WordCheck
 from pitloom.extract._license_closest import if_closest, part_of
@@ -46,9 +45,6 @@ from pitloom.extract._license_texts_held import (
     whole_texts,
 )
 from pitloom.messages.files import Cap, warn_over_comparison
-
-if TYPE_CHECKING:
-    pass
 
 log = logging.getLogger(__name__)
 
@@ -161,7 +157,7 @@ def _changed_apart(
     if closest is None or closest.is_changed:
         return closest
     source = StatementSource(read.statement.label, read.statement.path)
-    alone = read_statement(part.text[: part.size], source)
+    alone = read_statement(part.own, source)
     return closest if alone is not None and alone.outcome == NEAR_MISS else None
 
 

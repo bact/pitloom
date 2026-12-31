@@ -344,6 +344,30 @@ def _from_results(
     return _one_text(source, lead, check)
 
 
+def _check_of(detector: LicenseDetector, text: str) -> _Check:
+    """What tells whether the words of *text* are those of a match."""
+
+    def check(lead: Detection) -> WordCheck | None:
+        if not has_measured_words(lead):
+            return None
+        return checked_words(detector, text, str(lead["expression"]))
+
+    return check
+
+
+def _is_near_miss(
+    detector: LicenseDetector,
+    part: str,
+    source: StatementSource,
+    thresholds: ReadingThresholds,
+) -> bool:
+    """Whether *part*, the text of one licence, is a near miss when read alone."""
+    with relay_licenseid_warnings(guesses=False):
+        results = detector.detect(part)
+    check = _check_of(detector, part)
+    return _from_results(source, results, (), (thresholds, check)).outcome == NEAR_MISS
+
+
 def _read_text(
     text: str,
     source: StatementSource,
@@ -366,16 +390,19 @@ def _read_text(
         if not several and is_long_offer(results, text):
             return _near_miss(source, results[0])
         where = source.path or source.label
-        changed = None if several else changed_in_offer(detector, results, text, where)
+
+        def is_near_miss(part: str) -> bool:
+            return _is_near_miss(detector, part, source, thresholds)
+
+        changed = (
+            None
+            if several
+            else changed_in_offer(detector, results, text, where, is_near_miss)
+        )
         if changed is not None:
             near = _matched(source, results[0], NEAR_MISS)
             return replace(near, candidates=changed[:1], words=changed[1])
-
-        def check(lead: Detection) -> WordCheck | None:
-            if not has_measured_words(lead):
-                return None
-            return checked_words(detector, text, str(lead["expression"]))
-
+        check = _check_of(detector, text)
         return _from_results(source, results, several, (thresholds, check))
 
     def whole(detector: LicenseDetector) -> LicenseStatement | None:

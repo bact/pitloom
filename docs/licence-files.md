@@ -216,8 +216,15 @@ clearly closer: it differs in under half as many words. A changed text may not b
 found beside four or more copies of a text much like it, and is taken for that of a
 like licence when what it adds is that licence's own term.
 
+A file that offers licences (`dual-licensed under MIT OR ISC`) and holds their texts is
+read so too, with no licence stated: when a text offered has a word changed, the file is
+a near miss of that licence, and none is concluded. Only what LicenseID reads as an offer
+is one: after `under the MIT license or the ISC license` the texts are read as in any
+other file.
+
 The time this takes is bounded. Each comparison counts the characters of the text:
-4,000,000 for one file and 5,000,000 for the files of a package. Past that, no
+4,000,000 for one file and 5,000,000 for the files of a package (an offer's texts
+count for the file alone). Past that, no
 licence is concluded, and a `WARNING:`
 ([`over-cap`](message-codes-files.md#over-cap)) names the file and the licence it
 was not compared with. No package of the 457 most downloaded that were tried comes
