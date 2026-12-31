@@ -113,7 +113,7 @@ def test_the_names_read_are_those_of_a_local_folder() -> None:
         "LICENSE-MIT",
     ]
     # one no file can be saved under on every platform
-    assert licence_file_names(["C:LICENSE", "a\\LICENSE"]) == []
+    assert not licence_file_names(["C:LICENSE", "a\\LICENSE"])
 
 
 @pytest.mark.parametrize("names", [None, []], ids=["unknown", "none-held"])

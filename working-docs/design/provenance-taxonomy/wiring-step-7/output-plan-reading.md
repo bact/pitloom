@@ -471,9 +471,7 @@ folder with two models has one licence statement for each.
 ## 7.2g: a Hub model's licence files (about 350)
 
 **Built**: [model-licence-files.md](model-licence-files.md#built-for-the-hub-72g).
-
-**What.** The licence files are read beside a card that states a licence; today
-only when the card is silent or vague. A file that cannot be fetched leaves the
+**What.** The licence files are read beside a card that states a licence. A file that cannot be fetched leaves the
 card's licence standing, with a `WARNING:`.
 
 **Files.** `extract/remote/huggingface_fetch.py` (`_resolve_license`,
