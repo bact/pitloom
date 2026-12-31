@@ -139,7 +139,7 @@ A word added, left out or changed counts. These do not:
 - a text that LicenseID ranks alike for two licences is a
   [tie](message-codes-licences.md#license-ambiguoustie), which a stated licence
   settles, unless a word of that licence is changed; with none stated the text is
-  not checked, nor are a Hub model's licence files.
+  not checked.
 
 If the terms are changed, the licence is another one. The author states it with a
 [`LicenseRef-` id](https://spdx.github.io/spdx-spec/v3.0.1/annexes/spdx-license-expressions/)
@@ -266,4 +266,4 @@ nothing is read from:
 An SPDX id with its variant in the notice (`GPL-2.0-or-later`) is read whatever
 stands beside it, as in any licence file.
 A notice of another work that stands alone above the text cannot be told from the
-package's own. A Hub model's licence text is not read for a notice above it.
+package's own.

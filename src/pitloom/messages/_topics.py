@@ -33,6 +33,7 @@ from pitloom.core.internal_error import InternalError
 TOPIC_TITLES: Final[Mapping[str, str]] = MappingProxyType(
     {
         "models": "AI models",
+        "libraries": "Libraries",
         "model-fields": "Model fields",
         "model-fields-unrecordable": "Fields not recordable",
         "claims": "Provenance claims",
@@ -75,14 +76,16 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
         "models": (
             "lfs-pointer",
             "lfs-pointer-malformed",
-            "library-missing",
-            "library-unusable",
             "model-ambiguous",
             "model-unreadable",
             "model-wrong-format",
             "reader-unsafe",
             "usage-unparseable",
             "usage-unusable",
+        ),
+        "libraries": (
+            "library-missing",
+            "library-unusable",
         ),
         "model-fields": (
             "hyperparameter-conflict",

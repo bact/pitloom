@@ -44,7 +44,7 @@ from pitloom.core.requirements import (
 )
 from pitloom.logging_config import one_line
 from pitloom.messages import emit
-from pitloom.messages.models import LIBRARY_API_LINE, LIBRARY_UNUSABLE
+from pitloom.messages.libraries import LIBRARY_API_LINE, LIBRARY_UNUSABLE
 
 log = logging.getLogger(__name__)
 

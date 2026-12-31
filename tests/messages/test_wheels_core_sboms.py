@@ -37,7 +37,7 @@ from pitloom.messages.fragments import (
     say_validation_findings,
     say_validator_failure,
 )
-from pitloom.messages.models import (
+from pitloom.messages.libraries import (
     HATCHLING_TOO_OLD_LINE,
     HATCHLING_VERSION_UNKNOWN_LINE,
 )

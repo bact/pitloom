@@ -21,7 +21,6 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
-from unittest.mock import patch
 
 import pytest
 
@@ -29,9 +28,9 @@ from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.core.internal_error import InternalError
 from pitloom.enrich.readme import MODEL_CARD_MAX_BYTES
 from pitloom.extract._license_detect import LICENSE_FILE_MAX_BYTES
-from pitloom.extract._license_text_match import LicenseTextReading
 from pitloom.extract.remote import _hub_files
 from pitloom.extract.remote._http_fetch import JSON_DEADLINE_SECONDS
+from pitloom.extract.remote._hub_claims import HubRepo
 from pitloom.extract.remote._hub_config import load_hub_config
 from pitloom.extract.remote._hub_files import (
     HUB_JSON_CAP,
@@ -41,9 +40,9 @@ from pitloom.extract.remote._hub_files import (
     file_cap,
     hub_files,
 )
+from pitloom.extract.remote._hub_licence import read_licence_files
 from pitloom.extract.remote.huggingface_dataset import _load_dataset_card
 from pitloom.extract.remote.huggingface_fetch import (
-    _detect_license_from_hf_files,
     _load_model_card,
 )
 from pitloom.logging_config import CODE_ATTR
@@ -87,13 +86,9 @@ def _read_model_card(hub: HubFiles) -> object:
 
 
 def _read_licence(hub: HubFiles) -> object:
-    with patch(
-        "pitloom.extract._license_text_match.read_license_text",
-        side_effect=lambda text: LicenseTextReading("MIT" if text else None),
-    ):
-        return _detect_license_from_hf_files(
-            hub, "o/m", revision=_SHA, license_files=["LICENSE"]
-        )[0]
+    repo = HubRepo("https://huggingface.co/o/m")
+    found = read_licence_files(hub, "o/m", ["LICENSE"], repo, _SHA)
+    return "MIT" if found.stated else None
 
 
 def _read_dataset_card(hub: HubFiles) -> object:

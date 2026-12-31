@@ -126,7 +126,7 @@ What counts as a stated value in the three config files is the rule of the
 a blank string, an object, an empty list and a list that holds anything but
 strings with text, numbers and booleans state nothing. A list is not cut.
 
-Those files (and a licence file, and each listed dataset's card) are
+Those files (and each licence file, and each listed dataset's card) are
 downloaded at the revision the Hub's model information names, from the Hub
 (`huggingface.co`) and its CDN (`cdn.hf.co` or a host under it, https on the
 default port) only, into a temporary directory removed afterwards; none goes

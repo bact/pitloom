@@ -40,9 +40,8 @@ entries are in
   drops `Apache-2.0`.
 
 - [ ] **A tie in the first licence file lets a later file decide alone
-  (S).** `_licence_and_file` (`extract/_license.py`) and the Hugging
-  Face loop (`_detect_license_from_hf_files`) read a `None` from detection
-  as "nothing here" and move on, so a tie in `LICENSE` (two licences of
+  (S).** `_licence_and_file` (`extract/_license.py`) reads a `None` from detection
+  as "nothing here" and moves on (a Hub model's files are no longer read so), so a tie in `LICENSE` (two licences of
   different texts ranked first) is skipped and a `COPYING` concludes alone. A
   file of several licence texts already ends the search (#554, through
   `LicenseTextReading.several_texts`); a tie could carry the same
@@ -61,11 +60,6 @@ entries are in
   hands such an object over for a real `pyproject.toml`. The test of
   the case holds only that no entry is written.
   *Found 2026-12-09, #709 review.*
-- [ ] **Hugging Face and classifier names state no licence to detection
-  (S).** `huggingface_fetch` and `stated_license()` call
-  `detect_license_from_text` without `stated=`, so a repo `LICENSE` with a
-  card `license: apache-2.0` tie gives no detection; a classifier name
-  (`MIT License`) never matches an id (#286 review).
 - [ ] **File licence and README licence disagree silently (S).** Found in
   the #292 review: with `--enrich`, the README enricher only fills a
   missing licence (`enrich/readme.py`), so an ONNX file declaring
@@ -260,6 +254,12 @@ entries are in
   is said to differ (low).** `MIT` and the Chinese for "licence" or "(see LICENSE)",
   beside an MIT file: both declared, none concluded, a false `WARNING:`.
   *Found 2026-12-31, review.*
+- [ ] **The licence files of a Hub model have no joint time limit (low).** Up to 32
+  are downloaded, each with its own 30 s deadline. For 0.26.2.
+  *Found 2026-12-31, review.*
+- [ ] **A model card that could not be read does not leave the licence open (low).**
+  An MIT licence file beside it is concluded `MIT`, on the Hub (HTTP 500) and in a
+  folder with `--enrich`. *Found 2026-12-31, review.*
 - [ ] **Some names of a model's licence are said to differ from its own file (low).**
   `ASLv2`, `three-clause BSD`, and a GNU name in full with *or later* beside the
   licence's text: none concluded. In short (`GNU GPL v3 or later`) it is read. The
@@ -267,4 +267,29 @@ entries are in
   *Found 2026-12-31, review.*
 - [ ] **With no LicenseID database a model's `MIT 2.0` is taken for `MIT` (low).** So
   is `BSD 2` for `BSD-3-Clause`: the versions are not compared.
+  *Found 2026-12-31, review.*
+- [ ] **A merge knows fewer names of a licence than one run (S).** A folder with an
+  MIT file and a card that states `Expat`, `MIT (see LICENSE)` or `see LICENSE`
+  concludes `MIT` with `--enrich`; its SBOM merged with the card's fragment
+  concludes none, with a `WARNING:`. The merge calls `differing_licences` only, not
+  `states_another_licence`; one function is to serve both, *only* and *or later*
+  told apart in it. For 0.26.2. *Found 2026-12-31, review.*
+- [ ] **Not every placeholder of a model gives way to a file in its own words (S).**
+  `TBD`, `-`, `?`, `undefined`, `Unspecified`, `see LICENSE` and `license` are
+  declared, and the file's text is not, unlike beside `other`. For 0.26.2.
+  *Found 2026-12-31, review.*
+- [ ] **A model card's `license_name` is not used with `license: other` alone (S).**
+  With no licence file `other` is declared, not the name, on the Hub and with
+  `--enrich`. For 0.26.2. *Found 2026-12-31, review.*
+- [ ] **In a merge a placeholder stands beside a licence (low).** A model's `other` or
+  `N/A` of one document is declared beside the `MIT` of another, with one more
+  `WARNING:` for the id `License-1`. For 0.26.2. *Found 2026-12-31, review.*
+- [ ] **Words that name no licence beside a link to any `LICENSE` pass (S).**
+  `Not open: https://acme.example/LICENSE`, `Custom license: <link>`, or a limit
+  inside the path of the link, as a model's licence beside an MIT file: `MIT` is
+  concluded. Only the file name of the link is compared. *Found 2026-12-31, review.*
+- [ ] **A link followed by `!` or `:`, or in backticks, is taken for another (low).**
+  In a model's licence value: none is concluded. *Found 2026-12-31, review.*
+- [ ] **A card's `-or-later` beside the plain text of the GPL differs in a merge
+  (low).** One run concludes it, a merge concludes none.
   *Found 2026-12-31, review.*

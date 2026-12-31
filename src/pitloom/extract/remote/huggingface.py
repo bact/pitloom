@@ -18,15 +18,18 @@ Sources used (all optional - missing files are silently skipped):
 * ``model_info()`` Hub API response - author, sha, dates, computed tags
   (``base_model:relation:id``, ``arxiv:*``, ``doi:*``, ``dataset:*`` prefixes)
   and the stated parameter count (``safetensors.total``, else ``gguf.total``)
-* License files (``LICENSE``, ``LICENCE``, ``COPYING``, etc.) - used when
-  the model card has no licence or a vague value such as ``"other"``
+* License files (``LICENSE``, ``LICENCE``, ``COPYING``, etc.) at the top of
+  the repository - always read, kept in ``licence_files``
+  (:mod:`pitloom.extract.remote._hub_licence`)
 
 Standard fields populated:
 
-* ``name``, ``description``, ``license`` - from the model ID (as the Hub
-  spells it when it differs from the one given in letter case only; a model
-  the Hub has moved keeps the ID given), model card, and license-file
-  detection via the LicenseID library
+* ``name``, ``description`` - from the model ID (as the Hub spells it when
+  it differs from the one given in letter case only; a model the Hub has moved
+  keeps the ID given) and the model card
+* ``license`` - as the model card states it, also a value that names no
+  licence (``other``); no file fills it. The card and the files are compared
+  when the SBOM is built (:mod:`pitloom.assemble.spdx3._model_licences`)
 * ``originators``, ``supplier`` - the repository owner (``model_info()``
   ``author``)
 * ``parameter_count`` - ``safetensors.total``, else ``gguf.total``
@@ -45,7 +48,7 @@ Extension slots populated:
 
 * ``extra_data`` - hub provenance (author, sha, dates, URL), tokenizer class,
   library name, secondary license name, raw evaluation results (``model-index``),
-  the raw card YAML licence value when it is overridden by file detection
+  the card's licence value that names no licence, as written
   (``hf.license_raw``), the base model IDs the card states, as a list
   (``hf.base_model``), base model relationship type
   (``hf.base_model_relation``: ``finetune`` / ``quantized`` / ``merge`` /
@@ -55,15 +58,14 @@ Extension slots populated:
   (``hf.tags``), arXiv paper IDs (``hf.arxiv``)
 
 Requires ``huggingface_hub`` (``pip install pitloom[huggingface_hub]``).
-License detection uses LicenseID (a core dependency) with an up-to-date
-database (``licenseid update --source packaged``).
+The licence files are matched, when the SBOM is built, by LicenseID (a core
+dependency) with its database (``licenseid update --source packaged``).
 
 Which model a target names, and the refusal of one that names none, is
 :mod:`pitloom.extract.remote._hub_url` (re-exported here).
 
 See also: this module is a thin facade. Fetching raw Hugging Face Hub data
-and resolving the licence lives in
-:mod:`pitloom.extract.remote.huggingface_fetch`; mapping that raw data onto
+lives in :mod:`pitloom.extract.remote.huggingface_fetch`; mapping that raw data onto
 :class:`~pitloom.core.ai_metadata.AiModelMetadata` fields lives in
 :mod:`pitloom.extract.remote.huggingface_field` and
 :mod:`pitloom.extract.remote.huggingface_hub_info`.
@@ -102,6 +104,7 @@ from pitloom.extract.remote._hub_base_models import (
 from pitloom.extract.remote._hub_claims import HubRepo, name_entry
 from pitloom.extract.remote._hub_config_fields import parse_config_data
 from pitloom.extract.remote._hub_files import ROUTE, HubFiles, hub_files
+from pitloom.extract.remote._hub_licence import card_licence, read_licence_files
 from pitloom.extract.remote._hub_outcomes import FAILURE_KEY
 from pitloom.extract.remote._hub_url import (
     CANONICAL_PREFIX,
@@ -118,7 +121,6 @@ from pitloom.extract.remote._hub_url import (
 from pitloom.extract.remote.huggingface_dataset import add_hub_dataset_metadata
 from pitloom.extract.remote.huggingface_fetch import (
     _fetch_all_hf_data,
-    _resolve_license,
 )
 from pitloom.extract.remote.huggingface_field import (
     _build_extra_data,
@@ -245,7 +247,10 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
     # target as the user gave it (name_entry).
     provenance["name"] = name_entry(model_id, hub_info)
     description = _extract_description(hf_data, provenance, repo)
-    licence = _resolve_license(hub, hf_data, repo_id, provenance, repo)
+    licence = card_licence(hf_data.get("card_data") or {}, repo_id, provenance, repo)
+    licence_files = read_licence_files(
+        hub, repo_id, hub_info.get("license_files"), repo, hub_info.get("sha")
+    )
     type_of_model, architecture, hyperparameters = parse_config_data(
         hf_data, provenance, repo
     )
@@ -296,6 +301,7 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
         description=description,
         license=licence.text,
         further_licenses=licence.further,
+        licence_files=licence_files,
         originators=producer.originators,
         supplier=producer.supplier,
         parameter_count=producer.parameter_count,

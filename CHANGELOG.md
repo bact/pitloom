@@ -68,6 +68,11 @@ and this project adheres to
 - `--license-variant` applies to a local model too ([#1046])
 - A merge drops the licence Pitloom concluded for a model when another document
   declares one that differs, or concludes none, with a warning ([#1046])
+- A Hugging Face Hub model's card is compared with the licence files of its
+  repository by the same rules, `--license-variant` too, and has a concluded licence;
+  `NOTICE` is not read ([#1047])
+- `read_huggingface().license` is the card's value alone, `other` too; the text of the
+  licence files is in `.licence_files` ([#1047])
 
 ### Fixed
 
@@ -1070,6 +1075,7 @@ and this project adheres to
 [#1045]: https://github.com/bact/pitloom/pull/1045
 [#1043]: https://github.com/bact/pitloom/pull/1043
 [#1046]: https://github.com/bact/pitloom/pull/1046
+[#1047]: https://github.com/bact/pitloom/pull/1047
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#1029]: https://github.com/bact/pitloom/pull/1029

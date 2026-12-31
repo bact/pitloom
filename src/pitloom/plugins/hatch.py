@@ -55,7 +55,7 @@ from pitloom.messages.build import (
     HOOK_NO_EFFECT,
     HOOK_SBOM_STAGED,
 )
-from pitloom.messages.models import (
+from pitloom.messages.libraries import (
     HATCHLING_TOO_OLD_LINE,
     HATCHLING_VERSION_UNKNOWN_LINE,
     LIBRARY_UNUSABLE_HATCHLING,

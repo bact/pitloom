@@ -261,3 +261,7 @@ release ships.
   licence text, and an empty licence file in an sdist without `PKG-INFO`
   recorded the string `License(text='', file=None)`.
   *Found 2026-11-02, PyPI 0.22.0 verification.*
+- [x] **Hugging Face and classifier names state no licence to detection
+  (S).** Fixed for projects by the shared rule of wiring step 7 and for the Hub
+  by slice 7.2g: a licence file is read beside the licences that a card, a
+  classifier or a field states (#286 review).
