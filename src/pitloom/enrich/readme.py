@@ -46,7 +46,10 @@ from pitloom.core.claim import (
     SourceOutcome,
     SourceRef,
 )
-from pitloom.core.claim.outcome_names import REASON_SOURCE_MALFORMED
+from pitloom.core.claim.outcome_names import (
+    REASON_FORMAT_UNSUPPORTED,
+    REASON_SOURCE_MALFORMED,
+)
 from pitloom.core.frontmatter import (
     frontmatter_failure,
     opens_frontmatter,
@@ -54,6 +57,7 @@ from pitloom.core.frontmatter import (
 )
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.json_encoding import parser_limit
+from pitloom.core.lfs_pointer import is_pointer_text
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.enrich._readme_base_models import (
@@ -68,12 +72,14 @@ from pitloom.enrich._readme_licence import (
 )
 from pitloom.enrich.base import EnrichmentResult
 from pitloom.extract._beside import LeftFolderError, link_leaves, open_regular
+from pitloom.extract._license_link import link_failure
+from pitloom.extract._license_outcomes import OUTSIDE, POINTER, Unread, not_opened
 from pitloom.extract.card_licence import (
     CardLicences,
     card_licences,
 )
 from pitloom.logging_config import field_loss_suffix, once_path
-from pitloom.messages import Line, emit
+from pitloom.messages import emit
 from pitloom.messages.file_discovery import warn_dir_unlistable
 from pitloom.messages.files import (
     FILE_UNREADABLE_OUTSIDE_MODEL,
@@ -83,10 +89,11 @@ from pitloom.messages.files import (
     warn_over_cap,
 )
 from pitloom.messages.text import (
+    CARD_ENCODING_LINE,
     CARD_LIMIT_LINE,
     CARD_LINE,
     CARD_MALFORMED,
-    CARD_TAGS_SHAPE_LINE,
+    CARD_POINTER_LINE,
     warn_lone_surrogates,
 )
 
@@ -176,6 +183,8 @@ def find_card_file(directory: Path, kind: CardKind = MODEL_CARD) -> Path | None:
             warn_dir_unlistable(log, exc, directory=directory, use=kind.use)
         return None
     files = [p for p in found if os.path.isfile(p)]
+    # one that is a link to nothing is said where it is read
+    files = files or [p for p in found if link_failure(p) is not None]
     for stem in kind.stems:
         matches = [p for p in files if p.name.lower() == stem.lower()]
         exact = [p for p in matches if p.name == stem]
@@ -240,22 +249,23 @@ def _parse_frontmatter(text: str, kind: CardKind = MODEL_CARD, *, shown: str) ->
 
 def _read_card(
     card_path: Path, kind: CardKind, shown: str, folder: Path | None
-) -> str | None:
+) -> str | Unread | None:
     """*card_path*'s text, its first :data:`MODEL_CARD_MAX_BYTES` (one byte
-    past them read, never the rest), a UTF-8 BOM dropped; ``None``, with a
+    past them read, never the rest), a UTF-8 BOM dropped; why not, with a
     ``WARNING:`` naming it *shown*, when it cannot be read
     (``file-unreadable``: what the system reported, never the path it
     names) or is over the cap with a frontmatter not closed within it. A
     frontmatter closed within the cap is the one the whole card holds, and a
-    card not starting with one holds none, so neither warns. A card that
-    vanished since it was found is absent: quiet. With *folder* (the
+    card not starting with one holds none, so neither warns. One that is a Git LFS
+    pointer or in UTF-16 is not read (``card-malformed``). A card that
+    vanished since it was found is absent: ``None``, quiet. With *folder* (the
     model's directory), a card that is a link out of it is not opened, and
     one that leaves it once opened is not read
-    (:func:`~pitloom.extract._beside.open_regular`): ``None``, said once
+    (:func:`~pitloom.extract._beside.open_regular`), said once
     (``file-unreadable/outside-model``)."""
     if folder is not None and link_leaves(card_path, folder):
         _say_outside(shown)
-        return None
+        return OUTSIDE
     try:
         with (
             card_path.open("rb")
@@ -265,43 +275,48 @@ def _read_card(
             raw = fh.read(MODEL_CARD_MAX_BYTES + 1)
     except LeftFolderError:
         _say_outside(shown)
-        return None
+        return OUTSIDE
     except OSError as exc:
-        if not is_missing_errno(exc):
-            # Once: several models may share the card.
-            key = f"card-unreadable:{once_path(shown)}"
-            warn_file_unreadable(log, exc, file=shown, use=kind.use, once=key)
-        return None
-    text = raw[:MODEL_CARD_MAX_BYTES].decode("utf-8-sig", errors="replace")
-    over = len(raw) > MODEL_CARD_MAX_BYTES
-    if over and opens_frontmatter(text) and _frontmatter_block(text) is None:
-        outcome = "frontmatter not closed within it; skipped" + kind.fields_skipped
-        warn_over_cap(log, kind.cap, shown, outcome, once=True, key=once_path(shown))
-        return None
-    return text
+        failure = link_failure(card_path) if is_missing_errno(exc) else exc
+        if failure is None:
+            return None
+        # Once: several models may share the card.
+        key = f"card-unreadable:{once_path(shown)}"
+        warn_file_unreadable(log, failure, file=shown, use=kind.use, once=key)
+        return not_opened(failure)
+    return _card_text(raw, kind, shown)
 
 
-def _say_shape(line: Line, key: str, card: str) -> None:
-    """Say, once, by *line*, that *key* of the model card named *card* has a
-    shape nothing reads."""
+def _no_card_text(text: str, kind: CardKind, shown: str) -> Unread:
+    """Why the *kind* card named *shown*, which holds *text*, is not read, said once:
+    a Git LFS pointer, or text of two or four bytes a character."""
+    is_pointer = is_pointer_text(text)
     emit(
         log,
         CARD_MALFORMED,
         logging.WARNING,
-        line=line,
-        once=f"card-{key}-shape:{card}",
-        file=card,
+        line=CARD_POINTER_LINE if is_pointer else CARD_ENCODING_LINE,
+        once=f"card-no-text:{once_path(shown)}",
+        file=shown,
+        card=kind.label,
     )
+    if is_pointer:
+        return POINTER
+    return Unread(OUTCOME_FAILED, REASON_FORMAT_UNSUPPORTED)
 
 
-def say_unread_card_tags(value: object, card: str) -> bool:
-    """Whether *value*, the ``tags`` of the Hub model card *card*, holds no
-    tag: a number, a date or true/false; says so once. A text, a list and a
-    mapping (its keys are read) hold some, and ``None`` states nothing."""
-    if value is None or isinstance(value, (str, list, dict)):
-        return False
-    _say_shape(CARD_TAGS_SHAPE_LINE, "tags", card)
-    return True
+def _card_text(raw: bytes, kind: CardKind, shown: str) -> str | Unread:
+    """The text of the *kind* card named *shown*, which starts with *raw*, or why
+    it is not read (:func:`_read_card`)."""
+    text = raw[:MODEL_CARD_MAX_BYTES].decode("utf-8-sig", errors="replace")
+    if is_pointer_text(text) or "\0" in text[:4]:
+        return _no_card_text(text, kind, shown)
+    over = len(raw) > MODEL_CARD_MAX_BYTES
+    if over and opens_frontmatter(text) and _frontmatter_block(text) is None:
+        outcome = "frontmatter not closed within it; skipped" + kind.fields_skipped
+        warn_over_cap(log, kind.cap, shown, outcome, once=True, key=once_path(shown))
+        return Unread(OUTCOME_FAILED, REASON_SOURCE_MALFORMED, kind.cap.note)
+    return text
 
 
 def _say_outside(shown: str) -> None:
@@ -323,6 +338,7 @@ def read_card(
     *,
     name: str | None = None,
     folder: Path | None = None,
+    unread: list[Unread] | None = None,
 ) -> Card | None:
     """The text of the *kind* card at *card_path*, within
     :data:`MODEL_CARD_MAX_BYTES`, and its frontmatter as
@@ -330,12 +346,18 @@ def read_card(
     be read (one ``WARNING:``), or, with *folder*, is a link out of it
     (:func:`_read_card`). A warning names the card by *name* when
     given (a downloaded card's local path is no name for it), else by
-    *card_path*; it gives the failure without a path in it."""
+    *card_path*; it gives the failure without a path in it. Why a card that is
+    there was not read, or whose frontmatter does not parse, is added to *unread*."""
     shown = str(card_path) if name is None else name
     text = _read_card(card_path, kind, shown, folder)
-    if text is None:
+    if isinstance(text, Unread) and unread is not None:
+        unread.append(text)
+    if not isinstance(text, str):
         return None
-    return _parse_frontmatter(text, kind, shown=shown)
+    card = _parse_frontmatter(text, kind, shown=shown)
+    if card.malformed and unread is not None:
+        unread.append(Unread(OUTCOME_FAILED, REASON_SOURCE_MALFORMED))
+    return card
 
 
 def read_card_frontmatter(
@@ -354,20 +376,16 @@ def read_card_frontmatter(
 def _model_frontmatter(
     model: AiModelMetadata, card_path: Path, model_dir: Path
 ) -> dict[str, Any] | None:
-    """The frontmatter of the card of *model* at *card_path*; one that does
-    not parse is a source outcome of the model."""
-    card = read_card(card_path, MODEL_CARD, folder=model_dir)
-    if card is None:
-        return None
-    if card.malformed:
-        model.source_outcome.append(
-            SourceOutcome(
-                source=SourceRef(label=card_path.name, kind=KIND_CARD),
-                outcome=OUTCOME_FAILED,
-                reason=REASON_SOURCE_MALFORMED,
-            )
-        )
-    return card.frontmatter
+    """The frontmatter of the card of *model* at *card_path*; one that is not
+    read or does not parse is a source outcome of the model, and leaves its
+    licence open."""
+    unread: list[Unread] = []
+    card = read_card(card_path, MODEL_CARD, folder=model_dir, unread=unread)
+    for why in unread:
+        model.card_unread = card_path.name
+        source = SourceRef(label=card_path.name, kind=KIND_CARD)
+        model.source_outcome.append(SourceOutcome(source=source, **why._asdict()))
+    return None if card is None else card.frontmatter
 
 
 # pylint: disable-next=too-few-public-methods
