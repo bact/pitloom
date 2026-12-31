@@ -207,7 +207,7 @@ def test_only_an_outcome_that_can_be_read_refuses(outcome: str, refused: bool) -
 @pytest.mark.parametrize("cap", [FILE_CAP, PACKAGE_CAP], ids=["file", "package"])
 def test_a_comparison_that_stops_at_a_cap_refuses_a_declared_licence(cap: Cap) -> None:
     source = cm.SourceRef(label="LICENSE", kind=cm.KIND_PACKAGE_FILE)
-    stopped = cm.SourceOutcome(source, cm.OUTCOME_REFUSED, note=cap.note)
+    stopped = cm.SourceOutcome(source=source, outcome=cm.OUTCOME_REFUSED, note=cap.note)
     assert leaves_open(stopped, declares=True)
     assert not leaves_open(stopped, declares=False)
     assert not leaves_open(replace(stopped, note=None), declares=True)
