@@ -25,12 +25,11 @@ from pitloom.core.document import DocumentModel
 from pitloom.core.file_identity import file_id, fold_name, on_disk_name
 from pitloom.core.path_below import below_root, on_disk_parts
 from pitloom.extract._model_directory_disk import model_directory_name
-from pitloom.extract._model_folder import names_text
 from pitloom.extract.ai_model.directory_formats import markers_of
 from pitloom.extract.scanner_project import scan_project_for_ai_models
 from pitloom.id_registry import IdRegistry
 from pitloom.logging_config import unsaid_lines
-from pitloom.messages import CodedFileNotFoundError, emit
+from pitloom.messages import CodedFileNotFoundError, emit, names_text
 from pitloom.messages.targets import (
     INPUT_NOT_FOUND_MODEL,
     PROJECT_MODEL_COPY_LINE,

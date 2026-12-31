@@ -27,6 +27,7 @@ from pitloom.core._project_code import ProjectCode
 from pitloom.core.claim import KIND_CONFIG, SourceRef
 from pitloom.core.clone_mark import in_remote_clone
 from pitloom.core.content_type_config import ConfigOrigin, ContentTypeOverride
+from pitloom.core.content_type_failures import ContentTypeFailures
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.quote_source import quote_source
 from pitloom.core.source_path import source_names
@@ -326,15 +327,23 @@ class FileScanConfig(NamedTuple):
     the sole consumer. ``bytes_as_is``: record a Git LFS pointer's own
     digests, not its ``oid`` (see :func:`~pitloom.core.file_hash.digest_fields`).
     ``override_sources``: how a claim names the file each override was read
-    from (:func:`override_sources`).
+    from (:func:`override_sources`). ``failures`` collects the files the
+    detection failed on, for the scan to say.
     """
 
     parse_header: Callable[[bytes, str, str], FileHeaderMetadata | None] | None
-    detect_content: Callable[[bytes, str, str], tuple[str | None, str | None]] | None
+    detect_content: (
+        Callable[
+            [bytes, str, str, ContentTypeFailures | None, str],
+            tuple[str | None, str | None],
+        ]
+        | None
+    )
     content_type_overrides: tuple[ContentTypeOverride, ...]
     content_type_detector: str
     bytes_as_is: bool = False
     override_sources: Mapping[ConfigOrigin, SourceRef] = MappingProxyType({})
+    failures: ContentTypeFailures | None = None
 
 
 class FileHeaderExtras(TypedDict):

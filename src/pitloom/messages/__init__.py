@@ -80,6 +80,7 @@ from pitloom.messages._field_type import Field
 from pitloom.messages._field_writers import (
     cut_name,
     escaped_name,
+    names_text,
     size_text,
     url_text,
     whole_seconds,
@@ -204,6 +205,7 @@ __all__ = [
     "cut_name",
     "emit",
     "escaped_name",
+    "names_text",
     "line_kind",
     "on_overrides_route",
     "overrides_route",

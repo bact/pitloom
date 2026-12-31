@@ -25,6 +25,7 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_project_sbom
+from pitloom.extract._file_headers import _get_magika
 from pitloom.logging_config import CODE_ATTR
 from tests._loom_child import coded_lines, run_loom
 from tests._wheel_models import safetensors_bytes
@@ -131,6 +132,64 @@ def test_auto_content_types_keep_the_files_and_warn_once(tmp_path: Path) -> None
     assert list(coded_lines(done.stderr).values()) == [_CODE]
     sbom = (tmp_path / "o.json").read_text(encoding="utf-8")
     assert '"text/x-python"' in sbom
+
+
+_FAILS_ON_CONTENT = b"""\
+class Magika:
+    def identify_bytes(self, data):
+        raise RuntimeError("bad session")
+"""
+_ON_CONTENT = (
+    "required library failed on file content: magika: bad session; content types "
+    "from file extensions: demo/__init__.py, demo/b.py, demo/m.safetensors"
+)
+
+
+def _failing_magika(tmp_path: Path) -> Path:
+    """A project that asks for content types, beside a ``magika`` that
+    raises on every file (``site``)."""
+    project = _project(tmp_path / "proj")
+    (project / "demo" / "b.py").write_bytes(b"x = 1\n")
+    with (project / "pyproject.toml").open("ab") as config:
+        config.write(b"[tool.pitloom.content-type]\nenabled = true\n")
+    (tmp_path / "site" / "magika").mkdir(parents=True)
+    (tmp_path / "site" / "magika" / "__init__.py").write_bytes(_FAILS_ON_CONTENT)
+    return project
+
+
+def test_the_command_line_names_the_files_magika_fails_on(tmp_path: Path) -> None:
+    _failing_magika(tmp_path)
+    args = ["project", "proj", "-o", "o.json"]
+    done = run_loom(args, tmp_path, path=[tmp_path / "site"])
+    assert done.returncode == 0, done.stderr
+    assert coded_lines(done.stderr) == {f"WARNING: {_ON_CONTENT} [{_CODE}]": _CODE}
+
+
+@pytest.mark.parametrize("surface", ["hook", "library"])
+def test_a_build_and_the_library_name_the_files_magika_fails_on(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    surface: str,
+) -> None:
+    project = _failing_magika(tmp_path)
+    monkeypatch.syspath_prepend(str(tmp_path / "site"))
+    for name in [n for n in sys.modules if n.partition(".")[0] == "magika"]:
+        monkeypatch.delitem(sys.modules, name)
+    _get_magika.cache_clear()
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        if surface == "hook":
+            hook = make_hook(str(project), {})
+            build_data: dict[str, Any] = {}
+            hook.initialize("standard", build_data)
+            hook.finalize("standard", build_data, "")
+        else:
+            out = tmp_path / "o.json"
+            generate_project_sbom(project, output_path=out, offline=True)
+    _get_magika.cache_clear()
+    sys.modules.pop("magika")
+    said = [r.getMessage() for r in caplog.records if hasattr(r, CODE_ATTR)]
+    assert said == [_ON_CONTENT]
 
 
 @pytest.fixture(name="broken_safetensors")
