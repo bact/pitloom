@@ -176,6 +176,23 @@ and this project adheres to
   its PURL and registry key, and in a unification annotation ([#1051])
 - PT2 tags nested too deeply are kept as text, and the rest of the model is read
   ([#1051])
+- Listing a project's files, matching its `license-files` or a Hatch version
+  `pattern` ends after 120 seconds a run: an `over-cap` `WARNING:`, no result
+  ([#000])
+- A listing that the system ended (no memory) gives no fallback list ([#000])
+- With `--allow-build`, a listed file that the build removes as its listing ends
+  gets a `file-unreadable` `WARNING:`, and the package no hash ([#000])
+- A Poetry dependency whose `python` or `platform` has many alternatives keeps
+  its marker unsimplified, with an `over-cap` `WARNING:` ([#000])
+- A `setup.cfg` value is not read, nor is the file list, past 65,536 characters
+  put in by its `%(name)s` references, with `over-cap` lines ([#000])
+- An `INFO:` line, once per project, says when reading a project finds no file
+  for its list ([#000])
+- With `--allow-build -o -`, what the project's code prints while its files are
+  listed or its PDM version is read goes to stderr, not before the SBOM ([#000])
+- `SIGTERM` during the fetch or reading of a Git URL removes the checkout
+  ([#000])
+- GitHub Action: annotations keep a line with a carriage return whole ([#000])
 
 ## [0.26.0] - 2026-12-30
 
@@ -1105,6 +1122,7 @@ and this project adheres to
 [#1051]: https://github.com/bact/pitloom/pull/1051
 [#1052]: https://github.com/bact/pitloom/pull/1052
 [#1053]: https://github.com/bact/pitloom/pull/1053
+[#000]: https://github.com/bact/pitloom/pull/000
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#1029]: https://github.com/bact/pitloom/pull/1029

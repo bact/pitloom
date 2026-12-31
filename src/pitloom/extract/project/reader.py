@@ -26,6 +26,8 @@ from pitloom.core.config import (
     select_project_config,
 )
 from pitloom.core.current_dir import current_dir
+from pitloom.core.discovery_limit import one_run
+from pitloom.core.invocation import run_within
 from pitloom.core.project import (
     ProjectMetadata,
     is_sdist_archive,
@@ -361,6 +363,7 @@ def _apply_installed_metadata(
     return merged
 
 
+@run_within(one_run)
 def resolve_project_with_lockfile(
     project_path: Path,
     use_lockfile: bool | None,

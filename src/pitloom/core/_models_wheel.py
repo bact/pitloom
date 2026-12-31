@@ -33,6 +33,7 @@ import stat
 from collections.abc import Callable
 from pathlib import Path
 
+from pitloom.core._discovery_run import note_not_read
 from pitloom.core._models_wheel_clone import drop_outside_clone
 from pitloom.core._models_wheel_dispatch import (
     _discover_included_files,
@@ -65,8 +66,7 @@ log = logging.getLogger(__name__)
 def _discovery_failure_result() -> tuple[
     str | None, list[ProjectFile], Callable[[], None]
 ]:
-    """What :func:`get_wheel_files` returns on both failure paths (discovery
-    raised, or no readable file)."""
+    """Result of :func:`get_wheel_files`: discovery raised, or no readable file."""
     return None, [], _noop_cleanup
 
 
@@ -376,8 +376,9 @@ def get_wheel_files(
             except InternalError:
                 raise
             # pylint: disable-next=broad-exception-caught
-            except Exception:
+            except Exception as exc:
                 cleanup_discovery()
+                note_not_read(unseen, exc)
                 return _discovery_failure_result()
             included_files = drop_outside_clone(included_files, project_dir, unseen)
             registry = (

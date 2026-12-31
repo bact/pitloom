@@ -41,6 +41,7 @@ from pitloom.extract.lock.common import (
 )
 from pitloom.extract.lock.poetry import extract_poetry_lock_dependencies
 from pitloom.extract.lock.poetry_hash import extract_poetry_lock_hashes
+from pitloom.extract.project._license_files_check import check_costly_patterns
 from pitloom.extract.project._optional_dependencies import static_extras
 from pitloom.extract.project._poetry_extras import (
     defer_to_poetry_lists,
@@ -142,6 +143,22 @@ def _project_name(project_data: object, pyproject_path: Path) -> str:
     return (name or "").strip()
 
 
+def _note_unresolved_version(
+    metadata: ProjectMetadata,
+    data: dict[str, Any],
+    pyproject_path: Path,
+    later: UnreadVersions,
+) -> None:
+    """Record in *metadata* where *data* says the version that was not read is:
+    the source *later* holds, with its line, else what the backend reads."""
+    if later:
+        setting, metadata.unresolved_version_line = later[0]
+        metadata.unresolved_version = (str(pyproject_path), setting)
+        return
+    backend = detect_build_backend(pyproject_path.parent, pyproject_data=data)
+    metadata.unresolved_version = dynamic_version_source(pyproject_path, data, backend)
+
+
 # pylint: disable-next=too-many-locals
 def read_pyproject(
     pyproject_path: Path,
@@ -203,16 +220,22 @@ def read_pyproject(
             quiet=quiet,
         )
 
+    # First: a backend's own reader, which may give the version, matches them too.
+    whole = data
+    data, refused = check_costly_patterns(data, pyproject_path.parent, quiet=quiet)
+
     said: set[str] = set()
     later: UnreadVersions = []
     data, dynamic_fields, version_source, description_source = prepare_dynamic_version(
         data,
-        project_data,
+        data["project"],
         pyproject_path,
         quiet=quiet,
         said=said,
+        patterns_left_out=data is not whole,
         allow_build=allow_build,
         version_used=version_used,
+        refused=None if refused is None else refused.flit,
         later=later,
     )
     data, readme_override = strip_missing_readme(project_data, pyproject_path, data)
@@ -223,7 +246,11 @@ def read_pyproject(
     # with the ones the retry drops beside a PEP 639 string
     classifiers = project_classifiers(data["project"])
     std, data = parse_standard_metadata_with_retry(
-        data, pyproject_path, dynamic_fields, quiet=quiet
+        data,
+        pyproject_path,
+        dynamic_fields,
+        quiet=quiet,
+        refused=refused.error if refused else None,
     )
 
     license_name, license_prov = stated_pyproject_license(
@@ -268,14 +295,7 @@ def read_pyproject(
         provenance=provenance,
     )
     if "version" in dynamic_fields and "version" not in said:
-        if later:
-            setting, metadata.unresolved_version_line = later[0]
-            metadata.unresolved_version = (str(pyproject_path), setting)
-        else:
-            backend = detect_build_backend(pyproject_path.parent, pyproject_data=data)
-            metadata.unresolved_version = dynamic_version_source(
-                pyproject_path, data, backend
-            )
+        _note_unresolved_version(metadata, data, pyproject_path, later)
     if "dependencies" in provenance:
         metadata.record_dependencies_origin(PROJECT_DEPENDENCIES_ORIGIN)
     # Before the merge: a non-empty list wins it whole, as a static one.

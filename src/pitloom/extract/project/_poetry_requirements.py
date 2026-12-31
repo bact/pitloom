@@ -15,7 +15,10 @@ and the ``python`` and ``platform`` keys (``python_version``/
 as poetry-core joins them, through
 :func:`~pitloom.core.requirements.add_marker`; poetry-core also simplifies
 the joined marker (``python_version >= "3.8"`` and ``python = ">=3.9"``
-become ``python_version >= "3.9"``), Pitloom keeps both terms.
+become ``python_version >= "3.9"``), Pitloom keeps both terms. Nor does it
+simplify the marker of one key of many alternatives, which is costly for
+poetry-core (:data:`SIMPLIFIED_MARKER_CAP`): it keeps the text
+poetry-core simplifies, of the same meaning.
 
 The names used are poetry-core internals, not a public API: verified on
 poetry-core 2.4.1, the declared floor, with no upper bound. A release that
@@ -33,7 +36,7 @@ from __future__ import annotations
 import functools
 import logging
 from collections.abc import Callable, Iterable
-from typing import Any, NamedTuple
+from typing import Any, Final, NamedTuple
 
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.pep508 import parse_requirement
@@ -44,6 +47,7 @@ from pitloom.core.requirements import (
 )
 from pitloom.logging_config import one_line
 from pitloom.messages import emit
+from pitloom.messages.files import Cap, warn_over_cap
 from pitloom.messages.libraries import LIBRARY_API_LINE, LIBRARY_UNUSABLE
 
 log = logging.getLogger(__name__)
@@ -58,6 +62,10 @@ _NOT_BASE = ("markers", "python", "platform", "optional")
 #: The keys of a dependency table naming its source: poetry-core reads the
 #: first one stated and ignores the others.
 _SOURCE_KEYS = ("git", "url", "version")
+#: The most parts (comparisons joined with ``and``, joined with ``or``) of a
+#: marker poetry-core simplifies: it multiplies the alternatives out. That
+#: many take about 0.05 s.
+SIMPLIFIED_MARKER_CAP: Final = Cap(1024, "part", "marker-simplification", "REQUIREMENT")
 
 
 class _MarkersTypeError(TypeError):
@@ -138,11 +146,21 @@ def poetry_requirement(
     poetry-core cannot read or that is not valid PEP 508; and ``None``
     when poetry-core's functions are not found (:func:`_poetry_core`).
 
-    With *skipped*, the reason is added there and nothing is said: the
-    caller says it once it has every table (:func:`say_skipped_tables`).
+    With *skipped*, the reason is added there and not said: the caller says
+    it once it has every table (:func:`say_skipped_tables`). A marker over
+    :data:`SIMPLIFIED_MARKER_CAP` is said here unless *quiet*.
     """
     reasons: list[SkippedTable] = []
-    found = _converted(name, constraint, reasons)
+    unsimplified: list[str] = []
+    found = _converted(name, constraint, reasons, unsimplified)
+    if found is not None and unsimplified and not quiet:
+        warn_over_cap(
+            log,
+            SIMPLIFIED_MARKER_CAP,
+            name,
+            "its marker kept as stated",
+            once=True,
+        )
     if skipped is None:
         say_skipped_tables(name, reasons, listed=False, quiet=quiet)
     else:
@@ -175,8 +193,11 @@ def say_skipped_tables(
             )
 
 
-def _converted(name: str, constraint: Any, reasons: list[SkippedTable]) -> str | None:
-    """:func:`poetry_requirement`, its reason to skip added to *reasons*."""
+def _converted(
+    name: str, constraint: Any, reasons: list[SkippedTable], unsimplified: list[str]
+) -> str | None:
+    """:func:`poetry_requirement`, its reason to skip added to *reasons*, and
+    each marker over the cap to *unsimplified*."""
     if isinstance(constraint, dict):
         local = next((key for key in _LOCAL_SOURCES if key in constraint), None)
         if local is not None:
@@ -188,7 +209,7 @@ def _converted(name: str, constraint: Any, reasons: list[SkippedTable]) -> str |
     try:
         # The skip line carries the refusal's reason: no second WARNING.
         req = parse_requirement(_base_requirement(core, name, constraint), quiet=True)
-        for marker in _markers(core, constraint):
+        for marker in _markers(core, constraint, unsimplified):
             add_marker(req, marker)
     except (ValueError, TypeError, AttributeError) as exc:
         reraise_internal(exc)
@@ -235,9 +256,10 @@ def _base_requirement(core: _PoetryCore, name: str, constraint: Any) -> str:
     return str(core.create_dependency(name, constraint).base_pep_508_name)
 
 
-def _markers(core: _PoetryCore, constraint: Any) -> list[str]:
+def _markers(core: _PoetryCore, constraint: Any, unsimplified: list[str]) -> list[str]:
     """The ``markers``, ``python`` and ``platform`` markers of
-    *constraint*, in poetry-core's order; an empty key adds none.
+    *constraint*, in poetry-core's order; an empty key adds none. One over
+    the cap is added to *unsimplified* too.
 
     Raises:
         ValueError: poetry-core cannot parse the ``python`` or
@@ -254,18 +276,52 @@ def _markers(core: _PoetryCore, constraint: Any) -> list[str]:
         )
     found = [markers] if markers else []
     if python := constraint.get("python"):
-        found.append(_simplified(core, "python_version", core.parse_constraint(python)))
+        read = core.parse_constraint(python)
+        found.append(_simplified(core, "python_version", read, unsimplified))
     if platform := constraint.get("platform"):
-        found.append(_simplified(core, "sys_platform", core.parse_generic(platform)))
+        read = core.parse_generic(platform)
+        found.append(_simplified(core, "sys_platform", read, unsimplified))
     return [marker for marker in found if marker]
 
 
-def _simplified(core: _PoetryCore, name: str, constraint: Any) -> str:
+def _simplified(
+    core: _PoetryCore, name: str, constraint: Any, unsimplified: list[str]
+) -> str:
     """The marker of *constraint* on *name* as poetry-core writes it:
     its own text (``create_nested_marker``) re-read by its marker parser,
     which simplifies it (``python_version >= "3.9" and python_version <
     "3.10"`` is ``python_version == "3.9"``); ``""`` for any version. The
     text is poetry-core's, never the project's, so its nesting is
-    bounded."""
+    bounded. Over :data:`SIMPLIFIED_MARKER_CAP`, that text, added to
+    *unsimplified*."""
     text = core.create_nested_marker(name, constraint)
-    return str(core.parse_marker(text)) if text else ""
+    if not text:
+        return ""
+    if _is_too_wide(core, text):
+        unsimplified.append(text)
+        return text
+    return str(core.parse_marker(text))
+
+
+def _is_too_wide(core: _PoetryCore, text: str) -> bool:
+    """Whether the marker *text*, alternatives joined with ``or``, is over the
+    cap: poetry-core compares each alternative with each other, and takes one
+    part of each, in every way, once it has simplified each by itself."""
+    alternatives = text.split(" or ")
+    if len(alternatives) ** 2 > SIMPLIFIED_MARKER_CAP.limit:
+        return True
+    ways = 1
+    for alternative in alternatives:
+        if " and " in alternative:
+            if alternative.count(" and ") > SIMPLIFIED_MARKER_CAP.limit:
+                return True  # to simplify it by itself compares each part too
+            try:
+                alternative = str(core.parse_marker(alternative.strip("() ")))
+            # A quoted value holds the " or "; its error is of poetry-core's lexer.
+            # pylint: disable-next=broad-exception-caught
+            except Exception as exc:
+                reraise_internal(exc)
+            ways *= 1 + max(alternative.count(" and "), alternative.count(" or "))
+        if ways > SIMPLIFIED_MARKER_CAP.limit:
+            return True
+    return False

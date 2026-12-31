@@ -148,8 +148,9 @@ every message the Git route prints.
   is dropped afterwards (and counted).
 - A symbolic link in the checkout that leads out of it or into its `.git`, and
   every link to a folder, is removed before the project is read (a `WARNING:`
-  counts them), so a host file is never read or hashed. File discovery in a
-  clone stops after 60 seconds (`over-cap` `WARNING:`, file list not read).
+  counts them), so a host file is never read or hashed. File discovery stops
+  after 120 seconds, as in a local project
+  ([the time limit](allow-build.md#the-time-limit-on-file-discovery)).
   Blocks of `fetch_git_project` that overlap each keep their own confinement.
 - A relative `--id-registry` is relative to where you run `loom`, not to the
   checkout.
@@ -276,7 +277,7 @@ Every URL that is changed, refused or not followed is said, never silently:
 | `ERROR:` | `git <command> did not finish within <duration>; stopped [download-timeout]` | the 10-minute limit passed |
 | `WARNING:` | `FILE=<file>: build-time code of the downloaded repository is not run; <settings> ignored [config-unsafe/build-code]` | a cloned project's build settings would run the repository's own code (once per SBOM) |
 | `WARNING:` | `FILE=<entry>: outside the downloaded repository; not read [file-unreadable/outside-repository]`; `; the package gets no hash` before the code when an SBOM of the package is written | a build file list entry, as written, names a path outside the repository (one line per entry) |
-| `WARNING:` | `DIR=<dir>: larger than the 60-second file-discovery cap; file list not read [over-cap]` | file discovery in a clone ran over its time cap |
+| `WARNING:` | `DIR=<dir>: larger than the 120-second file-discovery cap; file list not read [over-cap]` | file discovery ran over its time limit |
 | `WARNING:` | `listed files outside the downloaded repository<count>; not read [file-unreadable/outside-repository]`; `; the package gets no hash` before the code when an SBOM of the package is written | files found outside after discovery (counted, not named) |
 | `WARNING:` | `Build: <url>: --allow-build has no effect for a remote repository ...` | a build flag (from the library, `BuildOptions.allow`) |
 | `ERROR:` | `ERROR: loom <command>: ...` | the run could not finish (the command names itself; any Git `ERROR:` above, and any other) |

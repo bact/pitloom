@@ -27,7 +27,7 @@ from typing import Final
 from pitloom.core.internal_error import InternalError
 from pitloom.messages._fields import FIELDS
 from pitloom.messages._templates import render
-from pitloom.messages._types import ASK_FIRST, Line, Message
+from pitloom.messages._types import ASK_FIRST, Line, Message, warning_twins
 
 #: What an input over a cap is, in every line and in an error's text.
 REASON: Final = "larger than the %(limit)s-%(unit)s %(purpose)s cap"
@@ -188,6 +188,14 @@ FILE_BUDGET_NO_KEY_LINE: Final = Line(
 SOURCE_LINE: Final = Line(
     level="ERROR", template=f"FILE=%(file)s: {REASON} %(use)s; not read"
 )
+#: The project name in ``setup.cfg``, its references followed, over a cap: no
+#: other is made up for it.
+NAME_LINE: Final = Line(
+    level="ERROR",
+    template=f"FILE=%(file)s: [metadata] name is {REASON}; not read, so the "
+    "project has no name",
+    since="0.26.1",
+)
 #: A file Pitloom downloads (from PyPI, or a Hugging Face file) over the
 #: download cap: it is not downloaded. A Hugging Face file is said as
 #: :data:`KEY_LINE` (``FILE=``), its outcome naming what was not read.
@@ -219,6 +227,8 @@ OVER_CAP: Final = Message(
         FILE_BUDGET_NO_FIT_LINE,
         FILE_BUDGET_NO_KEY_LINE,
         SOURCE_LINE,
+        # Twinned: 'loom fragment list' says it as a WARNING and goes on.
+        *warning_twins((NAME_LINE,)),
         DOWNLOAD_LINE,
         CLONE_LINE,
         GIT_OUTPUT_LINE,

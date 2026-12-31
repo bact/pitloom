@@ -1,0 +1,64 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""PDM's version is resolved in its own process once in a run.
+
+See also: test_pdm.py (what is resolved).
+"""
+
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from pitloom.core import discovery_limit
+from pitloom.core._project_code import ProjectCode
+from pitloom.core.own_process import TooLongError
+from pitloom.extract.project import _pdm_version_process
+
+_LOG = logging.getLogger("pitloom.tests.pdm")
+
+
+@pytest.mark.parametrize("quiet", [(False, True), (True, False)], ids=["loud", "quiet"])
+@pytest.mark.parametrize("stopped", [False, True], ids=["found", "stopped"])
+def test_one_resolution_in_a_run(
+    stopped: bool,
+    quiet: tuple[bool, bool],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    calls: list[object] = []
+
+    def answers(*args: object, **_options: object) -> Any:
+        calls.append(args)
+        if stopped:
+            raise TooLongError(stopped=True)
+        return {"version": "1.2", "options": {}}
+
+    monkeypatch.setattr(_pdm_version_process, "call_in_own_process", answers)
+
+    def resolve(silent: bool) -> str:
+        try:
+            return _pdm_version_process.resolved_in_own_process(
+                _LOG,
+                tmp_path,
+                "file",
+                {},
+                ProjectCode.UNUSED,
+                over_limit="version not recorded",
+                quiet=silent,
+            )[0]
+        except discovery_limit.DiscoveryTimeoutError:
+            return "stopped"
+
+    with discovery_limit.one_run():
+        found = [resolve(one) for one in quiet]
+    assert found == ["stopped" if stopped else "1.2"] * 2
+    assert len(calls) == 1
+    assert len(caplog.records) == int(stopped)

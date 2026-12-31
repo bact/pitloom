@@ -46,6 +46,7 @@ from pitloom.core.config_cascade import (
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.current_dir import absolute_path
+from pitloom.core.discovery_limit import one_run
 from pitloom.core.document import DocumentModel
 from pitloom.core.inert_options import (
     EMBED_PROJECT,
@@ -256,6 +257,7 @@ def _generated_sbom(
     return EmbedSbom(sbom_json, basename or cfg.used_sbom_basename(), created)
 
 
+@run_within(one_run)
 @run_within(overrides_route)
 # pylint: disable-next=too-many-arguments
 def _generate_embed_sbom_json(

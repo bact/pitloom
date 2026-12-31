@@ -294,7 +294,7 @@ def _read_cfg(project_dir: Path) -> configparser.ConfigParser | None:
     """*project_dir*'s ``setup.cfg``, empty with no such file; ``None`` for
     one that cannot be read."""
     path = project_dir / "setup.cfg"
-    cfg = configparser.ConfigParser()
+    cfg = configparser.ConfigParser(interpolation=None)  # as _cfg_value reads
     try:
         if is_input_file(path):
             cfg.read_string(path.read_text(encoding="utf-8"))

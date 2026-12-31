@@ -15,8 +15,10 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
 import warnings
 from contextlib import nullcontext
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -24,12 +26,20 @@ import pytest
 from hatchling.metadata.core import ProjectMetadata as BuiltMetadata
 from hatchling.plugin.manager import PluginManager
 
+from pitloom.core import discovery_limit
 from pitloom.core.clone_mark import reading_remote_clone
+from pitloom.core.own_process import (
+    NotStartedError,
+    ProcessEndedError,
+    TooLongError,
+)
 from pitloom.core.project import ProjectMetadata
-from pitloom.extract.project import read_project
+from pitloom.core.warning_capture import WARNINGS_LOCK
+from pitloom.extract.project import _hatch_version, read_project
 from pitloom.extract.project._hatch_version import own_pattern_version
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages import Twins
+from tests._slow_listing import limit_past
 from tests.extract.conftest import make_hook
 
 pytestmark = pytest.mark.platform
@@ -284,3 +294,135 @@ def test_the_build_hook_states_the_version_hatchling_finds(
         if one["type"] == "software_Package" and one["name"] == "d"
     ] == ["1.2"]
     assert not _said(caplog)
+
+
+#: A search that does not end within a test run.
+_SLOW = "V=(?P<version>(a+)+)$"
+_SLOW_MODULE = b"V=" + b"a" * 30 + b"!\n"
+
+
+def _lock_is_free() -> bool:
+    """Asked from another thread: the lock is one that a thread may retake."""
+    free: list[bool] = []
+
+    def ask() -> None:
+        # pylint: disable-next=consider-using-with
+        free.append(WARNINGS_LOCK.acquire(timeout=5))
+        if free[0]:
+            WARNINGS_LOCK.release()
+
+    thread = threading.Thread(target=ask)
+    thread.start()
+    thread.join()
+    return free[0]
+
+
+def test_a_slow_pattern_is_stopped_at_the_limit(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """No version, none guessed, one line, though a quiet read came first."""
+    (tmp_path / "soon").mkdir()
+    (tmp_path / "slow").mkdir()
+    soon = _project(tmp_path / "soon", _OWN)
+    tool = f"pattern = {json.dumps(_SLOW)}"
+    root = _project(tmp_path / "slow", tool, _SLOW_MODULE)
+    limit = limit_past(partial(_read, soon))
+    with discovery_limit.file_list_limit(limit), discovery_limit.one_run():
+        _read(root, quiet=True)
+        assert not caplog.records
+        assert discovery_limit.time_allowed().seconds == 0
+        metadata = _read(root)
+    assert metadata.version is None
+    (line,) = caplog.records
+    assert getattr(line, CODE_ATTR) == "over-cap"
+    assert line.getMessage().endswith("cap; version not recorded")
+    assert _lock_is_free()
+
+
+def _raises(error: Exception) -> Any:
+    def refuses(*_args: object, **_options: object) -> None:
+        raise error
+
+    return refuses
+
+
+@pytest.mark.parametrize(
+    ("error", "version", "code", "said"),
+    [
+        (NotStartedError("no"), "1.2", "file-discovery-unsafe", "no time limit"),
+        (ProcessEndedError("it ended"), None, "dynamic-field-unusable", "it ended"),
+        (TooLongError(stopped=False), None, "over-cap", "process is still running"),
+    ],
+    ids=["no-process", "ended", "not-stopped"],
+)
+@pytest.mark.parametrize("quiet", [False, True])
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_a_search_with_no_answer_of_its_process(
+    error: Exception,
+    version: str | None,
+    code: str,
+    said: str,
+    quiet: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """With no process it is searched here, as the project's code may run."""
+    monkeypatch.setattr(_hatch_version, "call_in_own_process", _raises(error))
+    assert _read(_project(tmp_path, _OWN), quiet=quiet).version == version
+    if quiet:
+        assert not caplog.records
+    else:
+        (line,) = caplog.records
+        assert getattr(line, CODE_ATTR) == code
+        assert said in line.getMessage()
+
+
+@pytest.mark.parametrize(
+    ("answer", "version", "lines"),
+    [({"version": "1.2"}, "1.2", 0), (TooLongError(stopped=True), None, 1)],
+    ids=["found", "stopped"],
+)
+@pytest.mark.parametrize("quiet", [(False, True), (True, False)], ids=["loud", "quiet"])
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_one_search_in_a_run(
+    answer: Any,
+    version: str | None,
+    lines: int,
+    quiet: tuple[bool, bool],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A second read of a run takes the first's answer, and the line is said by
+    the read that is not quiet."""
+    calls: list[object] = []
+
+    def answers(*args: object, **_options: object) -> Any:
+        calls.append(args)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(_hatch_version, "call_in_own_process", answers)
+    root = _project(tmp_path, _OWN)
+    with discovery_limit.one_run():
+        versions = [_read(root, quiet=one).version for one in quiet]
+    assert versions == [version, version]
+    assert len(calls) == 1
+    assert len(caplog.records) == lines
+
+
+@pytest.mark.parametrize(
+    ("text", "key", "said"),
+    [
+        ('__version__ = "1.2"', "version", "1.2"),
+        ("nothing here", "failed", "the pattern matches nothing"),
+    ],
+    ids=["found", "not-found"],
+)
+def test_what_the_search_s_own_process_answers(text: str, key: str, said: str) -> None:
+    asked = {"pattern": '__version__ = "(?P<version>.+)"', "text": text, "name": "v"}
+    answer = _hatch_version.search_asked(asked)
+    assert list(answer) == [key]
+    assert said in answer[key]
