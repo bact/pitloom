@@ -86,7 +86,8 @@ does not import the module:
 
 Anything else needs the project's code to run, which Pitloom does not do: a
 computed value, a `package_dir` that `setup.py` computes, or several `where`
-folders. A `package_dir`, `packages` or `where` of `setup.cfg` with
+folders in `pyproject.toml` (of those in `setup.cfg` the first is taken, as
+setuptools does). A `package_dir`, `packages` or `where` of `setup.cfg` with
 interpolation is not read. The SBOM states no version, one `WARNING:` says so
 ([`dynamic-field-needs-build`](message-codes-dynamic-fields.md#dynamic-field-needs-build)),
 and no version is guessed from another file, such as `__about__.py`. The same
@@ -124,10 +125,13 @@ the `WARNING:` names the flag. No version is guessed from another file.
 - The version of an unpacked sdist is taken from the `PKG-INFO` of the project
   beside the files where `setup.py` computes it, which the `WARNING:` says, or
   where setuptools-scm finds it and neither file has one.
-- An option of `setup.cfg` in an older spelling (`home-page`, `author-email`,
-  `summary`) is read as written, without interpolation: one with a `%` is not
-  read, with a `WARNING:`. Nor is a licence that is a `file:`, which setuptools
-  refuses.
+- With no `[project]` table, `setup.cfg` is read with interpolation, as
+  setuptools reads it: `100%%` is `100%`, and a stray `%`, as in `a%20b`, is an
+  `ERROR:` ([`config-malformed`](message-codes-config.md#config-malformed)), as
+  it stops the build too. Read as written are `license_expression`, an older
+  spelling (`home-page`, `author-email`) and all that `[project]` `dynamic`
+  leaves to `setup.cfg`: one with a `%` is not read, with a `WARNING:`. Nor is
+  a licence that is a `file:`, which setuptools refuses.
 - A `file:` version that holds more than a version, such as a comment, gives
   none. A `file:` description is the first line of the text, as in a wheel.
 
