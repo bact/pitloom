@@ -199,6 +199,7 @@ def test_a_limit_for_the_last_name(detector: LicenseDetector, limit: str) -> Non
         ("Acme for use in the X.org one two three four Server", ID),
         ("Acme for use with the _Acme_ _library_", ID),
         ("Acme for use in the A framework", ID),
+        ("Acme for use in the project", NEAR_MISS),
         ("Acme for use in the A package", ID),
         ("Acme for use in the A kernel", ID),
         ("Acme for use in the one two three four five six seven project", NEAR_MISS),
