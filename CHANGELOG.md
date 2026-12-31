@@ -136,6 +136,8 @@ and this project adheres to
   file, no longer leaves it concluded: it is a near miss ([#1042])
 - Comparing the texts of licence files is capped, per file and per package; past
   the cap none is concluded (`[over-cap]`) ([#1042])
+- "Or later" is no longer lost where the metadata names a GNU licence in full (`GNU
+  General Public License, version 3 or later`) beside its text ([#000])
 
 ## [0.26.0] - 2026-12-30
 
@@ -1057,6 +1059,7 @@ and this project adheres to
 [#1041]: https://github.com/bact/pitloom/pull/1041
 [#1042]: https://github.com/bact/pitloom/pull/1042
 [#1043]: https://github.com/bact/pitloom/pull/1043
+[#000]: https://github.com/bact/pitloom/pull/000
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#1029]: https://github.com/bact/pitloom/pull/1029

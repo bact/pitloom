@@ -81,10 +81,34 @@ _JOINING_WORDS: Final = frozenset({"dual", "either", "licensed", "under"})
 _CAPITALS: Final = 3
 #: The GNU names LicenseID does not read, in the order to replace them.
 _GNU_SPELLINGS: Final = (
+    (re.compile(r"(?i)\bgeneral\s+public\s+licen[cs]e\b"), "GPL"),
+    (re.compile(r"(?i)\bfree\s+documentation\s+licen[cs]e\b"), "FDL"),
+    (re.compile(r"(?i)\b(?:gnu\s+)?fdl\b"), "GFDL"),
     (re.compile(r"(?i)\b(?:gnu\s+)?(?:lesser|library)\s+gpl"), "LGPL"),
     (re.compile(r"(?i)\b(?:gnu\s+)?affero\s+gpl"), "AGPL"),
-    (re.compile(r"(?i)\bgnu\s+(?=[al]?gpl)"), ""),
+    (re.compile(r"(?i)\bgnu\s+(?=(?:[al]?gpl|gfdl))"), ""),
+    # the abbreviation beside the name: GPL (GPL) v3
+    (re.compile(r"(?i)\b([al]?gpl|gfdl)\s*\(\1\)"), r"\1"),
+    (re.compile(r"(?i)(?<=gpl)\s*\(((?:v|version\s)[^()]*)\)"), r" \1"),
+    (re.compile(r"(?i)(?<=gfdl)\s*\(((?:v|version\s)[^()]*)\)"), r" \1"),
     (re.compile(r"(?i)(?<=gpl)[\s,]+version\s+(?=\d)"), " v"),
+    (re.compile(r"(?i)(?<=gfdl)[\s,]+version\s+(?=\d)"), " v"),
+    (re.compile(r"(?i)\bor\s+(any\s+)?higher\b"), "or later"),
+    # what may stand round the name: ``Licensed under the``, ``(see COPYING)``
+    (
+        re.compile(
+            r"(?i)^\s*(?:(?:licen[cs]ed|released|distributed)\s+under\s+)?"
+            r"(?:the\s+)?(?:terms\s+of\s+(?:the\s+)?)?(?=(?:[al]?gpl|gfdl))"
+        ),
+        "",
+    ),
+    (
+        re.compile(
+            r"(?i)^((?:[al]?gpl|gfdl)[^()]*?)(?<![\s,;])[\s,;]*\(?"
+            r"\bsee\s+(?:the\s+)?(?:file\s+)?\S+\s*$"
+        ),
+        r"\1",
+    ),
 )
 _COPYRIGHT: Final = re.compile(r"(?i)\bcopyright\b|\(c\)|\u00a9")
 _COMPATIBLE: Final = re.compile(r"(?i)(?<![\w.+-])[\w.+-]+[\s-]compatible\b")

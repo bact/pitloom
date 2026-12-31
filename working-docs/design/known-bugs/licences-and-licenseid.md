@@ -77,6 +77,13 @@ entries are in
 
 ### Found in review rounds, not yet prioritised
 
+- [ ] **"Or later" in a longer sentence is lost beside the text (S).** A stated
+  value with a GNU licence's name, version and "or later" is read, also after
+  "Licensed under the" and before "(see COPYING)" (`_GNU_SPELLINGS`). In another
+  sentence (`version 3 or later of the GNU GPL`) it is
+  passed over beside the GPL text, and the variant is the default, `-only`. A value
+  that says "later" and is not read could leave the licence open instead.
+  *Found 2026-12-31, review of the model licence files.*
 - [ ] **Per-operand licence provenance is not built (S).** A compound with one
   respelt part (`Apache2 OR MIT`) is read as an expression (#437, #440); the
   design's per-operand results (`Resolution-n`,
