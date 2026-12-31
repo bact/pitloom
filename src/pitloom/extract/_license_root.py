@@ -33,6 +33,7 @@ from pitloom.core.license_text_ref import text_ref
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license_classify import classify_license
+from pitloom.extract._license_compare import each_statement
 from pitloom.extract._license_conclude import (
     DEFAULT_CONVENTION,
     Convention,
@@ -156,7 +157,11 @@ def _files_of(
     beside = [] if main is None else [main, *other_metadata(main, metadata)]
     named = [e for r in beside if (e := r.statement.expression) is not None]
     files = with_changed_texts([r for r in read if r is not None], named)
-    files = without_gpl_of_lgpl(files, [r.statement for r in beside])
+    stated = [r.statement for r in beside]
+    for carried in metadata.stated_licences:  # a list of classifiers is not in it
+        if not isinstance(carried.text, str):
+            stated += each_statement(carried)
+    files = without_gpl_of_lgpl(files, stated)
     return files, [r for r in files if same_words(r.text) != words]
 
 

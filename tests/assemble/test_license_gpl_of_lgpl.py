@@ -99,7 +99,15 @@ _GPL3 = _CLASSIFIER % ("General Public License", "")
         ("GNU LGPLv3", "", True),
         ("GNU Lesser General Public License v3.0", _LGPL3, True),
         ("LGPLv3", _FAMILY, True),
+        ("GNU Lesser General Public License, version 3", "", True),
+        ("Lesser General Public License", _LGPL3, True),
         ("GNU LGPL", "", False),
+        ("LGPL or General Public License", _LGPL3, False),
+        ("LGPL \u6216 \u5546\u4e1a\u8bb8\u53ef", _LGPL3, False),
+        ("LGPL \uff12.1", _LGPL3, False),
+        ("LGPL v3.3", _LGPL3, False),
+        ("LGPL v3", f'{_LGPL3}", "License :: Other/Proprietary License', False),
+        ("LGPL v3", f'{_LGPL3}", "{_FAMILY}', True),
         ("LGPL v2", _LGPL3, False),
         ("LGPL or commercial", _LGPL3, False),
         ("see LICENSE", _LGPL3, False),
@@ -111,8 +119,10 @@ _GPL3 = _CLASSIFIER % ("General Public License", "")
         ("Proprietary", _LGPL3, False),
     ],
     ids=(
-        "ldap3 classifier both unknown lgpl gnu-v3 gnu-v3-alone long classifier-family "
-        "lgpl-alone v2 commercial see none gpl-too two family gpl-long closed"
+        "ldap3 classifier both unknown lgpl gnu-v3 gnu-v3-alone long "
+        "classifier-family comma no-gnu lgpl-alone or-gpl chinese wide-digit "
+        "v3-3 list list-family v2 commercial see none gpl-too two family "
+        "gpl-long closed "
     ).split(),
 )
 def test_every_licence_the_metadata_states_is_the_lgpl(
@@ -121,7 +131,8 @@ def test_every_licence_the_metadata_states_is_the_lgpl(
     keys = [f'license = {{text = "{field}"}}\n'] * bool(field)
     keys += [f'classifiers = ["{classifier}"]\n'] * bool(classifier)
     headers = [f"License: {field}\n"] * bool(field)
-    headers += [f"Classifier: {classifier}\n"] * bool(classifier)
+    each = classifier.split('", "') if classifier else []
+    headers += [f"Classifier: {one}\n" for one in each]
     found = said(
         ROUTES[route](tmp_path, Sources("".join(keys), "".join(headers), _BOTH))
     )
