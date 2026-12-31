@@ -7,8 +7,13 @@
 name: Generate CITATION.cff
 run-name: Generate CITATION.cff after ${{github.event_name}} by ${{github.actor}}
 
+# Two jobs, so that the third-party code that generates and validates the file
+# never holds a token that can write to the repository.
+
 on:
   push:
+    # Branches only: a path filter does not apply to the push of a tag.
+    branches: ["**"]
     paths:
       - "codemeta.json"
   workflow_dispatch:
@@ -18,16 +23,19 @@ on:
         required: false
         default: "Manual trigger"
 
-permissions: read-all
+permissions: {}
 
 jobs:
   generate-and-validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
-      contents: write  # EndBug/add-and-commit needs write to push CITATION.cff
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Generate CITATION.cff from codemeta.json
         uses: caltechlibrary/codemeta2cff@99ce10831c3037a067c3d9551d455638e0b438ac  #v0.3.3
@@ -43,9 +51,44 @@ jobs:
       - name: Validate CITATION.cff
         uses: dieghernan/cff-validator@d8f85828214016ce6976e740b6e0504c0fdc4dbb  #v5
 
-      - name: Commit and push updated CITATION.cff
-        uses: EndBug/add-and-commit@cc9c08ba6c8df3b93a8f2db63e89b98368ae2ae8  #v11.1.1
+      - name: Upload CITATION.cff
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          message: "Update CITATION.cff from codemeta.json"
-          add: "CITATION.cff"
-          commit: "--signoff"
+          name: citation-cff
+          path: CITATION.cff
+          if-no-files-found: error
+          retention-days: 1
+
+  commit:
+    needs: generate-and-validate
+    # A manual run can name a tag, which has no branch to push to.
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write  # to push CITATION.cff
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Download CITATION.cff
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: citation-cff
+          path: ${{ runner.temp }}/citation
+
+      - name: Commit and push updated CITATION.cff
+        env:
+          GENERATED: ${{ runner.temp }}/citation/CITATION.cff
+        run: |
+          cp "${GENERATED}" CITATION.cff
+          git add -- CITATION.cff
+          if git diff --cached --quiet; then
+            echo "CITATION.cff is up to date."
+            exit 0
+          fi
+          git config user.name "${GITHUB_ACTOR}"
+          git config user.email \
+            "${GITHUB_ACTOR_ID}+${GITHUB_ACTOR}@users.noreply.github.com"
+          git commit --signoff -m "Update CITATION.cff from codemeta.json"
+          git push origin "HEAD:${GITHUB_REF}"
