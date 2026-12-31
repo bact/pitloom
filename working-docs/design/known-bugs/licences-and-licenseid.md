@@ -65,10 +65,6 @@ entries are in
   hands such an object over for a real `pyproject.toml`. The test of
   the case holds only that no entry is written.
   *Found 2026-12-09, #709 review.*
-- [ ] **Classifier names state no licence to detection (S).**
-  `stated_license()` calls `detect_license_from_text` without `stated=`; a
-  classifier name (`MIT License`) never matches an id (#286 review). A Hub
-  card's licence is stated to its files' reading since slice 7.2g.
 - [ ] **File licence and README licence disagree silently (S).** Found in
   the #292 review: with `--enrich`, the README enricher only fills a
   missing licence (`enrich/readme.py`), so an ONNX file declaring
