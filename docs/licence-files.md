@@ -122,8 +122,9 @@ A word added, left out or changed counts. These do not:
   but not one that is part of a name with capitals in a copyright line (`Agent Paid
   Ltd`). In a holder's name, a word of use, purpose or time counts too, in small
   letters or in capitals (`academic use`, `INTERNAL PURPOSES`; not `Browser
-  Use`, but in an HTML file, nor the product that software was developed `for use in
-  the Acme project`);
+  Use`, but in an HTML file, nor the `for use in the` or `for use with the` before a
+  product that ends in `framework`, `kernel`, `library`, `package`, `project`,
+  `server` or `toolkit`);
 - the address of the Free Software Foundation, old or new, a link, whatever it
   says, and years added.
 
@@ -134,7 +135,8 @@ A word added, left out or changed counts. These do not:
   clause just before "END OF TERMS AND CONDITIONS";
 - a term in other words where a name may stand (`Neither the name of Acme
   (Germans excluded) nor`, `Evaluation use 30 days` in a copyright line) is not
-  found, nor is a number left out;
+  found, nor is `Academic Use` with capitals in a holder's name, nor a number left
+  out;
 - a text in `pyproject.toml` or in a wheel's `METADATA` of over 400,000 characters,
   runs of spaces counted as one, is not compared;
 - a text that LicenseID ranks alike for two licences is a
@@ -165,7 +167,7 @@ A near miss may also have the licence's own terms:
   Python Software Foundation's in `PSF-2.0`) or, before LicenseID 0.11.2, at its very
   end (`BSD-2-Clause-Views`), or one that holds a word of limit (`Only Connect Ltd`,
   `No Starch Press`) or, in small letters or in capitals, of use, purpose or time
-  (`browser-use`, `BROWSER USE`);
+  (`browser-use`, `BROWSER USE`, `Acme for use in NetBSD`);
 - a comment sign that is a word (`dnl`) before each line;
 - a licence of under 40 words (`Fair`) with any other line, such as a copyright line.
 

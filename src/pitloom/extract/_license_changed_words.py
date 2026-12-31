@@ -65,11 +65,15 @@ _TERM_WORDS: Final = frozenset(
 #: letters, or in capitals, is no part of it (``academic use``, ``ACADEMIC USE``;
 #: not ``Browser Use``, but in an HTML file, whose letters' case is not told).
 _USE_WORDS: Final = frozenset("days purpose purposes use uses within".split())
-#: What an acknowledgement says the software was developed for (mod_ssl's ``for use
-#: in the mod_ssl project``): the product is named, and nothing limited.
+#: The ``for use in`` of an acknowledgement that then names the product (mod_ssl's
+#: ``for use in the mod_ssl project``), of up to six words before its kind: it limits
+#: nothing. The words of the name are judged as the others are.
 _FOR_A_PRODUCT: Final = re.compile(
-    r"\bfor{gap}use{gap}in{gap}the(?:{gap}[^\W_]+){{1,6}}?{gap}"
-    r"(?:framework|library|package|project|toolkit)\b".format(gap=r"(?:[^\w.;]|_)+"),
+    r"\bfor{gap}use{gap}(?:in|with)(?={gap}the(?:{gap}[^\W_]+){{1,6}}?{gap}"
+    r"(?:framework|kernel|library|package|project|server|toolkit)(?![^\W_]))".format(
+        # no end of a sentence: the full stop of ``X.org`` has a letter after it
+        gap=r"(?:[^\w.;]|_|\.(?=\w))+"
+    ),
     re.IGNORECASE,
 )
 #: :data:`_TERM_WORDS`, and those that a template's own words around a name may
