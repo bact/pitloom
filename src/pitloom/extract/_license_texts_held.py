@@ -25,7 +25,7 @@ from collections import OrderedDict
 from collections.abc import Callable, Iterable, Sequence
 from typing import Final, NamedTuple, TypeVar, cast
 
-from licenseid import LicenseDetector
+from licenseid import Detection, LicenseDetector
 
 from pitloom.core.internal_error import reraise_internal
 from pitloom.extract._license_changed_words import WordCheck, word_check
@@ -43,6 +43,7 @@ __all__ = [
     "checked_among",
     "checked_apart",
     "checked_words",
+    "matches_of",
     "whole_texts",
 ]
 
@@ -124,6 +125,12 @@ def _asked_once(
         while len(_kept) > KEPT_ANSWERS:
             _kept.popitem(last=False)
     return answer
+
+
+def matches_of(detector: LicenseDetector, text: str) -> Sequence[Detection]:
+    """LicenseID's matches for *text*, asked with no hint: the text of a licence in
+    the metadata is read for each question on it. Raises what LicenseID raises."""
+    return _asked_once(detector, text, "matches", lambda: detector.detect(text))
 
 
 def whole_texts(detector: LicenseDetector, text: str) -> list[str] | None:

@@ -355,15 +355,16 @@ def _read_fixture(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[A
     yield read
 
 
-def test_a_text_is_compared_once_with_its_own_id(read: Any) -> None:
+def test_a_text_is_matched_and_compared_once_with_its_own_id(read: Any) -> None:
     detector: Any = detector_of([row("GPL-2.0-only", variant_stated=False)])
     assert [read(detector).outcome for _ in range(3)] == [ID] * 3
+    detector.detect.assert_called_once_with(TEXT)
     detector.compare.assert_called_once_with(TEXT, "GPL-2.0-only")
     read(detector, TEXT + "more")
-    assert detector.compare.call_count == 2
+    assert (detector.detect.call_count, detector.compare.call_count) == (2, 2)
     detector.detect.return_value = [row("MIT")]
-    read(detector)
-    detector.compare.assert_called_with(TEXT, "MIT")
+    read(detector, TEXT + "else")
+    detector.compare.assert_called_with(TEXT + "else", "MIT")
 
 
 def test_a_guessed_variant_is_not_named(read: Any) -> None:
