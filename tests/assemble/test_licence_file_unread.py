@@ -438,6 +438,11 @@ def test_a_name_that_goes_up_from_a_link_is_not_shortened(tmp_path: Path) -> Non
         pytest.skip("the system shortens the name itself")
     # pylint: disable-next=protected-access
     assert _pyproject_license._on_disk(path, tmp_path) == path
+    # inside by its link, outside once shortened
+    path = tmp_path / "docs" / ".." / ".." / "LICENSE"
+    assert path.read_bytes() == MIT_TEXT + b"\n"
+    # pylint: disable-next=protected-access
+    assert _pyproject_license._on_disk(path, tmp_path) == path
 
 
 @pytest.mark.parametrize(

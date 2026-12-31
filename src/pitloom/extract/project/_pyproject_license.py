@@ -151,7 +151,8 @@ def _is_over_cap(path: Path) -> bool:
     asked is left for ``pyproject-metadata`` to report."""
     try:
         return path.stat().st_size > LICENSE_FILE_MAX_BYTES
-    except (OSError, ValueError):
+    except (OSError, ValueError) as exc:
+        reraise_internal(exc)
         return False
 
 
