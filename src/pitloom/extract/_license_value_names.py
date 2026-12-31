@@ -19,39 +19,49 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, cast
 
 from licenseid.urlkey import url_key
 
+from pitloom.core.license_text_ref import empty_blank_lines, same_words
+from pitloom.extract._license_classify import (
+    classify_license,
+    is_vague_license_value,
+    is_weak_licence,
+)
+from pitloom.extract._license_declared import is_name_of
 from pitloom.extract._license_gnu_names import (
+    is_variant_unread,
     names_gnu_licence,
     respelled,
     says_later,
 )
 from pitloom.extract._license_notice import is_plain_notice
+from pitloom.extract._license_relation import relate
+from pitloom.extract._license_statement import (
+    LicenseStatement,
+    StatementSource,
+    read_statement,
+)
 from pitloom.extract._license_text_match import ask_detector
 from pitloom.extract._license_words import listed_name
-from pitloom.extract._model_licence_conflict import (
-    licences_agree,
-    names_no_licence_value,
-    read_value,
-    spelling,
-)
 
 if TYPE_CHECKING:
     from licenseid import LicenseDetector
 
-__all__ = ["names_one_of", "states_another_licence"]
+__all__ = ["licence_key", "licences_agree", "names_no_licence_value", "names_one_of"]
+__all__ += ["read_name", "read_value", "spelling", "states_another_licence"]
 
 #: Words that name no licence: they point to one, or say that there is one.
 _NAMING_NONE: Final = frozenset(
     "a also an and any approved are as at available below by card check code custom "
-    "description details dual example file files follows for free full found given here in info "
-    "information is it later license licence licensed licences licenses "
-    "licensing link many model more multiple n/a newer none not of on open or osi "
-    "other our page please provided read readme refer released repo repository see "
-    "several source specified stated tba tbd terms text the this to todo under "
-    "undefined unknown unspecified unstated use various version website with".split()
+    "description details dual example file files follows for free full found given "
+    "here in info information is it later license licence licensed licences "
+    "licenses licensing link many model more multiple n/a never newer no none not "
+    "of on one open or osi other our page please provided read readme refer "
+    "released repo repository see several site source specified stated tba tbd "
+    "terms text the this to todo under undefined unknown unspecified unstated use "
+    "various version website with".split()
 )
 _WORD: Final = re.compile(r"[^\s()\[\]{}<>\"',;:\uff08\uff09\u3001\uff0c\uff1b\uff0f]+")
 #: Two Latin letters, or one of a script whose words may be one character.
@@ -74,6 +84,7 @@ _UNDER: Final = re.compile(
 _PARTS: Final = frozenset(
     "code data docs documentation it model most nothing part some that".split()
 )
+_ONWARDS: Final = re.compile(r"(?<=\d{4}) onwards?\b", re.IGNORECASE)
 _COPYRIGHT: Final = re.compile(
     r"[\s,;.]*(?:\bcopyright\b|\(c\)(?= ?\d)|\xa9)", re.IGNORECASE
 )
@@ -122,6 +133,67 @@ _URL: Final = re.compile(r"\w+://[^\s()<>\[\]\"']+")
 _LANGUAGE: Final = re.compile(r"\.[a-z]{2}(?=\.html$)")
 
 
+def names_no_licence_value(text: str) -> bool:
+    """Whether *text* is a placeholder (``unknown``, ``other``): no claim."""
+    return is_vague_license_value(text) or is_weak_licence(text)
+
+
+def read_value(text: str) -> LicenseStatement:
+    """*text*, a licence value, as it is read beside another."""
+    # a text, as opposed to no text, always has a statement
+    source = StatementSource("license")
+    return cast(LicenseStatement, read_statement(text, source, beside_stated=True))
+
+
+_LAST_WORD = re.compile(r"(?<=[^\w+])licen[cs]e$")
+#: What two spellings of one name may differ in: all but a letter, a digit,
+#: a ``+`` and the point inside a version.
+_FILLER = re.compile(r"[^\w+.]|_|(?<!\d)\.|\.(?!\d)")
+
+
+def spelling(text: str) -> str:
+    """The name *text* with no spaces, signs, case and last word *License*:
+    ``CreativeML Open RAIL-M`` is the card's ``creativeml-openrail-m``."""
+    words = same_words(text).casefold()
+    end = len(words)
+    while end and not (words[end - 1].isalnum() or words[end - 1] == "_"):
+        end -= 1
+    last = _LAST_WORD.search(words[:end])
+    return _FILLER.sub("", words[: last.start()] if last else words) or words
+
+
+def licence_key(value: str) -> tuple[str, str] | None:
+    """The ``(kind, value)`` the licence *value* is one element by; ``None``
+    when it states no licence."""
+    found = classify_license(empty_blank_lines(value).strip(), warn=False)
+    return None if found is None else (found.kind, found.value)
+
+
+def read_name(text: str) -> LicenseStatement:
+    """*text* as :func:`read_value` reads it, a GNU name in full by its words too
+    (:func:`~pitloom.extract._license_gnu_names.respelled`)."""
+    read = read_value(text)
+    return read if read.expression else respelled(read) or read
+
+
+def licences_agree(left: str, right: str) -> bool:
+    """Whether the licence texts *left* and *right* state one licence, in any
+    spelling, or one a more exact form, or a term, of the other."""
+    if licence_key(left) == licence_key(right):
+        return True
+    if spelling(left) == spelling(right):
+        return True
+    first, second = read_name(left), read_name(right)
+    if not relate(first, second).conflict:
+        return True
+    return any(
+        one.expression is None
+        and is_name_of(one.written or "", other)
+        and not is_variant_unread([one], other.expression or "")
+        for one, other in ((first, second), (second, first))
+    )
+
+
 def _plain(text: str) -> str:
     """*text*, a value, without what adds nothing to the licence that it names: what
     is released under it (``Charm is released under``), when that is no part of a
@@ -138,7 +210,8 @@ def _plain(text: str) -> str:
         if is_whole and name.casefold() not in _PARTS:
             text = text[under.end() :]
     notice = _COPYRIGHT.search(text)
-    if notice is not None and is_plain_notice(text[notice.start() :].lstrip(" ,;.")):
+    after = "" if notice is None else text[notice.start() :].lstrip(" ,;.")
+    if notice is not None and is_plain_notice(_ONWARDS.sub("", after)):
         text = text[: notice.start()] or text
     return text
 

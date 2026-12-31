@@ -18,10 +18,11 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.core.license_text_ref import same_words
 from pitloom.extract import _license_offer
 from pitloom.extract._license_root_files import Outcome
 from pitloom.extract._license_root_metadata_text import say_metadata_text
-from pitloom.extract._license_root_read import metadata_read, same_words
+from pitloom.extract._license_root_read import metadata_read
 from pitloom.extract._license_statement import TIE
 from pitloom.extract.project import read_project
 from pitloom.logging_config import CODE_ATTR, detail_lines

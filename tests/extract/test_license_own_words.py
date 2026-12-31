@@ -7,7 +7,7 @@
 is, and one that may hold further terms.
 
 See also: tests/assemble/test_license_files_own_words.py (what the SBOM holds) and
-tests/assemble/test_model_licences_own_words.py (AI models).
+tests/assemble/test_model_licences.py (AI models).
 """
 
 from __future__ import annotations
@@ -167,3 +167,12 @@ def test_the_licence_stated_beside_a_file_in_its_own_words(
     warned = [r for r in caplog.records if r.levelno == logging.WARNING]
     codes = [getattr(r, CODE_ATTR, "") for r in warned]
     assert codes == ["license-ambiguous/custom-text"] * is_open
+
+
+def test_a_listed_licence_file_needs_no_licence_file_s_name(tmp_path: Path) -> None:
+    files = {"LICENSE": MIT_TEXT, "pay.txt": _PAY}
+    for listed, concluded in (("", ["MIT"]), ("License-File: pay.txt\n", [])):
+        sources = Sources("", f"License-Expression: MIT\n{listed}", files)
+        folder = tmp_path / str(len(listed))
+        folder.mkdir()
+        assert said(ROUTES["wheel"](folder, sources)).concluded == concluded

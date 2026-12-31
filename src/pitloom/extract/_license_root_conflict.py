@@ -38,10 +38,7 @@ from pitloom.extract._license_compare import (
     source_licences,
     told_beside,
 )
-from pitloom.extract._license_declared import (
-    names_another_licence,
-    tells_another_licence,
-)
+from pitloom.extract._license_declared import tells_another_licence
 from pitloom.extract._license_each import EachLicence
 from pitloom.extract._license_many import FEW
 from pitloom.extract._license_reading import is_classifier_list, statement_of
@@ -63,6 +60,7 @@ from pitloom.extract._license_root_read import (
     subject_of,
 )
 from pitloom.extract._license_statement import NO_MATCH, NOTICE, LicenseStatement
+from pitloom.extract._license_value_beside import names_another_licence
 from pitloom.extract._license_words import names_licence_of, tells_a_licence
 from pitloom.messages import emit
 from pitloom.messages.metadata import (

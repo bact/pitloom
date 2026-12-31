@@ -56,7 +56,6 @@ _GRANT = (
     b"you may not use this file except in compliance with the License.\n"
     b"You may obtain a copy of the License at the usual place.\n"
 )
-#: The Apache 2.0 notice, a part of the file only.
 _NOTICE = (
     b'Licensed under the Apache License, Version 2.0 (the "License");\n'
     b"you may not use this file except in compliance with the License.\n"
@@ -76,6 +75,7 @@ _NEAR = b" ".join(
     for n, word in enumerate(MIT_TEXT.split(b" "))
 )
 _PDF = b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n" + bytes(range(256)) * 4
+_NAMES_NONE = "names-no-license"
 _READ = "Kind: package-file | Outcome: inconclusive | Reason: "
 _MIT = Sources('license = {text = "MIT"}\n', "License: MIT\n")
 
@@ -183,8 +183,7 @@ def test_a_file_of_the_project_that_gave_no_claim(
 
 #: The files read that leave the licence open beside ``MIT``; the others read
 #: agree with it or name none, and stop nothing.
-_BLOCKING = {"partial-notice", "near-miss", "tie-unbroken", "no-match"}
-_BLOCKING |= {"names-no-license"}
+_BLOCKING = {"partial-notice", "near-miss", "tie-unbroken", "no-match", _NAMES_NONE}
 
 
 @pytest.mark.parametrize("case", _CASES)

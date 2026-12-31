@@ -59,10 +59,9 @@ is no plain text or is too long to compare and so leaves its licence open.
 | is one line that names no SPDX licence (`Dual`, `MIT OR Foo`), and nothing passes it over | `FILE=LICENSE: licence file holds 'Dual', no SPDX licence; declared as written` | that line, as licence text |
 | holds only `UNKNOWN` or `NOASSERTION` | `FILE=LICENSE: licence file holds the placeholder 'UNKNOWN'; NOASSERTION unless another source states a licence` | `NOASSERTION`, if nothing states a licence |
 | holds a text no known licence has (a company's own terms), and nothing else names a licence | [`license-ambiguous/custom-text`](message-codes-licences.md#license-ambiguouscustom-text) | the text, as a custom licence `LicenseRef-loom-text-...`; none is concluded |
-| holds such a text, in a licence file, beside another file that is read, and no metadata states a licence | the same code: `..., and none concluded beside Apache-2.0` | nothing: the package's licence may be either |
-| of an AI model: holds any text that is no known licence's, however short, beside a licence that the model, its card or another file states; not one that holds nothing but copyright lines (each starting with `Copyright`) and `All rights reserved.`, the model's own text, or the name of the licence stated (`BSD License`) | the same code, a `WARNING:` when nothing else leaves the conclusion open: `..., and none concluded beside MIT` | nothing: the licence stated is declared, none concluded |
+| holds such a text, however short, beside a licence that another source states, and [may be further terms](#a-licence-file-in-words-of-its-own) | the same code, a `WARNING:`: `..., and none concluded beside Apache-2.0` | nothing: the licence stated is declared, none concluded |
 | names licences in its own words (`Licensed under either of ...`, on one line or more), is no licence's text, and is under 100 characters or beside a licence that is declared | `FILE=LICENSE: licence file names licences but holds the text of none; none read from it`, for a project with `, and none concluded` when none is | nothing |
-| holds other such text beside a licence that the metadata states, is under 100 characters, or holds copyright lines only | `FILE=LICENSE: licence file names no licence; none read from it` | nothing |
+| holds other such text that leaves the licence stated as it is, is under 100 characters with nothing else stated, or holds copyright lines only | `FILE=LICENSE: licence file names no licence; none read from it` | nothing |
 | is no plain UTF-8 text: a PDF, an RTF, an archive, UTF-16 | [`license-unreadable`](message-codes-licences.md#license-unreadable), a `WARNING:`; where a library caller concludes a licence, `FILE=EULA.rtf: licence file is not plain UTF-8 text; no licence read from it` | nothing |
 | is a Git LFS pointer, in a directory, an sdist, a wheel or an installed dependency | [`license-lfs-pointer`](message-codes-licences.md#license-lfs-pointer), a `WARNING:`; an `INFO:` for one of a dependency that does not leave its licence open | nothing |
 | is over 1 MiB | [`over-cap`](message-codes-files.md#over-cap), a `WARNING:` | nothing |
@@ -95,6 +94,43 @@ names has its line whatever its name, also past the 32 files. Its text is
 declared, whatever its line says, also beside a licence file that states
 another. In words of its own, it leaves none concluded. Only a licence that a
 classifier or another source of the metadata names is taken instead of it.
+
+## A licence file in words of its own
+
+A licence file of the package whose text LicenseID does not know, beside a licence
+that another source states, may hold further terms. The stated licence is then
+declared and none is concluded, with one `WARNING:`
+([`license-ambiguous/custom-text`](message-codes-licences.md#license-ambiguouscustom-text)).
+The conclusion stands only when the file does both:
+
+1. it says which licence it is about: it names the one stated, by its id or its name
+   in the SPDX licence list; or it points to the licence file read as that licence
+   (`the licenses found in LICENSE.APACHE or LICENSE.MIT`, `see the LICENSE file`);
+   or it holds copyright lines, a heading and `All rights reserved.` only;
+2. it has none of the phrases that restrict: `may not`, `must not`, `not for`, `do not
+   use` (copy, sell, share, ...), `not permitted` (allowed, granted, covered, ...),
+   `prohibited`, `non-commercial`, `research only`, `for academic use` (internal,
+   personal, private, ...), `only for`, `no sale`, `resale`, `rental`, `without the
+   consent` (agreement, permission, ...) `of`, `additional terms` (but not `without any
+   additional terms`), `commercial license`, `proprietary`, `confidential`. The
+   notice of the Apache License (`you may not use this file except in compliance
+   with the License`) is none.
+
+| The `LICENSE` beside a stated `MIT` | Concluded |
+| --- | --- |
+| `Licensed under the MIT license.` | `MIT` |
+| `Copyright (c) 2020 Ann Example` | `MIT` |
+| `Pay the author.` | none |
+| `Licensed under the MIT license, for research only.` | none |
+| `See the web site.` | none |
+
+The rule is the same for a project directory, the Hatchling hook, an sdist, a wheel,
+`loom embed-wheel`, a dependency (whose licence may be of its PyPI record; its line
+is an `INFO:` with `-v`) and an AI model. It is about the files that count as
+[licence files](#names-of-licence-files), not `NOTICE` or `AUTHORS`. Where files alone
+state a licence, no metadata, such a file always leaves none concluded in a project or
+a package. The text of bundled code in a file of this kind is not told apart from the
+package's own. A licence that a library caller concludes stands.
 
 ## A licence file that is not read
 

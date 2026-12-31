@@ -16,8 +16,12 @@ import time
 
 import pytest
 
-from pitloom.extract._model_licence_conflict import licences_agree, spelling
-from pitloom.extract._model_licence_names import names_one_of, states_another_licence
+from pitloom.extract._license_value_names import (
+    licences_agree,
+    names_one_of,
+    spelling,
+    states_another_licence,
+)
 
 _GPL = "GNU General Public License, version 3"
 _HUB = "llama2 llama3.1 gemma openrail++ creativeml-openrail-m proprietary"
@@ -119,7 +123,7 @@ def test_more_than_the_licence_found_is_another(stated: str, found: str) -> None
 def test_with_no_database_a_name_of_the_list_is_not_known(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    for module in ("_license_words", "_model_licence_names"):
+    for module in ("_license_words", "_license_value_names"):
         name = f"pitloom.extract.{module}.ask_detector"
         monkeypatch.setattr(name, lambda *_, **__: None)
     assert states_another_licence(_CC, ["CC-BY-4.0"], ["LICENSE"])

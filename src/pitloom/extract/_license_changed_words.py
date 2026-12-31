@@ -61,8 +61,9 @@ _HARMLESS_ADDED: Final = frozenset(
 #: copyright notice may stand is no part of a name.
 _TERM_WORDS: Final = frozenset(
     "charge charges commercial commercially cost except fee fees forbidden must "
-    "never no noncommercial nor only paid pay permission permit permitted price "
-    "prohibit prohibited resale restricted sale sell shall sold unless".split()
+    "never no noncommercial noncommercially nor only paid pay permission permit "
+    "permitted price prohibit prohibited rental resale resell restricted sale sell "
+    "shall sold unless".split()
 )
 #: Words of use, purpose and time: where a name may stand, one of them in small
 #: letters, or in capitals, is no part of it (``academic use``, ``ACADEMIC USE``;
@@ -73,7 +74,8 @@ _USE_WORDS: Final = frozenset("days purpose purposes use uses within".split())
 #: nothing. The words of the name are judged as the others are.
 _FOR_A_PRODUCT: Final = re.compile(
     r"\bfor{gap}use{gap}(?:in|with)(?={gap}the(?:{gap}[^\W_]+){{1,6}}?{gap}"
-    r"(?:framework|kernel|library|package|project|server|toolkit)(?![^\W_]))".format(
+    r"(?:framework|kernel|kit|library|module|package|project|server|software|system"
+    r"|toolkit)(?![^\W_]))".format(
         # no end of a sentence: the full stop of ``X.org`` has a letter after it
         gap=r"(?:[^\w.;]|_|\.(?=\w))+"
     ),

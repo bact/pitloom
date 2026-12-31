@@ -28,7 +28,6 @@ from pitloom.core.internal_error import InternalError
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract import _license_text_match, _license_words
-from pitloom.extract._license_declared import names_another_licence
 from pitloom.extract._license_detect import license_candidates_from_members
 from pitloom.extract._license_entries import file_origin
 from pitloom.extract._license_root import (
@@ -41,6 +40,7 @@ from pitloom.extract._license_statement import (
     StatementSource,
     read_statement,
 )
+from pitloom.extract._license_value_beside import names_another_licence
 from pitloom.extract.project import read_project
 from tests._claim_entries import file_entry, words_entry
 from tests._code_records import coded
@@ -343,7 +343,7 @@ def _statement(value: str) -> LicenseStatement:
     ("value", "beside", "another"),
     [
         ("GPLv3 / commercial", "MIT", True),
-        ("GPLv3 / commercial", "GPL-3.0-only", False),
+        ("GPLv3 / commercial", "GPL-3.0-only", True),
         ("Apache2/MIT", "MIT", True),
         ("GNU General Public License", "MIT", True),
         ("GNU General Public Licence", "GPL-2.0-only", False),
@@ -356,6 +356,12 @@ def _statement(value: str) -> LicenseStatement:
         ("MIT/X11", "MIT", False),
         ("X11 terms", "ISC", True),
         ("MIT (see LICENSE)", "MIT", False),
+        ("MIT, see https://acme.example/LICENSE.txt.", "MIT", False),
+        ("MIT, see https://acme.example/terms", "MIT", True),
+        # words that no name of the licence it names has
+        ("MIT non-commercial", "MIT", True),
+        ("MIT non-commercial", "MIT License", True),
+        ("Acme License", "MIT", False),
         ("any use", "MIT", False),
         ("Proprietary", "MIT", False),
         # a value read once respelled, beside words it does not read

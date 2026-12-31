@@ -276,22 +276,25 @@ entries are in
 - [ ] **A model's `MIT and Apache 2.0` beside both files is said to differ from the
   Apache one (low).** None is concluded, as for any two files that differ; the
   `WARNING:` names one file. *Found 2026-12-31, review.*
-- [ ] **A project's `MIT non-commercial` beside an MIT file is concluded `MIT` (S,
-  0.26.2).**
-  The value names no SPDX licence and is passed over, with an `INFO:`, so its other
-  words are lost, in any script (so in `Proprietary, see https://acme.com/LICENSE`,
-  as the text of `license`). A model's differs. *Found 2026-12-31.*
-- [ ] **Some ways to say "or later" of a GNU licence are not read (S, 0.26.2).** None
-  is concluded for `v3 plus`, `gplv3-plus`, `or posterior`, `v3 (GPLv3) or later`,
-  `(GPLv3+)`, `GPL, v. 3 or later` or `GNU/GPL v3 or later` beside the text; nor for
-  words on something else (`GNU GPL v3 for the newer files`). `not GPL v3` beside the
-  text is concluded `GPL-3.0-only`: only a "not" with "or later" is read. *Found 2026-12-31.*
+- [ ] **A value that names another licence, not listed, is passed over (S).** `Acme
+  License`, `Proprietary, see https://acme.com/LICENSE` or several lines of text as the
+  `license` of a project, beside an MIT file: `MIT` is concluded, with an `INFO:`. A
+  model's differs. *Found 2026-12-31.*
+- [ ] **Of two licence files whose names differ only in case only the first is read,
+  and nothing says so (low).** `LICENSE` and `license` in an archive or on a
+  case-sensitive file system. *Found 2026-12-31, review.*
+- [ ] **A file that names the licence stated and another keeps the conclusion (S).**
+  `Most of this code is under the Apache License. Parts are under the GPL.` beside a
+  stated `Apache-2.0`: it names the one stated and restricts nothing.
+  *Found 2026-12-31.*
+- [ ] **"Or later" said of something else leaves a GNU licence open (low).** `GNU GPL v3
+  for the newer files` beside the text: none concluded. *Found 2026-12-31.*
 - [ ] **A model's licence name with a word for "licence" or "see" in another script
   is said to differ (low).** `MIT` and the Chinese for "licence" or "(see LICENSE)",
   beside an MIT file: both declared, none concluded, a false `WARNING:`.
   *Found 2026-12-31, review.*
-- [ ] **Some names of a model's licence are said to differ from its own file (low).**
-  `ASLv2` and `three-clause BSD` beside the licence's text: none concluded.
+- [ ] **A name of a licence that is not known is said to differ from its own file
+  (low).** `ASLv2` beside the licence's text: none concluded.
   *Found 2026-12-31, review.*
 - [ ] **With no LicenseID database a model's `MIT 2.0` is taken for `MIT` (low).** So
   is `BSD 2` for `BSD-3-Clause`: the versions are not compared.

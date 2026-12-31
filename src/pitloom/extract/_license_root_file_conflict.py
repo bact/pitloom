@@ -20,21 +20,22 @@ from collections.abc import Callable, Collection, Iterator, Sequence
 from itertools import combinations
 from typing import Any, Final
 
+from pitloom.core.license_text_ref import same_words
 from pitloom.extract._license_classify import is_broken_expression
-from pitloom.extract._license_declared import names_another_licence
 from pitloom.extract._license_relation import (
     SAME,
     SILENT,
     each_term,
     relate,
 )
-from pitloom.extract._license_root_read import DECLARED_KEY, RootRead, same_words
+from pitloom.extract._license_root_read import DECLARED_KEY, RootRead
 from pitloom.extract._license_root_record import conflict_grade
 from pitloom.extract._license_statement import (
     LicenseStatement,
     StatementSource,
     read_statement,
 )
+from pitloom.extract._license_value_beside import names_another_licence
 from pitloom.extract._license_words import names_licence_of
 from pitloom.messages import emit
 from pitloom.messages.licence_conflicts import (

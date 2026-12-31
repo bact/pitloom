@@ -19,7 +19,12 @@ from collections.abc import Callable, Iterable, Sequence
 from typing import Any, Final, NamedTuple
 
 from pitloom.core.lfs_pointer import is_pointer_text, say_license_pointer
-from pitloom.core.license_text_ref import is_plain_text, reading_key, text_ref
+from pitloom.core.license_text_ref import (
+    is_plain_text,
+    reading_key,
+    same_words,
+    text_ref,
+)
 from pitloom.core.stated_licence import LicenceFilesTried, StatedLicence
 from pitloom.extract._license_classify import is_weak_licence
 from pitloom.extract._license_detect import member_file
@@ -38,7 +43,6 @@ from pitloom.extract._license_root_read import (
     RootRead,
     agrees_by_texts,
     read_alone,
-    same_words,
     subject_of,
 )
 from pitloom.extract._license_statement import (

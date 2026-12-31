@@ -225,8 +225,9 @@ def test_words_where_a_name_may_stand(run: TextRun, changed: bool) -> None:
 @pytest.mark.parametrize(
     "word",
     "charge charges commercial commercially cost except fee fees forbidden must "
-    "never no noncommercial nor only paid pay permission permit permitted price "
-    "prohibit prohibited resale restricted sale sell shall sold unless".split(),
+    "never no noncommercial noncommercially nor only paid pay permission permit "
+    "permitted price prohibit prohibited rental resale resell restricted sale sell "
+    "shall sold unless".split(),
 )
 def test_each_word_of_limit_counts_where_a_name_may_stand(word: str) -> None:
     assert is_changed_run(_filled("holders", f"Acme {word}", accepted=True))

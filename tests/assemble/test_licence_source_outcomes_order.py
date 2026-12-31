@@ -114,8 +114,9 @@ def _table(text: str, *classifiers: str) -> str:
                 f"Source: LICENSE | Kind: package-file | {_NONE}",
             ],
         ),
-        # a value is no text that names some, as a file would be
-        (_table("MIT style", _MIT_NAME), {}, [f"{_TOML}.license.text | {_NONE}"]),
+        # a value that says more than the licence it names is declared
+        (_table("MIT style", _MIT_NAME), {}, []),
+        (_table("any style", _MIT_NAME), {}, [f"{_TOML}.license.text | {_NONE}"]),
         (
             _table("MIT"),
             {
@@ -168,7 +169,7 @@ def _table(text: str, *classifiers: str) -> str:
         ),
     ],
     ids=[
-        *("two-values", "unknown", "placeholder", "twice", "value"),
+        *("two-values", "unknown", "placeholder", "twice", "more", "value"),
         *("order", "order-refused", "unknown-keys"),
         *("blank", "blank-beside", "blank-terms", "parent-step"),
     ],

@@ -29,7 +29,7 @@ from pitloom.core.claim import NO_CONCLUSION_DIFFERS, ConflictRecord, SourceOutc
 from pitloom.core.claim_entry import claims_entry
 from pitloom.core.field_conflict import FieldConflict
 from pitloom.core.invocation import caller_claim
-from pitloom.core.license_text_ref import text_ref
+from pitloom.core.license_text_ref import same_words, text_ref
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license_classify import classify_license
@@ -77,7 +77,6 @@ from pitloom.extract._license_root_read import (
     metadata_read,
     other_metadata,
     read_alone,
-    same_words,
 )
 from pitloom.extract._license_root_record import Statements, licence_record
 from pitloom.extract._license_root_statements import disputed_texts, with_metadata

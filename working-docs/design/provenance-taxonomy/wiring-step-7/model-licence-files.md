@@ -114,7 +114,7 @@ None has a concluded licence today.
    a file, none moves: beside each of the 27 such names is a file that is no
    known licence's text. The file's own licence is told by the names and
    pages of the SPDX licence list in LicenseID, and a short table for the rest
-   (`_model_licence_names.py`); any other name of it (`Boost`), and a translated word
+   (`_license_value_names.py`); any other name of it (`Boost`), and a translated word
    for "licence", differs too: none concluded, and never a wrong one.
 7. `other` with a file in words of its own: the whole text is declared.
 

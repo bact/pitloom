@@ -37,7 +37,7 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim_entry import claims_entry
 from pitloom.core.invocation import called_by_script
 from pitloom.core.licence_claims import licence_claims
-from pitloom.core.license_text_ref import reading_key
+from pitloom.core.license_text_ref import reading_key, same_words
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import LicenceFilesRead
 from pitloom.extract._license_conclude import (
@@ -65,16 +65,16 @@ from pitloom.extract._license_root_files import (
     say_passed_over,
 )
 from pitloom.extract._license_root_outcomes import licence_outcomes
-from pitloom.extract._license_root_read import RootRead, read_alone, same_words
+from pitloom.extract._license_root_read import RootRead, read_alone
+from pitloom.extract._license_value_names import (
+    names_no_licence_value,
+    states_another_licence,
+)
 from pitloom.extract._model_licence_conflict import (
     differing_licences,
     model_licence_record,
-    names_no_licence_value,
     record_of_none,
     stated_read,
-)
-from pitloom.extract._model_licence_names import (
-    states_another_licence,
 )
 from pitloom.messages import say_summary
 from pitloom.messages.licences import (

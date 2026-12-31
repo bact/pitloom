@@ -293,7 +293,7 @@ LICENSE_CUSTOM_TEXT_BLOCKS_LINE: Final = Line(
     level="INFO",
     template="FILE=%(file)s: no known licence's text; none read from it" + _BLOCKS,
 )
-#: The same beside the licence of a model, which may be either.
+#: The same where it leaves a project or an AI model with none concluded.
 LICENSE_CUSTOM_TEXT_BLOCKS_OPEN_LINE: Final = Line(
     level="WARNING",
     template=LICENSE_CUSTOM_TEXT_BLOCKS_LINE.template,
@@ -311,15 +311,15 @@ LICENSE_CUSTOM_TEXT: Final = Message(
     summary="A licence file holds a text of its own, no licence LicenseID "
     "knows (a company's terms). It is the licence when license.file names it or "
     "nothing else states one: no metadata, no other file, not the PyPI record "
-    "of a dependency.",
+    "of a dependency. Beside a stated licence it may be further terms, unless it "
+    "names that one, and restricts nothing.",
     did="Declared the text as a custom licence, under a LicenseRef- made from "
-    "it, and concluded none. When none is read from it, another file, or an AI "
-    "model (WARNING), states the licence named: declared that one and concluded "
-    f"none, for either may apply. {_ONCE}",
+    "it, and concluded none. When none is read from it: declared the licence that "
+    f"another source states, and concluded none, for either may apply. {_ONCE}",
     effect="weaker",
     actor="user",
     advice="Tell the user, for a WARNING, which file it is. Do not choose: only the "
-    "publisher of the model can. For an INFO, nothing to do; if the text is a listed "
+    "publisher can. For an INFO, nothing to do; if the text is a listed "
     f"licence in other words, {_STATE_IT}.",
     subject_key="FILE",
     since=_SINCE,

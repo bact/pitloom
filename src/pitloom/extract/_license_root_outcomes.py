@@ -27,13 +27,13 @@ from dataclasses import replace
 from pitloom.core import claim as cm
 from pitloom.core.claim.outcome_names import REASON_FORMAT_UNSUPPORTED
 from pitloom.core.lfs_pointer import is_pointer_text
-from pitloom.core.license_text_ref import is_plain_text
+from pitloom.core.license_text_ref import is_plain_text, same_words
 from pitloom.core.stated_licence import LicenceFilesTried, StatedLicence
 from pitloom.extract._license_claims import NAMING_REASONS
 from pitloom.extract._license_classify import is_weak_licence
 from pitloom.extract._license_outcomes import POINTER, Unread, over_cap, tried_files
 from pitloom.extract._license_root_files import NOTHING_HELD, Outcome
-from pitloom.extract._license_root_read import RootRead, same_words
+from pitloom.extract._license_root_read import RootRead
 from pitloom.extract._license_statement import MATCHED, NO_MATCH, NOT_READ
 from pitloom.extract._license_text_length import MATCH_CAPS
 from pitloom.extract._license_words import names_a_licence

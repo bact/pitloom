@@ -29,8 +29,7 @@ from pitloom.extract._license_root_read import RootRead
 from pitloom.extract._license_statement import NO_MATCH, NOT_READ
 from pitloom.extract._license_text_match import ask_detector
 from pitloom.extract._license_unread import is_licence_file
-from pitloom.extract._model_licence_conflict import names_no_licence_value
-from pitloom.extract._model_licence_names import names_one_of
+from pitloom.extract._license_value_names import names_no_licence_value, names_one_of
 from pitloom.messages import emit
 from pitloom.messages.licences import (
     LICENSE_CUSTOM_TEXT,
@@ -167,13 +166,13 @@ def is_own_text(read: RootRead) -> bool:
 
 
 def is_in_own_words(read: RootRead) -> bool:
-    """Whether *read* is a file named as a licence file whose text is no known
-    licence's (:func:`is_own_text`), one too short to be any too."""
-    return is_own_text(read) or (
-        is_licence_file(read)
-        and not read.is_value
-        and is_licence_file_name(str(read.statement.path))
-        and is_unrecognised(read)
+    """Whether *read* is one of the package's licence files, whatever its name (a
+    listed ``legal.txt``), or the text of the one that the metadata names, and is no
+    known licence's text, one too short to be any too."""
+    return (
+        is_own_text(read)
+        or read.is_named_text
+        or (is_licence_file(read) and not read.is_value and is_unrecognised(read))
     )
 
 

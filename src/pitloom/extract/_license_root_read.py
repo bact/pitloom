@@ -23,6 +23,7 @@ from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ReadEntry
 from pitloom.core.claim_entry import claims_entry
 from pitloom.core.invocation import caller_claim
+from pitloom.core.license_text_ref import same_words
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license import stating_file
@@ -77,7 +78,6 @@ __all__ = [
     "metadata_read",
     "other_metadata",
     "read_alone",
-    "same_words",
     "settled_licence",
     "subject_of",
     "read_beside",
@@ -224,13 +224,6 @@ def subject_of(read: RootRead) -> dict[str, Any]:
     if read.package is None:
         return {"file": read.shown}
     return {"package": read.package}
-
-
-def same_words(text: str) -> str:
-    """*text* without what a header fold or a line end changes: the text of
-    a licence file as a manifest's ``file`` table or a ``License`` header
-    holds it is the file's own, one source and not two."""
-    return " ".join(text.replace("\ufeff", "").split())
 
 
 def is_project_file(licence: StatedLicence) -> bool:

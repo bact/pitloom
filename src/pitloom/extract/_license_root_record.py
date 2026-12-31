@@ -30,6 +30,7 @@ from pitloom.core import claim as cm
 from pitloom.core.claim.conflict import ordered_conflict
 from pitloom.core.field_conflict import claim_candidate
 from pitloom.core.licence_claims import licence_claims
+from pitloom.core.license_text_ref import same_words
 from pitloom.extract import _license_conclude as conclude
 from pitloom.extract import _license_statement as typed
 from pitloom.extract._license_claims import (
@@ -50,18 +51,17 @@ from pitloom.extract._license_root_read import (
     RootLicence,
     RootRead,
     leaving_open,
-    same_words,
 )
 from pitloom.extract._license_root_sides import (
     Beside,
     Licences,
     Side,
-    licence_key,
     names_a_term,
     place_of,
     side_of,
 )
 from pitloom.extract._license_ungraded import are_graded
+from pitloom.extract._license_value_names import licence_key
 
 __all__ = ["Group", "Statements", "conflict_grade", "licence_record"]
 

@@ -1,0 +1,71 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""Whether a value that is no SPDX licence says another licence than those a package
+declares, or more than one of them: ``GPL`` or ``MIT non-commercial`` beside ``MIT``.
+
+See also: :mod:`pitloom.extract._license_declared` (by the words of a licence) and
+:mod:`pitloom.extract._license_value_names` (by its names, for AI models too).
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable
+from typing import Final
+
+from pitloom.extract._license_declared import DeclaredLicences
+from pitloom.extract._license_file_name import is_licence_file_name
+from pitloom.extract._license_gnu_names import respelled
+from pitloom.extract._license_many import FEW
+from pitloom.extract._license_relation import names_no_licence
+from pitloom.extract._license_statement import LicenseStatement
+from pitloom.extract._license_value_names import states_another_licence
+from pitloom.extract._license_words import names_licence_of
+
+__all__ = ["is_none_of", "names_another_licence", "says_more"]
+
+_ID: Final = re.compile(r"[A-Za-z0-9.+-]+")
+#: The end of the field of a classifier.
+_CLASSIFIER: Final = re.compile(r"classifiers?$", re.IGNORECASE)
+_LINK_END: Final = re.compile(r"/([^\s/()<>\[\]\"']+?)[.,;]?(?=[\s()<>\[\]\"']|$)")
+
+
+def says_more(
+    statement: LicenseStatement, declared: Iterable[LicenseStatement]
+) -> bool:
+    """Whether *statement*, a value of one line, names a licence of those *declared*
+    and has words that no name of it has
+    (:func:`~pitloom.extract._license_value_names.states_another_licence`). A
+    classifier is a category of a fixed list and has none of its own; a GNU name is
+    compared by its own rules (:func:`~pitloom.extract._license_gnu_names.respelled`).
+    """
+    text = (statement.written or "").strip()
+    if "\n" in text or _CLASSIFIER.search(statement.label):
+        return False
+    named = [s for s in declared if s.expression is not None]
+    found = {str(s.expression) for s in named}
+    if len(found) > FEW or not any(names_licence_of(text, one) for one in named):
+        return False
+    if respelled(statement) is not None:
+        return False
+    each = {one for expression in found for one in _ID.findall(expression)}
+    files = [one for one in _LINK_END.findall(text) if is_licence_file_name(one)]
+    return states_another_licence(text, sorted(found | each), files)
+
+
+def is_none_of(statement: LicenseStatement, declared: DeclaredLicences) -> bool:
+    """Whether *statement*, a value read as no licence, names another than those
+    *declared*, or says more than the name of one of them."""
+    if not declared.statements or not names_no_licence(statement):
+        return False
+    return declared.has_not(statement) or says_more(statement, declared.statements)
+
+
+def names_another_licence(
+    statement: LicenseStatement, declared: Iterable[LicenseStatement]
+) -> bool:
+    """:func:`is_none_of` those *declared*."""
+    return is_none_of(statement, DeclaredLicences(declared))
