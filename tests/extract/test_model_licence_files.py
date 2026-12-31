@@ -19,7 +19,7 @@ import pytest
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelFormatInfo, AiModelMetadata
 from pitloom.core.clone_mark import reading_remote_clone
-from pitloom.extract._license_detect import LICENSE_FILES_MAX
+from pitloom.extract._license_detect import LICENSE_FILES_MAX, read_license_sources
 from pitloom.extract._model_licence_files import (
     read_project_licences,
     read_target_licences,
@@ -29,6 +29,7 @@ from tests._symlink import CAN_SYMLINK
 
 pytestmark = pytest.mark.platform
 
+_MODULE = "pitloom.extract._model_licence_files"
 _POINTER = (
     b"version https://git-lfs.github.com/spec/v1\n"
     b"oid sha256:" + b"0" * 64 + b"\nsize 12\n"
@@ -155,17 +156,13 @@ def test_a_link_out_of_the_target_in_a_directory_model(tmp_path: Path) -> None:
 def test_models_of_one_folder_share_one_read(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # pylint: disable-next=import-outside-toplevel
-    from pitloom.extract import _model_licence_files as module
-
     _write(tmp_path, "w/LICENSE")
     asked: list[Path] = []
-    real = module.read_license_sources
 
     def spy(folder: Path, **kwargs: object) -> object:
         asked.append(folder)
-        return real(folder, **kwargs)  # type: ignore[arg-type]
+        return read_license_sources(folder, **kwargs)  # type: ignore[arg-type]
 
-    monkeypatch.setattr(module, "read_license_sources", spy)
+    monkeypatch.setattr(f"{_MODULE}.read_license_sources", spy)
     assert _of_project(tmp_path, "w/a", "w/b") == [["w/LICENSE"], ["w/LICENSE"]]
     assert asked == [tmp_path / "w"]
