@@ -122,7 +122,7 @@ A word added, left out or changed counts. These do not:
   but not one that is part of a name with capitals in a copyright line (`Agent Paid
   Ltd`). In a holder's name, a word of use, purpose or time counts too, in small
   letters or in capitals (`academic use`, `INTERNAL PURPOSES`; not `Browser
-  Use`);
+  Use`, but in an HTML file);
 - the address of the Free Software Foundation, old or new, a link, whatever it
   says, and years added.
 

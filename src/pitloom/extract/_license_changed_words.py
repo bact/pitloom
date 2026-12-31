@@ -63,11 +63,11 @@ _TERM_WORDS: Final = frozenset(
 )
 #: Words of use, purpose and time: where a name may stand, one of them in small
 #: letters, or in capitals, is no part of it (``academic use``, ``ACADEMIC USE``;
-#: not ``Browser Use``).
+#: not ``Browser Use``, but in an HTML file, whose letters' case is not told).
 _USE_WORDS: Final = frozenset("days purpose purposes use uses within".split())
-#: The same, which a template's own words around a name may hold (``may not``
-#: of a BSD clause), or a company's (``limited``): they count only where the
-#: template does not take the words.
+#: :data:`_TERM_WORDS`, and those that a template's own words around a name may
+#: hold (``may not`` of a BSD clause), or a company's (``limited``): they count
+#: only where the template does not take the words.
 _TERM_WORDS_NOT_TAKEN: Final = _TERM_WORDS | {"limited", "may", "non", "not"}
 #: Those of a copyright notice, where a company and a month (``May 2024``) stand.
 _TERM_WORDS_OF_NOTICE: Final = _TERM_WORDS | {"non", "not"}
@@ -250,7 +250,7 @@ def _limits(run: TextRun) -> set[str]:
         taken = run["accepted"] is True
         limits = new & (_TERM_WORDS if taken else _TERM_WORDS_NOT_TAKEN)
         text = run["file_text"] or run["file_words"] or ""
-        words = re.findall(r"\w+", text)
+        words = re.findall(r"[^\W_]+", text)
         limits |= new & _USE_WORDS & {w.lower() for w in words if not w.istitle()}
     if is_notice and len(limits) == 1 and limits <= _NAME_WORDS:
         limits = {word for word in limits if not _is_name(run, word)}

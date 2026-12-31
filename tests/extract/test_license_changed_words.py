@@ -245,6 +245,8 @@ def test_a_word_of_use_counts_but_with_one_capital(word: str, taken: bool) -> No
     assert is_changed(f"Acme {word}", file_text=None)
     assert not is_changed(f"Acme {word.capitalize()}")
     assert is_changed(f"ACADEMIC {word.upper()}")
+    assert is_changed(f"Acme _{word}_")
+    assert is_changed(f"Acme {word.capitalize()} (for {word})")
     assert not is_changed(f"THE {word.capitalize()} AUTHORS")
     assert not is_changed_run(_notice(f"Copyright 2025 Acme {word}"))
 
