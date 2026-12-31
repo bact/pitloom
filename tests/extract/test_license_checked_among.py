@@ -17,7 +17,11 @@ from typing import Any
 import pytest
 
 from pitloom.extract._license_changed_words import WordCheck, word_check
-from pitloom.extract._license_texts_held import COPIES_CUT, checked_among
+from pitloom.extract._license_texts_held import (
+    COPIES_CUT,
+    checked_among,
+    checked_apart,
+)
 from tests.extract.license_statement_rows import comparison, detector_of, row
 
 _CHANGE = {
@@ -165,3 +169,28 @@ def test_without_a_known_place_the_first_answer_stays() -> None:
     detector: Any = detector_of([row("MIT")])
     detector.compare.return_value = comparison([_CHANGE])
     assert checked_among(detector, "a  b", "ISC", ["MIT"]).is_changed
+
+
+@pytest.mark.parametrize(
+    ("beside", "is_found"),
+    [(_at(0, 1), True), (_at(0, 1, _CHANGE), False), (comparison(None, "x"), False)],
+    ids=["whole", "changed", "gone"],
+)
+def test_the_place_of_another_whole_text_is_not_the_licence_s(
+    beside: dict[str, object], is_found: bool
+) -> None:
+    """ISC is found only in all of the text: at the place of MIT, unless the text of
+    MIT is whole beside it. What is left of a long text (Sendmail) may look like a
+    changed one."""
+
+    def compare(text: str, licence: str) -> dict[str, object]:
+        if text == _TEXT:
+            return _at(4, 12)
+        return beside if licence == "MIT" else comparison(None, "not located")
+
+    detector: Any = detector_of([row("MIT")])
+    detector.compare.side_effect = compare
+    found, text = checked_apart(detector, _TEXT, "ISC", ["MIT"])
+    assert (found.place, text == _TEXT) == (
+        ((4, 12), True) if is_found else (None, False)
+    )

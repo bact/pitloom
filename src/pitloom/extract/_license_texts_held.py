@@ -260,11 +260,12 @@ def _beside_whole(
     asked: _Asked, text: str, licence: str, others: Sequence[str]
 ) -> WordCheck | None:
     """The words of *licence* in *text*, unless what is at its place is the text of
-    one of *others* (``X11`` for ``MIT``), or runs into it: each is found beside."""
+    one of *others* (``X11`` for ``MIT``), or runs into it: each is whole beside."""
     found = asked.words(text, licence)
     if found.place is None:
         return None
     rest = _without(text, [found.place])
-    if any(asked.words(rest, other).problem is not None for other in others):
+    beside = [asked.words(rest, other) for other in others]
+    if any(one.problem is not None or one.is_changed for one in beside):
         return None
     return found
