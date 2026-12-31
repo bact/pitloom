@@ -61,8 +61,9 @@ _TERM_WORDS: Final = frozenset(
     "never no noncommercial nor only paid pay permission permit permitted price "
     "prohibit prohibited resale restricted sale sell shall sold unless".split()
 )
-#: Words of use, purpose and time: in small letters where a name may stand, one of
-#: them is no part of it (``academic use``; not ``Browser Use``).
+#: Words of use, purpose and time: where a name may stand, one of them in small
+#: letters, or in capitals, is no part of it (``academic use``, ``ACADEMIC USE``;
+#: not ``Browser Use``).
 _USE_WORDS: Final = frozenset("days purpose purposes use uses within".split())
 #: The same, which a template's own words around a name may hold (``may not``
 #: of a BSD clause), or a company's (``limited``): they count only where the
@@ -249,7 +250,8 @@ def _limits(run: TextRun) -> set[str]:
         taken = run["accepted"] is True
         limits = new & (_TERM_WORDS if taken else _TERM_WORDS_NOT_TAKEN)
         text = run["file_text"] or run["file_words"] or ""
-        limits |= new & _USE_WORDS & set(re.findall(r"\w+", text))
+        words = re.findall(r"\w+", text)
+        limits |= new & _USE_WORDS & {w.lower() for w in words if not w.istitle()}
     if is_notice and len(limits) == 1 and limits <= _NAME_WORDS:
         limits = {word for word in limits if not _is_name(run, word)}
     return limits

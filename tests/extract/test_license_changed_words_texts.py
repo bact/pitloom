@@ -193,6 +193,10 @@ def test_a_limit_for_the_last_name(detector: LicenseDetector, limit: str) -> Non
 def test_a_holder_named_by_a_word_of_use(detector: LicenseDetector) -> None:
     text = _text_of(detector, "BSD-3-Clause")
     assert " the copyright holder nor " in text
-    for name, outcome in (("Browser Use", ID), ("academic use", NEAR_MISS)):
+    for name, outcome in (
+        ("Browser Use", ID),
+        ("academic use", NEAR_MISS),
+        ("INTERNAL PURPOSES", NEAR_MISS),
+    ):
         named = text.replace(" the copyright holder nor ", f" {name} nor ")
         assert _read(named).outcome == outcome

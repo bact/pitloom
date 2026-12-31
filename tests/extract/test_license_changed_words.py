@@ -235,7 +235,7 @@ def test_each_word_of_limit_counts_where_a_name_may_stand(word: str) -> None:
 
 @pytest.mark.parametrize("word", "days purpose purposes use uses within".split())
 @pytest.mark.parametrize("taken", [True, False])
-def test_a_word_of_use_counts_in_small_letters(word: str, taken: bool) -> None:
+def test_a_word_of_use_counts_but_with_one_capital(word: str, taken: bool) -> None:
     """Not in a holder's name, nor in a copyright notice, where it may be one's."""
 
     def is_changed(name: str, **fields: object) -> bool:
@@ -244,7 +244,8 @@ def test_a_word_of_use_counts_in_small_letters(word: str, taken: bool) -> None:
     assert is_changed(f"Acme {word}")
     assert is_changed(f"Acme {word}", file_text=None)
     assert not is_changed(f"Acme {word.capitalize()}")
-    assert not is_changed(f"ACME {word.upper()} AUTHORS")
+    assert is_changed(f"ACADEMIC {word.upper()}")
+    assert not is_changed(f"THE {word.capitalize()} AUTHORS")
     assert not is_changed_run(_notice(f"Copyright 2025 Acme {word}"))
 
 
