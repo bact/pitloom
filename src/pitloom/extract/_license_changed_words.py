@@ -59,7 +59,7 @@ _HARMLESS_ADDED: Final = frozenset(
 _TERM_WORDS: Final = frozenset(
     "charge charges commercial commercially cost except fee fees forbidden must "
     "never no noncommercial nor only paid pay permission permit permitted price "
-    "prohibit prohibited restricted sale sell shall sold unless".split()
+    "prohibit prohibited resale restricted sale sell shall sold unless".split()
 )
 #: The same, which a template's own words around a name may hold (``may not``
 #: of a BSD clause), or a company's (``limited``): they count only where the

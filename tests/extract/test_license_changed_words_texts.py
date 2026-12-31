@@ -23,6 +23,7 @@ from licenseid import LicenseDetector, get_default_db_path
 
 from pitloom.extract._license_statement import (
     ID,
+    NEAR_MISS,
     LicenseStatement,
     StatementSource,
     read_statement,
@@ -153,3 +154,36 @@ def test_another_layout_is_the_licence(
     }[layout]
     assert laid_out != text
     assert _read(laid_out).outcome == ID
+
+
+#: ``MIT-open-group``, which ends where a name may stand, without that name.
+_OPEN_GROUP = """Copyright 1995, 1998 The Open Group
+
+Permission to use, copy, modify, distribute, and sell this software and its
+documentation for any purpose is hereby granted without fee, provided that the above
+copyright notice appear in all copies and that both that copyright notice and this
+permission notice appear in supporting documentation.
+
+The above copyright notice and this permission notice shall be included in all copies
+or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE OPEN GROUP BE LIABLE
+FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
+
+Except as contained in this notice, the name of The Open Group shall not be used in
+advertising or otherwise to promote the sale, use or other dealings in this Software
+without prior written authorization from """
+
+
+@pytest.mark.parametrize(
+    "limit", ["non-commercial use only", "not for resale", "evaluation use only"]
+)
+def test_a_limit_for_the_last_name(detector: LicenseDetector, limit: str) -> None:
+    del detector
+    assert _read(f"{_OPEN_GROUP}The Open Group.\n").expression == "MIT-open-group"
+    found = _read(f"{_OPEN_GROUP}{limit}.\n")
+    assert (found.outcome, found.expression) == (NEAR_MISS, None)

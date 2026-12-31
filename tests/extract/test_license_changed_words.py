@@ -189,6 +189,7 @@ def _notice(text: str, **fields: object) -> TextRun:
     [
         (_filled("holders", "Acme and others", accepted=True), False),
         (_filled("holders", "Acme for a fee", accepted=True), True),
+        (_filled("the holder", "the not for resale", accepted=True), True),
         # words a template's own text may hold
         (_filled("holders", "Acme Limited may not", accepted=True), False),
         (_filled("holders", "Acme Limited", accepted=False, open=True), True),
