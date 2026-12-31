@@ -325,6 +325,18 @@ def is_changed_run(run: TextRun) -> bool:
     return not _is_harmless(licence, file) and not _is_form(run, licence, file)
 
 
+def _within(runs: list[TextRun], end: int | None) -> list[TextRun]:
+    """*runs*, with what is added after the terms but before *end*, where the licence
+    found in the text ends, as part of its optional ``how to apply``."""
+
+    def is_within(run: TextRun) -> bool:
+        if run["place"] != "after" or end is None or run["end"] is None:
+            return False
+        return run["end"] < end
+
+    return [{**run, "place": "optional"} if is_within(run) else run for run in runs]
+
+
 def _size(run: TextRun) -> int:
     """How many words the longer side of *run* has."""
     return max(len(_words(run["license_text"])), len(_words(run["file_words"])))
@@ -467,7 +479,7 @@ def word_check(detector: LicenseDetector, text: str, licence: str) -> WordCheck:
     runs = found["runs"]
     if runs is None:
         return _uncompared(str(found["status"]), licence)
-    counted = list(filter(is_changed_run, runs))
+    counted = list(filter(is_changed_run, _within(runs, found["end"])))
     changed = counted[0] if counted else None
     start, end = found["start"], found["end"]
     # the places of a text laid out anew are not those of the one given
