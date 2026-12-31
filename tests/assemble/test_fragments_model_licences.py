@@ -17,6 +17,7 @@ import io
 import itertools
 import json
 import logging
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -28,7 +29,11 @@ from pitloom.assemble.spdx3._fragments_model_licences import (
     refusals_of,
 )
 from pitloom.assemble.spdx3._provenance_comment import SOURCE_OUTCOME_COMMENT_PREFIX
+from pitloom.core import claim as cm
 from pitloom.core.provenance import ProvenanceConfig
+from pitloom.extract._license_texts_held import FILE_CAP, PACKAGE_CAP
+from pitloom.extract._model_licence_conflict import leaves_open
+from pitloom.messages.files import Cap
 from tests._code_records import coded
 from tests._license_graph import license_targets
 from tests._root_licence import MIT_TEXT, graph_of_sbom
@@ -197,6 +202,15 @@ def test_only_an_outcome_that_can_be_read_refuses(outcome: str, refused: bool) -
     model.spdxId = "https://example.org/m"
     model.comment = SOURCE_OUTCOME_COMMENT_PREFIX + outcome
     assert refusals_of([model]) == ([model] if refused else [])
+
+
+@pytest.mark.parametrize("cap", [FILE_CAP, PACKAGE_CAP], ids=["file", "package"])
+def test_a_comparison_that_stops_at_a_cap_refuses_a_declared_licence(cap: Cap) -> None:
+    source = cm.SourceRef(label="LICENSE", kind=cm.KIND_PACKAGE_FILE)
+    stopped = cm.SourceOutcome(source=source, outcome=cm.OUTCOME_REFUSED, note=cap.note)
+    assert leaves_open(stopped, declares=True)
+    assert not leaves_open(stopped, declares=False)
+    assert not leaves_open(replace(stopped, note=None), declares=True)
 
 
 def test_a_file_that_was_not_read_is_no_refusal(tmp_path: Path) -> None:
