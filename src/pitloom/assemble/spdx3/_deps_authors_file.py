@@ -48,7 +48,7 @@ from pitloom.core.untrusted_text import (
     escape_lone_surrogates,
 )
 from pitloom.core.url_masking import sanitize_url
-from pitloom.extract._file_headers import guess_content_type
+from pitloom.extract._file_headers import guess_content_type, require_magika_available
 from pitloom.extract.remote.authors_file import RAW_BASES, fetch_authors_text
 from pitloom.messages import emit
 from pitloom.messages.files import Cap, warn_over_cap
@@ -263,6 +263,8 @@ def resolve_remote_authors_file(
 
     Raises:
         _NotAskedError: The host is asked no more in this run.
+        pitloom.messages.CodedImportError: *content_type_detector* is
+            ``magika``, which is missing or cannot start.
     """
     base_url = repo_url[:-4] if repo_url.endswith(".git") else repo_url
     base_url = base_url.rstrip("/")
@@ -273,6 +275,8 @@ def resolve_remote_authors_file(
 
     if offline or content_type_detector == "extension" or not hosted.fetchable:
         return AuthorsFile(hosted.page, by_extension, None)
+    if content_type_detector == "magika":
+        require_magika_available()
 
     run = _run.get()
     asked = _HostRun() if run is None else run.hosts.setdefault(hosted.host, _HostRun())

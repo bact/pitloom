@@ -36,7 +36,8 @@ with the `magika` package not installed raises `ImportError` (coded
 is installed but fails to import or start) at
 generation time, before any file is scanned -- you asked for `magika`
 specifically, so this fails loudly rather than silently degrading every
-file's `contentType` the way `"auto"` would. `"auto"`/`"extension"`
+file's `contentType` the way `"auto"` would. Any command stops the same way
+before it fetches a dependency's authors file, `loom wheel` and `loom env` included. `"auto"`/`"extension"`
 never raise for a missing/inconclusive detector; they just resolve to
 `None` for that file. With `"auto"`, a `magika` that is installed but fails
 to import or start gives every file its extension's type and one `WARNING:` per

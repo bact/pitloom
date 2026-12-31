@@ -33,6 +33,7 @@ from pitloom.core.project import ProjectFile
 from pitloom.extract._file_headers import _get_magika, guess_content_type
 from pitloom.extract.remote.authors_file import AuthorsText
 from pitloom.logging_config import CODE_ATTR
+from pitloom.messages import CodedImportError
 
 pytestmark = pytest.mark.platform
 
@@ -155,11 +156,10 @@ def test_an_error_is_kept_as_text() -> None:
         """One that takes a weak reference."""
 
     failures = ContentTypeFailures()
-    try:
-        raise Failed("bad")
-    except Failed as exc:
-        kept = weakref.ref(exc)
-        failures.add("a.txt", exc)
+    exc = Failed("bad")
+    kept = weakref.ref(exc)
+    failures.add("a.txt", exc)
+    del exc
     gc.collect()
     assert kept() is None
 
@@ -235,3 +235,48 @@ def test_authors_files_of_a_run_are_one_line(
         _LINE.format(error="bad", files=", ".join(pages[:2])),
         _LINE.format(error="bad", files=pages[2]),
     ]
+
+
+@pytest.mark.parametrize("detector", ["magika", "auto"])
+def test_an_authors_file_is_not_typed_without_the_magika_asked_for(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    magika: Callable[[Callable[[], Any]], None],
+    detector: str,
+) -> None:
+    """``loom wheel`` and ``loom env`` scan no file, so nothing before this
+    asks for ``magika``; ``auto`` takes the extension's type."""
+
+    def start() -> Any:
+        raise OSError("gone")
+
+    fetched: list[object] = []
+
+    def fetch(*args: object) -> AuthorsText:
+        fetched.append(args)
+        return AuthorsText(b"Jane")
+
+    magika(start)
+    monkeypatch.setattr(deps_authors, "fetch_authors_text", fetch)
+    deps_authors.resolve_remote_authors_file.cache_clear()
+    ask = ("https://github.com/o/r", "AUTHORS.md", False, detector)
+    if detector == "magika":
+        with pytest.raises(CodedImportError) as caught:
+            deps_authors.authors_file_in_run(*ask)
+        assert getattr(caught.value, CODE_ATTR) == "library-unusable"
+        assert not fetched and not _said(caplog)
+    else:
+        assert deps_authors.authors_file_in_run(*ask).content_type == "text/markdown"
+        assert len(fetched) == len(_said(caplog)) == 1
+    deps_authors.resolve_remote_authors_file.cache_clear()
+
+
+def test_the_error_said_is_the_first_file_s_cut(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """By name, not by the order read; an error may be as long as it likes."""
+    failures = ContentTypeFailures()
+    for name in ("b", "a", "c"):
+        failures.add(name, RuntimeError(name * 10_000))
+    failures.say()
+    assert _said(caplog) == [_LINE.format(error="a" * 500 + "...", files="a, b, c")]

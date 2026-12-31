@@ -140,6 +140,8 @@ and this project adheres to
   content type comes from the extension ([#0000])
 - A `magika` that is installed but cannot start no longer stops the run or drops
   every file under `auto`: types come from extensions, with a warning ([#0000])
+- `--content-type-detector magika` without a working `magika` also stops
+  `loom wheel` and `loom env` before they type an authors file ([#0000])
 
 ## [0.26.0] - 2026-12-30
 

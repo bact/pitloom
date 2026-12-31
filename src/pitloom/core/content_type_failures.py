@@ -15,8 +15,8 @@ import logging
 from pathlib import Path
 
 from pitloom.core.optional_libraries import MAGIKA
-from pitloom.logging_config import once_path, one_line
-from pitloom.messages import emit, names_text
+from pitloom.logging_config import once_path
+from pitloom.messages import emit, failure_text, names_text
 from pitloom.messages.models import LIBRARY_UNUSABLE, LIBRARY_UNUSABLE_FILES_LINE
 
 log = logging.getLogger(__name__)
@@ -28,20 +28,25 @@ class ContentTypeFailures:
 
     def __init__(self, scope: Path | None = None) -> None:
         self._scope = "" if scope is None else once_path(scope)
-        self._raised: dict[str, str] = {}
+        self._files: set[str] = set()
+        self._first = self._error = ""
 
     def add(self, file: str, exc: Exception) -> None:
         """*file*, on which ``magika`` raised *exc*. A file read twice (it
-        ships at two paths) is one. Kept as text: *exc* holds the file's bytes."""
-        self._raised.setdefault(file, one_line(exc))
+        ships at two paths) is one. The error said is that of the first file by
+        name, kept as text: *exc* holds the file's bytes."""
+        if not self._files or file < self._first:
+            self._first = file
+            self._error = failure_text(exc)
+        self._files.add(file)
 
     def say(self) -> None:
         """Warn of the files, if any: the first few by name, then a count,
         with what the first one, by name, raised. The same files of the same
         project, scanned again, are said once a process."""
-        if not self._raised:
+        if not self._files:
             return
-        files = sorted(self._raised)
+        files = sorted(self._files)
         emit(
             log,
             LIBRARY_UNUSABLE,
@@ -49,6 +54,6 @@ class ContentTypeFailures:
             line=LIBRARY_UNUSABLE_FILES_LINE,
             once="\0".join(("library-unusable:magika-file", self._scope, *files)),
             module=MAGIKA.module,
-            error=self._raised[files[0]],
+            error=self._error,
             files=names_text(files),
         )
