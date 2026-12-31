@@ -60,7 +60,7 @@ lists its open entries first, ranked as described under
 | - | -: | -: | -: | -: | -: | -: | -: | -: |
 | [AI model readers and metadata](known-bugs/ai-models-readers-and-metadata.md) | - | - | - | 33 | 7 | - | 40 | 2 |
 | [AI model readers and metadata, fixed](known-bugs/ai-models-readers-and-metadata-fixed.md) | - | - | - | - | - | - | - | 32 |
-| [Licences and LicenseID](known-bugs/licences-and-licenseid.md) | - | - | 3 | 2 | 51 | - | 56 | - |
+| [Licences and LicenseID](known-bugs/licences-and-licenseid.md) | - | - | 3 | 2 | 54 | - | 59 | - |
 | [Licences and LicenseID, fixed](known-bugs/licences-and-licenseid-fixed.md) | - | - | - | - | - | - | - | 28 |
 | [ID registry and identity](known-bugs/id-registry-and-identity.md) | - | 2 | - | - | 27 | 1 | 30 | 19 |
 | [Messages, catalogue and provenance](known-bugs/messages-and-provenance.md) | - | - | - | 3 | 41 | - | 44 | - |

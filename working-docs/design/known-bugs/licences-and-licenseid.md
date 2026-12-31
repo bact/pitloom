@@ -283,6 +283,10 @@ entries are in
 - [ ] **Of two licence files whose names differ only in case only the first is read,
   and nothing says so (low).** `LICENSE` and `license` in an archive or on a
   case-sensitive file system. *Found 2026-12-31, review.*
+- [ ] **A limit in another language than English is not seen in Latin letters (low).**
+  `Licence MIT, usage commercial interdit.` as the `LICENSE` beside a stated `MIT` keeps
+  the conclusion; one in Chinese does not. And `free for personal use and commercial
+  use` is taken to restrict. *Found 2026-12-31, review.*
 - [ ] **A file that names the licence stated and another keeps the conclusion (S).**
   `Most of this code is under the Apache License. Parts are under the GPL.` beside a
   stated `Apache-2.0`: it names the one stated and restricts nothing.

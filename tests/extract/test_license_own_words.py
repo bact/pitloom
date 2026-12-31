@@ -18,6 +18,7 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.extract._license_limits import restricts
 from pitloom.extract._license_own_words import (
     is_notice_alone,
     tells_licence_beside,
