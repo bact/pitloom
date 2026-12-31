@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-30
-Last-Modified: 2026-12-30
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -8,7 +8,7 @@ SPDX-License-Identifier: CC0-1.0
 
 # The licence files of a model: rulings, what is measured, what is built
 
-Slice 7.2f (model part) is built, 7.2g is not. The measurements are from before.
+Slices 7.2f (model part) and 7.2g (the Hub) are built. The measurements are from before.
 
 See also: [output-plan-reading.md](output-plan-reading.md#72f-a-wheel-and-a-model-folder-about-400)
 (the slices) and
@@ -116,7 +116,6 @@ None has a concluded licence today.
   for one licence stated or none, each declared and none concluded for several.
 - Beside several stated licences, or a card that differs, a licence file is
   declared only when it differs from them all.
-- The Hub is as before (`"hf.model_id"` in `extra_data`) until 7.2g.
 - A merge: a licence that Pitloom concluded for a model goes, with a `WARNING:`
   (`license-conflict/fragment`), when a fragment declares one that differs
   (`_fragments_model_licences.py`). `loom enrich` reads no licence file, so its
@@ -132,3 +131,23 @@ Taken, owner to confirm:
   any two;
 - `generate_model_sbom(licence_folder=...)` is ignored for a Hub source, as
   `shown` is.
+
+## Built for the Hub (7.2g)
+
+- `extract/remote/_hub_licence.py`: the card's licence, and the licence files at
+  the top of the repository, always read, by the names and the caps of a local
+  folder, at the commit `model_info()` states. Both go to
+  `_model_licences.py`, so the rules above are the same.
+- A file has the repository's page as its container; with no commit stated its
+  claim has the rule `default-branch`, as the Hub's other files.
+- A file that is not downloaded is said, and is an outcome of the model's
+  sources; the card's licence is then concluded alone, as for a folder whose file
+  cannot be opened.
+
+Taken, owner to confirm:
+
+- a card's `other` beside a licence file is kept as the property
+  `hf.license_raw` with no `INFO:`; an `unknown` that gives way is said, since
+  the card's `unknown` is recorded as a licence and `other` is not;
+- a licence file is asked for also where the card states a licence: two more
+  `GET` for each file.

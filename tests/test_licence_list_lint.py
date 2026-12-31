@@ -119,10 +119,6 @@ _FIELDS_OF: dict[str, tuple[str, ...]] = {
     "extract/project/hatchling.py": ("project-license", "trove-classifiers"),
     "extract/project/poetry.py": ("poetry-license",),
     "extract/remote/huggingface_dataset.py": _DATASET_CARD,
-    "extract/remote/huggingface_fetch.py": (
-        "huggingface-model-card",
-        "huggingface-licence-files",
-    ),
 }
 #: The module -> why no row is asked of it.
 _NO_ROW = {

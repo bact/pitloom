@@ -1,0 +1,190 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The licence files of a Hugging Face Hub model: which are read, and what they
+declare and conclude beside its card.
+
+See also: test_model_licences.py (the same rules for a local model folder) and
+tests/extract/remote/test_huggingface_license_core.py (the card).
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from pitloom.assemble.spdx3._model_licences import model_licences
+from pitloom.core import claim as cm
+from pitloom.core.fetch_policy import RemoteFetchPolicy
+from pitloom.extract._license_detect import LICENSE_FILES_MAX
+from pitloom.extract.remote._hub_claims import HubRepo
+from pitloom.extract.remote._hub_files import HubFiles
+from pitloom.extract.remote._hub_licence import licence_file_names, read_licence_files
+from pitloom.extract.remote.huggingface import read_huggingface
+from tests._code_records import coded
+from tests._license_graph import license_targets
+from tests._root_licence import APACHE_TEXT, MIT_TEXT
+from tests.assemble._licence_notes_models import _hub_graph
+from tests.extract.remote.hf_patches._hf_patches_base import (
+    _patch_hf_calls,
+    fake_hub,
+    hub_failure,
+    patch_hub_fetch,
+)
+
+pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")]
+
+_REPO = HubRepo("https://huggingface.co/o/m")
+_POINTER = (
+    b"version https://git-lfs.github.com/spec/v1\n"
+    b"oid sha256:" + b"0" * 64 + b"\nsize 12\n"
+)
+_OWN_WORDS = b"Acme model terms. You may use this model for tea only.\n" * 3
+_MIT, _APACHE = {"LICENSE": MIT_TEXT}, {"LICENSE": APACHE_TEXT}
+_TWO = {**_MIT, "COPYING": APACHE_TEXT}
+_CONFLICT = "license-conflict/license-file"
+
+
+@pytest.mark.parametrize(
+    ("card", "files", "declared", "concluded", "said"),
+    [
+        ("mit", _MIT, ["MIT"], ["MIT"], []),
+        ("mit", {}, ["MIT"], ["MIT"], []),
+        ("mit", _APACHE, ["Apache-2.0", "MIT"], [], [_CONFLICT]),
+        (["mit", "isc"], _APACHE, ["Apache-2.0", "ISC", "MIT"], [], [_CONFLICT]),
+        (["mit", "isc"], _MIT, ["ISC", "MIT"], [], []),
+        (None, _MIT, ["MIT"], ["MIT"], []),
+        (None, {}, [], [], []),
+        ("other", _MIT, ["MIT"], ["MIT"], []),
+        ("other", {}, [], [], []),
+        ("unknown", _MIT, ["MIT"], ["MIT"], ["metadata-no-effect/placeholder"]),
+        ("unknown", {}, ["NOASSERTION"], [], []),
+        (None, _TWO, ["Apache-2.0", "MIT"], [], [_CONFLICT]),
+        ("mit", {"NOTICE": APACHE_TEXT}, ["MIT"], ["MIT"], []),
+        (None, {"NOTICE": APACHE_TEXT}, [], [], []),
+        ("mit", {"sub/LICENSE": APACHE_TEXT}, ["MIT"], ["MIT"], []),
+        ("mit", {"LICENSE": _POINTER}, ["MIT"], ["MIT"], ["license-lfs-pointer"]),
+        ("mit", {"LICENSE": b" \n"}, ["MIT"], ["MIT"], []),
+    ],
+    ids="agree card-only differ list-differs list-agrees file-only silent other "
+    "other-only unknown unknown-only two-files notice notice-only nested pointer "
+    "blank".split(),
+)
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_a_card_and_the_files_of_its_repository(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    card: object,
+    files: dict[str, bytes],
+    declared: list[str],
+    concluded: list[str],
+    said: list[str],
+) -> None:
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        graph = _hub_graph(tmp_path, {"license": card}, files)
+    assert sorted(license_targets(graph, ("hasDeclaredLicense",))) == declared
+    assert license_targets(graph, ("hasConcludedLicense",)) == concluded
+    told = [c for c, _ in coded(caplog) if c and ("licen" in c or "placeholder" in c)]
+    assert told == said
+    records = [e for e in graph if '"conflict/1' in e.get("statement", "")]
+    records += [e for e in graph if '"conflict"' in e.get("statement", "")]
+    assert bool(records) == (_CONFLICT in said)
+
+
+def test_a_file_in_words_of_its_own_is_declared_whole(tmp_path: Path) -> None:
+    graph = _hub_graph(tmp_path, {"license": "other"}, {"LICENSE.md": _OWN_WORDS})
+    (declared,) = license_targets(graph, ("hasDeclaredLicense",))
+    assert declared == _OWN_WORDS.decode().strip()
+    assert not license_targets(graph, ("hasConcludedLicense",))
+
+
+def test_the_names_read_are_those_of_a_local_folder() -> None:
+    held = "COPYING LICENSE.txt LICENSE NOTICE docs/LICENSE LICENSE-MIT README.md"
+    assert licence_file_names(held.split()) == [
+        "LICENSE",
+        "LICENSE.txt",
+        "COPYING",
+        "LICENSE-MIT",
+    ]
+    # one no file can be saved under on every platform
+    assert licence_file_names(["C:LICENSE", "a\\LICENSE"]) == []
+
+
+@pytest.mark.parametrize("names", [None, []], ids=["unknown", "none-held"])
+def test_with_no_file_named_none_is_asked_for(names: list[str] | None) -> None:
+    hub = fake_hub()
+    found = read_licence_files(hub, "o/m", names, _REPO, None)
+    assert (found.stated, found.tried.labels) == ((), ())
+    hub.read.assert_not_called()
+
+
+def test_with_the_hub_refused_none_is_asked_for(tmp_path: Path) -> None:
+    hub = HubFiles(RemoteFetchPolicy(), tmp_path, None, base=None)
+    found = read_licence_files(hub, "o/m", ["LICENSE"], _REPO, None)
+    assert found.tried.labels == ()
+
+
+def test_a_file_that_cannot_be_downloaded_is_said_and_the_next_is_read(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The failure is an outcome of the model's sources."""
+    (tmp_path / "COPYING").write_bytes(MIT_TEXT)
+
+    def serve(repo_id: str, filename: str, **kw: Any) -> Path:
+        if filename == "LICENSE":
+            raise hub_failure(repo_id, filename, OSError("download failed"), **kw)
+        return tmp_path / filename
+
+    info = {"id": "o/m", "sha": "a" * 40, "license_files": ["LICENSE", "COPYING"]}
+    with _patch_hf_calls(hub_info=info), patch_hub_fetch(serve):
+        model = read_huggingface("o/m")
+    assert model.licence_files is not None
+    assert [one.source.label for one in model.licence_files.stated] == ["COPYING"]
+    (line,) = [m for m in caplog.messages if "download failed" in m]
+    assert "LICENSE" in line and line.endswith("license file not read")
+    model.license = "MIT"  # the card's stands with the files that were read
+    concluded = model_licences(model).concluded
+    assert concluded is not None and concluded.value == "MIT"
+
+
+def test_a_file_that_cannot_be_opened_is_said_and_recorded(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    found = read_licence_files(fake_hub(tmp_path), "o/m", ["LICENSE"], _REPO, None)
+    (outcome,) = found.tried.outcomes
+    assert (outcome.outcome, outcome.source.container) == (cm.OUTCOME_FAILED, _REPO.url)
+    (line,) = [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING]
+    assert "o/m/LICENSE" in line and str(tmp_path) not in line
+    gone = fake_hub(tmp_path / "gone")
+    assert not read_licence_files(gone, "o/m", ["LICENSE"], _REPO, None).stated
+
+
+def test_no_more_files_are_read_than_of_a_folder(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    (tmp_path / "LICENSE").write_bytes(MIT_TEXT)
+    names = [f"LICENSE-{n}" for n in range(LICENSE_FILES_MAX + 1)]
+    hub = fake_hub(tmp_path / "LICENSE")
+    found = read_licence_files(hub, "o/m", names, _REPO, None)
+    assert hub.read.call_count == len(found.stated) == LICENSE_FILES_MAX
+    assert len(found.tried.past) == 1
+    (line,) = [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING]
+    assert line.startswith(f"FILE={_REPO.url}: ")
+
+
+@pytest.mark.parametrize("card", [None, ["mit", "isc"]], ids=["file-only", "list"])
+@pytest.mark.parametrize("commit", ["a" * 40, None], ids=["commit", "branch"])
+def test_only_a_claim_of_a_file_says_the_default_branch_beside_a_card(
+    tmp_path: Path, card: list[str] | None, commit: str | None
+) -> None:
+    graph = _hub_graph(tmp_path, {"license": card}, _APACHE, commit)
+    held = [json.loads(e["statement"]) for e in graph if "fields/1" in str(e)]
+    claims = [c for one in held for c in one.get("field", {}).get("license", [])]
+    (claim,) = [c for c in claims if c.get("source") == "LICENSE"]
+    assert claim.get("rule") == (None if commit else "default-branch")

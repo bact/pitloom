@@ -25,9 +25,10 @@ import pytest
 
 from pitloom import loom
 from pitloom.assemble import generate_model_sbom, generate_project_sbom
+from pitloom.extract.remote._hub_licence import licence_file_names
 from tests._author_routes import CREATED
 from tests._license_graph import license_targets
-from tests._root_licence import APACHE_TEXT, MIT_TEXT, graph_of_sbom, said
+from tests._root_licence import graph_of_sbom, said
 from tests.assemble._licence_notes_projects import Case
 from tests.extract.ai_model.gguf_builders import gguf_file, text_kv
 from tests.extract.remote.hf_patches._hf_patches_base import patch_hub_fetch
@@ -62,7 +63,7 @@ def _hub(
         path.write_bytes(data)
         return path
 
-    info = {"author": "acme", "sha": commit, "license_files": list(files)}
+    info = {"author": "acme", "sha": commit, "license_files": licence_file_names(files)}
     with (
         patch(f"{_HUB}._load_model_info", autospec=True, return_value=info),
         patch(f"{_HUB}._load_model_card", autospec=True, return_value=("", card)),
@@ -96,23 +97,6 @@ def _safetensors(folder: Path, metadata: dict[str, str] | None = None) -> Path:
 def _local(model: Path, *, enrich: bool = False) -> list[str]:
     sbom = generate_model_sbom(model, creation_metadata=CREATED, enrich=enrich)
     return _licences(graph_of_sbom(sbom), "ai_AIPackage")
-
-
-def _hub_files(tmp: Path) -> None:
-    both = APACHE_TEXT + b"\n\n" + MIT_TEXT
-    cases: list[tuple[dict[str, Any], dict[str, bytes], list[str]]] = [
-        ({}, {"LICENSE": APACHE_TEXT, "COPYING": MIT_TEXT}, ["Apache-2.0"]),
-        ({}, {"LICENSE": b"Ask us.\n", "COPYING": MIT_TEXT}, ["MIT"]),
-        ({}, {"LICENSE": both, "COPYING": MIT_TEXT}, []),
-        ({"license": "other"}, {"LICENSE": MIT_TEXT}, ["MIT"]),
-        ({"license": "apache-2.0"}, {"LICENSE": MIT_TEXT}, ["Apache-2.0"]),
-    ]
-    for number, (card, files, declared) in enumerate(cases):
-        graph = _hub_graph(tmp / str(number), card, files)
-        assert _licences(graph, "ai_AIPackage") == declared, number
-    model = _safetensors(tmp / "local")
-    (model.parent / "LICENSE").write_bytes(MIT_TEXT)
-    assert _local(model) == _local(model, enrich=True) == []
 
 
 def _model_card(tmp: Path) -> None:
@@ -243,12 +227,6 @@ def _safetensors_key(tmp: Path) -> None:
 
 
 CASES: Final[dict[str, Case]] = {
-    "huggingface-licence-files": (
-        "read on the Hub, not in a local folder, when the model card names no "
-        "licence; the first file, in this order, whose licence is recognised. A "
-        "file that holds the texts of several licences ends the search with none",
-        _hub_files,
-    ),
     "huggingface-model-card": (
         "read on the Hub; in a local folder with `--enrich`, declared beside "
         "the licence of the model file where the two differ. An item that names none "

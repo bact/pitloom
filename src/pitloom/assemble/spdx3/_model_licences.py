@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The licences of a model: those that it states itself (its file's metadata,
-or its card), and those of the licence files of its folder.
+or its card), and those of the licence files of its folder or, for a Hugging
+Face Hub model, of its repository.
 
 - One licence stated, or none: the rules of a project's licence
   (:func:`~pitloom.extract._license_root.read_root_licences`).
@@ -18,6 +19,8 @@ See also: :mod:`pitloom.extract._model_licence_files` (which files are read),
 """
 
 from __future__ import annotations
+
+from dataclasses import replace
 
 from pitloom.assemble.spdx3._license_package_claims import (
     licence_claim_value,
@@ -154,6 +157,23 @@ def _beside_several(model: AiModelMetadata, files: LicenceFilesRead) -> RootLice
     return own._replace(outcomes=licence_outcomes((), reads, held, files.tried))
 
 
+def _of_revision(found: RootLicences, files: LicenceFilesRead) -> RootLicences:
+    """*found*, the claim of each licence declared by one of *files* with the
+    rule that chose the revision they are of, if one did."""
+    if files.rule is None:
+        return found
+    sources = {one.source for one in files.stated}
+
+    def marked(one: RootLicence) -> RootLicence:
+        claims = licence_claims(one.entry, cm.LICENSE_FIELD)
+        if claims[0].source not in sources:
+            return one
+        claim = replace(claims[0], rule=files.rule)
+        return one._replace(entry=claims_entry(claim, *claims[1:]))
+
+    return found._replace(declared=tuple(map(marked, found.declared)))
+
+
 def model_licences(
     model: AiModelMetadata, convention: Convention = DEFAULT_CONVENTION
 ) -> RootLicences:
@@ -166,7 +186,5 @@ def model_licences(
         texts = (model.license, *_further(model))
         return RootLicences(tuple(RootLicence(text, "") for text in texts))
     if model.further_licenses or model.beside_licences:
-        return _beside_several(model, files)
-    if "hf.model_id" in model.extra_data:
-        return own_licences(model)  # its licence files are not compared yet
-    return _from_one(model, files, convention)
+        return _of_revision(_beside_several(model, files), files)
+    return _of_revision(_from_one(model, files, convention), files)

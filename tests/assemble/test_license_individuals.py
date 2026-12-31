@@ -181,4 +181,4 @@ def test_a_hugging_face_card_license_by_outcome(
     with _patch_hf_calls(card_data=_make_card_data(license=card_license)):
         meta = read_huggingface("org/model")
     graph = graph_of(build_model(meta, CreationMetadata()))
-    assert license_targets(graph) == targets
+    assert sorted(set(license_targets(graph))) == targets

@@ -202,9 +202,8 @@ of its folder (a trainer's `optimizer.pt` and the like do not):
     writes its 21 KB licence agreement there). The format itself defines no
     such key; the provenance names the key read.
 23. Tensor names are weights, not a model's inputs: not recorded.
-24. Model card `license`, or a licence file detected when the card has none
-    or a vague one (`other`, `custom`, `unlicensed`, `N/A`,
-    `unknown`). Also from the Hub: DOI, arXiv IDs, page URL, base model,
+24. Model card `license`, and the licence files at the top of the
+    repository. Also from the Hub: DOI, arXiv IDs, page URL, base model,
     datasets, domains (pipeline tag). A licence file matched to an id is the
     model's own statement, as on `loom project` (asserter `originator`, basis
     `declared`); a model folder's is read [too](licence-decision-examples.md#sources-per-subject).

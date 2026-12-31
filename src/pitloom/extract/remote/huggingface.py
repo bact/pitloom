@@ -102,6 +102,7 @@ from pitloom.extract.remote._hub_base_models import (
 from pitloom.extract.remote._hub_claims import HubRepo, name_entry
 from pitloom.extract.remote._hub_config_fields import parse_config_data
 from pitloom.extract.remote._hub_files import ROUTE, HubFiles, hub_files
+from pitloom.extract.remote._hub_licence import card_licence, read_licence_files
 from pitloom.extract.remote._hub_outcomes import FAILURE_KEY
 from pitloom.extract.remote._hub_url import (
     CANONICAL_PREFIX,
@@ -118,7 +119,6 @@ from pitloom.extract.remote._hub_url import (
 from pitloom.extract.remote.huggingface_dataset import add_hub_dataset_metadata
 from pitloom.extract.remote.huggingface_fetch import (
     _fetch_all_hf_data,
-    _resolve_license,
 )
 from pitloom.extract.remote.huggingface_field import (
     _build_extra_data,
@@ -245,7 +245,10 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
     # target as the user gave it (name_entry).
     provenance["name"] = name_entry(model_id, hub_info)
     description = _extract_description(hf_data, provenance, repo)
-    licence = _resolve_license(hub, hf_data, repo_id, provenance, repo)
+    licence = card_licence(hf_data.get("card_data") or {}, repo_id, provenance, repo)
+    licence_files = read_licence_files(
+        hub, repo_id, hub_info.get("license_files"), repo, hub_info.get("sha")
+    )
     type_of_model, architecture, hyperparameters = parse_config_data(
         hf_data, provenance, repo
     )
@@ -296,6 +299,7 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
         description=description,
         license=licence.text,
         further_licenses=licence.further,
+        licence_files=licence_files,
         originators=producer.originators,
         supplier=producer.supplier,
         parameter_count=producer.parameter_count,

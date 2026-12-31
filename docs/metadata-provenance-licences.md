@@ -186,8 +186,9 @@ concludes with one of a fragment that differs, or whose text or element is in no
 document merged, drops the conclusion, with one `WARNING:`
 ([`license-conflict/fragment`](message-codes-licence-conflicts.md#license-conflictfragment));
 a conflict record is written only where the fragment has one, that is where the
-model file itself states its licence. On the Hub, Pitloom reads the card and not the
-licence in the header of a model file.
+model file itself states its licence. On the Hub, Pitloom compares the card with
+the licence files of the repository, and does not read the licence in the header of
+a model file.
 
 ## Families of licences
 
@@ -292,8 +293,7 @@ whenever a lookup is needed (a `LICENSE` file, a long text, or no declared
 licence). A warning of LicenseID itself is
 said once, after `licenseid: ` (`WARNING: licenseid: database: build v14
 newer: current v13`; `INFO:` for `variant not
-stated`, with the variant [concluded](licence-decision-rules.md#the-variant-nothing-states)
-or, for a Hub model, declared). `too few words for text`
+stated`, with the variant [concluded](licence-decision-rules.md#the-variant-nothing-states)). `too few words for text`
 (a text too short to match has no licence) is `DEBUG` only.
 
 Some fields hold an SPDX expression only. A value there that is not one

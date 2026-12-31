@@ -52,7 +52,9 @@ and this project adheres to
   those of bundled code, no longer stops the conclusion, in a project folder too ([#000])
 - A local model has a concluded licence when its file and the licence files of its
   folder agree, or one alone states it; two that differ leave none ([#000])
-- `--license-variant` applies to a local model too ([#000])
+- `--license-variant` applies to a model too ([#000])
+- A Hugging Face Hub model's card is compared with the licence files of its
+  repository by the same rules, and has a concluded licence; `NOTICE` is not read ([#000])
 - A merge drops the licence Pitloom concluded for a model when a fragment
   declares one that differs, with a warning ([#000])
 

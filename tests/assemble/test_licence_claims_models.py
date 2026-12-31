@@ -119,7 +119,8 @@ def test_a_hub_licence_file_is_a_match_of_its_text(
     """With the rule of the branch it was read at, when at no commit."""
     files = {"LICENSE": APACHE_TEXT}
     graph = _hub_graph(tmp_path, {"license": "other"}, files, commit=commit)
-    (claim,) = _claims(graph, "ai_AIPackage")
+    claim, concluded = _claims(graph, "ai_AIPackage")
+    assert concluded["rule"] == "sole-statement"
     assert claim.pop("tool").startswith("licenseid ")
     assert claim == {
         "source": "LICENSE",

@@ -16,8 +16,7 @@ this page shows at work.
 Where Pitloom takes the licence of each subject from, and when. The licences
 stated and those of the files are declared; [one is
 concluded](licence-decision-rules.md#what-pitloom-concludes-for-a-project) only
-where all agree, but for a Hugging Face Hub model and a dataset, for which none
-is concluded.
+where all agree, but for a dataset, for which none is concluded.
 
 | Subject | Stated licence (declared) | Licence files read | What the files give |
 | --- | --- | --- | --- |
@@ -30,7 +29,7 @@ is concluded.
 | Model folder, `loom model <folder>`, or a folder of a Git repository | as for a model file | always, every [licence file](licence-files.md#names-of-licence-files) right in the folder given, and right in the model where that is a directory in it (a SavedModel, an `.mlpackage`), and no `CITATION.cff` or `codemeta.json`; none in a sub-folder or in the folder above | A **declared** licence each, as for a project directory. Beside several stated licences, only one that differs from them all. |
 | Model in a project, on each route that reads the project directory | as for a model file | always, the same files right in the folder that holds the model, unless that is the project directory itself or has an `__init__.py`: those are the project's. Those right in a model that is a directory (a SavedModel, an `.mlpackage`) too, wherever it is | As for a model folder. |
 | Model in a wheel (`loom wheel`, `loom embed-wheel`) | the licence key of the model file | none (`loom env` lists no model) | - |
-| Hugging Face Hub model | the model card's `license`, each of a list | `LICENSE`, `LICENCE`, `COPYING` (bare, `.txt` or `.md`) and `NOTICE` that the repository lists, only when the card states no licence or a vague one (`other`, `custom`, `unknown`, `unlicensed`, `n/a`) | The **declared** licence. Each file is read as text (rule 1 does not apply), and nothing counts as stated, so a notice alone gives none. |
+| Hugging Face Hub model | the model card's `license`, each of a list; not the licence key of its model files, which are not downloaded | always, every [licence file](licence-files.md#names-of-licence-files) at the top of the repository, at the commit the Hub states; none in a sub-folder, no `NOTICE` | As for a model folder. An `other` in the card is kept as a property. |
 | Dataset | of a Hub model: the dataset card's `license`, from the Hub; of a `loom` library call: the licence the caller gives, else that of a Croissant file it names or of the dataset card in the dataset's directory | none | - |
 
 What needs the network: the PyPI record of a dependency, and a Hub model with
@@ -42,8 +41,8 @@ disk.
 | File | Why |
 | --- | --- |
 | the licence file at the top of a Git repository, for a model folder below it | it may be of the code. The model's folder states the model's licence; a model at the top is read with the files there |
-| a licence file in a sub-folder of a project or of a model folder | it may be of the part in that sub-folder |
-| `NOTICE`, beside a project, a dependency or a local model | it lists attributions, which name the licences of others |
+| a licence file in a sub-folder of a project, of a model folder or of a Hub repository | it may be of the part in that sub-folder |
+| `NOTICE`, beside a project, a dependency or a model | it lists attributions, which name the licences of others |
 | the licences of bundled code (`LICENSE-third-party.txt`, a `vendor` folder) | they are of another component |
 | the licence of one other file (`logo.png.license`), and a project's `LICENSES/` folder | they are of single files |
 | a model card in a local folder, without `--enrich` | enrichment is [off by default](cli.md#enrich-an-sbom) |

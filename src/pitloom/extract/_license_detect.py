@@ -19,6 +19,7 @@ from pathlib import Path, PurePath
 from typing import NamedTuple
 
 from pitloom.core.clone_mark import clone_path
+from pitloom.core.hub_areas import HUB_BASE_URL
 from pitloom.core.lfs_pointer import (
     log_pointer_not_read,
     parse_lfs_pointer,
@@ -292,9 +293,12 @@ def candidate_licence(candidate: LicenseCandidate) -> StatedLicence:
 
 
 def member_file(label: str, archive: str | None) -> str:
-    """*label*, a project file, as a message names it: ``<archive>:<label>``
-    when read from the archive named *archive*, else *label*."""
-    return label if archive is None else f"{archive}:{label}"
+    """*label*, a project file, as a message names it: ``<archive>:<label>`` when
+    from *archive*, ``<id>/<label>`` when that is a Hub page, else *label*."""
+    if archive is None:
+        return label
+    repo = archive.removeprefix(f"{HUB_BASE_URL}/")
+    return f"{repo}/{label}" if repo != archive else f"{archive}:{label}"
 
 
 def license_candidates_from_members(
@@ -310,9 +314,8 @@ def license_candidates_from_members(
     those *listed* by the metadata too; other names are ignored). An empty or
     whitespace-only licence file gives no candidate. *archive* names the archive
     the members come from (``| File: <archive>`` in each source). *project*, the
-    directory or
-    archive they come from, tells one project's unreadable file from
-    another's, so each is said once.
+    directory or archive they come from, tells one project's unreadable file
+    from another's, so each is said once.
 
     See also: :func:`collect_license_candidates`, the directory adapter.
     """
@@ -434,8 +437,7 @@ def read_license_file(
     shown: str | None = None,
     say_pointer: bool = False,
 ) -> bytes | None:
-    """:func:`read_license_bytes`, for a caller that does not ask why a file
-    was not read: ``None`` then too."""
+    """:func:`read_license_bytes`, but ``None`` for every file not read."""
     raw = read_license_bytes(path, root, shown=shown, say_pointer=say_pointer)
     return raw if isinstance(raw, bytes) else None
 
@@ -454,14 +456,12 @@ def read_license_sources(
     place: str | None = None,
     bound: Callable[[Path], Path | None] | None = None,
 ) -> LicenceMembers:
-    """The licence sources in *project_dir* (``CITATION.cff``,
-    ``codemeta.json`` and :func:`find_license_files`), as
-    :func:`license_candidates_from_members` takes them. A source resolving
-    outside *project_dir* (a symlink out) is not read
-    (:func:`read_license_bytes`), nor a link that leads to no file, which is
-    said (:func:`~pitloom.extract._license_link.say_unread`). A Git LFS pointer
-    in place of one is said (``license-lfs-pointer``), once per file and
-    process.
+    """The licence sources in *project_dir* (``CITATION.cff``, ``codemeta.json``
+    and :func:`find_license_files`), as :func:`license_candidates_from_members`
+    takes them. A source resolving outside *project_dir* (a symlink out) is not
+    read (:func:`read_license_bytes`), nor a link that leads to no file, said by
+    :func:`~pitloom.extract._license_link.say_unread`. A Git LFS pointer in place
+    of one is said (``license-lfs-pointer``), once per file.
 
     With *place*, *project_dir* is a model's folder: its licence files alone,
     each named after *place* in a message, and outside the directory *bound*

@@ -7,26 +7,12 @@
 
 from __future__ import annotations
 
-import contextlib
-import logging
-from pathlib import Path
-from typing import Any
-from unittest.mock import ANY, MagicMock, patch
-
 import pytest
 
-from pitloom.core.fetch_policy import RemoteFetchPolicy
-from pitloom.extract.remote._hub_files import HubFiles
 from pitloom.extract.remote.huggingface import read_huggingface
-from pitloom.extract.remote.huggingface_fetch import (
-    _detect_license_from_hf_files,
-)
 from tests.extract.remote.hf_patches._hf_patches_base import (
     _make_card_data,
     _patch_hf_calls,
-    fake_hub,
-    hub_failure,
-    patch_hub_fetch,
 )
 from tests.extract.remote.hf_patches._hf_patches_embeddings import (
     _patch_rad_dino,
@@ -76,45 +62,6 @@ def test_read_huggingface_license_from_card() -> None:
     assert meta.license == "apache-2.0"
 
 
-def test_license_from_file_when_card_has_none() -> None:
-    # When model card has no license field, licence files are checked.
-    card_data = _make_card_data(license=None, pipeline_tag="text-generation")
-    with _patch_hf_calls(card_data=card_data):
-        with patch(
-            "pitloom.extract.remote.huggingface_fetch._detect_license_from_hf_files",
-            autospec=_detect_license_from_hf_files,
-            return_value=(
-                "Apache-2.0",
-                "LICENSE",
-            ),
-        ):
-            meta = read_huggingface("org/model")
-    assert meta.license == "Apache-2.0"
-    assert meta.provenance["license"].startswith(
-        "Source: LICENSE | Kind: package-file"
-        " | Container: https://huggingface.co/org/model | Asserter: originator"
-        " | Method: matched | Technique: license-text | Tool: licenseid"
-    )
-
-
-def test_license_from_file_when_card_says_other() -> None:
-    # "other" triggers file detection; detected value replaces the vague sentinel.
-    card_data = _make_card_data(license="other")
-    with _patch_hf_calls(card_data=card_data):
-        with patch(
-            "pitloom.extract.remote.huggingface_fetch._detect_license_from_hf_files",
-            autospec=_detect_license_from_hf_files,
-            return_value=(
-                "MIT",
-                "LICENSE",
-            ),
-        ):
-            meta = read_huggingface("org/model")
-    assert meta.license == "MIT"
-    # Raw vague value still stored for transparency
-    assert meta.extra_data.get("hf.license_raw") == "other"
-
-
 def test_vague_license_raw_not_stored_when_card_has_real_spdx_id() -> None:
     # A proper SPDX License ID in the card YAML should NOT create hf.license_raw.
     with _patch_hf_calls():  # uses apache-2.0 card data
@@ -122,23 +69,10 @@ def test_vague_license_raw_not_stored_when_card_has_real_spdx_id() -> None:
     assert "hf.license_raw" not in meta.extra_data
 
 
-def test_license_detection_not_called_when_card_has_real_spdx_id() -> None:
-    # File detection must be skipped entirely when card YAML already has a valid ID.
-    with _patch_hf_calls():
-        with patch(
-            "pitloom.extract.remote.huggingface_fetch._detect_license_from_hf_files",
-            autospec=_detect_license_from_hf_files,
-            return_value=(None, None),
-        ) as mock_detect:
-            read_huggingface("mistralai/Mistral-7B-v0.1")
-    mock_detect.assert_not_called()
-
-
 def test_license_remains_none_when_file_detection_also_fails() -> None:
     # Neither card YAML nor file detection -> license is None (not a vague string).
     card_data = _make_card_data(license=None)
     with _patch_hf_calls(card_data=card_data):
-        # _detect_license_from_hf_files already mocked to (None, None) in base helper
         meta = read_huggingface("org/model")
     assert meta.license is None
 
@@ -173,79 +107,12 @@ def test_a_padded_placeholder_is_vague_too(raw: str) -> None:
     assert meta.license is None
 
 
-def test_a_proprietary_card_is_a_claim() -> None:
-    """It is declared as text, and no licence file is asked."""
-    with _patch_hf_calls(card_data=_make_card_data(license="proprietary")):
-        with patch(
-            "pitloom.extract.remote.huggingface_fetch._detect_license_from_hf_files",
-            autospec=_detect_license_from_hf_files,
-        ) as detect:
-            meta = read_huggingface("org/model")
-    assert meta.license == "proprietary"
-    assert "hf.license_raw" not in meta.extra_data
-    detect.assert_not_called()
-
-
-def test_unknown_card_license_loses_to_a_detected_licence() -> None:
-    with _patch_hf_calls(card_data=_make_card_data(license="unknown")):
-        with patch(
-            "pitloom.extract.remote.huggingface_fetch._detect_license_from_hf_files",
-            autospec=_detect_license_from_hf_files,
-            return_value=("MIT", "LICENSE"),
-        ):
-            meta = read_huggingface("org/model")
-    assert meta.license == "MIT"
-
-
 @pytest.mark.parametrize("raw", ["other", "custom", "unlicensed", "N/A"])
 def test_other_vague_card_licenses_stay_absent(raw: str) -> None:
     with _patch_hf_calls(card_data=_make_card_data(license=raw)):
         meta = read_huggingface("org/model")
     assert meta.license is None
     assert meta.extra_data.get("hf.license_raw") == raw
-
-
-def test_detect_license_from_hf_files_returns_none_on_empty_file(
-    tmp_path: Any,
-) -> None:
-    # Empty licence file should not produce a match.
-    empty_file = tmp_path / "LICENSE"
-    empty_file.write_text("", encoding="utf-8")
-    detected_id, _ = _detect_license_from_hf_files(
-        fake_hub(empty_file), "org/model", license_files=["LICENSE"]
-    )
-    assert detected_id is None
-
-
-@pytest.mark.parametrize("failing", ["download", "read"])
-def test_detect_license_from_hf_files_failure_logs_and_continues(
-    failing: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    """A licence candidate is listed, but downloading or reading it fails:
-    one ``WARNING:`` naming it, then the next candidate (none here)."""
-    licence = tmp_path / "LICENSE"
-    licence.write_text("MIT", encoding="utf-8")
-
-    def serve(repo_id: str, filename: str, **kw: Any) -> Path:
-        if failing == "download":
-            raise hub_failure(repo_id, filename, OSError("download failed"), **kw)
-        return licence
-
-    with (
-        patch_hub_fetch(serve),
-        patch("pathlib.Path.open", side_effect=OSError("read failed"))
-        if failing == "read"
-        else contextlib.nullcontext(),
-    ):
-        hub = HubFiles(RemoteFetchPolicy(), tmp_path, None)
-        detected_id, provenance = _detect_license_from_hf_files(
-            hub, "org/model", "1", license_files=["LICENSE"]
-        )
-    assert (detected_id, provenance) == (None, None)
-    (message,) = [
-        r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING
-    ]
-    assert "LICENSE" in message and f"{failing} failed" in message
 
 
 def test_kokoro_license() -> None:
@@ -261,23 +128,10 @@ def test_starcoder2_non_standard_license_passed_through() -> None:
     assert meta.license == "bigcode-openrail-m"
 
 
-def test_kimi_vague_license_triggers_file_detection() -> None:
-    detected_mock = MagicMock(
-        return_value=(
-            "MIT",
-            "LICENSE",
-        )
-    )
+def test_kimi_vague_license() -> None:
     with _patch_kimi():
-        with patch(
-            "pitloom.extract.remote.huggingface_fetch._detect_license_from_hf_files",
-            detected_mock,
-        ):
-            meta = read_huggingface("moonshotai/Kimi-K2.6")
-    detected_mock.assert_called_once_with(
-        ANY, "moonshotai/Kimi-K2.6", revision=None, license_files=None
-    )
-    assert meta.license == "MIT"
+        meta = read_huggingface("moonshotai/Kimi-K2.6")
+    assert meta.license is None
     assert meta.extra_data.get("hf.license_raw") == "other"
 
 
