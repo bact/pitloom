@@ -65,7 +65,6 @@ _GNU_SPELLINGS: Final = (
         ),
         "",
     ),
-    (re.compile(r"(?i)^((?:[al]?gpl|gfdl)[^()]*?\S)(?<! the) licen[cs]e\s*$"), r"\1"),
     # that file only: one of another name may hold an exception or more terms
     (
         re.compile(
@@ -76,11 +75,12 @@ _GNU_SPELLINGS: Final = (
         ),
         r"\1",
     ),
+    (re.compile(r"(?i)^((?:[al]?gpl|gfdl)[^()]*?\S)(?<! the) licen[cs]e\s*$"), r"\1"),
 )
 #: What says that a later version may be used; the ``+`` is that of ``v3 +``.
 _LATER: Final = re.compile(
     r"\b(?:later|newer|higher|subsequent|(?:more|most) recent|thereafter"
-    r"|successors?|minimum|at least|future versions?|versions? after)\b"
+    r"|successors?|plus|posterior|minimum|at least|future versions?|versions? after)\b"
     r"|\b(?:from|starting (?:at|from|with)) (?:v|version )?\d"
     r"|(?:\b(?:or|and)|&)[ -](?:any |a )?"
     r"(?:above|beyond|following|future|greater|more|over|superior|up)\b"
@@ -93,6 +93,14 @@ _LATER: Final = re.compile(
 _NOT_LATER: Final = re.compile(
     r"\b(?:no|not|nor|never|without)\b(?! (?:just|only)\b)(?: \w+){0,3}"
     r" (?:later|newer|higher)\b",
+    re.IGNORECASE,
+)
+#: What says that a GNU licence is not the one: ``not GPL v3 or later``; not ``not
+#: only GPL v3 but later versions``.
+_NOT_GNU: Final = re.compile(
+    r"\b(?:no|not|never|without)\b(?! (?:just|only)\b)"
+    r"(?: (?!later\b|newer\b|higher\b)\w+){0,2}"
+    r" (?:gnu\b|[al]?gpl|gfdl)",
     re.IGNORECASE,
 )
 _ONLY: Final = re.compile(r"\bonly\b", re.IGNORECASE)
@@ -134,10 +142,14 @@ def names_gnu_licence(text: str) -> bool:
 
 def _is_of_the_other_variant(text: str, licence: str) -> bool:
     """Whether *text* allows the later versions and *licence*, an expression, has
-    one version *only*; or *text* allows none and *licence* does."""
+    one version *only*; or *text* allows none and *licence* does; or *text* denies
+    a licence with its later versions."""
+    text = " ".join(text.split())
+    if _NOT_GNU.search(text) and _LATER.search(text):
+        return True
     if says_later(text):
         return "-only" in licence
-    allows_none = _NOT_LATER.search(" ".join(text.split())) or _ONLY.search(text)
+    allows_none = _NOT_LATER.search(text) or _ONLY.search(text)
     return allows_none is not None and "-or-later" in licence
 
 

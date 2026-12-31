@@ -110,6 +110,10 @@ def test_a_name_and_its_variant(bare: str, variant: str) -> None:
         ("GNU Lesser GPL v3+, see the file LICENSE.txt", "LGPL-3.0-or-later"),
         ("GPLv2 or later. See the LICENSE file.", "GPL-2.0-or-later"),
         ("GNU FDL 1.3 or later (see LICENSE for more details)", "GFDL-1.3-or-later"),
+        ("GPL v3 or later, see LICENSE", "GPL-3.0-or-later"),
+        ("GPL v3 or later; see the file LICENSE", "GPL-3.0-or-later"),
+        ("GNU GPL v3 or later see licence", "GPL-3.0-or-later"),
+        ("GPL v3 only License (see LICENSE)", "GPL-3.0-only"),
         ("GNU General Public License v3 or greater", "GPL-3.0-or-later"),
         ("GNU General Public License v3 +", "GPL-3.0-or-later"),
         ("GNU GPL, version 3 or a later version", "GPL-3.0-or-later"),
@@ -164,6 +168,10 @@ def test_what_is_more_or_less_than_a_name(value: str, licence: str | None) -> No
         ("GNU LGPL v3 or any version after", []),
         ("GNU LGPL starting with version 3", []),
         ("GNU LGPL v3 (+)", []),
+        ("GNU LGPL v3 plus", []),
+        ("GNU LGPL v3 or posterior", []),
+        ("Proprietary, not LGPL v3 or later", []),
+        ("not under the GNU LGPL v3 or later", []),
         ("GNU LGPL v3 onwards", []),
         ("GNU LGPL v3; copyright 2020 onwards Acme", ["LGPL-3.0-only"]),
         ("GNU Lesser Public License v3 or later", ["LGPL-3.0-or-later"]),
@@ -175,6 +183,7 @@ def test_what_is_more_or_less_than_a_name(value: str, licence: str | None) -> No
         ("GNU LGPL, not just v3 but later versions", []),
         ("GNU LGPL v3 only, never later", ["LGPL-3.0-only"]),
         # says that no later one may be used
+        ("GNU LGPL v3, not any later LGPL version", ["LGPL-3.0-only"]),
         ("GNU LGPL v3, no later version", ["LGPL-3.0-only"]),
         ("GNU LGPL v3 and not any later version", ["LGPL-3.0-only"]),
         # speaks of no GNU licence
@@ -218,6 +227,31 @@ def test_a_free_documentation_licence_in_words_not_read() -> None:
     assert not is_variant_unread([value], "GFDL-1.3-or-later")
     read = _statement("GNU Free Documentation License v1.3 or later")
     assert not is_variant_unread([read], "GFDL-1.3-only")
+
+
+def test_a_licence_that_is_denied_with_its_later_versions() -> None:
+    value = _statement("not GPL v3 or later")
+    assert is_variant_unread([value], "GPL-3.0-only")
+    assert is_variant_unread([value], "GPL-3.0-or-later")
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "not only GPL v3 but later",
+        "GNU GPL, not just GPL v3 but any later version",
+        "GPL not just GNU GPL v3 but newer",
+    ],
+)
+def test_not_only_one_version_denies_no_licence(words: str) -> None:
+    value = _statement(words)
+    assert is_variant_unread([value], "GPL-3.0-only")
+    assert not is_variant_unread([value], "GPL-3.0-or-later")
+
+
+def test_a_denied_name_with_no_later_version_is_not_read() -> None:
+    """Known bug: the "not" is lost."""
+    assert not is_variant_unread([_statement("not GPL v3")], "GPL-3.0-only")
 
 
 def test_an_exception_is_no_conflict_with_another_classifier(tmp_path: Path) -> None:
@@ -270,7 +304,17 @@ def test_a_variant_that_is_stated_beside_words_not_read(tmp_path: Path) -> None:
 
 
 def test_the_patterns_take_no_time_of_a_long_value() -> None:
-    parts = ["gpl ", "gpl, ", "gpl v3 ", "gpl or ", "gpl >= ", "gpl (v", "no a ", "3 "]
+    parts = [
+        "gpl ",
+        "gpl, ",
+        "gpl v3 ",
+        "gpl or ",
+        "gpl >= ",
+        "gpl (v",
+        "no a ",
+        "3 ",
+        "not ",
+    ]
     start = time.monotonic()
     for part in [*parts, " ", ",", "gnu "]:
         text = part * 20_000
