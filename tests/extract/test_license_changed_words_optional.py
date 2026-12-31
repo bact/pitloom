@@ -61,6 +61,7 @@ def _run(licence: str, file: str, **fields: object) -> TextRun:
         # which version, beside more words
         (_run("", "only this program is distributed"), False),
         (_run("", "only by members"), True),
+        (_run("", "only members may use it"), True),
         (_run("", "members only"), True),
         (_run("", "free software foundation only"), False),
         (_run("", "this and no later version this is"), False),
@@ -174,6 +175,15 @@ def test_a_limit_as_its_own_sentence(detector: LicenseDetector) -> None:
         assert not word_check(detector, text, licence).is_changed
 
 
+#: What may stand between that line and the notice.
+_AFTER = [
+    "Copyright (C) 2020 Ann Lee,\n  Bob Ray and others",
+    "Copyright (C) 2020 Ann\nWritten by Ann Lee.\nAll rights reserved.",
+    "\nCopyright (C) 2020 Ann\n\nCopyright (C) 2021 Bob",
+    f"Copyright (C) 2020 Ann {'Example ' * 60}",
+]
+
+
 def _program(text: str, line: str) -> str:
     return _with(text, r"<one\s+line\s+to\s+give[^>]*>", line)
 
@@ -190,6 +200,8 @@ def _program(text: str, line: str) -> str:
         ("Foo, a server that never stops", False),
         ("Foo, a shell to use only what you need", False),
         ("Foo: files must not be lost", False),
+        *((f"Foo, a tool for use in servers\n{after}", False) for after in _AFTER),
+        ("Foo, for use in servers\nCopyright (C) 2020 Ann\nFor use at Acme.", True),
         ("Foo, only for members", True),
         ("Foo, not for resellers", True),
         ("Foo, no commercial work", True),
@@ -215,9 +227,16 @@ def test_a_line_above_a_notice_with_no_copyright_line(
     detector: LicenseDetector,
 ) -> None:
     """It is not the one that says what the program does."""
+    line = "It is of use to members.\n"
     notice = r"<one\s+line\s+to\s+give[^>]*>\s+Copyright[^\n]*\n"
-    text = _with(_GPL2, notice, "It is of use to members.\n")
-    assert word_check(detector, text, "GPL-2.0-only").is_changed
+    for words, is_changed in (
+        (line, True),
+        (f"{line}\nCopyright 2020 Ann\n\nThis file is part of Foo.\n\n", False),
+        (f"{line}Copyright 2020 Ann\na\nb\nc\n", False),
+        (f"{line}Copyright 2020 Ann\na\nb\nc\nd\n", True),
+    ):
+        text = _with(_GPL2, notice, words)
+        assert word_check(detector, text, "GPL-2.0-only").is_changed is is_changed
 
 
 @pytest.mark.parametrize(

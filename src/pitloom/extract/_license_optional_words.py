@@ -30,6 +30,8 @@ _NOTICE: Final = re.compile(r"\bis free software[:;,]?\s+you can redistribute\b"
 _COPYRIGHT: Final = re.compile(r"\bcopyright\b|\(c\)|\xa9", re.IGNORECASE)
 #: How many characters before it are read for them, and for the line above them.
 _BESIDE: Final = 2_000
+#: How many lines may stand after each copyright line.
+_BETWEEN: Final = 3
 #: The phrases by which that line says more than what the program does (``a tool for
 #: use in web servers``).
 _LIMITS_USE: Final = re.compile(
@@ -61,17 +63,41 @@ def _program_lines(text: str) -> list[tuple[int, int]]:
     for notice in _NOTICE.finditer(text):
         first = text.rfind("\n", 0, notice.start()) + 1
         above = text[max(0, first - _BESIDE) : first].splitlines(keepends=True)
-        end, has_copyright = first, False
-        while above and (not above[-1].strip() or _COPYRIGHT.search(above[-1])):
-            has_copyright = has_copyright or bool(above[-1].strip())
-            end -= len(above.pop())
+        top = _first_copyright_line(above)
+        if top is None:
+            continue
+        end = first - sum(map(len, above[top:]))
         start = end
-        while above and above[-1].strip():
-            start -= len(above.pop())
+        while top and above[top - 1].strip():
+            top -= 1
+            start -= len(above[top])
         said = " ".join(text[start:end].split())
-        if has_copyright and not _LIMITS_USE.search(said):
+        if not _LIMITS_USE.search(said):
             lines.append((start, end))
     return lines
+
+
+def _first_copyright_line(above: Sequence[str]) -> int | None:
+    """The place of the first line of the copyright notices that end *above*, the lines
+    over a notice of a licence: with no more than :data:`_BETWEEN` lines after each
+    (``This file is part of Foo.``, the rest of a list of holders), and an empty line
+    only between two notices or after the last."""
+    top: int | None = None
+    between = 0
+    for place in range(len(above) - 1, -1, -1):
+        if _COPYRIGHT.search(above[place]):
+            top, between = place, 0
+        elif above[place].strip():
+            between += 1
+        elif between and top is not None:
+            break
+        if between > _BETWEEN:
+            break
+    if top is None:
+        return None
+    while top and not above[top - 1].strip():
+        top -= 1
+    return top
 
 
 def without_harmless(runs: Sequence[TextRun], text: str) -> list[TextRun]:
