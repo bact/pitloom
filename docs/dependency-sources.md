@@ -137,9 +137,8 @@ a `WARNING:`, when it comes from `setup.cfg`, `setup.py` or a `[tool.poetry]`
 table, and recorded as required when it comes from a wheel's or sdist's
 metadata; in `[project]` it fails the run with an `ERROR:`. One over a cap (a
 marker nested over 64 parentheses deep, or a version number over 640 digits)
-gets a `WARNING:` (`over-cap`): a `[project]` dependency or a wheel's is
-recorded by name with no version, while an extra's entry in `[project]`, and
-a `setup.cfg` or `setup.py` one, is skipped. A requirement whose marker's
+gets a `WARNING:` (`over-cap`) and is recorded by name; an extra's, in
+`[project]`, `setup.cfg` or `setup.py`, is skipped. A requirement whose marker's
 extra condition cannot be isolated (`extra == "a" or python_version < "3.9"`)
 is recorded as required, with a `WARNING:`. One with an extra condition of
 its own inside an extra (`foo; extra == 'x'` in `dev`) is optional for both

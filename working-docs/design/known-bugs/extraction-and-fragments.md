@@ -338,6 +338,10 @@ the one list.
 - [ ] **A FIFO as the `METADATA` of an installed package the project needs blocks
   the run (low).** The read in `importlib.metadata` waits for a writer.
   *Found 2026-12-30, review of the installed folders of two names.*
+- [ ] **A damaged tar sdist can give a short file list, silently (S).** Python's
+  `tarfile` ends its list without an error at a cut on a header boundary, and
+  at a member header with a bad checksum: exit 0, no line, and the SBOM lacks
+  the later files. *Found 2026-12-30, a review.*
 
 ## Fixed
 
