@@ -30,6 +30,7 @@ from pitloom.extract._license_claims import statement_claims
 from pitloom.extract._license_classify import (
     classify_license,
     is_broken_expression,
+    is_sentence,
     is_weak_licence,
 )
 from pitloom.extract._license_compare import as_classified, told_beside
@@ -96,6 +97,19 @@ class RootLicence(NamedTuple):
     value: str
     entry: str
     is_classifier: bool = False
+
+    @property
+    def is_text_of_file(self) -> bool:
+        """Whether it is what a licence file holds, and no expression: the file has a
+        line that shows it, a dependency's with ``-v`` only
+        (:func:`~pitloom.extract._license_root_files.say_files`)."""
+        read = classify_license(self.value, warn=False)
+        if read is None or read.kind != "text":
+            return False
+        source = _claim_source(self.entry)
+        if source is None or source.kind != cm.KIND_PACKAGE_FILE:
+            return _location(source).endswith(_TABLE_KEY)
+        return source.location is None
 
 
 def licence_of(value: str) -> str:
@@ -172,7 +186,10 @@ class RootRead:
         """Whether it is an expression LicenseID cannot read (``MIT OR
         Foo``): what it declares is not known, so it is no conclusion's."""
         written = self.statement.written or ""
-        return self.statement.expression is None and is_broken_expression(written)
+        if self.statement.expression is not None or not is_broken_expression(written):
+            return False
+        # a file's sentence is read as one on two lines is
+        return self.statement.path is None or not is_sentence(written)
 
     @property
     def is_value(self) -> bool:

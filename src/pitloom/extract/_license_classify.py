@@ -167,6 +167,29 @@ def is_broken_expression(value: str) -> bool:
     )
 
 
+#: A word that a sentence about licences has and no name on the SPDX License List.
+_SENTENCE_WORD_RE = re.compile(
+    r"\b(?:licen[cs]ed|under|either|your|option|choose|this|is|are|may)\b",
+    re.IGNORECASE,
+)
+
+
+def is_sentence(value: str) -> bool:
+    """Whether *value*, one line, is a sentence that offers licences (``Licensed under
+    either of MIT or Apache-2.0``), not names joined by operators (``MIT OR Foo``,
+    ``GPL-2.0 WITH linking exception``): it has an operator, a word no name has,
+    and is no expression LicenseID reads."""
+    stripped = value.strip()
+    if (
+        "\n" in stripped
+        or _SPDX_OPERATOR_CASING_RE.search(stripped) is None
+        or _SENTENCE_WORD_RE.search(stripped) is None
+    ):
+        return False
+    read = classify_license(stripped, warn=False)
+    return read is not None and read.kind == "text"
+
+
 def _classify(
     raw: str | None,
     warn: bool,

@@ -75,8 +75,8 @@ def _dependency(
     ("files", "expected"),
     [
         ({"LICENSE": _NEAR}, ["LICENSE near-miss"]),
-        # declared in its own words, so it is a claim
-        ({"LICENSE": _EITHER}, []),
+        # a sentence that names licences declares none
+        ({"LICENSE": _EITHER}, ["LICENSE no-match"]),
         # a file that names no licence does not hide it, and is not why
         ({"LICENSE": _NEAR, "COPYRIGHT": _COPYRIGHT}, ["LICENSE near-miss"]),
         ({"LICENSE": _NEAR, "COPYING": b"See the web site.\n"}, ["LICENSE near-miss"]),

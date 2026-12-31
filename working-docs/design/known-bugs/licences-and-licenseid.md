@@ -38,11 +38,6 @@ entries are in
   stated one (S).** Found in the #287 review, same on `main`: a file
   tagged `MIT` and `Apache-2.0` with `stated="MIT"` concludes `MIT` and
   drops `Apache-2.0`.
-- [x] **A reused licence element's comment names the first source only
-  (S).** Fixed by step 7.3b: the claim is on the file, whoever made the
-  element. A file tag that reuses the package's element records no provenance
-  of its own unless it was normalised. Folded into the licence rules
-  ([license-pr276-followups.md](../license-pr276-followups.md), group B).
 
 - [ ] **A tie in the first licence file lets a later file decide alone
   (S).** `_licence_and_file` (`extract/_license.py`) reads a `None` from detection
@@ -88,15 +83,6 @@ entries are in
   `Resolution["lists"][0]["version"]` but not yet used. The
   verbatim value and the reading's method have no SPDX property either: FG-6
   and FG-7 in [sbom-format-gaps.md](../sbom-format-gaps.md).
-  *Found 2026-10-27, combined review of #352 to #357.*
-- [x] **A shared licence element keeps the first source's provenance (S).**
-  Fixed by step 7.3b: no licence element holds provenance, and each
-  element with a licence holds its own claim. A
-  `MIT License` classifier and a file tagged `MIT` are one `LicenseExpression`;
-  its resolution notes describe the first source only and
-  the second source's annotation is not written. First-wins is old; the
-  resolver merges more values, so it shows more often. Found in the #359
-  review.
   *Found 2026-10-27, combined review of #352 to #357.*
 - [ ] **A foreign warnings block overlapping a lookup takes its LicenseID
   lines (S).** Pitloom's three warning blocks share one lock
@@ -200,31 +186,21 @@ entries are in
 - [ ] **A model enriched twice reports the card's licence twice (low).** Library
   only: a second `ReadmeEnricher().enrich()` of one object returns the
   differing licence again. *Found 2026-12-26, as above.*
-- [ ] **A dual-licence sentence on one line is declared as a licence text (S,
-  0.26.1).** `Licensed under either of Apache License, Version 2.0 or MIT
-  license at your option.` as a whole `LICENSE` is a custom licence text; on two
-  lines it "names licences but holds the text of none". Two rows of
-  `docs/licence-files.md` match the first. Read one line as two; it changes the
-  SBOM. *Found 2026-12-28, message review.*
-- [ ] **`license-expression-invalid` is said of a licence file's text (low,
-  0.26.1).** For the file above it says `LICENSE='...'` and names no file, beside
-  the `INFO:` that already says how the file was read. Drop it for a file's own
-  text, with the entry above. *Found 2026-12-28, message review.*
-- [ ] **A licence text with a small altered term is read as the licence (M,
-  0.26.1).** A text LicenseID does not find whole (`texts`) is a near miss, and
-  stops the conclusion. `texts` allows small differences, so MIT with "for a
-  small fee", "never sell", "hereby refused" or a no-commercial-use sentence
-  added is still `MIT`, with no line. Needs the words left over from LicenseID.
-  A Hub model's licence file (`_license_text_match.py`) does not have the check at
-  all. *Found 2026-12-28, message review.*
-- [ ] **A changed text beside a whole one an offer names is unseen (S, 0.26.1).**
-  `MIT OR ISC`, the MIT text and a changed ISC text: LicenseID 0.10.6 gives the
-  offer with `texts` of MIT only. An offer with no whole text and over 100 words
-  is a near miss. *Found 2026-12-29, review.*
-- [ ] **A notice, a tie or several texts in the metadata have no line (S, 0.26.1).**
-  In a `license.text` table or a `License` header they are declared as a custom
-  text, none concluded, with no `INFO:` or `WARNING:`; a file and a near miss
-  have one. *Found 2026-12-29, review.*
+- [ ] **A licence text with a term added is read as the licence (S, upstream).**
+  A changed word is a near miss (#1016), also in a file of several texts and
+  after an offer. Left: a term added before or after the text (MIT, then a
+  no-commercial-use sentence); an offered text
+  cut short, which LicenseID does not locate; a Hub model's licence files (slice
+  7.2g). Measured, no general rule:
+  [licence-text-added-words.md](../licence-text-added-words.md). *Found 2026-12-28, message review.*
+- [ ] **An exception beside a GNU licence is not in the licence read (S-M).**
+  `offlineimap` 8.0.3 (folder and sdist) is concluded `GPL-2.0-or-later`, without
+  the OpenSSL exception its `COPYING` states; `pygit2`'s file is declared
+  `GPL-2.0`. LicenseID names the first exception, not the second. *Found 2026-12-30, [as
+  measured](../licence-text-added-words.md#an-exception-beside-a-gnu-licence).*
+- [ ] **A bundled part's licence is read as the package's (low).** `matplotlib`
+  is declared OFL-1.1, a font's, from the end of its licence text. *Found
+  2026-12-30, [as measured](../licence-text-added-words.md#a-licence-far-down-a-file).*
 - [ ] **A harmless licence text is a near miss (low).** About 20 of 3,300 real
   files: a holder's name in the third clause of BSD, `don't` for `do not`. And 26 List
   licences of under 40 words (`Fair`, `SunPro`) with any other line, a copyright
@@ -240,18 +216,17 @@ entries are in
 - [ ] **A file with one whole text is said to name no licence (low).** A changed
   text of a licence not stated above the whole ISC text gives no match, so the
   `INFO:` says the file names none. *Found 2026-12-30, review.*
-- [ ] **A changed text can pass for that of a like licence (low).** Below five or
-  more copies of a like text (`COPIES_CUT`), or when it adds a term much like that of
-  another licence (X11's advertising clause, at the end of MIT), the licence stated
-  stays concluded, with no `WARNING:`. The other way, a whole `HPND-export-US` text
+- [ ] **A changed text can pass for that of a like licence (low).** Beside
+  four or more copies of a like text (`COPIES_CUT`; not always), or when it adds a term
+  much like that of another licence (X11's advertising clause, at the end of MIT), the
+  licence stated stays concluded, with no `WARNING:`. The other way, a whole `HPND-export-US` text
   above ISC is taken for a changed `HPND`: LicenseID finds no whole text in that file.
   *Found 2026-12-31, review.*
-- [ ] **The licence list leaves out one trigger for a dependency's licence files
-  (S, 0.26.1).** `docs/licence-lists.md` says they are read when a classifier
-  names only a family (`BSD License`); they are read for `Other/Proprietary
-  License` too. The text is the `note` of `dependency-licence-files` in
-  `core/_licence_list_rows.py`; change it there and regenerate the page.
-  *Found 2026-12-29, reading the user pages.*
+- [ ] **Some spellings of LGPL-3.0 leave the GPL text a difference (low).** `GNU LGPLv3.`,
+  `GNU LGPL v3 license`, `GNU Lesser General Public License (LGPLv3)`, `LGPL (>= 3)`,
+  or classifiers alone (LGPLv3 and LGPLv3+), beside the texts of both: none is
+  concluded. The name is one pattern, `_LGPL_NAME` in `_license_root_lgpl.py`.
+  *Found 2026-12-31, review.*
 - [ ] **A licence file beside a model in a wheel is not read and not said (low).**
   `loom wheel`, and `loom embed-wheel` with no `--project-dir`: a
   `demo/weights/LICENSE` beside the model leaves the model with its own licence

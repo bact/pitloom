@@ -57,6 +57,12 @@ and this project adheres to
   another licence than `METADATA` states leaves none concluded ([#1042])
 - A licence file with the text or notice of every licence the metadata states, and
   those of bundled code, no longer stops the conclusion, in a project folder too ([#1042])
+- The GPL-3.0 text beside that of LGPL-3.0 no longer stops the conclusion of a
+  package whose metadata states LGPL-3.0 ([#1043])
+- A dual-licence sentence on one line of a licence file declares nothing, as on two
+  lines; a changed text after an offer of licences is a near miss ([#1043])
+- A notice, a tie or several texts in `license.text` or a `License` header have one
+  line; a file's own text has its file's line, no `license-expression-*` warning ([#1043])
 - A local model has a concluded licence when its file and the licence files of its
   folder agree, or one alone states it; two that differ leave none ([#000])
 - `--license-variant` applies to a model too ([#000])
@@ -1057,6 +1063,7 @@ and this project adheres to
 [#1040]: https://github.com/bact/pitloom/pull/1040
 [#1041]: https://github.com/bact/pitloom/pull/1041
 [#1042]: https://github.com/bact/pitloom/pull/1042
+[#1043]: https://github.com/bact/pitloom/pull/1043
 [#000]: https://github.com/bact/pitloom/pull/000
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014

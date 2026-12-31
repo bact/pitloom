@@ -21,6 +21,10 @@ from __future__ import annotations
 
 from typing import Final
 
+from pitloom.messages._license_field_text import (
+    NOTICE_FIELD_LINES,
+    SEVERAL_TEXTS_FIELD_LINES,
+)
 from pitloom.messages._types import ASK_FIRST, Line, Message
 
 _SINCE: Final = "0.25.0"
@@ -223,11 +227,12 @@ NOTICE_BLOCKS_LINE: Final = Line(
 LICENSE_NOTICE: Final = Message(
     code="license-ambiguous/notice",
     condition="ambiguous",
-    lines=(NOTICE_LINE, NOTICE_BLOCKS_LINE),
-    summary="A licence file holds only a notice or a fragment of the licence "
-    "LicenseID ranks first (under 0.8 of that licence's text): a header "
-    "that points to the licence (the Apache 2.0 notice) or a sentence of "
-    "it, beside other words (the whole notice, or a part of it that names the "
+    lines=(NOTICE_LINE, NOTICE_BLOCKS_LINE, *NOTICE_FIELD_LINES),
+    summary="A licence file, or a text that the metadata holds, is only a "
+    "notice or a fragment of the licence LicenseID ranks first (under "
+    "0.8 of that licence's text): a header that points to the licence (the Apache "
+    "2.0 notice) or a sentence of it, beside other words "
+    "(the whole notice, or a part of it that names the "
     "licence, declares it when a project's or a dependency's file holds nothing "
     "more but copyright lines). Such a file "
     "names that licence only when the package states it or a licence with the "
@@ -236,7 +241,8 @@ LICENSE_NOTICE: Final = Message(
     "line that says so concluded none beside the stated licence either: the "
     "notice names another. Where a project or a dependency declares another "
     "licence, its conflict record lists the one the notice names as passed "
-    "over. Said once per file, text and outcome per process.",
+    "over. Declared a text of the metadata as a custom licence. Said once per file, "
+    "text and outcome per process.",
     effect="none",
     actor="none",
     advice="Nothing to do: a notice points to a licence and is not its "
@@ -274,12 +280,13 @@ LICENSE_SEVERAL_TEXTS: Final = Message(
         SEVERAL_TEXTS_BLOCKS_OPEN_LINE,
         SEVERAL_TEXTS_LINE,
         SEVERAL_TEXTS_BLOCKS_LINE,
+        *SEVERAL_TEXTS_FIELD_LINES,
     ),
-    summary="A licence file holds the whole texts of several licences (the "
-    "project's own, then a bundled library's), or a notice of the licence "
-    "LicenseID ranks first beside the whole text of another "
-    "(python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text). Its "
-    "closest match is only one of them, "
+    summary="A licence file, or a text that the metadata holds, has the "
+    "whole texts of several licences (the project's own, then a bundled "
+    "library's), or a notice of the licence LicenseID ranks first beside the whole "
+    "text of another (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text)."
+    " Its closest match is only one of them, "
     "and the texts do not say whether they combine with AND or OR. A WARNING "
     "when the package or model then has no concluded licence, an INFO when it "
     "has one all the same or the file holds the text or notice of every licence "
@@ -288,6 +295,7 @@ LICENSE_SEVERAL_TEXTS: Final = Message(
     "every licence that the metadata states, it agrees with the metadata, and its "
     "other texts are taken for those of bundled code; else none is concluded. "
     "A line that says so concluded none beside the stated licence either. "
+    "Declared a text of the metadata as a custom licence. "
     "Said once per file, text and outcome per process.",
     effect="weaker",
     actor="user",

@@ -213,6 +213,7 @@ def license_element(
     doc: LicenceDoc,
     exporter: Spdx3JsonExporter,
     *,
+    warn: bool = True,
     is_classifier: bool = False,
 ) -> LicenseElement | None:
     """The element of the licence *value*, made when there is none, one for
@@ -225,14 +226,13 @@ def license_element(
     differing only in trailing spaces, share the first-seen element.
     ``None`` when *value* states no licence (blank).
     ``NOASSERTION``, ``NONE`` and ``UNKNOWN`` give the named individual, never
-    an element. *is_classifier*: *value* is a classifier's name
-    (:func:`recorded_licence`).
+    an element. *warn* and *is_classifier* are those of :func:`recorded_licence`.
 
     The element holds no provenance, as others share it: what states the
     licence holds its claim
     (:mod:`pitloom.assemble.spdx3._license_package_claims`)."""
     value = _without_blank_ends(value)
-    classified = recorded_licence(value, warn=True, is_classifier=is_classifier)
+    classified = recorded_licence(value, warn=warn, is_classifier=is_classifier)
     if classified is None:
         return None
     if classified.kind == "text":

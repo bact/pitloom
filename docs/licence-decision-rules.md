@@ -55,9 +55,18 @@ of those files that state licences that differ are a `conflict` too, with a
 ([`license-conflict/license-file`](message-codes-licence-conflicts.md#license-conflictlicense-file));
 a dependency's line names the package. When the metadata differs from none of
 them, the line names the first two files that differ from each other, but for two
-cases: the `COPYING.LESSER` (LGPL) and `COPYING` (GPL) of one package, as the
-LGPL 3.0 adds to the GPL (still a `conflict`: none is concluded), and two files
-whose licences a `license-ambiguous` line named:
+cases: the `COPYING.LESSER` (LGPL) and `COPYING` (GPL) of one package, as the LGPL
+3.0 adds to the GPL (still a `conflict`, none concluded, except in the case of the
+next paragraph), and two files whose licences a `license-ambiguous` line named.
+
+The GPL 3.0 text is no difference where the metadata states LGPL 3.0, of either
+variant and no other licence (`GNU LGPL` beside it names none), and another file
+holds the LGPL 3.0 text: such a package ships both. The LGPL is concluded, the GPL
+is not declared, and an `INFO:` names the two files. Neither text may have a word
+changed, and the file of the GPL may have no other words but copyright lines: a
+term, or a notice that states a variant, is of the package.
+
+What is declared and concluded:
 
 | What is stated | Declared | Concluded | `Rule` |
 | --- | --- | --- | --- |
