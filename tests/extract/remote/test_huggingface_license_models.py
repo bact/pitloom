@@ -162,7 +162,7 @@ def test_gabert_fill_mask_irish_no_license() -> None:
 def test_opt_2_7b_vague_license_and_opt_arch() -> None:
     with _patch_opt_2_7b():
         meta = read_huggingface("facebook/opt-2.7b")
-    assert meta.license is None
+    assert meta.license == "other"
     assert meta.extra_data.get("hf.license_raw") == "other"
     assert meta.type_of_model == "opt"
 
@@ -171,7 +171,7 @@ def test_opt_iml_arxiv_and_vague_license() -> None:
     with _patch_opt_iml():
         meta = read_huggingface("facebook/opt-iml-max-1.3b")
     assert "2212.12017" in meta.extra_lists.get("hf.arxiv", [])
-    assert meta.license is None
+    assert meta.license == "other"
     assert meta.extra_data.get("hf.license_raw") == "other"
 
 
@@ -210,7 +210,7 @@ def test_protonx_legal_vietnamese_nc_license() -> None:
     # Proprietary NC license -> "other" in card -> hf.license_raw.
     with _patch_protonx_legal():
         meta = read_huggingface("protonx-models/protonx-legal-tc")
-    assert meta.license is None
+    assert meta.license == "other"
     assert meta.extra_data.get("hf.license_raw") == "other"
     assert "text2text-generation" in meta.usage.domains
     assert meta.extra_lists.get("hf.language") == ["vi"]
@@ -266,35 +266,35 @@ def test_exaone45_33b_vague_license() -> None:
     # license="other" -> vague -> detection mock returns (None, None) -> license=None
     with _patch_exaone45_33b():
         meta = read_huggingface("LGAI-EXAONE/EXAONE-4.5-33B")
-    assert meta.license is None
+    assert meta.license == "other"
     assert (meta.extra_data or {}).get("hf.license_raw") == "other"
 
 
 def test_exaone45_33b_awq_vague_license() -> None:
     with _patch_exaone45_33b_awq():
         meta = read_huggingface("LGAI-EXAONE/EXAONE-4.5-33B-AWQ")
-    assert meta.license is None
+    assert meta.license == "other"
     assert (meta.extra_data or {}).get("hf.license_raw") == "other"
 
 
 def test_exaone45_33b_fp8_vague_license() -> None:
     with _patch_exaone45_33b_fp8():
         meta = read_huggingface("LGAI-EXAONE/EXAONE-4.5-33B-FP8")
-    assert meta.license is None
+    assert meta.license == "other"
     assert (meta.extra_data or {}).get("hf.license_raw") == "other"
 
 
 def test_exaone45_33b_gguf_vague_license() -> None:
     with _patch_exaone45_33b_gguf():
         meta = read_huggingface("LGAI-EXAONE/EXAONE-4.5-33B-GGUF")
-    assert meta.license is None
+    assert meta.license == "other"
     assert (meta.extra_data or {}).get("hf.license_raw") == "other"
 
 
 def test_exaone_path_vague_license() -> None:
     with _patch_exaone_path():
         meta = read_huggingface("LGAI-EXAONE/EXAONE-Path-2.0-rev-EGFR")
-    assert meta.license is None
+    assert meta.license == "other"
     assert (meta.extra_data or {}).get("hf.license_raw") == "other"
 
 
@@ -372,7 +372,7 @@ def test_pharia_control_vague_license_with_license_name() -> None:
     # license_name=open-aleph-license stored in extra_data["hf.license_name"]
     with _patch_pharia_control():
         meta = read_huggingface("Aleph-Alpha/Pharia-1-LLM-7B-control")
-    assert meta.license is None
+    assert meta.license == "other"
     assert (meta.extra_data or {}).get("hf.license_raw") == "other"
     assert (meta.extra_data or {}).get("hf.license_name") == "open-aleph-license"
 
@@ -380,7 +380,7 @@ def test_pharia_control_vague_license_with_license_name() -> None:
 def test_pharia_aligned_vague_license_with_license_name() -> None:
     with _patch_pharia_aligned():
         meta = read_huggingface("Aleph-Alpha/Pharia-1-LLM-7B-control-aligned")
-    assert meta.license is None
+    assert meta.license == "other"
     assert (meta.extra_data or {}).get("hf.license_name") == "open-aleph-license"
 
 
@@ -393,7 +393,7 @@ def test_wmt22_cometkiwi_no_license() -> None:
 def test_stable_zero123_vague_license() -> None:
     with _patch_stable_zero123():
         meta = read_huggingface("stabilityai/stable-zero123")
-    assert meta.license is None
+    assert meta.license == "other"
     assert (meta.extra_data or {}).get("hf.license_raw") == "other"
     assert (meta.extra_data or {}).get("hf.license_name") == "sai-nc-community"
 
@@ -408,7 +408,7 @@ def test_hy_motion_vague_license_with_license_name() -> None:
     # license=other (vague) + license_name=tencent-hunyuan-community
     with _patch_hy_motion():
         meta = read_huggingface("tencent/HY-Motion-1.0")
-    assert meta.license is None
+    assert meta.license == "other"
     assert (meta.extra_data or {}).get("hf.license_raw") == "other"
     assert (meta.extra_data or {}).get("hf.license_name") == "tencent-hunyuan-community"
 
@@ -436,7 +436,7 @@ def test_gte_reranker_apache_license() -> None:
 def test_minimax_m2_vague_license() -> None:
     with _patch_minimax_m2():
         meta = read_huggingface("MiniMaxAI/MiniMax-M2.7")
-    assert meta.license is None
+    assert meta.license == "other"
     assert (meta.extra_data or {}).get("hf.license_raw") == "other"
 
 
@@ -449,7 +449,7 @@ def test_llada2_moe_apache_license() -> None:
 def test_lightglue_vague_license() -> None:
     with _patch_lightglue():
         meta = read_huggingface("ETH-CVG/lightglue_superpoint")
-    assert meta.license is None
+    assert meta.license == "other"
     assert (meta.extra_data or {}).get("hf.license_raw") == "other"
 
 
@@ -464,7 +464,7 @@ def test_codeberta_no_license() -> None:
 def test_hrnetpose_vague_license() -> None:
     with _patch_hrnetpose():
         meta = read_huggingface("qualcomm/HRNetPose")
-    assert meta.license is None
+    assert meta.license == "other"
     assert (meta.extra_data or {}).get("hf.license_raw") == "other"
 
 
@@ -472,6 +472,6 @@ def test_timelens_vague_license_with_spdx_license_name() -> None:
     # license=other (vague) + license_name=bsd-3-clause (an actual SPDX identifier)
     with _patch_timelens():
         meta = read_huggingface("TencentARC/TimeLens-8B")
-    assert meta.license is None
+    assert meta.license == "other"
     assert (meta.extra_data or {}).get("hf.license_raw") == "other"
     assert (meta.extra_data or {}).get("hf.license_name") == "bsd-3-clause"

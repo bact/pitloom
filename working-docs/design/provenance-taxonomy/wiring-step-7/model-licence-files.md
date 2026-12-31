@@ -167,7 +167,14 @@ Taken, owner to confirm:
 - A file that is not downloaded is said, and is an outcome of the model's
   sources; the card's licence is then concluded alone, as for a folder whose file
   cannot be opened.
-- A card's `other` that gives way to a file is said and recorded as passed over,
-  as with `--enrich` on a local folder, and stays the property `hf.license_raw`.
+- A card's `other` is declared, or gives way to a file, is said and recorded as
+  passed over, as with `--enrich` on a local folder; it is also the property
+  `hf.license_raw`. Eight card values by nine sets of files give the same licences
+  and records on both routes.
+- A name that no file can have (a NUL, a lone surrogate) is said and not asked for.
+- A card that is there and could not be read (HTTP 500; locally a card that does not
+  parse) beside an MIT file: `MIT` is concluded on both routes. By the rule for unread
+  sources it should leave none: for the change that sets `UNREAD_FILE_LEAVES_OPEN`,
+  on both routes.
 - A licence file is asked for also where the card states a licence, to compare
   the two: two more `GET` for each file.

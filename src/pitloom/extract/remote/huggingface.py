@@ -18,15 +18,18 @@ Sources used (all optional - missing files are silently skipped):
 * ``model_info()`` Hub API response - author, sha, dates, computed tags
   (``base_model:relation:id``, ``arxiv:*``, ``doi:*``, ``dataset:*`` prefixes)
   and the stated parameter count (``safetensors.total``, else ``gguf.total``)
-* License files (``LICENSE``, ``LICENCE``, ``COPYING``, etc.) - used when
-  the model card has no licence or a vague value such as ``"other"``
+* License files (``LICENSE``, ``LICENCE``, ``COPYING``, etc.) at the top of
+  the repository - always read, kept in ``licence_files``
+  (:mod:`pitloom.extract.remote._hub_licence`)
 
 Standard fields populated:
 
-* ``name``, ``description``, ``license`` - from the model ID (as the Hub
-  spells it when it differs from the one given in letter case only; a model
-  the Hub has moved keeps the ID given), model card, and license-file
-  detection via the LicenseID library
+* ``name``, ``description`` - from the model ID (as the Hub spells it when
+  it differs from the one given in letter case only; a model the Hub has moved
+  keeps the ID given) and the model card
+* ``license`` - as the model card states it, also a value that names no
+  licence (``other``); no file fills it. The card and the files are compared
+  when the SBOM is built (:mod:`pitloom.assemble.spdx3._model_licences`)
 * ``originators``, ``supplier`` - the repository owner (``model_info()``
   ``author``)
 * ``parameter_count`` - ``safetensors.total``, else ``gguf.total``
@@ -45,7 +48,7 @@ Extension slots populated:
 
 * ``extra_data`` - hub provenance (author, sha, dates, URL), tokenizer class,
   library name, secondary license name, raw evaluation results (``model-index``),
-  the raw card YAML licence value when it is overridden by file detection
+  the card's licence value that names no licence, as written
   (``hf.license_raw``), the base model IDs the card states, as a list
   (``hf.base_model``), base model relationship type
   (``hf.base_model_relation``: ``finetune`` / ``quantized`` / ``merge`` /
@@ -55,15 +58,14 @@ Extension slots populated:
   (``hf.tags``), arXiv paper IDs (``hf.arxiv``)
 
 Requires ``huggingface_hub`` (``pip install pitloom[huggingface_hub]``).
-License detection uses LicenseID (a core dependency) with an up-to-date
-database (``licenseid update --source packaged``).
+The licence files are matched, when the SBOM is built, by LicenseID (a core
+dependency) with its database (``licenseid update --source packaged``).
 
 Which model a target names, and the refusal of one that names none, is
 :mod:`pitloom.extract.remote._hub_url` (re-exported here).
 
 See also: this module is a thin facade. Fetching raw Hugging Face Hub data
-and resolving the licence lives in
-:mod:`pitloom.extract.remote.huggingface_fetch`; mapping that raw data onto
+lives in :mod:`pitloom.extract.remote.huggingface_fetch`; mapping that raw data onto
 :class:`~pitloom.core.ai_metadata.AiModelMetadata` fields lives in
 :mod:`pitloom.extract.remote.huggingface_field` and
 :mod:`pitloom.extract.remote.huggingface_hub_info`.

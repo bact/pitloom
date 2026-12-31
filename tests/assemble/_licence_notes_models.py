@@ -121,7 +121,7 @@ def _model_license_name(tmp: Path) -> None:
         (["mit", "other"], spdx, ["MIT", "Apache-2.0"]),
         (["mit", "other"], other, ["MIT", f"isc ({page})"]),
         (["mit", "unknown"], named, ["MIT"]),
-        ("other", named, []),
+        ("other", named, ["other"]),
     ]
     for number, (stated, keys, declared) in enumerate(cases):
         graph = _hub_graph(tmp / str(number), {"license": stated, **keys})

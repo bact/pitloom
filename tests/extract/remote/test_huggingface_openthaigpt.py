@@ -36,11 +36,11 @@ def test_openthaigpt_multilingual_in_extra_lists() -> None:
     assert "en" in languages
 
 
-def test_openthaigpt_vague_license_not_propagated() -> None:
+def test_openthaigpt_vague_license() -> None:
     # "other" is a vague HF sentinel - not surfaced as the license field.
     with _patch_openthaigpt():
         meta = read_huggingface("openthaigpt/openthaigpt-r1-32b-instruct")
-    assert meta.license is None
+    assert meta.license == "other"
 
 
 def test_openthaigpt_vague_license_preserved_in_extra_data() -> None:

@@ -86,9 +86,6 @@ __all__ = ["model_licences", "own_licences"]
 
 log = logging.getLogger(__name__)
 
-#: The part of ``extra_data`` that holds a card's ``other``, as written.
-LICENSE_RAW_KEY: Final = "hf.license_raw"
-
 
 def _further(model: AiModelMetadata) -> tuple[str, ...]:
     """The licences the source of the *model*'s own lists after the first."""
@@ -118,18 +115,12 @@ def own_licences(model: AiModelMetadata) -> RootLicences:
 
 
 def _placeholder(model: AiModelMetadata) -> tuple[str, cm.Claim] | None:
-    """What the source of the *model*'s own licence states that names no
-    licence (``other``), with its claim: its one licence, or the value that a
-    Hub card's reader keeps as a property alone."""
-    if (model.license or "").strip():
-        text, claim = _own_claims(model)[0]
-        return (text, claim) if names_no_licence_value(text) else None
-    raw = model.extra_data.get(LICENSE_RAW_KEY)
-    entry = model.provenance.get(f"extra_data.{LICENSE_RAW_KEY}", "")
-    if not (raw and entry):
+    """What the source of the *model*'s own licence states, with its claim, when
+    it names no licence (``other``)."""
+    if not (model.license or "").strip():
         return None
-    claim = licence_claims(entry, cm.LICENSE_FIELD)[0]
-    return raw, replace(claim, field=cm.LICENSE_FIELD)
+    text, claim = _own_claims(model)[0]
+    return (text, claim) if names_no_licence_value(text) else None
 
 
 def _from_one(

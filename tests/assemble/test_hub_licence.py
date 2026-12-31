@@ -25,7 +25,7 @@ from pitloom.core import claim as cm
 from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.extract._license_detect import LICENSE_FILES_MAX
 from pitloom.extract.remote._hub_claims import HubRepo
-from pitloom.extract.remote._hub_files import HubFiles
+from pitloom.extract.remote._hub_files import HubFiles, _local_name
 from pitloom.extract.remote._hub_licence import licence_file_names, read_licence_files
 from pitloom.extract.remote.huggingface import read_huggingface
 from tests._author_routes import CREATED
@@ -34,6 +34,7 @@ from tests._license_graph import license_targets
 from tests._root_licence import APACHE_TEXT, MIT_TEXT, graph_of_sbom
 from tests.assemble._licence_notes_models import _hub_graph, _safetensors
 from tests.extract.remote.hf_patches._hf_patches_base import (
+    _make_card_data,
     _patch_hf_calls,
     fake_hub,
     hub_failure,
@@ -69,7 +70,8 @@ _OWN = "license-ambiguous/custom-text"
         (None, _MIT, ["MIT"], ["MIT"], []),
         (None, {}, [], [], []),
         ("other", _MIT, ["MIT"], ["MIT"], [_PASSED]),
-        ("other", {}, [], [], []),
+        ("other", {}, ["other"], [], []),
+        ("other", {"LICENSE": _POINTER}, ["other"], [], ["license-lfs-pointer"]),
         ("unknown", _MIT, ["MIT"], ["MIT"], ["metadata-no-effect/placeholder"]),
         ("unknown", {}, ["NOASSERTION"], [], []),
         (None, _TWO, ["Apache-2.0", "MIT"], [], [_CONFLICT]),
@@ -94,10 +96,10 @@ _OWN = "license-ambiguous/custom-text"
         (["mit", "isc"], {"LICENSE": _OWN_WORDS}, ["ISC", "MIT"], [], [_OWN]),
     ],
     ids="agree card-only differ list-differs list-agrees file-only silent other "
-    "other-only unknown unknown-only two-files notice notice-only nested pointer "
-    "blank own-words named-differs spelling named-own-words agree-own-words "
-    "other-own-words one-of-two more-words short-name proprietary name bare-name "
-    "old-id list-own-words".split(),
+    "other-only other-pointer unknown unknown-only two-files notice notice-only "
+    "nested pointer blank own-words named-differs spelling named-own-words "
+    "agree-own-words other-own-words one-of-two more-words short-name proprietary name "
+    "bare-name old-id list-own-words".split(),
 )
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def test_a_card_and_the_files_of_its_repository(
@@ -139,6 +141,33 @@ def test_the_names_read_are_those_of_a_local_folder() -> None:
     assert not licence_file_names(["C:LICENSE", "a\\LICENSE"])
 
 
+def test_a_name_no_file_can_have_is_said_and_the_next_is_read(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """And one that Windows allows for no file is read, saved under another."""
+    names = ["LICENSE-\0", "LICENSE-\udc80", "LICENSE-a:b", "LICENSE-<c>.txt"]
+    asked: list[str] = []
+
+    def serve(_repo: str, filename: str, **_: Any) -> Path:
+        asked.append(filename)
+        path = tmp_path / _local_name(filename)
+        path.write_bytes(MIT_TEXT)
+        return path
+
+    held = licence_file_names(names)
+    assert sorted(held) == sorted(names)
+    info = {"id": "o/m", "sha": "a" * 40, "license_files": held}
+    card = _make_card_data(license="mit")
+    with _patch_hf_calls(card_data=card, hub_info=info), patch_hub_fetch(serve):
+        sbom = generate_model_sbom("o/m", creation_metadata=CREATED)
+    assert [n for n in asked if n in names] == [n for n in held if n in names[2:]]
+    assert license_targets(graph_of_sbom(sbom), ("hasConcludedLicense",)) == ["MIT"]
+    said = [m for code, m in coded(caplog) if code == "file-unreadable"]
+    assert len(said) == 2 and all("could not read for license files" in m for m in said)
+    assert _local_name("LICENSE-a:b") == "LICENSE-a_b"
+    assert _local_name("LICENSE-<c>.txt") == "LICENSE-_c_.txt"
+
+
 @pytest.mark.parametrize("names", [None, []], ids=["unknown", "none-held"])
 def test_with_no_file_named_none_is_asked_for(names: list[str] | None) -> None:
     hub = fake_hub()
@@ -171,6 +200,8 @@ def test_a_file_that_cannot_be_downloaded_is_said_and_the_next_is_read(
     assert [one.source.label for one in model.licence_files.stated] == ["COPYING"]
     (line,) = [m for m in caplog.messages if "download failed" in m]
     assert "LICENSE" in line and line.endswith("license file not read")
+    (outcome,) = [o for o in model.source_outcome if o.source.label == "LICENSE"]
+    assert outcome.source.kind == cm.KIND_PACKAGE_FILE
     model.license = "MIT"  # the card's stands with the files that were read
     concluded = model_licences(model).concluded
     assert concluded is not None and concluded.value == "MIT"

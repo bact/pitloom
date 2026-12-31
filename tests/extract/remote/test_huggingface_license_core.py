@@ -80,7 +80,7 @@ def test_license_remains_none_when_file_detection_also_fails() -> None:
 @pytest.mark.parametrize("raw", ["unknown", "Unknown", "UNKNOWN"])
 def test_unknown_card_license_is_kept_when_detection_finds_nothing(raw: str) -> None:
     """``unknown`` is the card saying it does not know (a ``NOASSERTION``):
-    kept, as stated, with the card as its source -- unlike ``other``."""
+    kept, as stated, with the card as its source."""
     with _patch_hf_calls(card_data=_make_card_data(license=raw)):
         meta = read_huggingface("org/model")
     assert meta.license == raw
@@ -104,14 +104,14 @@ def test_a_padded_unknown_is_still_the_card_saying_it_does_not_know(raw: str) ->
 def test_a_padded_placeholder_is_vague_too(raw: str) -> None:
     with _patch_hf_calls(card_data=_make_card_data(license=raw)):
         meta = read_huggingface("org/model")
-    assert meta.license is None
+    assert meta.license == raw.strip()
 
 
 @pytest.mark.parametrize("raw", ["other", "custom", "unlicensed", "N/A"])
-def test_other_vague_card_licenses_stay_absent(raw: str) -> None:
+def test_other_vague_card_licenses_are_kept_as_stated(raw: str) -> None:
     with _patch_hf_calls(card_data=_make_card_data(license=raw)):
         meta = read_huggingface("org/model")
-    assert meta.license is None
+    assert meta.license == raw
     assert meta.extra_data.get("hf.license_raw") == raw
 
 
@@ -131,7 +131,7 @@ def test_starcoder2_non_standard_license_passed_through() -> None:
 def test_kimi_vague_license() -> None:
     with _patch_kimi():
         meta = read_huggingface("moonshotai/Kimi-K2.6")
-    assert meta.license is None
+    assert meta.license == "other"
     assert meta.extra_data.get("hf.license_raw") == "other"
 
 
@@ -163,10 +163,10 @@ def test_sealion_gguf_gemma_license() -> None:
     assert meta.license == "gemma"
 
 
-def test_seallms_vague_license_not_propagated() -> None:
+def test_seallms_vague_license() -> None:
     with _patch_seallms():
         meta = read_huggingface("SeaLLMs/SeaLLMs-v3-7B-Chat")
-    assert meta.license is None
+    assert meta.license == "other"
     assert meta.extra_data.get("hf.license_raw") == "other"
 
 
@@ -214,10 +214,10 @@ def test_jina_v4_no_license() -> None:
     assert meta.license is None
 
 
-def test_rmbg14_vague_license_not_propagated() -> None:
+def test_rmbg14_vague_license() -> None:
     with _patch_rmbg14():
         meta = read_huggingface("briaai/RMBG-1.4")
-    assert meta.license is None
+    assert meta.license == "other"
     assert meta.extra_data.get("hf.license_raw") == "other"
 
 
@@ -236,7 +236,7 @@ def test_uni2_nc_nd_license() -> None:
 def test_timm_convnext_vague_license() -> None:
     with _patch_timm_convnext():
         meta = read_huggingface("timm/convnext_large.dinov3_lvd1689m")
-    assert meta.license is None
+    assert meta.license == "other"
     assert meta.extra_data.get("hf.license_raw") == "other"
 
 
@@ -262,5 +262,5 @@ def test_mallam_no_license() -> None:
 def test_mistral_medium_vague_license() -> None:
     with _patch_mistral_medium():
         meta = read_huggingface("mistralai/Mistral-Medium-3.5-128B")
-    assert meta.license is None
+    assert meta.license == "other"
     assert meta.extra_data.get("hf.license_raw") == "other"

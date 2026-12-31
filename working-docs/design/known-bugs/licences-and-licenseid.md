@@ -253,3 +253,9 @@ entries are in
   is said to differ (low).** `MIT` and the Chinese for "licence" or "(see LICENSE)",
   beside an MIT file: both declared, none concluded, a false `WARNING:`.
   *Found 2026-12-31, review.*
+- [ ] **The licence files of a Hub model have no joint time limit (low).** Up to 32
+  are downloaded, each with its own 30 s deadline. For 0.26.2.
+  *Found 2026-12-31, review.*
+- [ ] **A model card that could not be read does not leave the licence open (low).**
+  An MIT licence file beside it is concluded `MIT`, on the Hub (HTTP 500) and in a
+  folder with `--enrich`. *Found 2026-12-31, review.*

@@ -18,6 +18,8 @@ conclude) and :mod:`pitloom.extract._model_licence_files` (a local model's).
 
 from __future__ import annotations
 
+import errno
+import os
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import replace
 from pathlib import PureWindowsPath
@@ -27,6 +29,7 @@ from pitloom.core import claim as cm
 from pitloom.core.claim_entry import claims_entry, record_claim
 from pitloom.core.dataset_metadata import FurtherLicences
 from pitloom.core.stated_licence import LicenceFilesRead
+from pitloom.core.untrusted_text import escape_lone_surrogates
 from pitloom.extract._license_detect import (
     LICENSE_FILE_CAP,
     candidate_licence,
@@ -36,6 +39,7 @@ from pitloom.extract._license_detect import (
     within_files_cap,
 )
 from pitloom.extract._license_file_name import pick_license_names
+from pitloom.extract._license_link import say_unread
 from pitloom.extract._license_outcomes import Unread, tried_files
 from pitloom.extract.card_licence import CARD_LICENSE_POINTER, card_licences
 from pitloom.extract.remote._hub_api import repo_page_url
@@ -64,10 +68,18 @@ class HubLicence(NamedTuple):
 
 def licence_file_names(files: Iterable[str]) -> list[str]:
     """The licence files at the top of a repository that holds *files*, in the
-    order they are read; none whose name cannot be a file's on every platform
-    (``C:LICENSE``), which no download is saved under."""
+    order they are read; none with a drive or a backslash (``C:LICENSE``), which
+    is a path on Windows."""
     names = [name for name in files if PureWindowsPath(name).name == name]
     return pick_license_names(names)
+
+
+def _refused(name: str, shown: str) -> Unread | None:
+    """Why the file *name*, said as *shown*, is not asked for: no URL and no
+    file can have the name (a NUL, a lone surrogate). ``None`` for any other."""
+    if "\0" not in name and escape_lone_surrogates(name) == name:
+        return None
+    return say_unread(OSError(errno.EINVAL, os.strerror(errno.EINVAL)), shown, shown)
 
 
 def read_licence_files(
@@ -87,7 +99,12 @@ def read_licence_files(
     kept = within_files_cap(names, repo.url)
     members: dict[str, bytes] = {}
     unread: dict[str, Unread] = {}
-    for name in kept:
+    for listed in kept:
+        name = escape_lone_surrogates(listed)
+        refused = _refused(listed, f"{repo_id}/{name}")
+        if refused is not None:
+            unread[name] = refused
+            continue
         path = hub.read(repo_id, name, revision=revision, kind=_LICENCE_FILE)
         if path is None:
             continue  # said, and kept with the outcomes of the Hub's files
@@ -99,7 +116,12 @@ def read_licence_files(
     candidates = license_candidates_from_members(members, repo.url)
     return LicenceFilesRead(
         tuple(map(candidate_licence, candidates)),
-        tried_files(kept, unread, repo.url, past=files_past_cap(names, kept)),
+        tried_files(
+            map(escape_lone_surrogates, kept),
+            unread,
+            repo.url,
+            past=files_past_cap(names, kept),
+        ),
         rule=repo.rule,
     )
 
@@ -112,8 +134,8 @@ def card_licence(
 ) -> HubLicence:
     """The licences that the card of the model *repo_id* names
     (:func:`~pitloom.extract.card_licence.card_licences`), with their claims in
-    *provenance*. A vague value gives none, but for ``unknown``: the card itself
-    says it does not know, which is a statement (``NOASSERTION``)."""
+    *provenance*. A value that names no licence (``other``, ``unknown``) stands where
+    the card states no other, as one of a local model's card does."""
     stated = card_licences(card_data, repo_page_url(repo_id))
     from_card = card_claim(cm.LICENSE_FIELD, CARD_LICENSE_POINTER, repo)
     if stated.other:
@@ -127,7 +149,6 @@ def card_licence(
         record_claim(provenance, from_card)
     if stated.texts:
         return HubLicence(stated.texts[0], stated.further, stated.vague, stated.lone)
-    if stated.vague and stated.vague.lower() == "unknown":
+    if stated.vague:
         record_claim(provenance, from_card)
-        return HubLicence(stated.vague, vague=stated.vague)
-    return HubLicence(None, vague=stated.vague)
+    return HubLicence(stated.vague, vague=stated.vague)
