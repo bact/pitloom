@@ -188,3 +188,14 @@ def test_only_a_claim_of_a_file_says_the_default_branch_beside_a_card(
     claims = [c for one in held for c in one.get("field", {}).get("license", [])]
     (claim,) = [c for c in claims if c.get("source") == "LICENSE"]
     assert claim.get("rule") == (None if commit else "default-branch")
+
+
+def test_a_named_other_of_a_list_is_compared_with_the_file(tmp_path: Path) -> None:
+    card = {"license": ["mit", "other"], "license_name": "acme-terms"}
+    graph = _hub_graph(tmp_path, card, _MIT)
+    assert license_targets(graph, ("hasDeclaredLicense",)) == ["MIT", "acme-terms"]
+    assert not license_targets(graph, ("hasConcludedLicense",))
+    held = [json.loads(e["statement"]) for e in graph if "fields/1" in str(e)]
+    claims = [c for one in held for c in one.get("field", {}).get("license", [])]
+    named = [c for c in claims if "/license_name" in str(c.get("location"))]
+    assert [c["value"] for c in named] == ["acme-terms"]
