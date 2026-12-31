@@ -146,17 +146,17 @@ and this project adheres to
   file, no longer leaves it concluded: it is a near miss ([#1042])
 - Comparing the texts of licence files is capped, per file and per package; past
   the cap none is concluded (`[over-cap]`) ([#1042])
-- "Or later" is no longer lost where the metadata names a GNU licence in full (`GNU
-  General Public License, version 3 or later`) beside its text; in words that are not
-  read, no licence is concluded, not that version only ([#000])
-- A licence text with a limit for a holder's name (`academic use`, `not for resale`) is
-  a near miss, also at the very end of the text ([#000])
 - A file `magika` fails on is named in a warning (five, then a count) when its
   content type comes from the extension ([#1045])
 - A `magika` that is installed but cannot start no longer stops the run or drops
   every file under `auto`: types come from extensions, with a warning ([#1045])
 - `--content-type-detector magika` without a working `magika` also stops
   `loom wheel` and `loom env` before they type an authors file ([#1045])
+- A licence text with a limit for a holder's name (`academic use`, `not for resale`) is
+  a near miss, also at the very end of the text ([#000])
+- "Or later" is no longer lost where the metadata names a GNU licence in full (`GNU
+  General Public License, version 3 or later`) beside its text; in words that are not
+  read, no licence is concluded, not that version only ([#000])
 
 ## [0.26.0] - 2026-12-30
 
