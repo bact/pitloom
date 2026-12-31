@@ -249,3 +249,7 @@ entries are in
 - [ ] **A project's `MIT non-commercial` beside an MIT file is concluded `MIT` (S).**
   The value names no SPDX licence and is passed over, with an `INFO:`, so its other
   words are lost, in any script. A model's differs. *Found 2026-12-31.*
+- [ ] **A model's licence name with a word for "licence" or "see" in another script
+  is said to differ (low).** `MIT` and the Chinese for "licence" or "(see LICENSE)",
+  beside an MIT file: both declared, none concluded, a false `WARNING:`.
+  *Found 2026-12-31, review.*
