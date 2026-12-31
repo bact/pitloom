@@ -65,8 +65,8 @@ _NAMING_NONE: Final = frozenset(
     "a also an and any approved are as at available below by card check code custom "
     "description details directory dual example file files folder follows for free "
     "full found given here in info information is it later license licence licensed "
-    "licences licenses licensing link many model more multiple n/a never newer no none not "
-    "of on one open or osi other our page please provided read readme refer "
+    "licences licenses licensing link many model more multiple n/a never newer no none "
+    "not of on one open or osi other our page please provided read readme refer "
     "released repo repository root see several site source specified stated tba tbd "
     "terms text the this to todo under undefined unknown unspecified unstated use "
     "various version website with".split()
