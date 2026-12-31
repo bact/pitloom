@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -141,7 +141,8 @@ or set their [`[tool.pitloom]` keys](configuration.md#toolpitloom):
 ```
 
 A URL field of the SBOM that holds a credential is a `WARNING:` annotation
-per value by default, and the step passes with the SBOM written. To fail the
+per value by default (file names past the first 10 are counted in one line),
+and the step passes with the SBOM written. To fail the
 step instead (recommended in CI), set the input `url-credentials: refuse`
 (`--refuse-url-credentials`), or `url-credentials = "refuse"` in
 `[tool.pitloom]` (the project's, or the file of the `config` input: a model

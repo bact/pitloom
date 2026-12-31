@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-30
-Last-Modified: 2026-10-22
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -77,7 +77,24 @@ distribution paths for every reader:
   file is skipped. No installer can write both. Keeping it gave a file
   element and a directory element both named `pkg`, and made
   `--allow-build` extraction fail the whole discovery.
-- **One `WARNING:` per affected member**, quoting the raw name, in the
+- **Caps on the names** (`over-cap`, one `ERROR:` for wheels and sdists): the
+  SBOM lists every parent directory by its whole name, so its size follows
+  the number of directories and the characters of their names, not the
+  archive's size. Largest of 801 wheels and 88 sdists of PyPI: a name of 324 characters, 10,673
+  directories, 892,600 characters of directory names (all `msgraph-sdk`).
+  Caps: 4,096, 110,000 and 10,000,000.
+- **Caps on a tar's headers** (`over-cap`, `extract/project/_sdist_tar.py`): a
+  sparse member of more than 1,300 parts, 256 MiB of holes in all, 128 blocks
+  or 128 KiB of headers before one member, 64 entries or 8,192 characters for
+  every member. The four forms `tar -S` writes hold 1,300 parts within the header
+  caps. Of 77,452 members of 88 sdists of
+  PyPI none is sparse, no member takes over 4 blocks, and no header is for
+  every member. A header that gives every member one path, link or size is
+  refused as `sdist-unreadable`: no tool writes one; `git archive`'s comment,
+  dates and owners pass.
+- **One `WARNING:` for each of the first 10 members of a kind, then one
+  that counts the rest** (each line masks its names, which costs about a
+  millisecond; the SBOM's record is whole either way), quoting the raw name, in the
   `KEY=VALUE` shape of the per-file `FORMAT=%s FILE=%s:` warnings:
   - `<prefix>ARCHIVE=<name> ENTRY=<quote_source(raw)>: non-conforming name -- recorded as <quote_source(name)>`
   - `... no safe install location -- skipped`

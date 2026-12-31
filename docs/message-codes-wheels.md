@@ -47,8 +47,9 @@ values pages.
 - **Pitloom did**: Left the member out of the SBOM (not listed); on the
   --allow-build route, did not extract it from the built wheel (not copied), so
   no file of the SBOM comes from it. The archive is not changed: an embed
-  rewrites the wheel with every member it had. Members sharing a project path
-  are all listed, under that path; an ID registry would give them one id.
+  rewrites the wheel with every member it had. Of the members with one problem,
+  named the first 10, then counted the rest. Members sharing a project path are
+  all listed, under that path; an ID registry would give them one id.
 - **Tell the user**: which members collide, as the line says; a conforming build
   tool does not write such an archive. If the archive is theirs, they rebuild it
   with a conforming build tool; else they ask whoever published it. Do not
@@ -64,7 +65,13 @@ values pages.
   WARNING: ARCHIVE='<archive>' ENTRY='<member>': also a directory of other entries; not listed [archive-member-conflict]
   WARNING: ARCHIVE='<archive>' ENTRY='<member>': also a directory of other entries; not copied [archive-member-conflict]
   WARNING: ARCHIVE='<archive>': members share a project path (<project-paths>); they would share one ID registry key [archive-member-conflict]
+  WARNING: ARCHIVE='<archive>': overwritten by a later entry: <more> more; not listed [archive-member-conflict]
+  WARNING: ARCHIVE='<archive>': overwritten by a later entry: <more> more; not copied [archive-member-conflict]
+  WARNING: ARCHIVE='<archive>': also a directory of other entries: <more> more; not listed [archive-member-conflict]
+  WARNING: ARCHIVE='<archive>': also a directory of other entries: <more> more; not copied [archive-member-conflict]
   ```
+
+- **Since**: 0.25.0; lines 6-9: 0.26.1
 
 ### `archive-member-invalid`
 
@@ -76,7 +83,8 @@ values pages.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Listed a non-conforming member under its install name (on the
   --allow-build route, copied it there), as the line says. Left a directory
-  entry's bytes out (not listed, not copied). The archive is not changed.
+  entry's bytes out (not listed, not copied). The archive is not changed. Of the
+  members with one problem, named the first 10, then counted the rest.
 - **Tell the user**: what the line says only if they asked about the archive's
   members: the SBOM names each file as it installs. If the archive is theirs,
   they rebuild it with a conforming build tool; else they ask whoever published
@@ -91,7 +99,13 @@ values pages.
   WARNING: ARCHIVE='<archive>' ENTRY='<member>': non-conforming name; copied as '<install-name>' [archive-member-invalid]
   WARNING: ARCHIVE='<archive>' ENTRY='<member>': directory entry carries data; not listed [archive-member-invalid]
   WARNING: ARCHIVE='<archive>' ENTRY='<member>': directory entry carries data; not copied [archive-member-invalid]
+  WARNING: ARCHIVE='<archive>': non-conforming name: <more> more; each listed under its install name [archive-member-invalid]
+  WARNING: ARCHIVE='<archive>': non-conforming name: <more> more; each copied under its install name [archive-member-invalid]
+  WARNING: ARCHIVE='<archive>': directory entry carries data: <more> more; not listed [archive-member-invalid]
+  WARNING: ARCHIVE='<archive>': directory entry carries data: <more> more; not copied [archive-member-invalid]
   ```
+
+- **Since**: 0.25.0; lines 5-8: 0.26.1
 
 ### `archive-member-unsafe`
 
@@ -105,7 +119,8 @@ values pages.
 - **Pitloom did**: Left the member out of the SBOM (not listed); on the
   --allow-build route, did not extract it from the built wheel (not copied), so
   no file of the SBOM comes from it. The archive is not changed: an embed
-  rewrites the wheel with every member it had.
+  rewrites the wheel with every member it had. Of the members with one problem,
+  named the first 10, then counted the rest.
 - **Tell the user**: which member was left out and why, as the line says: such a
   name can write outside an install directory, and a conforming build tool does
   not write one. If the archive is theirs, they rebuild it with a conforming
@@ -119,7 +134,11 @@ values pages.
   WARNING: ARCHIVE='<archive>' ENTRY='<member>': no safe install location; not listed [archive-member-unsafe]
   WARNING: ARCHIVE='<archive>' ENTRY='<member>': no safe install location; not copied [archive-member-unsafe]
   WARNING: ARCHIVE='<archive>' ENTRY='<member>': resolves outside the extraction directory; not copied [archive-member-unsafe]
+  WARNING: ARCHIVE='<archive>': no safe install location: <more> more; not listed [archive-member-unsafe]
+  WARNING: ARCHIVE='<archive>': no safe install location: <more> more; not copied [archive-member-unsafe]
   ```
+
+- **Since**: 0.25.0; lines 4-5: 0.26.1
 
 ### `dist-info-ambiguous`
 

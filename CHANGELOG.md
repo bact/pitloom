@@ -84,6 +84,14 @@ and this project adheres to
   30 s each; those left are named (`[over-cap]`) ([#1053])
 - A licence file is read up to 1 MiB, before 256 KiB; a text of over 400,000 characters
   or 50,000 words is matched with no licence, and none is concluded ([#1053])
+- An access token is looked for in every string of an SBOM, a name, a description
+  or a licence text too, and warned of; `refuse` refuses it ([#0000])
+- The line on a credential in a file's name shows the name, masked; file names past
+  the first 10 are counted in one line ([#0000])
+- Archive members past the first 10 with one problem are counted in one line
+  ([#0000])
+- A wheel or an sdist with member names, or a tar with headers, far beyond any real
+  one's is refused (`[over-cap]`) ([#0000])
 
 ### Fixed
 
@@ -176,6 +184,8 @@ and this project adheres to
   its PURL and registry key, and in a unification annotation ([#1051])
 - PT2 tags nested too deeply are kept as text, and the rest of the model is read
   ([#1051])
+- A tar sdist whose headers do not fit its content, or give every file one path or
+  size, is refused (`[sdist-unreadable]`) ([#0000])
 
 ## [0.26.0] - 2026-12-30
 
@@ -1105,6 +1115,7 @@ and this project adheres to
 [#1051]: https://github.com/bact/pitloom/pull/1051
 [#1052]: https://github.com/bact/pitloom/pull/1052
 [#1053]: https://github.com/bact/pitloom/pull/1053
+[#0000]: https://github.com/bact/pitloom/pull/0000
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#1029]: https://github.com/bact/pitloom/pull/1029

@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 Created: 2026-11-16
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-31
 -->
 
 # Credential detector and masker: PR 3 decisions
@@ -109,3 +109,17 @@ of PR 3, with the evidence for each decision.
   `input-not-found` with its own line, the pattern quoted; the second
   falls back to the file named as typed when the pattern matches nothing
   (as a shell does).
+
+## Access tokens in every string (0.26.1)
+
+An access token of a known shape is looked for in prose too, in place of "never
+prose" (the ruling on URLs in prose stands):
+
+- **What a token is** did not change, in the masker and the detector alike.
+- **Read in every string** of an SBOM: names, descriptions, licence texts, a
+  model's metadata, text of another tool. A finding is strong, as any other:
+  same codes, modes and fingerprint (of the whole value). A conflict
+  record states it masked, and the refuse mode refuses it all the same.
+- **False alarms measured**: 411,732 names of files (801 wheels, 88 sdists of
+  PyPI), the text of the 88 sdists and the metadata of 900 PyPI projects. New
+  matches: at most five, made-up tokens in the description of one secret scanner.

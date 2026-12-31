@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-07
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -102,7 +102,8 @@ the SBOM is embedded. Files only one side has are not compared, nor is anything
 under the wheel's own `.dist-info`; `verify-wheel` compares no hash.
 
 An external SBOM is also checked for a credential in a URL field: it is
-embedded unchanged, with a `WARNING:` per value, or, with
+embedded unchanged, with a `WARNING:` per value (file names past the first 10 are
+counted in one line), or, with
 `--refuse-url-credentials`, refused (exit 1, no wheel written) unless
 `--accept-url-credential` accepts it; a `[tool.pitloom]` setting does not apply
 to a file Pitloom did not make. See
@@ -246,6 +247,15 @@ there, so an installer extracts it under another member's name:
 member name, or no `RECORD`: one written by the embed would list the SBOM alone
 and no other file of the wheel
 ([`wheel-unusable`](message-codes-wheels.md#wheel-unusable)).
+
+An archive (a wheel or an sdist) whose member names are far beyond any real
+one's is refused too, since the SBOM lists every directory by its whole name:
+a file name of more than 4096 characters, more than 110000 directories, or
+directory names of more than 10000000 characters in all
+([`over-cap`](message-codes-files.md#over-cap)). So is a tar sdist with a
+file in more than 1300 parts with holes between them (`over-cap`), and one
+whose headers state one path, link target or size for every file
+([`sdist-unreadable`](message-codes-wheels.md#sdist-unreadable)).
 
 `verify-wheel` reads only the member names, the own `.dist-info`'s `METADATA`
 and the embedded SBOM; `validate-wheel` only the names and the embedded SBOM.
