@@ -36,7 +36,7 @@ from licenseid.comparetypes import TextRun
 from licenseid.errors import InvalidInputError
 
 from pitloom.core.unkept_params import mask_spaced_beside
-from pitloom.extract._license_optional_words import with_appendix, without_repeated
+from pitloom.extract._license_optional_words import with_appendix, without_harmless
 from pitloom.extract._license_version_words import without_versions
 from pitloom.log_masking import masked_text
 
@@ -101,12 +101,6 @@ _TERM_WORDS_OPTIONAL: Final = (TERM_WORDS | {"purpose", "purposes", "use"}) - se
 )
 #: A term of limit in two words, each of which says nothing alone.
 _NOT_ALLOWED: Final = re.compile(r"\b(?:(?:may|must|shall) not|not for)\b")
-#: What a template has where an author says in one line what the program does, and the
-#: phrases that say more than that (``a tool for use in web servers`` is none).
-_PROGRAM_LINE: Final = "one line to give the "
-_LIMITS_USE: Final = re.compile(
-    r"\b(?:non ?commercial(?:ly)?|only for|(?:purposes?|use) only)\b"
-)
 #: How many more words than the licence's a name may have, where the template
 #: does not take it.
 _LONGEST_NAME: Final = 12
@@ -295,9 +289,6 @@ def _limits_added(run: TextRun) -> set[str]:
     given = without_versions(_words(run["file_words"]))
     new, said = set(given) - set(_words(run["license_text"])), " ".join(given)
     denied = {"not"} if _NOT_ALLOWED.search(said) else set()
-    is_line = (run["license_text"] or "").startswith(_PROGRAM_LINE)
-    if is_line and not (denied or _LIMITS_USE.search(said)):
-        return set()
     return new & (_TERM_WORDS_OPTIONAL | denied)
 
 
@@ -483,7 +474,7 @@ def word_check(detector: LicenseDetector, text: str, licence: str) -> WordCheck:
     runs = with_appendix(runs, found["end"])
     counted = list(filter(is_changed_run, runs))
     if any(run["place"] == "optional" for run in counted):
-        counted = list(filter(is_changed_run, without_repeated(runs, text)))
+        counted = list(filter(is_changed_run, without_harmless(runs, text)))
     changed = counted[0] if counted else None
     start, end = found["start"], found["end"]
     # the places of a text laid out anew are not those of the one given

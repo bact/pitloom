@@ -30,6 +30,10 @@ _TOLD: Final = re.compile(r"versions?|[al]?gpl(?:v[0-9]+)?|v[0-9]+")
 #: name aside; and the words of the notice that one follows.
 _OF_VERSIONS: Final = frozenset({"any", "later", "other"})
 _BEFORE: Final = frozenset({"foundation", "under"})
+#: The end of a phrase that limits more than the version before these words:
+#: ``version 2 only for students``, ``not by companies``.
+_LIMITING: Final = frozenset({"not", "only"})
+_WHOM: Final = frozenset({"by", "for", "to"})
 
 
 def _is_of_version(word: str) -> bool:
@@ -53,7 +57,7 @@ def without_versions(words: Sequence[str]) -> list[str]:
     ``version`` or has a short GNU name (``GPLv2 only``), or ``license`` with ``only``.
     A phrase of fewer words (``only``) is one beside the words that the text shares with
     the licence: at the start, with nothing or ``This program`` after it, or right after
-    ``Free Software Foundation``."""
+    ``Free Software Foundation``. Its last ``only`` stays before whom it is for."""
     parts = [
         (is_one, list(g)) for is_one, g in itertools.groupby(words, _is_of_version)
     ]
@@ -64,4 +68,6 @@ def without_versions(words: Sequence[str]) -> list[str]:
         is_beside = kept[-1:] == ["foundation"] or (not index and after == "this")
         if not is_one or not (is_phrase or is_beside):
             kept += part
+        elif part[-1] in _LIMITING and after in _WHOM:
+            kept.append(part[-1])
     return kept

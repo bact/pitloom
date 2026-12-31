@@ -336,10 +336,14 @@ entries are in
   `you can only redistribute it` or `you cannot redistribute it` in the `how to apply`
   of a GNU licence: `only` alone is taken for one of a version (`version 2 only`), whose
   words LicenseID does not give. *Found 2026-12-31, review.*
-- [ ] **A harmless sentence with a word of limit in a GNU `how to apply` is a near miss
-  (low).** `Foo includes libbar, used with permission of Bar Inc.`: a word counts there,
-  not a phrase, but in the line that says what the program does. None in 9,443 real
-  texts. *Found 2026-12-31, review.*
+- [ ] **A harmless sentence with a word of limit in a `how to apply` is a near miss
+  (low).** `Foo includes libbar, used with permission of Bar Inc.` in that of a GNU
+  licence, `Commercial support is available.` in that of Apache-2.0: a word counts
+  there, not a phrase, but in the line that says what the program does (in an HTML
+  file there too). None in 9,443 real texts. *Found 2026-12-31, review.*
+- [ ] **A GPL-2.0 text whose notice is given for two holders is a near miss (low).**
+  LicenseID takes the second notice into the address of the Free Software Foundation, a
+  filled variable, not an optional part. *Found 2026-12-31, review.*
 - [ ] **A changed term in an optional part of a licence is found only by an added word
   of limit (low).** `makes representations` or `makes strong representations` for
   `makes no representations` in HPND: concluded `HPND`. Counting every difference
