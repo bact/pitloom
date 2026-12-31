@@ -74,7 +74,7 @@ _WORD: Final = re.compile(r"[A-Za-z0-9]+|[^\W_A-Za-z0-9]+")
 _WORD_OR_BRACKET: Final = re.compile(r"[()]|[^\s()]+")
 _WORD_OF_A_NAME: Final = re.compile(r"[\w+]+")
 #: The version a word ends with (``GPLv3``, ``Apache2``), or is.
-_VERSION: Final = re.compile(r"(?i:v?\d+)$")
+_VERSION: Final = re.compile(r"(?i:v?(?<!\d)\d+)$")
 _LICENCE_WORDS: Final = frozenset({"licence", "licences", "licenses"})
 #: Words of a licence's name that tell none (:func:`_words`).
 _COMMON_WORDS: Final = frozenset({"license", "the", "version"})

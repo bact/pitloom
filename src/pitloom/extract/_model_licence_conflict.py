@@ -67,7 +67,7 @@ def read_value(text: str) -> LicenseStatement:
     return cast(LicenseStatement, read_statement(text, source, beside_stated=True))
 
 
-_LAST_WORD = re.compile(r"[^\w+]+licen[cs]e\W*$")
+_LAST_WORD = re.compile(r"(?<=[^\w+])licen[cs]e$")
 #: What two spellings of one name may differ in: all but a letter, a digit,
 #: a ``+`` and the point inside a version.
 _FILLER = re.compile(r"[^\w+.]|_|(?<!\d)\.|\.(?!\d)")
@@ -77,7 +77,11 @@ def spelling(text: str) -> str:
     """The name *text* with no spaces, signs, case and last word *License*:
     ``CreativeML Open RAIL-M`` is the card's ``creativeml-openrail-m``."""
     words = same_words(text).casefold()
-    return _FILLER.sub("", _LAST_WORD.sub("", words)) or words
+    end = len(words)
+    while end and not (words[end - 1].isalnum() or words[end - 1] == "_"):
+        end -= 1
+    last = _LAST_WORD.search(words[:end])
+    return _FILLER.sub("", words[: last.start()] if last else words) or words
 
 
 def licences_agree(left: str, right: str) -> bool:

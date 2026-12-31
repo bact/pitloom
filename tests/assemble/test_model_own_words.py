@@ -20,11 +20,12 @@ from pathlib import Path
 import pytest
 
 from pitloom.assemble import generate_model_sbom, generate_project_sbom
+from pitloom.extract._license_text_match import ask_detector
 from pitloom.messages import CodedFileNotFoundError, CodedTypeError
 from tests._author_routes import isolate
 from tests._code_records import coded
 from tests._license_graph import license_targets
-from tests._root_licence import APACHE_TEXT, MIT_TEXT
+from tests._root_licence import APACHE_TEXT, MIT_TEXT, graph_of_sbom
 from tests._wheel_models import safetensors_bytes
 from tests.extract.ai_model.gguf_builders import gguf_file, text_kv
 
@@ -283,3 +284,53 @@ def test_the_licence_folder_a_caller_gives(
     with pytest.raises(CodedTypeError, match="^licence_folder: must be a path"):
         generate_model_sbom(model, licence_folder=3)  # type: ignore[arg-type]
     assert not [code for code, _ in coded(caplog) if code == "file-unreadable"]
+
+
+_GNU = [
+    ("GPL", "General Public License", "2"),
+    ("GPL", "General Public License", "3"),
+    ("LGPL", "Lesser General Public License", "2.1"),
+    ("LGPL", "Lesser General Public License", "3"),
+    ("AGPL", "Affero General Public License", "3"),
+    ("GFDL", "Free Documentation License", "1.3"),
+]
+
+
+@pytest.mark.parametrize("ending", ["only", "or later", "or any later version"])
+@pytest.mark.parametrize("is_long", [False, True], ids=["short", "long"])
+@pytest.mark.parametrize(("short", "name", "version"), _GNU, ids=lambda one: one[:4])
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_a_gnu_licence_or_later_is_not_concluded_as_one_version_only(
+    tmp_path: Path, short: str, name: str, version: str, is_long: bool, ending: str
+) -> None:
+    """By the text of the licence, which does not say which of the two it is. A
+    name in full with *or later* is not read as an id: none is concluded."""
+    stated = f"GNU {name if is_long else short}, version {version} {ending}"
+    folder = _safetensors(tmp_path / "m", stated)
+    listed = f"{short}-{version if '.' in version else version + '.0'}"
+    text = ask_detector(lambda d: d.db.get_search_text(f"{listed}-only"))
+    assert text
+    (folder / "LICENSE").write_text(text, encoding="utf-8")
+    graph = graph_of_sbom(generate_model_sbom(folder))
+    found = license_targets(graph, ("hasConcludedLicense",))
+    if short == "GFDL":  # its text is not told from that with invariants
+        assert found == []
+    elif ending == "only":
+        assert found == [f"{listed}-only"]
+    else:
+        assert found == ([] if is_long else [f"{listed}-or-later"])
+
+
+@pytest.mark.parametrize("by_card", [False, True], ids=["file", "card"])
+def test_words_beside_a_link_to_a_licence_are_a_statement(
+    tmp_path: Path, by_card: bool, caplog: pytest.LogCaptureFixture
+) -> None:
+    value = "Proprietary, see https://acme.example/LICENSE"
+    folder = _safetensors(tmp_path / "m", None if by_card else value)
+    (folder / "LICENSE").write_bytes(MIT_TEXT)
+    (folder / "README.md").write_text(f"---\nlicense: '{value}'\n---\n")
+    graph = graph_of_sbom(generate_model_sbom(folder, enrich=by_card))
+    assert sorted(license_targets(graph, _KINDS[:1])) == ["MIT", value]
+    assert license_targets(graph, _KINDS[1:]) == []
+    said = [code for code, _ in coded(caplog)]
+    assert said.count("license-conflict/license-file") == 1

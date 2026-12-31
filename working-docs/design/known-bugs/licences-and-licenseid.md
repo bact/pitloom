@@ -248,7 +248,8 @@ entries are in
   `WARNING:` names one file. *Found 2026-12-31, review.*
 - [ ] **A project's `MIT non-commercial` beside an MIT file is concluded `MIT` (S).**
   The value names no SPDX licence and is passed over, with an `INFO:`, so its other
-  words are lost, in any script. A model's differs. *Found 2026-12-31.*
+  words are lost, in any script (so in `Proprietary, see https://acme.com/LICENSE`,
+  as the text of `license`). A model's differs. *Found 2026-12-31.*
 - [ ] **A model's licence name with a word for "licence" or "see" in another script
   is said to differ (low).** `MIT` and the Chinese for "licence" or "(see LICENSE)",
   beside an MIT file: both declared, none concluded, a false `WARNING:`.
@@ -259,3 +260,11 @@ entries are in
 - [ ] **A model card that could not be read does not leave the licence open (low).**
   An MIT licence file beside it is concluded `MIT`, on the Hub (HTTP 500) and in a
   folder with `--enrich`. *Found 2026-12-31, review.*
+- [ ] **Some names of a model's licence are said to differ from its own file (low).**
+  `ASLv2`, `three-clause BSD`, and a GNU name in full with *or later* beside the
+  licence's text: none concluded. In short (`GNU GPL v3 or later`) it is read. The
+  shared `_GNU_SPELLINGS` could read the full names, for projects too.
+  *Found 2026-12-31, review.*
+- [ ] **With no LicenseID database a model's `MIT 2.0` is taken for `MIT` (low).** So
+  is `BSD 2` for `BSD-3-Clause`: the versions are not compared.
+  *Found 2026-12-31, review.*

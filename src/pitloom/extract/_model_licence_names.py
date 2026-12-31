@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Final
 from licenseid.urlkey import url_key
 
 from pitloom.extract._license_text_match import ask_detector
-from pitloom.extract._license_words import listed_name
+from pitloom.extract._license_words import listed_name, respelled
 from pitloom.extract._model_licence_conflict import (
     licences_agree,
     names_no_licence_value,
@@ -77,6 +77,17 @@ _CREATIVE_COMMONS: Final = "creative commons "
 #: Words of a listed name that a value leaves out, those of the version aside.
 _LEFT_OUT: Final = _NAMING_NONE | {"gnu", "international", "only"}
 _NAME_PART: Final = re.compile(r"\d+(?:\.\d+)*|[^\W\d_]+|\+")
+#: More characters than a licence's name, on a line of its own, has. A longer text
+#: is not compared as a name, which the patterns here rely on for their time.
+_NAME_CHARACTERS: Final = 200
+#: ``or any later version``, or the ``+`` of ``v3+``.
+_LATER: Final = re.compile(
+    r"\b(?:and|or)\W+(?:at\s+your\s+option\W+)?(?:any\s+)?(?:higher|later|newer)\b"
+    r"|\d\+",
+    re.IGNORECASE,
+)
+_ONLY: Final = re.compile(r"\bonly\b", re.IGNORECASE)
+_URL: Final = re.compile(r"\w+://[^\s()<>\[\]\"']+")
 _LANGUAGE: Final = re.compile(r"\.[a-z]{2}(?=\.html$)")
 
 
@@ -151,10 +162,24 @@ def _is_named_by(name: str, found: str) -> bool:
     )
 
 
+def _is_beyond(text: str, found: Sequence[str]) -> bool:
+    """Whether *text* names none of the licences *found*, ids, whatever its words
+    are: it is longer than a name, or it states the later versions too, or one
+    version *only*, which *found* does not. A GNU name in short (``GNU GPL v3 or
+    later``) is read with its variant, by the rules of a project."""
+    if len(text) >= _NAME_CHARACTERS:
+        return True
+    is_later = any(one.endswith(("-or-later", "+")) for one in found)
+    pattern = _ONLY if is_later else _LATER
+    return bool(pattern.search(text)) and respelled(read_value(text)) is None
+
+
 def names_one_of(text: str, found: Sequence[str]) -> bool:
     """Whether *text*, a value or a line, is a name of one of the licences
     *found*, or the URL of its page, with words that name none beside it or not
     (``MIT License (see LICENSE)``)."""
+    if _is_beyond(text, found):
+        return False
     names = {text} if "://" in text else {text, _name_in(text)} - {""}
     return any(_is_named_by(name, one) for name in names for one in found)
 
@@ -168,17 +193,22 @@ def states_another_licence(
     or Acme``) is enough: the one found is not what the model states; so are more
     terms (``MIT, other terms``). Not a value that names none (``other``, ``Dual``,
     ``Custom Terms``, ``see LICENSE``, a link to one of the files), nor one that
-    names one found (``Apache``, ``MIT/X11``)."""
+    names one found (``Apache``, ``MIT/X11``). A URL in *text* is a link to one of
+    the files, or a page of a licence found, else it is of another."""
     if not found or names_no_licence_value(text) or read_value(text).expression:
         return False
-    is_link = "://" in text
-    if is_link and text.rstrip("/").rpartition("/")[2] in file_names:
-        return False
+    if _is_beyond(text, found):
+        return True
+    for link in _URL.findall(text):
+        last = link.rstrip("/.,;").rpartition("/")[2]
+        if last not in file_names and not names_one_of(link.rstrip(".,;"), found):
+            return True
+    text = _URL.sub(" ", text)
     if _MORE_TERMS.search(text) and _name_in(_MORE_TERMS.sub(" ", text)):
         return True
     if names_one_of(text, found):
         return False
     # the version after a comma is that of the name before it
-    parts = [text] if is_link else _CHOICE.split(_VERSION_WORD.sub(" v", text))
+    parts = _CHOICE.split(_VERSION_WORD.sub(" v", text))
     names = [name for part in parts if (name := _name_in(part))]
     return not all(names_one_of(name, found) for name in names)

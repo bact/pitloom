@@ -283,8 +283,12 @@ the model's own folder is another
   (`ASL 2.0`, `Expat`) and the URL of its page. Any other word, in any script, is
   more than the name, and differs (`MIT non-commercial`), as does `MIT, other
   terms`. Of several names (`MIT and Acme Licence`, `MIT or Acme Licence`) each
-  must be that of a file. A value that names none (`Dual`, `see LICENSE`) is
-  passed over, with one `INFO:`;
+  must be that of a file. A value that names none (`Dual`, `see LICENSE`, a link
+  to a file of the licence file's name) is passed over, with one `INFO:`; words
+  beside a link are read as any others. `GNU General Public License, version 3 or
+  later` differs from the text of the GPL, which does not say *or later*; in short
+  (`GPL version 3 or later`) it is read, and concluded. A value of 200 characters
+  or more is no name, and differs;
 - a list of licences that does not say how they combine (a card with
   `[mit, apache-2.0]`): each is declared, none is concluded. That is no
   difference, so there is no `conflict` and no line, unless a licence file
