@@ -20,8 +20,9 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_model_sbom
-from pitloom.assemble.spdx3._model_licences import model_licences
+from pitloom.assemble.spdx3._model_licences import model_licences, own_licences
 from pitloom.core import claim as cm
+from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.extract._license_detect import LICENSE_FILES_MAX
 from pitloom.extract.remote._hub_claims import HubRepo
@@ -281,3 +282,9 @@ def test_a_card_that_names_no_licence_is_said_as_that_of_a_local_folder(
     assert len(hub[0]) == (text == MIT_TEXT)
     # a placeholder is no claim, so it has no outcome
     assert len(hub[1]) == (text == MIT_TEXT and stated != "unknown")
+
+
+@pytest.mark.parametrize("stated", [None, ""])
+def test_a_model_that_states_no_licence_declares_none(stated: str | None) -> None:
+    found = own_licences(AiModelMetadata(name="m", license=stated))
+    assert (found.declared, found.concluded, found.record) == ((), None, None)
