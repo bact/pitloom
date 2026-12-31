@@ -16,6 +16,7 @@ from __future__ import annotations
 import math
 import os
 import re
+from collections.abc import Collection
 from typing import Final
 
 from pitloom.core.given_path import given_spelling
@@ -41,6 +42,9 @@ FAILURE_CHARACTERS: Final = 500
 #: :data:`~pitloom.messages._lines.LONGEST_LINE` and keeps its code; the
 #: name itself is read and compared in full.
 NAME_CHARACTERS: Final = 500
+
+#: The most names :func:`names_text` shows.
+NAMES_SHOWN: Final = 5
 
 #: What follows a name cut to :data:`NAME_CHARACTERS`.
 NAME_CUT_MARK: Final = "..."
@@ -213,6 +217,15 @@ def escaped_name(text: str) -> str:
     escaped, so an escape (``\\t``, ``\\x1b``) cannot stand between a
     credential and what the masker reads before it."""
     return escaped_literal(cut_name(text))
+
+
+def names_text(names: Collection[str]) -> str:
+    """*names*, file names a caller writes into a ``files`` field: sorted,
+    each by :func:`escaped_name`, comma-separated, at most
+    :data:`NAMES_SHOWN`, then ``and N more``."""
+    shown = ", ".join(escaped_name(name) for name in sorted(names)[:NAMES_SHOWN])
+    more = len(names) - NAMES_SHOWN
+    return f"{shown} and {more} more" if more > 0 else shown
 
 
 def url_text(url: str) -> str:

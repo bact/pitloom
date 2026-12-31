@@ -164,7 +164,7 @@ A near miss may also have the licence's own terms:
 
 - a word misspelt, `any` for `those` in Apache-2.0, or `program` for `software` in MIT;
 - a holder's name where the licence's text has no place for one (another's for the
-  Python Software Foundation's in `PSF-2.0`) or, before LicenseID 0.11.2, at its very
+  Python Software Foundation's in `PSF-2.0`) or, with an older LicenseID, at its very
   end (`BSD-2-Clause-Views`), or one that holds a word of limit (`Only Connect Ltd`,
   `No Starch Press`) or, in small letters or in capitals, of use, purpose or time
   (`browser-use`, `BROWSER USE`, `Acme for use in NetBSD`);
