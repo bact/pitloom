@@ -119,7 +119,9 @@ A word added, left out or changed counts. These do not:
 - what the licence lets each author fill in or leave out (the copyright lines,
   the holder's name in the third clause of a BSD text, a title). A word of limit in
   a copyright line or a holder's name counts (`for students only`, `not for sale`),
-  but not one that is part of a name with capitals (`Agent Paid Ltd`);
+  but not one that is part of a name with capitals in a copyright line (`Agent Paid
+  Ltd`). In a holder's name, so does a word of use, purpose or time (`academic use`,
+  `within 30 days`);
 - the address of the Free Software Foundation, old or new, a link, whatever it
   says, and years added.
 

@@ -136,8 +136,8 @@ and this project adheres to
   file, no longer leaves it concluded: it is a near miss ([#1042])
 - Comparing the texts of licence files is capped, per file and per package; past
   the cap none is concluded (`[over-cap]`) ([#1042])
-- A licence text whose last name is replaced by `not for resale` is a near miss, also
-  with LicenseID 0.11.2 ([#000])
+- A licence text with a limit for a holder's name (`academic use`, `not for resale`) is
+  a near miss, also as the last name with LicenseID 0.11.2 ([#000])
 
 ## [0.26.0] - 2026-12-30
 

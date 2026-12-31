@@ -180,7 +180,7 @@ without prior written authorization from """
 
 
 @pytest.mark.parametrize(
-    "limit", ["non-commercial use only", "not for resale", "evaluation use only"]
+    "limit", ["non-commercial use only", "not for resale", "academic use"]
 )
 def test_a_limit_for_the_last_name(detector: LicenseDetector, limit: str) -> None:
     del detector

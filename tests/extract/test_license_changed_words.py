@@ -187,9 +187,14 @@ def _notice(text: str, **fields: object) -> TextRun:
 @pytest.mark.parametrize(
     ("run", "changed"),
     [
-        (_filled("holders", "Acme and others", accepted=True), False),
         (_filled("holders", "Acme for a fee", accepted=True), True),
         (_filled("the holder", "the not for resale", accepted=True), True),
+        *(
+            (_filled("the holder", f"the 3 {word}", accepted=True), True)
+            for word in "use uses purpose purposes within days".split()
+        ),
+        (_filled("holders", "Academic Press", accepted=True), False),
+        (_filled("holders use", "Acme use", accepted=True), False),
         # words a template's own text may hold
         (_filled("holders", "Acme Limited may not", accepted=True), False),
         (_filled("holders", "Acme Limited", accepted=False, open=True), True),
@@ -205,7 +210,7 @@ def _notice(text: str, **fields: object) -> TextRun:
         (_filled("software", "materials", accepted=True, open=False), False),
         (_filled("software", "software in object form", accepted=False), True),
         # a copyright notice: a word of a name
-        (_notice("Copyright May 2025 Agent Paid Ltd"), False),
+        (_notice("Copyright May 2025 Agent Paid Ltd, Browser Use"), False),
         (_filled("isc copyright year owner", "2025 Agent Paid", accepted=True), False),
         (_filled("isc copyright year owner", "2025 Ann, not", accepted=True), True),
         # the holder's name in a clause, where ``may not`` stands beside it

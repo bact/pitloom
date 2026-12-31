@@ -54,17 +54,27 @@ _HARMLESS_ADDED: Final = frozenset(
     }
 )
 
-#: Words of negation, fee, permission or limit: one of them where a name may
-#: stand is no part of a name.
+#: Words of negation, fee, permission or limit: one of them where a name or a
+#: copyright notice may stand is no part of a name.
 _TERM_WORDS: Final = frozenset(
     "charge charges commercial commercially cost except fee fees forbidden must "
     "never no noncommercial nor only paid pay permission permit permitted price "
     "prohibit prohibited resale restricted sale sell shall sold unless".split()
 )
+#: The same and words of use, purpose and time, where a name may stand. Not in a
+#: copyright notice, whose holder may be ``Browser Use``.
+_TERM_WORDS_OF_NAME: Final = _TERM_WORDS | {
+    "days",
+    "purpose",
+    "purposes",
+    "use",
+    "uses",
+    "within",
+}
 #: The same, which a template's own words around a name may hold (``may not``
 #: of a BSD clause), or a company's (``limited``): they count only where the
 #: template does not take the words.
-_TERM_WORDS_NOT_TAKEN: Final = _TERM_WORDS | {"limited", "may", "non", "not"}
+_TERM_WORDS_NOT_TAKEN: Final = _TERM_WORDS_OF_NAME | {"limited", "may", "non", "not"}
 #: Those of a copyright notice, where a company and a month (``May 2024``) stand.
 _TERM_WORDS_OF_NOTICE: Final = _TERM_WORDS | {"non", "not"}
 #: Those of them a holder may be named by (``Agent Paid Ltd``).
@@ -244,7 +254,7 @@ def _limits(run: TextRun) -> set[str]:
             limits -= {"except", "unless"}
     else:
         taken = run["accepted"] is True
-        limits = new & (_TERM_WORDS if taken else _TERM_WORDS_NOT_TAKEN)
+        limits = new & (_TERM_WORDS_OF_NAME if taken else _TERM_WORDS_NOT_TAKEN)
     if is_notice and len(limits) == 1 and limits <= _NAME_WORDS:
         limits = {word for word in limits if not _is_name(run, word)}
     return limits
