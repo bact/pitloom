@@ -36,6 +36,7 @@ from pitloom.core.url_masking._netloc import mask_netlocs
 from pitloom.core.url_masking._params import mask_free_params
 from pitloom.core.url_masking._scan import masked_once
 from pitloom.core.url_masking._spaces import (
+    without_separator_spaces,
     without_url_spaces,
     without_value_spaces,
 )
@@ -279,16 +280,24 @@ def _first_masked_level(
 def _masked_formats(text: str, *, line: bool, free_params: bool) -> str:
     """:func:`masked_given_path` of *text* as written: a format character,
     then a tab, CR or LF in a URL
-    (:func:`~pitloom.core.url_masking._spaces.without_url_spaces`), dropped
-    when that shows a credential."""
+    (:func:`~pitloom.core.url_masking._spaces.without_url_spaces`), then
+    both and the other white space of a separator
+    (:func:`~pitloom.core.url_masking._spaces.without_separator_spaces`),
+    dropped when that shows a credential."""
     if line or free_params:
         text = without_value_spaces(text)
     masked = _masked_unformatted(text, line=line, free_params=free_params)
-    plain = without_url_spaces(masked)
-    if plain == masked:
-        return masked
-    more = _masked(plain, line=line, free_params=free_params)
-    return masked if more == plain else more
+    plain = without_format(masked)
+    joined = without_separator_spaces(plain)
+    readings = [without_url_spaces(masked)]
+    if joined != plain:
+        readings.insert(0, without_url_spaces(joined))
+    for reading in readings:
+        if reading != masked:
+            more = _masked(reading, line=line, free_params=free_params)
+            if more != reading:
+                return more
+    return masked
 
 
 def _masked_unformatted(text: str, *, line: bool, free_params: bool) -> str:

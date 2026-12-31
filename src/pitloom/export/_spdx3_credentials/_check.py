@@ -28,6 +28,7 @@ from pitloom.core.unkept_params import (
     strip_unkept,
     without_mint,
 )
+from pitloom.core.unshown import raw_start
 from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import (
     URL_AS_PATH_RE,
@@ -42,6 +43,7 @@ from pitloom.export._spdx3_credentials._find import (
 from pitloom.export._spdx3_credentials._hit import holds_masks_alone, url_words
 from pitloom.export._spdx3_credentials._mask import Stated
 from pitloom.export._spdx3_credentials._places import as_url
+from pitloom.export._spdx3_credentials._unshown import shown_or_hidden
 from pitloom.messages.url_credentials import (
     refused_error,
     say_accepted,
@@ -144,7 +146,7 @@ def _check(
         if item.finding.weak:
             _say_weak(item.shown, as_written, weak_said)
         elif policy.accepts_value(item.value):
-            say_accepted(item.shown, item.fingerprint)
+            say_accepted(_named(item)[0], item.fingerprint)
         else:
             unaccepted.append(item)
     for text in (*stated.masked, *stated.as_written):
@@ -153,12 +155,26 @@ def _check(
     _warn_stale(policy, [*findings, *hidden], _document_name(graph))
     if not policy.refuse:
         for item in unaccepted:
-            say_written(item.shown, item.element, item.pointer, item.fingerprint)
+            say_written(*_named(item), item.fingerprint)
         return
     if unaccepted:
         for item in unaccepted:
-            say_refused(item.shown, item.element, item.pointer, item.fingerprint)
+            say_refused(*_named(item), item.fingerprint)
         raise refused_error(len(unaccepted)) from None
+
+
+def _named(item: GraphFinding) -> tuple[str, str, str]:
+    """What a line names *item*, a strong finding, by: its value, its element
+    and its field, each only when masking leaves no credential in it
+    (:func:`~pitloom.export._spdx3_credentials._unshown.shown_or_hidden`)."""
+    shown = shown_address(item.shown)
+    masked = shown if item.shown == item.value else shown_address(item.value)
+    start = raw_start(item.value, masked)
+    return (
+        shown_or_hidden(shown, start),
+        shown_or_hidden(item.element, start),
+        shown_or_hidden(item.pointer, start),
+    )
 
 
 def _masked_in_records(stated: Stated, written: set[str]) -> list[GraphFinding]:

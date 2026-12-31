@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-29
-Last-Modified: 2026-12-30
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -210,3 +210,16 @@ release ships.
   tar that Python reads as whole is another entry
   ([extraction-and-fragments.md](extraction-and-fragments.md)).
   *Found 2026-12-30, a review.*
+- [x] **A model name over the cap, or a CRFsuite label, that is a URL is cut
+  inside its password (security, low).** `cap_model_name`
+  (`core/model_name_cap.py`) and `_shown` (`extract/ai_model/crfsuite.py`) cut
+  a value the SBOM states: the start of the password stays, with no `@host` to
+  tell it by. Masking first changes an identity, so it needs a ruling.
+  Fixed by #1040: a cut never falls inside a credential.
+  *Found 2026-12-28, review of the loose forms.*
+- [x] **White space inside a URL's separator hides its credential (S).** An author's
+  name reached the SBOM's check with a space there; a model card's dataset or base
+  model can state one.
+  Fixed by #0000: the detector and the masker drop it
+  (`core/url_masking/_spaces.py`); the SBOM states the value as written.
+  *Found 2026-12-26, second review of the requirement credentials.*

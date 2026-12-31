@@ -127,6 +127,9 @@ _ALLOWED: dict[tuple[str, str], str] = {
         "int(text) only, for the argparse type= callables byte_budget and "
         "positive_byte_ceiling"
     ),
+    ("plugins/hatch.py", "PitloomBuildHook.initialize"): (
+        "it always raises: the error, or one of its class with the text masked"
+    ),
 }
 
 #: Packages (relative to src/pitloom) that import nothing of Pitloom's, so
