@@ -207,22 +207,24 @@ def checked_apart(
     budget: CompareBudget | None = None,
 ) -> tuple[WordCheck, str]:
     """:func:`checked_words` of *licence* in a *text* that holds the texts of *others*
-    whole and not its own, with the part of *text* it is at: without *others*
-    (:func:`_without_others`), and, when it is not found so, in all of *text*, for
-    one of those may have been found in its place. That part may be the text of a
-    like licence, whole or changed: the caller asks. It is empty when LicenseID tells
-    no place (HTML). The problem is :data:`TOO_MUCH_TEXT` when *budget* does not
-    reach. Raises what LicenseID raises."""
+    whole and not its own, with the text that its place is one of: *text* without
+    *others* (:func:`_without_others`), else *text*, for one of those may have been
+    found in its place (:func:`_beside_whole`). The place may be that of a like
+    licence, whole or changed: the caller asks. It is ``None`` when the licence is
+    not located or LicenseID tells no place (HTML). The problem is
+    :data:`TOO_MUCH_TEXT` when *budget* does not reach. Raises what LicenseID
+    raises."""
     asked = _Asked(detector, budget or CompareBudget())
     licence = listed_id(licence)
     left = _listed(others, licence)
     try:
         found, rest = _without_others(asked, text, licence, left)
         if found.problem is not None and left:
-            found, rest = asked.words(text, licence), text
+            beside = _beside_whole(asked, text, licence, left)
+            found, rest = (found, rest) if beside is None else (beside, text)
     except _SpentError:
         return WordCheck(problem=TOO_MUCH_TEXT), ""
-    return found, "" if found.place is None else rest[slice(*found.place)]
+    return found, rest
 
 
 def _listed(licences: Iterable[str], but: str) -> list[str]:
@@ -252,3 +254,17 @@ def _without_others(
         if not found.is_changed:
             break
     return found or asked.words(text, licence), text
+
+
+def _beside_whole(
+    asked: _Asked, text: str, licence: str, others: Sequence[str]
+) -> WordCheck | None:
+    """The words of *licence* in *text*, unless what is at its place is the text of
+    one of *others* (``X11`` for ``MIT``), or runs into it: each is found beside."""
+    found = asked.words(text, licence)
+    if found.place is None:
+        return None
+    rest = _without(text, [found.place])
+    if any(asked.words(rest, other).problem is not None for other in others):
+        return None
+    return found

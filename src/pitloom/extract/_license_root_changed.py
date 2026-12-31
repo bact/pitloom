@@ -56,11 +56,9 @@ log = logging.getLogger(__name__)
 
 __all__ = ["with_changed_texts"]
 
-#: How many licences a changed text is compared with, to tell the closest.
+#: How many of the licences ranked for a text a changed one is compared with, to
+#: tell the closest.
 RIVALS: Final = 5
-#: What reading a part of a text costs, in comparisons of it: those with the
-#: rivals, and matching it.
-READING_COST: Final = 2 * RIVALS
 
 
 def with_changed_texts(
@@ -160,39 +158,47 @@ def _changed_apart(
         lambda detector: checked_apart(detector, read.text, licence, held, budget),
         declared=True,
     )
-    if found is None or not found[1] or not budget.take(READING_COST * len(found[1])):
+    if found is None or found[0].place is None:
         return None
-    words, part = found
+    words, (start, end) = found[0], found[0].place
+    size = end - start
+    text = found[1][start:]
+    if words.size > len(text[:size].split()):
+        return None  # more words differ than are there: most are of another text
+    if not budget.take(RIVALS * len(text)):
+        return None
     if not words.is_changed:
         source = StatementSource(read.statement.label, read.statement.path)
-        alone = read_statement(part, source, beside_stated=True)
+        alone = read_statement(text[:size], source, beside_stated=True)
         if alone is None or alone.outcome != NEAR_MISS:
             return None
     is_closest = ask_detector(
-        lambda detector: _is_closest(detector, part, licence, words), declared=True
+        lambda detector: _is_closest(detector, text, licence, (words.size, size)),
+        declared=True,
     )
     return words if is_closest else None
 
 
 def _is_closest(
-    detector: LicenseDetector, part: str, licence: str, words: WordCheck
+    detector: LicenseDetector, text: str, licence: str, own: tuple[int, int]
 ) -> bool:
-    """Whether none of the first :data:`RIVALS` licences that LicenseID ranks for
-    *part* has its text unchanged there, or differs from it in fewer words than
-    *licence*, whose *words* were compared. The words of *part* that a rival's text
-    does not reach are different ones too."""
+    """Whether no other licence is closer to what *text* starts with: *licence*, with
+    its *own* count of words that differ, and the place it ends. None is, of the
+    first :data:`RIVALS` that LicenseID ranks there and whose place overlaps. The
+    words that only one of the two places has differ from the other licence."""
+    size, end = own
     with relay_licenseid_warnings(guesses=False):
-        rows = detector.detect(part)
-    ranked = [listed_id(str(row["expression"])) for row in rows]
-    for rival in dict.fromkeys(ranked[:RIVALS]):
-        if rival == listed_id(licence):
+        # as far again is read: another licence may have terms there, and the texts
+        # after it would be ranked before it
+        rows = detector.detect(text[: 2 * end])[:RIVALS]
+    for rival in dict.fromkeys(listed_id(str(row["expression"])) for row in rows):
+        found = checked_words(detector, text, rival)
+        if rival == listed_id(licence) or found.place is None:
             continue
-        check = checked_words(detector, part, rival)
-        if check.place is None:
-            continue
-        start, end = check.place
-        beside = f"{part[:start]} {part[end:]}".split()
-        if not check.is_changed or check.size + len(beside) < words.size:
+        start, rival_end = found.place
+        unread = len(text[:start].split()) + len(text[rival_end:end].split())
+        beyond = len(text[end:rival_end].split())
+        if start < end and found.size + unread < size + beyond:
             return False
     return True
 

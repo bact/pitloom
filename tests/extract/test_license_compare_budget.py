@@ -176,3 +176,80 @@ def test_a_part_whose_words_are_the_licence_s_is_read_alone(detector: Any) -> No
     read = RootRead(statement, RootLicence(text, ""), "L", text, None)
     assert changed.with_changed_texts([read], ["ISC"]) == [read]
     assert detector.detect.called
+
+
+@pytest.mark.parametrize(
+    ("count", "rival", "of_isc", "is_near"),
+    [
+        # none, one or both of the ten words of each part differ, of the two a text has
+        (1, (0, 1.0, 1), 2, False),
+        (1, (0, 0.5, 1), 2, True),
+        (1, (0.5, 1.0, 1), 2, True),
+        (1, (0, 2.0, 1), 2, False),
+        (1, (1.0, 2.0, 0), 1, True),
+        (5, (0, 1.0, 1), 2, False),
+        (6, (0, 1.0, 1), 2, True),
+        # more words than the part has
+        (0, (0, 1.0, 1), 21, False),
+        (0, (0, 1.0, 1), 20, True),
+    ],
+    ids="closer ends-first starts-later goes-on after last past too-many most".split(),
+)
+def test_the_place_of_a_like_licence_counts(
+    detector: Any,
+    count: int,
+    rival: tuple[float, float, int],
+    of_isc: int,
+    is_near: bool,
+) -> None:
+    """The last of *count* licences ranked is found at (start, end) with a number of
+    words that differ, in units of the part that differs from ISC by *of_isc*."""
+    text, start, end, size = "ten words " * 30, *rival
+    unit = len(text) // 3
+
+    def compare(_: str, licence: str) -> dict[str, object]:
+        if licence == "ISC":
+            runs, place = [{**_CHANGE, "license_text": "not " * of_isc}], (0, unit)
+        elif licence == f"LicenseRef-{count}":
+            runs = [{**_CHANGE, "license_text": "not " * size}] if size else []
+            place = (int(start * unit), int(end * unit))
+        else:
+            return comparison(None, "not located")
+        return {**comparison(runs), "start": place[0], "end": place[1]}
+
+    detector.texts.return_value = []
+    detector.detect.return_value = [
+        row(f"LicenseRef-{n + 1}", texts=[]) for n in range(count)
+    ]
+    detector.compare.side_effect = compare
+    statement = LicenseStatement("L", MATCHED, NO_MATCH, path="L")
+    read = RootRead(statement, RootLicence(text, ""), "L", text, None)
+    (found,) = changed.with_changed_texts([read], ["ISC"])
+    assert (found.statement.outcome == NEAR_MISS) == is_near
+    # further texts would be ranked before it
+    read_to = [call.args[0] for call in detector.detect.call_args_list]
+    assert read_to == ([] if of_isc > 20 else [text[: 2 * unit]])
+
+
+def test_what_tells_the_closest_licence_is_counted(detector: Any) -> None:
+    """The text is compared with each licence ranked for it: past the budget none is."""
+    text = "a text of some length, " * 20
+    rivals = [row(f"LicenseRef-{n}", texts=[]) for n in range(changed.RIVALS + 3)]
+    detector.texts.return_value = []
+    detector.detect.return_value = rivals
+    detector.compare.return_value = {
+        **comparison([_CHANGE]),
+        "start": 0,
+        "end": len(text),
+    }
+    statement = LicenseStatement("L", MATCHED, NO_MATCH, path="L")
+    read = RootRead(statement, RootLicence(text, ""), "L", text, None)
+    needed = (1 + changed.RIVALS) * len(text)
+    for limit, count in ((needed - 1, 1), (needed, 1 + changed.RIVALS)):
+        detector.compare.reset_mock()
+        cap = Cap(limit, "character", "x")
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(changed, "PACKAGE_CAP", cap)
+            (found,) = changed.with_changed_texts([read], ["ISC"])
+        assert detector.compare.call_count == count
+        assert (found.over_cap is None) == (limit == needed)
