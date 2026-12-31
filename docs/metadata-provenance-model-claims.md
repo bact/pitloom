@@ -288,12 +288,14 @@ property.tokenizer_vocabulary_size: Source: tokenizer.json | Kind: companion-fil
 A model file read whose weights Pitloom does not count has a parameter
 count claim `Basis: not-measured` and a [source
 outcome](metadata-provenance-source-outcomes.md) `partial` with the same
-`Reason` and `Note`, one of these two.
+`Reason` and `Note`, one of these two. A count not summed because the file
+contradicts itself or a tensor dimension cannot be a size has the claim only,
+`Reason: source-malformed`, and no outcome.
 
 | Key | Word | Meaning |
 | --- | --- | --- |
 | `Reason` | `weights-undecoded` | The model file was read and gave entries, and the stored bytes of its weights are not the weights yet: an operation Pitloom does not perform (decompression, de-quantisation, a lookup-table expansion) stands between, so nothing was counted from them (a Core ML ML Program with compressed weights, `Note: mlProgram: compressed weights`). Only for a model type whose weights Pitloom has a rule to count; for another type the reason is `format-unsupported`. |
-| `Reason` | `format-unsupported` | On `partial`: the file was read and gave entries, and one part of it, named in `Note`, is in a form Pitloom does not interpret (a Core ML model type whose weights Pitloom has no rule to count: `Note: neuralNetwork`). On `failed` it keeps its meaning: the reader could not read the file. |
+| `Reason` | `format-unsupported` | On `partial`: the file was read and gave entries, and one part of it, named in `Note`, is in a form Pitloom does not interpret (a Core ML model type whose weights Pitloom has no rule to count: `Note: neuralNetwork`; a tensor dimension that is unknown or symbolic: `Note: a tensor dimension has no fixed size`). On `failed` it keeps its meaning: the reader could not read the file. |
 
 A model type that holds no weights (a Core ML `identity` or `normalizer`)
 has no parameter count claim and no outcome: there is nothing to count.

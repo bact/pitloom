@@ -43,16 +43,18 @@ from pitloom.extract.ai_model._hdf5_warnings import (
     log_member_problem,
     log_training_config_problem,
 )
+from pitloom.extract.ai_model._keras_config_parts import (
+    ConfigLayout,
+    ConfigShapeError,
+    member_object,
+    member_text,
+)
 from pitloom.extract.ai_model.archive_member import read_archive_member
 from pitloom.extract.ai_model.hdf5_config import (
     MODEL_CONFIG_FIELDS,
     TRAINING_CONFIG_FIELDS,
-    ConfigLayout,
     ConfigProblem,
-    ConfigShapeError,
     json_object,
-    member_object,
-    member_text,
     parse_model_config_object,
 )
 from pitloom.extract.ai_model.keras_training_config import (
@@ -81,6 +83,7 @@ KERAS_LAYOUT = ConfigLayout(
     skipped_keys=("name", "layers", "dtype"),
     skip_bad_names=True,
     part=CONFIG_MEMBER,
+    list_config=False,
 )
 
 

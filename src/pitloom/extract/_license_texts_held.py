@@ -38,13 +38,11 @@ __all__ = [
     "FILE_CAP",
     "KEPT_ANSWERS",
     "PACKAGE_CAP",
-    "READING_COST",
     "TOO_MUCH_TEXT",
     "CompareBudget",
     "checked_among",
     "checked_apart",
     "checked_words",
-    "is_closest",
     "whole_texts",
 ]
 
@@ -59,11 +57,6 @@ COPIES_CUT: Final = 4
 FILE_CAP: Final = Cap(4_000_000, "character", "per-file-license-comparison")
 #: The same for all the files of a package.
 PACKAGE_CAP: Final = Cap(5_000_000, "character", "per-package-license-comparison")
-#: How many licences a changed text is compared with, to tell the closest.
-RIVALS: Final = 5
-#: What reading a part of a text costs, in comparisons of it: those with the
-#: rivals, and matching it.
-READING_COST: Final = 2 * RIVALS
 #: The problem of a check that did not take place, beside LicenseID's own.
 TOO_MUCH_TEXT: Final = "too much text"
 
@@ -214,22 +207,24 @@ def checked_apart(
     budget: CompareBudget | None = None,
 ) -> tuple[WordCheck, str]:
     """:func:`checked_words` of *licence* in a *text* that holds the texts of *others*
-    whole and not its own, with the part of *text* it is at: without *others*
-    (:func:`_without_others`), and, when it is not found so, in all of *text*, for
-    one of those may have been found in its place. That part may be the text of a
-    like licence, whole or changed: the caller asks. It is empty when LicenseID tells
-    no place (HTML). The problem is :data:`TOO_MUCH_TEXT` when *budget* does not
-    reach. Raises what LicenseID raises."""
+    whole and not its own, with the text that its place is one of: *text* without
+    *others* (:func:`_without_others`), else *text*, for one of those may have been
+    found in its place (:func:`_beside_whole`). The place may be that of a like
+    licence, whole or changed: the caller asks. It is ``None`` when the licence is
+    not located or LicenseID tells no place (HTML). The problem is
+    :data:`TOO_MUCH_TEXT` when *budget* does not reach. Raises what LicenseID
+    raises."""
     asked = _Asked(detector, budget or CompareBudget())
     licence = listed_id(licence)
     left = _listed(others, licence)
     try:
         found, rest = _without_others(asked, text, licence, left)
         if found.problem is not None and left:
-            found, rest = asked.words(text, licence), text
+            beside = _beside_whole(asked, text, licence, left)
+            found, rest = (found, rest) if beside is None else (beside, text)
     except _SpentError:
         return WordCheck(problem=TOO_MUCH_TEXT), ""
-    return found, "" if found.place is None else rest[slice(*found.place)]
+    return found, rest
 
 
 def _listed(licences: Iterable[str], but: str) -> list[str]:
@@ -261,24 +256,16 @@ def _without_others(
     return found or asked.words(text, licence), text
 
 
-def is_closest(
-    detector: LicenseDetector, part: str, licence: str, words: WordCheck
-) -> bool:
-    """Whether none of the first :data:`RIVALS` licences that LicenseID ranks for
-    *part* has its text unchanged there, or differs from it in fewer words than
-    *licence*, whose *words* were compared. The words of *part* that a rival's text
-    does not reach are different ones too."""
-    with relay_licenseid_warnings(guesses=False):
-        rows = detector.detect(part)
-    ranked = [listed_id(str(row["expression"])) for row in rows]
-    for rival in dict.fromkeys(ranked[:RIVALS]):
-        if rival == listed_id(licence):
-            continue
-        check = checked_words(detector, part, rival)
-        if check.place is None:
-            continue
-        start, end = check.place
-        beside = f"{part[:start]} {part[end:]}".split()
-        if not check.is_changed or check.size + len(beside) < words.size:
-            return False
-    return True
+def _beside_whole(
+    asked: _Asked, text: str, licence: str, others: Sequence[str]
+) -> WordCheck | None:
+    """The words of *licence* in *text*, unless what is at its place is the text of
+    one of *others* (``X11`` for ``MIT``), or runs into it: each is whole beside."""
+    found = asked.words(text, licence)
+    if found.place is None:
+        return None
+    rest = _without(text, [found.place])
+    beside = [asked.words(rest, other) for other in others]
+    if any(one.problem is not None or one.is_changed for one in beside):
+        return None
+    return found

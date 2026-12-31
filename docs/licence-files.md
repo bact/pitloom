@@ -211,7 +211,7 @@ one or many: an added `not` in the MIT text above the ISC text leaves a stated `
 with none concluded. A changed text of a licence that is not stated is taken for
 that of bundled code, also when it is much like the one stated: a changed
 `BSD-2-Clause` text is none of `BSD-3-Clause`. It is taken for the licence it differs
-from in the fewest words, of the five that LicenseID ranks first.
+from in the fewest words, of the few that LicenseID ranks first.
 
 The time this takes is bounded. Each comparison counts the characters of the text:
 4,000,000 for one file and 5,000,000 for the files of a package. Past that, no

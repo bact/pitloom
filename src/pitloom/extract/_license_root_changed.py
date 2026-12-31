@@ -22,6 +22,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from pitloom.extract._license_changed_words import WordCheck
+from pitloom.extract._license_closest import is_closest, part_of
 from pitloom.extract._license_relation import holds_licence, terms_of
 from pitloom.extract._license_root_read import RootRead
 from pitloom.extract._license_statement import (
@@ -39,11 +40,9 @@ from pitloom.extract._license_statement import (
 from pitloom.extract._license_text_match import ask_detector
 from pitloom.extract._license_texts_held import (
     PACKAGE_CAP,
-    READING_COST,
     CompareBudget,
     checked_among,
     checked_apart,
-    is_closest,
     whole_texts,
 )
 from pitloom.messages.files import Cap, warn_over_comparison
@@ -143,8 +142,8 @@ def _changed_apart(
 ) -> WordCheck | None:
     """The words of *licence*, which is none of the whole texts *held* by *read*'s,
     if a part of it is a changed text of *licence*: no other licence is closer to
-    that part (:func:`is_closest`). A changed text of a like one (BSD-2-Clause for
-    BSD-3-Clause) is of code the package bundles.
+    that part (:func:`~pitloom.extract._license_closest.is_closest`). A changed text
+    of a like one (BSD-2-Clause for BSD-3-Clause) is of code the package bundles.
 
     The words may look unchanged: LicenseID marks a change that stands where a name
     may (``the name of`` for ``Neither the name of``) when it reads the part, which
@@ -153,12 +152,13 @@ def _changed_apart(
         lambda detector: checked_apart(detector, read.text, licence, held, budget),
         declared=True,
     )
-    if found is None or not found[1] or not budget.take(READING_COST * len(found[1])):
+    part = None if found is None else part_of(*found)
+    if found is None or part is None or not budget.take(part.cost):
         return None
-    words, part = found
+    words = found[0]
     if not words.is_changed:
         source = StatementSource(read.statement.label, read.statement.path)
-        alone = read_statement(part, source, beside_stated=True)
+        alone = read_statement(part.text[: part.size], source, beside_stated=True)
         if alone is None or alone.outcome != NEAR_MISS:
             return None
     closest = ask_detector(

@@ -38,6 +38,16 @@ def _with(text: bytes, old: bytes, new: bytes) -> bytes:
     return changed
 
 
+#: The text of MIT, and a clause.
+_X11 = (
+    MIT_TEXT
+    + b"""
+Except as contained in this notice, the name of the X Consortium shall not be used
+in advertising or otherwise to promote the sale, use or other dealings in this
+Software without prior written authorization from the X Consortium.
+"""
+)
+_MANY = b"Ann Example, Bob Example, Carol Example, Dan Example and all others\n"
 _CHANGED_MIT = _with(
     MIT_TEXT, b"The above copyright", _SENTENCE + b"\n\nThe above copyright"
 )
@@ -74,8 +84,20 @@ def test_a_changed_text_beside_one_other_is_not_concluded(
         ("MIT OR ISC", _CHANGED_MIT, ISC),
         # LicenseID gives the other text as the licence of the whole file
         ("MIT", _CHANGED_MIT, APACHE_TEXT),
+        # the other text is a changed one too
+        (
+            "ISC",
+            _with(ISC, b"is hereby", b"is not hereby"),
+            _with(BSD3, b"must", b"may"),
+        ),
+        # a part of the text is closer to that of MIT, which does not have the rest
+        (
+            "X11",
+            _with(_with(_X11, b"is hereby", b"is not hereby"), b"shall not", b"shall"),
+            ISC,
+        ),
     ],
-    ids="1 ISC MIT MIT-0 2 4 name-ISC name-1 one-of-two Apache".split(),
+    ids="1 ISC MIT MIT-0 2 4 name-ISC name-1 one-of-two Apache changed X11".split(),
 )
 def test_one_word_changed_beside_a_like_text(
     tmp_path: Path, stated: str, text: bytes, beside: bytes, is_first: bool
@@ -98,8 +120,13 @@ def test_one_word_changed_beside_a_like_text(
         ("BSD-3-Clause", _with(BSD2, b"must retain", b"must not retain") + ISC),
         ("BSD-2-Clause", _with(BSD3, b"must retain", b"must not retain") + ISC),
         ("MIT", _with(MIT_0, b"is hereby", b"is not hereby") + ISC),
+        # the text of the one stated is part of the changed text
+        ("MIT", _with(_X11, b"is hereby", b"is not hereby") + ISC),
+        ("MIT", _with(_X11, b"shall not be", b"shall be") + ISC),
+        ("MIT", _X11),
     ],
-    ids="like like-and-other copies MIT-0 others bundled 2 3 bundled-MIT-0".split(),
+    ids="like like-and-other copies MIT-0 others bundled 2 3 bundled-MIT-0 X11-start "
+    "X11-end X11".split(),
 )
 def test_another_licence_s_text_is_no_near_miss_of_the_one_stated(
     tmp_path: Path, stated: str, text: bytes, caplog: pytest.LogCaptureFixture
@@ -118,6 +145,23 @@ def test_a_changed_text_of_a_like_licence_keeps_the_conclusion(
     bundled = _with(BSD2, b"must retain", b"must not retain") + b"\n\n" + ISC
     sources = _stated("BSD-3-Clause", {"LICENSE": BSD3, "LICENSE-libs": bundled})
     assert said(ROUTES[route](tmp_path, sources)).concluded == ["BSD-3-Clause"]
+
+
+@pytest.mark.parametrize("route", ROUTES)
+def test_each_of_two_like_texts_is_whole(tmp_path: Path, route: str) -> None:
+    """The text of X11 holds that of MIT, with a clause more."""
+    sources = _stated("MIT AND X11", {"LICENSE.1": MIT_TEXT, "LICENSE.2": _X11})
+    found = said(ROUTES[route](tmp_path, sources))
+    assert (found.concluded, found.conflicts) == (["MIT AND X11"], [])
+
+
+def test_a_copyright_line_above_a_changed_text_is_no_difference(tmp_path: Path) -> None:
+    """A text that LicenseID ranks next (``BSD-2-Clause-pos-unchanged``) reaches the
+    line above, and that of the licence does not."""
+    text = BSD2.replace(b"AUTHOR", b"COPYRIGHT HOLDER").replace(b"Ann Example\n", _MANY)
+    text = _with(text, b"2. ", _SENTENCE + b"\n2. ") + b"\n\n" + ISC
+    sources = _stated("BSD-2-Clause", {"LICENSE": text})
+    assert said(ROUTES["directory"](tmp_path, sources)).concluded == []
 
 
 @pytest.mark.parametrize("stated", ["MIT OR BSL-1.0", "BSL-1.0 OR MIT"])

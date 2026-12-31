@@ -176,3 +176,31 @@ def test_read_file_header_uses_a_cookie_for_a_script_only(
                 f"FILE=src/{name}: could not read for its file header; not UTF-8: "
             )
         )
+
+
+@pytest.mark.parametrize(
+    ("line", "text"),
+    [
+        (b"https://reader:made-up@host.example/x", "2020 https://***"),
+        (b"https://host.example/made-up/licence", "2020 https://host.example/made"),
+        (b"https://host:made-up\n# x@host.example/x", "2020 https://host:made"),
+    ],
+    ids=["credential", "none", "next-line"],
+)
+@pytest.mark.parametrize("end", [b"\n" + b"y = 1\n" * 99, b""], ids=["more", "end"])
+def test_a_header_line_is_not_cut_inside_a_credential(
+    line: bytes, text: str, end: bytes
+) -> None:
+    header = _TAG + line
+    start = b"#" * (_HEADER_SCAN_MAX_BYTES - header.index(b"-up") - 1) + b"\n"
+    result = parse_file_header(start + header + end)
+    assert result is not None
+    assert result.copyright_text == text
+
+
+def test_a_header_line_that_ends_at_the_scan_bound_is_whole() -> None:
+    line = _TAG + b"https://host.example\n"
+    start = b"#" * (_HEADER_SCAN_MAX_BYTES - len(line) - 1) + b"\n"
+    result = parse_file_header(start + line + b"ann@host.example\n")
+    assert result is not None
+    assert result.copyright_text == "2020 https://host.example"

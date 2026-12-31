@@ -356,13 +356,6 @@ def _texts_hold(licences: Collection[str], expression: str) -> bool:
     )
 
 
-def texts_name(expression: str, licence: str) -> bool:
-    """Whether the text of *licence* is that of a term of *expression*
-    (:func:`texts_hold_all`)."""
-    terms = terms_of(LicenseStatement(expression, READ, ID, expression=expression))
-    return any(holds_licence(term.text, licence) for term in terms)
-
-
 def _between(
     relation: Relation, left: LicenseStatement, right: LicenseStatement
 ) -> Relation:
@@ -402,6 +395,5 @@ __all__ = [
     "statement_family",
     "states_proprietary",
     "texts_hold_all",
-    "texts_name",
     "terms_of",
 ]

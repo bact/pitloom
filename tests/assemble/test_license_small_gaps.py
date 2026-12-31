@@ -212,7 +212,7 @@ def test_a_changed_text_after_an_offer_is_a_near_miss(
     assert _codes(caplog).count(near) == (not concluded)
 
 
-@pytest.mark.parametrize("texts", [1, 4, 7])
+@pytest.mark.parametrize("texts", [1, 3, 5])
 def test_an_offered_text_past_the_cap_is_not_taken_as_whole(
     tmp_path: Path,
     texts: int,

@@ -361,6 +361,26 @@ def test_a_name_answered_in_other_letters_is_refused(
     assert str(error) == "PYPI=k: PyPI answered for project '\\u212a'; not read"
 
 
+def test_a_long_name_with_a_credential_is_masked_before_it_is_cut(
+    fake: FakePypi, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The names an answer gives, of a file and of the project, each cut
+    inside a made-up password."""
+    long = f"https://reader:{'made-up-' * 40}@host.example/"
+    publish(fake, "x", {"1.0": [Dist(f"{long}x-1.0-py3-none-any.whl"), Dist(_ANY)]})
+    with (
+        caplog.at_level(logging.WARNING),
+        fetch_pypi_file(f"{_PAGE}x/1.0/", kind=WHEEL) as got,
+    ):
+        assert got.filename == _ANY
+    [skipped] = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
+    caplog.clear()
+    fake.routes["/pypi/k/1.0/json"] = _answer({"name": long, "version": "1.0"})
+    refused = str(_refused(f"{_PAGE}k/1.0/", caplog))
+    for text in (skipped, refused):
+        assert "https://***" in text and "made-up" not in text
+
+
 def test_a_file_name_listed_twice_is_one_warning(
     fake: FakePypi, caplog: pytest.LogCaptureFixture
 ) -> None:
