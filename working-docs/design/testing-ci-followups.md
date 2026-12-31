@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-28
-Last-Modified: 2026-12-09
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -88,14 +88,10 @@ file-size guidance -- moved verbatim, no content changed.
 Found reviewing `.github/` before tagging v0.20.0 (2026-10-05); none
 blocked the release. Highest first.
 
-- [ ] **`codemeta2cff.yml` runs third-party code with a write token
-  (high).** The `contents: write` job keeps checkout credentials and runs
-  `caltechlibrary/codemeta2cff` (downloads and runs a datatools release
-  zip, no checksum) and `dieghernan/cff-validator` (builds `FROM` a mutable
-  `rocker/tidyverse` tag). `push:` has no `branches:`, and path filters do
-  not apply to tag pushes, so it runs on every tag. Split a read-only
-  generate+validate job (`persist-credentials: false`) from a small commit
-  job; limit to `branches: [main]`.
+- [x] **`codemeta2cff.yml` runs third-party code with a write token
+  (high).** Done 2026-12-31: one job generates and validates with a read-only
+  token that is not kept, another only commits `CITATION.cff`; pushes of tags
+  do not run it.
 - [ ] **Dependabot misses the composite actions (medium).** The
   `github-actions` entry scans `/` only; `.github/actions/*/action.yml`
   (the `actions/setup-python` pin nearly every workflow uses) gets no
@@ -121,17 +117,15 @@ blocked the release. Highest first.
   (`pypi-publish.yml`) if anything breaks.
 - [ ] **`release: published` fires for a pre-release too (low).** A
   GitHub pre-release goes to PyPI; skip it or document it.
-- [ ] **`changelog-check.yml` uses a two-dot diff (low).** A PR whose base
-  is behind `main` sees `main`'s own CHANGELOG edits and passes vacuously;
-  use `base...head`, SHAs through `env:`.
+- [x] **`changelog-check.yml` uses a two-dot diff (low).** Done 2026-12-31:
+  the merge commit is compared with its first parent.
 - [ ] **Raw tool output in the Action (low).** `scripts/action/pitloom-install.sh`
   echoes pip output and `action-selftest-install.yml` the script's output
   without a `::stop-commands::` fence; `action.yml` puts the probe's
   `reason` into `::warning::` without `%` escaping.
-- [ ] **Unvalidated or spliced inputs (low).** `fuzz.yml` splices
-  `inputs.duration_seconds` into `run:` (no integer check); `build.yml`
-  splices step outputs (`wheel_name`, `sbom_path`) into `run:`. Pass
-  through `env:`.
+- [x] **Unvalidated or spliced inputs (low).** Done 2026-12-31 for `fuzz.yml`
+  (the duration must be a whole number) and `build.yml` (names and metadata
+  of the build go through `env:`).
 - [ ] **No `timeout-minutes` (low).** `pypi-publish.yml`'s publish, attach
   and sign jobs and every other reviewed workflow use the 6-hour default.
 - [x] **`install-pitloom` env var `GROUPS` (low).** Renamed

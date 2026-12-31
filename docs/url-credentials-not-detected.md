@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-30
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -97,6 +97,11 @@ are not detected, so keep such credentials out of URLs:
   no URL field (a name, a version, a `hashValue`, a `DictionaryEntry` value, a
   model's metadata, a statement or comment that is not Pitloom's), only a URL
   with a credential is found, no access token that stands alone.
+- A URL with a space inside its `://` whose scheme is not one of the web, FTP,
+  `ssh` or a repository, unless it is longer than one letter and a user and a
+  password follow in one word; for those schemes, one whose user information also
+  holds white space, unless it starts with a user, a colon and a password that is
+  not all digits.
 - An `ssh` user name that looks like a value (`ssh://abcdeftokenvalue@host`) is
   only warned of, as a weak value.
 - A file name in a URL field that is scp-shaped (`meet-10:30@ab:c.txt`) is
@@ -118,9 +123,9 @@ are not detected, so keep such credentials out of URLs:
   scp-style address (`u:`, a tab, `p@h:o/r`): the cells of a table look the
   same. One inside a token (`g`, a tab, `hp_...`) is masked in a log line.
 - Logs that are not Pitloom's own: a third-party library's warning or log line
-  and a Hatchling traceback are not masked (`urllib3` and `requests` log lines
-  are, once Pitloom has set up its logging), and a line break in a password can
-  split a traceback line so its parts are not recognised.
+  is not masked (`urllib3` and `requests` log lines are, once Pitloom has set up
+  its logging), nor is a traceback of a failure outside Pitloom's build hook (one
+  of the hook's own ends with a masked text, without the exception it came from).
 - The GitHub Action prints `::add-mask::` for the credential-shaped parts of a
   URL in its `project-path`, `model`, `args` and `accept-url-credentials`
   inputs (user information, password, query and fragment; a piece under 6

@@ -59,8 +59,15 @@ jobs:
       - name: Run fuzz_${{ matrix.target }}.py
         env:
           SEED: ${{ matrix.seed }}
+          DURATION: ${{ inputs.duration_seconds }}
         run: |
-          set -- "-max_total_time=${{ inputs.duration_seconds }}"
+          case "${DURATION}" in
+            ""|*[!0-9]*)
+              echo "duration_seconds must be a whole number of seconds." >&2
+              exit 1
+              ;;
+          esac
+          set -- "-max_total_time=${DURATION}"
           if [ -n "${SEED}" ]; then
             mkdir -p fuzz-corpus
             find "${SEED}" -type f ! -name '*.py' -exec cp {} fuzz-corpus/ \;

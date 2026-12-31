@@ -48,6 +48,7 @@ from pitloom.assemble.spdx3._ai_package import (
     _model_where,
     cap_related_name,
     warn_related_name_cut,
+    warn_related_over_cap,
 )
 from pitloom.assemble.spdx3._display_text import (
     BASE_MODEL,
@@ -64,7 +65,9 @@ from pitloom.core.base_model_display import (
 from pitloom.core.base_model_fold import BaseFold, BaseGroup, lead_index
 from pitloom.core.base_model_key import name_keys, spellings
 from pitloom.core.base_models import BaseRelations, base_relations, model_bases
+from pitloom.core.model_name_cap import MAX_MODEL_NAME_CHARS
 from pitloom.core.model_stub import (
+    BASE_MODEL_LONG_URL_COMMENT,
     BASE_MODEL_REF_COMMENT,
     BASE_MODEL_STUB_COMMENT,
     BASE_MODEL_UNLOCATED_COMMENT,
@@ -184,7 +187,7 @@ def find_or_create_base_pkg(
     base_pkg = spdx3.ai_AIPackage(
         spdxId=base_spdx_id, name=pkg_name, creationInfo=ctx.creation_info
     )
-    _locate(base_pkg, named)
+    _locate(base_pkg, named, ai_model)
     ctx.exporter.add_package(base_pkg)
     ctx.base_identities[base_spdx_id] = identity
     if not named.hub:
@@ -192,23 +195,32 @@ def find_or_create_base_pkg(
     return base_spdx_id, base_pkg
 
 
-def _locate(stub: spdx3.ai_AIPackage, named: BaseName) -> None:
+def _locate(
+    stub: spdx3.ai_AIPackage, named: BaseName, ai_model: AiModelMetadata
+) -> None:
     """Mark *stub* as a base-model stub at the url *named* states: an
     external reference that points at it, or with no url no reference (an
     empty one states nothing) and the stub's own comment, which says
-    whether a URL was stated that cannot be a locator."""
-    if named.url is None:
+    whether a URL was stated that cannot be a locator. One longer than a
+    model's name may be is not recorded, with one ``WARNING:``: a cut one
+    would point elsewhere."""
+    url = named.url
+    comment = (
+        BASE_MODEL_UNLOCATED_COMMENT if named.unlocated else BASE_MODEL_STUB_COMMENT
+    )
+    if url is not None and len(url) > MAX_MODEL_NAME_CHARS:
+        warn_related_over_cap("base model URL not recorded", ai_model)
+        url, comment = None, BASE_MODEL_LONG_URL_COMMENT
+    if url is None:
         stub.externalRef = []
-        stub.comment = (
-            BASE_MODEL_UNLOCATED_COMMENT if named.unlocated else BASE_MODEL_STUB_COMMENT
-        )
+        stub.comment = comment
         return
     del stub.comment
     stub.externalRef = [
         spdx3.ExternalRef(
             comment=BASE_MODEL_REF_COMMENT,
             externalRefType=spdx3.ExternalRefType.altWebPage,
-            locator=[named.url],
+            locator=[url],
         )
     ]
 
@@ -223,7 +235,7 @@ def _rename(
     # A stub this document drew is an ai_AIPackage.
     stub = cast(spdx3.ai_AIPackage, ctx.exporter.object_set.find_by_id(stub_id))
     stub.name = cap_related_name(named.key, "base model name", ai_model)
-    _locate(stub, named)
+    _locate(stub, named, ai_model)
     ctx.unnamed_stubs.discard(stub_id)
 
 

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-30
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -105,8 +105,10 @@ entries come first; fixed entries stay in the last section for history.
 - [ ] **A file name with a newline splits the relayed validator text (low).**
   `validate-wheel` and `fragment validate` relay spdx3-validate's text line by
   line, so a name `a\nERROR: x` inside a finding gives a second relayed line
-  holding `ERROR:`. The coded `FILE=` line stays escaped on one line. Same on
-  main (found with catalogue PR 16, stderr sweep).
+  holding `ERROR:`. The coded `FILE=` line stays escaped on one line. Each relayed
+  line keeps its `ERROR: spdx3-validate: ` start, so none reads as Pitloom's or
+  as a workflow command (a test holds it); SHACL text has line breaks of its
+  own, so the two cannot be told apart (found with catalogue PR 16, stderr sweep).
 - [ ] **Relayed SHACL text loses its tab indentation (low).** The nested
   "Source Shape" block is flattened to `spdx3-validate: sh:maxCount 1 ;`
   (main showed a literal `\t`). Keep a leading-space count if it matters to

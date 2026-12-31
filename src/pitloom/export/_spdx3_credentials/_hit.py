@@ -14,12 +14,14 @@ import re
 from typing import TYPE_CHECKING, Final
 
 from pitloom.core.shown_address import shown_address
+from pitloom.core.unshown import UNSHOWN
 from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import (
     TOKEN_RE,
     cut_urls,
     find_url_credentials,
     holds_url_credentials,
+    without_separator_spaces,
     without_url_spaces,
 )
 from pitloom.messages import cut_name
@@ -30,9 +32,8 @@ if TYPE_CHECKING:
 
 __all__ = ["holds_masks_alone", "quoted", "read_hit", "url_words"]
 
-#: What a line says in place of a credential that cannot be shown alone; of
-#: one in a statement read as text (``hit_only``), which it names.
-_UNSHOWN: Final = "(not shown)"
+#: What a line says in place of a credential that cannot be shown alone in a
+#: statement read as text (``hit_only``), which it names; else ``UNSHOWN``.
 _UNSHOWN_TEXT: Final = "(not shown, in a statement read as text)"
 #: What ends a URL standing in JSON, prose or a list, once its credential is
 #: past.
@@ -112,7 +113,7 @@ def _word_hit(read: str, reading: Reading) -> tuple[str, Finding] | None:
     if not every and not _may_hold(read):
         return None
     kinds = {"secret", "token", "scp"} if every else {"secret"}
-    plain = without_url_spaces(read)
+    plain = without_url_spaces(without_separator_spaces(read))
     for word in (*_WORD_END_RE.split(plain), *cut_urls(plain)):
         if not every and not _may_hold(word):
             continue
@@ -209,4 +210,4 @@ def quoted(finding: Finding, reading: Reading) -> str:
         shown = "" if token is None else shown_address(token[0])
     if shown:
         return cut_name(shown)
-    return _UNSHOWN_TEXT if reading.hit_only else _UNSHOWN
+    return _UNSHOWN_TEXT if reading.hit_only else UNSHOWN
