@@ -126,12 +126,15 @@ WARNING: FILE=pyproject.toml: the project's own build code is not run without --
   (`[dynamic-field-needs-build]`).
   With the flag `pdm_build.py` is loaded for the version too, as in a build:
   one that sets `PDM_BUILD_SCM_VERSION` decides it.
+- A Hatchling version too: one that `[tool.hatch.version]` finds with a
+  `pattern` other than Hatchling's own is read with `--allow-build` only, as
+  Hatchling reads it, with the same line without it. A pattern that finds no
+  version gives none, and one line says why (`[dynamic-field-unusable]`). It is
+  not read where a `hatch.toml` states the version's table instead.
 - The name and other metadata do not: Pitloom reads them without running
   code, with `--allow-build` too. A version that other code gives is then not
   recorded either: an `attr` that is no literal, Hatchling's `source = "code"`
-  or PDM's `source = "call"` (the same code, no flag in the line). One case
-  is an `ERROR:` (`[metadata-invalid]`, no SBOM): a Hatchling `code` source
-  with no `expression`, whose `__version__ =` line holds no version but a call.
+  or PDM's `source = "call"` (the same code, no flag in the line).
 - Nothing is said of a project with none of these settings, nor of a literal
   `attr` (`__version__ = "1.2"`), which is read.
 - With `--allow-build`, when listing the files with that code fails (and, but
