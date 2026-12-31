@@ -289,7 +289,7 @@ def test_a_relative_active_environment_is_named_in_full(
     def run(argv: list[str], **_: object) -> subprocess.CompletedProcess[bytes]:
         return subprocess.CompletedProcess(argv, 0, b"[]", b"")
 
-    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(env_module, "run_timed", run)
     found = env_module.read_environment().python
     assert os.path.isabs(found) and os.path.samefile(found, python)
 

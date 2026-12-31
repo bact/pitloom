@@ -33,7 +33,12 @@ from pitloom.core.discovery_limit import (
 )
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.own_process import NotStartedError, TooLongError, call_in_own_process
-from pitloom.core.vcs_ask import RepositoryFilterError
+from pitloom.core.timed_run import time_cap
+from pitloom.core.vcs_ask import (
+    RepositoryFilterError,
+    RepositoryTimeoutError,
+    RepositoryUnansweredError,
+)
 from pitloom.messages import failure_text
 from pitloom.messages.files import OVER_CAP
 
@@ -41,6 +46,7 @@ __all__ = ["resolve_asked", "resolved_in_own_process"]
 
 _FUNCTION: Final = "pitloom.extract.project._pdm_version_process:resolve_asked"
 _FILTERED: Final = "filtered"
+_UNANSWERED: Final = "unanswered"
 
 
 class _FailedInProcessError(Exception):
@@ -72,6 +78,8 @@ def resolve_asked(asked: Mapping[str, Any]) -> dict[str, Any]:
             )
     except RepositoryFilterError:
         return {_FILTERED: True}
+    except RepositoryTimeoutError:
+        return {_UNANSWERED: True}
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)
@@ -126,6 +134,8 @@ def resolved_in_own_process(
             file discovery passed. One ``over-cap`` ``WARNING:`` with the
             outcome *over_limit* says so, at the first call not *quiet*.
         pitloom.core.vcs_ask.RepositoryFilterError: As there.
+        pitloom.core.vcs_ask.RepositoryUnansweredError: Git ran past the time
+            limit there.
         Exception: It failed there, or there was no such process; where the
             project's *code* runs it is then resolved in this one.
     """
@@ -156,6 +166,9 @@ def resolved_in_own_process(
         return resolved(project_dir, source, settings, code)
     if _FILTERED in found:
         raise RepositoryFilterError
+    if _UNANSWERED in found:
+        note = time_cap("version-control-query").note
+        raise RepositoryUnansweredError(note, pitloom_code=OVER_CAP.code)
     if "failed" in found:
         raise _FailedInProcessError(found["failed"])
     return found["version"], found["options"]

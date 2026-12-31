@@ -80,7 +80,7 @@ def test_a_refused_place_costs_what_it_holds_and_says_so(
     held: AbstractContextManager[Any] = nullcontext()
     if target is not None:
         held = refused(site / target, monkeypatch)
-    listed = patch("pitloom.extract.env.subprocess.run", _environment)
+    listed = patch("pitloom.extract.env.run_timed", _environment)
     with held, listed if command == "env" else nullcontext():
         done = run_cli(monkeypatch, capsys, *argv, "--offline", "-o", out)
     assert done.status == 0

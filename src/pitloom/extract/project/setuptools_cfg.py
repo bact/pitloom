@@ -31,6 +31,7 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.core.setup_cfg_length import (
     SetupCfgParser,
     check_value,
+    long_space_cap,
     make_value,
     value_in_cap,
 )
@@ -65,7 +66,12 @@ from pitloom.messages.config import (
     INTERPOLATION_FILE_LINE,
     INTERPOLATION_LINE,
 )
-from pitloom.messages.files import NAME_LINE, OVER_CAP, file_unreadable_error
+from pitloom.messages.files import (
+    NAME_LINE,
+    OVER_CAP,
+    SOURCE_LINE,
+    file_unreadable_error,
+)
 from pitloom.messages.metadata import (
     METADATA_USE,
     PROJECT_NAME_MISSING,
@@ -192,6 +198,7 @@ def read_setup_cfg_options(
         # opened here, not read(): read() skips a file it cannot open.
         with setup_cfg_path.open(encoding="utf-8") as stream:
             text = stream.read()
+        _refuse_long_spaces(text, setup_cfg_path)
         # Not the path as the source: a failure's text would name it twice.
         cfg.read_string(text, source="setup.cfg")
         for section in ("metadata", "options"):
@@ -231,6 +238,19 @@ def read_setup_cfg_options(
         raise _interpolation_error(cfg, setup_cfg_path, exc) from None
     say_overlong(cfg, str(setup_cfg_path))
     return options, config
+
+
+def _refuse_long_spaces(text: str, file: Path | str) -> None:
+    """Refuse *text*, the ``setup.cfg`` *file*, before it is parsed when its
+    white space is over its cap (``over-cap``)."""
+    if (cap := long_space_cap(text)) is not None:
+        raise CodedValueError(
+            OVER_CAP,
+            line=SOURCE_LINE,
+            file=file,
+            use=METADATA_USE,
+            **cap.reason_values(),
+        )
 
 
 def _interpolation_error(
@@ -306,6 +326,7 @@ def setup_cfg_pitloom_config(text: str, source: str | None = None) -> PitloomCon
             escape) or the settings are invalid (``config-invalid``): a
             :class:`~pitloom.messages.CodedValueError`, one line.
     """
+    _refuse_long_spaces(text, source or "setup.cfg")
     cfg = SetupCfgParser()
     try:
         cfg.read_string(text, source="setup.cfg")

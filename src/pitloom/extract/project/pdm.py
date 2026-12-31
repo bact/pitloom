@@ -49,7 +49,7 @@ import re
 import tempfile
 import uuid
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, TypeAlias
+from typing import TYPE_CHECKING, Any, Final, TypeAlias
 
 from pitloom.core import claim as cm
 from pitloom.core._project_code import ProjectCode, project_code
@@ -59,7 +59,13 @@ from pitloom.core.discovery_limit import DiscoveryTimeoutError
 from pitloom.core.field_origin import backend_tool
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.stdout_guard import printing_to_stderr
-from pitloom.core.vcs_ask import RepositoryFilterError, ask_for_pdm
+from pitloom.core.vcs_ask import (
+    RepositoryFilterError,
+    RepositoryTimeoutError,
+    RepositoryUnansweredError,
+    ask_for_pdm,
+    say_unanswered,
+)
 from pitloom.extract.project._pdm_version_process import resolved_in_own_process
 from pitloom.extract.project._setup_cfg_directives import (
     listed_file_readable,
@@ -89,6 +95,9 @@ log = logging.getLogger(__name__)
 _RESOLVABLE_SOURCES = frozenset({"file", "scm"})
 #: What the line of a resolution past the time limit says was done.
 NOT_RECORDED = "version not recorded"
+#: The source returned for a version that Git was asked and no answer came in
+#: time (or, of an ``scm`` one, no time was left): none is taken from elsewhere.
+PDM_UNANSWERED: Final = "no answer from version control"
 #: Those that run code of the project, only where a build is allowed.
 _FORMATTED = "scm with version_format"
 _FILTERED = "scm with a filter in the Git settings"
@@ -395,6 +404,9 @@ def resolve_pdm_dynamic_version(
     present, the declared ``source`` is ``"call"`` or unrecognised, or
     resolution otherwise fails (logged as a ``WARNING:``, never raised --
     the caller falls back to its own generic dynamic-version heuristic).
+    ``(None,`` :data:`PDM_UNANSWERED` ``)`` when the time limit passed instead
+    of an answer about the repository: the caller takes no version from
+    elsewhere.
 
     ``quiet`` suppresses this resolution's own ``WARNING:`` lines (default
     ``False``) -- for a caller re-reading the same file a second time; see
@@ -444,6 +456,11 @@ def resolve_pdm_dynamic_version(
             project_dir, _FILTERED, code, quiet=quiet, said=said, later=later
         )
         return None, None
+    except (RepositoryTimeoutError, RepositoryUnansweredError):
+        _add_version(said)
+        if not quiet:
+            say_unanswered(project_dir, NOT_RECORDED)
+        return None, PDM_UNANSWERED
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)
@@ -458,7 +475,8 @@ def resolve_pdm_dynamic_version(
                 file=project_dir / "pyproject.toml",
                 failure=exc,
             )
-        return None, None
+        timed_out = isinstance(exc, DiscoveryTimeoutError) and source == "scm"
+        return None, PDM_UNANSWERED if timed_out else None
 
     return version, _pdm_entry(
         project_dir, source, options, backend_tool("pdm-backend")

@@ -193,6 +193,20 @@ and this project adheres to
 - `SIGTERM` during the fetch or reading of a Git URL removes the checkout
   ([#000])
 - GitHub Action: annotations keep a line with a carriage return whole ([#000])
+- GitHub Action: pip's install output and the Python check's reason are written
+  to the log as they are ([#000])
+- The GitHub Action's annotations of output with many `%` are written in linear
+  time ([#000])
+- Git and Mercurial asked about a local repository stop after 120 seconds, with a
+  warning; no version or file list is taken from elsewhere ([#000])
+- `loom env` writes no SBOM when listing the environment takes over 120 seconds
+  ([#000])
+- A remote source's time and output limits hold where a helper of Git keeps its
+  output open ([#000])
+- A `setup.cfg` with very long runs of white space is not parsed, with a line
+  naming the cap; where it gives the metadata, the run fails ([#000])
+- A Poetry constraint with over 1,024 `!=` terms is left out, with a warning; the
+  dependency is kept ([#000])
 
 ## [0.26.0] - 2026-12-30
 

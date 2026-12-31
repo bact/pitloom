@@ -15,6 +15,10 @@ each call, never set in this process, whose other threads may start Git too.
 Both functions replace a name of the backend for good, once. The answers are the
 same; pdm-backend's own caller, out of Pitloom's block, is asked as before.
 
+A program that has not answered within the time limit
+(:mod:`pitloom.core.timed_run`) is killed, one ``WARNING:`` names the limit
+(:func:`say_unanswered`), and nothing is taken from another source in its place.
+
 See also: :mod:`pitloom.core._models_wheel_poetry` and
 :mod:`pitloom.extract.project.pdm` (which call them),
 :mod:`pitloom.core._models_wheel_guard` (the stop within a Git URL's clone).
@@ -23,6 +27,7 @@ See also: :mod:`pitloom.core._models_wheel_poetry` and
 from __future__ import annotations
 
 import functools
+import logging
 import os
 import re
 import shlex
@@ -34,14 +39,24 @@ from pathlib import Path
 from typing import Any, Final, cast
 
 from pitloom.core.clone_mark import in_remote_clone
+from pitloom.core.discovery_limit import NOT_READ, FileListNotReadError
 from pitloom.core.program_lookup import path_lookup
+from pitloom.core.timed_run import run_timed, time_cap
+from pitloom.logging_config import once_path
+from pitloom.messages.dynamic_fields import DYNAMIC_FIELD_UNUSABLE
+from pitloom.messages.files import OVER_CAP, warn_over_cap
+
+log = logging.getLogger(__name__)
 
 __all__ = [
     "RepositoryFilterError",
+    "RepositoryTimeoutError",
+    "RepositoryUnansweredError",
     "ask_for_pdm",
     "ask_for_poetry",
     "tracked_files",
     "quiet_environ",
+    "say_unanswered",
 ]
 
 #: Asks Git *args* in a folder: its exit status and what it says.
@@ -78,6 +93,52 @@ _SETTINGS: Final = (
 class RepositoryFilterError(Exception):
     """A repository's own settings define a filter, a program that Git would
     start: it is not asked."""
+
+
+class RepositoryUnansweredError(FileListNotReadError):
+    """Git did not answer within the time limit, which a ``WARNING:`` said:
+    the files it would leave out are not known."""
+
+
+class RepositoryTimeoutError(subprocess.TimeoutExpired):
+    """A program that Pitloom starts for pdm-backend ran past the time limit;
+    a :class:`subprocess.TimeoutExpired` of the project's own code is not one."""
+
+    def __init__(
+        self, cmd: str | list[str], timeout: float, *, pitloom_code: str
+    ) -> None:
+        super().__init__(cmd, timeout)
+        self.pitloom_code = pitloom_code
+
+
+class _GitNotStartedError(subprocess.SubprocessError):
+    """What pdm-backend says of a Git it cannot start, the detail of the
+    version's line."""
+
+    def __init__(self, detail: str, *, pitloom_code: str) -> None:
+        super().__init__(detail)
+        self.pitloom_code = pitloom_code
+
+
+#: What pdm-backend says of a Git that Windows cannot start in a folder.
+_MSYS2_GIT: Final = (
+    "The above error is most likely caused by an unsupported MSYS2 git binary "
+    "at {}. Please point your PATH to a different git binary such as Git For "
+    "Windows."
+)
+
+
+def say_unanswered(folder: Path, outcome: str) -> None:
+    """The one ``WARNING:`` that Git or Mercurial, asked about the repository
+    of *folder*, ran past the time limit, so that *outcome*."""
+    warn_over_cap(
+        log,
+        time_cap("version-control-query"),
+        str(folder),
+        outcome,
+        once=True,
+        key=f"{outcome}\n{once_path(str(folder))}",
+    )
 
 
 def quiet_environ(count: str = "") -> dict[str, str]:
@@ -117,15 +178,13 @@ def _git(
     Raises:
         OSError: It cannot be started.
         subprocess.CalledProcessError: It fails.
+        subprocess.TimeoutExpired: It runs past the time limit.
     """
-    done = subprocess.run(  # nosec B603
+    done = run_timed(
         [program, *args],
-        cwd=cwd,
+        cwd=None if cwd is None else os.fspath(cwd),
         env={**os.environ, **quiet_environ(os.environ.get("GIT_CONFIG_COUNT", ""))},
-        check=True,
-        input=given,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
+        given=given,
     )
     return done.stdout
 
@@ -141,11 +200,25 @@ def _is_ignored(program: str, folder: Path) -> bool:
 def _repository(directory: Path) -> _Ignored | None:
     """The repository of *directory*, as ``poetry.core.vcs.get_vcs`` finds it:
     ``None`` where Git finds none or ignores the directory, and in a Git URL's
-    clone, which has no untracked file."""
+    clone, which has no untracked file.
+
+    Raises:
+        RepositoryUnansweredError: Git ran past the time limit.
+    """
     program = path_lookup("git")
     if program is None or in_remote_clone():
         return None
     folder = directory.resolve(strict=True)
+    try:
+        return _ignored_in(program, folder)
+    except subprocess.TimeoutExpired:
+        say_unanswered(folder, NOT_READ)
+        cap = time_cap("version-control-query")
+        raise RepositoryUnansweredError(cap.note, pitloom_code=OVER_CAP.code) from None
+
+
+def _ignored_in(program: str, folder: Path) -> _Ignored | None:
+    """As :func:`_repository`, of the resolved *folder*."""
     try:
         if _is_ignored(program, folder):
             return None
@@ -219,7 +292,11 @@ def _tracked(program: str, repository: Path, seen: set[str]) -> list[str]:
 def tracked_files(folder: Path) -> list[str] | None:
     """The files under *folder*, relative to it, that Git tracks and an archive
     of the repository would hold; ``None`` where Git gives no answer (no Git,
-    no repository, no commit)."""
+    no repository, no commit).
+
+    Raises:
+        RepositoryUnansweredError: Git ran past the time limit.
+    """
     # Imported here: it imports the messages, which import this package.
     # pylint: disable-next=import-outside-toplevel
     from pitloom.core._models_wheel_clone import clone_root
@@ -242,6 +319,10 @@ def tracked_files(folder: Path) -> list[str] | None:
         found = _tracked(program, top, set())
     except (OSError, subprocess.CalledProcessError):
         return None
+    except subprocess.TimeoutExpired:
+        say_unanswered(folder, NOT_READ)
+        cap = time_cap("version-control-query")
+        raise RepositoryUnansweredError(cap.note, pitloom_code=OVER_CAP.code) from None
     return [
         os.path.normpath(name[len(prefix) :])
         for name in found
@@ -284,14 +365,11 @@ def _set_filter(ask: _Ask, folder: str, seen: set[str]) -> bool:
 def _skips_settings(program: str) -> bool:
     """Whether the Mercurial at *program* knows ``HGRCSKIPREPO`` (5.3), asked
     at the root of the file system, where no repository's settings are read."""
-    done = subprocess.run(  # nosec B603
+    done = run_timed(
         [program, "version", "-q"],
         cwd=Path(program).anchor,
         env={**os.environ, **quiet_environ(), "HGPLAIN": "1"},
         check=False,
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
     )
     found = re.search(rb"version (\d+)\.(\d+)", done.stdout)
     return found is not None and (int(found[1]), int(found[2])) >= (5, 3)
@@ -303,7 +381,8 @@ def ask_for_pdm() -> Iterator[None]:
     :func:`quiet_environ` (it takes the variables of Git, the user's settings
     too, out of the environment), from a directory of ``PATH`` alone, a
     Mercurial that heeds it and a Git where no setting of the repository starts
-    a filter, else :class:`RepositoryFilterError` is raised in it.
+    a filter, else :class:`RepositoryFilterError` is raised in it. One that
+    runs past the time limit raises :class:`RepositoryTimeoutError` in it.
 
     Raises:
         AttributeError: This version starts them another way.
@@ -324,6 +403,65 @@ def ask_for_pdm() -> Iterator[None]:
         _FOR_PITLOOM.reset(token)
 
 
+def _timed_call(
+    cmd: list[str],
+    cwd: str | os.PathLike[str] | None,
+    extra_env: dict[str, str],
+) -> tuple[int, str, str]:
+    """What pdm-backend's ``_subprocess_call`` does, within the time limit:
+    the user's Git variables are left out but for those that name programs, and
+    the answers are stripped text."""
+    kept = ("GIT_EXEC_PATH", "GIT_SSH", "GIT_SSH_COMMAND")
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith("GIT_") or key in kept
+    }
+    # An isolated build's own entries can break a program written in Python.
+    if "PYTHONPATH" in env:
+        entries = env["PYTHONPATH"].split(os.pathsep)
+        env["PYTHONPATH"] = os.pathsep.join(
+            entry for entry in entries if "-build-env-" not in entry
+        )
+    env.update({"LC_ALL": "C", "LANG": "", "HGPLAIN": "1", **extra_env})
+    done = run_timed(
+        cmd, cwd=None if cwd is None else os.fspath(cwd), env=env, check=False
+    )
+    out, err = (
+        said.decode("utf-8", "surrogateescape").strip()
+        for said in (done.stdout, done.stderr)
+    )
+    return done.returncode, out, err
+
+
+def _words(cmd: str | list[str]) -> list[str]:
+    return shlex.split(cmd) if isinstance(cmd, str) else cmd
+
+
+def _ask_within_block(
+    cmd: str | list[str],
+    cwd: str | os.PathLike[str] | None,
+    extra_env: dict[str, str] | None,
+) -> tuple[int, str, str]:
+    """What :func:`ask_for_pdm` says of a program in its block."""
+    words = _words(cmd)
+    name = Path(words[0]).stem.lower()
+    program = path_lookup(name)
+    if program is None or (name == "hg" and not _skips_settings(program)):
+        return _NOT_STARTED
+
+    def ask(args: tuple[str, ...], folder: str) -> tuple[int, str]:
+        status, said, _ = _timed_call([program, *args], folder, quiet_environ())
+        return status, said
+
+    # The one question that names no file.
+    if name == "git" and words[1] != "rev-parse":
+        if _set_filter(ask, os.fspath(cwd or "."), set()):
+            raise RepositoryFilterError
+    environ = {**(extra_env or {}), **quiet_environ()}
+    return _timed_call([program, *words[1:]], cwd, environ)
+
+
 def _as_pitloom_asks(start: Any) -> Any:
     """pdm-backend's *start*, of a program, with what :func:`ask_for_pdm` says
     in its block; as it is out of one."""
@@ -335,22 +473,18 @@ def _as_pitloom_asks(start: Any) -> Any:
     ) -> tuple[int, str, str]:
         if not _FOR_PITLOOM.get():
             return cast("tuple[int, str, str]", start(cmd, cwd, extra_env))
-        words = shlex.split(cmd) if isinstance(cmd, str) else cmd
-        name = Path(words[0]).stem.lower()
-        program = path_lookup(name)
-        if program is None or (name == "hg" and not _skips_settings(program)):
-            return _NOT_STARTED
-
-        def ask(args: tuple[str, ...], folder: str) -> tuple[int, str]:
-            status, said, _ = start([program, *args], folder, quiet_environ())
-            return status, said
-
-        # The one question that names no file.
-        if name == "git" and words[1] != "rev-parse":
-            if _set_filter(ask, os.fspath(cwd or "."), set()):
-                raise RepositoryFilterError
-        environ = {**(extra_env or {}), **quiet_environ()}
-        answer: tuple[int, str, str] = start([program, *words[1:]], cwd, environ)
-        return answer
+        try:
+            return _ask_within_block(cmd, cwd, extra_env)
+        except subprocess.TimeoutExpired as exc:
+            raise RepositoryTimeoutError(
+                exc.cmd, exc.timeout, pitloom_code=OVER_CAP.code
+            ) from None
+        except NotADirectoryError as exc:
+            if getattr(exc, "winerror", None) != 267:
+                raise
+            raise _GitNotStartedError(
+                _MSYS2_GIT.format(_words(cmd)[0]),
+                pitloom_code=DYNAMIC_FIELD_UNUSABLE.code,
+            ) from exc
 
     return _subprocess_call
