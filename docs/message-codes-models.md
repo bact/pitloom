@@ -207,9 +207,9 @@ values pages.
   directory found names it, in sorted order, before the error.
 - **Tell the user**: which model files the directory holds, as the INFO lines
   name them. They name the one they want (its path, or for a Git URL the link to
-  the file's page) and generate again, once per model. A licence file of the
-  directory is not read for a model file named. Do not pick a file and generate
-  for them; ask first, and with nobody to ask, report it only.
+  the file's page) and generate again, once per model. No licence file is read
+  then. Do not pick a file and generate for them; ask first, and with nobody to
+  ask, report it only.
 - **Lines**:
 
   ```text
