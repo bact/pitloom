@@ -26,10 +26,7 @@ See also: :mod:`pitloom.extract._model_licence_files` (which files are read),
 from __future__ import annotations
 
 import logging
-import re
-from collections.abc import Sequence
 from dataclasses import replace
-from typing import Final
 
 from pitloom.assemble.spdx3._license_package_claims import (
     licence_claim_value,
@@ -40,7 +37,7 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim_entry import claims_entry
 from pitloom.core.invocation import called_by_script
 from pitloom.core.licence_claims import licence_claims
-from pitloom.core.license_text_ref import is_plain_text, reading_key
+from pitloom.core.license_text_ref import reading_key
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import LicenceFilesRead
 from pitloom.extract._license_conclude import (
@@ -48,7 +45,11 @@ from pitloom.extract._license_conclude import (
     NO_CONVENTION,
     Convention,
 )
-from pitloom.extract._license_notice import without_copyright_lines
+from pitloom.extract._license_own_words import (
+    is_unrecognised,
+    say_own_words,
+    tells_licence_beside,
+)
 from pitloom.extract._license_root import (
     DECLARED_KEY,
     RootLicence,
@@ -65,7 +66,6 @@ from pitloom.extract._license_root_files import (
 )
 from pitloom.extract._license_root_outcomes import licence_outcomes
 from pitloom.extract._license_root_read import RootRead, read_alone, same_words
-from pitloom.extract._license_statement import NO_MATCH, NOT_READ
 from pitloom.extract._model_licence_conflict import (
     differing_licences,
     model_licence_record,
@@ -74,15 +74,11 @@ from pitloom.extract._model_licence_conflict import (
     stated_read,
 )
 from pitloom.extract._model_licence_names import (
-    names_one_of,
     states_another_licence,
 )
-from pitloom.messages import emit, say_summary
+from pitloom.messages import say_summary
 from pitloom.messages.licences import (
     LICENSE_CARD_NOT_READ,
-    LICENSE_CUSTOM_TEXT,
-    LICENSE_CUSTOM_TEXT_BLOCKS_LINE,
-    LICENSE_CUSTOM_TEXT_BLOCKS_OPEN_LINE,
 )
 
 __all__ = ["model_licences", "own_licences"]
@@ -170,47 +166,16 @@ def _in_own_words(model: AiModelMetadata, files: LicenceFilesRead) -> list[RootR
     stated += [text for text, _ in beside.differing_claims] if beside else []
     words = {same_words(text) for text in stated}
     named = [one for one in stated if one.strip()]
-    named += [read.licence.value for read in reads if read.declares]
+    told = [read for read in reads if read.declares]
+    named += [read.licence.value for read in told]
+    names = [read.shown.rpartition("/")[2] for read in told if read.source]
     return [
         read
         for read in reads
-        if _is_unrecognised(read)
+        if is_unrecognised(read)
         and same_words(read.text) not in words
-        and not names_one_of(read.text, named)
+        and not tells_licence_beside(read.text, named, names)
     ]
-
-
-#: What a line is set off by in Markdown, or a comment is written with.
-_DECORATION: Final = " \t#*-_=<>!/"
-_RESERVED: Final = re.compile(r"all rights reserved\W*", re.IGNORECASE)
-
-
-def _is_notice_alone(text: str) -> bool:
-    """Whether *text* holds copyright lines and nothing else, a heading, a rule or
-    ``All rights reserved.`` on a line of its own aside."""
-    lines = (line.strip(_DECORATION) for line in text.splitlines())
-    kept = [line for line in lines if line and not _RESERVED.fullmatch(line)]
-    return not (kept and without_copyright_lines("\n".join(kept)).strip())
-
-
-def _is_unrecognised(read: RootRead) -> bool:
-    """Whether the text of *read*, a licence file, is no known licence's."""
-    if (
-        read.declares
-        or read.is_broken
-        or read.over_cap
-        or names_no_licence_value(read.text.strip())
-    ):
-        return False
-    if read.is_value:
-        return True
-    found = read.statement
-    is_short = found.outcome == NOT_READ and found.method != cm.MATCHED
-    return (
-        (found.outcome == NO_MATCH or is_short)
-        and is_plain_text(read.text)
-        and not _is_notice_alone(read.text)
-    )
 
 
 def _beside_own_words(
@@ -235,29 +200,14 @@ def _beside_own_words(
     record = record_of_none(rest.record)
     # a list of licences, or a difference, leaves the licence open already
     is_open = rest.concluded is not None or not (record or model.further_licenses)
-    _say_own_words(own, beside, is_open=is_open)
+    for read in own:
+        key = reading_key(read.shown, read.text)
+        say_own_words(read.shown, key, beside, is_open=is_open)
     held = Outcome(blocking=tuple(own), without_them=beside)
     outcomes = licence_outcomes((), own, held, None)
     return rest._replace(
         concluded=None, record=record, outcomes=(*rest.outcomes, *outcomes)
     )
-
-
-def _say_own_words(own: Sequence[RootRead], beside: str, *, is_open: bool) -> None:
-    """The line of each file of *own*, with the licence declared *beside* it: a
-    ``WARNING:`` when nothing else leaves the conclusion open (*is_open*)."""
-    for read in own:
-        emit(
-            log,
-            LICENSE_CUSTOM_TEXT,
-            logging.WARNING if is_open else logging.INFO,
-            line=LICENSE_CUSTOM_TEXT_BLOCKS_OPEN_LINE
-            if is_open
-            else LICENSE_CUSTOM_TEXT_BLOCKS_LINE,
-            once=f"{reading_key(read.shown, read.text)}|{beside}|{is_open}",
-            file=read.shown,
-            expression=beside,
-        )
 
 
 def _by_the_rules(

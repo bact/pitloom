@@ -87,8 +87,8 @@ def _codes(caplog: pytest.LogCaptureFixture) -> list[tuple[str, str]]:
         ("MIT OR Foo License", ["MIT OR Foo License"], []),
         ("GPL-2.0 WITH linking exception", ["GPL-2.0 WITH linking exception"], []),
         ("AGPL-3.0 or commercial license", ["AGPL-3.0 or commercial license"], []),
-        # an offer of names that are no ids
-        ("Dual-licensed under BSD or GPL.", [], ["MIT"]),
+        # an offer of names that are no ids, and not of the one stated
+        ("Dual-licensed under BSD or GPL.", [], []),
     ],
     ids=[
         "one-line",

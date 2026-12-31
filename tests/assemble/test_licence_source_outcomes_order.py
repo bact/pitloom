@@ -61,6 +61,10 @@ _MIT_NAME = "License :: OSI Approved :: MIT License"
 _HOME = "License :: Free For Home Use"
 
 _NONE = "Outcome: inconclusive | Reason: names-no-license | Reason-Class: inconclusive"
+_NO_MATCH = (
+    "Kind: package-file | Outcome: inconclusive | Reason: no-match "
+    "| Reason-Class: inconclusive"
+)
 _POINTER = (
     "Kind: pointer | Outcome: refused | Reason: lfs-pointer | Reason-Class: reference"
 )
@@ -241,6 +245,7 @@ _PYPI = "Source: PyPI JSON API | Kind: registry | Location: info.license"
                 f"{_HEADER} | {_NONE}",
                 f"{_PYPI} | {_NONE}",
                 f"{_LICENSES}COPYING | {_POINTER}",
+                f"{_LICENSES}LICENSE | {_NO_MATCH}",
             ],
         ),
     ],

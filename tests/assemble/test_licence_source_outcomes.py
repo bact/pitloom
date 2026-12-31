@@ -113,7 +113,7 @@ _CASES = {
     "no-match": _Case(
         _OWN,
         f"{_READ}no-match | Reason-Class: inconclusive",
-        "licence file names no licence",
+        "no known licence's text",
     ),
     # it names two and is the text of none
     "no-match-short": _Case(
@@ -125,7 +125,7 @@ _CASES = {
     "names-no-license": _Case(
         b"See the web site.\n",
         f"{_READ}names-no-license | Reason-Class: inconclusive",
-        "licence file names no licence",
+        "no known licence's text",
     ),
     "a-value": _Case(
         b"Dual\n",
@@ -183,7 +183,8 @@ def test_a_file_of_the_project_that_gave_no_claim(
 
 #: The files read that leave the licence open beside ``MIT``; the others read
 #: agree with it or name none, and stop nothing.
-_BLOCKING = {"partial-notice", "near-miss", "tie-unbroken"}
+_BLOCKING = {"partial-notice", "near-miss", "tie-unbroken", "no-match"}
+_BLOCKING |= {"names-no-license"}
 
 
 @pytest.mark.parametrize("case", _CASES)

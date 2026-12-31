@@ -28,6 +28,7 @@ from pitloom.extract._license_gnu_names import (
     respelled,
     says_later,
 )
+from pitloom.extract._license_notice import is_plain_notice
 from pitloom.extract._license_text_match import ask_detector
 from pitloom.extract._license_words import listed_name
 from pitloom.extract._model_licence_conflict import (
@@ -44,8 +45,8 @@ __all__ = ["names_one_of", "states_another_licence"]
 
 #: Words that name no licence: they point to one, or say that there is one.
 _NAMING_NONE: Final = frozenset(
-    "a an and any approved are as at available below by card check custom description "
-    "details dual file files follows for free full found given here in info "
+    "a also an and any approved are as at available below by card check code custom "
+    "description details dual example file files follows for free full found given here in info "
     "information is it later license licence licensed licences licenses "
     "licensing link many model more multiple n/a newer none not of on open or osi "
     "other our page please provided read readme refer released repo repository see "
@@ -57,6 +58,25 @@ _WORD: Final = re.compile(r"[^\s()\[\]{}<>\"',;:\uff08\uff09\u3001\uff0c\uff1b\u
 _LETTERS: Final = re.compile(r"[^\W\d_]{2}|[^\W\d_a-zA-Z]")
 _FILE_NAME: Final = re.compile(r"(licen[cs]e|copying|readme)\.\w+", re.IGNORECASE)
 _VERSION_WORD: Final = re.compile(r",?\s+version\s+(?=\d)", re.IGNORECASE)
+#: Short or long forms of a version and of a count of clauses.
+_SPELLINGS: Final = (
+    (re.compile(r"\bver\b\.?\s*(?=\d)", re.IGNORECASE), "version "),
+    (re.compile(r"\b(?:two|2)[ -]clause\b", re.IGNORECASE), "2-clause"),
+    (re.compile(r"\b(?:three|3)[ -]clause\b", re.IGNORECASE), "3-clause"),
+)
+#: ``Charm is released under the terms of``, before the name of a licence.
+_UNDER: Final = re.compile(
+    r"^\s*([^\s,;:]+) is (?:distributed|licen[cs]ed|released) under "
+    r"(?:the terms of )?",
+    re.IGNORECASE,
+)
+#: Words before it that name a part of a work.
+_PARTS: Final = frozenset(
+    "code data docs documentation it model most nothing part some that".split()
+)
+_COPYRIGHT: Final = re.compile(
+    r"[\s,;.]*(?:\bcopyright\b|\(c\)(?= ?\d)|\xa9)", re.IGNORECASE
+)
 #: What joins two licences; the full-width signs are those of Chinese, Japanese.
 _CHOICE: Final = re.compile(
     r"\s+(?:and|or)\s+|[/,;&\u3001\uff0c\uff1b\uff0f]", re.IGNORECASE
@@ -73,6 +93,12 @@ _MORE_TERMS: Final = re.compile(
 _DATE: Final = re.compile(r",?\s*\bjanuary\s+2004\b", re.IGNORECASE)
 #: Names in use that the SPDX licence list does not give.
 _OTHER_NAMES: Final = {"asl": "apache", "expat": "mit"}
+#: The same, whole names only, each with the ids that it is of.
+_WHOLE_NAMES: Final = {
+    "freebsd": ("BSD-2-Clause", "BSD-2-Clause-Views", "BSD-2-Clause-FreeBSD"),
+    "iscl": ("ISC",),
+    "psfl": ("PSF-2.0",),
+}
 #: Pages of a licence that the list does not give, by the start of its id.
 _OTHER_PAGES: Final = {
     "https://www.apache.org/licenses/": "Apache-",
@@ -96,10 +122,31 @@ _URL: Final = re.compile(r"\w+://[^\s()<>\[\]\"']+")
 _LANGUAGE: Final = re.compile(r"\.[a-z]{2}(?=\.html$)")
 
 
+def _plain(text: str) -> str:
+    """*text*, a value, without what adds nothing to the licence that it names: what
+    is released under it (``Charm is released under``), when that is no part of a
+    work, and a copyright notice after it, when that holds no condition and no
+    licence (:func:`~pitloom.extract._license_notice.is_plain_notice`)."""
+    if len(text) >= _NAME_CHARACTERS:
+        return text
+    for pattern, spelled in _SPELLINGS:
+        text = pattern.sub(spelled, text)
+    under = _UNDER.match(text)
+    if under is not None:
+        name = under[1]
+        is_whole = is_plain_notice(f"Copyright 2020 {name.upper()}")
+        if is_whole and name.casefold() not in _PARTS:
+            text = text[under.end() :]
+    notice = _COPYRIGHT.search(text)
+    if notice is not None and is_plain_notice(text[notice.start() :].lstrip(" ,;.")):
+        text = text[: notice.start()] or text
+    return text
+
+
 def _name_in(text: str) -> str:
     """The words of *text* that may name a licence; none in ``see LICENSE``, nor
     in a version alone (``v3``)."""
-    words = [word.strip(".!?*-_") for word in _WORD.findall(text)]
+    words = [word.strip(".!?*-_#") for word in _WORD.findall(text)]
     name = " ".join(
         word
         for word in words
@@ -158,6 +205,8 @@ def _is_named_by(name: str, found: str) -> bool:
     if "://" in name:
         return licences_agree(name, found) or _is_page_of(name, found)
     name = _VERSION_WORD.sub(" v", name)
+    if found in _WHOLE_NAMES.get(name.casefold(), ()):
+        return True
     plain = re.sub(r"^gnu\s+", "", name, flags=re.IGNORECASE)
     return (
         licences_agree(name, found)
@@ -192,6 +241,7 @@ def names_one_of(text: str, found: Sequence[str]) -> bool:
     """Whether *text*, a value or a line, is a name of one of the licences
     *found*, or the URL of its page, with words that name none beside it or not
     (``MIT License (see LICENSE)``)."""
+    text = _plain(text)
     gnu = _gnu_licence(text)
     if gnu is not None:
         return any(licences_agree(gnu, one) for one in found)
@@ -214,6 +264,7 @@ def states_another_licence(
     the files, or a page of a licence found, else it is of another."""
     if not found or names_no_licence_value(text) or read_value(text).expression:
         return False
+    text = _plain(text)
     if _gnu_licence(text) is not None:
         return not names_one_of(text, found)
     if _is_beyond(text, found):

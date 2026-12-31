@@ -1,0 +1,169 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""A licence file in words of its own that leaves the licence stated beside it as it
+is, and one that may hold further terms.
+
+See also: tests/assemble/test_license_files_own_words.py (what the SBOM holds) and
+tests/assemble/test_model_licences_own_words.py (AI models).
+"""
+
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+
+import pytest
+
+from pitloom.extract._license_own_words import (
+    is_notice_alone,
+    restricts,
+    tells_licence_beside,
+)
+from pitloom.logging_config import CODE_ATTR
+from tests._root_licence import APACHE_TEXT, MIT_TEXT, ROUTES, Sources, said
+
+pytestmark = pytest.mark.platform
+
+_EITHER = "This software is made available under the terms of *either* of {}."
+_FILES = ("LICENSE.APACHE", "LICENSE.MIT")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Not for sale.",
+        "You may\nnot use it at work.",
+        "It must not be shared.",
+        "Copies shall not be made.",
+        "No sale of this work.",
+        "Do not redistribute.",
+        "It cannot be sold.",
+        "Commercial use is not permitted.",
+        "Commercial use is prohibited.",
+        "For non-commercial use.",
+        "Noncommercial use.",
+        "Research only.",
+        "For research and teaching purposes only.",
+        "For academic use.",
+        "Only for members.",
+        "Ask first: no copies without written agreement.",
+        "No use without the prior written consent of Acme.",
+        "Additional terms apply.",
+        "With other restrictions.",
+        "No resale.",
+        "Rental needs a licence.",
+        "A commercial license is needed at work.",
+        "Proprietary and confidential.",
+    ],
+)
+def test_a_phrase_that_restricts(text: str) -> None:
+    assert restricts(text)
+    # it does so beside the name of the licence stated
+    named = f"Licensed under the MIT License. {text}"
+    assert not tells_licence_beside(named, ["MIT"], ["LICENSE"])
+    assert tells_licence_beside("Licensed under the MIT License.", ["MIT"], [])
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "The source code is not the copyright of any single person.",
+        "It does not include the database.",
+        "The only licence is this one.",
+        "Submitted by you, without any additional terms or conditions.",
+        "Shared without additional restrictions.",
+        "Do not edit this section.",
+        'Licensed under the Apache License, Version 2.0 (the "License"); you may not '
+        "use this file except in compliance with the License.",
+    ],
+)
+def test_words_that_restrict_nothing(text: str) -> None:
+    assert not restricts(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "licences", "files", "expected"),
+    [
+        # by the name or the id of the licence, or of one of an expression
+        ("Under the Mozilla Public License, v. 2.0.", ["MPL-2.0"], [], True),
+        ("Under the Mozilla Public License, v. 2.0.", ["MIT"], [], False),
+        ("Released as Apache-2.0, all of it.", ["Apache-2.0 OR MIT"], [], True),
+        ("THIS OR THAT, AS YOU LIKE.", ["Apache-2.0 OR MIT"], [], False),
+        ("Summit licence", ["MIT"], [], False),
+        # by the file that holds its text
+        (_EITHER.format(" or ".join(_FILES)), ["Apache-2.0 OR MIT"], _FILES, True),
+        (_EITHER.format(" or ".join(_FILES)), ["Zlib"], ["LICENSE.ZLIB"], False),
+        ("See the LICENSE file.", ["Zlib"], ["LICENSE"], True),
+        ("The terms are in `LICENSE`.", ["Zlib"], ["LICENSE"], True),
+        ("The [LICENSE] file has the terms.", ["Zlib"], ["LICENSE"], True),
+        ("LICENSE\n\nPay the author.", ["Zlib"], ["LICENSE"], False),
+        ("See the LICENSE.old file.", ["Zlib"], ["LICENSE"], False),
+        ("See MY-LICENSE.", ["Zlib"], ["LICENSE"], False),
+        # by holding no more than copyright lines
+        ("Copyright (c) 2020 Ann Example\n", ["Zlib"], [], True),
+        ("Copyright (c) 2020 Ann Example\nPay her.\n", ["Zlib"], [], False),
+        ("Acme Licence", ["Zlib"], ["LICENSE"], False),
+    ],
+)
+def test_what_tells_the_licence_stated_beside_it(
+    text: str, licences: list[str], files: list[str], expected: bool
+) -> None:
+    assert tells_licence_beside(text, licences, files) is expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("* Copyright (c) 2020 Ann Example\n\nAll rights reserved.\n---\n", True),
+        ("Copyright (c) 2020 Ann Example\nAll rights reserved by its terms.\n", False),
+        ("", True),
+    ],
+)
+def test_a_file_of_copyright_lines_alone(text: str, expected: bool) -> None:
+    assert is_notice_alone(text) is expected
+
+
+_PAY = b"Pay the author.\n"
+_BOTH = {"LICENSE.APACHE": APACHE_TEXT, "LICENSE.MIT": MIT_TEXT}
+
+
+@pytest.mark.parametrize("route", ROUTES)
+@pytest.mark.parametrize(
+    ("stated", "files", "is_open"),
+    [
+        ("MIT", {"LICENSE": _PAY}, True),
+        ("MIT", {"LICENSE": _PAY, "LICENSE.MIT": MIT_TEXT}, True),
+        ("MIT", {"LICENSE": b"Licensed under the MIT license.\n"}, False),
+        (
+            "Apache-2.0 OR MIT",
+            {"LICENSE": _EITHER.format(" or ".join(_FILES)).encode(), **_BOTH},
+            False,
+        ),
+        # a file that is not named as a licence file is no licence of the package
+        ("MIT", {"LICENSE": MIT_TEXT, "NOTICE": _PAY}, False),
+    ],
+    ids=["short", "beside-its-text", "names", "points", "notice"],
+)
+def test_the_licence_stated_beside_a_file_in_its_own_words(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    route: str,
+    stated: str,
+    files: dict[str, bytes],
+    is_open: bool,
+) -> None:
+    """The licence is declared; where the file may be further terms, none is
+    concluded and one ``WARNING:`` says why."""
+    sources = Sources(
+        f'license = "{stated}"\n', f"License-Expression: {stated}\n", files
+    )
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        found = said(ROUTES[route](tmp_path, sources))
+    assert stated in found.declared
+    assert found.concluded == ([] if is_open else [stated])
+    warned = [r for r in caplog.records if r.levelno == logging.WARNING]
+    codes = [getattr(r, CODE_ATTR, "") for r in warned]
+    assert codes == ["license-ambiguous/custom-text"] * is_open

@@ -13,6 +13,7 @@ See also: :mod:`pitloom.extract._license_root` (the caller) and
 from __future__ import annotations
 
 from collections.abc import Sequence
+from pathlib import PurePosixPath
 
 from pitloom.core.claim_entry import claims_entry
 from pitloom.core.project import ProjectMetadata
@@ -20,7 +21,7 @@ from pitloom.extract._license_claims import conclusion_claims
 from pitloom.extract._license_conclude import Conclusion, Convention, conclude
 from pitloom.extract._license_declared import names_another_licence
 from pitloom.extract._license_gnu_names import is_variant_unread, respelled
-from pitloom.extract._license_root_files import is_own_text
+from pitloom.extract._license_own_words import is_in_own_words, tells_licence_beside
 from pitloom.extract._license_root_read import RootLicence, RootRead, leaving_open
 from pitloom.extract._license_root_variant import variant_beside
 from pitloom.extract._license_statement import LicenseStatement
@@ -51,12 +52,18 @@ def _concluded_licence(
 
 def _is_open(read: RootRead, stated: Sequence[RootRead]) -> bool:
     """Whether *read*, one of *stated*, is a licence file in words of its own
-    beside one that is read (``LICENSE-APACHE``), where no value states a
-    licence: the package's may be the one or the other."""
-    if not is_own_text(read):
+    beside a licence that is read, which may be further terms
+    (:func:`~pitloom.extract._license_own_words.tells_licence_beside`); beside one
+    of another file alone (``LICENSE-APACHE``), whatever its words are: the
+    package's may be the one or the other."""
+    known = [(one, r) for r in stated if (one := r.statement.expression) is not None]
+    if not known or not is_in_own_words(read):
         return False
-    paths = [r.statement.path for r in stated if r.statement.expression is not None]
-    return None not in paths
+    paths = [r.statement.path for _, r in known if r.statement.path is not None]
+    if len(paths) == len(known):
+        return True
+    names = [PurePosixPath(path).name for path in paths]
+    return not tells_licence_beside(read.text, [one for one, _ in known], names)
 
 
 def _is_of_a_file_alone(stated: Sequence[RootRead], conclusion: Conclusion) -> bool:

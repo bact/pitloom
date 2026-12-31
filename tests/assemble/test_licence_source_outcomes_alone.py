@@ -167,7 +167,8 @@ def test_a_file_that_names_a_licence_beside_own_words_gives_way_to_pypi(
 ) -> None:
     files = {"LICENSE": _SHORT, "COPYING": _OWN}
     found = _dependency(tmp_path, "", files, {"license": "MIT"})
-    assert found[1:] == (["MIT"], [])
+    # the words of COPYING may be further terms
+    assert found[1:] == ([], ["COPYING no-match"])
 
 
 @pytest.mark.parametrize(
