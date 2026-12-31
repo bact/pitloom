@@ -91,7 +91,7 @@ prefix uses.
 | `<identity>` | what of the package's identity did not decode: `name`, `version`, `name and version` |
 | `<directory-package>` | the package an installed directory is named for, with the version in its name, or `(no version)`; cut and escaped as a package's name is |
 | `<inconsistencies>` | each config field the weights contradict, with the value declared and the values observed (`num_hidden_layers declared 12 observed 6`), comma-separated, cut short; escaped when it holds a control character |
-| `<input>` | what the path was named as: `config file`, `Croissant document`, `fragments directory`, `ID registry file`, `model file`, `PATH`, `provenance kit command`, `project directory`, `project path`, `pyproject.toml`, `SBOM file`, `sdist archive`, `setup.cfg`, `setup.py`, `target`, `wheel file` |
+| `<input>` | what the path was named as: `config file`, `Croissant document`, `fragments directory`, `ID registry file`, `model directory`, `model file`, `PATH`, `provenance kit command`, `project directory`, `project path`, `pyproject.toml`, `SBOM file`, `sdist archive`, `setup.cfg`, `setup.py`, `target`, `wheel file` |
 | `'<install-name>'` | the name a member installs under, separators as `/`, empty and `.` segments dropped; in quotes, a URL's credentials masked, cut to 500 characters with `...` before the closing quote, escaped when it holds a control character |
 | `<cap>` | the cap's name; a setting's name when a setting sets it (`max-model-extract-bytes`) |
 | `<cap>` | the name of a fixed cap of a model reader (`GGUF-header`); the code's variant names the run record's setting that stands for it |

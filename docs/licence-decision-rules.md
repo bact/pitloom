@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-30
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -111,7 +111,7 @@ family among them, is no conflict.
 `GPL-2.0` and the other bare ids of the GPL, LGPL, AGPL and GFDL do not say
 whether a later version may be used. When nothing stated does, the setting
 `license-variant` (`--license-variant`, library `license_variant=`) decides
-what is concluded, for the project and for each dependency:
+what is concluded, for the project, each dependency and each local model:
 
 | `license-variant` | Declared | Concluded | `Rule` |
 | --- | --- | --- | --- |
@@ -140,8 +140,9 @@ packages (`loom env`) can have more than one for `GPL-2.0`; each package's
 INFO: licenseid: input: variant not stated: GPL-2.0; using GPL-2.0-or-later
 ```
 
-It does not act on a model: a Hub model's licence is declared only, and a GPL
-text there is declared as LicenseID reads it (`GPL-2.0-only`).
+It acts on a local model, and on a model in a project, as on a project. It has
+no effect for a Hub model, whose licence is declared only: a GPL text there is
+declared as LicenseID reads it (`GPL-2.0-only`).
 
 ### A licence field and classifiers
 
@@ -266,6 +267,49 @@ A dependency that states no licence, or only `NOASSERTION`/`UNKNOWN`, and a
 library found bundled in a wheel have no concluded licence. The two lines on a
 stated value (`metadata-conflict`, `metadata-no-effect/no-license-named`) and
 the one on a file that differs (`license-conflict/license-file`) begin with `PACKAGE=<name>` for a dependency.
+
+## What Pitloom concludes for a model
+
+The rules of a project hold for a model file, a model folder and a model in a
+project. What the model file states is one statement, and each licence file of
+the model's own folder is another
+([which folder](licence-decision-examples.md#sources-per-subject)):
+
+- one of them alone, or all that agree: concluded. A variant that nothing
+  states is that of `license-variant`;
+- two that differ: each is declared, none is concluded, with a `conflict` and
+  one `WARNING:` for each file or card that differs from the model file. So it
+  is for a card that differs, read with `--enrich`, whatever the files state;
+- a name that is no SPDX id (`llama3`, `gemma`, `proprietary`), beside a licence
+  file of another licence: they differ, and each is declared, the name as
+  written. The name of the file's licence agrees with it: its id or its name in
+  the SPDX licence list, with or without the version, also with words that name
+  no licence (`Apache License 2.0`, `MIT (see LICENSE)`), a few other names in use
+  (`ASL 2.0`, `Expat`) and the URL of its page. Any other word, in any script, is
+  more than the name, and differs (`MIT non-commercial`), as does `MIT, other
+  terms`. Of several names (`MIT and Acme Licence`, `MIT or Acme Licence`) each
+  must be that of a file. A value that names none (`Dual`, `see LICENSE`, a link
+  to a file of the licence file's name) is passed over, with one `INFO:`; words
+  beside a link are read as any others. `GNU General Public License, version 3 or
+  later` differs from the text of the GPL, which does not say *or later*; in short
+  (`GPL version 3 or later`) it is read, and concluded. A value of 200 characters
+  or more is no name, and differs;
+- a list of licences that does not say how they combine (a card with
+  `[mit, apache-2.0]`): each is declared, none is concluded. That is no
+  difference, so there is no `conflict` and no line, unless a licence file
+  states one that is not in the list;
+- a licence file with a text that is no known licence's (the terms of Llama, an
+  OpenRAIL) beside a licence that the model, its card or another file states:
+  that licence is declared, as written when it is no SPDX id (`llama3`), and none
+  is concluded, with one `WARNING:` for each such file
+  ([`license-ambiguous/custom-text`](message-codes-licences.md#license-ambiguouscustom-text)),
+  or one `INFO:` where a difference or a list leaves the licence open already.
+  A project's licence is concluded beside such a text. When nothing else states a
+  licence, the text is declared;
+- a placeholder (`other`, `unknown`) gives way to the licence that the files
+  declare, with one `INFO:`.
+
+The licence of a Hugging Face Hub model is declared only.
 
 ## How a licence file is read
 

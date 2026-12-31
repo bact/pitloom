@@ -15,9 +15,11 @@ import logging
 import os
 import re
 from collections.abc import Collection, Iterable, Mapping, Sequence
+from functools import partial
 from pathlib import Path, PurePath
 from typing import NamedTuple
 
+from pitloom.core.clone_mark import clone_path
 from pitloom.core.lfs_pointer import (
     log_pointer_not_read,
     parse_lfs_pointer,
@@ -28,16 +30,22 @@ from pitloom.core.license_text_ref import is_plain_text
 from pitloom.core.path_confine import open_inside
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.project import project_relative_or_fallback
-from pitloom.core.stated_licence import LicenceFilesTried, StatedLicence
+from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license_codemeta import codemeta_object
 from pitloom.extract._license_entries import (
     LicenceOrigin,
     file_origin,
 )
 from pitloom.extract._license_file_name import first_license_names, pick_license_names
-from pitloom.extract._license_link import link_failure, link_failures, say_unread
+from pitloom.extract._license_link import (
+    Opener,
+    link_failure,
+    link_failures,
+    say_unread,
+)
 from pitloom.extract._license_outcomes import (
     POINTER,
+    LicenceMembers,
     PastCap,
     Unread,
     over_cap,
@@ -189,7 +197,8 @@ def _license_files(project_dir: Path) -> tuple[list[str], PastCap | None]:
     files = [n for n in names if os.path.isfile(os.path.join(project_dir, n))]
     picked = pick_license_names(files)
     linked = pick_license_names(link_failures(project_dir))
-    kept = within_files_cap(picked, str(project_dir), subject="DIR", links=linked)
+    shown, key = clone_path(project_dir) or str(project_dir), str(project_dir)
+    kept = within_files_cap(picked, shown, subject="DIR", links=linked, key=key)
     return kept, files_past_cap([*picked, *linked], kept)
 
 
@@ -370,12 +379,14 @@ def _shown(path: Path, root: Path | None) -> str:
 
 
 def _read_capped(
-    path: Path, root: Path | None, shown: str | None
+    path: Path, root: Path | None, shown: str | None, opened: Opener | None = None
 ) -> bytes | Unread | None:
     """*path*'s bytes as :func:`read_license_bytes` gives them, those of a Git
-    LFS pointer too."""
+    LFS pointer too; *opened* opens it, not *root*'s check."""
     try:
-        with path.open("rb") if root is None else open_inside(path, root) as fh:
+        if opened is None and root is not None:
+            opened = partial(open_inside, root=root)
+        with path.open("rb") if opened is None else opened(path) as fh:
             raw = fh.read(LICENSE_FILE_MAX_BYTES + 1)
     except OSError as exc:
         name = _shown(path, root) if shown is None else shown
@@ -438,15 +449,12 @@ def read_license_file(
     return raw if isinstance(raw, bytes) else None
 
 
-class LicenceMembers(NamedTuple):
-    """The licence sources of a project directory: the *members* read, name to
-    bytes, and every file *tried*, with why each one not read was not."""
-
-    members: dict[str, bytes]
-    tried: LicenceFilesTried
-
-
-def read_license_sources(project_dir: Path) -> LicenceMembers:
+def read_license_sources(
+    project_dir: Path,
+    *,
+    place: str | None = None,
+    opened: Opener | None = None,
+) -> LicenceMembers:
     """The licence sources in *project_dir* (``CITATION.cff``,
     ``codemeta.json`` and :func:`find_license_files`), as
     :func:`license_candidates_from_members` takes them. A source resolving
@@ -454,18 +462,24 @@ def read_license_sources(project_dir: Path) -> LicenceMembers:
     (:func:`read_license_bytes`), nor a link that leads to no file, which is
     said (:func:`~pitloom.extract._license_link.say_unread`). A Git LFS pointer
     in place of one is said (``license-lfs-pointer``), once per file and
-    process."""
+    process.
+
+    With *place*, *project_dir* is a model's folder: its licence files alone,
+    each named after *place* in a message, and opened by *opened*, which
+    refuses one it may not read."""
     members: dict[str, bytes] = {}
+    of_model = place is not None
     kept, past = _license_files(project_dir)
     unread: dict[str, Unread] = {}
-    names = [CITATION_CFF, CODEMETA_JSON, *kept]
+    names = kept if of_model else [CITATION_CFF, CODEMETA_JSON, *kept]
     for name in names:
         path = project_dir / name
-        raw = _read_capped(path, project_dir, None)
+        shown = f"{place}{name}" if of_model else None
+        raw = _read_capped(path, project_dir, shown, opened)
         if isinstance(raw, Unread):
             unread[name] = raw
         elif raw is not None and parse_lfs_pointer(raw) is not None:
-            say_license_pointer(name, once=str(path))
+            say_license_pointer(shown or name, once=str(path))
             unread[name] = POINTER
         elif raw is not None:
             members[name] = raw

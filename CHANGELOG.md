@@ -63,6 +63,11 @@ and this project adheres to
   lines; a changed text after an offer of licences is a near miss ([#1043])
 - A notice, a tie or several texts in `license.text` or a `License` header have one
   line; a file's own text has its file's line, no `license-expression-*` warning ([#1043])
+- A local model has a concluded licence when its file and the licence files of its
+  folder agree, or one alone states it; two that differ leave none ([#000])
+- `--license-variant` applies to a local model too ([#000])
+- A merge drops the licence Pitloom concluded for a model when another document
+  declares one that differs, or concludes none, with a warning ([#000])
 
 ### Fixed
 

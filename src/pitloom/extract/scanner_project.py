@@ -59,6 +59,7 @@ from pitloom.extract._model_evidence import (
     config_read_by,
     listed_beside,
 )
+from pitloom.extract._model_licence_files import read_project_licences
 from pitloom.extract._model_link_out import project_link_out, read_marker
 from pitloom.extract.ai_model import read_ai_model_header
 from pitloom.extract.ai_model.directory_formats import Marker
@@ -472,8 +473,9 @@ def scan_project_for_ai_models(
     are listed without their own metadata, said in one ``INFO:`` after a scan
     that succeeded (a failed one writes no SBOM for the line to describe).
 
-    Models come back sorted; see
-    :func:`pitloom.extract.scanner.discover_ai_models`.
+    Models come back sorted (see
+    :func:`pitloom.extract.scanner.discover_ai_models`), each with the licence
+    files of its folder.
     """
     gate = remote_reader_gate()
     models = scan_ai_models(
@@ -483,6 +485,7 @@ def scan_project_for_ai_models(
         usage_hint=usage_hint,
         directories=project_directories(project_dir, files),
     )
+    read_project_licences(models, project_dir)
     if gate is not None:
         gate.report()
     return models

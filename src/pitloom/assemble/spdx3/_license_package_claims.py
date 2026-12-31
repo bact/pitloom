@@ -22,7 +22,7 @@ relationships of the same licences) and :mod:`pitloom.extract._license_root`
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Collection, Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import replace
 from typing import Final
 
@@ -59,7 +59,12 @@ from pitloom.extract._licenseid_tool import licenseid_version, names_version
 from pitloom.messages import emit
 from pitloom.messages.claims import TOOL_VERSION_UNREADABLE
 
-__all__ = ["package_licence_entry", "with_licence_claims", "with_stated_licences"]
+__all__ = [
+    "package_licence_entry",
+    "stated_licences",
+    "with_licence_claims",
+    "with_stated_licences",
+]
 
 log: Final = logging.getLogger(__name__)
 
@@ -355,31 +360,23 @@ def _shared_out(
     return tuple(found)
 
 
-def with_stated_licences(
-    entries: dict[str, str],
+def stated_licences(
+    entries: Mapping[str, str],
     licence: str | None,
     further: FurtherLicences | None = None,
     beside: BesideLicences | None = None,
-) -> dict[str, str]:
-    """*entries*, of a model, a dataset or a file, with a claim for each
-    licence its element declares, *licence* then those *further* its source
-    lists, in the one entry ``license``: the claims that entry has, with the
-    values the SBOM records, of several licences each with its own
-    (:func:`_shared_out`). Every reader records where a licence is from, so
-    no entry is that of a library caller, who gave the licence as
-    ``license``. No claim is made up when it has no entry and no
-    caller's script can be told, and none is left when it states no licence.
-    The licences *beside*, which another source states, have its claims.
+) -> tuple[RootLicence, ...]:
+    """The licence *licence* of an element whose provenance is *entries*, then
+    those *further* its source lists, each with its own claims of the entry
+    ``license`` (:func:`_shared_out`; the library caller's when there is none),
+    and those *beside* that another source states, with that one's.
 
     Raises:
         pitloom.messages.CodedValueError: As :func:`package_licence_entry`.
     """
     if not licence or not (licence.strip() or further):
-        return with_licence_claims(entries, RootLicences())
-    entry = entries.get(cm.LICENSE_FIELD, "")
-    if not (entry.strip() or called_by_script()):
-        return entries
-    claims = licence_claims(entry, cm.LICENSE_FIELD)
+        return ()
+    claims = licence_claims(entries.get(cm.LICENSE_FIELD, ""), cm.LICENSE_FIELD)
     if further:
         stated = _shared_out(claims, (licence, *further.texts))
     else:
@@ -389,4 +386,30 @@ def with_stated_licences(
             RootLicence(text, claims_entry(held=(claim,)))
             for text, claim in beside.differing_claims
         )
+    return stated
+
+
+def with_stated_licences(
+    entries: dict[str, str],
+    licence: str | None,
+    further: FurtherLicences | None = None,
+) -> dict[str, str]:
+    """*entries*, of a dataset or a file, with a claim for each
+    licence its element declares, *licence* then those *further* its source
+    lists, in the one entry ``license``: the claims that entry has, with the
+    values the SBOM records, of several licences each with its own
+    (:func:`_shared_out`). Every reader records where a licence is from, so
+    no entry is that of a library caller, who gave the licence as
+    ``license``. No claim is made up when it has no entry and no
+    caller's script can be told, and none is left when it states no licence.
+
+    Raises:
+        pitloom.messages.CodedValueError: As :func:`package_licence_entry`.
+    """
+    if not licence or not (licence.strip() or further):
+        return with_licence_claims(entries, RootLicences())
+    entry = entries.get(cm.LICENSE_FIELD, "")
+    if not (entry.strip() or called_by_script()):
+        return entries
+    stated = stated_licences(entries, licence, further)
     return with_licence_claims(entries, RootLicences(stated))

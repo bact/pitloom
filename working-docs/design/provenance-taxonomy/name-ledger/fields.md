@@ -85,9 +85,9 @@ Spelt: snake_case, singular, each part between dots.
 | `hyperparameter.vocab_size` | `extract.ai_model.hf_config` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
 | `hyperparameter.wordNgrams` | `extract.ai_model.fasttext` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | keep: fastText's own name; the quote is of all |
 | `hyperparameter.ws` | `extract.ai_model.fasttext` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | keep: fastText's own name; the quote is of all |
-| `input` | `extract.ai_model._pt2_graph`, `extract.ai_model.coreml` and 4 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-2/flip-rulings.md`: ruled as the keys inside the value the field is of; the quote is of all |
+| `input` | `extract.ai_model._keras_config_parts`, `extract.ai_model._pt2_graph` and 5 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-2/flip-rulings.md`: ruled as the keys inside the value the field is of; the quote is of all |
 | `known_bias` | `extract.dataset.croissant` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
-| `license` | `_loom_dataset_meta`, `assemble.spdx3._dataset_conflicts` and 40 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
+| `license` | `_loom_dataset_meta`, `assemble.spdx3._dataset_conflicts` and 41 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
 | `license_concluded` | `assemble.spdx3._license_package_claims`, `extract._license_root` and 1 more | ruled, 2026-12-24 | [name-ledger/README.md](../name-ledger/README.md) |  |
 | `locked_dependency` | `assemble.spdx3._dep_groups`, `assemble.spdx3._dep_hashes` and 12 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
 | `model_format` | `assemble.spdx3._ai_package`, `core.model_format_entry` and 1 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `../../implementation/model-claims-replay/format-fact.md`; the quote is of all |

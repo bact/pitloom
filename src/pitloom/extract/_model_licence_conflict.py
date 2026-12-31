@@ -8,7 +8,8 @@ licences of the card the file does not state (:func:`differing_licences`), and
 the conflict record of both (:func:`model_licence_record`), each of which is
 declared.
 
-See also: :mod:`pitloom.enrich._readme_licence` (which reads the card),
+See also: :mod:`pitloom.extract._model_licence_names` (names that are no SPDX id),
+:mod:`pitloom.enrich._readme_licence` (which reads the card),
 :mod:`pitloom.extract._license_root_record` (the record of a package).
 """
 
@@ -17,11 +18,12 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 from dataclasses import replace
-from typing import cast
+from typing import Final, cast
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim_entry import claims_entry
+from pitloom.extract._license import stating_file
 from pitloom.extract._license_classify import is_vague_license_value, is_weak_licence
 from pitloom.extract._license_declared import is_name_of
 from pitloom.extract._license_relation import relate
@@ -38,8 +40,19 @@ from pitloom.extract._license_statement import (
     StatementSource,
     read_statement,
 )
+from pitloom.extract._license_texts_held import FILE_CAP, PACKAGE_CAP
 
-__all__ = ["differing_licences", "model_licence_record", "names_no_licence_value"]
+__all__ = [
+    "differing_licences",
+    "leaves_open",
+    "licences_agree",
+    "model_licence_record",
+    "names_no_licence_value",
+    "read_value",
+    "record_of_none",
+    "spelling",
+    "stated_read",
+]
 
 
 def names_no_licence_value(text: str) -> bool:
@@ -47,33 +60,38 @@ def names_no_licence_value(text: str) -> bool:
     return is_vague_license_value(text) or is_weak_licence(text)
 
 
-def _read(text: str) -> LicenseStatement:
+def read_value(text: str) -> LicenseStatement:
+    """*text*, a licence value, as it is read beside another."""
     # a text, as opposed to no text, always has a statement
     source = StatementSource(DECLARED_KEY)
     return cast(LicenseStatement, read_statement(text, source, beside_stated=True))
 
 
-_LAST_WORD = re.compile(r"[^\w+]+licen[cs]e\W*$")
+_LAST_WORD = re.compile(r"(?<=[^\w+])licen[cs]e$")
 #: What two spellings of one name may differ in: all but a letter, a digit,
 #: a ``+`` and the point inside a version.
 _FILLER = re.compile(r"[^\w+.]|_|(?<!\d)\.|\.(?!\d)")
 
 
-def _spelling(text: str) -> str:
+def spelling(text: str) -> str:
     """The name *text* with no spaces, signs, case and last word *License*:
     ``CreativeML Open RAIL-M`` is the card's ``creativeml-openrail-m``."""
     words = same_words(text).casefold()
-    return _FILLER.sub("", _LAST_WORD.sub("", words)) or words
+    end = len(words)
+    while end and not (words[end - 1].isalnum() or words[end - 1] == "_"):
+        end -= 1
+    last = _LAST_WORD.search(words[:end])
+    return _FILLER.sub("", words[: last.start()] if last else words) or words
 
 
-def _agree(left: str, right: str) -> bool:
+def licences_agree(left: str, right: str) -> bool:
     """Whether the licence texts *left* and *right* state one licence, in any
     spelling, or one a more exact form, or a term, of the other."""
     if licence_key(left) == licence_key(right):
         return True
-    if _spelling(left) == _spelling(right):
+    if spelling(left) == spelling(right):
         return True
-    first, second = _read(left), _read(right)
+    first, second = read_value(left), read_value(right)
     if not relate(first, second).conflict:
         return True
     return any(
@@ -89,40 +107,87 @@ def differing_licences(own: Sequence[str], others: Sequence[str]) -> tuple[str, 
         text
         for text in others
         if not names_no_licence_value(text)
-        and not any(_agree(one, text) for one in own)
+        and not any(licences_agree(one, text) for one in own)
     )
 
 
-def _root_read(text: str, claim: cm.Claim) -> RootRead:
+#: Whether a licence file that was not read (over a cap, a pointer, a link out,
+#: an error) leaves the licence of a model open. The one place that decides it.
+UNREAD_FILE_LEAVES_OPEN: Final = False
+
+
+def leaves_open(outcome: cm.SourceOutcome, *, declares: bool) -> bool:
+    """Whether *outcome*, that of a licence file, is why no licence is concluded
+    for a model whose document *declares* one and concludes none: read, and not
+    settled, one whose comparison stops at a cap too. Where the document declares
+    none, only a changed text of a licence is, which leaves any licence open."""
+    if outcome.source.kind not in (cm.KIND_PACKAGE_FILE, cm.KIND_POINTER):
+        return False
+    if outcome.outcome == cm.OUTCOME_INCONCLUSIVE:
+        return declares or outcome.reason == cm.NO_CLAIM_NEAR_MISS
+    if outcome.note in (FILE_CAP.note, PACKAGE_CAP.note):
+        return declares
+    return UNREAD_FILE_LEAVES_OPEN
+
+
+def record_of_none(record: cm.ConflictRecord | None) -> cm.ConflictRecord | None:
+    """*record* where a licence file in words of its own leaves the licence that
+    it says Pitloom concluded open: without that candidate and its rule. *record*
+    itself where it says that none is concluded; ``None`` where fewer than two
+    candidates are left, so that nothing differs."""
+    if record is None or record.no_conclusion is not None:
+        return record
+    slot = cm.LICENSE_CONCLUDED_SLOT
+    kept = [i for i, one in enumerate(record.candidates) if one.slot != slot]
+    if len(kept) < 2:
+        return None
+    place = {old: new for new, old in enumerate(kept)}
+    return replace(
+        record,
+        candidates=tuple(record.candidates[i] for i in kept),
+        grades=tuple(
+            replace(one, pair=(place[one.pair[0]], place[one.pair[1]]))
+            for one in record.grades
+            if place.keys() >= set(one.pair)
+        ),
+        rules=tuple((name, rule) for name, rule in record.rules if name != slot),
+        no_conclusion=cm.NO_CONCLUSION_STATEMENT_BLOCKS,
+    )
+
+
+def stated_read(text: str, claim: cm.Claim) -> RootRead:
     """*text* with its *claim*, as the record of a package takes it."""
     licence = RootLicence(text, claims_entry(held=(claim,)))
-    return RootRead(_read(text), licence, "", text, claim.source)
+    shown = stating_file(licence.entry)
+    return RootRead(read_value(text), licence, shown, text, claim.source)
 
 
 def model_licence_record(
-    model: AiModelMetadata, claims: Sequence[tuple[str, cm.Claim]]
+    model: AiModelMetadata,
+    claims: Sequence[tuple[str, cm.Claim]],
+    files: Sequence[RootRead] = (),
 ) -> cm.ConflictRecord | None:
     """The conflict record of the licence of *model*, whose own source states
     each licence of *claims*, with its claim, and whose card states another
-    (:attr:`~pitloom.core.ai_metadata.AiModelMetadata.beside_licences`): every
-    one that is declared is ``coexisting``. No reason why nothing is
-    concluded, as no licence of a model ever is. ``None`` with no such card."""
+    (:attr:`~pitloom.core.ai_metadata.AiModelMetadata.beside_licences`), or
+    whose licence *files* do: every one that is declared is ``coexisting``.
+    ``None`` when none differs."""
     beside = model.beside_licences
-    if beside is None:
+    if beside is None and not files:
         return None
-    declared = [*claims, *beside.differing_claims]
-    reads = [_root_read(text, claim) for text, claim in declared]
+    declared = [*claims, *(beside.differing_claims if beside else ())]
+    reads = [*(stated_read(text, claim) for text, claim in declared), *files]
     own = {licence_key(text) for text, _ in claims}
     agreeing = [
-        _root_read(text, claim)
-        for text, claim in beside.stated
+        stated_read(text, claim)
+        for text, claim in (beside.stated if beside else ())
         if licence_key(text) in own
     ]
-    record = licence_record(
+    return licence_record(
         Statements(
             declared=reads,
+            read=reads,
             metadata=[Group(agreeing, False)],
             disagree=True,
         )
     )
-    return None if record is None else replace(record, no_conclusion=None)

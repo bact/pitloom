@@ -180,7 +180,7 @@ the table of prefixes.
   `license-lfs-pointer`, `license-record-invalid`,
   `license-relationship-invalid`
 - [Licence conflicts](messages-licence-conflicts.md): `license-conflict`,
-  `license-conflict/license-file`
+  `license-conflict/fragment`, `license-conflict/license-file`
 - [Licence expressions](messages-licence-expressions.md): `license-db-missing`,
   `license-db-unusable`, `license-expression-invalid`,
   `license-expression-invalid/resolved`, `license-expression-malformed`

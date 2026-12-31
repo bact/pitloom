@@ -121,6 +121,7 @@ def test_dataset_and_model_with_one_licence_share_its_element() -> None:
     graph = _graph("Apache-2.0", model_license="Apache-2.0")
     assert len(_of(graph, "simplelicensing_LicenseExpression")) == 1
     assert _licence_links(graph) == [
+        ("ai_AIPackage", "hasConcludedLicense", "Apache-2.0"),
         ("ai_AIPackage", "hasDeclaredLicense", "Apache-2.0"),
         ("dataset_DatasetPackage", "hasDeclaredLicense", "Apache-2.0"),
     ]
