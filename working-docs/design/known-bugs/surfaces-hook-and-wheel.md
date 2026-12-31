@@ -45,16 +45,6 @@ entries come first; fixed entries stay in the last section for history.
 
 ### Found in review rounds, not yet prioritised
 
-- [ ] **A listing that finds no file is not said (S).** A setuptools project
-  with no package folder gives an SBOM of 0 files and no line about it; 0.25.2
-  too, but where importing its `attr` version failed. Say it with a
-  `WARNING:`, for every backend. For 0.26.1.
-  *Found 2026-12-30, release sweep of 0.26.0.*
-- [ ] **Code run while the files are listed writes to stdout (S).** With
-  `--allow-build -o -`, a PDM project with `run-setuptools = true` puts
-  setuptools' `running build` lines before the SBOM, which is then no JSON; so
-  does 0.25.2. Send stdout to stderr around the listing. For 0.26.1.
-  *Found 2026-12-30, pre-release docs sweep.*
 - [ ] **A `site-packages` folder that cannot be listed is not said (S).** The
   dependencies installed in it have no version, licence or author in the SBOM,
   as if not installed (`importlib.metadata` skips the folder), and no line says
@@ -279,6 +269,11 @@ entries come first; fixed entries stay in the last section for history.
   `Version: 1.0\0` is `1.0\0` in their SBOM; `loom env` states none, with a
   `WARNING:`. Fix: read a NUL in a name or version as U+FFFD is.
   *Found 2026-12-25, third review of #933.*
+- [ ] **Stopping a run on Windows is rougher than elsewhere (S, low).** A
+  child process shares the console, so Ctrl-C may show its traceback; a Git
+  working directory removed right after a kill may stay behind empty; a parent
+  with no console may see one flash. *Found 2026-12-31, read from the code,
+  not tried on Windows.*
 
 ### Leads to verify
 
@@ -329,6 +324,20 @@ release ships.
 
 ### Fixed, Found in review rounds, not yet prioritised
 
+- [x] **Code run while the files are listed writes to stdout (S).** Fixed by
+  #000: in the process that lists them, in Pitloom's own where that one does not
+  start, and where a PDM version loads `pdm_build.py`, the descriptor of stdout
+  is that of stderr. The hook is as it was: its build owns stdout. (Was: with
+  `--allow-build -o -`, a PDM project with `run-setuptools = true` put
+  setuptools' `running build` lines before the SBOM, which was then no JSON.)
+  *Found 2026-12-30, pre-release docs sweep.*
+- [x] **A listing that finds no file is not said (S).** Fixed by #000: one
+  `file-discovery-unusable` line, `no file found by reading the project;
+  its build may add some`, for every backend and the hook; not after a
+  discoverer's own failure line, nor for a list that was not read or whose files
+  are outside a clone. (Was: a setuptools project with no package
+  folder gave an SBOM of 0 files and no line about it.)
+  *Found 2026-12-30, release sweep of 0.26.0.*
 - [x] **`embed-wheel --sbom FILE` stores another format under a `.spdx3.json`
   name (S).** Fixed in 0.26.0: CycloneDX JSON is stored as `.cdx.json`, SPDX 2
   JSON as `.spdx.json` (`pitloom._sbom_document.embedded_extension`); any other
