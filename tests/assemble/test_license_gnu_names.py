@@ -275,7 +275,7 @@ def test_the_patterns_take_no_time_of_a_long_value() -> None:
     for part in [*parts, " ", ",", "gnu "]:
         text = part * 20_000
         assert not says_later(text + "x") or ">=" in part
-        assert _abbreviated("gpl" + text) is not None
+        assert _abbreviated("gpl" + text)
     assert time.monotonic() - start < 20
 
 

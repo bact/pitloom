@@ -225,9 +225,9 @@ def states_another_licence(
     text = _URL.sub(" ", text)
     if _MORE_TERMS.search(text) and _name_in(_MORE_TERMS.sub(" ", text)):
         return True
-    if names_one_of(text, found):
-        return False
     # the version after a comma is that of the name before it
     parts = _CHOICE.split(_VERSION_WORD.sub(" v", text))
     names = [name for part in parts if (name := _name_in(part))]
-    return not all(names_one_of(name, found) for name in names)
+    return not (
+        names_one_of(text, found) or all(names_one_of(name, found) for name in names)
+    )
