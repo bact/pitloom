@@ -59,6 +59,8 @@ class Heard(NamedTuple):
     #: The one the licence concluded is of: :attr:`main`, or the licence
     #: beside it when it names none.
     settled: RootRead | None = None
+    #: Whether a licence file that was not read leaves the licence open.
+    is_open: bool = False
 
     def reads_after(self, main: RootRead | None) -> list[RootRead]:
         """Each statement heard, after *main*, the settled one if any."""
@@ -70,12 +72,13 @@ def _declaring_beside(
 ) -> RootRead | None:
     """The first other statement of the project's metadata that declares a
     licence, when *main*, its settled one, names none (``see LICENSE``
-    beside the ``MIT License`` classifier) or a family; a licence before a
-    family, which says less."""
+    beside the ``MIT License`` classifier), is too long to be matched or names a
+    family; a licence before a family, which says less."""
     if main is None or main.source is None:
         return None
     is_family = statement_family(main.statement) is not None
-    if not is_family and not names_no_licence(main.statement):
+    is_silent = names_no_licence(main.statement) or main.over_cap is not None
+    if not is_family and not is_silent:
         return None
     found = [r for r in other_metadata(main, metadata) if r.declares]
     named = (

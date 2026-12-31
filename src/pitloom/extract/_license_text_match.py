@@ -36,10 +36,6 @@ from licenseid import DatabaseNotReadyError, Detection, LicenseDetector
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.license_text_ref import reading_key
 from pitloom.extract._license_classify import classify_license
-from pitloom.extract._license_detect import (
-    _looks_like_spdx_license_expression,
-    _looks_like_spdx_license_id,
-)
 from pitloom.extract._license_rules import (
     SINGLE_TEXT,
     STATED_AGREES,
@@ -50,6 +46,10 @@ from pitloom.extract._license_rules import (
 )
 from pitloom.extract._license_texts_held import KEPT_ANSWERS, whole_texts
 from pitloom.extract._license_variant import open_name
+from pitloom.extract._license_written_id import (
+    looks_like_license_expression,
+    looks_like_license_id,
+)
 from pitloom.extract._licenseid_relay import relay_licenseid_warnings, say_guesses
 from pitloom.messages.licence_expressions import (
     say_license_db_missing,
@@ -201,10 +201,7 @@ def _stated_ids(stated: str | None) -> frozenset[str]:
         value = classified.value
     else:
         value = (stated or "").strip()
-        if not (
-            _looks_like_spdx_license_id(value)
-            or _looks_like_spdx_license_expression(value)
-        ):
+        if not (looks_like_license_id(value) or looks_like_license_expression(value)):
             return frozenset()
     return frozenset(
         token.casefold()

@@ -79,6 +79,7 @@ def write_project(root: Path, sources: Sources) -> Path:
     (root / "demo" / "__init__.py").write_bytes(b"")
     (root / "pyproject.toml").write_bytes((_PYPROJECT + sources.table).encode())
     for name, data in sources.files.items():
+        (root / name).parent.mkdir(exist_ok=True)
         (root / name).write_bytes(data)
     return root
 

@@ -21,20 +21,20 @@ import pytest
 from licenseid import LicenseDetector
 
 from pitloom.core.project import ProjectMetadata
-from pitloom.extract._license import (
-    apply_in_package_license,
-)
+from pitloom.extract._license import apply_in_package_license
 from pitloom.extract._license_detect import (
     LicenseCandidate,
     _license_from_citation_cff,
     _license_from_codemeta_json,
-    _looks_like_spdx_license_expression,
-    _looks_like_spdx_license_id,
     collect_license_candidates,
     find_license_files,
 )
 from pitloom.extract._license_entries import file_origin, stated_licence_entry
 from pitloom.extract._license_text_match import detect_license_from_text
+from pitloom.extract._license_written_id import (
+    looks_like_license_expression,
+    looks_like_license_id,
+)
 from tests._claim_entries import claim_entry
 
 _MIT_TEXT = (
@@ -45,7 +45,7 @@ _MIT_TEXT = (
 )
 
 # ---------------------------------------------------------------------------
-# _looks_like_spdx_license_id
+# looks_like_license_id
 # ---------------------------------------------------------------------------
 
 
@@ -55,7 +55,7 @@ _MIT_TEXT = (
 )
 def test_looks_like_spdx_license_id_valid(value: str) -> None:
     """Bare SPDX License IDs are recognised as IDs."""
-    assert _looks_like_spdx_license_id(value) is True
+    assert looks_like_license_id(value) is True
 
 
 @pytest.mark.parametrize(
@@ -71,11 +71,11 @@ def test_looks_like_spdx_license_id_valid(value: str) -> None:
 def test_looks_like_spdx_license_id_invalid(value: str) -> None:
     """Non-ID strings (text, expressions, empty) are not recognised as
     SPDX License IDs."""
-    assert _looks_like_spdx_license_id(value) is False
+    assert looks_like_license_id(value) is False
 
 
 # ---------------------------------------------------------------------------
-# _looks_like_spdx_license_expression
+# looks_like_license_expression
 # ---------------------------------------------------------------------------
 
 
@@ -85,12 +85,12 @@ def test_looks_like_spdx_license_id_invalid(value: str) -> None:
 )
 def test_looks_like_spdx_license_expression_valid(value: str) -> None:
     """Compound SPDX expressions with OR/AND/WITH are recognised."""
-    assert _looks_like_spdx_license_expression(value) is True
+    assert looks_like_license_expression(value) is True
 
 
 def test_looks_like_spdx_license_expression_simple_id() -> None:
     """A simple SPDX License ID is not a compound expression."""
-    assert _looks_like_spdx_license_expression("MIT") is False
+    assert looks_like_license_expression("MIT") is False
 
 
 # ---------------------------------------------------------------------------

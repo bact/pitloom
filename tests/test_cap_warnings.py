@@ -90,7 +90,8 @@ def test_a_licence_file_over_its_cap_warns_once(
         assert not read_license_members(tmp_path)
         assert not read_license_members(tmp_path)
     assert caplog.messages == [
-        "FILE=LICENSE: larger than the 262144-byte license-detection cap; skipped"
+        "FILE=LICENSE: larger than the 1048576-byte license-detection cap; not read, "
+        "so Pitloom concludes no licence"
     ]
     assert str(tmp_path) not in caplog.text  # named below its project
 

@@ -159,7 +159,7 @@ def test_a_file_that_was_not_read_is_recorded_whatever_pypi_says(
 ) -> None:
     files = {"LICENSE": _NEAR, "COPYING": b"%PDF-1.4\n\x00\xff"}
     found = _dependency(tmp_path, "", files, {"license": "MIT"})
-    assert found[1:] == (["MIT"], ["COPYING format-unsupported"])
+    assert found == (["MIT"], [], ["COPYING format-unsupported"])
 
 
 def test_a_file_that_names_a_licence_beside_own_words_gives_way_to_pypi(

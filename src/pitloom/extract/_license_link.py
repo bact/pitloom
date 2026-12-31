@@ -43,6 +43,7 @@ from pitloom.extract._license_outcomes import Unread, not_opened
 from pitloom.messages import emit
 from pitloom.messages.files import (
     FILE_UNREADABLE_OUTSIDE_MODEL,
+    OUTSIDE_MODEL_LICENSE_LINE,
     OUTSIDE_MODEL_LINE,
     warn_file_unreadable,
 )
@@ -73,17 +74,20 @@ _WINDOWS_LOOP: Final = 1921
 Opener: TypeAlias = Callable[[Path], BinaryIO]
 
 
-def say_unread(failure: OSError, shown: str, key: str) -> Unread:
+def say_unread(
+    failure: OSError, shown: str, key: str, *, licence_open: bool = False
+) -> Unread:
     """Why the licence file *shown* was not read, which *failure* stopped: said
     in its one ``WARNING:`` (``file-unreadable``, or
     ``file-unreadable/outside-model`` for a link out of a model's folder), once
-    per *key*, its path."""
+    per *key*, its path; *licence_open*: with what it does to the licence of the
+    package or model."""
     if isinstance(failure, LeftFolderError):
         emit(
             log,
             FILE_UNREADABLE_OUTSIDE_MODEL,
             logging.WARNING,
-            line=OUTSIDE_MODEL_LINE,
+            line=OUTSIDE_MODEL_LICENSE_LINE if licence_open else OUTSIDE_MODEL_LINE,
             once=f"outside-model:{key}",
             file=shown,
         )
@@ -94,6 +98,7 @@ def say_unread(failure: OSError, shown: str, key: str) -> Unread:
         file=shown,
         use="for license files",
         once=f"license-unreadable:{key}",
+        licence_open=licence_open,
     )
     return not_opened(failure)
 
