@@ -270,3 +270,27 @@ def test_no_content_types_fails(module: ModuleType, tmp_path: Path) -> None:
     write_wheel(tmp_path / "dist", {SBOM_NAME: sbom})
     with pytest.raises(module.ExtractError, match="no file content types"):
         module.extract(tmp_path / "dist", tmp_path / "out", require_magika=True)
+
+
+@pytest.mark.parametrize(
+    ("kind", "empty", "passes"),
+    [
+        ("directory", False, True),
+        ("file", True, True),
+        ("file", False, False),
+        (None, False, False),
+    ],
+    ids=["directory", "empty-file", "file", "no-kind"],
+)
+def test_only_a_directory_or_an_empty_file_may_have_no_content_type(
+    module: ModuleType, tmp_path: Path, kind: str | None, empty: bool, passes: bool
+) -> None:
+    """Detection that failed on a file of an unknown extension records none."""
+    untyped = file_element("b.qqq", content_type=False, empty=empty, kind=kind)
+    sbom = sbom_bytes(file_element("a.py"), annotation_element("a.py", MAGIKA), untyped)
+    write_wheel(tmp_path / "dist", {SBOM_NAME: sbom})
+    if passes:
+        module.extract(tmp_path / "dist", tmp_path / "out", require_magika=True)
+        return
+    with pytest.raises(module.ExtractError, match=r"no content type for b\.qqq"):
+        module.extract(tmp_path / "dist", tmp_path / "out", require_magika=True)

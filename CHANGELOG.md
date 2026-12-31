@@ -141,6 +141,12 @@ and this project adheres to
   file, no longer leaves it concluded: it is a near miss ([#1042])
 - Comparing the texts of licence files is capped, per file and per package; past
   the cap none is concluded (`[over-cap]`) ([#1042])
+- A file `magika` fails on is named in a warning (five, then a count) when its
+  content type comes from the extension ([#1045])
+- A `magika` that is installed but cannot start no longer stops the run or drops
+  every file under `auto`: types come from extensions, with a warning ([#1045])
+- `--content-type-detector magika` without a working `magika` also stops
+  `loom wheel` and `loom env` before they type an authors file ([#1045])
 
 ## [0.26.0] - 2026-12-30
 
@@ -1061,6 +1067,7 @@ and this project adheres to
 [#1040]: https://github.com/bact/pitloom/pull/1040
 [#1041]: https://github.com/bact/pitloom/pull/1041
 [#1042]: https://github.com/bact/pitloom/pull/1042
+[#1045]: https://github.com/bact/pitloom/pull/1045
 [#1043]: https://github.com/bact/pitloom/pull/1043
 [#000]: https://github.com/bact/pitloom/pull/000
 [#1015]: https://github.com/bact/pitloom/pull/1015

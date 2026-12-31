@@ -23,7 +23,7 @@ values pages.
 | [`lfs-pointer-malformed`](#lfs-pointer-malformed) | ERROR, WARNING | A file starts with the Git LFS pointer line but is not a valid pointer: damaged, cut short, or 1 KiB or larger. | 0.22.0 |
 | [`lfs-pointer/shipped`](#lfs-pointershipped) | WARNING | A built wheel or sdist holds Git LFS pointer files where the content belongs: it was built from a checkout without the LFS content. | 0.22.0 |
 | [`library-missing`](#library-missing) | ERROR, WARNING | A library Pitloom needs for a step is not installed: an optional extra for a model reader, the Hugging Face Hub, SPDX 3 validation, --allow-build or magika content types. | 0.22.0 |
-| [`library-unusable`](#library-unusable) | ERROR, WARNING | A library Pitloom needs for a step is installed but fails to import: a broken or partial install, a library it needs in turn missing, or a build for another Python or platform. The API line (since 0.25.0) is poetry-core, which Pitloom depends on, installed at a release that moved a function Pitloom calls. | 0.23.0 |
+| [`library-unusable`](#library-unusable) | ERROR, WARNING | A library Pitloom needs for a step is installed but fails to import: a broken or partial install, a library it needs in turn missing, a build for another Python or platform, or magika failing to start or on a file. The API line (since 0.25.0) is poetry-core, which Pitloom depends on, installed at a release that moved a function Pitloom calls. | 0.23.0 |
 | [`library-unusable/hatchling`](#library-unusablehatchling) | ERROR | The Hatchling that runs the build hook cannot embed an SBOM: its release predates the build_data sbom_files support PEP 770 embedding needs, or its version cannot be read (no package metadata: a broken install). | 0.25.0 |
 | [`model-ambiguous`](#model-ambiguous) | ERROR, INFO | A directory named for an AI model SBOM holds several AI model files (or model directories, such as a Core ML .mlpackage), and none was named: one SBOM describes one model. | 0.23.4 |
 | [`model-ambiguous/over-cap`](#model-ambiguousover-cap) | ERROR | A directory named for an AI model SBOM holds more files whose names could be AI models than its cap, and no file was named: which of them are models is not known, and one SBOM describes one model. | 0.23.4 |
@@ -141,18 +141,19 @@ values pages.
 - **Level**: ERROR, WARNING. As an ERROR, the command stops for that input and
   writes nothing for it (exit 1).
 - **Means**: A library Pitloom needs for a step is installed but fails to
-  import: a broken or partial install, a library it needs in turn missing, or a
-  build for another Python or platform. The API line (since 0.25.0) is
-  poetry-core, which Pitloom depends on, installed at a release that moved a
-  function Pitloom calls.
+  import: a broken or partial install, a library it needs in turn missing, a
+  build for another Python or platform, or magika failing to start or on a file.
+  The API line (since 0.25.0) is poetry-core, which Pitloom depends on,
+  installed at a release that moved a function Pitloom calls.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: For a model file, listed the model by its file, format and
   hashes only (a format-only entry, named after its file), without its metadata.
   For any other step, did not run it: no SBOM of a Hugging Face model, no
   validation, no SBOM with magika content types (method magika); with method
-  auto, every file's content type from its extension, said once per process.
-  Without poetry-core's API, read no [tool.poetry] dependency table, said once
-  per process. Installed nothing.
+  auto, every file's content type from its extension, said once per process; a
+  file magika failed on, with either method, has the type of its extension, or
+  none. Without poetry-core's API, read no [tool.poetry] dependency table, said
+  once per process. Installed nothing.
 - **Tell the user**: which models or which step went without the library, what
   the import reported and which extra reinstalls it, as the line names it. They
   reinstall it where Pitloom runs (with uvx or pipx, in the --from or --spec
@@ -166,9 +167,10 @@ values pages.
   ERROR: required library failed to import: <module>: <error>; reinstall <requirement> [library-unusable]
   WARNING: required library failed to import: <module>: <error>; content types from file extensions; reinstall <requirement> [library-unusable]
   WARNING: required library API not found: poetry-core: <error>; Poetry dependency tables not read; reinstall Pitloom [library-unusable]
+  WARNING: required library failed on file content: <module>: <error>; content types from file extensions: <files> [library-unusable]
   ```
 
-- **Since**: 0.23.0; line 4: 0.25.0
+- **Since**: 0.23.0; line 4: 0.25.0; line 5: 0.26.1
 
 ### `library-unusable/hatchling`
 
