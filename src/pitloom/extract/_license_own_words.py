@@ -16,6 +16,7 @@ See also: :mod:`pitloom.extract._license_root_conclude` (projects and packages) 
 
 from __future__ import annotations
 
+import itertools
 import logging
 import re
 from collections.abc import Collection, Sequence
@@ -56,12 +57,25 @@ _PATH: Final = re.compile(r"[\w./-]+")
 _MARK: Final = re.compile(r"[./_-]")
 #: What points to the file whose name follows, and what says it after the name.
 _POINTS: Final = re.compile(
-    r"\b(?:file|in|per|see|under)\s+(?:(?:file|its|our|the)\s+){0,2}[`'\"(\[<]*\Z",
+    r"\b(?:called|file|in|named|per|see|to|under)(?:\s*:)?\s+"
+    r"(?:(?:file|its|our|the)\s+){0,2}[`'\"(\[<]*\Z",
     re.IGNORECASE,
 )
 _FILE_AFTER: Final = re.compile(r"[`'\")\]>]{0,3}\s+file\b", re.IGNORECASE)
+#: What a path from the folder of the file starts with.
+_ABOVE: Final = re.compile(r"^(?:\.{1,2}/)+")
 #: How many characters before a name are read for it.
 _BESIDE: Final = 40
+#: Where a part of a sentence ends, and what stands before the name of a licence in it.
+_PART: Final = re.compile(r"[\n,;:()]|\.(?=\s|$)")
+_BEFORE_NAME: Final = re.compile(
+    r"^.*\b(?:is|are|under)\b(?: the terms of)?|^\W+", re.IGNORECASE
+)
+_DENIES: Final = re.compile(r"\b(?:except|never|no|not|unlike)\b", re.IGNORECASE)
+#: More characters than the part of a sentence that only names a licence has.
+_PART_CHARACTERS: Final = 100
+#: How many parts are asked, for their time (each asks LicenseID).
+_MOST_PARTS: Final = 50
 #: A heading that names no licence.
 _HEADING: Final = re.compile(
     r"(?:the )?(?:copyright|copying|licen[cs]es?)(?: (?:and licen[cs]e|file"
@@ -106,17 +120,18 @@ def is_unrecognised(read: RootRead) -> bool:
 
 def _points_to(text: str, paths: Collection[str]) -> bool:
     """Whether *text* points to one of the files *paths*, by its path or the end of it:
-    a name with a mark in it (``LICENSE.MIT``, ``LICENSES/MIT``) anywhere, another
+    a name with a mark in it (``LICENSE.MIT``, ``../LICENSE``) anywhere, another
     (``LICENSE``) where the words beside it say that it is a file."""
     parted = [path.split("/") for path in paths]
     ends = {"/".join(parts[at:]) for parts in parted for at in range(len(parts))}
     for found in _PATH.finditer(text):
-        name = found[0].rstrip(".").removeprefix("./")
+        path = found[0].rstrip(".")
+        name = _ABOVE.sub("", path)
         if not name or name not in ends:
             continue
         start = found.start()
         if (
-            _MARK.search(name)
+            _MARK.search(path)
             or _POINTS.search(text[max(0, start - _BESIDE) : start])
             or _FILE_AFTER.match(text, start + len(found[0]))
         ):
@@ -124,9 +139,25 @@ def _points_to(text: str, paths: Collection[str]) -> bool:
     return False
 
 
+def _named_in_use(text: str, licences: Sequence[str], ids: Collection[str]) -> bool:
+    """Whether a part of a sentence of *text* is a name in use of one of *licences*,
+    as a value may state it (``Released under the BSD license``). Only the parts with
+    the first word of one of the *ids*, or ``GNU``, are asked."""
+    first = {one.partition("-")[0].casefold() for one in ids} | {"gnu"}
+    parts = dict.fromkeys(
+        _BEFORE_NAME.sub("", part).strip()
+        for part in _PART.split(without_copyright_lines(text))
+        if len(part) <= _PART_CHARACTERS
+        and any(word in part.casefold() for word in first)
+        and not _DENIES.search(part)
+    )
+    asked = itertools.islice(filter(None, parts), _MOST_PARTS)
+    return any(names_one_of(part, licences) for part in asked)
+
+
 def _names_one_of(text: str, licences: Sequence[str]) -> bool:
     """Whether *text* names one of *licences*, or of the ids of an expression: it is
-    a name of it, or has its id or its name among other words."""
+    a name of it, or has its id or its name among other words, or a name in use."""
     words = {one for licence in licences for one in _ID.findall(licence)}
     ids = {one for one in words if one.casefold() not in _OPERATORS}
     if names_one_of(text, licences) or not ids.isdisjoint(_ID.findall(text)):
@@ -135,7 +166,7 @@ def _names_one_of(text: str, licences: Sequence[str]) -> bool:
         lambda detector: any(names_licence(detector, one, text) for one in sorted(ids)),
         declared=True,
     )
-    return bool(found)
+    return bool(found) or _named_in_use(text, licences, ids)
 
 
 def tells_licence_beside(

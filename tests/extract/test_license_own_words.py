@@ -31,6 +31,16 @@ pytestmark = pytest.mark.platform
 _EITHER = "This software is made available under the terms of *either* of {}."
 _FILES = ("LICENSE.APACHE", "LICENSE.MIT")
 
+_IN_USE = [
+    ("Copyright (c) 2020 Ann\n\nReleased under the BSD license.", ["BSD-3-Clause"]),
+    ("This project is BSD licensed.", ["BSD-3-Clause"]),
+    ("Licensed under Apache 2.0, see the web site.", ["Apache-2.0"]),
+    ("This is GPLv2 software.", ["GPL-2.0-only"]),
+    ("It is free software: GPLv3 or later.", ["GPL-3.0-or-later"]),
+    ("Under the GNU GPL v3.", ["GPL-3.0-only"]),
+    ("Distributed under the PSF license. Changes by Ann.", ["PSF-2.0"]),
+]
+
 
 @pytest.mark.parametrize(
     "text",
@@ -62,6 +72,7 @@ _FILES = ("LICENSE.APACHE", "LICENSE.MIT")
         "Don't sell it.",
         "You can't sell it.",
         "You can not copy it.",
+        "\u03b1\u03b2",
         # for use that makes no money only, in a script that is not read
         "\u975e\u5546\u7528",
     ],
@@ -85,6 +96,7 @@ def test_a_phrase_that_restricts(text: str) -> None:
         "Do not edit this section.",
         "Merci \xe0 \u0141ukasz et \u1ea4n.",
         "Copyright (c) 2020 \u5f20\u4e09\nAll of it is free.",
+        "Lines of 5 \u03bcm, in a \ufb01le.",
         'Licensed under the Apache License, Version 2.0 (the "License"); you may not '
         "use this file except in compliance with the License.",
     ],
@@ -122,6 +134,20 @@ def test_words_that_restrict_nothing(text: str) -> None:
         ("see vendor/LICENSE", ["Zlib"], ["LICENSE"], False),
         ("see https://acme.example/LICENSE.MIT", ["Zlib"], ["LICENSE.MIT"], False),
         ("see ... and pay", ["Zlib"], ["LICENSE"], False),
+        ("../LICENSE", ["Zlib"], ["LICENSE"], True),
+        ("See ../LICENSE.txt", ["Zlib"], ["LICENSE.txt"], True),
+        ("Please refer to LICENSE.", ["Zlib"], ["LICENSE"], True),
+        ("See: LICENSE", ["Zlib"], ["LICENSE"], True),
+        ("The file called LICENSE.", ["Zlib"], ["LICENSE"], True),
+        (f"see{' ' * 30}LICENSE", ["Zlib"], ["LICENSE"], True),
+        # by a name in use, alone in its part of a sentence
+        *((text, licences, [], True) for text, licences in _IN_USE),
+        ("This is not under the BSD license.", ["BSD-3-Clause"], [], False),
+        ("It is code, not BSD.", ["BSD-3-Clause"], [], False),
+        ("Under the BSD 2-clause license.", ["BSD-3-Clause"], [], False),
+        ("Under a BSD-like license.", ["BSD-3-Clause"], [], False),
+        ("Under the BSD license of Acme.", ["BSD-3-Clause"], [], False),
+        ("This is GPLv2 software.", ["GPL-3.0-only"], [], False),
         # by holding no more than copyright lines
         ("Copyright (c) 2020 Ann Example\n", ["Zlib"], [], True),
         ("Copyright (c) 2020 Ann Example\nPay her.\n", ["Zlib"], [], False),

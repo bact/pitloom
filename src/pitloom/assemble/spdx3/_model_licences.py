@@ -13,9 +13,9 @@ Face Hub model, of its repository.
   that differs from the model file: each is declared and none concluded. So is
   the licence of a file that agrees with none of them, said in one
   ``WARNING:``.
-- A file in words of its own beside any other licence: that licence is
-  declared and none concluded, for the words may be the model's licence
-  (:func:`_beside_own_words`).
+- A file in words of its own beside any other licence, which it neither names nor
+  points to: that licence is declared and none concluded, for the words may be the
+  model's licence (:func:`_beside_own_words`).
 - A licence file, or the model's card, that is there and was not read: none is
   concluded, for it may state another licence.
 

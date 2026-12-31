@@ -62,26 +62,33 @@ __all__ += ["read_name", "read_value", "spelling", "states_another_licence"]
 
 #: Words that name no licence: they point to one, or say that there is one.
 _NAMING_NONE: Final = frozenset(
-    "a also an and any approved are as at available below by card check code custom "
-    "description details directory dual example file files folder follows for free "
-    "full found given here in info information is it later license licence licensed "
-    "licences licenses licensing link many model more multiple n/a never newer no none "
-    "not of on one open or osi other our page please provided read readme refer "
-    "released repo repository root see several site source specified stated tba tbd "
-    "terms text the this to todo under undefined unknown unspecified unstated use "
-    "various version website with".split()
+    "a agreement also an and any approved are as at available below by card check "
+    "code copying custom description details directory dual example file files folder "
+    "follows for found free full given here in info information is it later licence "
+    "licences license licensed licenses licensing link many model more multiple n/a "
+    "never newer no none not of on one open or osi other our page please provided "
+    "read readme refer released repo repository root see several site software source "
+    "specified stated tba tbd terms text the this to todo undefined under unknown "
+    "unspecified unstated use various version website with".split()
 )
 _WORD: Final = re.compile(r"[^\s()\[\]{}<>\"',;:\uff08\uff09\u3001\uff0c\uff1b\uff0f]+")
 #: Two Latin letters, or one of a script whose words may be one character.
 _LETTERS: Final = re.compile(r"[^\W\d_]{2}|[^\W\d_a-zA-Z]")
 _FILE_NAME: Final = re.compile(r"(licen[cs]e|copying|readme)\.\w+", re.IGNORECASE)
 _VERSION_WORD: Final = re.compile(r",?\s+version\s+(?=\d)", re.IGNORECASE)
+_MONTHS: Final = (
+    "january|february|march|april|may|june|july|august|september|october|november"
+    "|december"
+)
 #: Short or long forms of a version and of a count of clauses.
 _SPELLINGS: Final = (
     (re.compile(r"\bver\b\.?\s*(?=\d)", re.IGNORECASE), "version "),
     (re.compile(r"\b(?:two|2)[ -]clause\b", re.IGNORECASE), "2-clause"),
     (re.compile(r"\b(?:three|3)[ -]clause\b", re.IGNORECASE), "3-clause"),
-    (re.compile(r"\bmit \(expat\)|\bexpat \(mit\)", re.IGNORECASE), "MIT"),
+    (re.compile(r"\bnew or modified (?=bsd\b)", re.IGNORECASE), "new "),
+    # what ends the heading of a licence, or its notice
+    (re.compile(rf",?\s+(?:{_MONTHS})\s+\d{{4}}\s*$", re.IGNORECASE), ""),
+    (re.compile(r"[,.;]?\s+all rights reserved\.?\s*$", re.IGNORECASE), ""),
 )
 #: ``Charm is released under the terms of``, ``This project is licensed
 #: under``, before the name of a licence.
@@ -92,8 +99,17 @@ _UNDER: Final = re.compile(
 )
 #: Words before it that name a part of a work.
 _PARTS: Final = frozenset(
-    "code data docs documentation it model most nothing part some that".split()
+    "assets backend client code core data docs documentation examples fonts frontend "
+    "icons images it model most nothing part plugin plugins server some tests "
+    "that".split()
 )
+#: Words of a comment that may say a term, those of a condition aside.
+_COMMENT_TERMS: Final = TERM_WORDS | frozenset(
+    "addendum clause clauses commons days eula exception exceptions limited "
+    "modification modifications modified plus students trial".split()
+)
+#: A name with another in brackets: ``Expat (MIT)``.
+_IN_BRACKETS: Final = re.compile(r"([^()]+?)\s*\(([^()]+)\)\W*")
 _ONWARDS: Final = re.compile(r"(?<=\d{4}) onwards?\b", re.IGNORECASE)
 _COPYRIGHT: Final = re.compile(
     r"[\s,;.]*(?:\bcopyright\b|\(c\)(?= ?\d)|\xa9)", re.IGNORECASE
@@ -142,6 +158,11 @@ _ONLY: Final = re.compile(r"\bonly\b", re.IGNORECASE)
 #: Whom or what a licence is for, alone: ``for one site only``, ``only if asked``.
 _LIMITED: Final = re.compile(
     r"\bfor\b.*\bonly\b|\bonly\s+(?:as|by|for|if|in|on|to|when|with)\b", re.IGNORECASE
+)
+#: What denies a licence (``not MIT``), not its later versions (``v3, never later``).
+_DENIES: Final = re.compile(
+    r"\b(?:except|unlike)\b|\b(?:never|not)\b(?!.*\b(?:higher|later|newer)\b)",
+    re.IGNORECASE,
 )
 _URL: Final = re.compile(r"\w+://[^\s()<>\[\]\"']+")
 _LANGUAGE: Final = re.compile(r"\.[a-z]{2}(?=\.html$)")
@@ -212,7 +233,7 @@ def _says_terms(comment: str) -> bool:
     """Whether *comment*, after a value, may hold a term or name a licence."""
     return (
         holds_condition(comment)
-        or not TERM_WORDS.isdisjoint(re.findall(r"[a-z]+", comment.casefold()))
+        or not _COMMENT_TERMS.isdisjoint(re.findall(r"[a-z]+", comment.casefold()))
         or is_unread_script(comment)
         or bool(naming_words(comment))
     )
@@ -324,9 +345,11 @@ def _is_named_by(name: str, found: str) -> bool:
 
 def _is_beyond(text: str, found: Sequence[str]) -> bool:
     """Whether *text* names none of the licences *found*, ids, whatever its words
-    are: it is longer than a name, or for some only, or it states the later
-    versions too, or one version *only*, which *found* does not."""
+    are: it is longer than a name, or for some only, or denies one (``not MIT``), or
+    it states the later versions too, or one version *only*, which *found* does not."""
     if len(text) >= _NAME_CHARACTERS or _LIMITED.search(text):
+        return True
+    if _DENIES.search(text) and _name_in(text):
         return True
     is_later = any(one.endswith(("-or-later", "+")) for one in found)
     if is_later:
@@ -353,6 +376,10 @@ def names_one_of(text: str, found: Sequence[str]) -> bool:
         return any(licences_agree(gnu, one) for one in found)
     if _is_beyond(text, found):
         return False
+    both = _IN_BRACKETS.fullmatch(text)
+    if both is not None and all(map(_name_in, both.groups())):
+        if all(names_one_of(name, found) for name in both.groups()):
+            return True
     names = {text} if "://" in text else {text, _name_in(text)} - {""}
     return any(_is_named_by(name, one) for name in names for one in found)
 

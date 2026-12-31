@@ -103,16 +103,18 @@ declared and none is concluded, with one `WARNING:`
 ([`license-ambiguous/custom-text`](message-codes-licences.md#license-ambiguouscustom-text)).
 The conclusion stands only when the file does both:
 
-1. it says which licence it is about: it names the one stated, by its id or its name
-   in the SPDX licence list; or it points to the licence file read as that licence
+1. it says which licence it is about: it names the one stated, by its id, its name in
+   the SPDX licence list or, alone in its part of a sentence, a name in use (`Released
+   under the BSD license`); or it points to the licence file read as that licence
    (`the licenses found in LICENSE.APACHE or LICENSE.MIT`, `see LICENSE`, also with
    its path: `LICENSES/MIT.txt`);
    or it holds copyright lines, a heading and `All rights reserved.` only;
 2. it has none of the phrases that restrict: `may not`, `must not`, `shall not`, `not
-   for`, `do not use` or `cannot use` (copy, sell, share, ...), `not permitted` (allowed,
-   granted, covered, ...), `prohibited`, `forbidden`, `non-commercial`, `no commercial`, `research only`, `for academic use` (internal,
-   personal, private, ...), `only for`, `only with`, `only if`, `no sale`, `resale`, `rental`, `without the
-   consent` (agreement, permission, ...) `of`, `additional terms` (but not `without any
+   for`, `do not use` or `cannot use` (copy, sell, share, ...), `not permitted`
+   (allowed, granted, covered, ...), `prohibited`, `forbidden`, `non-commercial`,
+   `no commercial`, `research only`, `for academic use` (internal, personal, private,
+   ...), `only for`, `only with`, `only if`, `no sale`, `resale`, `rental`,
+   `without the consent` (agreement, permission, ...) `of`, `additional terms` (but not `without any
    additional terms`), `commercial license`, `proprietary`, `confidential`. The
    notice of the Apache License (`you may not use this file except in compliance
    with the License`) is none. The phrases are English: words in another script than
@@ -123,6 +125,8 @@ The conclusion stands only when the file does both:
 | --- | --- |
 | `Licensed under the MIT license.` | `MIT` |
 | `Copyright (c) 2020 Ann Example` | `MIT` |
+| `This is MIT software.` | `MIT` |
+| `This is not under the MIT license.` | none |
 | `Pay the author.` | none |
 | `Licensed under the MIT license, for research only.` | none |
 | `See the web site.` | none |

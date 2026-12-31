@@ -12,6 +12,7 @@ and :mod:`pitloom.extract._license_value_names` (a value that names a licence).
 from __future__ import annotations
 
 import re
+import unicodedata
 from typing import Final
 
 from pitloom.extract._license_notice import without_copyright_lines
@@ -43,12 +44,15 @@ _APACHE_NOTICE: Final = "you may not use this file except in compliance with"
 _WORDS: Final = re.compile(r"[^\W_]+")
 #: A letter of another script than the Latin one, whose words are not read.
 _OTHER_SCRIPT: Final = re.compile(r"[^\W\d_\u0000-\u024f\u1e00-\u1eff]")
+_SIGN: Final = re.compile(r"(?<![\u0370-\u03ff])[\u0370-\u03ff](?![\u0370-\u03ff])")
 
 
 def is_unread_script(text: str) -> bool:
     """Whether *text* has a letter of another script than the Latin one: its words may
-    restrict, and :data:`_RESTRICTING` does not tell."""
-    return _OTHER_SCRIPT.search(text) is not None
+    restrict, and :data:`_RESTRICTING` does not tell. A Greek letter that stands alone
+    is a sign (``\u03bcm``), and a ligature its letters."""
+    plain = _SIGN.sub("", unicodedata.normalize("NFKC", text))
+    return _OTHER_SCRIPT.search(plain) is not None
 
 
 def restricts(text: str) -> bool:

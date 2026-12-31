@@ -289,10 +289,12 @@ the model's own folder is another
   written. The name of the file's licence agrees with it: its id or its name in
   the SPDX licence list, with or without the version, also with words that name
   no licence (`Apache License 2.0`, `MIT (see LICENSE)`, `Charm is released under
-  the MIT license`, a copyright notice after the name), a few other names in use
-  (`ASL 2.0`, `Expat`, `PSFL`, `ISCL`, `FreeBSD`) and the URL of its page. Any other word, in any script, is
-  more than the name, and differs (`MIT non-commercial`), as does `MIT, other
-  terms`. Of several names (`MIT and Acme Licence`, `MIT or Acme Licence`) each
+  the MIT license`, a copyright notice after the name, a comment after ` #` with no
+  term in it), a second name of it in brackets, a few other names in use (`ASL 2.0`,
+  `Expat`, `PSFL`, `ISCL`, `FreeBSD`) and the URL of its page. Any other word, in any
+  script, is more than the name, and differs (`MIT non-commercial`), as do `MIT, other
+  terms`, `not MIT` and what is of a part (`The core is licensed under the MIT
+  license`). Of several names (`MIT and Acme Licence`, `MIT or Acme Licence`) each
   must be that of a file. A value that names none (`Dual`, `see LICENSE`, a link
   to a file of the licence file's name) is passed over, with one `INFO:`; words
   beside a link are read as any others. `GNU General Public License, version 3 or

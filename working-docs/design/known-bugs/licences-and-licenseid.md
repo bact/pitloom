@@ -287,6 +287,10 @@ entries are in
   `Licence MIT, usage commercial interdit.` as the `LICENSE` beside a stated `MIT` keeps
   the conclusion; one in Chinese does not. And `free for personal use and commercial
   use` is taken to restrict. *Found 2026-12-31, review.*
+- [ ] **A few harmless files and values leave no conclusion (low).** A file of one
+  copyright line whose holder is in small letters or that has a URL with a path; the
+  values `Copyright 2020 Acme, MIT` and `Unlicense (Public Domain)`. None in 2,844
+  values stated on PyPI. *Found 2026-12-31, review.*
 - [ ] **A file that names the licence stated and another keeps the conclusion (S).**
   `Most of this code is under the Apache License. Parts are under the GPL.` beside a
   stated `Apache-2.0`: it names the one stated and restricts nothing.
