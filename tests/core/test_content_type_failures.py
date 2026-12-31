@@ -64,7 +64,7 @@ def fixture_magika(
 
     def install(factory: Callable[[], Any]) -> None:
         module = ModuleType("magika")
-        module.Magika = factory
+        monkeypatch.setattr(module, "Magika", factory, raising=False)
         monkeypatch.setitem(sys.modules, "magika", module)
         _get_magika.cache_clear()
 
