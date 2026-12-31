@@ -13,6 +13,7 @@ See also: :mod:`pitloom.extract._license_words` (the words) and
 from __future__ import annotations
 
 import functools
+import re
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from itertools import chain
@@ -48,6 +49,9 @@ __all__ = [
     "names_another_licence",
     "tells_another_licence",
 ]
+
+#: One id of a licence expression.
+_ID: Final = re.compile(r"[A-Za-z0-9.+-]+")
 
 
 def tells_another_licence(
@@ -194,10 +198,20 @@ class DeclaredLicences:
             return self.tells_another(statement)
         said = str(again.expression)
         if said not in self._named:
-            self._named[said] = not self._expressed.all_differ_from(
-                again
-            ) or self._unread.may_be(again)
+            self._named[said] = not self._expressed.all_differ_from(again) or (
+                self._unread.may_be(again) and not self._has_other_version(said)
+            )
         return not self._named[said]
+
+    def _has_other_version(self, licence: str) -> bool:
+        """Whether expressions of these state the licence of *licence*, an id, and
+        none its version (``GPL-2.0`` for ``GPL-3.0-or-later``): a name with no
+        version beside them (``GNU GPL``) does not tell that it is meant."""
+        kind = licence.partition("-")[0]
+        same = [
+            i for i in _ID.findall(self._expressions) if i.partition("-")[0] == kind
+        ]
+        return bool(same) and not versions_of(licence) <= versions_of(" ".join(same))
 
     def are_named_by(self, text: str) -> bool:
         """Whether *text* is the name of one of these (:func:`is_name_of`)."""

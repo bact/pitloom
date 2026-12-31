@@ -16,7 +16,12 @@ from pathlib import Path
 import pytest
 
 from pitloom.assemble import generate_project_sbom
-from pitloom.extract._license_statement import StatementSource, read_statement
+from pitloom.extract._license_declared import names_another_licence
+from pitloom.extract._license_statement import (
+    LicenseStatement,
+    StatementSource,
+    read_statement,
+)
 from pitloom.extract._license_words import respelled
 from tests._installed_dependency import demo_project, install, package_id
 from tests._root_licence import (
@@ -56,9 +61,15 @@ _WAYS = {
 }
 
 
+def _statement(value: str) -> LicenseStatement:
+    found = read_statement(value, StatementSource("license"))
+    assert found is not None
+    return found
+
+
 def _read(value: str) -> str | None:
     """The licence of *value*, as written or respelled."""
-    found = read_statement(value, StatementSource("license"))
+    found: LicenseStatement | None = _statement(value)
     assert found is not None
     if found.expression is None:
         found = respelled(found)
@@ -88,7 +99,20 @@ def test_a_name_and_its_variant(bare: str, variant: str) -> None:
         ("released under the terms of the GPL v2 or later", "GPL-2.0-or-later"),
         ("GPL v3 or later (see COPYING)", "GPL-3.0-or-later"),
         ("GNU Lesser GPL v3+, see the file LICENSE.txt", "LGPL-3.0-or-later"),
+        ("GPLv2 or later. See the LICENSE file.", "GPL-2.0-or-later"),
+        ("GNU FDL 1.3 or later (see LICENSE for more details)", "GFDL-1.3-or-later"),
+        ("GNU General Public License v3 or greater", "GPL-3.0-or-later"),
         ("GPL v3 or later, see me for other terms", None),
+        ("GPL v2 or later (see FLOSS-EXCEPTION)", None),
+        ("GPL v2, see LICENSE-EXCEPTION", None),
+        ("GPL v3, see AGPL-3.0", None),
+        (
+            "Licensed under the GNU General Public License, version 3 or later, "
+            "non-commercial use only",
+            None,
+        ),
+        ("GNU GPL v3 or later (non-commercial use only)", None),
+        ("MIT or higher", None),
         ("GPL v3 or later for students, see LICENSE", None),
         ("Not licensed under the GPL v3", None),
         ("MIT (see LICENSE)", None),
@@ -125,6 +149,43 @@ def test_a_later_version_is_not_lost_beside_the_text(
     )
     found = said(ROUTES[route](tmp_path, sources))
     assert found.concluded == ([] if concluded is None else [concluded])
+
+
+@pytest.mark.parametrize("route", ["directory", "wheel"])
+@pytest.mark.parametrize(
+    ("value", "text", "conflicts"),
+    [
+        (_LATER.format("2.1"), LGPL3_TEXT, True),
+        ("GNU Lesser GPL v2.1, see COPYING", LGPL3_TEXT, True),
+        (_LATER.format("3"), LGPL3_TEXT, False),
+    ],
+    ids=["full", "short", "same"],
+)
+def test_a_name_with_no_version_does_not_settle_two(
+    tmp_path: Path, route: str, value: str, text: bytes, conflicts: bool
+) -> None:
+    """The classifier of the licence, beside a value and a text of two versions."""
+    name = (
+        "License :: OSI Approved :: GNU Library or Lesser General Public License (LGPL)"
+    )
+    sources = Sources(
+        f'license = {{text = "{value}"}}\nclassifiers = ["{name}"]\n',
+        f"License: {value}\nClassifier: {name}\n",
+        {"LICENSE": text},
+    )
+    found = said(ROUTES[route](tmp_path, sources))
+    assert any(value in sides for sides in found.conflicts) is conflicts
+    assert (value in found.declared) is conflicts
+
+
+@pytest.mark.parametrize(
+    ("beside", "another"),
+    [("GPL-2.0-only", True), ("GPL-3.0", False), ("LGPL-2.1-only", False)],
+)
+def test_only_the_same_licence_tells_of_the_version(beside: str, another: bool) -> None:
+    value = _statement("GNU General Public License v3 or later")
+    declared = [_statement("GNU General Public License"), _statement(beside)]
+    assert names_another_licence(value, declared) is another
 
 
 def test_a_dependency_by_its_header(
