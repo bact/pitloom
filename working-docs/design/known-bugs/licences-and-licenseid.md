@@ -246,7 +246,7 @@ entries are in
 - [ ] **A model's `MIT and Apache 2.0` beside both files is said to differ from the
   Apache one (low).** None is concluded, as for any two files that differ; the
   `WARNING:` names one file. *Found 2026-12-31, review.*
-- [ ] **A project's `MIT non-commercial` beside an MIT file is concluded `MIT` (S).**
+- [ ] **A project's `MIT non-commercial` beside an MIT file is concluded `MIT` (S, 0.26.2).**
   The value names no SPDX licence and is passed over, with an `INFO:`, so its other
   words are lost, in any script (so in `Proprietary, see https://acme.com/LICENSE`,
   as the text of `license`). A model's differs. *Found 2026-12-31.*

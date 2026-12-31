@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-26
-Last-Modified: 2026-12-30
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -22,8 +22,9 @@ Ruled by the owner:
 0.26.1 and 0.26.2 are finished before SBOM-MinBench and the data of the LLMSC
 paper are run again (2026-12-30).
 
-Which item goes to which release below is a proposal, but for those of 0.26.0
-and 0.26.2. See also: [roadmap.md](roadmap.md). An item with a link is
+0.26.1 has every known security point that is small (2026-12-31); the larger
+ones, which need a design, are in 0.26.2. Core ML and OpenVINO are for 0.26.3
+(2026-12-31). Which other item goes to 0.26.3 is a proposal. See also: [roadmap.md](roadmap.md). An item with a link is
 described there.
 
 ## 0.26.0: security
@@ -59,7 +60,8 @@ described there.
 ## 0.26.1: provenance and security
 
 - [x] Licence files that gave no licence: a wheel's, a model folder's and a Hub
-  model's (7.2f, 7.2g). *Built 2026-12-31.*
+  model's (7.2f, 7.2g). *Done 2026-12-31 (#1042, #1046,
+  #1047).*
 - [x] A card's `license: other` in a list (7.3b). *Done 2026-12-30 (#1035).*
 - [x] What was left of wiring step 8: a conflict record for a repeated key of an
   ONNX file, for several installed copies of a project, and for two references
@@ -132,6 +134,11 @@ described there.
   million (extrapolated), and up to about 17 GB at the subword cap. Bound the
   vocabulary and the subwords together, or drop that loader: an own reader (owner,
   2026-12-29; [model-readers-plan.md](model-readers-plan.md), step 2).
+- [ ] One time limit for a whole run, over everything external, in place of one
+  for each step (owner, 2026-12-30).
+- [ ] The licence of a text no licence matches: declared, not concluded, on every
+  route (owner, 2026-12-31). `MIT` followed by a line that limits its use is
+  concluded `MIT` today.
 - [ ] `mask_split_tokens` takes about 15 s for 1 MB of token prefixes that
   each end in a tab. The time is linear.
 
@@ -156,8 +163,7 @@ for each tool. The Model Provenance Kit and Magika are its first two users.
   model's header, with no import from the rest, in place of whole-library reads.
   They may become a package of their own (owner, 2026-12-29):
   plan and order in [model-readers-plan.md](model-readers-plan.md).
-- [ ] Core ML and OpenVINO, the next formats to support (owner, 2026-12-30; the
-  release is a proposal):
+- [ ] Core ML and OpenVINO, the next formats to support (owner, 2026-12-30):
   [next-formats-coreml-openvino.md](next-formats-coreml-openvino.md), with
   slices 2 to 4 of [coreml-mlpackage-reader.md](coreml-mlpackage-reader.md).
 - [ ] A check on model type words: [model-family-check.md](model-family-check.md);

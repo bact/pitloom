@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-20
-Last-Modified: 2026-11-24
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -184,6 +184,12 @@ that file passed the size limit; nothing was reworded in the move.
   file, which makes everything on the volume match. Test the case form
   where the file system is case-insensitive (skip otherwise), and the
   identity form portably through a symlinked alias.
+- **A symlink target written with `/` is broken on Windows.**
+  `link.symlink_to("../LICENSE")` stores the text as given, and Windows does
+  not follow it. Write `symlink_to(Path("../LICENSE"))`. A test that asserts
+  only that nothing was read passes on a broken link too: assert the outcome
+  (`refused` for a link that leads out, `failed` for a dangling one).
+  *#1046: three tests failed on Windows only, a fourth passed unseen.*
 - **A context manager whose `__exit__` can be interrupted must reset its
   shared state in `__enter__`, not in `__exit__`.** `EmbedFileCache`
   (PR #226) cleared its per-batch state on the way out; a

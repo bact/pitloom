@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-30
-Last-Modified: 2026-12-30
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -15,7 +15,7 @@ library), [coreml-mlpackage-reader.md](coreml-mlpackage-reader.md) (its slices
 [evidence-levels.md](evidence-levels.md).
 
 **Ruled (owner, 2026-12-30): Core ML and OpenVINO are the next formats to
-support**, before SavedModel, Flax and others. 0.26.1 and 0.26.2 come first.
+support**, before SavedModel, Flax and others, in 0.26.3 (2026-12-31).
 For Core ML, class labels, precision and training settings come first (owner,
 same day). Everything else below is a proposal.
 
