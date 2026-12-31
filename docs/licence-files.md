@@ -193,11 +193,13 @@ A word added, left out or changed counts. These do not:
   Use`, but in an HTML file, nor the `for use in the` or `for use with the` before a
   product that ends in `framework`, `kernel`, `library`, `package`, `project`,
   `server` or `toolkit`). In a part that may be left out (the `how to apply` after
-  the terms of Apache-2.0 or a GNU licence), only a word of limit, use, purpose or
-  time that is added counts (`for non-commercial use only`, another licence's text),
-  not one that says which versions may be used (`version 3 only`, `GPLv2 only`; but
-  `you may not use any later version` counts), nor one that says what the program does
-  (`a tool for use in web servers`), nor the licence's own notice given once more;
+  the terms of Apache-2.0 or a GNU licence), only a word of limit, use or
+  purpose that is added counts (`for non-commercial use only`, another licence's text).
+  Not counted there are `no`, `must` and `except`, which harmless sentences have; words
+  that say which versions may be used (`version 3 only`, `GPLv2 only`; but `you may not
+  use any later version` counts); the line of a GNU notice that says what the program
+  does (`a tool for use in web servers`, but not `for academic use only`); and the
+  licence's own notice given once more;
 - the address of the Free Software Foundation, old or new, a link, whatever it
   says, and years added.
 

@@ -12,17 +12,31 @@ difference).
 
 from __future__ import annotations
 
+import bisect
 import re
 from collections.abc import Sequence
 from typing import Final
 
 from licenseid.comparetypes import TextRun
 
-__all__ = ["with_appendix", "without_repeated"]
+__all__ = ["with_appendix", "without_harmless"]
 
 _WORD: Final = re.compile(r"[^\W_]+")
 #: So many words in a row, found twice, are one passage given twice.
 _PASSAGE: Final = 12
+#: What the notice of a GNU licence goes on with after its copyright lines.
+_NOTICE: Final = re.compile(r"\bis free software[:;,]?\s+you can redistribute\b")
+_COPYRIGHT: Final = re.compile(r"\bcopyright\b|\(c\)|\xa9", re.IGNORECASE)
+#: How many characters before it are read for them, and for the line above them.
+_BESIDE: Final = 2_000
+#: The phrases by which that line says more than what the program does (``a tool for
+#: use in web servers``).
+_LIMITS_USE: Final = re.compile(
+    r"\bnon[- ]?commercial(?:ly)?\b|\bno commercial\b|\bonly for\b|\bnot for\b"
+    r"|\b(?:purposes?|use) only\b|\b(?:can|may|must|shall) ?not\b"
+    r"|\bforbidden\b|\bprohibited\b|\bnever (?:to )?be\b",
+    re.IGNORECASE,
+)
 
 
 def with_appendix(runs: Sequence[TextRun], end: int | None) -> list[TextRun]:
@@ -37,10 +51,32 @@ def with_appendix(runs: Sequence[TextRun], end: int | None) -> list[TextRun]:
     return [{**run, "place": "optional"} if is_within(run) else run for run in runs]
 
 
-def without_repeated(runs: Sequence[TextRun], text: str) -> list[TextRun]:
+def _program_lines(text: str) -> list[tuple[int, int]]:
+    """Where *text* says what the program does, above the copyright lines of a GNU
+    notice, as the template asks (``<one line to give the program's name and a brief
+    idea of what it does.>``), and says no more."""
+    lines = []
+    for notice in _NOTICE.finditer(text):
+        first = text.rfind("\n", 0, notice.start()) + 1
+        above = text[max(0, first - _BESIDE) : first].splitlines(keepends=True)
+        end, has_copyright = first, False
+        while above and (not above[-1].strip() or _COPYRIGHT.search(above[-1])):
+            has_copyright = has_copyright or bool(above[-1].strip())
+            end -= len(above.pop())
+        start = end
+        while above and above[-1].strip():
+            start -= len(above.pop())
+        said = " ".join(text[start:end].split())
+        if has_copyright and not _LIMITS_USE.search(said):
+            lines.append((start, end))
+    return lines
+
+
+def without_harmless(runs: Sequence[TextRun], text: str) -> list[TextRun]:
     """*runs*, the differences of *text*, those of an optional part without the words of
-    a passage that the text has elsewhere too, where words of the licence are: its
-    notice, or the whole of it, given once for each holder."""
+    the line that says what the program does (:func:`_program_lines`), and of a passage
+    that the text has elsewhere too, where words of the licence are: its notice, or the
+    whole of it, given once for each holder."""
     words = list(_WORD.finditer(text))
     said = [word[0].casefold() for word in words]
     owner = _owners([word.start() for word in words], runs)
@@ -51,9 +87,17 @@ def without_repeated(runs: Sequence[TextRun], text: str) -> list[TextRun]:
     for found in places.values():
         # one with half its words added at each place is of another text given twice
         shared = [owner[p : p + _PASSAGE].count(None) for p in found]
-        if len(found) > 1 and max(shared) * 2 > _PASSAGE:
-            for place in found:
-                repeated[place : place + _PASSAGE] = [True] * _PASSAGE
+        if len(found) < 2 or max(shared) * 2 <= _PASSAGE:
+            continue
+        for word in range(_PASSAGE):
+            # one added at each place is a limit that is given twice
+            if any(owner[place + word] is None for place in found):
+                for place in found:
+                    repeated[place + word] = True
+    starts = [word.start() for word in words]
+    for line in _program_lines(text):
+        for place in range(*(bisect.bisect_left(starts, at) for at in line)):
+            repeated[place] = True
     kept: dict[int, list[int]] = {}
     for place, number in enumerate(owner):
         if number is not None and not repeated[place]:
