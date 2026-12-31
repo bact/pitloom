@@ -127,13 +127,18 @@ None has a concluded licence today.
   (`license-conflict/fragment`), when a fragment declares one that differs
   (`_fragments_model_licences.py`). `loom enrich` reads no licence file, so its
   fragment has no conflict record of a folder's `LICENSE` and the card.
-- A merge: so does one with an SBOM of the model that declares a licence and says
-  why it concludes none, by a conflict record or a licence file's source outcome.
-  With `provenance` off neither is there, and the conclusion stays.
+- A merge: so does one with an SBOM of the model that concludes none and says why,
+  by a conflict record or a licence file's source outcome, in an Annotation or the
+  comment (`provenance.format`). Where that SBOM declares none either, only a
+  changed licence text is a reason: the outcomes of others do not tell whether
+  they would leave a licence stated elsewhere open. A licence file that was not
+  read is none (`UNREAD_FILE_LEAVES_OPEN` in `_model_licence_conflict.py`, the one
+  place to change when an unread file leaves no conclusion).
 - A link out of the folder given is not read; with the project given it is, when it
   leads into the project. Whether a licence file that was not read should leave no
   conclusion is with the owner.
-- A model named as a file: an `INFO:` names the licence file beside it.
+- A model named as a file, or a directory that is one model: an `INFO:` names the
+  licence file beside it, unless it is blank.
 
 Taken, owner to confirm:
 
@@ -144,7 +149,8 @@ Taken, owner to confirm:
   those right in the directory and those of the folder that holds it, compared as
   any two;
 - a file of one line or a few words beside a stated licence (`See the site.`) leaves
-  no conclusion, as a long text does;
+  no conclusion, as a long text does; so does a copyright notice whose list of
+  holders goes on in a second line, which is not told from other words;
 - `generate_model_sbom(licence_folder=...)` is checked, and ignored for a Hub source, as
   `shown` is.
 

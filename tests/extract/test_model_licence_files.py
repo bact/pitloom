@@ -15,6 +15,7 @@ import logging
 import os
 from contextlib import nullcontext
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
@@ -111,16 +112,23 @@ def _beside(caplog: pytest.LogCaptureFixture, model: Path, shown: str) -> list[s
 def test_a_licence_file_beside_the_model_named_is_said(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The first of them, for a file or a bundle; nothing where there is none, or
-    the model is any other directory, or the folder cannot be listed."""
-    _write(tmp_path, "a/m.gguf", "a/COPYING", "a/LICENSE", "a/s/model")
+    """The first of them, for a file or a model that is a directory; nothing where
+    there is none or a blank one, or the folder cannot be listed."""
+    _write(tmp_path, "a/m.gguf", "a/COPYING", "a/LICENSE", "s/m/saved_model.pb")
+    _write(tmp_path, "s/LICENSE", "e/m.gguf", "e/COPYING")
+    _write(tmp_path, "e/LICENSE", "f/LICENSE", "f/m.gguf", data=b" \n")
     _write(tmp_path, "b/LICENSE.gguf", "b/x.mlpackage/LICENSE", "c/COPYING")
     _write(tmp_path, "c/LICENSE/f", "c/x.mlpackage/f", "NOTICE")
     assert _beside(caplog, tmp_path / "a/m.gguf", "a/m.gguf") == ["FILE=a/LICENSE"]
     assert not _beside(caplog, tmp_path / "a/m.gguf", "a/m.gguf")  # once
-    assert not _beside(caplog, tmp_path / "a/s", "a/s")
+    assert _beside(caplog, tmp_path / "s/m", "s/m") == ["FILE=s/LICENSE"]
+    assert _beside(caplog, tmp_path / "e/m.gguf", "e/m.gguf") == ["FILE=e/COPYING"]
+    assert not _beside(caplog, tmp_path / "f/m.gguf", "f/m.gguf")
     assert not _beside(caplog, tmp_path / "b/LICENSE.gguf", "LICENSE.gguf")
     assert not _beside(caplog, tmp_path / "gone" / "m.gguf", "m.gguf")
+    with monkeypatch.context() as patch:  # one that cannot be read is not blank
+        patch.setattr(f"{_MODULE}.os.path.getsize", Mock(side_effect=OSError))
+        assert _beside(caplog, tmp_path / "f/m.gguf", "f/m.gguf") == ["FILE=f/LICENSE"]
     monkeypatch.chdir(tmp_path / "c" / "x.mlpackage")
     (line,) = _beside(caplog, Path("."), ".")
     assert line == f"FILE={os.path.join('..', 'COPYING')}"

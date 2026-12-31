@@ -156,6 +156,100 @@ def test_a_name_that_is_no_id_beside_a_known_text(
     assert [getattr(r, "pitloom_code", None) for r in warned] == said
 
 
+_BLOCKED = "license-ambiguous/custom-text"
+_LONG = _OWN.decode().strip()
+
+
+@pytest.mark.parametrize(
+    ("own", "text", "declared", "concluded", "said"),
+    [
+        # a line that declares a licence, or one that cannot be read, is one
+        ("MIT", b"Proprietary", ["MIT", "Proprietary"], [], _DIFFERS),
+        ("MIT", b"MIT OR Foo", ["MIT", "MIT OR Foo"], [], _DIFFERS),
+        # the name of the licence stated agrees
+        ("BSD-3-Clause", b"BSD License", ["BSD-3-Clause"], ["BSD-3-Clause"], None),
+        ("GPL-3.0-only", b"GPL", ["GPL-3.0-only"], ["GPL-3.0-only"], None),
+        (
+            "Apache-2.0",
+            b"Apache Software License",
+            ["Apache-2.0"],
+            ["Apache-2.0"],
+            None,
+        ),
+        ("MIT", b"GPL", ["MIT"], [], _BLOCKED),
+        # the text that the model holds itself
+        (_LONG, _OWN, [_LONG], [], None),
+        (_LONG, _OWN.replace(b"\n", b"\r\n"), [_LONG], [], None),
+        # nothing but copyright lines
+        ("MIT", b"Copyright 2024 Acme\nAll rights reserved.\n", ["MIT"], ["MIT"], None),
+        ("MIT", b"# Copyright 2024 Acme\n", ["MIT"], ["MIT"], None),
+        ("MIT", b"---\n", ["MIT"], ["MIT"], None),
+        ("MIT", b"<!-- -->\n", ["MIT"], ["MIT"], None),
+        ("MIT", b"Copyright 2024 Acme\nNo use at all.\n", ["MIT"], [], _BLOCKED),
+    ],
+    ids="proprietary broken family bare-name full-name other-name same-text same-crlf "
+    "reserved heading rule comment condition".split(),
+)
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_a_file_that_is_not_in_words_of_its_own(
+    own: str,
+    text: bytes,
+    declared: list[str],
+    concluded: list[str],
+    said: str | None,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    folder = _safetensors(tmp_path / "m", own)
+    (folder / "LICENSE").write_bytes(text)
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        graph = json.loads(generate_model_sbom(folder))["@graph"]
+    assert sorted(license_targets(graph, _KINDS[:1])) == declared
+    assert license_targets(graph, _KINDS[1:]) == concluded
+    warned = {
+        getattr(r, "pitloom_code", None) for r in caplog.records if r.levelno > 20
+    }
+    assert warned - {"license-expression-invalid"} == ({said} if said else set())
+
+
+def test_the_record_says_that_none_is_concluded(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A file with the texts of two licences agrees; one more in its own words."""
+    folder = _safetensors(tmp_path / "m")
+    (folder / "LICENSE").write_bytes(MIT_TEXT + b"\n\n" + APACHE_TEXT)
+    (folder / "LICENSE-ACME").write_bytes(_OWN)
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        graph = json.loads(generate_model_sbom(folder))["@graph"]
+    assert not license_targets(graph, _KINDS[1:])
+    assert [code for code, _ in coded(caplog)] == [_BLOCKED]
+    said = [json.loads(e["statement"]) for e in graph if e["type"] == "Annotation"]
+    (record,) = (one for one in said if one["kind"] == "conflict")
+    assert record["no_conclusion"] == "statement-blocks"
+    assert "rule" not in record
+    assert {one.get("slot") for one in record["candidate"]} == {
+        "license_declared",
+        None,
+    }
+
+
+@pytest.mark.parametrize(
+    ("own", "card"), [(None, "[mit, isc]"), ("MIT", "isc")], ids=["list", "differs"]
+)
+def test_beside_what_is_open_already_the_line_is_an_info(
+    own: str | None, card: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    folder = _safetensors(tmp_path / "m", own)
+    (folder / "README.md").write_text(f"---\nlicense: {card}\n---\n", encoding="utf-8")
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        graph = json.loads(generate_model_sbom(folder, enrich=True))["@graph"]
+    assert sorted(license_targets(graph, _KINDS[:1])) == ["ISC", "MIT"]
+    assert not license_targets(graph, _KINDS[1:])
+    (line,) = [r for r in caplog.records if getattr(r, "pitloom_code", "") == _BLOCKED]
+    assert line.levelno == logging.INFO
+    assert "and none concluded beside MIT" in line.getMessage()
+
+
 def test_the_licence_folder_a_caller_gives(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:

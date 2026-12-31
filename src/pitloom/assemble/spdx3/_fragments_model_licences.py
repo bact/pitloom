@@ -16,18 +16,19 @@ See also: :mod:`pitloom.assemble.spdx3._fragments_concluded` (the caller) and
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable, Mapping
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
 from pitloom.assemble.spdx3._license_elements import license_key
 from pitloom.assemble.spdx3._license_record import licence_statement
+from pitloom.assemble.spdx3._provenance_comment import read_source_outcome_line
 from pitloom.assemble.spdx3.provenance import annotation_fields_statement
 from pitloom.core import claim as cm
 from pitloom.core.license_individuals import INDIVIDUAL_BY_REFERENCE
 from pitloom.export.spdx3_json import is_text_wrapper
-from pitloom.extract._model_licence_conflict import differing_licences
+from pitloom.extract._model_licence_conflict import differing_licences, leaves_open
 
 __all__ = ["models_that_differ", "refusals_of"]
 
@@ -78,39 +79,62 @@ def _stated(by_id: Mapping[str, spdx3.SHACLObject], spdx_id: str) -> list[str]:
     return [text for one in ids if (text := _one_stated(by_id, one))]
 
 
-def _says_why_none(note: spdx3.Annotation) -> bool:
-    """Whether *note* says why no licence is concluded: Pitloom's conflict
-    record of the licence, or the outcome of a licence file that gave none."""
-    record = licence_statement(note.statement)
-    if record is not None:
-        return "no_conclusion" in record
-    fields = annotation_fields_statement(note)
-    said = fields.statement.get(cm.SOURCE_OUTCOME_KEY) if fields else None
-    outcomes = [cm.parse_outcome_string(str(one)).outcome for one in said or ()]
-    return any(one.source.kind == cm.KIND_PACKAGE_FILE for one in outcomes if one)
+def _outcomes_of(
+    model: spdx3.ai_AIPackage, notes: Iterable[spdx3.Annotation]
+) -> Iterator[cm.SourceOutcome]:
+    """The source outcomes that the provenance of *model* states, in its *notes*
+    or in its comment."""
+    said: list[str] = []
+    for note in notes:
+        fields = annotation_fields_statement(note)
+        found = fields.statement.get(cm.SOURCE_OUTCOME_KEY) if fields else None
+        said += map(str, found or ())
+    for line in str(model.comment or "").split("\n"):
+        text = read_source_outcome_line(line)
+        said += [] if text is None else [text]
+    for text in said:
+        outcome = cm.parse_outcome_string(text).outcome
+        if outcome is not None:
+            yield outcome
 
 
-def refusals_of(objects: Iterable[spdx3.SHACLObject]) -> list[spdx3.Annotation]:
-    """The Annotations of *objects*, one document's, that say why no licence is
-    concluded (:func:`_says_why_none`) for a model of it that has a declared
-    licence and no concluded one."""
+def _refuses(
+    model: spdx3.ai_AIPackage, notes: Sequence[spdx3.Annotation], *, declares: bool
+) -> bool:
+    """Whether the provenance of *model*, which has no concluded licence, says
+    why: in Pitloom's conflict record of the licence, one of its *notes*, or by the
+    outcome of a licence file (:func:`leaves_open`)."""
+    records = (licence_statement(note.statement) for note in notes)
+    if any(record is not None and "no_conclusion" in record for record in records):
+        return True
+    return any(
+        leaves_open(one, declares=declares) for one in _outcomes_of(model, notes)
+    )
+
+
+def refusals_of(objects: Iterable[spdx3.SHACLObject]) -> list[spdx3.ai_AIPackage]:
+    """The models of *objects*, one document's, for which it concludes no licence
+    and says why (:func:`_refuses`)."""
     held: dict[str, set[str]] = {}
-    models: set[str] = set()
-    notes: list[spdx3.Annotation] = []
+    models: list[spdx3.ai_AIPackage] = []
+    notes: dict[str, list[spdx3.Annotation]] = {}
     for one in objects:
         if isinstance(one, spdx3.ai_AIPackage):
-            models.add(str(one.spdxId))
+            models.append(one)
         elif isinstance(one, spdx3.Annotation):
-            notes.append(one)
+            notes.setdefault(str(_endpoint_id(one.subject)), []).append(one)
         elif isinstance(one, spdx3.Relationship):
             held.setdefault(str(one.relationshipType), set()).add(
                 str(_endpoint_id(one.from_))
             )
-    kinds = spdx3.RelationshipType
-    models &= held.get(kinds.hasDeclaredLicense, set())
-    models -= held.get(kinds.hasConcludedLicense, set())
-    of_models = [n for n in notes if str(_endpoint_id(n.subject)) in models]
-    return [note for note in of_models if _says_why_none(note)]
+    declared = held.get(spdx3.RelationshipType.hasDeclaredLicense, set())
+    concluded = held.get(spdx3.RelationshipType.hasConcludedLicense, set())
+    return [
+        model
+        for model in models
+        if (own := str(model.spdxId)) not in concluded
+        and _refuses(model, notes.get(own, ()), declares=own in declared)
+    ]
 
 
 def models_that_differ(
