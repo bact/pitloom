@@ -14,7 +14,7 @@ counts, unless it is one of a few harmless kinds or a matter of form.
 
 What it does not find: a term beside the licence's text, and one in other
 words where a name may stand (``Neither the name of Acme (Germans excluded)
-nor``).
+nor``, ``Academic Use``).
 
 See also: :mod:`pitloom.extract._license_statement` (the reading that asks) and
 :mod:`pitloom.extract._license_texts_held` (the answers kept).
@@ -54,22 +54,37 @@ _HARMLESS_ADDED: Final = frozenset(
     }
 )
 
-#: Words of negation, fee, permission or limit: one of them where a name may
-#: stand is no part of a name.
+#: Words of negation, fee, permission or limit: one of them where a name or a
+#: copyright notice may stand is no part of a name.
 _TERM_WORDS: Final = frozenset(
     "charge charges commercial commercially cost except fee fees forbidden must "
     "never no noncommercial nor only paid pay permission permit permitted price "
-    "prohibit prohibited restricted sale sell shall sold unless".split()
+    "prohibit prohibited resale restricted sale sell shall sold unless".split()
 )
-#: The same, which a template's own words around a name may hold (``may not``
-#: of a BSD clause), or a company's (``limited``): they count only where the
-#: template does not take the words.
+#: Words of use, purpose and time: where a name may stand, one of them in small
+#: letters, or in capitals, is no part of it (``academic use``, ``ACADEMIC USE``;
+#: not ``Browser Use``, but in an HTML file, whose letters' case is not told).
+_USE_WORDS: Final = frozenset("days purpose purposes use uses within".split())
+#: The ``for use in`` of an acknowledgement that then names the product (mod_ssl's
+#: ``for use in the mod_ssl project``), of up to six words before its kind: it limits
+#: nothing. The words of the name are judged as the others are.
+_FOR_A_PRODUCT: Final = re.compile(
+    r"\bfor{gap}use{gap}(?:in|with)(?={gap}the(?:{gap}[^\W_]+){{1,6}}?{gap}"
+    r"(?:framework|kernel|library|package|project|server|toolkit)(?![^\W_]))".format(
+        # no end of a sentence: the full stop of ``X.org`` has a letter after it
+        gap=r"(?:[^\w.;]|_|\.(?=\w))+"
+    ),
+    re.IGNORECASE,
+)
+#: :data:`_TERM_WORDS`, and those that a template's own words around a name may
+#: hold (``may not`` of a BSD clause), or a company's (``limited``): they count
+#: only where the template does not take the words.
 _TERM_WORDS_NOT_TAKEN: Final = _TERM_WORDS | {"limited", "may", "non", "not"}
 #: Those of a copyright notice, where a company and a month (``May 2024``) stand.
 _TERM_WORDS_OF_NOTICE: Final = _TERM_WORDS | {"non", "not"}
 #: Those of them a holder may be named by (``Agent Paid Ltd``).
 _NAME_WORDS: Final = frozenset(
-    "charge commercial cost fee paid pay permit price sale sell".split()
+    "charge commercial cost fee paid pay permit price resale sale sell".split()
 )
 #: How many more words than the licence's a name may have, where the template
 #: does not take it.
@@ -245,6 +260,9 @@ def _limits(run: TextRun) -> set[str]:
     else:
         taken = run["accepted"] is True
         limits = new & (_TERM_WORDS if taken else _TERM_WORDS_NOT_TAKEN)
+        text = run["file_text"] or run["file_words"] or ""
+        words = re.findall(r"[^\W_]+", _FOR_A_PRODUCT.sub(" ", text))
+        limits |= new & _USE_WORDS & {w.lower() for w in words if not w.istitle()}
     if is_notice and len(limits) == 1 and limits <= _NAME_WORDS:
         limits = {word for word in limits if not _is_name(run, word)}
     return limits

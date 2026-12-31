@@ -152,6 +152,8 @@ and this project adheres to
   every file under `auto`: types come from extensions, with a warning ([#1045])
 - `--content-type-detector magika` without a working `magika` also stops
   `loom wheel` and `loom env` before they type an authors file ([#1045])
+- A licence text with a limit for a holder's name (`academic use`, `not for resale`) is
+  a near miss, also at the very end of the text ([#1048])
 
 ## [0.26.0] - 2026-12-30
 
@@ -1076,6 +1078,7 @@ and this project adheres to
 [#1043]: https://github.com/bact/pitloom/pull/1043
 [#1046]: https://github.com/bact/pitloom/pull/1046
 [#1047]: https://github.com/bact/pitloom/pull/1047
+[#1048]: https://github.com/bact/pitloom/pull/1048
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#1029]: https://github.com/bact/pitloom/pull/1029
