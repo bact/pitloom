@@ -118,7 +118,7 @@ blocked the release. Highest first.
 - [ ] **`release: published` fires for a pre-release too (low).** A
   GitHub pre-release goes to PyPI; skip it or document it.
 - [x] **`changelog-check.yml` uses a two-dot diff (low).** Done 2026-12-31:
-  `base...head`, SHAs through `env:`.
+  the merge commit is compared with its first parent.
 - [ ] **Raw tool output in the Action (low).** `scripts/action/pitloom-install.sh`
   echoes pip output and `action-selftest-install.yml` the script's output
   without a `::stop-commands::` fence; `action.yml` puts the probe's

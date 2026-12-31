@@ -46,12 +46,10 @@ jobs:
         # part of the same diff. paths-ignore itself already skips PRs
         # that touch only docs/working-docs/.github/markdown/metadata
         # files, so a pure CI or internal-notes change never gets here.
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          # Three dots: only what the PR changes, not what main got meanwhile.
-          changed=$(git diff --name-only "${BASE_SHA}...${HEAD_SHA}")
+          # HEAD is GitHub's merge of the PR into the main that is its first
+          # parent, so this is only what the PR changes.
+          changed=$(git diff --name-only HEAD^1 HEAD)
           if grep -qx "CHANGELOG.md" <<< "${changed}"; then
             echo "OK: CHANGELOG.md is part of this PR."
           else
