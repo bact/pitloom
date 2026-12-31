@@ -78,12 +78,12 @@ and this project adheres to
 - `read_huggingface().license` is the card's value alone, `other` too; the text of the
   licence files is in `.licence_files` ([#1047])
 - A licence file that was not read (over a cap, a Git LFS pointer, a dead link, no text)
-  leaves no licence concluded, with one warning on every route ([#000])
-- So does one of an AI model, in a folder or on the Hub, or its card ([#000])
+  leaves no licence concluded, with one warning on every route ([#1053])
+- So does one of an AI model, in a folder or on the Hub, or its card ([#1053])
 - The licence files of a Hugging Face Hub model are downloaded within 120 s in all,
-  30 s each; those left are named (`[over-cap]`) ([#000])
+  30 s each; those left are named (`[over-cap]`) ([#1053])
 - A licence file is read up to 1 MiB, before 256 KiB; a text of over 400,000 characters
-  or 50,000 words is matched with no licence, and none is concluded ([#000])
+  or 50,000 words is matched with no licence, and none is concluded ([#1053])
 
 ### Fixed
 
@@ -1104,7 +1104,7 @@ and this project adheres to
 [#1050]: https://github.com/bact/pitloom/pull/1050
 [#1051]: https://github.com/bact/pitloom/pull/1051
 [#1052]: https://github.com/bact/pitloom/pull/1052
-[#000]: https://github.com/bact/pitloom/pull/000
+[#1053]: https://github.com/bact/pitloom/pull/1053
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#1029]: https://github.com/bact/pitloom/pull/1029
