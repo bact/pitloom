@@ -331,6 +331,10 @@ entries are in
   there, not a phrase. In the line that says what the program does a phrase does
   (`only for Linux`, `for non-commercial organisations`; in an HTML file a word), and a
   limit in other words is not seen (`commercial use requires a paid licence`). None in 9,443 real texts. *Found 2026-12-31, review.*
+- [ ] **In an HTML licence file, words added in the `how to apply` are read by other
+  rules (low).** `For academic use only.` in a paragraph of its own is not found; a
+  notice given for two holders (LGPL-2.1), or `a tool for use in web servers`, is a near
+  miss. LicenseID gives no places for such a file. *Found 2026-12-31, review.*
 - [ ] **A GPL-2.0 text whose notice is given for two holders is a near miss (low).**
   LicenseID takes the second notice into the address of the Free Software Foundation, a
   filled variable, not an optional part. *Found 2026-12-31, review.*
