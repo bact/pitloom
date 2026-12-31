@@ -27,6 +27,7 @@ from pitloom.assemble.spdx3._fragments_model_licences import (
     models_that_differ,
     refusals_of,
 )
+from pitloom.assemble.spdx3._provenance_comment import SOURCE_OUTCOME_COMMENT_PREFIX
 from pitloom.core.provenance import ProvenanceConfig
 from tests._code_records import coded
 from tests._license_graph import license_targets
@@ -176,6 +177,26 @@ def test_a_refusal_is_read_from_each_form_of_provenance(
         graph = merge_files(tmp_path, files)
         left = license_targets(graph, ("hasConcludedLicense",))
         assert left == ([] if refused else ["MIT"])
+
+
+@pytest.mark.parametrize(
+    ("outcome", "refused"),
+    [
+        ("Source: LICENSE | Kind: package-file | Outcome: inconclusive", False),
+        ("no outcome", False),
+        (
+            "Source: LICENSE | Kind: package-file | Outcome: inconclusive | "
+            "Reason: near-miss",
+            True,
+        ),
+    ],
+    ids=["other-reason", "not-readable", "changed-text"],
+)
+def test_only_an_outcome_that_can_be_read_refuses(outcome: str, refused: bool) -> None:
+    model = spdx3.ai_AIPackage()
+    model.spdxId = "https://example.org/m"
+    model.comment = SOURCE_OUTCOME_COMMENT_PREFIX + outcome
+    assert refusals_of([model]) == ([model] if refused else [])
 
 
 def test_a_file_that_was_not_read_is_no_refusal(tmp_path: Path) -> None:
