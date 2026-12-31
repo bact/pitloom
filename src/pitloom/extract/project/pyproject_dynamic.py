@@ -27,10 +27,16 @@ Called by :func:`pitloom.extract.project.pyproject.read_pyproject` via
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from pitloom.extract.project._hatch_version import hatch_version, states_hatch_path
+from pitloom.extract.project._hatch_version import (
+    hatch_version,
+    own_pattern_version,
+    states_hatch_path,
+)
 from pitloom.extract.project._package_dir import pyproject_package_dirs
 from pitloom.extract.project._setup_cfg_directives import (
     read_static_version,
@@ -39,7 +45,7 @@ from pitloom.extract.project._setup_cfg_directives import (
 )
 from pitloom.extract.project._static_module import built_version
 from pitloom.extract.project._tool_tables import drop_wrong_tables
-from pitloom.extract.project._unresolved_version import table_at
+from pitloom.extract.project._unresolved_version import hatch_own_pattern, table_at
 from pitloom.extract.project._version_beside import version_beside
 from pitloom.extract.project.flit import resolve_flit_dynamic_metadata
 from pitloom.extract.project.pdm import pattern_refused, resolve_pdm_dynamic_version
@@ -93,11 +99,12 @@ def prepare_dynamic_version(
     comes up empty, except where the module's own docstring says that none is
     guessed.
 
-    ``quiet`` suppresses the Flit/PDM resolvers' own ``WARNING:`` lines
-    (default ``False``) -- forwarded to both; see
+    ``quiet`` suppresses the Flit/PDM/Hatchling resolvers' own ``WARNING:`` lines
+    (default ``False``) -- forwarded to each; see
     :func:`pitloom.extract.project.read_project`'s own ``quiet``. *said*
     gets ``"version"`` when such a line tells that it is not read (or would,
-    but for ``quiet``). *allow_build* and *version_used*, for PDM, are
+    but for ``quiet``). *allow_build* and *version_used*, for PDM and
+    Hatchling, are
     :func:`pitloom.extract.project.read_project`'s too; *later* is
     :func:`~pitloom.extract.project.pdm.resolve_pdm_dynamic_version`'s.
     """
@@ -151,6 +158,16 @@ def prepare_dynamic_version(
             guess=backend != "pdm"
             or not version_used
             or not pattern_refused(pyproject_path.parent, data, allow_build),
+            own_pattern=partial(
+                own_pattern_version,
+                pyproject_path.parent,
+                data,
+                allow_build=allow_build,
+                version_used=version_used,
+                quiet=quiet,
+                said=said,
+                later=later,
+            ),
         )
         data, project_data, dynamic_fields = _resolve_field(
             data, project_data, dynamic_fields, "version", version
@@ -204,6 +221,7 @@ def _extract_dynamic_version(
     backend: str | None = None,
     *,
     guess: bool = True,
+    own_pattern: Callable[[], tuple[str | None, str | None]] | None = None,
 ) -> tuple[str | None, str | None]:
     """Resolve a dynamic version from setuptools' own dynamic-version config,
     a file beside ``pyproject.toml`` that states it to *backend*, Hatchling's
@@ -211,6 +229,9 @@ def _extract_dynamic_version(
 
     ``guess=False``: stop after the setuptools directive and the file beside,
     with neither ``tool.hatch.version.path`` nor a conventional file.
+    *own_pattern*: reads the version of a Hatchling project that states a
+    ``pattern`` of its own
+    (:func:`~pitloom.extract.project._hatch_version.own_pattern_version`).
 
     Returns ``(version, provenance_source)`` or ``(None, None)`` if not
     found, or if *backend* is told where it is and it cannot be read there.
@@ -223,8 +244,12 @@ def _extract_dynamic_version(
     if beside.version or beside.directed or not guess:
         return beside.version, beside.entry
 
+    directed = backend == "hatchling" and states_hatch_path(pyproject_data)
+    if own_pattern and directed and hatch_own_pattern(pyproject_data):
+        return own_pattern()
+
     version, source = hatch_version(project_dir, pyproject_data)
-    if version or (backend == "hatchling" and states_hatch_path(pyproject_data)):
+    if version or directed:
         return version, source
 
     package_name = pyproject_data.get("project", {}).get("name", "").replace("-", "_")

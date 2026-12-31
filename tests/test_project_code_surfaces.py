@@ -186,6 +186,37 @@ def test_a_surface_resolves_a_version_with_code_only_if_allowed(
         assert ('"software_packageVersion":"1.0.0"' in "".join(given.split())) is allow
 
 
+@pytest.mark.parametrize("allow", [False, True], ids=["default", "allowed"])
+@pytest.mark.parametrize("surface", _SURFACES)
+def test_a_surface_applies_a_version_pattern_only_if_allowed(
+    project: Path,
+    capfd: pytest.CaptureFixture[str],
+    caplog: pytest.LogCaptureFixture,
+    surface: str,
+    allow: bool,
+) -> None:
+    """Hatchling's ``pattern`` of the project's own, as PDM's above."""
+    (project / "hatch_build.py").unlink()
+    (project / "demo" / "v.py").write_text("V = '1.0.0'\n", encoding="utf-8")
+    text = _PROJECT.replace('version = "1.0.0"', 'dynamic = ["version"]')
+    table = """version]\npath = "demo/v.py"\npattern = "V = '(?P<version>.+)'"\n"""
+    text = text.replace("metadata.hooks.custom]\n", table)
+    (project / "pyproject.toml").write_text(text, encoding="utf-8")
+    given = _SURFACES[surface](project, allow)
+    capfd.readouterr()
+    embeds = "embed" in surface
+    said = [
+        r.getMessage()
+        for r in caplog.records
+        if getattr(r, CODE_ATTR, "").startswith("dynamic-field")
+    ]
+    option = "--allow-build" if surface.startswith("loom") else "BuildOptions.allow"
+    assert len(said) == (0 if allow or embeds else 1)
+    assert all(f"is not resolved without {option};" in line for line in said)
+    if isinstance(given, str):
+        assert ('"software_packageVersion":"1.0.0"' in "".join(given.split())) is allow
+
+
 def test_an_sdist_runs_no_code_and_says_nothing(
     project: Path, caplog: pytest.LogCaptureFixture
 ) -> None:

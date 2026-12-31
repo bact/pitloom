@@ -185,8 +185,8 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   code is not run without --allow-build; <settings> ignored, file list may miss
   what it adds [config-unsafe/project-code]`: report it, and ask whether they
   trust the project before running again with the flag. The same for a
-  `[dynamic-field-needs-build]` line that names the flag (a PDM version); one
-  that does not is no reason for it.
+  `[dynamic-field-needs-build]` line that names the flag (a PDM or
+  Hatchling version); one that does not is no reason for it.
 - `--embed` (`wheel`), and `embed-wheel`'s `--sbom FILE`, `--allow-mismatch`,
   `--sbom-basename NAME`, `--verify` and `--validate`:
   [embed-wheel.md](embed-wheel.md).
