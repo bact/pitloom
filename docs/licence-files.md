@@ -199,7 +199,9 @@ A word added, left out or changed counts. These do not:
   that say which versions may be used (`version 3 only`, `GPLv2 only`; but `you may not
   use any later version` counts); the line of a GNU notice that says what the program
   does (`a tool for use in web servers`, but not `for academic use only`); and the
-  licence's own notice given once more;
+  licence's own notice given once more. In an HTML file, where the place of a word is
+  not known, neither of the last two is told apart, and such words count; a sentence
+  of its own there is not found;
 - the address of the Free Software Foundation, old or new, a link, whatever it
   says, and years added.
 
