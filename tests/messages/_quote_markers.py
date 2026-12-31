@@ -300,6 +300,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
     "project-name-missing": (
         "no project name",
         "has a project name",
+        "names it 'unknown'",
     ),
     "project-version-missing": ("stated as the placeholder UNKNOWN",),
     "project-not-found": (
@@ -479,6 +480,10 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "not validated",
     ),
     "wheel-sbom-wrong-format": ("SBOM does not end in",),
+    "sdist-unreadable": (
+        "could not open as a ZIP or tar archive",
+        "; sdist refused",
+    ),
     "wheel-unreadable": (
         "could not open as a ZIP archive",
         "could not read (",

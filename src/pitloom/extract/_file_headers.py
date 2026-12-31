@@ -50,6 +50,7 @@ from typing import Any, Final
 
 from pitloom.core.content_type_config import ContentTypeOverride
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.masked_cut import MASKED_AHEAD, masked_start
 from pitloom.core.model_format_recognition import BY_SIGNATURE
 from pitloom.core.optional_libraries import MAGIKA, import_failed, not_installed
 from pitloom.core.quote_source import quote_source
@@ -202,13 +203,23 @@ def _parse_header_line(
         meta.file_contributors.append(match.group(1))
 
 
-def _header_lines(head: bytes, *, python: bool, cut: bool) -> list[str]:
+def _cut_line(text: str, raw: bytes, rest: bytes, encoding: str) -> str:
+    """*text*, what a head's last line *raw* decodes to: a header line's not
+    cut inside a credential (:mod:`pitloom.core.masked_cut`), as *rest*, what
+    follows the head, goes on with it."""
+    if raw.endswith((b"\n", b"\r")) or not _HEADER_MARK_RE.match(raw):
+        return text
+    line = raw + rest.splitlines()[0]
+    return masked_start(line.decode(encoding, "replace"), len(text))
+
+
+def _header_lines(head: bytes, *, python: bool, rest: bytes) -> list[str]:
     """The first :data:`_HEADER_SCAN_MAX_LINES` non-blank lines of *head*,
     each decoded alone: a *python* script's in :func:`python_encoding` (its
     coding cookie applies to the whole file), any other file's as UTF-8; a
     leading UTF-8 byte-order mark dropped. A line that is not text of the
-    encoding is left out. *cut*: *head* ends inside a longer file, so a
-    character the last line's bytes only begin is left out.
+    encoding is left out. *rest*: what follows *head* in a longer file; a
+    character the last line's bytes only begin is left out (:func:`_cut_line`).
 
     Raises:
         UnicodeDecodeError: One of those lines starts, after a comment
@@ -226,7 +237,7 @@ def _header_lines(head: bytes, *, python: bool, cut: bool) -> list[str]:
         raw = match[0]
         if not raw.strip():
             continue
-        final = not (cut and match.end() == len(head))
+        final = not (rest and match.end() == len(head))
         try:
             text = decode_text(raw, encoding, final=final)
         except UnicodeDecodeError as exc:
@@ -238,6 +249,8 @@ def _header_lines(head: bytes, *, python: bool, cut: bool) -> list[str]:
                 raise
             lines.append("")  # one of the lines read, though unreadable
             continue
+        if not final:
+            text = _cut_line(text, raw, rest, encoding)
         lines.extend(part for part in text.splitlines() if part.strip())
     return [line for line in lines[:_HEADER_SCAN_MAX_LINES] if line]
 
@@ -254,7 +267,8 @@ def parse_file_header(data: bytes, python: bool = False) -> FileHeaderMetadata |
     head = data[:_HEADER_SCAN_MAX_BYTES]
     if b"\x00" in head:
         return None
-    lines = _header_lines(head, python=python, cut=len(data) > len(head))
+    rest = data[len(head) : len(head) + MASKED_AHEAD]
+    lines = _header_lines(head, python=python, rest=rest)
 
     meta = _HeaderBuilder()
     for raw_line in lines:

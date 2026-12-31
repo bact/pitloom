@@ -115,13 +115,17 @@ def test_a_scalar_tensor_counts_one_and_the_rest_add_up(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("shape", "text"),
-    [([10**8, 10**8], "parameter-count cap"), (["a"], "not a non-negative integer")],
+    ("shape", "text", "reason"),
+    [
+        ([10**8, 10**8], "parameter-count cap", "over-reader-field-limit"),
+        (["a"], "not a non-negative integer", "source-malformed"),
+    ],
     ids=["over-cap", "not-int"],
 )
 def test_a_rejected_shape_gives_one_warning_and_no_count(
     shape: object,
     text: str,
+    reason: str,
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -135,12 +139,7 @@ def test_a_rejected_shape_gives_one_warning_and_no_count(
     assert "parameter count not recorded" in warnings[0].getMessage()
     assert text in warnings[0].getMessage()
     assert meta.parameter_count is None  # never a partial sum
-    entry = meta.provenance.get(_KEY, "")
-    not_measured = (
-        "Basis: not-measured | Reason: over-reader-field-limit | Reason-Class: limit"
-    )
-    assert entry.endswith(not_measured) == ("cap" in text)
-    assert bool(entry) == ("cap" in text)
+    assert f"Basis: not-measured | Reason: {reason} |" in meta.provenance[_KEY]
     assert not meta.inputs  # tensor keys are not model inputs
 
 

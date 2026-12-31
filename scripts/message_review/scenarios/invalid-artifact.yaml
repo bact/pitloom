@@ -70,6 +70,17 @@
   lines:
     - {code: wheel-unreadable, level: ERROR, has: [could not open as a ZIP archive, wheel refused]}
 
+- id: sdist-not-an-archive
+  problem: The .zip given as a project is no ZIP archive.
+  docs: [message-codes-wheels.md#sdist-unreadable]
+  input:
+    files: {demo-1.0.zip: "not a zip\n"}
+  run: project demo-1.0.zip
+  on: [cli, library]
+  exit: 1
+  lines:
+    - {code: sdist-unreadable, level: ERROR, has: [could not open as a ZIP or tar archive, sdist refused]}
+
 - id: safetensors-cut
   problem: A Safetensors file is cut two bytes short.
   docs: [metadata-provenance-source-outcomes.md, message-codes-models.md#model-unreadable]

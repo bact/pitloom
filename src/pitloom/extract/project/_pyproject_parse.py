@@ -220,7 +220,8 @@ def say_same_licence(
 ) -> None:
     """The ``WARNING:`` (``license-conflict``) that the ``[project]`` table
     *project* of *pyproject_path* states one licence twice, in an SPDX license
-    expression and in its classifiers; *once* per file and process. Nothing
+    expression and in its classifiers; *once* per file and process. The file is
+    named from the project's root, as those rules' own lines name it. Nothing
     when it does not, or when the two differ: the project's licence rules say
     that (:mod:`pitloom.extract._license_root_list`)."""
     if _states_licence(project) and _states_the_same(project):
@@ -231,7 +232,7 @@ def say_same_licence(
             logging.WARNING,
             line=CONFLICT_LINE,
             once=key,
-            file=pyproject_path,
+            file=pyproject_path.name,
         )
 
 

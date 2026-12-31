@@ -149,7 +149,7 @@ def test_resolve_project_with_lockfile_poetry_parse_failure_warning_not_lost(
     not gated by `quiet` (that would drop it on the default path, where the
     only real call is the quiet=True reread)."""
     (tmp_path / "pyproject.toml").write_text(
-        '[tool.poetry]\nversion = "1.0.0"\n', encoding="utf-8"
+        "[tool.poetry]\npackage-mode = false\n", encoding="utf-8"
     )
     (tmp_path / "poetry.lock").write_text(
         '[[package]]\nname = "requests"\nversion = "2.31.0"\ngroups = ["main"]\n'

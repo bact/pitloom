@@ -130,48 +130,70 @@ def test_no_element_is_quiet_and_unrecorded(
     assert logged_warnings(caplog) == []
 
 
+#: The reason of a count not summed for a dimension that is no count.
+_MALFORMED = (
+    "source-malformed | Reason-Class: fault"
+    " | Note: a tensor dimension is not a non-negative integer"
+)
+#: The same for a dimension a format lets stand with no size.
+_UNSIZED = (
+    "format-unsupported | Reason-Class: unable"
+    " | Note: a tensor dimension has no fixed size"
+)
+
+
 def _fail_midway() -> Iterator[list[Any]]:
     yield [2]
     yield [-1]
 
 
 @pytest.mark.parametrize(
-    ("shapes", "message"),
+    ("shapes", "message", "reason"),
     [
         (
             [[2], ["a"]],
             "tensor dimension 'a' is not a non-negative integer;"
             " parameter count not recorded",
+            _MALFORMED,
+        ),
+        *(
+            (
+                [[2], [dim]],
+                f"tensor dimension {dim} is not a non-negative integer;"
+                " parameter count not recorded",
+                _UNSIZED,
+            )
+            for dim in (None, {"as_expr": "s0"})
         ),
         (
             _fail_midway(),
             "tensor dimension -1 is not a non-negative integer;"
             " parameter count not recorded",
+            _MALFORMED,
         ),
         (
             [[MAX_PARAMETER_COUNT], [1]],
             f"FILE=m: {_CAP}; parameter count not recorded",
+            "over-reader-field-limit | Reason-Class: limit",
         ),
     ],
-    ids=["bad-dim", "generator", "over-cap"],
+    ids=["bad-dim", "unknown", "symbolic", "generator", "over-cap"],
 )
 def test_a_rejection_is_one_warning_and_no_count(
-    shapes: Any, message: str, caplog: pytest.LogCaptureFixture
+    shapes: Any, message: str, reason: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     provenance: dict[str, str] = {}
     assert (
         derived_parameter_count(shapes, content_source("m", "f"), provenance, "m")
         is None
     )
-    # Over the cap: the count is claimed not measured, with the reason of
-    # the limit; a dimension that is no count leaves no claim.
-    claims = {
+    # The count is claimed not measured, with the reason: never the text of
+    # the dimension.
+    assert provenance == {
         PARAMETER_COUNT_PROVENANCE_KEY: "Source: m | Kind: artifact-content | "
         "Location: f | Asserter: sbom-tool | Method: derived | Technique: "
-        "tensor-element-sum | Basis: not-measured | Reason: over-reader-field-limit"
-        " | Reason-Class: limit"
+        f"tensor-element-sum | Basis: not-measured | Reason: {reason}"
     }
-    assert provenance == (claims if "cap;" in message else {})
     assert logged_warnings(caplog) == [message]
     (record,) = caplog.records
     assert getattr(record, CODE_ATTR) == (_CAPPED if "cap;" in message else _INVALID)

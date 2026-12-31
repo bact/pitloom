@@ -23,12 +23,10 @@ gaps), and the
   the search (`include`, `exclude`) tells where the module is; so too for one
   `where` that is not the declared `package-dir`. Pitloom states no version,
   with the usual line. *Found 2026-12-30, compared with setuptools 84.*
-- [ ] **A requirement with an over-cap version is dropped from `setup.cfg` and
-  `setup.py` with no line that says so (S, 0.26.1).** `install_requires =
-  a==1.<700 digits>` leaves `a` out of the SBOM; `[project]` and a wheel keep
-  the name, with no version. Both print only `larger than the 640-digit
-  version-number cap; not parsed [over-cap]`. *Found 2026-12-29, reading the
-  user pages.*
+- [ ] **An extra's requirement over a cap is dropped, on every source (S).**
+  An extra of `[project]`, `setup.cfg` or `setup.py` with `a==1.<700 digits>`
+  leaves `a` out of the SBOM; the line says "not parsed", not that it is
+  left out. A base dependency keeps its name. *Found 2026-12-30.*
 - [ ] **A version written `unknown` beats a real one (S, 0.26.2, low).**
   `UNKNOWN` gives way to `setup.cfg`'s value; lower case `unknown` wins over
   `1.0`, with a conflict record. A build refuses both. *Found 2026-12-30.*
@@ -55,22 +53,30 @@ gaps), and the
 ## Fixed
 
 - [x] **A `setup()` call that never runs gave the name and version (S-M).**
-  Fixed by #000: a function nothing names is left out; where several calls may
+  Fixed by #1028: a function nothing names is left out; where several calls may
   run, a keyword counts only when all give it alike; the first name stands.
 - [x] **A computed `setup.py` value was replaced by `setup.cfg`'s (S).** Fixed
-  by #000, said once; the name alone still falls back. Another statement of a
+  by #1028, said once; the name alone still falls back. Another statement of a
   licence, such as a classifier, stands; a licence file alone concludes none.
 - [x] **`description = file: d.txt` was written as the description (S,
-  0.26.1).** Fixed by #000: the first line of the text, as in a wheel.
-- [x] **A version file was copied unchecked (S, 0.26.1).** Fixed by #000, for
+  0.26.1).** Fixed by #1028: the first line of the text, as in a wheel.
+- [x] **A version file was copied unchecked (S, 0.26.1).** Fixed by #1028, for
   `[tool.setuptools.dynamic]` too, where it ended the run.
-- [x] **A one-line requirement lost its marker (S, 0.26.1).** Fixed by #000.
+- [x] **A one-line requirement lost its marker (S, 0.26.1).** Fixed by #1028.
 - [x] **Dynamic fields in `setup.cfg` were dropped unsaid (S-M, 0.26.1).**
-  Fixed by #000, `setup.py`'s too.
-- [x] **Old key spellings were ignored unsaid (S, 0.26.1).** Fixed by #000,
+  Fixed by #1028, `setup.py`'s too.
+- [x] **Old key spellings were ignored unsaid (S, 0.26.1).** Fixed by #1028,
   `license_expression` too.
 - [x] **`tool.hatch.version.path` was read by a line rule (S-M).** Fixed by
-  #000: Hatchling's own pattern; one of the project's own is not run.
+  #1028: Hatchling's own pattern; one of the project's own is not run.
 - [x] **A slow pattern in a project's PDM settings hangs the run (S-M,
   0.26.1).** Fixed by #1014: a pattern of the project's own needs
   `--allow-build`.
+- [x] **A requirement with an over-cap version is dropped from `setup.cfg` and
+  `setup.py` with no line that says so (S).** `install_requires =
+  a==1.<700 digits>` leaves `a` out of the SBOM; `[project]` and a wheel keep
+  the name, with no version. Both print only `larger than the 640-digit
+  version-number cap; not parsed [over-cap]`.
+  Fixed by #1041: the name is kept, as `[project]` does.
+  *Found 2026-12-29, reading the
+  user pages.*

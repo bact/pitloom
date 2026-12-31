@@ -19,8 +19,6 @@ from dataclasses import dataclass, replace
 from types import MappingProxyType
 from typing import Any, Final, NamedTuple
 
-from licenseid import LicenseDetector
-
 from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ReadEntry
 from pitloom.core.claim_entry import claims_entry
@@ -28,7 +26,6 @@ from pitloom.core.invocation import caller_claim
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license import stating_file
-from pitloom.extract._license_changed_words import WordCheck
 from pitloom.extract._license_claims import statement_claims
 from pitloom.extract._license_classify import (
     classify_license,
@@ -52,18 +49,15 @@ from pitloom.extract._license_relation import (
     statement_family,
     states_proprietary,
     texts_hold_all,
-    texts_name,
 )
 from pitloom.extract._license_statement import (
-    NEAR_MISS,
     NO_MATCH,
     SEVERAL_TEXTS,
     LicenseStatement,
     StatementSource,
     read_statement,
 )
-from pitloom.extract._license_text_match import ask_detector
-from pitloom.extract._license_texts_held import checked_among
+from pitloom.messages.files import Cap
 
 __all__ = [
     "CONCLUDED_KEY",
@@ -73,6 +67,7 @@ __all__ = [
     "RootRead",
     "apart_from",
     "is_project_file",
+    "agrees_by_texts",
     "leaving_open",
     "licence_of",
     "metadata_read",
@@ -82,7 +77,6 @@ __all__ = [
     "settled_licence",
     "subject_of",
     "read_beside",
-    "with_changed_text",
 ]
 
 #: The provenance keys of the main package's two licences.
@@ -133,6 +127,10 @@ class RootRead:
     #: The statement as it was first read, when it reads otherwise beside
     #: another (:meth:`beside`); ``None`` when it does not.
     first: LicenseStatement | None = None
+    #: The cap that comparing the texts of the file would go over, so that the
+    #: licence the metadata states may be changed in it
+    #: (:mod:`pitloom.extract._license_root_changed`).
+    over_cap: Cap | None = None
 
     @property
     def alone(self) -> LicenseStatement:
@@ -371,28 +369,16 @@ def read_beside(
     return [one.beside(told) for one in stated]
 
 
-def with_changed_text(read: RootRead, named: Collection[str]) -> RootRead:
-    """*read*, a licence file; when it holds several texts, and that of a licence
-    among those *named* by the metadata has a word changed
-    (:func:`~pitloom.extract._license_texts_held.checked_among`), it is a near miss
-    of that licence, as it is alone in a file; not when the file has a second copy,
-    unchanged, for LicenseID finds one place of a licence. A changed text of another
-    licence is of code the package bundles."""
+def agrees_by_texts(read: RootRead, named: Collection[str]) -> bool:
+    """Whether *read*, a file, holds several licences, among them the text or
+    notice of every licence *named* by the metadata, all compared
+    (:attr:`RootRead.over_cap`)."""
     found = read.statement
-    if found.outcome != SEVERAL_TEXTS:
-        return read
-    for licence in found.candidates:
-        if not any(texts_name(one, licence) for one in named):
-            continue
-
-        def check(detector: LicenseDetector, licence: str = licence) -> WordCheck:
-            return checked_among(detector, read.text, licence, found.candidates)
-
-        words = ask_detector(check, declared=True)
-        if words is not None and words.is_changed:
-            near = replace(found, outcome=NEAR_MISS, candidates=(licence,), words=words)
-            return replace(read, statement=near)
-    return read
+    return (
+        found.outcome == SEVERAL_TEXTS
+        and read.over_cap is None
+        and texts_hold_all(found.candidates, named)
+    )
 
 
 def leaving_open(stated: Sequence[RootRead]) -> list[RootRead]:
@@ -404,10 +390,4 @@ def leaving_open(stated: Sequence[RootRead]) -> list[RootRead]:
         for r in stated
         if not r.is_of_file and r.statement.expression is not None
     ]
-    return [
-        r
-        for r in stated
-        if not r.is_of_file
-        or r.statement.outcome != SEVERAL_TEXTS
-        or not texts_hold_all(r.statement.candidates, named)
-    ]
+    return [r for r in stated if not r.is_of_file or not agrees_by_texts(r, named)]

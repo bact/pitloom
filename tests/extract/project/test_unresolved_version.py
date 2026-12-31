@@ -6,8 +6,9 @@
 """A version only a build computes: said once, with the setting that gives
 it, and only when no source states a version.
 
-See also: ``test_pyproject_dynamic.py`` (what is read without a build) and
-``test_placeholder_version.py`` (a version stated as ``UNKNOWN``).
+See also: ``test_pyproject_dynamic.py`` (what is read without a build),
+``test_placeholder_version.py`` (a version stated as ``UNKNOWN``) and
+``test_pdm_unresolved.py`` (a PDM version source).
 """
 
 from __future__ import annotations
@@ -317,14 +318,6 @@ def test_nothing_is_said_of_a_version_stated_or_not_declared(
 @pytest.mark.parametrize(
     ("files", "text"),
     [
-        pytest.param(
-            {
-                "pyproject.toml": _PDM
-                + '[tool.pdm.version]\nsource = "call"\ngetter = "demo:get"\n'
-            },
-            "PDM version source call",
-            id="pdm-call",
-        ),
         pytest.param(
             {"pyproject.toml": _PDM + '[tool.pdm.version]\nsource = "file"\n'},
             "PDM dynamic version not resolved",

@@ -48,7 +48,9 @@ from pitloom.extract._license import apply_in_package_license_files
 from pitloom.extract._wheel_container import say_name, wheel_container
 from pitloom.extract._wheel_license_files import wheel_license_files
 from pitloom.extract.authors import AuthorSplit
+from pitloom.messages import emit
 from pitloom.messages.files import SBOM_USE
+from pitloom.messages.metadata import PROJECT_NAME_MISSING, WHEEL_NAME_LINE
 from pitloom.messages.wheels import warn_dist_info
 
 log = logging.getLogger(__name__)
@@ -292,6 +294,14 @@ def read_wheel(
         source = archive_metadata_source("METADATA", named.name)
         _populate_identity(metadata, provenance, msg, source)
         if describe:
+            if "name" not in provenance:
+                emit(
+                    log,
+                    PROJECT_NAME_MISSING,
+                    logging.WARNING,
+                    line=WHEEL_NAME_LINE,
+                    archive=archive,
+                )
             _populate_metadata_from_email(
                 metadata, provenance, msg, source, author_splits
             )

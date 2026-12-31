@@ -120,6 +120,10 @@ _ALLOWED = {
     "extract/_license_link.py:_PATH_MAX": (
         "validity: a longer path is none of a system's, and the link is said so"
     ),
+    "extract/project/_requirements_files.py:_MAX_ITEM_PARTS": (
+        "a bound on joining: a part past it is an item of its own, skipped with "
+        "its own dependency-skipped line"
+    ),
     "extract/remote/_card_description.py:MAX_DESCRIPTION_CHARS": _SUMMARY,
     "core/run_settings.py:RUN_RECORD_TEXT_MAX": (
         "validity: a scope naming a longer id is malformed, and the record "
