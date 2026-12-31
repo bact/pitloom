@@ -60,7 +60,8 @@ lists its open entries first, ranked as described under
 | - | -: | -: | -: | -: | -: | -: | -: | -: |
 | [AI model readers and metadata](known-bugs/ai-models-readers-and-metadata.md) | - | - | - | 33 | 7 | - | 40 | 2 |
 | [AI model readers and metadata, fixed](known-bugs/ai-models-readers-and-metadata-fixed.md) | - | - | - | - | - | - | - | 32 |
-| [Licences and LicenseID](known-bugs/licences-and-licenseid.md) | - | - | 3 | 3 | 29 | - | 35 | 24 |
+| [Licences and LicenseID](known-bugs/licences-and-licenseid.md) | - | - | 3 | 3 | 29 | - | 35 | - |
+| [Licences and LicenseID, fixed](known-bugs/licences-and-licenseid-fixed.md) | - | - | - | - | - | - | - | 24 |
 | [ID registry and identity](known-bugs/id-registry-and-identity.md) | - | 2 | - | - | 27 | 1 | 30 | 19 |
 | [Messages, catalogue and provenance](known-bugs/messages-and-provenance.md) | - | - | - | 3 | 41 | - | 44 | - |
 | [Messages, catalogue and provenance, fixed](known-bugs/messages-and-provenance-fixed.md) | - | - | - | - | - | - | - | 23 |
@@ -86,7 +87,8 @@ Fixed = the `- [x]` entries. The P and Found columns count `- [ ]` entries only.
   metadata is escaped, capped and spelt across formats.
 - [AI model readers and metadata, fixed](known-bugs/ai-models-readers-and-metadata-fixed.md):
   the fixed entries of the part above.
-- [Licences and LicenseID](known-bugs/licences-and-licenseid.md): Licence
+- [Licences and LicenseID](known-bugs/licences-and-licenseid.md)
+  ([fixed](known-bugs/licences-and-licenseid-fixed.md)): Licence
   detection, declared and concluded licences, the LicenseID resolver and
   database, licence elements and their provenance.
 - [ID registry and identity](known-bugs/id-registry-and-identity.md): Stable
