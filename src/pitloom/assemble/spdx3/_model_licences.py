@@ -182,12 +182,12 @@ def _in_own_words(model: AiModelMetadata, files: LicenceFilesRead) -> list[RootR
         for read in reads
         if _is_unrecognised(read)
         and same_words(read.text) not in words
-        and not (len(read.text) < _MAX_NAME and names_one_of(read.text, named))
+        and not (len(read.text) < _NAME_CHARACTERS and names_one_of(read.text, named))
     ]
 
 
 #: More characters than the name of a licence, on a line of its own, has.
-_MAX_NAME: Final = 200
+_NAME_CHARACTERS: Final = 200
 #: What a line is set off by in Markdown, or a comment is written with.
 _DECORATION: Final = " \t#*-_=<>!/"
 _RESERVED: Final = re.compile(r"all rights reserved\W*", re.IGNORECASE)
