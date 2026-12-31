@@ -271,6 +271,6 @@ release ships.
   *Found 2026-12-31, review; fixed with the rule for licence files not read.*
 - [x] **The licence files of a Hub model have no joint time limit (low).** Up to 32
   were downloaded, each with its own 120 s deadline.
-  Fixed by #000: each has 30 s and all together 120 s; one `WARNING:` names those
+  Fixed by #1053: each has 30 s and all together 120 s; one `WARNING:` names those
   not asked for, each has a source outcome, and none is concluded.
   *Found 2026-12-31, review.*

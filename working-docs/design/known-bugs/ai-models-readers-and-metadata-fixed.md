@@ -275,13 +275,13 @@ Found by the fact-check of the AI SBOM workshop paper against 0.24.0
   gives a 1 MiB locator, `_ai_package.py`). Decide: drop the `externalRef`
   when the id is over `MAX_MODEL_NAME_CHARS` (with an over-cap `WARNING:`
   such as "base model URL dropped"), or cut the locator as the name is cut.
-  Fixed by #0000: a URL over the cap is no locator, with one `WARNING:`; the
+  Fixed by #1051: a URL over the cap is no locator, with one `WARNING:`; the
   stub's comment says that a URL was stated.
 - [x] **PT2 tags nested too deeply fail the read (S).** `_tag_text`
   (`extract/ai_model/pytorch_pt2.py`, new in #433) did not catch the
   `RecursionError` of its escape, so the model was unreadable. Hostile input
   only.
-  Fixed by #0000: the tags are kept as their raw text, with the `WARNING:` a text
+  Fixed by #1051: the tags are kept as their raw text, with the `WARNING:` a text
   that is no JSON gets; the rest of the model is read. It was so without a
   surrogate too, about 1,000 levels down.
   *Found 2026-11-03, review of the 0.22.1 release.*

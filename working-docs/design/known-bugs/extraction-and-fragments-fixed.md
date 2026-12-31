@@ -87,7 +87,7 @@ release ships.
   (S).** It passes PEP 508 and reached
   `software_packageVersion` and the registry key unescaped; ids stayed stable
   across runs. Decide whether a version gets the display escape.
-  Fixed by #0000: the version, its PURL, its registry key and a unification
+  Fixed by #1051: the version, its PURL, its registry key and a unification
   Annotation have the display escape (`text-unsafe`).
   *Found 2026-11-02, cold review of the merges since 0.22.0 (noticed, not
   examined further).*
