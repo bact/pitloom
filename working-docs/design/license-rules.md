@@ -70,7 +70,7 @@ class (section 4):
 - **In-package files.** `license:` in `CITATION.cff`, then
   `codemeta.json`, then the text of `LICENSE`/`LICENCE`/`COPYING`/
   `COPYRIGHT` (with `""`/`.txt`/`.rst`/`.md`) identified by LicenseID
-  (threshold 0.85, file cap 256 KiB). One rule:
+  (threshold 0.85, file cap 1 MiB). One rule:
   `apply_in_package_license()` over `license_from_candidates()`. Read on
   a directory, by the hook, in an sdist and, but for `CITATION.cff` and
   `codemeta.json`, in a wheel's `.dist-info`; not in installed metadata.

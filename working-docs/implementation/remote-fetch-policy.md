@@ -48,7 +48,7 @@ what would help):
 | :--- | :------- | :----------- |
 | `config.json`, `tokenizer_config.json`, `generation_config.json` | 16 MiB `Hub-JSON` (`_hub_files.HUB_JSON_CAP`) | parsed whole (bytes, so a BOM is accepted); real ones are KiB, a `tokenizer_config.json` with thousands of added tokens about 1 MiB (not measured here); the PyPI JSON cap (64 MiB) would let one file take ~700 MB parsed |
 | model card `README.md` | 1 MiB `model-card` (`enrich.readme.MODEL_CARD_CAP`) | the local model card's cap; read by `enrich.readme.read_card` with a Hub `CardKind`, as the dataset card already was |
-| licence files | 256 KiB `license-detection` (`_license_detect.LICENSE_FILE_CAP`) | every other licence reader's cap (project, wheel, sdist), read by `read_license_file`: one cap per kind of input, not the card's 1 MiB the review suggested |
+| licence files | 1 MiB `license-detection` (`_license_detect.LICENSE_FILE_CAP`) | every other licence reader's cap (project, wheel, sdist), read by `read_license_file`: one cap per kind of input |
 | dataset card `README.md` | 1 MiB `dataset-card` | its reader's cap, unchanged |
 
 A file over its kind cap is left out with one `over-cap` `WARNING:`
@@ -56,7 +56,8 @@ A file over its kind cap is left out with one `over-cap` `WARNING:`
 Unlike a local card, which keeps a frontmatter closed within its first MiB,
 a Hub card over 1 MiB is not downloaded at all: the download keeps no
 partial file it could tell from a whole one. The deadline is
-`_hub_files.METADATA_DEADLINE_SECONDS`, a JSON API request's 120 s.
+`_hub_files.METADATA_DEADLINE_SECONDS`, a JSON API request's 120 s; a licence
+file's is 30 s, with 120 s for all those of one model (`_hub_licence._TIME_CAP`).
 
 The model card is no longer parsed by `huggingface_hub.ModelCard`: the
 frontmatter is the file's own YAML mapping (`tags` still made a list

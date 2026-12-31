@@ -133,8 +133,10 @@ default port) only, into a temporary directory removed afterwards; none goes
 to the `huggingface_hub` cache. Each is capped at the smaller of
 `--max-download-bytes` (`max-download-bytes`, 512 MiB by default) and its own
 cap (`config.json`, `tokenizer_config.json` and `generation_config.json`
-16 MiB; a model or dataset card 1 MiB; a licence file 256 KiB), counted on
-the bytes received, and read within 120 s per file; a file over the cap or
+16 MiB; a model or dataset card 1 MiB; a licence file 1 MiB), counted on
+the bytes received, and read within 120 s per file (a licence file 30 s, and all
+the licence files of a model 120 s together: those left are not asked for, and
+leave its licence open); a file over the cap or
 the time is left out with a `WARNING:` naming the cap
 ([`over-cap`](message-codes-files.md#over-cap)) and the rest is read. A local card
 over 1 MiB still has its frontmatter read when that closes within the first

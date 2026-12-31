@@ -388,8 +388,9 @@ each of them, and whatever the metadata names with
 [`read-dependency-license-files`](configuration.md#toolpitloom) on. The rule that reads them is the one for a project's
 own licence files: each file LicenseID identifies declares its licence
 (claim `source: <RECORD entry>`, `method: matched`), and one
-licence is concluded unless they, or the metadata, disagree, or one is a [near
-miss](licence-files.md#a-changed-licence-text)
+licence is concluded unless they, or the metadata, disagree, one is a [near
+miss](licence-files.md#a-changed-licence-text) or one [was not
+read](licence-files.md#a-licence-file-that-is-not-read)
 ([what Pitloom concludes for a
 dependency](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency)).
 When no file is identified, the metadata's value stands alone. With no
@@ -469,7 +470,8 @@ dependency (`Technique: copyright-lines`).
 
 When no file holds a notice, the copyright text is `NOASSERTION`, with no
 provenance: Pitloom does not say the package has none (`NONE`). A licence
-file that exists but cannot be read (a dangling link too), is over the 256 KiB cap, or resolves
+file that exists but cannot be read (a dangling link too), is over the 1 MiB cap, or resolves
 outside the project directory (a symlink out of it) or, for a dependency,
 outside its `.dist-info` (a `RECORD` entry with `..`), is skipped with a
-`WARNING:` naming it.
+`WARNING:` naming it. Such a file can also [leave no licence
+concluded](licence-files.md#a-licence-file-that-is-not-read).

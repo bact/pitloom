@@ -77,7 +77,7 @@ states `Dual` beside an MIT classifier and has four such files:
 ```text
 Source: pyproject.toml | Kind: manifest | Location: project.license.text | Outcome: inconclusive | Reason: names-no-license | Reason-Class: inconclusive
 Source: LICENSE | Kind: package-file | Outcome: inconclusive | Reason: several-texts | Reason-Class: inconclusive
-Source: COPYING | Kind: package-file | Outcome: refused | Reason: over-license-file-limit | Reason-Class: limit | Note: license detection, byte limit 262144
+Source: COPYING | Kind: package-file | Outcome: refused | Reason: over-license-file-limit | Reason-Class: limit | Note: license detection, byte limit 1048576
 Source: LICENSE-DOCS | Kind: package-file | Outcome: inconclusive | Reason: names-no-license | Reason-Class: inconclusive
 Source: LICENSE-FONTS | Kind: pointer | Outcome: refused | Reason: lfs-pointer | Reason-Class: reference
 ```
@@ -90,7 +90,7 @@ Source: LICENSE-FONTS | Kind: pointer | Outcome: refused | Reason: lfs-pointer |
 | `inconclusive` | `tie-unbroken` | matches several licences alike |
 | `inconclusive` | `no-match` | is no known licence's text, or names licences and holds the text of none |
 | `inconclusive` | `names-no-license` | names no licence; also a stated value passed over |
-| `refused` | `over-license-file-limit` | is over the 262144-byte cap, or past the 32 files read of one package: one record for all of those, under the first that has no record or claim of its own, their number in its `Note` (`license files, file limit 32; 8 of 40 not read for a licence`); none when `license.file` names the only one |
+| `refused` | `over-license-file-limit` | is over the 1048576-byte cap; is over 400000 characters or 50000 words, so compared with no licence (`license matching, word limit 50000`); or past the 32 files read of one package: one record for all of those, under the first that has no record or claim of its own, their number in its `Note` (`license files, file limit 32; 8 of 40 not read for a licence`); none when `license.file` names the only one |
 | `refused` | `outside-project` | is a link to, or is named by `license = {file = "..."}` at, a place outside the project (or the installed package, or the directory given as one AI model). `Source` is its path with `/` and `..` collapsed; for an absolute path, or one on a drive, the key that names it. In an sdist or a wheel, only a link out of the archive |
 | `refused` | `lfs-pointer` | is a Git LFS pointer; its `Kind` is `pointer` |
 | `failed` | `tool-missing` | had to be matched and could not be: the LicenseID database is missing or cannot be used |
@@ -115,8 +115,7 @@ Source: LICENSE-FONTS | Kind: pointer | Outcome: refused | Reason: lfs-pointer |
   top is the licence, is not matched and has none.
 - The licence files of a dependency that states its licence are read only with
   [`--read-dependency-license-files`](cli-flags.md); without it, only
-  one that could not be read for its copyright notices has a record. A wheel's
-  own licence files are not read for a licence, so only one refused has one.
+  one that could not be read for its copyright notices has a record.
 
 ## The licence claims of a model, a dataset or a file
 

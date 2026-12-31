@@ -133,12 +133,12 @@ None has a concluded licence today.
   by a conflict record or a licence file's source outcome, in an Annotation or the
   comment (`provenance.format`). Where that SBOM declares none either, only a
   changed licence text is a reason: the outcomes of others do not tell whether
-  they would leave a licence stated elsewhere open. A licence file that was not
-  read is none (`UNREAD_FILE_LEAVES_OPEN` in `_model_licence_conflict.py`, the one
-  place to change when an unread file leaves no conclusion).
+  they would leave a licence stated elsewhere open. A licence file or a card that was
+  not read is one too (`leaves_open` in `_model_licence_conflict.py`), but for a file
+  not matched because the LicenseID database is missing.
 - A link out of the folder given is not read; with the project given it is, when it
-  leads into the project. Whether a licence file that was not read should leave no
-  conclusion is with the owner.
+  leads into the project. A licence file that was not read leaves no conclusion, as
+  for a project.
 - A model named as a file, or a directory that is one model: an `INFO:` names the
   licence file beside it, unless it is blank.
 
@@ -165,16 +165,13 @@ Taken, owner to confirm:
 - A file has the repository's page as its container; with no commit stated its
   claim has the rule `default-branch`, as the Hub's other files.
 - A file that is not downloaded is said, and is an outcome of the model's
-  sources; the card's licence is then concluded alone, as for a folder whose file
-  cannot be opened.
+  sources; the card's licence is then declared and not concluded, as for a folder
+  whose file cannot be opened. So is a file's when the card was not read.
+- With no answer to `model_info()` no file is known, so nothing is left open.
 - A card's `other` is declared, or gives way to a file, is said and recorded as
   passed over, as with `--enrich` on a local folder; it is also the property
   `hf.license_raw`. Eight card values by nine sets of files give the same licences
   and records on both routes.
 - A name that no file can have (a NUL, a lone surrogate) is said and not asked for.
-- A card that is there and could not be read (HTTP 500; locally a card that does not
-  parse) beside an MIT file: `MIT` is concluded on both routes. By the rule for unread
-  sources it should leave none: for the change that sets `UNREAD_FILE_LEAVES_OPEN`,
-  on both routes.
 - A licence file is asked for also where the card states a licence, to compare
   the two: two more `GET` for each file.

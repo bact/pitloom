@@ -71,6 +71,20 @@ entries are in
 
 ### Found in review rounds, not yet prioritised
 
+- [ ] **A search LicenseID gives up is told as "no licence found" (S).**
+  `LicenseDetector.texts()` answers `None` both for a text that holds no licence
+  and for one whose search went past LicenseID's limits on votes, windows or cells
+  (`licenseid.textlocate`). 17 whole copies of `CC-BY-3.0` in one file (278,000
+  characters, under the limits on characters and words that Pitloom warns about)
+  read as `no-match`, so a stated `MIT` is concluded beside them; 15 copies are
+  found. No released package seen does it. The fix needs an answer from LicenseID
+  that tells the two apart. *Found 2026-12-31, review of the 1 MiB cap.*
+- [ ] **A Git LFS pointer in a `License` header leaves the licence open for nobody
+  (low).** A back end that writes the text of `license.file` into the header writes
+  the pointer of a file not pulled. The reader of a wheel, an sdist's `PKG-INFO` or
+  a dependency takes the header as absent, with no line, so a classifier beside it
+  is concluded. Seen only when the archive ships no licence file: a pointer shipped
+  as one has its warning, and nothing is concluded. *Found 2026-12-31, review.*
 - [ ] **Two classifiers, one a bare "GPL", hide a value of another version (low).**
   `GNU General Public License, version 3 or later` with the MIT and the
   `GNU General Public License (GPL)` classifiers, beside the GPL-2.0 text: none is
@@ -204,7 +218,8 @@ entries are in
 - [ ] **A licence text with a term added is read as the licence (S, upstream).**
   A changed word is a near miss (#1016), also in a file of several texts and
   after an offer. Left: a term added before or after the text (MIT, then a
-  no-commercial-use sentence); an offered text
+  no-commercial-use sentence; the Commons Clause: named clauses wait for LicenseID, its
+  roadmap item 99, no date); an offered text
   cut short, which LicenseID does not locate; a Hub model's licence files (slice
   7.2g). Measured, no general rule:
   [licence-text-added-words.md](../licence-text-added-words.md). *Found 2026-12-28, message review.*
@@ -261,20 +276,20 @@ entries are in
 - [ ] **A model's `MIT and Apache 2.0` beside both files is said to differ from the
   Apache one (low).** None is concluded, as for any two files that differ; the
   `WARNING:` names one file. *Found 2026-12-31, review.*
-- [ ] **A project's `MIT non-commercial` beside an MIT file is concluded `MIT` (S).**
+- [ ] **A project's `MIT non-commercial` beside an MIT file is concluded `MIT` (S,
+  0.26.2).**
   The value names no SPDX licence and is passed over, with an `INFO:`, so its other
   words are lost, in any script (so in `Proprietary, see https://acme.com/LICENSE`,
   as the text of `license`). A model's differs. *Found 2026-12-31.*
+- [ ] **Some ways to say "or later" of a GNU licence are not read (S, 0.26.2).** None
+  is concluded for `v3 plus`, `gplv3-plus`, `or posterior`, `v3 (GPLv3) or later`,
+  `(GPLv3+)`, `GPL, v. 3 or later` or `GNU/GPL v3 or later` beside the text; nor for
+  words on something else (`GNU GPL v3 for the newer files`). `not GPL v3` beside the
+  text is concluded `GPL-3.0-only`: only a "not" with "or later" is read. *Found 2026-12-31.*
 - [ ] **A model's licence name with a word for "licence" or "see" in another script
   is said to differ (low).** `MIT` and the Chinese for "licence" or "(see LICENSE)",
   beside an MIT file: both declared, none concluded, a false `WARNING:`.
   *Found 2026-12-31, review.*
-- [ ] **The licence files of a Hub model have no joint time limit (low).** Up to 32
-  are downloaded, each with its own 30 s deadline. For 0.26.2.
-  *Found 2026-12-31, review.*
-- [ ] **A model card that could not be read does not leave the licence open (low).**
-  An MIT licence file beside it is concluded `MIT`, on the Hub (HTTP 500) and in a
-  folder with `--enrich`. *Found 2026-12-31, review.*
 - [ ] **Some names of a model's licence are said to differ from its own file (low).**
   `ASLv2` and `three-clause BSD` beside the licence's text: none concluded.
   *Found 2026-12-31, review.*

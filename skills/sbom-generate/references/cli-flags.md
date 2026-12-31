@@ -70,8 +70,8 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
 - `--read-dependency-license-files` / `--no-read-dependency-license-files` --
   also read an installed dependency's licence files beside the SPDX licence
   it states, and compare them (off by default); config key
-  `read-dependency-license-files`. **Opt-in only**: a bundled library's file
-  can leave a dependency with no concluded licence. Neither flag has an
+  `read-dependency-license-files`. **Opt-in only**: a bundled library's file,
+  or one that cannot be read, can leave a dependency with no concluded licence. Neither flag has an
   effect on a model or `enrich` (`WARNING:`).
 - `--scan-model-usage` / `--no-scan-model-usage` -- record which Python
   files reference each discovered AI model file (`hasDataFile`), on a project
