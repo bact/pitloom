@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-18
-Last-Modified: 2026-12-30
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -209,7 +209,7 @@ are listed, never checked. For Pitloom's test SBOMs, as the checker reads them:
 | Dependency relationship | present for projects, through the project's `contains` link to its model, which the check accepts in place of a dependency; not present for a single model |
 | Version | present for the Hugging Face model (its dataset's version is the Hub revision) and the library-built model; missing for a model file and the model inside a project, since the file states none |
 | Supplier name | missing in every scenario |
-| Concluded licence, copyright notice | missing in every scenario. Pitloom can write a concluded licence and copyright text when its sources state them, but the test SBOMs carry none: a project's copyright text is `NOASSERTION`, which the checker counts as missing, and a model file carries none |
+| Concluded licence, copyright notice | missing in every scenario, as each asks for one on every component. A project's main package and the library-built model have a concluded licence; the project's model and the model's dataset have none, nor has a model file that states no licence. No test SBOM has a copyright text: a project's is `NOASSERTION`, which the checker counts as missing, and a model file carries none |
 
 The same `trainedOn` and `testedOn` reach applies as for CISA 2026.
 
@@ -230,7 +230,7 @@ that does not give them. For Pitloom's test SBOMs:
 | Original licence (if it exists) | present for a Hugging Face model, the library-built model and projects |
 | Creator of the SBOM and of each component | missing in every scenario: BSI wants a person or organisation with an email address or URL, and Pitloom's creator is a software agent |
 | Filename, dependencies with completeness, structured property, security.txt URL | missing in every scenario: Pitloom does not write them |
-| Distribution licence, effective licence | missing in every scenario: Pitloom writes `hasConcludedLicense` for a project's main package, its dependencies and its models, when a licence is declared and none disagrees, and none for a dataset. Pitloom writes no effective licence (BSI's `other` relationship with the comment `hasEffectiveLicense`); the checker reads `hasConcludedLicense` for both |
+| Distribution licence, effective licence | missing in every scenario, as each asks for one on every component: Pitloom writes `hasConcludedLicense` for a project's main package, its dependencies and its models, when a licence is declared and none disagrees, and none for a dataset. Pitloom writes no effective licence (BSI's `other` relationship with the comment `hasEffectiveLicense`); the checker reads `hasConcludedLicense` for both |
 
 Where BSI's own tables and the SPDX mapping differ, the checker accepts both
 (see its BSI page). Like the other standards, BSI also judges the datasets

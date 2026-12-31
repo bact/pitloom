@@ -184,6 +184,7 @@ INPUT_KINDS: Final = (
     "Croissant document",
     "fragments directory",
     "ID registry file",
+    "model directory",
     "model file",
     "PATH",
     "provenance kit command",

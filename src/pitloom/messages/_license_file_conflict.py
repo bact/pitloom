@@ -97,14 +97,24 @@ CONCLUSION_DROPPED_LINE: Final = Line(
     "dropped %(dropped)s",
 )
 
+#: The same, as a document of it read what leaves the licence open.
+CONCLUSION_REFUSED_LINE: Final = Line(
+    level="WARNING",
+    template="Merge: ELEMENT=%(spdx_id)s: licence concluded by Pitloom dropped, as "
+    "another document concludes none and says why; dropped %(dropped)s",
+    since="0.26.2",
+)
+
 LICENSE_FRAGMENT_CONFLICT: Final = Message(
     code="license-conflict/fragment",
     condition="conflict",
-    lines=(CONCLUSION_DROPPED_LINE,),
+    lines=(CONCLUSION_DROPPED_LINE, CONCLUSION_REFUSED_LINE),
     summary="In a merge, one document concludes a licence for a model, by "
     "Pitloom's own rules, and another, such as the fragment of loom enrich, "
     "declares a licence for it that differs, or one whose text or element is in no "
-    "document merged. A document whose author concludes a "
+    "document merged. Or another is Pitloom's SBOM of the model with its licence "
+    "files, which declares the licence and concludes none, for a text that it "
+    "could not read as a licence. A document whose author concludes a "
     "licence has a line of its own (generated-value-conflict).",
     did="Kept each declared licence and dropped Pitloom's conclusion with its "
     "provenance, as loom model --enrich concludes none there. Said once per "

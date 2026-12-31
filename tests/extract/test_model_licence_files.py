@@ -12,6 +12,8 @@ See also: tests/assemble/test_model_licences.py (what the SBOM holds).
 from __future__ import annotations
 
 import logging
+import os
+from contextlib import nullcontext
 from pathlib import Path
 
 import pytest
@@ -23,6 +25,7 @@ from pitloom.extract._license_detect import LICENSE_FILES_MAX, read_license_sour
 from pitloom.extract._model_licence_files import (
     read_project_licences,
     read_target_licences,
+    say_licence_beside,
 )
 from tests._root_licence import MIT_TEXT
 from tests._symlink import CAN_SYMLINK
@@ -80,6 +83,58 @@ def test_a_link_out_is_not_read_but_into_the_hub_cache(tmp_path: Path) -> None:
     # in a clone nothing out of the folder is read, wherever it leads
     with reading_remote_clone(str(cached)):
         assert not _labels(cached)
+
+
+@pytest.mark.skipif(not CAN_SYMLINK, reason="no symlink privilege")
+@pytest.mark.parametrize("in_clone", [False, True])
+def test_a_link_out_is_said_to_leave_the_model(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, *, in_clone: bool
+) -> None:
+    folder = _write(_write(tmp_path, "LICENSE") / "m", "model")
+    (folder / "LICENSE").symlink_to("../LICENSE")
+    clone = reading_remote_clone(str(tmp_path)) if in_clone else nullcontext()
+    with caplog.at_level(logging.WARNING), clone:
+        assert not _labels(folder)
+    assert [r.getMessage() for r in caplog.records] == [
+        "FILE=LICENSE: a link out of the model's directory; not read"
+    ]
+
+
+def _beside(caplog: pytest.LogCaptureFixture, model: Path, shown: str) -> list[str]:
+    """What is said of a licence file beside *model*, named *shown*."""
+    caplog.clear()
+    with caplog.at_level(logging.INFO):
+        say_licence_beside(model, shown)
+    return [r.getMessage().split(": ")[0] for r in caplog.records]
+
+
+def test_a_licence_file_beside_the_model_named_is_said(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The first of them, for a file or a bundle; nothing where there is none, or
+    the model is any other directory, or the folder cannot be listed."""
+    _write(tmp_path, "a/m.gguf", "a/COPYING", "a/LICENSE", "a/s/model")
+    _write(tmp_path, "b/LICENSE.gguf", "b/x.mlpackage/LICENSE", "c/COPYING")
+    _write(tmp_path, "c/LICENSE/f", "c/x.mlpackage/f", "NOTICE")
+    assert _beside(caplog, tmp_path / "a/m.gguf", "a/m.gguf") == ["FILE=a/LICENSE"]
+    assert not _beside(caplog, tmp_path / "a/m.gguf", "a/m.gguf")  # once
+    assert not _beside(caplog, tmp_path / "a/s", "a/s")
+    assert not _beside(caplog, tmp_path / "b/LICENSE.gguf", "LICENSE.gguf")
+    assert not _beside(caplog, tmp_path / "gone" / "m.gguf", "m.gguf")
+    monkeypatch.chdir(tmp_path / "c" / "x.mlpackage")
+    (line,) = _beside(caplog, Path("."), ".")
+    assert line == f"FILE={os.path.join('..', 'COPYING')}"
+
+
+@pytest.mark.skipif(not CAN_SYMLINK, reason="no symlink privilege")
+def test_a_link_beside_a_model_of_a_clone_is_not_followed(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    folder = _write(_write(tmp_path, "LICENSE") / "m", "m.gguf")
+    (folder / "LICENSE").symlink_to("../LICENSE")
+    with reading_remote_clone(str(folder)):
+        assert not _beside(caplog, folder / "m.gguf", "m.gguf")
+    assert _beside(caplog, folder / "m.gguf", "m.gguf") == ["FILE=LICENSE"]
 
 
 def test_files_past_the_limit_name_the_folder_of_a_clone(

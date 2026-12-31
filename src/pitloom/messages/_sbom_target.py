@@ -319,7 +319,8 @@ MODEL_AMBIGUOUS: Final = Message(
     actor="user",
     advice="Tell the user which model files the directory holds, as the INFO "
     "lines name them. They name the one they want (its path, or for a Git URL "
-    "the link to the file's page) and generate again, once per model. Do not "
+    "the link to the file's page) and generate again, once per model. A licence "
+    "file of the directory is not read for a model file named. Do not "
     f"pick a file and generate for them; {ASK_FIRST}",
     subject_key="FILE",
     since=_SINCE,

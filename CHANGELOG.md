@@ -62,8 +62,8 @@ and this project adheres to
 - `--license-variant` applies to a model too ([#000])
 - A Hugging Face Hub model's card is compared with the licence files of its
   repository by the same rules, and has a concluded licence; `NOTICE` is not read ([#000])
-- A merge drops the licence Pitloom concluded for a model when a fragment
-  declares one that differs, with a warning ([#000])
+- A merge drops the licence Pitloom concluded for a model when another document
+  declares one that differs, or concludes none, with a warning ([#000])
 
 ### Fixed
 
