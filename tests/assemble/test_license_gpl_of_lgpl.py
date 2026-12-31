@@ -107,11 +107,12 @@ _GPL3 = _CLASSIFIER % ("General Public License", "")
         ("LGPL v3", _GPL3, False),
         ("GNU GPLv3 and LGPLv3", _LGPL3, False),
         ("GPL", _LGPL3, False),
+        ("GNU General Public License", _LGPL3, False),
         ("Proprietary", _LGPL3, False),
     ],
     ids=(
         "ldap3 classifier both unknown lgpl gnu-v3 gnu-v3-alone long classifier-family "
-        "lgpl-alone v2 commercial see none gpl-too two family closed"
+        "lgpl-alone v2 commercial see none gpl-too two family gpl-long closed"
     ).split(),
 )
 def test_every_licence_the_metadata_states_is_the_lgpl(

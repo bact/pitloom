@@ -104,11 +104,9 @@ def _state_lgpl(stated: Sequence[LicenseStatement]) -> bool:
 
 
 def _names_lgpl_alone(stated: LicenseStatement) -> bool:
-    """Whether the words of *stated*, a value read as no licence, are the name of the
+    """Whether the words of *stated*, a value of the metadata, are the name of the
     LGPL, of version 3 if any, and nothing else (not ``LGPL or commercial``)."""
-    if stated.expression is not None or stated.written is None:
-        return False
-    words, parts = told_words(stated.written)
+    words, parts = told_words(stated.written or "")
     return parts == {"lgpl"} and words <= _LGPL_WORDS
 
 
