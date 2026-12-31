@@ -160,6 +160,14 @@ def test_what_is_more_or_less_than_a_name(value: str, licence: str | None) -> No
         ("any later version of the LGPLv3", []),
         ("GNU LGPLv3+ (non-commercial)", []),
         ("GNU LGPL v3 and up", []),
+        ("GNU LGPL 3 or-greater", []),
+        ("GNU LGPL v3 or any version after", []),
+        ("GNU LGPL starting with version 3", []),
+        ("GNU LGPL v3 (+)", []),
+        ("GNU LGPL v3 onwards", []),
+        ("GNU LGPL v3; copyright 2020 onwards Acme", ["LGPL-3.0-only"]),
+        ("GNU Lesser Public License v3 or later", ["LGPL-3.0-or-later"]),
+        ("GNU LGPL v3+ License", ["LGPL-3.0-or-later"]),
         ("at least GNU LGPL v3", []),
         ("GNU LGPL (> 2)", []),
         ("GNU LGPL v3 or any subsequent version", []),
@@ -209,6 +217,16 @@ def test_a_free_documentation_licence_in_words_not_read() -> None:
     assert not is_variant_unread([value], "GFDL-1.3-or-later")
     read = _statement("GNU Free Documentation License v1.3 or later")
     assert not is_variant_unread([read], "GFDL-1.3-only")
+
+
+def test_an_exception_is_no_conflict_with_another_classifier(tmp_path: Path) -> None:
+    text = "GNU General Public License, version 2 with Classpath exception"
+    osi = "License :: OSI Approved ::"
+    names = f'"{osi} GNU General Public License (GPL)", "{osi} MIT License"'
+    table = f'license = {{text = "{text}"}}\nclassifiers = [{names}]\n'
+    found = said(ROUTES["directory"](tmp_path, Sources(table, "", {})))
+    assert (found.concluded, found.conflicts) == ([], [])
+    assert "MIT" in found.declared
 
 
 @pytest.mark.parametrize("route", ["directory", "wheel"])

@@ -52,8 +52,6 @@ __all__ = [
 
 #: One id of a licence expression.
 _ID: Final = re.compile(r"[A-Za-z0-9.+-]+")
-#: The exception of an expression, in a deprecated id too (``-with-GCC-exception``).
-_EXCEPTION: Final = re.compile(r"(?i)[ -]with[ -][\w.-]+")
 
 
 def tells_another_licence(
@@ -207,14 +205,12 @@ class DeclaredLicences:
 
     def _state_the_like_of(self, licence: str) -> bool:
         """Whether expressions of these state the first licence of *licence*, an
-        expression, in any version, or none has the exception it has: a name that
-        tells neither beside them (``GNU GPL``) does not say that *licence* is
-        meant when they differ from it."""
-        held = self._expressions
-        if held and _EXCEPTION.search(licence) and not _EXCEPTION.search(held):
-            return True
+        expression, in any version, with an exception or not: a name that tells
+        neither beside them (``GNU GPL``) does not say that *licence* is meant
+        when they differ from it."""
         kind = licence.partition("-")[0]
-        return any(one.partition("-")[0] == kind for one in _ID.findall(held))
+        held = _ID.findall(self._expressions)
+        return any(one.partition("-")[0] == kind for one in held)
 
     def are_named_by(self, text: str) -> bool:
         """Whether *text* is the name of one of these (:func:`is_name_of`)."""

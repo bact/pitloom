@@ -26,6 +26,7 @@ from pitloom.core.claim_entry import claims_entry
 from pitloom.extract._license import stating_file
 from pitloom.extract._license_classify import is_vague_license_value, is_weak_licence
 from pitloom.extract._license_declared import is_name_of
+from pitloom.extract._license_gnu_names import is_variant_unread, respelled
 from pitloom.extract._license_relation import relate
 from pitloom.extract._license_root_read import (
     DECLARED_KEY,
@@ -84,6 +85,13 @@ def spelling(text: str) -> str:
     return _FILLER.sub("", words[: last.start()] if last else words) or words
 
 
+def _read_name(text: str) -> LicenseStatement:
+    """*text* as :func:`read_value` reads it, a GNU name in full by its words too
+    (:func:`~pitloom.extract._license_gnu_names.respelled`)."""
+    read = read_value(text)
+    return read if read.expression else respelled(read) or read
+
+
 def licences_agree(left: str, right: str) -> bool:
     """Whether the licence texts *left* and *right* state one licence, in any
     spelling, or one a more exact form, or a term, of the other."""
@@ -91,11 +99,13 @@ def licences_agree(left: str, right: str) -> bool:
         return True
     if spelling(left) == spelling(right):
         return True
-    first, second = read_value(left), read_value(right)
+    first, second = _read_name(left), _read_name(right)
     if not relate(first, second).conflict:
         return True
     return any(
-        one.expression is None and is_name_of(one.written or "", other)
+        one.expression is None
+        and is_name_of(one.written or "", other)
+        and not is_variant_unread([one], other.expression or "")
         for one, other in ((first, second), (second, first))
     )
 

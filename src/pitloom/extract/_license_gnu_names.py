@@ -27,6 +27,11 @@ __all__ = ["is_variant_unread", "names_gnu_licence", "respelled", "says_later"]
 #: the order to replace them.
 _GNU_SPELLINGS: Final = (
     (re.compile(r"(?i)\bgeneral\s+public\s+licen[cs]e\b"), "GPL"),
+    # "General" left out
+    (
+        re.compile(r"(?i)\bgnu\s+(?:(lesser|library|affero)\s+)?public\s+licen[cs]e\b"),
+        r"\1 GPL",
+    ),
     (re.compile(r"(?i)\bfree\s+documentation\s+licen[cs]e\b"), "FDL"),
     (re.compile(r"(?i)\b(?:gnu\s+)?fdl\b"), "GFDL"),
     (re.compile(r"(?i)\b(?:gnu\s+)?(?:lesser|library)\s+gpl"), "LGPL"),
@@ -60,6 +65,7 @@ _GNU_SPELLINGS: Final = (
         ),
         "",
     ),
+    (re.compile(r"(?i)^((?:[al]?gpl|gfdl)[^()]*?\S) licen[cs]e\s*$"), r"\1"),
     # that file only: one of another name may hold an exception or more terms
     (
         re.compile(
@@ -73,10 +79,14 @@ _GNU_SPELLINGS: Final = (
 )
 #: What says that a later version may be used; the ``+`` is that of ``v3 +``.
 _LATER: Final = re.compile(
-    r"\b(?:later|newer|higher|subsequent|future|(?:more|most) recent|thereafter"
-    r"|successors?|superior|upwards?|onwards?|minimum|at least)\b"
-    r"|(?:\b(?:or|and)|&) (?:any )?(?:above|greater|up)\b"
-    r"|\d ?\+|> ?=? ?(?:v|version )?\d|\u2265",
+    r"\b(?:later|newer|higher|subsequent|(?:more|most) recent|thereafter"
+    r"|successors?|minimum|at least|future versions?|versions? after)\b"
+    r"|\b(?:from|starting (?:at|from|with)) (?:v|version )?\d"
+    r"|(?:\b(?:or|and)|&)[ -](?:any |a )?"
+    r"(?:above|beyond|following|future|greater|more|over|superior|up)\b"
+    # not a year of copyright: 2020 onwards
+    r"|(?<!\d{4} )\b(?:up|on)wards?\b"
+    r"|\d ?\(?\+|> ?=? ?(?:v|version )?\d|\u2265",
     re.IGNORECASE,
 )
 #: What says that none may; not ``not only v3 but later versions``.

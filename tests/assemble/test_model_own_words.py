@@ -341,6 +341,25 @@ def test_later_in_other_words(
 
 
 @pytest.mark.parametrize("by_card", [False, True], ids=["file", "card"])
+@pytest.mark.parametrize(
+    "value", ["GNU GPL v3+ license", "GPL (v3)+", "any later version of the GPLv3"]
+)
+def test_a_value_with_the_later_versions_beside_one_version_only(
+    tmp_path: Path, by_card: bool, value: str
+) -> None:
+    """The licence file, or the model file, states ``GPL-3.0-only``."""
+    folder = _safetensors(tmp_path / "m", "GPL-3.0-only" if by_card else value)
+    if by_card:
+        (folder / "README.md").write_text(f"---\nlicense: '{value}'\n---\n")
+    else:
+        (folder / "LICENSE").write_text("SPDX-License-Identifier: GPL-3.0-only\n")
+    graph = graph_of_sbom(generate_model_sbom(folder, enrich=by_card))
+    declared = license_targets(graph, _KINDS[:1])
+    assert len(declared) == 2 and "GPL-3.0-only" in declared
+    assert license_targets(graph, _KINDS[1:]) == []
+
+
+@pytest.mark.parametrize("by_card", [False, True], ids=["file", "card"])
 def test_words_beside_a_link_to_a_licence_are_a_statement(
     tmp_path: Path, by_card: bool, caplog: pytest.LogCaptureFixture
 ) -> None:
