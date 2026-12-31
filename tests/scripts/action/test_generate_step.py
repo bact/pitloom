@@ -347,7 +347,7 @@ def test_percent_in_annotation_text_is_escaped(
 
 
 _POINTER = "FILE={}: Git LFS pointer, content not read; run 'git lfs pull'"
-_OVER_CAP = "FILE=LICENSE: larger than the 262144-byte license-detection cap; skipped"
+_OVER_CAP = "FILE=LICENSE: larger than the 1048576-byte license-detection cap; skipped"
 _UNREAD = "FILE=demo/secret.txt: could not read for file scanning; Permission denied"
 _GATE = (
     "AI models in a wheel in these formats are listed without metadata, their "

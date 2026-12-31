@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import dataclasses
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any, TypeAlias
 
 from pitloom.core import claim as cm
 from pitloom.core._project_toml import load_project_toml
@@ -31,9 +31,14 @@ from pitloom.core.field_origin import (
     stated_claim,
     table_entry,
 )
+from pitloom.core.lfs_pointer import is_pointer_text
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.requirements import normalize_dependency_specifier
-from pitloom.core.stated_licence import StatedLicence, stated_licences
+from pitloom.core.stated_licence import (
+    LicenceFilesTried,
+    StatedLicence,
+    stated_licences,
+)
 from pitloom.extract._core_metadata import (
     license_or_classifier,
     stated_licence_classifiers,
@@ -56,6 +61,7 @@ from pitloom.extract.project._optional_dependencies import (
 )
 from pitloom.extract.project._pyproject_license import (
     PEP_639_LICENSE_FIELD,
+    confine_license_file,
     license_table_file,
 )
 from pitloom.extract.project._pyproject_parse import say_same_licence
@@ -63,6 +69,10 @@ from pitloom.extract.project.pyproject import PoetryFill, fill_from_poetry
 from pitloom.messages.metadata import METADATA_USE
 
 _SOURCE_NAME = "Hatchling build backend"
+
+if TYPE_CHECKING:
+    #: A PEP 639 expression, and the licence (:func:`_stated_values`).
+    _Stated: TypeAlias = tuple[str | None, str | None]
 
 
 def _poetry_fallback_metadata(
@@ -185,13 +195,24 @@ def _resolve_hatchling_readme(core: Any) -> str | None:
         return None
 
 
-def _stated_values(core: Any) -> tuple[str | None, str | None]:
+def _unread_table_file(core: Any, project_dir: Path) -> LicenceFilesTried | None:
+    """The record of the file the ``license`` table names, not to be read
+    (:func:`~pitloom.extract.project._pyproject_license.confine_license_file`)."""
+    data = {"project": {"license": _license_table(core)}}
+    return confine_license_file(data, project_dir)[1]
+
+
+def _stated_values(core: Any, *, is_unread: bool) -> _Stated:
     """The PEP 639 expression Hatchling core states, and the licence: that
-    expression, else the ``license`` table's text. A file that cannot be read
-    or is no text states none."""
+    expression, else the ``license`` table's text. A file that cannot be read, is
+    a Git LFS pointer or is not to be read (*is_unread*) states none."""
+    if is_unread:
+        return None, None
     try:
         expression = core.license_expression or None
         licence = expression or core.license or None
+        if licence is not None and is_pointer_text(licence):
+            licence = None
     except OSError:
         return None, None
     if expression is None and (_license_table(core) or {}).get("file"):
@@ -199,14 +220,16 @@ def _stated_values(core: Any) -> tuple[str | None, str | None]:
     return expression, licence
 
 
-def _resolve_hatchling_license(core: Any, provenance: dict[str, str]) -> str | None:
+def _resolve_hatchling_license(
+    core: Any, stated: _Stated, provenance: dict[str, str]
+) -> str | None:
     """The licence Hatchling core states: ``project.license``, then a
     ``License ::`` classifier (the rule every surface uses). A PEP 639
     string that is no SPDX expression Pitloom reads (an id newer than its
     bundled list; Hatchling refuses an unknown one) is text, with a
     ``WARNING:``, as from ``pyproject.toml``. The project's own licence
     files follow in :func:`metadata_from_hatchling`."""
-    expression, license_hint = _stated_values(core)
+    expression, license_hint = stated
     license_hint, from_classifier = license_or_classifier(
         license_hint, core.classifiers or []
     )
@@ -224,20 +247,19 @@ def _resolve_hatchling_license(core: Any, provenance: dict[str, str]) -> str | N
     return license_name
 
 
-def _say_stated_twice(core: Any, project_dir: Path) -> None:
+def _say_stated_twice(core: Any, expression: str | None, project_dir: Path) -> None:
     """The ``WARNING:`` of a licence that ``[project]`` states in a PEP 639
     string and in its classifiers, as from ``pyproject.toml``
     (:func:`~pitloom.extract.project._pyproject_parse.say_same_licence`)."""
-    expression, _ = _stated_values(core)
     stated = {"license": expression, "classifiers": core.classifiers}
     say_same_licence(stated, project_dir / "pyproject.toml", once=True)
 
 
-def _hatchling_licences(core: Any) -> tuple[StatedLicence, ...]:
+def _hatchling_licences(core: Any, stated: _Stated) -> tuple[StatedLicence, ...]:
     """What ``project.license`` and the ``License ::`` classifiers each say
     of the licence, as Hatchling core holds them: both, not only the one
     :func:`_resolve_hatchling_license` picks."""
-    expression, licence = _stated_values(core)
+    expression, licence = stated
     return stated_licences(
         (licence, _stated_origin(core, expression).ref),
         (
@@ -263,11 +285,14 @@ def _license_table(core: Any) -> dict[str, Any] | None:
     return raw
 
 
-def _hatchling_table_file(core: Any, project_dir: Path) -> StatedLicence | None:
+def _hatchling_table_file(
+    core: Any, project_dir: Path, *, is_unread: bool
+) -> StatedLicence | None:
     """The file the ``license`` table names
-    (:func:`~pitloom.extract.project._pyproject_license.license_table_file`)."""
+    (:func:`~pitloom.extract.project._pyproject_license.license_table_file`);
+    ``None`` for one not to be read (*is_unread*)."""
     file = (_license_table(core) or {}).get("file")
-    if not file:
+    if not file or is_unread:
         return None
     try:
         return license_table_file(core.license, file, project_dir)
@@ -295,6 +320,22 @@ def _stated_origin(core: Any, expression: str | None) -> LicenceOrigin:
     if raw is None or not raw.get("file"):
         return _licence_origin(key)
     return _licence_origin("license.file")
+
+
+def _add_licence(metadata: ProjectMetadata, core: Any, project_dir: Path) -> None:
+    """Set what Hatchling core states of the licence in *metadata*, with the file
+    its ``license`` table names, or the record of why that is not read."""
+    unread = _unread_table_file(core, project_dir)
+    stated = _stated_values(core, is_unread=unread is not None)
+    metadata.license_name = _resolve_hatchling_license(
+        core, stated, metadata.provenance
+    )
+    _say_stated_twice(core, stated[0], project_dir)
+    metadata.stated_licences = _hatchling_licences(core, stated)
+    metadata.licence_files_tried = unread
+    metadata.license_table_file = _hatchling_table_file(
+        core, project_dir, is_unread=unread is not None
+    )
 
 
 def metadata_from_hatchling(
@@ -355,24 +396,19 @@ def metadata_from_hatchling(
     if _hatchling_field_declared(core, "keywords"):
         provenance["keywords"] = _hatch_entry("keywords")
 
-    license_name = _resolve_hatchling_license(core, provenance)
-    _say_stated_twice(core, project_dir)
-
     metadata = ProjectMetadata(
         name=core.raw_name,
         version=version,
         description=description,
         readme=readme,
         requires_python=requires_python,
-        license_name=license_name,
-        stated_licences=_hatchling_licences(core),
-        license_table_file=_hatchling_table_file(core, project_dir),
         keywords=list(core.keywords or []),
         authors=authors,
         urls=urls,
         dependencies=dependencies,
         provenance=provenance,
     )
+    _add_licence(metadata, core, project_dir)
     if dependencies_origin is not None:
         metadata.record_dependencies_origin(
             dependencies_origin,

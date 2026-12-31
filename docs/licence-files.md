@@ -36,7 +36,8 @@ others (`NOTICE`, `AUTHORS`, `README`).
 
 At most 32 licence files of a package are read, the bare names first; links that
 lead to nothing count too, after the files. The rest
-are counted in one `WARNING:` ([`over-cap`](message-codes-files.md#over-cap)).
+are counted in one `WARNING:` ([`over-cap`](message-codes-files.md#over-cap)),
+and [none is concluded](#a-licence-file-that-is-not-read).
 A licence file that is a link is read as the file it leads to, in the project or
 in an sdist.
 
@@ -44,7 +45,8 @@ in an sdist.
 
 Each licence file read for a project has one line with what it gave, an `INFO:`
 unless the table says `WARNING:`.
-A dependency's files have these lines with `-v` only.
+A dependency's files have these lines with `-v` only, but for one that was not read,
+is no plain text or is too long to compare and so leaves its licence open.
 
 | The file | Line | Declared from it |
 | --- | --- | --- |
@@ -61,8 +63,10 @@ A dependency's files have these lines with `-v` only.
 | of an AI model: holds any text that is no known licence's, however short, beside a licence that the model, its card or another file states; not one that holds nothing but copyright lines (each starting with `Copyright`) and `All rights reserved.`, the model's own text, or the name of the licence stated (`BSD License`) | the same code, a `WARNING:` when nothing else leaves the conclusion open: `..., and none concluded beside MIT` | nothing: the licence stated is declared, none concluded |
 | names licences in its own words (`Licensed under either of ...`, on one line or more), is no licence's text, and is under 100 characters or beside a licence that is declared | `FILE=LICENSE: licence file names licences but holds the text of none; none read from it`, for a project with `, and none concluded` when none is | nothing |
 | holds other such text beside a licence that the metadata states, is under 100 characters, or holds copyright lines only | `FILE=LICENSE: licence file names no licence; none read from it` | nothing |
-| is no plain UTF-8 text: a PDF, an RTF, an archive, UTF-16 | `FILE=EULA.rtf: licence file is not plain UTF-8 text; no licence read from it` | nothing |
-| is a Git LFS pointer, in a directory, an sdist or an installed dependency | [`license-lfs-pointer`](message-codes-licences.md#license-lfs-pointer), a `WARNING:` for a directory's | nothing |
+| is no plain UTF-8 text: a PDF, an RTF, an archive, UTF-16 | [`license-unreadable`](message-codes-licences.md#license-unreadable), a `WARNING:`; where a library caller concludes a licence, `FILE=EULA.rtf: licence file is not plain UTF-8 text; no licence read from it` | nothing |
+| is a Git LFS pointer, in a directory, an sdist, a wheel or an installed dependency | [`license-lfs-pointer`](message-codes-licences.md#license-lfs-pointer), a `WARNING:`; an `INFO:` for one of a dependency that does not leave its licence open | nothing |
+| is over 1 MiB | [`over-cap`](message-codes-files.md#over-cap), a `WARNING:` | nothing |
+| is over 400,000 characters or 50,000 words | the same code: `...; not compared with any licence` | the text, as a custom licence, when nothing else is stated |
 | cannot be read, or is a link (symbolic, or hard in an archive) that leads to nothing, or in an sdist or a wheel to nothing in the archive, or is a file of a dependency imported from a ZIP archive | [`file-unreadable`](message-codes-files.md#file-unreadable), a `WARNING:` | nothing |
 | of a directory given as one AI model, is a link out of that directory, also to a file of the project around it | [`file-unreadable/outside-model`](message-codes-files.md#file-unreadableoutside-model), a `WARNING:`. In the SBOM of the project the link is read | nothing |
 | lies beside an AI model that is named as a file (`loom model m.gguf`), or that is a directory itself (`.mlpackage`, `.mlmodelc`, a SavedModel, an Orbax checkpoint) | `FILE=LICENSE: licence file beside the model named, not read; it is when the directory is named and holds one model` | nothing |
@@ -91,6 +95,67 @@ names has its line whatever its name, also past the 32 files. Its text is
 declared, whatever its line says, also beside a licence file that states
 another. In words of its own, it leaves none concluded. Only a licence that a
 classifier or another source of the metadata names is taken instead of it.
+
+## A licence file that is not read
+
+A licence file that counts and was not read may state another licence than the one
+declared. So a stated licence stays declared, and none is concluded, on every route
+alike: a project directory, the Hatchling hook, an sdist, a wheel, `loom
+embed-wheel`. The file has one `WARNING:` (those past the 32 have one between them)
+that says why it was not read and `so Pitloom concludes no licence`; a Git LFS
+pointer of an sdist is also in the warning on files shipped as pointers:
+
+- it is over 1 MiB, or past the 32 files read of one package;
+- its text is over 400,000 characters or 50,000 words, which is more than LicenseID
+  compares (`not compared with any licence`). It is then declared as it is written
+  where nothing else is stated;
+- it is a Git LFS pointer;
+- it is a link that leads to nothing, or out of the project directory or archive;
+- the system refuses it, or the read fails;
+- it is no plain UTF-8 text (a `LICENSE` that is a PDF, UTF-16) and LicenseID finds no
+  licence in it. One in Latin-1, or with a stray control character, is read when
+  LicenseID finds its text; one that is under 100 characters or of copyright lines only leaves nothing open; any other
+  leaves the licence open, though the same words in UTF-8 would not.
+
+The file that `license = {file = "..."}` names counts whatever its name, also in a
+subfolder (in a wheel, which does not say which file that was, one in a subfolder does
+not). When it is the only statement and was not read, nothing is declared (but
+a text only too long to compare is); the record of the file ([its source
+outcome](metadata-provenance-licence-claims.md)) says so in the SBOM.
+
+A text in `pyproject.toml` or in a `License` header that is too long to compare
+leaves the licence open too. It gives way to a licence that another source states.
+
+```text
+WARNING: FILE=LICENSE: larger than the 1048576-byte license-detection cap; not read, so Pitloom concludes no licence [over-cap]
+```
+
+These leave the conclusion as it is:
+
+- a blank licence file, another one in a subfolder, or one [whose name does not
+  count](#names-of-licence-files), such as a `LICENSE.pdf`, but in a wheel that
+  lists it;
+- a `CITATION.cff` or `codemeta.json`, which is no licence file;
+- a licence that a library caller concludes (`license_concluded=`): it stands, for
+  the warning tells what Pitloom itself concludes.
+
+For a dependency the rule holds where its licence files are read: when its headers
+name no SPDX licence, or with
+[`--read-dependency-license-files`](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency).
+A licence its PyPI record states is then declared and not concluded. Its lines are
+as for any other file of a dependency.
+
+For an AI model, in a folder or on the Hugging Face Hub, it holds too, and for its
+model card as well: one that the Hub does not send (HTTP 500), or that is over its cap,
+a dead link or one out of the folder, a Git LFS pointer, in UTF-16 or of malformed
+frontmatter (a local card: with `--enrich`). The card has its `WARNING:`, and one `INFO:` tells what follows:
+
+```text
+INFO: FILE=org/name/README.md: model card not read, which may state another licence than MIT, so Pitloom concludes no licence
+```
+
+A model with no card, or a Hub file that is listed and is not there, leaves nothing
+open.
 
 ## A changed licence text
 
@@ -141,8 +206,6 @@ A word added, left out or changed counts. These do not:
   found, nor is `Academic Use` with capitals in a holder's name, a limit in or before
   the name of such a product (`for use in the evaluation server`, `for use in the
   home or a school project`), nor a number left out;
-- a text in `pyproject.toml` or in a wheel's `METADATA` of over 400,000 characters,
-  runs of spaces counted as one, is not compared;
 - a text that LicenseID ranks alike for two licences is a
   [tie](message-codes-licences.md#license-ambiguoustie), which a stated licence
   settles, unless a word of that licence is changed; with none stated the text is

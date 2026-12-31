@@ -34,7 +34,7 @@ from pitloom.extract._license_classify import (
     is_weak_licence,
 )
 from pitloom.extract._license_compare import as_classified, told_beside
-from pitloom.extract._license_detect import _looks_like_spdx_license_id, member_file
+from pitloom.extract._license_detect import member_file
 from pitloom.extract._license_entries import (
     LicenceOrigin,
     matched_licence_entry,
@@ -53,11 +53,14 @@ from pitloom.extract._license_relation import (
 )
 from pitloom.extract._license_statement import (
     NO_MATCH,
+    NOT_READ,
     SEVERAL_TEXTS,
     LicenseStatement,
     StatementSource,
     read_statement,
 )
+from pitloom.extract._license_text_length import matching_cap
+from pitloom.extract._license_written_id import looks_like_license_id
 from pitloom.messages.files import Cap
 
 __all__ = [
@@ -141,9 +144,10 @@ class RootRead:
     #: The statement as it was first read, when it reads otherwise beside
     #: another (:meth:`beside`); ``None`` when it does not.
     first: LicenseStatement | None = None
-    #: The cap that comparing the texts of the file would go over, so that the
-    #: licence the metadata states may be changed in it
-    #: (:mod:`pitloom.extract._license_root_changed`).
+    #: The cap that matching it would go over
+    #: (:data:`~pitloom.extract._license_text_length.MATCH_CAPS`), or comparing the
+    #: texts of the file, so that the licence the metadata states may be changed in
+    #: it (:mod:`pitloom.extract._license_root_changed`).
     over_cap: Cap | None = None
 
     @property
@@ -200,7 +204,7 @@ class RootRead:
             return False
         if self.statement.path is None:
             return bool(written)
-        return _looks_like_spdx_license_id(written) or self.is_broken
+        return looks_like_license_id(written) or self.is_broken
 
     @property
     def is_of_table(self) -> bool:
@@ -210,7 +214,7 @@ class RootRead:
     @property
     def is_named_text(self) -> bool:
         """Whether it is the text of a file the metadata names as the licence,
-        in words of its own (:attr:`is_file_text`)."""
+        in words of its own (:attr:`is_file_text`); not one too long to tell."""
         return self.is_file_text and self.statement.outcome == NO_MATCH
 
 
@@ -256,7 +260,16 @@ def read_alone(licence: StatedLicence, *, beside_stated: bool) -> RootRead | Non
     else:
         shown = stating_file(read.entry)
     classified = not isinstance(licence.text, str)
-    return RootRead(statement, read, shown, text, source, classified, licence.package)
+    found = RootRead(statement, read, shown, text, source, classified, licence.package)
+    return _with_cap(found)
+
+
+def _with_cap(read: RootRead) -> RootRead:
+    """*read* with the cap its text is over, when it was not matched for it."""
+    if read.statement.outcome not in (NO_MATCH, NOT_READ):
+        return read
+    cap = matching_cap(read.text)
+    return read if cap is None else replace(read, over_cap=cap)
 
 
 def _claim_source(entry: str | None) -> cm.SourceRef | None:
@@ -308,7 +321,7 @@ def metadata_read(metadata: ProjectMetadata) -> RootRead | None:
     licence = RootLicence(value, entry)
     package = None if carried is None else carried.package
     read = RootRead(statement, licence, shown, text, source, classified, package)
-    return replace(read, is_file_text=_is_file_text(read, metadata))
+    return _with_cap(replace(read, is_file_text=_is_file_text(read, metadata)))
 
 
 #: The end of the key of a table that names a licence file.

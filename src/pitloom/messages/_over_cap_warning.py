@@ -21,6 +21,7 @@ from typing import Any
 from pitloom.core.internal_error import InternalError
 from pitloom.logging_config import once_path
 from pitloom.messages._emit import emit
+from pitloom.messages._field_tables import NO_LICENCE
 from pitloom.messages._over_cap import (
     BUDGET_NO_FIT_LINE,
     BUDGET_NO_KEY_LINE,
@@ -111,6 +112,12 @@ def _cap_line(
     if package is not None:
         return PACKAGE_KEY_LINE, {"package": package, "key": cap.subject, "name": where}
     return KEY_LINE, {"key": cap.subject, "name": where}
+
+
+def licence_cap_outcome(is_open: bool) -> str:
+    """What the line of a licence file over the size cap says was done; *is_open*:
+    with what it does to the licence of the package whose SBOM is made."""
+    return f"not read, {NO_LICENCE}" if is_open else "skipped"
 
 
 # One value per part of the line, then how often it is said.
@@ -219,7 +226,11 @@ def warn_metadata_budget(
 
 
 def warn_archive_member_over_cap(
-    log: logging.Logger, cap: Cap, archive: str | Path, member: str
+    log: logging.Logger,
+    cap: Cap,
+    archive: str | Path,
+    member: str,
+    outcome: str = "skipped",
 ) -> None:
     """:func:`warn_over_cap` for one *member* of *archive*, ``once``: named
     ``<archive file name>:<member>``, never the archive's directory (a
@@ -230,6 +241,7 @@ def warn_archive_member_over_cap(
         log,
         cap,
         f"{Path(archive).name}:{member}",
+        outcome,
         once=True,
         key=f"{archive}:{member}",
     )

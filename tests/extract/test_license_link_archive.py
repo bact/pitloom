@@ -35,7 +35,7 @@ from tests._license_links import (
     LOOP,
     OUT,
     UNREADABLE,
-    line,
+    open_line,
     over_cap,
     said,
 )
@@ -178,7 +178,7 @@ def test_a_link_of_an_sdist_that_leads_to_no_member_is_said(
 ) -> None:
     sdist = _sdist(tmp_path, *members)
     read_sdist(sdist)
-    want = [line(f"{sdist.name}:{name}", why) for name, why in reasons.items()]
+    want = [open_line(f"{sdist.name}:{name}", why) for name, why in reasons.items()]
     assert sorted(said(caplog)) == sorted(want)
 
 
@@ -195,7 +195,7 @@ def test_a_named_licence_file_that_is_a_link_is_said(
     sdist = _sdist(tmp_path, _symlink("docs/own.txt", "gone"))
     assert read_named_member(sdist, "docs/own.txt") == UNREADABLE
     assert read_named_member(sdist, "docs/none.txt") is None
-    assert said(caplog) == [line(f"{sdist.name}:docs/own.txt")]
+    assert said(caplog) == [open_line(f"{sdist.name}:docs/own.txt")]
 
 
 def test_the_links_of_an_sdist_count_in_the_cap(
@@ -280,7 +280,7 @@ def test_a_link_of_a_wheel_that_leads_to_no_member_is_said(
     wheel = _wheel(tmp_path, {link: target}, *files)
     read_wheel(wheel)
     shown = f"{wheel.name}:demo-1.0.dist-info/{link}"
-    assert said(caplog) == ([line(shown, why)] if why else [])
+    assert said(caplog) == ([open_line(shown, why)] if why else [])
 
 
 def test_a_link_of_a_wheel_with_much_data_is_said_once(
@@ -291,7 +291,7 @@ def test_a_link_of_a_wheel_with_much_data_is_said_once(
     tried = read_wheel(wheel)[0].licence_files_tried
     assert tried is not None
     (told,) = said(caplog)
-    assert told.endswith("too long")
+    assert "; link target too long; " in told
     assert (len(tried.outcomes), over_cap(caplog)) == (1, [])
     with zipfile.ZipFile(wheel) as zf:
         (link,) = zip_links(zf).links.values()
@@ -364,7 +364,7 @@ def test_a_licence_link_of_an_sdist_is_read_as_the_file_it_leads_to(
     assert held.licence == dict.fromkeys(read, MIT_TEXT)
     paths = ["PKG-INFO", "docs/terms", *files]
     assert [file.physical_path for file in held.files] == paths
-    want = [line(f"{sdist.name}:{name}", why) for name, why in reasons.items()]
+    want = [open_line(f"{sdist.name}:{name}", why) for name, why in reasons.items()]
     assert said(caplog) == want
     assert read_sdist(sdist)[0].license_name == ("MIT" if read else None)
 

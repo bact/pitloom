@@ -214,6 +214,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "does not name the licence of the classifiers",
     ),
     "license-db-missing": ("licenseid database not found",),
+    "license-unreadable": ("licence file is not plain UTF-8 text",),
     "license-lfs-pointer": ("Git LFS pointer, not the licence text",),
     "license-db-unusable": ("licenseid database cannot be used",),
     "license-expression-invalid": (

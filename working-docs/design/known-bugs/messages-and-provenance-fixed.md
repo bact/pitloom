@@ -220,6 +220,6 @@ release ships.
 - [x] **White space inside a URL's separator hides its credential (S).** An author's
   name reached the SBOM's check with a space there; a model card's dataset or base
   model can state one.
-  Fixed by #0000: the detector and the masker drop it
+  Fixed by #1051: the detector and the masker drop it
   (`core/url_masking/_spaces.py`); the SBOM states the value as written.
   *Found 2026-12-26, second review of the requirement credentials.*

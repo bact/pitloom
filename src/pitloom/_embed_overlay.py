@@ -37,8 +37,10 @@ from pitloom.extract._license_detect import (
     read_license_sources,
 )
 from pitloom.extract._license_root_read import is_project_file, same_words
+from pitloom.extract._license_unread import is_unread_name
 from pitloom.extract.authors import warn_project_authors_unread
 from pitloom.extract.project import read_project
+from pitloom.extract.project._pyproject_license import unread_license_file
 from pitloom.messages import emit
 from pitloom.messages.files import warn_file_unreadable
 from pitloom.messages.metadata import METADATA_CONFLICT
@@ -158,7 +160,8 @@ def adopt_project_authors(
     has every author in declared order, as ``loom project`` reads it. The
     embed's one used read of the project, so it warns unless *quiet* (a
     batch's later wheels). A licence file the project names that is outside
-    it has its source outcome in *metadata* whatever is taken.
+    it, over the size cap or not to be opened, or is a Git LFS pointer, is noted
+    in *metadata* whatever is taken.
     """
     try:
         project, _, _ = read_project(
@@ -174,11 +177,17 @@ def adopt_project_authors(
         reraise_internal(exc)
         if not quiet:
             warn_project_authors_unread(project_dir, exc)
+        metadata.licence_files_tried = joined_tried(
+            metadata.licence_files_tried, unread_license_file(project_dir)
+        )
         return False
-    # the licence file the project names outside it, said by this read
+    # a licence file the project names and this read could not read
     metadata.licence_files_tried = joined_tried(
         metadata.licence_files_tried, project.licence_files_tried
     )
+    named = project.license_table_file
+    if is_unread_name(named):
+        metadata.license_table_file = named
     source = project.provenance.get("authors")
     if source is None:
         return False

@@ -196,6 +196,10 @@ class AiModelMetadata:
     # The licence files that are the model's own; None: none was looked for.
     # Set only by pitloom.extract._model_licence_files
     licence_files: LicenceFilesRead | None = None
+    # The model card that is there and was not read, or whose frontmatter was
+    # not, by the name a message gives it: no licence is concluded. Set by
+    # pitloom.enrich.readme and pitloom.extract.remote.huggingface
+    card_unread: str | None = None
     # Producer names as read, source order; maps to SPDX 3: originatedBy
     originators: list[str] = field(default_factory=list)
     # Who ships the model as read (a hub repository owner); maps to SPDX 3:

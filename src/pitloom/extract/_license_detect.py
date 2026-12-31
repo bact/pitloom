@@ -27,7 +27,6 @@ from pitloom.core.lfs_pointer import (
     say_license_pointer,
 )
 from pitloom.core.licence_list import read_list
-from pitloom.core.license_text_ref import is_plain_text
 from pitloom.core.path_confine import open_inside
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.project import project_relative_or_fallback
@@ -37,7 +36,13 @@ from pitloom.extract._license_entries import (
     LicenceOrigin,
     file_origin,
 )
-from pitloom.extract._license_file_name import first_license_names, pick_license_names
+from pitloom.extract._license_file_name import (
+    CITATION_CFF,
+    CODEMETA_JSON,
+    first_license_names,
+    holds_the_licence,
+    pick_license_names,
+)
 from pitloom.extract._license_link import (
     Opener,
     link_failure,
@@ -53,22 +58,26 @@ from pitloom.extract._license_outcomes import (
     tried_files,
 )
 from pitloom.extract._license_resolve import resolve_value
+from pitloom.extract._license_written_id import (
+    LOCATION_RE,
+    choices_of,
+    looks_like_license_id,
+)
 from pitloom.logging_config import once_path
 from pitloom.messages.files import (
+    NO_LICENCE,
     Cap,
+    licence_cap_outcome,
     warn_over_cap,
 )
 
 log = logging.getLogger(__name__)
 
-#: Root-level metadata files carrying a ``license`` field.
-CITATION_CFF = "CITATION.cff"
-CODEMETA_JSON = "codemeta.json"
-
 #: Largest licence file (or ``CITATION.cff``/``codemeta.json``) read for
-#: detection. Real licence texts are a few KiB to some tens of KiB; a
-#: larger one is skipped with one ``WARNING:`` (:data:`LICENSE_FILE_CAP`).
-LICENSE_FILE_MAX_BYTES = 256 * 1024
+#: detection. The largest found in 5,800 wheels, with the texts of all they
+#: bundle, has 800 KiB; a larger one gets one ``WARNING:``
+#: (:data:`LICENSE_FILE_CAP`).
+LICENSE_FILE_MAX_BYTES = 1024 * 1024
 #: :data:`LICENSE_FILE_MAX_BYTES` as every reader of a licence source warns
 #: of it: through :func:`~pitloom.messages.files.warn_over_cap`, with
 #: ``once=True`` (one run reads a project more than once: a lock-file
@@ -91,56 +100,6 @@ def files_past_cap(names: Sequence[str], kept: Sequence[str]) -> PastCap | None:
     return PastCap(left, len(names), _files_cap()) if left else None
 
 
-# Heuristic: single-token SPDX License IDs and expressions like "GPL-3.0-or-later"
-_SPDX_LICENSE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.\-+]*$")
-
-
-def _looks_like_spdx_license_id(value: str) -> bool:
-    """Return True when *value* looks like a bare SPDX License ID, not licence text."""
-    stripped = value.strip()
-    return bool(
-        stripped
-        and "\n" not in stripped
-        and len(stripped) < 100
-        and _SPDX_LICENSE_ID_RE.match(stripped)
-    )
-
-
-#: The start of an address or a path, whose last part may be an id
-#: (``https:``, ``spdx.org/``, ``./``, ``LICENSES/``); not ``Apache-2.0/``.
-_LOCATION_RE = re.compile(
-    r"[a-z][a-z0-9+.-]*:|(?:[\w-]+\.)+[a-z]{2,}/|\.{0,2}/|licen[cs]es?/",
-    re.IGNORECASE,
-)
-
-
-def _choices(value: str) -> list[str]:
-    """The ids of *value* when it is a choice written with ``/``
-    (``MIT/Apache-2.0``), as LicenseID reads it; else *value* alone (an
-    address, ``N/A``)."""
-    ids = [part.strip() for part in value.split("/")]
-    if (
-        len(ids) > 1
-        and not _LOCATION_RE.match(value)
-        and all(map(_looks_like_spdx_license_id, ids))
-        and resolve_value(value) is not None
-    ):
-        return ids
-    return [value]
-
-
-# Detects compound SPDX expressions: "MIT OR Apache-2.0", "GPL-2.0 WITH ..."
-_SPDX_LICENSE_EXPR_KEYWORDS_RE = re.compile(r"\s+(OR|AND|WITH)\s+", re.IGNORECASE)
-
-
-def _looks_like_spdx_license_expression(value: str) -> bool:
-    """Return True when *value* looks like a compound SPDX License Expression."""
-    stripped = value.strip()
-    if "\n" in stripped or len(stripped) > 200 or not is_plain_text(stripped):
-        return False
-    return bool(_SPDX_LICENSE_EXPR_KEYWORDS_RE.search(stripped))
-
-
 def within_files_cap(
     names: Sequence[str],
     where: str,
@@ -154,17 +113,19 @@ def within_files_cap(
     *subject* ``DIR``), but no more than :data:`LICENSE_FILES_MAX`
     (:func:`first_license_names`). One ``WARNING:`` (``over-cap``) says how
     many are not read, once per *key* (default: *where*), after the
-    dependency *package* if any. *links*, the names of links that lead to no
-    file, count after the files, which they never displace."""
+    dependency *package* if any, else with what it does to the licence. *links*,
+    the names of links that lead to no file, count after the files, which they
+    never displace."""
     kept = first_license_names(names, LICENSE_FILES_MAX)
     kept += first_license_names(links, LICENSE_FILES_MAX - len(kept))
     count = len(names) + len(links)
     if len(kept) < count:
+        left = f"{count - len(kept)} of its {count} licence files not read"
         warn_over_cap(
             log,
             _files_cap(subject),
             where,
-            f"{count - len(kept)} of its {count} licence files not read",
+            left if package else f"{left}, {NO_LICENCE}",
             once=True,
             key=key,
             package=package,
@@ -248,9 +209,9 @@ def _license_from_citation_cff(raw: bytes) -> str | None:
         items = [line[1:] for line in lines if re.match(r"-\s", line)]
     else:
         value = lines[0] if lines else ""
-        ids = _choices(value)
-        items = [value] if all(map(_looks_like_spdx_license_id, ids)) else []
-    named = [one for item in items for one in _choices(_cff_value(item))]
+        ids = choices_of(value)
+        items = [value] if all(map(looks_like_license_id, ids)) else []
+    named = [one for item in items for one in choices_of(_cff_value(item))]
     stated = [name for name in named if name not in ("", "~", "null")]
     return read_list("citation-cff", stated).joined
 
@@ -267,16 +228,16 @@ def _license_from_codemeta_json(
     if not isinstance(value, str) or not value:
         return None
 
-    if _LOCATION_RE.match(value):
+    if LOCATION_RE.match(value):
         candidate = value.rstrip("/").rsplit("/", 1)[-1]
         candidate = re.sub(r"\.(html|txt|md)$", "", candidate, flags=re.IGNORECASE)
         # An address may name its licence by more than its last part
         # (``.../LICENSE-2.0``, ``.../by/4.0/``).
         if resolve_value(candidate) is None and resolve_value(value) is not None:
             return value
-        return candidate if _looks_like_spdx_license_id(candidate) else None
+        return candidate if looks_like_license_id(candidate) else None
 
-    named = all(map(_looks_like_spdx_license_id, value.split("/")))
+    named = all(map(looks_like_license_id, value.split("/")))
     return value if named else None
 
 
@@ -381,11 +342,26 @@ def _shown(path: Path, root: Path | None) -> str:
     return project_relative_or_fallback(str(path), path.name)
 
 
+def refuse_over_cap(path: Path, shown: str, *, licence_open: bool = False) -> Unread:
+    """Why the licence file *path*, named *shown*, is not read: it is over the cap,
+    said once per file and process. *licence_open*: as in :func:`_read_capped`."""
+    outcome, key = licence_cap_outcome(licence_open), once_path(path)
+    warn_over_cap(log, LICENSE_FILE_CAP, shown, outcome, once=True, key=key)
+    return over_cap(LICENSE_FILE_CAP)
+
+
 def _read_capped(
-    path: Path, root: Path | None, shown: str | None, opened: Opener | None = None
+    path: Path,
+    root: Path | None,
+    shown: str | None,
+    opened: Opener | None = None,
+    *,
+    licence_open: bool = False,
 ) -> bytes | Unread | None:
     """*path*'s bytes as :func:`read_license_bytes` gives them, those of a Git
-    LFS pointer too; *opened* opens it, not *root*'s check."""
+    LFS pointer too; *opened* opens it, not *root*'s check. *licence_open*: a
+    warning also says what the file, one of the package or model whose SBOM is
+    made, does to its licence."""
     try:
         if opened is None and root is not None:
             opened = partial(open_inside, root=root)
@@ -394,16 +370,12 @@ def _read_capped(
     except OSError as exc:
         name = _shown(path, root) if shown is None else shown
         failure = link_failure(path) if is_missing_errno(exc) else exc
-        return None if failure is None else say_unread(failure, name, once_path(path))
+        if failure is None:
+            return None
+        return say_unread(failure, name, once_path(path), licence_open=licence_open)
     if len(raw) > LICENSE_FILE_MAX_BYTES:
-        warn_over_cap(
-            log,
-            LICENSE_FILE_CAP,
-            _shown(path, root) if shown is None else shown,
-            once=True,
-            key=str(path),
-        )
-        return over_cap(LICENSE_FILE_CAP)
+        name = _shown(path, root) if shown is None else shown
+        return refuse_over_cap(path, name, licence_open=licence_open)
     return raw
 
 
@@ -413,6 +385,7 @@ def read_license_bytes(
     *,
     shown: str | None = None,
     say_pointer: bool = False,
+    licence_open: bool = False,
 ) -> bytes | Unread | None:
     """*path*'s bytes, read no further than one byte past the cap; ``None``
     when it is absent, and why (:class:`~pitloom.extract._license_outcomes.\
@@ -425,14 +398,15 @@ Unread`) when it cannot be read or is over the cap. With *root*, a
     licence text: not read, with a ``DEBUG`` line only (one among the
     project's files is also in the run's one pointer warning), or, with
     *say_pointer*, the ``INFO:`` of a file shipped as one
-    (``license-lfs-pointer``)."""
-    raw = _read_capped(path, root, shown)
+    (``license-lfs-pointer``). *licence_open*: as in :func:`_read_capped`."""
+    raw = _read_capped(path, root, shown, licence_open=licence_open)
     pointer = parse_lfs_pointer(raw) if isinstance(raw, bytes) else None
     if pointer is not None:
         # Text standing in for a file not pulled: no licence text.
         name = _shown(path, root) if shown is None else shown
         if say_pointer:
-            say_license_pointer(name, once=str(path), shipped=True)
+            key = once_path(path)
+            say_license_pointer(name, once=key, shipped=True, licence_open=licence_open)
         else:
             log_pointer_not_read(name, pointer)
         return POINTER
@@ -444,10 +418,10 @@ def read_license_file(
     root: Path | None = None,
     *,
     shown: str | None = None,
-    say_pointer: bool = False,
 ) -> bytes | None:
-    """:func:`read_license_bytes`, but ``None`` for every file not read."""
-    raw = read_license_bytes(path, root, shown=shown, say_pointer=say_pointer)
+    """:func:`read_license_bytes`, for a caller that does not ask why a file
+    was not read: ``None`` then too."""
+    raw = read_license_bytes(path, root, shown=shown)
     return raw if isinstance(raw, bytes) else None
 
 
@@ -474,12 +448,14 @@ def read_license_sources(
     names = kept if of_model else [CITATION_CFF, CODEMETA_JSON, *kept]
     for name in names:
         path = project_dir / name
+        is_open = holds_the_licence(name)
         shown = f"{place}{name}" if of_model else None
-        raw = _read_capped(path, project_dir, shown, opened)
+        raw = _read_capped(path, project_dir, shown, opened, licence_open=is_open)
         if isinstance(raw, Unread):
             unread[name] = raw
         elif raw is not None and parse_lfs_pointer(raw) is not None:
-            say_license_pointer(shown or name, once=str(path))
+            once = once_path(path)
+            say_license_pointer(shown or name, once=once, licence_open=is_open)
             unread[name] = POINTER
         elif raw is not None:
             members[name] = raw

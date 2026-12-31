@@ -13,7 +13,6 @@ concludes one), tests/assemble/test_model_card_licence.py (the fragment of
 
 from __future__ import annotations
 
-import io
 import itertools
 import json
 import logging
@@ -36,7 +35,7 @@ from pitloom.extract._model_licence_conflict import leaves_open
 from pitloom.messages.files import Cap
 from tests._code_records import coded
 from tests._license_graph import license_targets
-from tests._root_licence import MIT_TEXT, graph_of_sbom
+from tests._root_licence import MIT_TEXT
 from tests._wheel_models import safetensors_bytes
 
 from .fragment_licences_shared import concluding, merge_files
@@ -164,7 +163,7 @@ _CHANGED = MIT_TEXT.replace(b"free of charge", b"for a fee")
         ("MIT", b"Acme terms. " * 30, True),
         (None, _CHANGED, True),  # which declares none
         (None, b"Copyright 2024 Acme\n", False),
-        (None, b"MIT terms " * 40_000, False),  # over the cap, not read
+        (None, b"MIT terms " * 120_000, True),  # over the cap, not read
     ],
     ids=["changed", "own", "silent-changed", "silent-notice", "silent-over-cap"],
 )
@@ -204,27 +203,39 @@ def test_only_an_outcome_that_can_be_read_refuses(outcome: str, refused: bool) -
     assert refusals_of([model]) == ([model] if refused else [])
 
 
+@pytest.mark.parametrize(
+    ("said", "refused"),
+    [
+        ("LICENSE | Kind: package-file | Outcome: refused | Reason: x", True),
+        ("LICENSE | Kind: pointer | Outcome: refused | Reason: lfs-pointer", True),
+        ("LICENSE | Kind: package-file | Outcome: failed | Reason: x", True),
+        # with no LicenseID database, no file tells its licence
+        (
+            "LICENSE | Kind: package-file | Outcome: failed | Reason: tool-missing",
+            False,
+        ),
+        ("README.md | Kind: card | Outcome: failed | Reason: source-malformed", True),
+        ("README.md | Kind: card | Outcome: refused | Reason: x", True),
+        # a value that names no licence
+        ("README.md | Kind: card | Outcome: inconclusive | Reason: x", False),
+        ("config.json | Kind: repository | Outcome: failed | Reason: x", False),
+    ],
+)
+def test_a_file_or_card_that_was_not_read_refuses(said: str, refused: bool) -> None:
+    model = spdx3.ai_AIPackage()
+    model.spdxId = "https://example.org/m"
+    model.comment = f"{SOURCE_OUTCOME_COMMENT_PREFIX}Source: {said}"
+    assert refusals_of([model]) == ([model] if refused else [])
+
+
 @pytest.mark.parametrize("cap", [FILE_CAP, PACKAGE_CAP], ids=["file", "package"])
 def test_a_comparison_that_stops_at_a_cap_refuses_a_declared_licence(cap: Cap) -> None:
     source = cm.SourceRef(label="LICENSE", kind=cm.KIND_PACKAGE_FILE)
     stopped = cm.SourceOutcome(source=source, outcome=cm.OUTCOME_REFUSED, note=cap.note)
     assert leaves_open(stopped, declares=True)
     assert not leaves_open(stopped, declares=False)
-    assert not leaves_open(replace(stopped, note=None), declares=True)
-
-
-def test_a_file_that_was_not_read_is_no_refusal(tmp_path: Path) -> None:
-    """Of a model with no concluded licence for another reason."""
-    _parts(tmp_path, "mit")
-    data = safetensors_bytes(metadata={"modelspec.license": "llama3"})
-    (tmp_path / "m" / "m.safetensors").write_bytes(data)
-    (tmp_path / "m" / "LICENSE").write_bytes(b"MIT terms " * 40_000)
-    sbom = generate_model_sbom(tmp_path / "m")
-    assert "over-license-file-limit" in sbom
-    assert not license_targets(graph_of_sbom(sbom), ("hasConcludedLicense",))
-    objects = spdx3.SHACLObjectSet()
-    spdx3.JSONLDDeserializer().read(io.BytesIO(sbom.encode()), objects)
-    assert not refusals_of(objects.objects)
+    # a file that was not read is a reason in either case
+    assert leaves_open(replace(stopped, note=None), declares=False)
 
 
 _MODEL, _LICENCE, _MIT, _ACME = (f"https://e.org/{n}" for n in ("m", "l", "t", "a"))

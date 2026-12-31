@@ -41,6 +41,7 @@ from pitloom.extract.remote.huggingface_dataset import (
 )
 from pitloom.messages.files import Cap
 from pitloom.messages.network import DOWNLOAD_FAILED, DOWNLOAD_FAILED_LINE
+from tests._lfs import lfs_pointer_bytes
 from tests.extract.remote.hf_patches._hf_patches_base import (
     _make_card_data,
     _patch_hf_calls,
@@ -323,18 +324,27 @@ def test_a_file_that_is_not_in_its_format_is_malformed_in_the_sbom(
     ]
 
 
-def test_a_dataset_card_that_is_not_yaml_is_the_datasets_outcome(
-    tmp_path: Path,
+@pytest.mark.parametrize(
+    ("text", "outcome", "reason"),
+    [
+        (b"---\nlicense: [mit\n---\n", "failed", "source-malformed"),
+        ("---\nlicense: mit\n---\n".encode("utf-16"), "failed", "format-unsupported"),
+        (lfs_pointer_bytes(b"x"), "refused", "lfs-pointer"),
+    ],
+    ids=["not-yaml", "utf-16", "pointer"],
+)
+def test_a_dataset_card_that_is_not_read_is_the_datasets_outcome(
+    tmp_path: Path, text: bytes, outcome: cm.Outcome, reason: str
 ) -> None:
     card = tmp_path / "README.md"
-    card.write_bytes(b"---\nlicense: [mit\n---\n")
+    card.write_bytes(text)
     hub = _hub(tmp_path)
     with patch_hub_fetch(lambda *_, **__: card):
         assert _load_dataset_card(hub, "o/d", "1")[1] == {}
     (found,) = hub.outcomes_of("o/d", "c", repo_type="dataset")
     assert found == cm.SourceOutcome(
         source=cm.SourceRef(label="README.md", kind="card", container="c"),
-        outcome="failed",
-        reason="source-malformed",
+        outcome=outcome,
+        reason=reason,
     )
     assert not hub.outcomes_of("o/d", "c")

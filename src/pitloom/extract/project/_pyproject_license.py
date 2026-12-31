@@ -12,15 +12,20 @@ wheel and an sdist share).
 
 from __future__ import annotations
 
+import os
 import posixpath
 from collections.abc import Callable, Iterable
-from pathlib import Path, PureWindowsPath
+from pathlib import Path, PurePath, PureWindowsPath
 from typing import Any
 
 from pyproject_metadata import License
 
+from pitloom._toml_io import load_toml_file
 from pitloom.core.claim import KIND_PACKAGE_FILE, SourceOutcome, SourceRef
-from pitloom.core.lfs_pointer import is_pointer_text
+from pitloom.core.file_identity import file_id
+from pitloom.core.internal_error import reraise_internal
+from pitloom.core.lfs_pointer import is_pointer_text, say_license_pointer
+from pitloom.core.path_below import below, on_disk_parts
 from pitloom.core.project import project_relative_or_fallback
 from pitloom.core.stated_licence import (
     LicenceFilesTried,
@@ -36,15 +41,30 @@ from pitloom.extract._license import (
     stated_license_entry,
     warn_unless_expression,
 )
-from pitloom.extract._license_detect import decode_text, read_license_file
+from pitloom.extract._license_detect import (
+    LICENSE_FILE_CAP,
+    LICENSE_FILE_MAX_BYTES,
+    decode_text,
+    read_license_bytes,
+    read_license_file,
+    refuse_over_cap,
+)
 from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
-from pitloom.extract._license_outcomes import OUTSIDE, tried_files
+from pitloom.extract._license_file_name import holds_the_licence
+from pitloom.extract._license_outcomes import (
+    OUTSIDE,
+    POINTER,
+    Unread,
+    over_cap,
+    tried_files,
+)
 from pitloom.extract.project._pyproject_fields import (
     PROJECT_LICENSE_KEY,
     drop_outside_file,
     pyproject_licence_origin,
     pyproject_source,
 )
+from pitloom.logging_config import once_path
 
 _CLASSIFIERS_FIELD = "project.classifiers"
 _LICENSE_FILE_FIELD = "project.license.file"
@@ -58,15 +78,91 @@ def confine_license_file(
 ) -> tuple[dict[str, Any], LicenceFilesTried | None]:
     """*data* (with a ``[project]`` table) without ``project.license`` when
     its ``file`` is outside *project_dir*
-    (:func:`~pitloom.extract.project._pyproject_fields.drop_outside_file`),
-    with the record of that file, not read; else as it is, and ``None``."""
+    (:func:`~pitloom.extract.project._pyproject_fields.drop_outside_file`) or over
+    the size cap, with the record of that file, not read; else as it is, and
+    ``None``."""
     license_table = data["project"].get("license")
     name = license_table.get("file") if isinstance(license_table, dict) else None
     if not isinstance(name, str) or not name:
         return data, None
     file = (name, _LICENSE_FILE_FIELD)
-    kept = drop_outside_file(data, project_dir, "license", file, quiet=quiet)
-    return kept, None if kept is data else _outside_file(name)
+    kept = drop_outside_file(
+        data,
+        project_dir,
+        "license",
+        file,
+        quiet=quiet,
+        licence_open=holds_the_licence(name),
+    )
+    if kept is not data:
+        return kept, _outside_file(name)
+    path = _on_disk(project_dir / name, project_dir)
+    if _is_over_cap(path):
+        label = _file_label(path, project_dir)
+        if not quiet:  # once, as where the project's files are read
+            refuse_over_cap(path, label, licence_open=holds_the_licence(label))
+        fields = {k: v for k, v in data["project"].items() if k != "license"}
+        tried = tried_files((), {label: over_cap(LICENSE_FILE_CAP)})
+        return {**data, "project": fields}, tried._replace(labels=())
+    return data, None
+
+
+def unread_license_file(project_dir: Path) -> LicenceFilesTried | None:
+    """The record of the file that ``license.file`` of *project_dir*'s
+    ``pyproject.toml`` names when it is there and cannot be read, said once; for a
+    caller whose read of the whole project failed, maybe for that."""
+    try:
+        data = load_toml_file(project_dir / "pyproject.toml")
+        project = data.get("project")
+        table = project.get("license") if isinstance(project, dict) else None
+        name = table.get("file") if isinstance(table, dict) else None
+        if not isinstance(name, str) or not name:
+            return None
+        tried = confine_license_file(data, project_dir)[1]
+        if tried is not None:
+            return tried
+        path = _on_disk(project_dir / name, project_dir)
+        label = _file_label(path, project_dir)
+        is_open = holds_the_licence(label)
+        why = read_license_bytes(path, project_dir, shown=label, licence_open=is_open)
+    except (OSError, ValueError) as exc:  # the caller has said why
+        reraise_internal(exc)
+        return None
+    if not isinstance(why, Unread):
+        return None
+    if why == POINTER:
+        say_license_pointer(label, once=once_path(path), licence_open=is_open)
+    return tried_files((), {label: why})._replace(labels=())
+
+
+def _on_disk(path: Path, project_dir: Path) -> Path:
+    """*path*, which a table names below *project_dir*, with its ``..`` collapsed and
+    in the letter case its directory lists it in, so that one file has one name; as
+    given when it is not below it, or is another file so (a ``..`` after a link)."""
+    found = below(PurePath(os.path.normpath(path)), project_dir)
+    if found is None:
+        return path
+    spelt = Path(project_dir, *on_disk_parts(*found))
+    return spelt if file_id(spelt) == file_id(path) else path
+
+
+def _is_over_cap(path: Path) -> bool:
+    """Whether the licence file *path* is over the size cap; one that cannot be
+    asked is left for ``pyproject-metadata`` to report."""
+    try:
+        return path.stat().st_size > LICENSE_FILE_MAX_BYTES
+    except (OSError, ValueError) as exc:
+        reraise_internal(exc)
+        return False
+
+
+def _file_label(path: Path, project_dir: Path, *, in_archive: bool = False) -> str:
+    """The name in an SBOM of *path*, a file the ``license`` table names: below
+    *project_dir*, its ``..`` collapsed, never the path of this machine. One
+    *in_archive* is looked for on no disk: a file there may have its name."""
+    path = project_dir / path
+    path = _as_written(path if in_archive else _on_disk(path, project_dir), project_dir)
+    return project_relative_or_fallback(posixpath.normpath(path.as_posix()), path.name)
 
 
 def _outside_file(name: str) -> LicenceFilesTried:
@@ -81,7 +177,7 @@ def _outside_file(name: str) -> LicenceFilesTried:
         outcome = SourceOutcome(
             source=source, outcome=OUTSIDE.outcome, reason=OUTSIDE.reason
         )
-        return LicenceFilesTried(outcomes=(outcome,))
+        return LicenceFilesTried(outcomes=(outcome,), is_open=holds_the_licence(name))
     # no label: where it stands among the project's files is theirs to say
     return tried_files((), {posixpath.normpath(path.as_posix()): OUTSIDE})._replace(
         labels=()
@@ -212,8 +308,7 @@ def license_table_file(
     none or it was not read."""
     if not isinstance(text, str) or not isinstance(file, (str, Path)) or not text:
         return None
-    path = _as_written(Path(file), project_dir)
-    label = project_relative_or_fallback(posixpath.normpath(path.as_posix()), path.name)
+    label = _file_label(Path(file), project_dir, in_archive=container is not None)
     source = SourceRef(label=label, kind=KIND_PACKAGE_FILE, container=container)
     return StatedLicence(text, source, is_file=True)
 

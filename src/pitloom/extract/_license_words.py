@@ -67,7 +67,7 @@ _LATER: Final = re.compile(
 _JOINED: Final = re.compile(r"(?i)\b(?:and|or)\b|/")
 #: What parts the licences of one text (``MIT, Zlib``).
 _PART: Final = re.compile(r"(?i)[,;/|]|\b(?:and|or)\b")
-_ADDRESS: Final = re.compile(r"\w+://\S+")
+_ADDRESS: Final = re.compile(r"\b\w+://\S+")
 #: A word, or the part of one, in plain Latin letters and digits, or in any other
 #: script: a name written with no space before a word in Chinese is two.
 _WORD: Final = re.compile(r"[A-Za-z0-9]+|[^\W_A-Za-z0-9]+")

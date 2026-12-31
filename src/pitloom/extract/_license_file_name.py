@@ -83,6 +83,17 @@ _BUNDLED = re.compile(
 )
 
 
+#: What states the licence in a field of its own, beside others: no licence file.
+CITATION_CFF = "CITATION.cff"
+CODEMETA_JSON = "codemeta.json"
+
+
+def holds_the_licence(name: str) -> bool:
+    """Whether *name*, one of the licence sources read for a package, is a licence
+    file: unread, it leaves the licence open."""
+    return name.rsplit("/", 1)[-1] not in (CITATION_CFF, CODEMETA_JSON)
+
+
 def _is_sidecar(name: str) -> bool:
     """Whether *name* is that of a file stating the licence of one other file
     (``logo.png.license``, ``LICENSE.license``), not one named after a licence

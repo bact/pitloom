@@ -46,6 +46,7 @@ from tests._root_licence import (
     main_package,
     write_project,
 )
+from tests._root_licence import said as licences_said
 from tests._symlink import CAN_SYMLINK
 from tests._zip_on_path import zip_on_path
 
@@ -54,7 +55,7 @@ _needs_link = pytest.mark.skipif(not CAN_SYMLINK, reason="needs a symlink")
 
 _FAILED = "Outcome: failed | Reason: file-unreadable | Reason-Class: fault"
 _OUTSIDE = "Outcome: refused | Reason: outside-project | Reason-Class: policy"
-_PKG_INFO = b"Metadata-Version: 2.1\nName: demo\nVersion: 1.0\n"
+_PKG_INFO = b"Metadata-Version: 2.1\nName: demo\nVersion: 1.0\nLicense: MIT\n"
 #: The container of a claim, a .zip sdist's too.
 _SDIST = "demo-1.0.tar.gz"
 _WHEEL_INFO = "demo-1.0.dist-info/"
@@ -68,7 +69,7 @@ def _record(source: str, container: str = "", why: str = _FAILED) -> str:
 
 
 def _project(tmp: Path, links: _Links) -> Path:
-    root = write_project(tmp / "d", Sources(files={}))
+    root = write_project(tmp / "d", Sources('license = {text = "MIT"}\n', files={}))
     for name, target in links.items():
         os.symlink(Path(target), root / name)
     return root
@@ -153,6 +154,11 @@ def test_a_licence_link_to_nothing_of_a_project(
         _record(f"{folder}{name}", container) for name in ("COPYING", "LICENSE")
     ]
     assert len(said(caplog)) == 2
+    assert all(
+        one.endswith("; so Pitloom concludes no licence") for one in said(caplog)
+    )
+    found = licences_said(graph)
+    assert (found.declared, found.concluded) == (["MIT"], [])
 
 
 @pytest.mark.parametrize("read", [_tar, _zip])
@@ -162,6 +168,7 @@ def test_a_licence_link_out_of_an_sdist(
     graph = read(tmp_path, {"LICENSE": "../../out"})
     want = [_record("LICENSE", _SDIST, _OUTSIDE)]
     assert outcomes_of(graph, main_package(graph)) == want
+    assert licences_said(graph).concluded == []
 
 
 def test_a_named_licence_file_of_a_zip_sdist_that_is_a_link_to_nothing(

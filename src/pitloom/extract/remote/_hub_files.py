@@ -39,11 +39,10 @@ failure leaves that file out with one catalogued ``WARNING:``.
 from __future__ import annotations
 
 import logging
-import re
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from pathlib import Path, PurePosixPath, PureWindowsPath
+from pathlib import Path
 from typing import Final
 from urllib.parse import quote, urlsplit
 
@@ -73,6 +72,7 @@ from pitloom.extract.remote._http_fetch import (
     under_domain,
     url_refusal,
 )
+from pitloom.extract.remote._hub_local_name import local_name
 from pitloom.extract.remote._hub_outcomes import FileOutcomes, file_outcome
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.messages import HF_FRAME, emit
@@ -164,11 +164,13 @@ class FileKind:
     the ``max-download-bytes`` one, :func:`file_cap`), what is not read
     when it cannot be fetched (*outcome*, ending its ``WARNING:``) and the
     kind of source it is (*source_kind*: a failed download is then kept as
-    a source outcome, :meth:`HubFiles.outcomes_of`; ``None``: not kept)."""
+    a source outcome, :meth:`HubFiles.outcomes_of`; ``None``: not kept);
+    *deadline*: its seconds, when not :data:`METADATA_DEADLINE_SECONDS`."""
 
     cap: Cap
     outcome: str
     source_kind: cm.SourceKind | None = None
+    deadline: float | None = None
 
 
 def file_cap(kind_cap: Cap, policy: RemoteFetchPolicy) -> Cap:
@@ -330,25 +332,6 @@ def local_reason(exc: BaseException) -> object:
     return exc
 
 
-#: Characters of a file name that Windows allows in none.
-_NOT_ON_WINDOWS: Final = re.compile(r'[<>:"|?*\x01-\x1f]')
-
-
-def _local_name(filename: str) -> str:
-    """The name *filename* (a path in the repository) is saved as: its last
-    part, which must be a plain name on every platform, each character that
-    Windows allows in none (``:``, ``<``) written as ``_``.
-
-    Raises:
-        InternalError: That part is empty, ``.`` or ``..``, or holds a
-            backslash or a drive (the readers name fixed files only).
-    """
-    name = PurePosixPath(filename).name
-    if name in ("", ".", "..") or PureWindowsPath(name).name != name:
-        raise InternalError(f"not a file name to save: {quote_source(filename)}")
-    return _NOT_ON_WINDOWS.sub("_", name)
-
-
 class HubFiles:
     """The files of Hugging Face repositories one read downloads from the
     Hub *base*, each into its own folder of *work_dir*, under *policy*;
@@ -414,9 +397,10 @@ class HubFiles:
         revision: str | None,
         cap: Cap,
         repo_type: str = "model",
+        deadline: float | None = None,
     ) -> Path | None:
-        """The local copy of *filename*, downloaded under
-        :func:`file_cap` of *cap* in :data:`METADATA_DEADLINE_SECONDS`, or
+        """The local copy of *filename*, downloaded under :func:`file_cap` of
+        *cap* in *deadline* seconds (:data:`METADATA_DEADLINE_SECONDS`), or
         ``None`` when the repository does not hold it (404 or 410).
 
         Raises:
@@ -437,7 +421,7 @@ class HubFiles:
             )
         self._count += 1
         folder = self.work_dir / str(self._count)
-        dest = folder / _local_name(filename)
+        dest = folder / local_name(filename)
         if dest.parent != folder:
             raise InternalError(f"not a file name to save: {quote_source(filename)}")
         folder.mkdir()
@@ -448,7 +432,7 @@ class HubFiles:
                 dest,
                 cap=file_cap(cap, self.policy),
                 file=f"{repo_id}/{filename}",
-                deadline=METADATA_DEADLINE_SECONDS,
+                deadline=METADATA_DEADLINE_SECONDS if deadline is None else deadline,
             )
         except NotFoundError:
             return None
@@ -478,12 +462,18 @@ class HubFiles:
             return None
         try:
             return self.fetch(
-                repo_id, filename, revision=revision, cap=kind.cap, repo_type=repo_type
+                repo_id,
+                filename,
+                revision=revision,
+                cap=kind.cap,
+                repo_type=repo_type,
+                deadline=kind.deadline,
             )
         except RemoteSourceError as exc:
             if exc.said is None:
                 raise
             warn_instead(log, exc, kind.outcome)
+            self.outcomes.mark_unread((repo_type, repo_id), filename)
             self._keep((repo_type, repo_id), filename, kind, exc.code)
             return None
 

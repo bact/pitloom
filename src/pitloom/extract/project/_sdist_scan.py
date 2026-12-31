@@ -42,6 +42,7 @@ from pitloom.extract._license_detect import (
     license_source_names,
     member_file,
 )
+from pitloom.extract._license_file_name import holds_the_licence
 from pitloom.extract._license_link import (
     ArchiveLinks,
     is_zip_link,
@@ -49,11 +50,17 @@ from pitloom.extract._license_link import (
     tar_links,
     zip_links,
 )
-from pitloom.extract._license_outcomes import POINTER, PastCap, Unread, over_cap
+from pitloom.extract._license_outcomes import (
+    POINTER,
+    PastCap,
+    Unread,
+    over_cap,
+)
 from pitloom.messages.files import (
     SBOM_USE,
     Cap,
     file_unreadable_os_error,
+    licence_cap_outcome,
     warn_archive_member_over_cap,
 )
 from pitloom.messages.wheels import refuse_unreadable_sdist, warn_shared_paths
@@ -290,12 +297,15 @@ def _keep_licence(
     the cap, warned about, or a Git LFS pointer, said."""
     for name in kept_as:
         basename = name.rsplit("/", 1)[-1]
+        is_open = holds_the_licence(basename)
         if isinstance(content, Cap):
-            warn_archive_member_over_cap(log, content, archive, name)
+            outcome = licence_cap_outcome(is_open)
+            warn_archive_member_over_cap(log, content, archive, name, outcome)
             members.unread[basename] = over_cap(content)
         elif digest.lfs_pointer is not None:
             shown = f"{Path(archive).name}:{basename}"
-            say_license_pointer(shown, once=f"{archive}:{name}", shipped=True)
+            key = f"{archive}:{name}"
+            say_license_pointer(shown, once=key, shipped=True, licence_open=is_open)
             members.unread[basename] = POINTER
         else:
             members.licence[basename] = content
@@ -387,7 +397,9 @@ def _linked_licences(
                 member = links.follow(name, files)
         except (UnreadLinkError, OutsideRootError) as failure:
             shown = member_file(name.split("/", 1)[1], Path(archive).name)
-            failed[name] = say_unread(failure, shown, f"{archive}:{name}")
+            is_open = holds_the_licence(name)
+            key = f"{archive}:{name}"
+            failed[name] = say_unread(failure, shown, key, licence_open=is_open)
             continue
         if member is not None:
             found.setdefault(member, []).append(name)
@@ -470,6 +482,7 @@ def read_named_member(sdist_path: Path, file: str) -> bytes | Unread | None:
         return None
     content, _ = read
     if isinstance(content, Cap):
-        warn_archive_member_over_cap(log, content, str(sdist_path), name)
+        outcome = licence_cap_outcome(holds_the_licence(name))
+        warn_archive_member_over_cap(log, content, str(sdist_path), name, outcome)
         return over_cap(content)
     return content

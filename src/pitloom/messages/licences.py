@@ -39,6 +39,7 @@ from pitloom.messages._license_field_text import (
     FieldLines,
 )
 from pitloom.messages._license_file_read import (
+    LICENSE_CARD_NOT_READ,
     LICENSE_CUSTOM_TEXT,
     LICENSE_CUSTOM_TEXT_BLOCKS_LINE,
     LICENSE_CUSTOM_TEXT_BLOCKS_OPEN_LINE,
@@ -56,9 +57,12 @@ from pitloom.messages._license_file_read import (
     LICENSE_FILE_READ,
     LICENSE_FILE_VALUE,
     LICENSE_LFS_CLONE_LINE,
+    LICENSE_LFS_CLONE_OPEN_LINE,
     LICENSE_LFS_LINE,
+    LICENSE_LFS_OPEN_LINE,
     LICENSE_LFS_POINTER,
     LICENSE_LFS_SHIPPED_LINE,
+    LICENSE_LFS_SHIPPED_OPEN_LINE,
     LICENSE_NEAR_MISS,
     LICENSE_NEAR_MISS_BLOCKS_LINE,
     LICENSE_NEAR_MISS_BLOCKS_OPEN_LINE,
@@ -70,6 +74,7 @@ from pitloom.messages._license_file_read import (
     LICENSE_TIE,
     LICENSE_TIE_BLOCKS_LINE,
     LICENSE_TIE_LINE,
+    LICENSE_UNREADABLE,
 )
 from pitloom.messages._license_record_invalid import (
     LICENSE_RECORD_INVALID,
@@ -87,6 +92,7 @@ from pitloom.messages._license_say import (
 )
 
 __all__ = [
+    "LICENSE_CARD_NOT_READ",
     "FieldLines",
     "NOTICE_FIELD_LINES",
     "SEVERAL_TEXTS_FIELD_LINES",
@@ -114,9 +120,12 @@ __all__ = [
     "LICENSE_FILE_READ",
     "LICENSE_FILE_VALUE",
     "LICENSE_LFS_CLONE_LINE",
+    "LICENSE_LFS_CLONE_OPEN_LINE",
     "LICENSE_LFS_LINE",
+    "LICENSE_LFS_OPEN_LINE",
     "LICENSE_LFS_POINTER",
     "LICENSE_LFS_SHIPPED_LINE",
+    "LICENSE_LFS_SHIPPED_OPEN_LINE",
     "LICENSE_NEAR_MISS",
     "LICENSE_NEAR_MISS_BLOCKS_LINE",
     "LICENSE_NEAR_MISS_BLOCKS_OPEN_LINE",
@@ -125,6 +134,7 @@ __all__ = [
     "LICENSE_NEAR_MISS_LINE",
     "LICENSE_NEAR_MISS_OPEN_LINE",
     "LICENSE_NEAR_MISS_PACKAGE_LINE",
+    "LICENSE_UNREADABLE",
     "LICENSE_NOTICE",
     "LICENSE_RECORD_INVALID",
     "LICENSE_RECORD_LINE",

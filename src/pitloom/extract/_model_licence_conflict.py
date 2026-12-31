@@ -159,23 +159,23 @@ def differing_licences(own: Sequence[str], others: Sequence[str]) -> tuple[str, 
     )
 
 
-#: Whether a licence file that was not read (over a cap, a pointer, a link out,
-#: an error) leaves the licence of a model open. The one place that decides it.
-UNREAD_FILE_LEAVES_OPEN: Final = False
-
-
 def leaves_open(outcome: cm.SourceOutcome, *, declares: bool) -> bool:
-    """Whether *outcome*, that of a licence file, is why no licence is concluded
-    for a model whose document *declares* one and concludes none: read, and not
-    settled, one whose comparison stops at a cap too. Where the document declares
-    none, only a changed text of a licence is, which leaves any licence open."""
+    """Whether *outcome*, that of a licence file or a model card, is why no licence
+    is concluded for a model whose document *declares* one and concludes none: read,
+    and not settled, one whose comparison stops at a cap too. Where the document
+    declares none, only a changed text of a licence is, or a file or card that was not
+    read, which leave any licence open."""
+    is_unread = outcome.outcome in (cm.OUTCOME_FAILED, cm.OUTCOME_REFUSED)
+    if outcome.source.kind == cm.KIND_CARD:
+        return is_unread
     if outcome.source.kind not in (cm.KIND_PACKAGE_FILE, cm.KIND_POINTER):
         return False
     if outcome.outcome == cm.OUTCOME_INCONCLUSIVE:
         return declares or outcome.reason == cm.NO_CLAIM_NEAR_MISS
     if outcome.note in (FILE_CAP.note, PACKAGE_CAP.note):
         return declares
-    return UNREAD_FILE_LEAVES_OPEN
+    # with no LicenseID database, no file tells its licence
+    return is_unread and outcome.reason != cm.REASON_TOOL_MISSING
 
 
 def record_of_none(record: cm.ConflictRecord | None) -> cm.ConflictRecord | None:

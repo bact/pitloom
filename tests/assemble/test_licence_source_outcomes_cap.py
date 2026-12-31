@@ -86,7 +86,8 @@ def test_a_file_past_the_cap_that_a_table_names(
     container = f" | Container: {ARCHIVES[route]}" if route in ARCHIVES else ""
     own = data.startswith(b"version")
     folder = f"{DIST_INFO}/licenses/" if route == "wheel" else ""
-    if "wheel" in route:  # the wheel's metadata names no file
+    # the wheel's metadata names no file, its project a pointer only
+    if route == "wheel" or (route == "embed-wheel" and not own):
         own, past = False, (_FIRST, count - _FIRST)
     expected = []
     if past is not None:

@@ -134,8 +134,8 @@ Each excuse that saves good files opens a hole. What the reviews of the word che
   a list mark. Put back.
 - **White space.** `compare()` stops at 400,000 characters and the detection does
   not, so a changed text with 400,000 spaces after it was read as the licence. It
-  matters for a text in the metadata only: a file over 262,144 bytes is not read at
-  all (checked today). Runs of spaces are now made one.
+  matters for a text in the metadata only: a file over the size cap, 262,144
+  bytes then, was not read at all. Runs of spaces are now made one.
 
 Texts made by an automated reviewer against the final rule: 77 of 82 changes found, 33
 of 40 harmless edits kept. The first figure shows that a determined author gets through.

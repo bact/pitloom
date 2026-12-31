@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import logging
 import os
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from email import message_from_string
 from importlib.metadata import PackageNotFoundError
 from pathlib import Path
@@ -53,15 +53,19 @@ from pitloom.extract._license_detect import (
     read_license_bytes,
     within_files_cap,
 )
-from pitloom.extract._license_file_name import is_of_the_package, pick_license_names
+from pitloom.extract._license_file_name import (
+    holds_the_licence,
+    is_of_the_package,
+    pick_license_names,
+)
 from pitloom.extract._license_link import link_failure, link_failures, say_unread
 from pitloom.extract._license_outcomes import PastCap, Unread, tried_files
 from pitloom.extract._license_relation import statement_family
 from pitloom.extract._license_root_outcomes import file_outcome
 from pitloom.extract._license_root_read import read_alone
 from pitloom.extract._license_statement import NOT_READ, READ
+from pitloom.extract._license_unread import is_unread_text, say_shipped_pointers
 from pitloom.extract.env_left_out import refused_record
-from pitloom.logging_config import details_wanted
 from pitloom.messages.metadata import warn_dependency_record_refused
 from pitloom.messages.text import warn_record_partial
 
@@ -87,17 +91,15 @@ _UNNAMED_KINDS = frozenset({"text", "noassertion"})
 _REUSE = "LICENSES/"
 
 
-def read_dist_info_file(
-    candidate: Any, dist: Any, *, say_pointer: bool = False
-) -> str | Unread | None:
+def read_dist_info_file(candidate: Any, dist: Any) -> str | Unread | None:
     """The text of the installed file *candidate* (an
     :class:`importlib.metadata.PackagePath` of the distribution *dist*)
     when it is under a ``.dist-info`` and resolves inside it, whatever its
     ``RECORD`` entry spells (``..``, a symlink out)
     (:func:`~pitloom.extract._license_detect.read_license_bytes`: capped, a
     present file that is not read, one of a ZIP archive on ``sys.path`` too,
-    warned about, by its ``RECORD`` entry, a Git LFS pointer said with
-    *say_pointer*); why, for one that is there and not read; else ``None``."""
+    warned about, by its ``RECORD`` entry, but for a Git LFS pointer); why, for one
+    that is there and not read; else ``None``."""
     entry = str(candidate)
     if not is_dist_info_path(entry):
         return None
@@ -105,7 +107,7 @@ def read_dist_info_file(
     path = _on_disk(dist, entry)
     if dist_info is None or path is None:
         return say_unread(NotOnDiskError(), entry, entry)
-    raw = read_license_bytes(path, dist_info, shown=entry, say_pointer=say_pointer)
+    raw = read_license_bytes(path, dist_info, shown=entry)
     return decode_text(raw, "replace") if isinstance(raw, bytes) else raw
 
 
@@ -273,7 +275,7 @@ def _leads_to(
     no licence but theirs, or a placeholder. A longer text LicenseID cannot
     name, and a file that could not be read (``None``), may be the licence."""
     read = None if file is None else read_alone(file, beside_stated=beside_stated)
-    if read is None:
+    if read is None or is_unread_text(read):
         return False
     statement = read.statement
     unread = statement.method == READ and statement.outcome == NOT_READ
@@ -405,6 +407,30 @@ def _tried(
     return tried_files(map(path_of, (*names.top, *names.folder)), unread, past=past)
 
 
+def _opening(
+    names: OwnNames,
+    unread: Collection[str],
+    top: Sequence[StatedLicence | None],
+    folder: Sequence[StatedLicence | None],
+    beside_stated: bool,
+) -> list[str]:
+    """The files of a dependency's own licence that were not read and leave it open,
+    of those *unread* (as listed) and past the cap: with one at the *top*; or in the
+    ``LICENSES`` *folder*, when nothing at the top is the licence
+    (:func:`_own_licences`)."""
+    own = [
+        name for name in unread if is_of_the_package(name) and holds_the_licence(name)
+    ]
+    past = () if names.past is None else names.past.names
+    lost = [
+        name for name in (*own, *past) if "/" not in name or name.startswith(_REUSE)
+    ]
+    if not lost or any("/" not in name for name in lost):
+        return lost  # with none lost, no text is read here
+    there = [file for file in folder if file is not None]
+    return lost if all(_leads_to(file, there, beside_stated) for file in top) else []
+
+
 def dist_licences(
     dist_name: str,
     pkg_meta: CoreMetadata,
@@ -444,7 +470,7 @@ def dist_licences(
         path = files.get(listed)
         if path is None:
             return None
-        text = read_dist_info_file(path, dist, say_pointer=details_wanted())
+        text = read_dist_info_file(path, dist)
         if isinstance(text, Unread):
             unread[str(path)] = text
         if not text or not isinstance(text, str):
@@ -453,12 +479,21 @@ def dist_licences(
         return StatedLicence(text, origin, is_file=True, package=dist_name)
 
     is_stated = _states_some(stated, beside_stated)
-    entry = next(iter([*map(str, files.values()), *unread]))
-    names = _own_names(headers or files, entry.partition("/")[0], dist_name)
-    own, leading = _own_licences(
-        [read(name) for name in names.top],
-        [read(name) for name in names.folder],
-        is_stated,
+    names = _own_names(
+        headers or files,
+        next(iter([*map(str, files.values()), *unread])).partition("/")[0],
+        dist_name,
     )
-    tried = _tried(names, files, unread)
-    return DistLicences(own, _with_leading(tried, leading, is_stated))
+    top = [read(name) for name in names.top]
+    folder = [read(name) for name in names.folder]
+    own, leading = _own_licences(top, folder, is_stated)
+    opening = _opening(names, list(map(_listed_as, unread)), top, folder, is_stated)
+    say_shipped_pointers(unread, {str(files.get(name)) for name in opening})
+    return DistLicences(
+        own,
+        _with_leading(
+            _tried(names, files, unread)._replace(is_open=bool(opening)),
+            leading,
+            is_stated,
+        ),
+    )

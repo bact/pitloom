@@ -135,6 +135,9 @@ class WeakLicense:
     #: The source outcome of each source of the licence that gave no claim,
     #: in the order asked, each once (:meth:`note`).
     outcomes: dict[SourceOutcome, None] = field(default_factory=dict)
+    #: Whether an installed licence file that was not read leaves the licence open,
+    #: whatever a later source states.
+    is_open: bool = False
 
     def note(self, outcomes: Iterable[SourceOutcome]) -> None:
         """Keep each of *outcomes* not kept yet."""
@@ -211,6 +214,8 @@ def apply_dependency_license(
     if weak is not None and weak.own_text and not last:
         metadata = weak.with_earlier(metadata)
         files = joined_licences(files, weak.own_text)
+    if weak is not None and weak.is_open and tried is None:
+        tried = LicenceFilesTried(is_open=True)
     licences = read_dependency_licences(
         str(dep_package.name),
         metadata,
@@ -228,6 +233,7 @@ def apply_dependency_license(
         exporter,
     )
     if weak is not None:
+        weak.is_open = licences.is_open
         weak.drop_unclear_files(licences.declared)
         weak.note(licences.outcomes)
     if entries is not None:

@@ -16,6 +16,8 @@ Face Hub model, of its repository.
 - A file in words of its own beside any other licence: that licence is
   declared and none concluded, for the words may be the model's licence
   (:func:`_beside_own_words`).
+- A licence file, or the model's card, that is there and was not read: none is
+  concluded, for it may state another licence.
 
 See also: :mod:`pitloom.extract._model_licence_files` (which files are read),
 :mod:`pitloom.assemble.spdx3._ai_licence` (the elements of these licences).
@@ -75,8 +77,9 @@ from pitloom.extract._model_licence_names import (
     names_one_of,
     states_another_licence,
 )
-from pitloom.messages import emit
+from pitloom.messages import emit, say_summary
 from pitloom.messages.licences import (
+    LICENSE_CARD_NOT_READ,
     LICENSE_CUSTOM_TEXT,
     LICENSE_CUSTOM_TEXT_BLOCKS_LINE,
     LICENSE_CUSTOM_TEXT_BLOCKS_OPEN_LINE,
@@ -192,7 +195,12 @@ def _is_notice_alone(text: str) -> bool:
 
 def _is_unrecognised(read: RootRead) -> bool:
     """Whether the text of *read*, a licence file, is no known licence's."""
-    if read.declares or read.is_broken or names_no_licence_value(read.text.strip()):
+    if (
+        read.declares
+        or read.is_broken
+        or read.over_cap
+        or names_no_licence_value(read.text.strip())
+    ):
         return False
     if read.is_value:
         return True
@@ -344,4 +352,19 @@ def model_licences(
         # no source and no script to name: declared with no claim
         texts = (model.license, *_further(model))
         return RootLicences(tuple(RootLicence(text, "") for text in texts))
-    return _of_revision(_by_source(model, files, convention), files)
+    if model.card_unread is None:
+        return _of_revision(_by_source(model, files, convention), files)
+    # no variant is chosen for a licence that is not concluded
+    found = _by_source(model, files, NO_CONVENTION)
+    if found.concluded is not None:
+        value = found.concluded.value
+        say_summary(
+            log,
+            LICENSE_CARD_NOT_READ,
+            once=f"card-not-read:{model.card_unread}|{value}",
+            file=model.card_unread,
+            expression=licence_claim_value(value) or value,
+        )
+        record = record_of_none(found.record)
+        found = found._replace(concluded=None, record=record)
+    return _of_revision(found, files)
