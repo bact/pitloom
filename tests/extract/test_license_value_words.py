@@ -12,11 +12,14 @@ tests/extract/test_license_root.py (a value beside what a project declares).
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
-from pitloom.extract._license_value_names import states_another_licence
+from pitloom.extract._license_many import FEW
+from pitloom.extract._license_value_beside import says_more
+from pitloom.extract._license_value_names import read_value, states_another_licence
 from tests._root_licence import MIT_TEXT, ROUTES, Sources, said
 
 pytestmark = pytest.mark.platform
@@ -26,6 +29,9 @@ _CHARM = (
     "Charm is released under the terms of the [GNU Lesser General Public License v3]."
 )
 _SEE = "See `LICENSE` file for details."
+
+_PYTHON = "License :: OSI Approved :: Python License (CNRI Python License)"
+_MANY = [f"LicenseRef-{number}" for number in range(FEW)]
 
 #: A value, the licence found, and whether the value states another.
 _CASES = [
@@ -161,3 +167,25 @@ def test_a_package_that_states_more_than_its_licence_file(
     assert found.concluded == ([] if is_open else ["MIT"])
     assert found.declared == (["MIT", value] if is_open else ["MIT"])
     assert found.conflicts == ([["MIT", value]] if is_open else [])
+
+
+@pytest.mark.parametrize(
+    ("value", "found", "label", "expected"),
+    [
+        ("MIT non-commercial", ["MIT"], "license", True),
+        # a text of two lines is read as one
+        ("MIT\nnon-commercial", ["MIT"], "license", False),
+        # what a classifier says is of a fixed list
+        (_PYTHON, ["PSF-2.0"], "classifiers", False),
+        (_PYTHON, ["PSF-2.0"], "license", True),
+        # beside many licences each word is not compared
+        ("MIT non-commercial", ["MIT", *_MANY[: FEW - 1]], "license", True),
+        ("MIT non-commercial", ["MIT", *_MANY[:FEW]], "license", False),
+    ],
+    ids="more lines classifier no-classifier few many".split(),
+)
+def test_a_value_that_says_more_than_its_licence(
+    value: str, found: list[str], label: str, expected: bool
+) -> None:
+    stated = replace(read_value(value), label=label)
+    assert says_more(stated, map(read_value, found)) is expected

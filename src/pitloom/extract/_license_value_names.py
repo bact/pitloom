@@ -161,7 +161,7 @@ _LIMITED: Final = re.compile(
 )
 #: What denies a licence (``not MIT``), not its later versions (``v3, never later``).
 _DENIES: Final = re.compile(
-    r"\b(?:except|unlike)\b|\b(?:never|not)\b(?!.*\b(?:higher|later|newer)\b)",
+    r"\b(?:except|unlike)\b|\b(?:never|no|not)\b(?!.*\b(?:higher|later|newer)\b)",
     re.IGNORECASE,
 )
 _URL: Final = re.compile(r"\w+://[^\s()<>\[\]\"']+")

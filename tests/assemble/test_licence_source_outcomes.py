@@ -130,7 +130,7 @@ _CASES = {
     "a-value": _Case(
         b"Dual\n",
         f"{_READ}names-no-license | Reason-Class: inconclusive",
-        "licence file names no licence",
+        "no known licence's text; none read from it, and none concluded",
     ),
     "a-placeholder": _Case(
         b"UNKNOWN\n",
@@ -181,9 +181,9 @@ def test_a_file_of_the_project_that_gave_no_claim(
     assert said(graph).declared == ["MIT"]
 
 
-#: The files read that leave the licence open beside ``MIT``; the others read
-#: agree with it or name none, and stop nothing.
+#: The files read that leave the licence open beside ``MIT``; the others do not.
 _BLOCKING = {"partial-notice", "near-miss", "tie-unbroken", "no-match", _NAMES_NONE}
+_BLOCKING |= {"a-value"}
 
 
 @pytest.mark.parametrize("case", _CASES)

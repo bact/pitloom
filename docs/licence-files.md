@@ -113,7 +113,9 @@ The conclusion stands only when the file does both:
    for`, `do not use` or `cannot use` (copy, sell, share, ...), `not permitted`
    (allowed, granted, covered, ...), `prohibited`, `forbidden`, `non-commercial`,
    `no commercial`, `research only`, `for academic use` (internal, personal, private,
-   ...), `only for`, `only with`, `only if`, `no sale`, `resale`, `rental`,
+   ...), `for testing purposes only`, `only used`, `used solely`, `limited to` or
+   `restricted to` (not `not limited to`), `only for`, `only with`, `only if`, `not to
+   be sold`, `commercial use requires`, `no sale`, `resale`, `rental`,
    `without the consent` (agreement, permission, ...) `of`, `additional terms` (but not `without any
    additional terms`), `commercial license`, `proprietary`, `confidential`. The
    notice of the Apache License (`you may not use this file except in compliance
@@ -128,6 +130,7 @@ The conclusion stands only when the file does both:
 | `This is MIT software.` | `MIT` |
 | `This is not under the MIT license.` | none |
 | `Pay the author.` | none |
+| `Commercial`, or any other one word | none |
 | `Licensed under the MIT license, for research only.` | none |
 | `See the web site.` | none |
 

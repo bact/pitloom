@@ -31,7 +31,10 @@ from pitloom.extract._license_root_read import RootRead
 from pitloom.extract._license_statement import NO_MATCH, NOT_READ
 from pitloom.extract._license_text_match import ask_detector
 from pitloom.extract._license_unread import is_licence_file
-from pitloom.extract._license_value_names import names_no_licence_value, names_one_of
+from pitloom.extract._license_value_names import (
+    names_no_licence_value,
+    names_one_of,
+)
 from pitloom.messages import emit
 from pitloom.messages.licences import (
     LICENSE_CUSTOM_TEXT,
@@ -107,7 +110,7 @@ def is_unrecognised(read: RootRead) -> bool:
         or names_no_licence_value(read.text.strip())
     ):
         return False
-    if read.is_value:
+    if read.is_value:  # one word: ``Commercial``
         return True
     found = read.statement
     is_short = found.outcome == NOT_READ and found.method != cm.MATCHED
@@ -204,7 +207,7 @@ def is_in_own_words(read: RootRead) -> bool:
     return (
         is_own_text(read)
         or read.is_named_text
-        or (is_licence_file(read) and not read.is_value and is_unrecognised(read))
+        or (is_licence_file(read) and is_unrecognised(read))
     )
 
 

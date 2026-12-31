@@ -286,10 +286,10 @@ entries are in
 - [ ] **A limit in another language than English is not seen in Latin letters (low).**
   `Licence MIT, usage commercial interdit.` as the `LICENSE` beside a stated `MIT` keeps
   the conclusion; one in Chinese does not. And `free for personal use and commercial
-  use` is taken to restrict. *Found 2026-12-31, review.*
+  use`, or `you must not remove this notice`, is taken to restrict. *Found 2026-12-31, review.*
 - [ ] **A few harmless files and values leave no conclusion (low).** A file of one
   copyright line whose holder is in small letters or that has a URL with a path; the
-  values `Copyright 2020 Acme, MIT` and `Unlicense (Public Domain)`. None in 2,844
+  values `Copyright 2020 Acme, MIT`, `Unlicense (Public Domain)` and `BSD-style`. None in 2,844
   values stated on PyPI. *Found 2026-12-31, review.*
 - [ ] **A file that names the licence stated and another keeps the conclusion (S).**
   `Most of this code is under the Apache License. Parts are under the GPL.` beside a
