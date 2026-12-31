@@ -14,6 +14,7 @@ concludes one), tests/assemble/test_model_card_licence.py (the fragment of
 from __future__ import annotations
 
 import itertools
+import json
 import logging
 from pathlib import Path
 
@@ -106,25 +107,82 @@ def test_the_authors_conclusion_stands_beside_a_card_that_differs(
         assert license_targets(graph, ("hasConcludedLicense",)) == ["ISC"]
 
 
-@pytest.mark.parametrize("kind", ["absent", "custom", "text"])
-def test_a_licence_that_states_nothing_to_compare_never_differs(kind: str) -> None:
-    """One in no document given, or of a class that Pitloom does not read."""
-    model = spdx3.ai_AIPackage(spdxId="https://e.org/m")
-    by_id: dict[str, spdx3.SHACLObject] = {"https://e.org/m": model}
-    licence = "https://e.org/l"
-    if kind == "custom":
-        by_id[licence] = spdx3.expandedlicensing_CustomLicense(
-            spdxId=licence, simplelicensing_licenseText="Acme"
+_MODEL, _LICENCE, _MIT, _ACME = (f"https://e.org/{n}" for n in ("m", "l", "t", "a"))
+
+
+def _wrapper(*values: str | None) -> spdx3.simplelicensing_LicenseExpression:
+    """An expression whose reference is mapped once for each of *values*."""
+    return spdx3.simplelicensing_LicenseExpression(
+        spdxId=_LICENCE,
+        simplelicensing_licenseExpression="LicenseRef-x",
+        simplelicensing_customIdToUri=[
+            spdx3.DictionaryEntry(key="LicenseRef-x", value=value)
+            if value
+            else spdx3.DictionaryEntry(key="LicenseRef-x")
+            for value in values
+        ],
+    )
+
+
+@pytest.mark.parametrize(
+    ("licence", "differs"),
+    [
+        (_wrapper(_MIT), False),
+        (_wrapper(_MIT, _MIT), False),
+        (_wrapper(_MIT, None), False),
+        (_wrapper(_MIT, _ACME), True),
+        (_wrapper(_ACME, _MIT), True),
+        # one that cannot be read
+        (_wrapper(None), True),
+        (_wrapper("https://e.org/gone"), True),
+        (None, True),
+        (spdx3.expandedlicensing_CustomLicense(spdxId=_LICENCE), True),
+        # one that states nothing
+        (spdx3.simplelicensing_SimpleLicensingText(spdxId=_LICENCE), False),
+    ],
+    ids="one twice and-none two swapped none gone absent class empty".split(),
+)
+def test_a_licence_as_another_tool_writes_it(
+    licence: spdx3.SHACLObject | None, differs: bool
+) -> None:
+    by_id: dict[str, spdx3.SHACLObject] = {_MODEL: spdx3.ai_AIPackage(spdxId=_MODEL)}
+    for spdx_id, text in ((_MIT, MIT_TEXT.decode()), (_ACME, "Acme terms")):
+        by_id[spdx_id] = spdx3.simplelicensing_SimpleLicensingText(
+            spdxId=spdx_id, simplelicensing_licenseText=text
         )
-    elif kind == "text":
-        by_id[licence] = spdx3.simplelicensing_SimpleLicensingText(
-            spdxId=licence, simplelicensing_licenseText="Acme"
-        )
+    if licence is not None:
+        by_id[_LICENCE] = licence
     declares = spdx3.Relationship(
         spdxId="https://e.org/r",
-        from_="https://e.org/m",
+        from_=_MODEL,
         relationshipType=spdx3.RelationshipType.hasDeclaredLicense,
-        to=[licence],
+        to=[_LICENCE],
     )
-    found = models_that_differ([declares], by_id, {"https://e.org/m": ["MIT"]})
-    assert found == ({"https://e.org/m"} if kind == "text" else set())
+    found = models_that_differ([declares], by_id, {_MODEL: ["MIT"]})
+    assert found == ({_MODEL} if differs else set())
+
+
+@pytest.mark.parametrize("values", ["same", "two", "none", "gone"])
+def test_a_fragment_that_maps_a_reference_oddly_is_merged(
+    tmp_path: Path, values: str
+) -> None:
+    sbom, fragment, _ = _parts(tmp_path, "Acme Terms")
+    data = json.loads(fragment.read_text(encoding="utf-8"))
+    (entries,) = (
+        e["simplelicensing_customIdToUri"]
+        for e in data["@graph"]
+        if e.get("simplelicensing_customIdToUri")
+    )
+    other = {**entries[0], "value": "https://e.org/gone"}
+    if values == "same":
+        entries.append(dict(entries[0]))
+    elif values == "two":
+        entries.append(other)
+    elif values == "gone":
+        entries[:] = [other]
+    else:
+        del entries[0]["value"]
+    fragment.write_text(json.dumps(data), encoding="utf-8")
+    for files in itertools.permutations([sbom, fragment]):
+        graph = merge_files(tmp_path, files)
+        assert not license_targets(graph, ("hasConcludedLicense",))

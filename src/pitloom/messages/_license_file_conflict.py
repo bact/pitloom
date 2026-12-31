@@ -103,7 +103,8 @@ LICENSE_FRAGMENT_CONFLICT: Final = Message(
     lines=(CONCLUSION_DROPPED_LINE,),
     summary="In a merge, one document concludes a licence for a model, by "
     "Pitloom's own rules, and another, such as the fragment of loom enrich, "
-    "declares a licence for it that differs. A document whose author concludes a "
+    "declares a licence for it that differs, or one whose text or element is in no "
+    "document merged. A document whose author concludes a "
     "licence has a line of its own (generated-value-conflict).",
     did="Kept each declared licence and dropped Pitloom's conclusion with its "
     "provenance, as loom model --enrich concludes none there. Said once per "

@@ -27,27 +27,23 @@ from pitloom.extract._model_licence_conflict import differing_licences
 __all__ = ["models_that_differ"]
 
 
-def _text_id(element: spdx3.simplelicensing_LicenseExpression) -> str:
-    """The id of the text that *element*, a wrapper of one, stands for."""
-    (found,) = (
-        entry.value
+def _text_ids(element: spdx3.simplelicensing_LicenseExpression) -> list[str]:
+    """The id of each text that *element*, a wrapper of one, stands for: a
+    document of another tool may map its reference twice, or to no value."""
+    ids = [
+        str(entry.value)
         for entry in element.simplelicensing_customIdToUri
         if isinstance(entry, spdx3.DictionaryEntry)
         and entry.key == element.simplelicensing_licenseExpression
-    )
-    return str(found)
+        and entry.value
+    ]
+    return list(dict.fromkeys(ids))
 
 
-def _stated(by_id: Mapping[str, spdx3.SHACLObject], spdx_id: str) -> str | None:
-    """The licence of the element *spdx_id*, as its source states it: an
-    expression, a text or the name of an individual; ``None`` for one that is
-    not in *by_id* or states nothing."""
-    if spdx_id in INDIVIDUAL_BY_REFERENCE:
-        return INDIVIDUAL_BY_REFERENCE[spdx_id].spdx_name
+def _one_stated(by_id: Mapping[str, spdx3.SHACLObject], spdx_id: str) -> str:
+    """The licence of the element *spdx_id*: its expression or its text
+    (``""`` when empty), else *spdx_id*."""
     element = by_id.get(spdx_id)
-    if isinstance(element, spdx3.simplelicensing_LicenseExpression):
-        if is_text_wrapper(element):
-            element = by_id.get(_text_id(element), element)
     if isinstance(
         element,
         (
@@ -55,8 +51,26 @@ def _stated(by_id: Mapping[str, spdx3.SHACLObject], spdx_id: str) -> str | None:
             spdx3.simplelicensing_SimpleLicensingText,
         ),
     ):
-        return license_key(element)[1] or None
-    return None
+        return license_key(element)[1]
+    return spdx_id
+
+
+def _stated(by_id: Mapping[str, spdx3.SHACLObject], spdx_id: str) -> list[str]:
+    """The licences that the element *spdx_id* states: an expression, the name
+    of an individual, or each text its reference stands for. One that cannot be
+    read (a text or an element in no document, another class) is its id: a
+    licence is stated, and nothing shows that it agrees."""
+    if spdx_id in INDIVIDUAL_BY_REFERENCE:
+        return [INDIVIDUAL_BY_REFERENCE[spdx_id].spdx_name]
+    element = by_id.get(spdx_id)
+    ids = [spdx_id]
+    if isinstance(element, spdx3.simplelicensing_LicenseExpression):
+        if is_text_wrapper(element):
+            texts = _text_ids(element)
+            if not texts:
+                return [spdx_id]
+            ids = texts
+    return [text for one in ids if (text := _one_stated(by_id, one))]
 
 
 def models_that_differ(
@@ -66,7 +80,7 @@ def models_that_differ(
 ) -> set[str]:
     """The ids of the models of *concluded* (the licences that Pitloom
     concluded for each element) for which *objects* declare a licence that
-    differs from it."""
+    differs from it, or that cannot be read."""
     models = {i for i in concluded if isinstance(by_id.get(i), spdx3.ai_AIPackage)}
     found: set[str] = set()
     for rel in objects:
@@ -75,9 +89,8 @@ def models_that_differ(
             and rel.relationshipType == spdx3.RelationshipType.hasDeclaredLicense
             and (subject := str(_endpoint_id(rel.from_))) in models
         ):
-            stated = [_stated(by_id, str(_endpoint_id(one))) for one in rel.to]
-            if differing_licences(
-                [*concluded[subject]], [one for one in stated if one is not None]
-            ):
+            to = [str(_endpoint_id(one)) for one in rel.to]
+            stated = [text for one in to for text in _stated(by_id, one)]
+            if differing_licences([*concluded[subject]], stated):
                 found.add(subject)
     return found
