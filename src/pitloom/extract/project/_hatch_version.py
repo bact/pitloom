@@ -32,6 +32,7 @@ from typing import TYPE_CHECKING, Any, Final
 from pitloom._toml_io import load_toml_bytes
 from pitloom.core._project_code import ProjectCode, project_code
 from pitloom.core.clone_mark import in_remote_clone
+from pitloom.core.internal_error import reraise_internal
 from pitloom.core.pep440 import parse_version
 from pitloom.core.warning_capture import WARNINGS_LOCK
 from pitloom.extract.project._setup_cfg_directives import (
@@ -110,7 +111,8 @@ def _set_elsewhere(project_dir: Path) -> bool:
     found, text = read_listed_file(project_dir, "hatch.toml", "hatch.toml")
     try:
         return found and (text is None or "version" in load_toml_bytes(text.encode()))
-    except (ValueError, RecursionError):
+    except (ValueError, RecursionError) as exc:
+        reraise_internal(exc)
         return True
 
 
