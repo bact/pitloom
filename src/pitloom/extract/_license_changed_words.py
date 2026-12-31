@@ -129,12 +129,14 @@ class WordCheck(NamedTuple):
     holds a credential, or is too long to look for one). For a word of limit
     where a name may stand, *licence* is ``None``: the word is added to the
     name. *place*: where in the text the licence was found, its start and end, if
-    LicenseID tells it."""
+    LicenseID tells it. *size*: how many words the differences that count have, on
+    the longer side of each, which tells the closer of two licences."""
 
     licence: str | None = None
     file: str | None = None
     problem: str | None = None
     place: tuple[int, int] | None = None
+    size: int = 0
 
     @property
     def is_changed(self) -> bool:
@@ -279,6 +281,11 @@ def is_changed_run(run: TextRun) -> bool:
     return not _is_harmless(licence, file) and not _is_form(run, licence, file)
 
 
+def _size(run: TextRun) -> int:
+    """How many words the longer side of *run* has."""
+    return max(len(_words(run["license_text"])), len(_words(run["file_words"])))
+
+
 def _without_mark(line: str) -> str:
     """*line* without the marks before its first letter or digit."""
     return _MARKS.sub("", line, count=1)
@@ -416,7 +423,8 @@ def word_check(detector: LicenseDetector, text: str, licence: str) -> WordCheck:
     runs = found["runs"]
     if runs is None:
         return _uncompared(str(found["status"]), licence)
-    changed = next(filter(is_changed_run, runs), None)
+    counted = list(filter(is_changed_run, runs))
+    changed = counted[0] if counted else None
     start, end = found["start"], found["end"]
     # the places of a text laid out anew are not those of the one given
     place = None
@@ -429,4 +437,5 @@ def word_check(detector: LicenseDetector, text: str, licence: str) -> WordCheck:
         None if is_name else changed["license_text"],
         _written(text, changed),
         place=place,
+        size=sum(map(_size, counted)),
     )

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-29
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -177,3 +177,36 @@ release ships.
   now escapes every lone surrogate of the graph, with one `WARNING:` naming
   the first element. A model file was already escaped by its reader.
   *Found 2026-10-29, Opus review of the provenance code against evidence-levels.md.*
+- [x] **A project with no name still gets an SBOM (S, 0.26.1).** A Poetry
+  project with no name, or a
+  `pyproject.toml` with neither table: exit 0 and a package with an empty name.
+  0.26.0 says it (`project-name-missing`, a `WARNING:`). Make it the `ERROR:` a
+  nameless `[project]` is; decide `package-mode = false`, which needs no name. An
+  sdist with no `Name` anywhere is a package named `unknown`, with no line.
+  Fixed by #1036: an `ERROR:` for a Poetry project, as Poetry refuses it (not
+  with `package-mode = false`), and for neither table with a build backend that
+  needs a name (Hatchling, Flit, PDM, Poetry, uv, scikit-build-core). setuptools, no `[build-system]` and a backend that may
+  read the name elsewhere build it: still a `WARNING:`. An sdist or a wheel
+  with no name gets a `WARNING:`.
+  *Found 2026-12-28, message review.*
+- [x] **A file given as a project is "no Python project" (S, 0.26.1).**
+  `loom project pyproject.toml` says `project-not-found`; it is neither a
+  directory nor an sdist: use `input-not-found`, as other files get.
+  `tests/test_unreadable_input_surfaces.py` holds the present code.
+  Fixed by #1036: `input-not-found`, `project path not found: '<path>' is not a
+  directory or an sdist archive`, for every command and library call that reads a
+  project, `embed-wheel` and `enrich --project-dir` included.
+  *Found 2026-12-28, message review.*
+- [x] **One `pyproject.toml` is named two ways in one run (low, 0.26.1).** Two
+  `license-conflict` lines say `FILE=./demo/pyproject.toml` and
+  `FILE=pyproject.toml`. Use the project-relative form.
+  Fixed by #1036: both say `FILE=pyproject.toml`.
+  *Found 2026-12-28, message review.*
+- [x] **A broken sdist given as a project had neither path nor code (S).**
+  `loom project x.zip` said only "File is not a zip file"; a `.tar.gz` only
+  its own reader's text, for a cut, encrypted or otherwise damaged archive or
+  member.
+  Fixed by #1041: `sdist-unreadable`, which names the archive and the member. A
+  tar that Python reads as whole is another entry
+  ([extraction-and-fragments.md](extraction-and-fragments.md)).
+  *Found 2026-12-30, a review.*

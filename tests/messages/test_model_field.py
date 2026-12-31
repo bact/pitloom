@@ -37,8 +37,9 @@ from pitloom.extract.ai_model import (
     pytorch,
 )
 from pitloom.extract.ai_model import pytorch_pt2 as pt2
+from pitloom.extract.ai_model._keras_config_parts import ConfigShapeError
 from pitloom.extract.ai_model.hdf5 import read_hdf5
-from pitloom.extract.ai_model.hdf5_config import ConfigProblem, ConfigShapeError
+from pitloom.extract.ai_model.hdf5_config import ConfigProblem
 from pitloom.extract.ai_model.keras import read_keras
 from pitloom.extract.ai_model.keras_training_config import parse_training_config
 from pitloom.extract.ai_model.unrecordable import UNRECORDABLE, log_unrecordable

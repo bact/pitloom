@@ -247,3 +247,25 @@ Found by the fact-check of the AI SBOM workshop paper against 0.24.0
   decision, not changed. (Found in the #294 review; reachable with keys
   `"a<U+202E>"` and `"a\\u202e"` in one `ai_informationAboutApplication`
   object.)
+- [x] **A credential in a value that is shortened is not masked (S, 0.26.1).**
+  Fixed by #1040: every place that keeps the start of a value (a model's name, a
+  CRFsuite label, a licence's name, a model card's description, a Keras
+  configuration kept as text, an author field, a name PyPI answers, a file's
+  header) ends before a credential its cut would split, through
+  `pitloom.core.masked_cut`; one that stands whole before the cut is left for the
+  check of the SBOM.
+  *Found 2026-12-28, review of #969.*
+- [x] **A malformed tensor dimension leaves no word in the SBOM (S, 0.26.1).**
+  Fixed by #1040: the count is claimed `not-measured`, `source-malformed`, the
+  `Note` saying that a dimension is no count, as for a Core ML weight blob stated
+  with two element counts. The claim carries the reason; the source outcome stays as
+  it is, by design (`partial` may not carry that reason,
+  [reason.md](../provenance-taxonomy/reason.md)). A dimension with no fixed size
+  (Core ML `unknown`, PT2 symbolic) is `format-unsupported` instead, with it.
+  *Found 2026-12-29, reading of the user pages.*
+- [x] **Two old Keras layouts give no input shape (S, 0.26.1).** Fixed by #1040: a
+  `config` that is a list (`Sequential.get_config` of Keras 1.2.2) is read as the
+  layers, and `config.build_input_shape` (Keras 2.2.5, 2.15.0; checked with a file
+  2.15.0 wrote) as the input shape where neither a layer nor `build_config`
+  states one. The layers of a nested Keras 1 model are not searched.
+  *Found 2026-12-29, reading of the Keras sources.*

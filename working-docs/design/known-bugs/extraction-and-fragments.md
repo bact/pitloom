@@ -193,11 +193,11 @@ the one list.
 - [ ] **Usage scan: a long template used many times is slow (S).** A script of
   14 KB that formats one template of 4,000 characters 2,500 times (`A % 1`)
   takes about 2.5 s: linear, about 4 minutes for a 1 MiB script (extrapolated).
-  Read each template once. *Found 2026-12-28, review of #000.*
+  Read each template once. *Found 2026-12-28, review of #974.*
 - [ ] **On Python 3.10, a flat `setup.py` or Flit module of over 2 MB may be
   refused (S).** Its size alone cannot tell a flat text from one that would
   overflow the stack. Long words do not count, so an embedded base64 file is
-  read; a list of numbers of that size is said to be "not parsed". *Found 2026-12-28, review of #000.*
+  read; a list of numbers of that size is said to be "not parsed". *Found 2026-12-28, review of #974.*
 - [ ] **Usage scan: a path used only in a name or an f-string stays `unknown
   access` (S).** `print(Path(P).name)` and `msg = f"bad {P}"; raise
   ValueError(msg)` still give `unknown access`, not a `read access` edge nor
@@ -338,6 +338,10 @@ the one list.
 - [ ] **A FIFO as the `METADATA` of an installed package the project needs blocks
   the run (low).** The read in `importlib.metadata` waits for a writer.
   *Found 2026-12-30, review of the installed folders of two names.*
+- [ ] **A damaged tar sdist can give a short file list, silently (S).** Python's
+  `tarfile` ends its list without an error at a cut on a header boundary, and
+  at a member header with a bad checksum: exit 0, no line, and the SBOM lacks
+  the later files. *Found 2026-12-30, a review.*
 
 ## Fixed
 

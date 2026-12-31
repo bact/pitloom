@@ -99,11 +99,11 @@ of its folder (a trainer's `optimizer.pt` and the like do not):
    define); its elements are never read.
 8. The Keras class name (`Sequential`, `Functional`, ...).
 9. The scalar entries of the model `config` (Keras v3: all but `name`,
-   `layers` and `dtype`, a dtype policy). The number of layers is kept as
-   `properties` `layer_count`; an `InputLayer` counts as a layer.
+   `layers` and `dtype`, a dtype policy). `properties` `layer_count`
+   counts layers, an `InputLayer` too.
 10. The input shape only (a layer's `batch_input_shape` (Keras v1-v2), else
     its `batch_shape` (an `InputLayer`) or `build_config.input_shape`, else
-    the model's). No outputs.
+    the model's, else `config.build_input_shape`). No outputs.
 11. From `training_config`: the optimiser's class name, as `properties`
     `optimizer`; the loss and the metrics as given, as `loss` and `metrics`
     (a string as is, an object or a list as its canonical JSON text). A

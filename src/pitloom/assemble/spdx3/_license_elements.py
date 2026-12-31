@@ -32,6 +32,7 @@ from pitloom.core.license_text_ref import (
     empty_blank_lines,
     text_ref,
 )
+from pitloom.core.masked_cut import masked_start
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.untrusted_text import unescape_display_controls
 from pitloom.export.spdx3_json import (
@@ -134,12 +135,13 @@ def license_key(
 
 def element_name(value: str) -> str:
     """The ``name`` of the element of the licence *value*: its first line,
-    cut when long."""
+    cut when long, not inside a credential
+    (:func:`~pitloom.core.masked_cut.masked_start`)."""
     name = value.strip()
     if "\n" in name:
         name = name.split("\n")[0]
     if len(name) > _MAX_NAME_LENGTH:
-        name = name[: _MAX_NAME_LENGTH - 3] + "..."
+        name = masked_start(name, _MAX_NAME_LENGTH - 3) + "..."
     return name
 
 

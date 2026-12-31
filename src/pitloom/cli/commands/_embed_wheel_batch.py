@@ -47,7 +47,10 @@ from pitloom.core.inert_options import (
 from pitloom.core.internal_error import InternalError
 from pitloom.embed import RECORD_SIGNATURES, EmbedFileCache
 from pitloom.extract.project import read_project
-from pitloom.extract.project._readable import refuse_unreadable_project
+from pitloom.extract.project._readable import (
+    refuse_other_file,
+    refuse_unreadable_project,
+)
 from pitloom.id_registry import IdRegistry, registry_base_dir, resolve_registry
 from pitloom.messages.targets import input_exists, say_input_not_found
 from pitloom.messages.wheel_sboms import (
@@ -95,8 +98,8 @@ def resolve_project_dir_and_config(
     """Resolve ``--project-dir`` into ``(project_dir, its PitloomConfig)``,
     or ``(None, None)`` when it was not given: the current directory is never
     assumed to be the wheel's project, since it may be an unrelated one.
-    Returns ``None``, after printing one ``ERROR:``, when the directory does
-    not exist or holds no ``pyproject.toml``/``setup.cfg``/``setup.py``.
+    Returns ``None``, after printing one ``ERROR:``, when nothing is there or
+    the directory holds no ``pyproject.toml``/``setup.cfg``/``setup.py``.
 
     Only ``[tool.pitloom]`` is used: the read skips the lock/pin cascade and
     the in-tree installed metadata (``embed-wheel`` is build-stage, and
@@ -115,6 +118,7 @@ def resolve_project_dir_and_config(
     if not input_exists(proj_path, shown=project_dir):
         say_input_not_found("project directory", project_dir)
         return None
+    refuse_other_file(proj_path, shown=project_dir)
     if not read_config:
         return proj_path, None
     # Named as typed: the read below names the resolved path.

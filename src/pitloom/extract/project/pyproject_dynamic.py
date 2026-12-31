@@ -28,7 +28,7 @@ Called by :func:`pitloom.extract.project.pyproject.read_pyproject` via
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pitloom.extract.project._hatch_version import hatch_version, states_hatch_path
 from pitloom.extract.project._package_dir import pyproject_package_dirs
@@ -44,6 +44,9 @@ from pitloom.extract.project._version_beside import version_beside
 from pitloom.extract.project.flit import resolve_flit_dynamic_metadata
 from pitloom.extract.project.pdm import pattern_refused, resolve_pdm_dynamic_version
 from pitloom.extract.project.setuptools import detect_build_backend
+
+if TYPE_CHECKING:
+    from pitloom.extract.project.pdm import UnreadVersions
 
 
 def _resolve_field(
@@ -74,6 +77,7 @@ def prepare_dynamic_version(
     said: set[str] | None = None,
     allow_build: bool | None = None,
     version_used: bool = True,
+    later: UnreadVersions | None = None,
 ) -> tuple[dict[str, Any], list[str], str | None, str | None]:
     """Resolve dynamic ``version``/``description`` in project metadata, if
     declared.
@@ -94,7 +98,8 @@ def prepare_dynamic_version(
     :func:`pitloom.extract.project.read_project`'s own ``quiet``. *said*
     gets ``"version"`` when such a line tells that it is not read (or would,
     but for ``quiet``). *allow_build* and *version_used*, for PDM, are
-    :func:`pitloom.extract.project.read_project`'s too.
+    :func:`pitloom.extract.project.read_project`'s too; *later* is
+    :func:`~pitloom.extract.project.pdm.resolve_pdm_dynamic_version`'s.
     """
     dynamic = project_data.get("dynamic")
     # one of another type is refused by the parser of the table, after this
@@ -130,6 +135,7 @@ def prepare_dynamic_version(
             quiet=quiet,
             said=said,
             allow_build=allow_build,
+            later=later,
         )
         data, project_data, dynamic_fields = _resolve_field(
             data, project_data, dynamic_fields, "version", version

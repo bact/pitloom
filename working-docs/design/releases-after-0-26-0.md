@@ -60,11 +60,12 @@ described there.
 
 - [ ] Licence files that give no licence yet (a wheel's and a model folder's
   do): a Hub model's (7.2g): [roadmap.md](roadmap.md).
-- [x] A card's `license: other` in a list (7.3b). *Built 2026-12-30.*
-- [ ] What is left of wiring step 8: a conflict record for a repeated key of an
+- [x] A card's `license: other` in a list (7.3b). *Done 2026-12-30 (#1035).*
+- [x] What was left of wiring step 8: a conflict record for a repeated key of an
   ONNX file, for several installed copies of a project, and for two references
   to one dataset (8.4; 7.3c, 7.3d and Q14 were built in 0.26.0):
   [steps-8-and-9-remaining.md](provenance-taxonomy/steps-8-and-9-remaining.md).
+  *Done 2026-12-30 (#1026, #1017, #1030).*
 - [x] A changed licence text found word by word, with `compare()` of
   LicenseID 0.11 (required since 0.26.0):
   [changed-licence-words-plan.md](changed-licence-words-plan.md).

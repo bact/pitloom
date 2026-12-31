@@ -34,10 +34,6 @@ index. Fixed entries are in
   knows both: [magika-2-adoption.md](../magika-2-adoption.md).
   *Found 2026-12-29.* Fixed by #1005: a text type is not taken for a file with
   the signature of a binary model format; it is `application/octet-stream`.
-- [ ] **A model name or a CRFsuite label that is shortened in the middle of a
-  URL's password is not masked (S, low).** The masker reads the shortened text,
-  which no longer looks like a URL with a credential. Mask before shortening.
-  *Found 2026-12-28, review of #969.*
 - [ ] **`AiModelUsage` has no producer (M).** `limitations`,
   `safety_risk_assessment`, `known_biases`, `intended_use` and
   `unintended_use` are assembled (`_ai_package.py`) but no reader or Hugging
@@ -274,19 +270,6 @@ index. Fixed entries are in
   `maxn` 0 (no n-grams) that declares about 2**31 empty entries passes the
   size check and the walk reads every one: slow, though bounded in memory.
   Cap the walk (entries or time) as the layout check does for subword units.
-  *Done 2026-12-28 (#000): at most 30,000,000 entries walked (fastText's
+  *Done 2026-12-28 (#974): at most 30,000,000 entries walked (fastText's
   own `MAX_VOCAB_SIZE`), about 1 s a million.*
   *Found 2026-12-02, review of #634.*
-- [ ] **A malformed tensor dimension leaves no source outcome (S).** A parameter
-  count over the cap gives the file the outcome `partial` and the count a
-  `not-measured` claim; a tensor dimension of -1 gives only
-  `[parameter-count-invalid]` on stderr, so the SBOM does not say why the
-  count is missing. For 0.26.1.
-  *Found 2026-12-29, reading of the user pages.*
-- [ ] **Two old Keras layouts give no input shape (S).** `Sequential.get_config`
-  of Keras 1.2.2 returns a list of layers as `config` (later ones an object
-  with `layers`): said as `[model-field-unreadable]`, and the name, layer count
-  and shape are not read. A `Sequential` built after it was made (Keras 2.2.5,
-  2.15.0) states the shape as `config.build_input_shape`, which is passed over
-  in silence. For 0.26.1.
-  *Found 2026-12-29, reading of the Keras sources.*

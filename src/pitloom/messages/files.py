@@ -82,6 +82,7 @@ from pitloom.messages._over_cap_warning import (
     warn_archive_member_over_cap,
     warn_metadata_budget,
     warn_over_cap,
+    warn_over_comparison,
 )
 
 __all__ = [
@@ -140,6 +141,7 @@ __all__ = [
     "system_failure",
     "warn_archive_member_over_cap",
     "warn_metadata_budget",
+    "warn_over_comparison",
     "warn_payload_unreadable",
     "warn_file_unreadable",
     "warn_over_cap",

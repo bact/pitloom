@@ -305,7 +305,7 @@ def test_the_first_words_that_differ_are_given_as_written(
     text: str, words: str, shown: str
 ) -> None:
     found = word_check(_detector(text, words, "free"), text, "MIT")
-    assert found == WordCheck("free", shown) and found.is_changed
+    assert found[:2] == ("free", shown) and found.is_changed
 
 
 def test_the_words_about_a_limit_in_a_name_are_shown() -> None:
@@ -314,8 +314,9 @@ def test_the_words_about_a_limit_in_a_name_are_shown() -> None:
     detector: Any = detector_of([row("MIT")])
     run: dict[str, Any] = {**_notice(text, start=0, end=len(text))}
     detector.compare.return_value = comparison([run])
-    assert word_check(detector, text, "MIT") == WordCheck(
-        None, "Ann Lee, and others; commercial use costs a fee, Ann"
+    assert word_check(detector, text, "MIT")[:2] == (
+        None,
+        "Ann Lee, and others; commercial use costs a fee, Ann",
     )
     # the text about it only as far as the words of the difference go
     text = "Ann Lee (c) 2025 Ann, no use and more"
@@ -325,15 +326,17 @@ def test_the_words_about_a_limit_in_a_name_are_shown() -> None:
     text = "y y " + "word " * 30
     run.update(start=4, end=len(text), file_text=text[4:], file_words=text[4:])
     run.update(accepted=False, copyright=False, open=True)
-    assert word_check(detector, text, "MIT") == WordCheck(_COPYRIGHT, text[4:].strip())
+    assert word_check(detector, text, "MIT")[:2] == (_COPYRIGHT, text[4:].strip())
 
 
 def test_words_that_are_missing_or_have_no_place() -> None:
-    assert word_check(_detector("a b", None, "not"), "a b", "MIT") == WordCheck("not")
+    # two: "not", and the "later" that is always added
+    found = word_check(_detector("a b", None, "not"), "a b", "MIT")
+    assert (found[:2], found.size) == (("not", None), 2)
     detector = _detector("a b", "b", "not")
     runs = [_run("not", "b", start=None, end=None, file_text=None)]
     cast("Any", detector).compare.return_value = comparison(runs)
-    assert word_check(detector, "a b", "MIT") == WordCheck("not", "")
+    assert word_check(detector, "a b", "MIT")[:2] == ("not", "")
 
 
 @pytest.fixture(name="read")
@@ -412,7 +415,7 @@ def test_a_text_too_long_for_its_spaces_is_compared_without_them(read: Any) -> N
     )
     found = read(detector, TEXT + "a \t b\n c \n \n\n d for  a fee" + " " * 9 + "e")
     assert found.outcome == NEAR_MISS
-    assert found.words == WordCheck("free", "for a fee")
+    assert found.words[:2] == ("free", "for a fee")
 
 
 @pytest.mark.parametrize(
@@ -473,7 +476,7 @@ def test_a_credential_parted_by_any_comment_sign_is_not_shown(
     lines = ["Permission is granted", *parted, "", "to any person"]
     text = "\n".join(map(sign.format, lines))
     found = word_check(_detector(text, "fee", "free"), text, "MIT")
-    assert found == WordCheck("free", "")
+    assert found[:2] == ("free", "")
 
 
 @pytest.mark.parametrize("sign", _COMMENTS.values(), ids=_COMMENTS)
@@ -481,11 +484,11 @@ def test_the_words_of_a_commented_text_are_shown(sign: str) -> None:
     lines = ["Permission is granted", "for a fee now", "", "to any person"]
     text = "\n".join(map(sign.format, lines))
     found = word_check(_detector(text, "a fee", "free"), text, "MIT")
-    assert found == WordCheck("free", "a fee")
+    assert found[:2] == ("free", "a fee")
 
 
 @pytest.mark.parametrize(("more", "shown"), [(0, "fee"), (1, "")])
 def test_the_words_of_a_very_long_text_are_not_shown(more: int, shown: str) -> None:
     text = "a fee ".ljust(50_000 + more, "b")
     found = word_check(_detector(text, "fee", "free"), text, "MIT")
-    assert found == WordCheck("free", shown)
+    assert found[:2] == ("free", shown)

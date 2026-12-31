@@ -24,11 +24,12 @@ from pitloom.extract._license_classify import is_weak_licence
 from pitloom.extract._license_detect import member_file
 from pitloom.extract._license_file_name import is_licence_file_name, pick_license_names
 from pitloom.extract._license_notice import without_copyright_lines
-from pitloom.extract._license_relation import holds_licence, texts_hold_all
+from pitloom.extract._license_relation import holds_licence
 from pitloom.extract._license_root_read import (
     DECLARED_KEY,
     RootLicence,
     RootRead,
+    agrees_by_texts,
     read_alone,
     same_words,
     subject_of,
@@ -259,6 +260,8 @@ def _say_file(read: RootRead, files: Sequence[RootRead], given: Outcome) -> None
     (:func:`say_files`)."""
     found, file = read.statement, read.shown
     once = reading_key(file, read.text)
+    if read.over_cap is not None:
+        return  # said when it was reached
     if read.declares:
         value = found.expression or read.licence.value
         once = f"{once}|read|{value}"
@@ -271,7 +274,7 @@ def _say_file(read: RootRead, files: Sequence[RootRead], given: Outcome) -> None
     elif found.outcome == SEVERAL_TEXTS:
         beside = _blocked_by(read, given)
         licences = ", ".join(found.candidates)
-        agrees = texts_hold_all(found.candidates, given.stated)
+        agrees = agrees_by_texts(read, given.stated)
         is_open = _leaves_open(read, given) and not agrees
         say_license_several_texts(
             log,
