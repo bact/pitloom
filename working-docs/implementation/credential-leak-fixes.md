@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 Created: 2026-11-15
-Last-Modified: 2026-12-28
+Last-Modified: 2026-12-31
 -->
 
 # Credential leak fixes
@@ -148,10 +148,10 @@ silently. Rechecked against the PR 2 tree on 2026-11-16.
   nested too deeply for `json.loads` (a merged fragment can hold one); a
   GitLab (`glpat-`) or Google (`AIza`) key lacking a digit or either letter
   case; a legacy OpenAI `sk-` key without `proj-`, `svcacct-` or `admin-`.
-- Third-party `warnings.warn` text, Hatchling's own traceback and the log
-  lines of a library other than `urllib3` and `requests` print the raw
-  text; a line break in a password can split a traceback line so that its
-  parts are not recognised.
+- Third-party `warnings.warn` text and the log lines of a library other than
+  `urllib3` and `requests` print the raw text. So does Hatchling's traceback of a
+  failure of its own; one that leaves the build hook is masked and has no chain
+  (`plugins/_hatch_failure.py`).
 - The Action's `::add-mask::` (PR 3) comes after the runner has printed the
   step's inputs: a credential typed as text in a workflow is in that echo
   (and in the workflow file); only `${{ secrets.X }}` is masked from the

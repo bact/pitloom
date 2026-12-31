@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-30
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -49,12 +49,6 @@ tag; see the severity scale in the index. The fixed entries are in
   the pair rules (R3, R4) of `claim_problems` there too, with a line of its own
   in `fragment-invalid/claim-string` ("cannot be read" would be untrue).
   *Found 2026-12-25, fresh read of the skills.*
-- [ ] **A model name over the cap, or a CRFsuite label, that is a URL is cut
-  inside its password (security, low).** `cap_model_name`
-  (`core/model_name_cap.py`) and `_shown` (`extract/ai_model/crfsuite.py`) cut
-  a value the SBOM states: the start of the password stays, with no `@host` to
-  tell it by. Masking first changes an identity, so it needs a ruling.
-  *Found 2026-12-28, review of the loose forms.*
 - [ ] **`file-unreadable` is not in the generated model table (S), decided
   2026-10-30: later (not done in 0.22.x or 0.23.0).** The model header line
   drops the model, and the model hash leaves no `verifiedUsing`; add the code
@@ -263,10 +257,6 @@ tag; see the severity scale in the index. The fixed entries are in
   `https://h.example,a@b.example`, and Azure's `abfss://container@account/x`.
   A `WARNING:`, or a refusal with `--refuse-url-credentials`; accept its
   fingerprint. *Found 2026-12-26, second review of the requirement credentials.*
-- [ ] **A tab inside a URL's separator in an author name (S).**
-  `Author-email: "X https:/<TAB>/bob:pw@h.example/x" <a@b.example>`: the tab is
-  a space by the time the name is checked, so the password is in the SBOM,
-  unsaid. *Found 2026-12-26, second review of the requirement credentials.*
 - [ ] **The message pages say the advice heading twice (S).** `**Nothing to
   do**: Nothing to do: ...`, about 45 times; a plain strip reads badly where a
   sentence goes on from the words. *Found 2026-12-28, message review.*

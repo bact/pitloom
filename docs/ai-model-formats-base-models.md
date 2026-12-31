@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-19
-Last-Modified: 2026-12-24
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -258,6 +258,7 @@ said). A package with no link says why in its
 | --- | --- |
 | `Base model stub: no repository stated` | The base model is stated by a text that is no URL and names no Hub model |
 | `Base model stub: the stated URL is not a repository locator` | A URL was stated but cannot be a link: a GGUF `repo_url` of a local path, or a URL with a `.` or `..` part |
+| `Base model stub: the stated URL is too long to record` | A URL over [1024 characters](ai-model-scan-limits-caps.md) was stated |
 
 ## Enrichment fragments
 
