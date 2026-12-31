@@ -107,8 +107,8 @@ _MARK_RE: Final = re.compile(r"[^ -$&-<>?A-\[\]-~]")
 
 
 def bare_token(text: str) -> str:
-    """The first access token in *text*, read as the masker reads it: as
-    written, then past a format character; ``""`` for none."""
+    """The first access token in *text* as written, else in *text* with no
+    format character; ``""`` for none."""
     found = TOKEN_RE.search(text) or TOKEN_RE.search(without_format(text))
     return "" if found is None else found[0]
 

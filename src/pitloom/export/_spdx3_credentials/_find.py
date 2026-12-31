@@ -263,10 +263,12 @@ def _comment_reads(comment: str, at: At, every_string: bool) -> Iterator[Value]:
 
 def _in_its_text(node: str, key: str, parent: dict[str, Any]) -> bool:
     """Whether *node*, of *key* of *parent*, is the name of a licence text
-    beside it that holds the name's access token too: told of in the text."""
+    beside it whose first access token is the name's: told of in the text."""
     text = parent.get("simplelicensing_licenseText")
-    named = is_text_name(parent, key) and isinstance(text, str)
-    return named and bare_token(node) in str(text)
+    if not (is_text_name(parent, key) and isinstance(text, str)):
+        return False
+    token = bare_token(node)
+    return token != "" and token == bare_token(text)
 
 
 def _string_values(
