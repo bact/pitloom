@@ -84,13 +84,15 @@ def _differing(own: Sequence[str], card: CardLicenceText) -> tuple[str, ...]:
     ``license_name`` states also by its name with no link, which is what a
     converter of the model copies into the model file; and one that allows the
     later versions where *own* does not say (``GPL-3.0``)."""
-    differ = {*differing_licences(own, card.texts)}
-    later = {text for text in card.texts if allows_later_alone(text, own)}
-    found = tuple(text for text in card.texts if text in differ | later)
-    if card.other_name is None or differing_licences(own, (card.other_name,)):
-        return found
-    of_name = {text for text, at in card.stated if not isinstance(at, str)}
-    return tuple(text for text in found if text not in of_name)
+    found = {*differing_licences(own, card.texts)}
+    names = {text: text for text in card.texts}
+    if card.other_name is not None:
+        of_name = {text for text, at in card.stated if not isinstance(at, str)}
+        names |= dict.fromkeys(of_name, card.other_name)
+        if not differing_licences(own, (card.other_name,)):
+            found -= of_name
+    found |= {text for text, name in names.items() if allows_later_alone(name, own)}
+    return tuple(text for text in card.texts if text in found)
 
 
 def _entry(claimed: Sequence[tuple[str, Claim]]) -> str:

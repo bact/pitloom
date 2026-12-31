@@ -78,6 +78,10 @@ entries are in
   `GPL-3.0-or-later` in its place has both. The same with the classifier
   `GNU General Public License v3 (GPLv3)` and a file that says `GPL-3.0-only`.
   *Found 2026-12-31, review.*
+- [ ] **A card's `GPL-3.0-or-later` beside a model's `gpl-3.0` leaves none concluded,
+  though the licence file states it too (low).** With `--enrich`, a file that says
+  `SPDX-License-Identifier: GPL-3.0-or-later`: the card is compared with the model
+  file alone, which does not see the licence files. *Found 2026-12-31, review.*
 - [ ] **Per-operand licence provenance is not built (S).** A compound with one
   respelt part (`Apache2 OR MIT`) is read as an expression (#437, #440); the
   design's per-operand results (`Resolution-n`,

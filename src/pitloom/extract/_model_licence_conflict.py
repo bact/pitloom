@@ -26,7 +26,12 @@ from pitloom.core.claim_entry import claims_entry
 from pitloom.extract._license import stating_file
 from pitloom.extract._license_classify import is_vague_license_value, is_weak_licence
 from pitloom.extract._license_declared import is_name_of
-from pitloom.extract._license_gnu_names import is_variant_unread, respelled
+from pitloom.extract._license_gnu_names import (
+    is_variant_unread,
+    names_gnu_licence,
+    respelled,
+    says_later,
+)
 from pitloom.extract._license_relation import relate
 from pitloom.extract._license_root_read import (
     DECLARED_KEY,
@@ -86,6 +91,11 @@ def spelling(text: str) -> str:
     return _FILLER.sub("", words[: last.start()] if last else words) or words
 
 
+#: One id of a licence expression, and the end of one that allows later versions.
+_ID: Final = re.compile(r"[A-Za-z0-9.+-]+")
+_LATER: Final = "-or-later"
+
+
 def _read_name(text: str) -> LicenseStatement:
     """*text* as :func:`read_value` reads it, a GNU name in full by its words too
     (:func:`~pitloom.extract._license_gnu_names.respelled`)."""
@@ -111,13 +121,30 @@ def licences_agree(left: str, right: str) -> bool:
     )
 
 
+def _versions_of(text: str, ending: str) -> set[str]:
+    """The ids of *text*, a licence value, that end with *ending*, without it."""
+    ids = _ID.findall(_read_name(text).expression or "")
+    return {one.removesuffix(ending) for one in ids if one.endswith(ending)}
+
+
+def _allows_later(text: str) -> bool:
+    """Whether *text*, a licence value, allows the later versions of a GNU licence."""
+    if _read_name(text).expression:
+        return bool(_versions_of(text, _LATER))
+    return names_gnu_licence(text) and says_later(text)
+
+
 def allows_later_alone(text: str, own: Sequence[str]) -> bool:
     """Whether *text*, a licence value, allows the later versions of a GNU licence
-    and none of *own*, another source's values, does: with *own* alone, that
-    version *only* would be concluded (``GPL-3.0``)."""
-    stated = [_read_name(one).expression or "" for one in (text, *own)]
-    return "-or-later" in stated[0] and not any(
-        "-or-later" in one for one in stated[1:]
+    that *own*, another source's values, names (``GPL-3.0``, ``GPL``) and none of
+    them does: with *own* alone, that version *only* would be concluded."""
+    if not _allows_later(text) or any(map(_allows_later, own)):
+        return False
+    later = _versions_of(text, _LATER)
+    return any(
+        not later.isdisjoint(_versions_of(one, "-only") | _versions_of(one, ""))
+        or (not _read_name(one).expression and names_gnu_licence(one))
+        for one in own
     )
 
 
