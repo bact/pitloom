@@ -42,7 +42,13 @@ from pitloom.messages.licences import (
     LICENSE_CUSTOM_TEXT_BLOCKS_OPEN_LINE,
 )
 
-__all__ = ["is_in_own_words", "is_notice_alone", "is_own_text", "is_unrecognised"]
+__all__ = [
+    "is_custom_licence_text",
+    "is_in_own_words",
+    "is_notice_alone",
+    "is_own_text",
+    "is_unrecognised",
+]
 __all__ += ["say_own_words", "tells_licence_beside"]
 
 log = logging.getLogger(__name__)
@@ -53,6 +59,8 @@ _RESERVED: Final = re.compile(r"all rights reserved\W*", re.IGNORECASE)
 
 #: An SPDX id, with its letters, digits, ``-``, ``.`` and ``+``, whole.
 _ID: Final = re.compile(r"[A-Za-z0-9](?:[\w.+-]*[A-Za-z0-9+])?")
+#: The id of a custom licence, not one that is made of a text.
+_CUSTOM: Final = re.compile(r"LicenseRef-(?!loom-)|DocumentRef-")
 #: The operators of an expression, which are no ids.
 _OPERATORS: Final = frozenset("and or with".split())
 #: A name or a path of a file, with the full stop of a sentence.
@@ -158,11 +166,24 @@ def _named_in_use(text: str, licences: Sequence[str], ids: Collection[str]) -> b
     return any(names_one_of(part, licences) for part in asked)
 
 
+def _ids(licences: Sequence[str]) -> set[str]:
+    """The ids that the expressions *licences* hold."""
+    words = {one for licence in licences for one in _ID.findall(licence)}
+    return {one for one in words if one.casefold() not in _OPERATORS}
+
+
+def is_custom_licence_text(licences: Sequence[str], files: int) -> bool:
+    """Whether a text in words of its own, one of so many *files*, is taken as the
+    text of the *licences* stated beside it: the only one, where each id stated is of a
+    custom licence (``LicenseRef-Acme``), whose limits are then its own."""
+    ids = _ids(licences)
+    return files == 1 and bool(ids) and all(map(_CUSTOM.match, ids))
+
+
 def _names_one_of(text: str, licences: Sequence[str]) -> bool:
     """Whether *text* names one of *licences*, or of the ids of an expression: it is
     a name of it, or has its id or its name among other words, or a name in use."""
-    words = {one for licence in licences for one in _ID.findall(licence)}
-    ids = {one for one in words if one.casefold() not in _OPERATORS}
+    ids = _ids(licences)
     if names_one_of(text, licences) or not ids.isdisjoint(_ID.findall(text)):
         return True
     found = ask_detector(

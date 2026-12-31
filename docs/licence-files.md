@@ -134,6 +134,12 @@ The conclusion stands only when the file does both:
 | `Licensed under the MIT license, for research only.` | none |
 | `See the web site.` | none |
 
+One text is taken as that of the licence stated, whatever its words are: where each
+licence stated is a custom one (`LicenseRef-Acme`, `LicenseRef-A OR LicenseRef-B`) and
+one file only is in words of its own. The licence is concluded. Two such files, or a
+listed licence stated too (`MIT AND LicenseRef-Acme`), leave none concluded. A file that
+holds a listed licence's text is another licence, and both are declared.
+
 The rule is the same for a project directory, the Hatchling hook, an sdist, a wheel,
 `loom embed-wheel`, a dependency (whose licence may be of its PyPI record; its line
 is an `INFO:` with `-v`) and an AI model. It is about the files that count as

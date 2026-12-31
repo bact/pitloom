@@ -86,8 +86,8 @@ and this project adheres to
   or 50,000 words is matched with no licence, and none is concluded ([#1053])
 - A word of limit added in an optional part of a licence's text (the `how to apply`), or
   another licence's text there, leaves none concluded ([#000])
-- A licence file of unknown words that may be further terms leaves a project, a wheel or a
-  dependency none concluded; 0.26.1 concluded the stated licence ([#000])
+- A licence file of unknown words, or one word, that may be further terms leaves a
+  project, wheel or dependency none concluded; 0.26.1 concluded its licence ([#000])
 - An AI model beside a file that names its licence or points to its text, and restricts
   nothing, keeps its conclusion ([#000])
 - A value with more than the licence's name (`MIT non-commercial`) beside that licence is

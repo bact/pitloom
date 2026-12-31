@@ -55,6 +55,7 @@ _POINTER = (
 _OWN_WORDS = b"Acme model terms. You may use this model for tea only.\n" * 3
 _MIT, _APACHE = {"LICENSE": MIT_TEXT}, {"LICENSE": APACHE_TEXT}
 _MORE = "MIT \u975e\u5546\u7528"
+_ACME = "LicenseRef-Acme"
 _TWO = {**_MIT, "COPYING": APACHE_TEXT}
 _CONFLICT = "license-conflict/license-file"
 _PASSED = "metadata-no-effect/no-license-named"
@@ -98,12 +99,14 @@ _OWN = "license-ambiguous/custom-text"
         ("gpl-3.0", {"LICENSE": b"GPL"}, ["GPL-3.0"], ["GPL-3.0-only"], []),
         ("gpl-3.0", {}, ["GPL-3.0"], ["GPL-3.0-only"], []),
         (["mit", "isc"], {"LICENSE": _OWN_WORDS}, ["ISC", "MIT"], [], [_OWN]),
+        (_ACME, {"LICENSE": _OWN_WORDS}, [_ACME], [_ACME], []),
+        (_ACME, {"LICENSE": _OWN_WORDS, "COPYING": b"Pay."}, [_ACME], [], [_OWN] * 2),
     ],
     ids="agree card-only differ list-differs list-agrees file-only silent other "
     "other-only other-pointer unknown unknown-only two-files notice notice-only "
     "nested pointer blank own-words named-differs spelling named-own-words "
     "agree-own-words other-own-words one-of-two more-words short-name proprietary name "
-    "bare-name old-id list-own-words".split(),
+    "bare-name old-id list-own-words custom-own-words custom-two-own-words".split(),
 )
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def test_a_card_and_the_files_of_its_repository(

@@ -46,6 +46,7 @@ from pitloom.extract._license_conclude import (
     Convention,
 )
 from pitloom.extract._license_own_words import (
+    is_custom_licence_text,
     is_unrecognised,
     say_own_words,
     tells_licence_beside,
@@ -157,8 +158,10 @@ def _in_own_words(model: AiModelMetadata, files: LicenceFilesRead) -> list[RootR
     """Those of *files* whose text is no known licence's, one too short to be
     any (``Acme Model Licence``) too; not one that declares a licence, or names
     one that the *model* or another file states (``GPL`` beside GPL-3.0-only), nor
-    the text that the model itself holds, a placeholder, a file with copyright
-    lines only, nor one that is not read as text or was not compared."""
+    the text that the model itself holds or of the custom licence that it states
+    (:func:`~pitloom.extract._license_own_words.is_custom_licence_text`), a
+    placeholder, a file with copyright lines only, nor one that is not read as text
+    or was not compared."""
     found = (read_alone(one, beside_stated=True) for one in files.stated)
     reads = [read for read in found if read is not None]
     beside = model.beside_licences
@@ -169,13 +172,14 @@ def _in_own_words(model: AiModelMetadata, files: LicenceFilesRead) -> list[RootR
     told = [read for read in reads if read.declares]
     named += [read.licence.value for read in told]
     paths = [read.shown for read in told if read.source]
-    return [
+    own = [
         read
         for read in reads
-        if is_unrecognised(read)
-        and same_words(read.text) not in words
-        and not tells_licence_beside(read.text, named, paths)
+        if is_unrecognised(read) and same_words(read.text) not in words
     ]
+    if is_custom_licence_text(named, len(own)):
+        return []
+    return [r for r in own if not tells_licence_beside(r.text, named, paths)]
 
 
 def _beside_own_words(

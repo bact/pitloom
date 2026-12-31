@@ -20,7 +20,11 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license_claims import conclusion_claims
 from pitloom.extract._license_conclude import Conclusion, Convention, conclude
 from pitloom.extract._license_gnu_names import is_variant_unread, respelled
-from pitloom.extract._license_own_words import is_in_own_words, tells_licence_beside
+from pitloom.extract._license_own_words import (
+    is_custom_licence_text,
+    is_in_own_words,
+    tells_licence_beside,
+)
 from pitloom.extract._license_root_read import RootLicence, RootRead, leaving_open
 from pitloom.extract._license_root_variant import variant_beside
 from pitloom.extract._license_statement import LicenseStatement
@@ -59,11 +63,14 @@ def _is_open(read: RootRead, stated: Sequence[RootRead]) -> bool:
     known = [(one, r) for r in stated if (one := r.statement.expression) is not None]
     if not known or not is_in_own_words(read):
         return False
+    licences = [one for one, _ in known]
     paths = [r.statement.path for _, r in known if r.statement.path is not None]
     if len(paths) == len(known):
         return True
+    if is_custom_licence_text(licences, sum(map(is_in_own_words, stated))):
+        return False
     files = [str(PurePosixPath(path)) for path in paths]
-    return not tells_licence_beside(read.text, [one for one, _ in known], files)
+    return not tells_licence_beside(read.text, licences, files)
 
 
 def _is_of_a_file_alone(stated: Sequence[RootRead], conclusion: Conclusion) -> bool:

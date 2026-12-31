@@ -222,7 +222,7 @@ def test_a_value_that_tells_of_a_licence_keeps_pypi_out(
         (
             "License: Dual\n",
             {"licenses/LICENSE": b"Dual\n", "licenses/LICENSE-MIT": MIT_TEXT},
-            _MIT,
+            _OPEN_MIT,
         ),
         # a listed file is the package's own terms by its name only
         ("", {"licenses/TERMS.txt": _OWN}, Said([], [], None, [])),

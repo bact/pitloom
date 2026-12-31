@@ -190,7 +190,9 @@ def with_blocking(
     without = conclude(rest) if unread else None
     if without is None:
         return given
-    blocking = tuple(r for r in unread if conclude([*rest, r]) is None)
+    # each would leave it alone, and all of them together do not: all are why
+    alone = tuple(r for r in unread if conclude([*rest, r]) is None)
+    blocking = alone or unread
     # as stated (``GPL-2.0``), whichever variant would be concluded
     beside = given.stated[0] if len(set(given.stated)) == 1 else without.value
     return given._replace(blocking=blocking, without_them=beside)

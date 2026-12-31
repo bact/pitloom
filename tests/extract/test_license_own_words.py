@@ -15,16 +15,27 @@ from __future__ import annotations
 import logging
 import time
 from pathlib import Path
+from typing import Any
 
 import pytest
 
+from pitloom.assemble import generate_model_sbom
 from pitloom.extract._license_limits import restricts
 from pitloom.extract._license_own_words import (
     is_notice_alone,
     tells_licence_beside,
 )
-from pitloom.logging_config import CODE_ATTR
-from tests._root_licence import APACHE_TEXT, MIT_TEXT, ROUTES, Sources, said
+from pitloom.logging_config import CODE_ATTR, detail_lines
+from tests._installed_dependency import install, library_graph, package_id
+from tests._root_licence import (
+    APACHE_TEXT,
+    MIT_TEXT,
+    ROUTES,
+    Sources,
+    graph_of_sbom,
+    said,
+)
+from tests._wheel_models import safetensors_bytes
 
 pytestmark = pytest.mark.platform
 
@@ -229,6 +240,66 @@ def test_the_licence_stated_beside_a_file_in_its_own_words(
     warned = [r for r in caplog.records if r.levelno == logging.WARNING]
     codes = [getattr(r, CODE_ATTR, "") for r in warned]
     assert codes == ["license-ambiguous/custom-text"] * is_open
+
+
+_TERMS = b"Acme terms.\nThis software is proprietary. You may not sell it.\n"
+_MORE_TERMS = b"More terms of Acme.\nPay the author.\n"
+
+
+@pytest.mark.parametrize("route", [*ROUTES, "dependency", "model"])
+@pytest.mark.parametrize(
+    ("stated", "files", "is_open"),
+    [
+        ("LicenseRef-Acme", {"LICENSE": _TERMS}, False),
+        ("LicenseRef-A OR LicenseRef-B", {"LICENSE": _TERMS}, False),
+        ("LicenseRef-Acme", {"LICENSE": _TERMS, "LICENSE-B": _MORE_TERMS}, True),
+        ("MIT AND LicenseRef-Acme", {"LICENSE": _TERMS}, True),
+        ("LicenseRef-loom-text-0123456789abcdef", {"LICENSE": _TERMS}, True),
+    ],
+    ids="one two-ids two-files listed-too made-of-a-text".split(),
+)
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_a_custom_licence_beside_its_own_text(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    route: str,
+    stated: str,
+    files: dict[str, bytes],
+    is_open: bool,
+) -> None:
+    headers = f"License-Expression: {stated}\n"
+    subject = None
+    with caplog.at_level(logging.INFO, logger="pitloom"), detail_lines(True):
+        if route == "dependency":
+            listed = {f"licenses/{name}": text for name, text in files.items()}
+            site = install(tmp_path / "site", headers, listed)
+            monkeypatch.syspath_prepend(str(site))
+            graph = library_graph(tmp_path, read_files=True)
+            subject = package_id(graph)
+        elif route == "model":
+            graph = _model_graph(tmp_path / "m", stated, files)
+            (subject,) = [e["spdxId"] for e in graph if e["type"] == "ai_AIPackage"]
+        else:
+            sources = Sources(f'license = "{stated}"\n', headers, files)
+            graph = ROUTES[route](tmp_path, sources)
+    found = said(graph, subject)
+    assert found.declared == [stated]
+    assert found.concluded == ([] if is_open else [stated])
+    codes = [getattr(r, CODE_ATTR, "") for r in caplog.records]
+    assert codes.count("license-ambiguous/custom-text") == is_open * len(files)
+
+
+def _model_graph(
+    folder: Path, stated: str, files: dict[str, bytes]
+) -> list[dict[str, Any]]:
+    pytest.importorskip("safetensors")
+    folder.mkdir()
+    data = safetensors_bytes(metadata={"k": "v", "modelspec.license": stated})
+    (folder / "m.safetensors").write_bytes(data)
+    for name, text in files.items():
+        (folder / name).write_bytes(text)
+    return graph_of_sbom(generate_model_sbom(folder))
 
 
 def test_a_listed_licence_file_needs_no_licence_file_s_name(tmp_path: Path) -> None:
