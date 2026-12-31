@@ -44,6 +44,7 @@ __all__ = [
     "model_licence_record",
     "names_no_licence_value",
     "stated_read",
+    "states_another_licence",
 ]
 
 
@@ -95,6 +96,66 @@ def differing_licences(own: Sequence[str], others: Sequence[str]) -> tuple[str, 
         for text in others
         if not names_no_licence_value(text)
         and not any(_agree(one, text) for one in own)
+    )
+
+
+#: Words that name no licence: they point to one, or say that there is one.
+_NAMING_NONE = frozenset(
+    "a an and any approved are as at available below by card check custom description "
+    "details dual file files follows for free full found given here in info "
+    "information is it license licence licensed licences licenses "
+    "licensing link many model more multiple n/a none not of on open or osi other our "
+    "page please provided read readme refer repo repository see several source "
+    "specified stated tba tbd terms text the this to todo under undefined "
+    "unknown unspecified unstated use various website with".split()
+)
+_WORD = re.compile(r"[^\s()\[\]{}<>\"',;:]+")
+_FILE_NAME = re.compile(r"(licen[cs]e|copying|readme)\.\w+", re.IGNORECASE)
+_CHOICE = re.compile(r"\s+(?:and|or)\s+|[/,;&]", re.IGNORECASE)
+#: The end of an id that its bare name (``CC-BY-NC``, ``GPL``) does not have.
+_VERSION = re.compile(r"-v?\d[\d.]*(-only|-or-later)?$")
+
+
+def _name_in(text: str) -> str:
+    """The words of *text* that may name a licence; none in ``see LICENSE``."""
+    words = [word.strip(".!?*-_") for word in _WORD.findall(text)]
+    return " ".join(
+        word
+        for word in words
+        if word
+        and word.casefold() not in _NAMING_NONE
+        and _FILE_NAME.fullmatch(word) is None
+    )
+
+
+def _is_named_by(name: str, found: str) -> bool:
+    """Whether *name*, words of a value, is the name of the licence *found*,
+    in any spelling, its version stated or not."""
+    plain = re.sub(r"^gnu\s+", "", name, flags=re.IGNORECASE)
+    return (
+        _agree(name, found)
+        or _agree(plain, found)
+        or _spelling(name) == _spelling(_VERSION.sub("", found))
+    )
+
+
+def states_another_licence(
+    text: str, found: Sequence[str], file_names: Sequence[str]
+) -> bool:
+    """Whether *text*, the licence a model states, is no SPDX id and names a
+    licence (``llama3``) that is none of those *found* in its licence files, whose
+    names are *file_names*. Not a value that names none (``other``, ``Dual``,
+    ``see LICENSE``, a link to one of the files), nor one that names one found
+    (``Apache``, ``MIT (see LICENSE)``, ``MIT or Acme``)."""
+    if not found or names_no_licence_value(text) or _read(text).expression:
+        return False
+    is_link = "://" in text
+    if is_link and text.rstrip("/").rpartition("/")[2] in file_names:
+        return False
+    parts = [text] if is_link else [text, *_CHOICE.split(text)]
+    names = [name for part in parts if (name := _name_in(part))]
+    return bool(names) and not any(
+        _is_named_by(name, one) for name in (text, *names) for one in found
     )
 
 

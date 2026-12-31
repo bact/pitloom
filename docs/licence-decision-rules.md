@@ -270,6 +270,11 @@ the model's own folder is another
 - two that differ: each is declared, none is concluded, with a `conflict` and
   one `WARNING:` for each file or card that differs from the model file. So it
   is for a card that differs, read with `--enrich`, whatever the files state;
+- a name that is no SPDX id (`llama3`, `gemma`, `proprietary`), beside a licence
+  file of another licence: they differ, and each is declared, the name as
+  written. A name of the file's licence in any spelling (`Apache License 2.0`,
+  `MIT (see LICENSE)`) agrees with it, and a value that names none (`Dual`,
+  `see LICENSE`) is passed over, with one `INFO:`;
 - a list of licences that does not say how they combine (a card with
   `[mit, apache-2.0]`): each is declared, none is concluded. That is no
   difference, so there is no `conflict` and no line, unless a licence file

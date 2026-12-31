@@ -108,6 +108,12 @@ None has a concluded licence today.
    with a `WARNING:`. Built for models only, for any such text, however short
    (`_beside_own_words` in `_model_licences.py`), until the shared rule, built
    apart, lets the harmless ones through on every route.
+   A name that is no SPDX id (`llama3`) beside a file of another licence differs
+   from it (ruled 2026-12-31): both declared, none concluded, one `WARNING:`
+   (`states_another_licence`). Of the 193 Hub models with one stated licence and
+   a file, none moves: beside each of the 27 such names is a file that is no
+   known licence's text. A name LicenseID does not know as one of the
+   file's (`Expat` beside MIT) differs too.
 7. `other` with a file in words of its own: the whole text is declared.
 
 ## Built for local models (7.2f)

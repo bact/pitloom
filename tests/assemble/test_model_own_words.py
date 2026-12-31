@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """A licence file in words of its own beside a model that states a licence, by
-each source of that licence, and the folder that a library caller gives.
+each source of that licence; a licence stated by a name that is no SPDX id; and
+the folder that a library caller gives.
 
 See also: tests/assemble/test_model_licences.py (the rules, case by case).
 """
@@ -23,7 +24,7 @@ from pitloom.messages import CodedFileNotFoundError, CodedTypeError
 from tests._author_routes import isolate
 from tests._code_records import coded
 from tests._license_graph import license_targets
-from tests._root_licence import MIT_TEXT
+from tests._root_licence import APACHE_TEXT, MIT_TEXT
 from tests._wheel_models import safetensors_bytes
 from tests.extract.ai_model.gguf_builders import gguf_file, text_kv
 
@@ -111,6 +112,48 @@ def test_none_is_concluded_beside_a_text_of_its_own(
         for one in json.loads(e["statement"]).get("source_outcome", ())
     ]
     assert [one.split(" | ")[0] for one in outcomes] == [f"Source: {file}"]
+
+
+_DIFFERS = "license-conflict/license-file"
+
+
+@pytest.mark.parametrize(
+    ("own", "files", "declared", "concluded", "said"),
+    [
+        ("llama3", [APACHE_TEXT], ["Apache-2.0", "llama3"], [], [_DIFFERS]),
+        (
+            "llama3",
+            [APACHE_TEXT, MIT_TEXT],
+            ["Apache-2.0", "MIT", "llama3"],
+            [],
+            [_DIFFERS],
+        ),
+        ("llama3", [APACHE_TEXT, _OWN], ["Apache-2.0", "llama3"], [], [_DIFFERS]),
+        ("apache", [APACHE_TEXT], ["Apache-2.0"], ["Apache-2.0"], []),
+        ("Apache License 2.0", [APACHE_TEXT], ["Apache-2.0"], ["Apache-2.0"], []),
+        ("see LICENSE", [APACHE_TEXT], ["Apache-2.0"], ["Apache-2.0"], []),
+    ],
+    ids=["differs", "two-files", "own-text-too", "bare-name", "full-name", "pointer"],
+)
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_a_name_that_is_no_id_beside_a_known_text(
+    own: str,
+    files: list[bytes],
+    declared: list[str],
+    concluded: list[str],
+    said: list[str],
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    folder = _safetensors(tmp_path / "m", own)
+    for name, text in zip(("LICENSE", "LICENSE-B"), files, strict=False):
+        (folder / name).write_bytes(text)
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        graph = json.loads(generate_model_sbom(folder))["@graph"]
+    assert sorted(license_targets(graph, _KINDS[:1])) == declared
+    assert license_targets(graph, _KINDS[1:]) == concluded
+    warned = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert [getattr(r, "pitloom_code", None) for r in warned] == said
 
 
 def test_the_licence_folder_a_caller_gives(
