@@ -77,7 +77,7 @@ def test_a_link_out_is_not_read_but_into_the_hub_cache(tmp_path: Path) -> None:
         (cached, "../../blobs/abc"),
     ):
         folder.mkdir(parents=True)
-        (folder / "LICENSE").symlink_to(target)
+        (folder / "LICENSE").symlink_to(Path(target))  # Windows follows no "/"
     out = read_target_licences(tmp_path / "m")
     assert (out.stated, len(out.tried.outcomes)) == ((), 1)
     assert _labels(cached) == ["LICENSE"]
@@ -92,7 +92,7 @@ def test_a_link_out_is_said_to_leave_the_model(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, *, in_clone: bool
 ) -> None:
     folder = _write(_write(tmp_path, "LICENSE") / "m", "model")
-    (folder / "LICENSE").symlink_to("../LICENSE")
+    (folder / "LICENSE").symlink_to(Path("../LICENSE"))
     clone = reading_remote_clone(str(tmp_path)) if in_clone else nullcontext()
     with caplog.at_level(logging.WARNING), clone:
         assert not _labels(folder)
@@ -139,7 +139,7 @@ def test_a_link_beside_a_model_of_a_clone_is_not_followed(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     folder = _write(_write(tmp_path, "LICENSE") / "m", "m.gguf")
-    (folder / "LICENSE").symlink_to("../LICENSE")
+    (folder / "LICENSE").symlink_to(Path("../LICENSE"))
     with reading_remote_clone(str(folder)):
         assert not _beside(caplog, folder / "m.gguf", "m.gguf")
     assert _beside(caplog, folder / "m.gguf", "m.gguf") == ["FILE=LICENSE"]
@@ -211,7 +211,7 @@ def test_a_model_that_is_a_directory_has_its_own_files_too(tmp_path: Path) -> No
 @pytest.mark.skipif(not CAN_SYMLINK, reason="no symlink privilege")
 def test_a_link_out_of_the_target_in_a_directory_model(tmp_path: Path) -> None:
     _write(tmp_path, "LICENSE", "m/s/model")
-    (tmp_path / "m" / "s" / "LICENSE").symlink_to("../../LICENSE")
+    (tmp_path / "m" / "s" / "LICENSE").symlink_to(Path("../../LICENSE"))
     found = read_target_licences(tmp_path / "m", tmp_path / "m" / "s")
     assert (found.stated, len(found.tried.outcomes)) == ((), 1)
 
