@@ -84,6 +84,8 @@ and this project adheres to
   30 s each; those left are named (`[over-cap]`) ([#1053])
 - A licence file is read up to 1 MiB, before 256 KiB; a text of over 400,000 characters
   or 50,000 words is matched with no licence, and none is concluded ([#1053])
+- A word of limit added in an optional part of a licence's text (the `how to apply`), or
+  another licence's text there, leaves none concluded ([#000])
 
 ### Fixed
 
@@ -1105,6 +1107,7 @@ and this project adheres to
 [#1051]: https://github.com/bact/pitloom/pull/1051
 [#1052]: https://github.com/bact/pitloom/pull/1052
 [#1053]: https://github.com/bact/pitloom/pull/1053
+[#000]: https://github.com/bact/pitloom/pull/000
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#1029]: https://github.com/bact/pitloom/pull/1029

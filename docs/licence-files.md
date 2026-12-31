@@ -192,7 +192,10 @@ A word added, left out or changed counts. These do not:
   letters or in capitals (`academic use`, `INTERNAL PURPOSES`; not `Browser
   Use`, but in an HTML file, nor the `for use in the` or `for use with the` before a
   product that ends in `framework`, `kernel`, `library`, `package`, `project`,
-  `server` or `toolkit`);
+  `server` or `toolkit`). In a part that may be left out (the `how to apply` after
+  the terms of Apache-2.0 or a GNU licence), only a word of limit, use, purpose or
+  time that is added counts (`for non-commercial use only`, another licence's text),
+  not one that says which versions may be used (`version 3 only`);
 - the address of the Free Software Foundation, old or new, a link, whatever it
   says, and years added.
 
@@ -206,6 +209,8 @@ A word added, left out or changed counts. These do not:
   found, nor is `Academic Use` with capitals in a holder's name, a limit in or before
   the name of such a product (`for use in the evaluation server`, `for use in the
   home or a school project`), nor a number left out;
+- a term taken away or in other words in a part that may be left out (`makes
+  representations` for `makes no representations` in HPND);
 - a text that LicenseID ranks alike for two licences is a
   [tie](message-codes-licences.md#license-ambiguoustie), which a stated licence
   settles, unless a word of that licence is changed; with none stated the text is

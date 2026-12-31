@@ -9,12 +9,14 @@ LicenseID's :meth:`licenseid.LicenseDetector.compare` gives every difference
 between a text and the List text of one licence, with no verdict
 (:class:`licenseid.comparetypes.TextRun`). :func:`is_changed_run` is the
 verdict on one: a word inside the terms that is added, missing or another
-counts, unless it is one of a few harmless kinds or a matter of form.
+counts, unless it is one of a few harmless kinds or a matter of form. Where a name
+may stand, and in a part the template marks optional, a word of limit counts.
 :func:`word_check` asks for the differences and names the first that counts.
 
-What it does not find: a term beside the licence's text, and one in other
-words where a name may stand (``Neither the name of Acme (Germans excluded)
-nor``, ``Academic Use``).
+What it does not find: a term beside the licence's text; in an optional part, one
+taken away or in other words (``makes representations``); and one in other words
+where a name may stand (``Neither the name of Acme (Germans excluded) nor``,
+``Academic Use``).
 
 See also: :mod:`pitloom.extract._license_statement` (the reading that asks) and
 :mod:`pitloom.extract._license_texts_held` (the answers kept).
@@ -86,6 +88,17 @@ _TERM_WORDS_OF_NOTICE: Final = _TERM_WORDS | {"non", "not"}
 _NAME_WORDS: Final = frozenset(
     "charge commercial cost fee paid pay permit price resale sale sell".split()
 )
+#: Those that a text may add where the template marks a part optional (the ``how to
+#: apply`` of a GNU licence): not those that a company, a notice or the statement of
+#: a holder has there (``Acme Limited``, ``does not waive``, ``unless required by``).
+_TERM_WORDS_OPTIONAL: Final = (_TERM_WORDS | _USE_WORDS) - {"except", "unless"}
+#: A term of limit in two words, each of which says nothing alone.
+_NOT_ALLOWED: Final = re.compile(r"\bmay not\b|\bnot for\b")
+#: The words that say which versions a GNU licence has, in its notice: ``version 3 of
+#: the License only``, ``and no later version``.
+_VERSION_WORDS: Final = frozenset(
+    "and any but later license no not of only or the version".split()
+)
 #: How many more words than the licence's a name may have, where the template
 #: does not take it.
 _LONGEST_NAME: Final = 12
@@ -142,10 +155,10 @@ class WordCheck(NamedTuple):
     the three: no difference counts. *file* is empty when the words cannot be
     shown as they are written (an HTML file has no places in its text; the text
     holds a credential, or is too long to look for one). For a word of limit
-    where a name may stand, *licence* is ``None``: the word is added to the
-    name. *place*: where in the text the licence was found, its start and end, if
-    LicenseID tells it. *size*: how many words the differences that count have, on
-    the longer side of each, which tells the closer of two licences."""
+    where a name may stand, or in an optional part, *licence* is ``None``: the
+    word is added. *place*: where in the text the licence was found, its start and
+    end, if LicenseID tells it. *size*: how many words the differences that count
+    have, on the longer side of each, which tells the closer of two licences."""
 
     licence: str | None = None
     file: str | None = None
@@ -268,6 +281,23 @@ def _limits(run: TextRun) -> set[str]:
     return limits
 
 
+def _limits_added(run: TextRun) -> set[str]:
+    """The words of limit that the file adds in a part that the template marks
+    optional; none for a copyright notice, nor for which versions may be used."""
+    given = _words(run["file_words"])
+    if run["place"] != "optional" or run["copyright"] or _VERSION_WORDS >= set(given):
+        return set()
+    new = set(given) - set(_words(run["license_text"]))
+    denied = {"not"} if _NOT_ALLOWED.search(" ".join(given)) else set()
+    return new & (_TERM_WORDS_OPTIONAL | denied)
+
+
+def _limits_of(run: TextRun) -> set[str]:
+    """The words of limit for which alone *run* counts: where a name may stand
+    (:func:`_limits`), or in an optional part (:func:`_limits_added`)."""
+    return _limits(run) if _is_of_name(run) else _limits_added(run)
+
+
 def _is_too_long(run: TextRun) -> bool:
     """Whether the file has more words than a name has, where the template does
     not take them."""
@@ -294,7 +324,7 @@ def is_changed_run(run: TextRun) -> bool:
     if run["kind"] != "filled" and (
         run["kind"] == "omitted" or run["place"] != "inside"
     ):
-        return False
+        return bool(_limits_added(run))
     licence, file = _words(run["license_text"]), _words(run["file_words"])
     return not _is_harmless(licence, file) and not _is_form(run, licence, file)
 
@@ -391,15 +421,15 @@ def _holds_secret(text: str) -> bool:
 
 def _written(text: str, run: TextRun) -> str | None:
     """The words of *text* that *run* is, as written, on one line, the first and
-    the last whole, with no mark at either end. Of words where a name may stand,
-    those about the first word of limit. ``None`` with no words; empty when their
-    place is not known, or *text* holds a credential."""
+    the last whole, with no mark at either end. Of words where a name may stand, or
+    in an optional part, those about the first word of limit. ``None`` with no
+    words; empty when their place is not known, or *text* holds a credential."""
     start, end = run["start"], run["end"]
     if not run["file_words"]:
         return None
     if start is None or end is None or _holds_secret(text):
         return ""
-    limits = "|".join(sorted(_limits(run))) if _is_of_name(run) else ""
+    limits = "|".join(sorted(_limits_of(run)))
     limit = re.compile(rf"\b(?:{limits})\b", re.IGNORECASE).search(text, start, end)
     if limits and limit is not None:
         start = max(start, limit.start() - _SHOWN_BESIDE)
@@ -450,9 +480,8 @@ def word_check(detector: LicenseDetector, text: str, licence: str) -> WordCheck:
         place = (start, end)
     if changed is None:
         return WordCheck(place=place)
-    is_name = _is_of_name(changed) and bool(_limits(changed))
     return WordCheck(
-        None if is_name else changed["license_text"],
+        None if _limits_of(changed) else changed["license_text"],
         _written(text, changed),
         place=place,
         size=sum(map(_size, counted)),

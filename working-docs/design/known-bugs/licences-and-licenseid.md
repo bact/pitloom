@@ -321,3 +321,9 @@ entries are in
 - [ ] **A card's `-or-later` beside the plain text of the GPL differs in a merge
   (low).** One run concludes it, a merge concludes none.
   *Found 2026-12-31, review.*
+- [ ] **A changed term in an optional part of a licence is found only by an added word
+  of limit (low).** `makes representations` or `makes strong representations` for
+  `makes no representations` in HPND: concluded `HPND`. Counting every difference
+  there but in the title and the appendix would find them; it needs a way to tell the
+  appendix (in at least 20 of 25 files the difference is the wording of a GNU `how to apply`).
+  *Found 2026-12-31.*
