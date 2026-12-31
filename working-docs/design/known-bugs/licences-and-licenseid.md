@@ -268,3 +268,19 @@ entries are in
 - [ ] **With no LicenseID database a model's `MIT 2.0` is taken for `MIT` (low).** So
   is `BSD 2` for `BSD-3-Clause`: the versions are not compared.
   *Found 2026-12-31, review.*
+- [ ] **A merge knows fewer names of a licence than one run (S).** A folder with an
+  MIT file and a card that states `Expat`, `MIT (see LICENSE)` or `see LICENSE`
+  concludes `MIT` with `--enrich`; its SBOM merged with the card's fragment
+  concludes none, with a `WARNING:`. The merge calls `differing_licences` only, not
+  `states_another_licence`; one function is to serve both, *only* and *or later*
+  told apart in it. For 0.26.2. *Found 2026-12-31, review.*
+- [ ] **Not every placeholder of a model gives way to a file in its own words (S).**
+  `TBD`, `-`, `?`, `undefined`, `Unspecified`, `see LICENSE` and `license` are
+  declared, and the file's text is not, unlike beside `other`. For 0.26.2.
+  *Found 2026-12-31, review.*
+- [ ] **A model card's `license_name` is not used with `license: other` alone (S).**
+  With no licence file `other` is declared, not the name, on the Hub and with
+  `--enrich`. For 0.26.2. *Found 2026-12-31, review.*
+- [ ] **In a merge a placeholder stands beside a licence (low).** A model's `other` or
+  `N/A` of one document is declared beside the `MIT` of another, with one more
+  `WARNING:` for the id `License-1`. For 0.26.2. *Found 2026-12-31, review.*
