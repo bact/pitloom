@@ -122,6 +122,10 @@ and this project adheres to
   dimension has a `not-measured` claim with the reason ([#1040])
 - A Keras HDF5 model of Keras 1 gives its layer count and input shape, and a
   Keras 2 `Sequential` built after it was made its input shape ([#1040])
+- A dependency of `setup.cfg` or `setup.py` whose version number or marker is over
+  a cap is no longer left out: the SBOM has its name, as for `[project]` ([#1041])
+- An sdist Python cannot read, given as a project, is refused with a line that
+  names it, and the member (`[sdist-unreadable]`) ([#1041])
 - A changed text of a licence the metadata states, beside another whole text in one
   file, no longer leaves it concluded: it is a near miss ([#000])
 - Comparing the texts of licence files is capped, per file and per package; past
@@ -1044,6 +1048,7 @@ and this project adheres to
 [#1022]: https://github.com/bact/pitloom/pull/1022
 [#1032]: https://github.com/bact/pitloom/pull/1032
 [#1040]: https://github.com/bact/pitloom/pull/1040
+[#1041]: https://github.com/bact/pitloom/pull/1041
 [#000]: https://github.com/bact/pitloom/pull/000
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014

@@ -4,9 +4,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The families of the message reference page "Wheels" (``wheels`` in
-:data:`~pitloom.messages.TOPIC_TITLES`): a wheel refused as a whole, its own
-``.dist-info`` directory, and an archive member left out or renamed; their
-entries, their lines and the helpers that say them.
+:data:`~pitloom.messages.TOPIC_TITLES`): a wheel or an sdist refused as a
+whole, a wheel's own ``.dist-info`` directory, and an archive member left out
+or renamed; their entries, their lines and the helpers that say them.
 
 See also: :mod:`pitloom.messages` (the mechanism),
 :mod:`pitloom.messages.wheel_sboms` (an SBOM embedded in a wheel) and
@@ -46,6 +46,12 @@ from pitloom.messages._archive_members_say import (
     warn_shared_paths,
 )
 from pitloom.messages._fields_wheels import SHOWN_NAMES, exception_label
+from pitloom.messages._sdists import (
+    SDIST_MEMBER_LINE,
+    SDIST_UNOPENABLE_LINE,
+    SDIST_UNREADABLE,
+)
+from pitloom.messages._sdists_say import refuse_unreadable_sdist
 from pitloom.messages._wheels import (
     ALLOW_SIGNED_NAMES,
     DIST_INFO_AMBIGUOUS,
@@ -145,6 +151,11 @@ __all__ = [
     "OVERWRITTEN_COPY_LINE",
     "OVERWRITTEN_LINE",
     "SAME_INSTALL_NAME_LINE",
+    "SDIST_MEMBER_LINE",
+    "SDIST_NAME_CONFLICT",
+    "SDIST_NAME_LINE",
+    "SDIST_UNOPENABLE_LINE",
+    "SDIST_UNREADABLE",
     "SEVERAL_MATCH_LINE",
     "SEVERAL_MATCH_WARNING_LINE",
     "SEVERAL_NONE_MATCH_LINE",
@@ -153,16 +164,14 @@ __all__ = [
     "SHADOWED_LINE",
     "SHARED_PATHS_LINE",
     "SHOWN_NAMES",
-    "SDIST_NAME_CONFLICT",
-    "SDIST_NAME_LINE",
     "SIGNATURE_REMOVED_LINE",
     "SIGNED_LINE",
     "UNOPENABLE_LINE",
     "UNSAFE_COPY_LINE",
     "UNSAFE_LINE",
     "WHEEL_INVALID",
-    "WHEEL_NAME_LINE",
     "WHEEL_NAME_CONFLICT",
+    "WHEEL_NAME_LINE",
     "WHEEL_REFUSED",
     "WHEEL_UNREADABLE",
     "WHEEL_UNUSABLE",
@@ -177,6 +186,7 @@ __all__ = [
     "refuse_signed",
     "refuse_unopenable",
     "refuse_unreadable_member",
+    "refuse_unreadable_sdist",
     "say_signature_removed",
     "warn_archive_member",
     "warn_dist_info",
