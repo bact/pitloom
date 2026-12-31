@@ -23,7 +23,11 @@ from typing import TYPE_CHECKING, Final
 
 from licenseid.urlkey import url_key
 
-from pitloom.extract._license_gnu_names import respelled, says_later
+from pitloom.extract._license_gnu_names import (
+    names_gnu_licence,
+    respelled,
+    says_later,
+)
 from pitloom.extract._license_text_match import ask_detector
 from pitloom.extract._license_words import listed_name
 from pitloom.extract._model_licence_conflict import (
@@ -81,6 +85,12 @@ _NAME_PART: Final = re.compile(r"\d+(?:\.\d+)*|[^\W\d_]+|\+")
 #: More characters than a licence's name, on a line of its own, has. A longer text
 #: is not compared as a name, which the patterns here rely on for their time.
 _NAME_CHARACTERS: Final = 200
+#: ``or any later version`` of any licence, or the ``+`` of ``v3+``.
+_LATER: Final = re.compile(
+    r"\b(?:and|or)\W+(?:at\s+your\s+option\W+)?(?:any\s+)?(?:higher|later|newer)\b"
+    r"|\d\+",
+    re.IGNORECASE,
+)
 _ONLY: Final = re.compile(r"\bonly\b", re.IGNORECASE)
 _URL: Final = re.compile(r"\w+://[^\s()<>\[\]\"']+")
 _LANGUAGE: Final = re.compile(r"\.[a-z]{2}(?=\.html$)")
@@ -164,7 +174,11 @@ def _is_beyond(text: str, found: Sequence[str]) -> bool:
     if len(text) >= _NAME_CHARACTERS:
         return True
     is_later = any(one.endswith(("-or-later", "+")) for one in found)
-    return bool(_ONLY.search(text)) if is_later else says_later(text)
+    if is_later:
+        return _ONLY.search(text) is not None
+    if names_gnu_licence(text):
+        return says_later(text)
+    return _LATER.search(text) is not None
 
 
 def _gnu_licence(text: str) -> str | None:

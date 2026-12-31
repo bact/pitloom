@@ -21,7 +21,7 @@ from pitloom.extract._license_statement import (
     read_statement,
 )
 
-__all__ = ["is_later_unread", "respelled", "says_later"]
+__all__ = ["is_variant_unread", "names_gnu_licence", "respelled", "says_later"]
 
 #: The GNU names LicenseID does not read, and what may stand after or round one, in
 #: the order to replace them.
@@ -73,14 +73,21 @@ _GNU_SPELLINGS: Final = (
 )
 #: What says that a later version may be used; the ``+`` is that of ``v3 +``.
 _LATER: Final = re.compile(
-    r"\b(?:later|newer|higher)\b|\bor (?:any )?(?:above|greater)\b|\d ?\+|>=|\u2265",
+    r"\b(?:later|newer|higher|subsequent|future|(?:more|most) recent|thereafter"
+    r"|successors?|superior|upwards?|onwards?|minimum|at least)\b"
+    r"|(?:\b(?:or|and)|&) (?:any )?(?:above|greater|up)\b"
+    r"|\d ?\+|> ?=? ?(?:v|version )?\d|\u2265",
     re.IGNORECASE,
 )
-#: What says that none may.
+#: What says that none may; not ``not only v3 but later versions``.
 _NOT_LATER: Final = re.compile(
-    r"\b(?:no|not|nor)\b(?: \w+){0,3} (?:later|newer|higher)\b", re.IGNORECASE
+    r"\b(?:no|not|nor|never|without)\b(?! (?:just|only)\b)(?: \w+){0,3}"
+    r" (?:later|newer|higher)\b",
+    re.IGNORECASE,
 )
-_GNU: Final = re.compile(r"(?:gpl|gfdl)(?![a-z])", re.IGNORECASE)
+_ONLY: Final = re.compile(r"\bonly\b", re.IGNORECASE)
+#: An abbreviation of a GNU licence, its version glued to it or not (``GPLv3``).
+_GNU: Final = re.compile(r"(?:gpl|gfdl)(?=v[ .]?\d|version|[^a-z]|$)", re.IGNORECASE)
 
 
 def _abbreviated(text: str) -> str:
@@ -110,13 +117,28 @@ def says_later(text: str) -> bool:
     return bool(_LATER.search(_NOT_LATER.sub(" ", " ".join(text.split()))))
 
 
-def is_later_unread(statements: Iterable[LicenseStatement]) -> bool:
+def names_gnu_licence(text: str) -> bool:
+    """Whether *text*, a value, names a GNU licence, in full or not."""
+    return _GNU.search(_abbreviated(text)) is not None
+
+
+def _is_of_the_other_variant(text: str, licence: str) -> bool:
+    """Whether *text* allows the later versions and *licence*, an expression, has
+    one version *only*; or *text* allows none and *licence* does."""
+    if says_later(text):
+        return "-only" in licence
+    allows_none = _NOT_LATER.search(" ".join(text.split())) or _ONLY.search(text)
+    return allows_none is not None and "-or-later" in licence
+
+
+def is_variant_unread(statements: Iterable[LicenseStatement], licence: str) -> bool:
     """Whether one of *statements*, values read as no licence, names a GNU licence
-    and allows its later versions in words that :func:`respelled` does not read
-    (``any later version of the GPL v3``): its licence is not one version only."""
+    and, in words that :func:`respelled` does not read (``any later version of the
+    GPL v3``), the other variant than that of *licence*, an expression that would
+    be concluded."""
     return any(
-        says_later(written)
-        and _GNU.search(_abbreviated(written)) is not None
+        _is_of_the_other_variant(written, licence)
+        and names_gnu_licence(written)
         and respelled(one) is None
         for one in statements
         if (written := one.written)

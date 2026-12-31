@@ -77,6 +77,11 @@ entries are in
 
 ### Found in review rounds, not yet prioritised
 
+- [ ] **Two classifiers, one a bare "GPL", hide a value of another version (low).**
+  `GNU General Public License, version 3 or later` with the MIT and the
+  `GNU General Public License (GPL)` classifiers, beside the GPL-2.0 text: none is
+  concluded, but the value is not declared and there is no conflict record;
+  `GPL-3.0-or-later` in its place has both. *Found 2026-12-31, review.*
 - [ ] **Per-operand licence provenance is not built (S).** A compound with one
   respelt part (`Apache2 OR MIT`) is read as an expression (#437, #440); the
   design's per-operand results (`Resolution-n`,

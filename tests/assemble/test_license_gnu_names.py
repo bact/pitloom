@@ -17,9 +17,11 @@ from pathlib import Path
 import pytest
 
 from pitloom.assemble import generate_project_sbom
+from pitloom.core.config import PitloomConfig
 from pitloom.extract._license_declared import names_another_licence
 from pitloom.extract._license_gnu_names import (
     _abbreviated,
+    is_variant_unread,
     respelled,
     says_later,
 )
@@ -38,6 +40,7 @@ from tests._root_licence import (
     Sources,
     graph_of_sbom,
     said,
+    write_project,
 )
 
 pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")]
@@ -153,6 +156,15 @@ def test_what_is_more_or_less_than_a_name(value: str, licence: str | None) -> No
         ("any later version of the GNU Lesser GPL v3", []),
         ("GNU LGPL v3 or later, non-commercial use only", []),
         ("GNU LGPL v3 or above for Acme", []),
+        ("LGPLv3 or later, non-commercial use only", []),
+        ("any later version of the LGPLv3", []),
+        ("GNU LGPLv3+ (non-commercial)", []),
+        ("GNU LGPL v3 and up", []),
+        ("at least GNU LGPL v3", []),
+        ("GNU LGPL (> 2)", []),
+        ("GNU LGPL v3 or any subsequent version", []),
+        ("GNU LGPL, not just v3 but later versions", []),
+        ("GNU LGPL v3 only, never later", ["LGPL-3.0-only"]),
         # says that no later one may be used
         ("GNU LGPL v3, no later version", ["LGPL-3.0-only"]),
         ("GNU LGPL v3 and not any later version", ["LGPL-3.0-only"]),
@@ -171,6 +183,57 @@ def test_a_later_version_in_words_not_read_leaves_the_licence_open(
     )
     found = said(ROUTES[route](tmp_path, sources))
     assert found.concluded == concluded
+
+
+@pytest.mark.parametrize(
+    ("value", "concluded"),
+    [
+        ("GNU LGPL v3, no later version", []),
+        ("LGPLv3 for Acme only", []),
+        ("GNU LGPL v3, see the site", ["LGPL-3.0-or-later"]),
+    ],
+)
+def test_the_convention_or_later_is_not_used_beside_words_against_it(
+    tmp_path: Path, value: str, concluded: list[str]
+) -> None:
+    table = f'license = {{text = "{value}"}}\n'
+    write_project(tmp_path, Sources(table, "", {"LICENSE": LGPL3_TEXT}))
+    config = PitloomConfig(license_variant="or-later")
+    sbom = generate_project_sbom(tmp_path, pitloom_config=config)
+    assert said(graph_of_sbom(sbom)).concluded == concluded
+
+
+def test_a_free_documentation_licence_in_words_not_read() -> None:
+    value = _statement("GNU Free Documentation License v1.3 or later, for Acme")
+    assert is_variant_unread([value], "GFDL-1.3-only")
+    assert not is_variant_unread([value], "GFDL-1.3-or-later")
+    read = _statement("GNU Free Documentation License v1.3 or later")
+    assert not is_variant_unread([read], "GFDL-1.3-only")
+
+
+@pytest.mark.parametrize("route", ["directory", "wheel"])
+@pytest.mark.parametrize(
+    ("value", "tag"),
+    [
+        ("version 2 or later", "GPL-2.0-only"),
+        ("version 3 or later", "GPL-3.0-or-later WITH GCC-exception-3.1"),
+        ("version 3 or later", "GPL-3.0-only OR MIT"),
+    ],
+    ids=["variant", "exception", "choice"],
+)
+def test_a_name_does_not_settle_what_a_file_says(
+    tmp_path: Path, route: str, value: str, tag: str
+) -> None:
+    value = f"GNU General Public License, {value}"
+    name = "License :: OSI Approved :: GNU General Public License (GPL)"
+    sources = Sources(
+        f'license = {{text = "{value}"}}\nclassifiers = ["{name}"]\n',
+        f"License: {value}\nClassifier: {name}\n",
+        {"LICENSE": f"SPDX-License-Identifier: {tag}\n".encode()},
+    )
+    found = said(ROUTES[route](tmp_path, sources))
+    assert found.concluded == []
+    assert any(value in sides for sides in found.conflicts)
 
 
 def test_a_variant_that_is_stated_beside_words_not_read(tmp_path: Path) -> None:

@@ -201,22 +201,20 @@ class DeclaredLicences:
         said = str(again.expression)
         if said not in self._named:
             self._named[said] = not self._expressed.all_differ_from(again) or (
-                self._unread.may_be(again) and not self._lack_a_part_of(said)
+                self._unread.may_be(again) and not self._state_the_like_of(said)
             )
         return not self._named[said]
 
-    def _lack_a_part_of(self, licence: str) -> bool:
-        """Whether no expression of these has the exception that *licence*, an
-        expression, has; or some state its first licence and none the version
-        (``GPL-2.0`` for ``GPL-3.0-or-later``): a name that tells neither beside
-        them (``GNU GPL``) does not say that it is meant."""
+    def _state_the_like_of(self, licence: str) -> bool:
+        """Whether expressions of these state the first licence of *licence*, an
+        expression, in any version, or none has the exception it has: a name that
+        tells neither beside them (``GNU GPL``) does not say that *licence* is
+        meant when they differ from it."""
         held = self._expressions
-        if _EXCEPTION.search(licence) and not _EXCEPTION.search(held):
+        if held and _EXCEPTION.search(licence) and not _EXCEPTION.search(held):
             return True
-        first = _EXCEPTION.sub("", licence)
-        kind = first.partition("-")[0]
-        same = [one for one in _ID.findall(held) if one.partition("-")[0] == kind]
-        return bool(same) and not versions_of(first) <= versions_of(" ".join(same))
+        kind = licence.partition("-")[0]
+        return any(one.partition("-")[0] == kind for one in _ID.findall(held))
 
     def are_named_by(self, text: str) -> bool:
         """Whether *text* is the name of one of these (:func:`is_name_of`)."""

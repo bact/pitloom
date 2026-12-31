@@ -185,6 +185,11 @@ def test_an_id_is_compared_by_the_rules_of_a_project() -> None:
         (f"{_GPL} or later", "GPL-2.0", True),
         # not read
         (f"{_GPL} later", "GPL-3.0", True),
+        ("GPLv3 and up", "GPL-3.0", True),
+        # of no GNU licence
+        ("MIT later", "MIT", False),
+        ("CC BY 4.0 +", "CC-BY-4.0", False),
+        ("ASL 2.0 or later", "Apache-2.0", True),
         (f"{_GPL} later", "GPL-3.0-only", True),
         (f"{_GPL} later", "GPL-3.0-or-later", False),
         (f"any later version of the {_GPL}", "GPL-3.0", True),

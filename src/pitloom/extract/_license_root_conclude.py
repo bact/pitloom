@@ -19,7 +19,7 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license_claims import conclusion_claims
 from pitloom.extract._license_conclude import Conclusion, Convention, conclude
 from pitloom.extract._license_declared import names_another_licence
-from pitloom.extract._license_gnu_names import is_later_unread, respelled
+from pitloom.extract._license_gnu_names import is_variant_unread, respelled
 from pitloom.extract._license_root_files import is_own_text
 from pitloom.extract._license_root_read import RootLicence, RootRead, leaving_open
 from pitloom.extract._license_root_variant import variant_beside
@@ -80,8 +80,8 @@ def conclude_from(
     holds the text of all the metadata states
     (:func:`~pitloom.extract._license_root_read.leaving_open`) leaves nothing open.
     Nor is one version *only* of a GNU licence concluded beside a value that allows
-    the later ones in words that are not read
-    (:func:`~pitloom.extract._license_gnu_names.is_later_unread`)."""
+    the later ones in words that are not read, or the reverse
+    (:func:`~pitloom.extract._license_gnu_names.is_variant_unread`)."""
     stated = leaving_open(stated)
     if settled is not None and settled.is_named_text:
         return None
@@ -98,6 +98,6 @@ def conclude_from(
     conclusion = conclude(statements, convention=convention)
     if metadata.licence_unread and _is_of_a_file_alone(stated, conclusion):
         return None
-    if "-only" in str(conclusion.expression) and is_later_unread(values):
+    if is_variant_unread(values, conclusion.expression or ""):
         return None
     return _concluded_licence(statements, conclusion)
