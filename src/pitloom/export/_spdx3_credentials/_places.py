@@ -165,7 +165,7 @@ class Paths:
 
     def of(self, place: At) -> KeyPath:
         """The path of the string at *place*."""
-        return self._paths[id(place.parent)][1].below(place.key, string=True)
+        return self._paths[id(place.parent)][1].below(place.key)
 
     def add(self, place: At, node: Any) -> None:
         """Keep the path of *place*, for what stands under its *node*."""

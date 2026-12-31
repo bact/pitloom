@@ -21,16 +21,18 @@ from pitloom.core.url_masking import (
     cut_urls,
     find_url_credentials,
     holds_url_credentials,
+    without_format,
     without_separator_spaces,
     without_url_spaces,
 )
+from pitloom.core.url_masking._tokens import TOKEN_PREFIXES
 from pitloom.messages import cut_name
 
 if TYPE_CHECKING:
     from pitloom.core.url_masking import Finding
     from pitloom.export._spdx3_credentials._fields import Reading
 
-__all__ = ["holds_masks_alone", "quoted", "read_hit", "url_words"]
+__all__ = ["bare_token", "holds_masks_alone", "quoted", "read_hit", "url_words"]
 
 #: What a line says in place of a credential that cannot be shown alone in a
 #: statement read as text (``hit_only``), which it names; else ``UNSHOWN``.
@@ -104,6 +106,30 @@ def _may_hold(text: str) -> bool:
 _MARK_RE: Final = re.compile(r"[^ -$&-<>?A-\[\]-~]")
 
 
+def bare_token(text: str) -> str:
+    """The first access token in *text*, read as the masker reads it: as
+    written, then past a format character; ``""`` for none."""
+    found = TOKEN_RE.search(text) or TOKEN_RE.search(without_format(text))
+    return "" if found is None else found[0]
+
+
+#: What may be a part of a secret in a masked name: a token's prefix with no mask
+#: after it, a word of 12 letters and digits or of 6 with both, an encoding, a
+#: character that is not printed as it is, a mark or word a secret follows or
+#: stands before.
+_LEFT_RE: Final = re.compile(
+    rf"(?:{'|'.join(map(re.escape, TOKEN_PREFIXES))})(?!\*\*\*)"
+    r"|[A-Za-z0-9]{12}|(?=[A-Za-z]*[0-9])(?=[0-9]*[A-Za-z])[A-Za-z0-9]{6}|%|[^ -~]"
+    r"|[=:@]|(?i:bearer)"
+)
+
+
+def _is_safe(name: str) -> bool:
+    """Whether *name*, masked, shows nothing beside the masks that looks
+    like a part of a secret (:data:`_LEFT_RE`), as a damaged token does."""
+    return _LEFT_RE.search(shown_address(name)) is None
+
+
 def _word_hit(read: str, reading: Reading) -> tuple[str, Finding] | None:
     """The first word of *read* with a URL's user information or a parameter
     named like a secret in it (with *every*, an access token or an scp-style
@@ -133,10 +159,8 @@ def _first_hit(read: str, reading: Reading) -> tuple[str, Finding] | None:
     """The first strong credential in *read*, else the first weak one, read
     as *reading* says, and the text a line shows, unmasked: *read*, or the
     URL or the token alone in it; ``None`` for none."""
-    if reading.urls_only and not reading.tokens and not _may_hold(read):
-        return None
     hits: tuple[Finding, ...] = ()
-    if reading.whole:
+    if reading.whole and (not reading.urls_only or _may_hold(read)):
         hits = find_url_credentials(
             read, scp=reading.scp, account=reading.account, embedded=reading.embedded
         )
@@ -148,10 +172,11 @@ def _first_hit(read: str, reading: Reading) -> tuple[str, Finding] | None:
         return read, strong
     found = _word_hit(read, reading) if reading.words else None
     if found is not None:
-        return found
-    token = TOKEN_RE.search(read) if reading.tokens else None
-    if token is not None:
-        return token[0], find_url_credentials(token[0], embedded=True)[0]
+        return (read, found[1]) if reading.name and _is_safe(read) else found
+    token = bare_token(read) if reading.tokens else ""
+    if token:
+        finding = find_url_credentials(token, embedded=True)[0]
+        return read if reading.name and _is_safe(read) else token, finding
     return (read, hits[0]) if hits else None
 
 

@@ -3,8 +3,9 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""An access token on its own in Pitloom's provenance text is told of, by the
-token alone; one in text copied from a source is not.
+"""An access token on its own is told of wherever it stands in an SBOM, in
+Pitloom's own text, in text copied from a source and in prose, by the token
+alone; a conflict record states it masked.
 
 See also: tests/export/test_spdx3_credentials_old_form.py (statements and
 comment lines read as text of another tool).
@@ -14,6 +15,7 @@ from __future__ import annotations
 
 import json
 import logging
+from contextlib import nullcontext
 from typing import Any
 
 import pytest
@@ -22,6 +24,7 @@ from pitloom.core.claim import SCHEMA_BASE
 from pitloom.core.credential_policy import CredentialPolicy, fingerprint
 from pitloom.export._spdx3_credentials import (
     check_graph_credentials,
+    find_graph_credentials,
     mask_graph_values,
 )
 from pitloom.messages import code_of
@@ -53,7 +56,7 @@ def _line(field: str, key: str) -> dict[str, str]:
 
 _OUTCOME = f"Source: a | Outcome: failed | Note: {_NOTE}"
 
-_OWN = {
+_OWN: dict[str, tuple[dict[str, str], str]] = {
     "note": (_claimed("version", "note"), "/statement/field/version/0/note"),
     "value": (_claimed("version", "value"), "/statement/field/version/0/value"),
     "note-of-prose": (
@@ -101,28 +104,92 @@ _OWN = {
         {"comment": f"Source outcome/1: {_OUTCOME}"},
         "/comment/source_outcome/0/note",
     ),
+    "line-unknown-key": (_line("version", "Zork"), "/comment/version"),
+    "prose-line-unknown-key": (_line("description", "Zork"), "/comment/description"),
+    "line-key": (
+        {"comment": f"Metadata provenance/1: version: Source: a | {_NOTE}: b"},
+        "/comment/version",
+    ),
+    "line-key-twice": (
+        {"comment": f"Metadata provenance/1: version: Source: a | Source: {_NOTE}"},
+        "/comment/version",
+    ),
+    "line-field": (
+        {"comment": f"Metadata provenance/1: {_NOTE}: Source: a"},
+        "/comment",
+    ),
+    "outcome-line-unknown-key": (
+        {"comment": f"Source outcome/1: Source: a | Outcome: failed | Zork: {_NOTE}"},
+        "/comment/source_outcome/0",
+    ),
     "entry-with-no-field": ({"comment": f"Metadata provenance/1: {_NOTE}"}, "/comment"),
 }
 
-_COPIED = {
-    "metadata": _statement("artifact-metadata", metadata={"general.note": _NOTE}),
-    "metadata-key": _statement("artifact-metadata", metadata={_NOTE: 1}),
-    "description": _claimed("description", "value"),
-    "licence": _claimed("license", "written"),
-    "before": _claimed("description", "before"),
-    "after": _claimed("description", "after"),
-    "listed": _statement("fields", field={"summary": {"value": ["a", _NOTE]}}),
-    "model-card": _claimed("information_about_training", "value"),
-    "hyperparameter": _claimed("hyperparameter.prompt", "value"),
-    "numbers-alone": {"comment": f"Metadata provenance/1: 1: Value: {_NOTE}"},
-    "enrichment": _statement("enrichment", field={"description": {"value": _NOTE}}),
-    "line": _line("description", "Value"),
-    "other-comment": {"comment": _NOTE},
-    "other-tool": {
-        "contentType": "application/json",
-        "statement": json.dumps({"schema": "https://o.example/1", "note": _NOTE}),
+#: Text copied from a source, prose included.
+_COPIED: dict[str, tuple[dict[str, str], str]] = {
+    "metadata": (
+        _statement("artifact-metadata", metadata={"general.note": _NOTE}),
+        "/statement/metadata/general.note",
+    ),
+    "metadata-key": (
+        _statement("artifact-metadata", metadata={_NOTE: 1}),
+        "/statement/metadata",
+    ),
+    **{
+        key: (_claimed(field, key), f"/statement/field/{field}/0/{key}")
+        for field, key in (("description", "before"), ("license", "written"))
     },
+    "summary-list": (
+        _statement("fields", field={"summary": {"value": ["a", _NOTE]}}),
+        "/statement/field/summary/value/1",
+    ),
+    "hyperparameter": (
+        _claimed("hyperparameter.prompt", "value"),
+        "/statement/field/hyperparameter.prompt/0/value",
+    ),
+    "copied-enrichment": (
+        _statement("enrichment", field={"description": {"value": _NOTE}}),
+        "/statement/field/description/value",
+    ),
+    "line": (_line("description", "Value"), "/comment/description/value"),
+    "other-comment": ({"comment": _NOTE}, "/comment"),
+    "other-tool": (
+        {
+            "contentType": "application/json",
+            "statement": json.dumps({"schema": "https://o.example/1", "note": _NOTE}),
+        },
+        "/statement",
+    ),
+    **{
+        field: ({field: _NOTE}, f"/{field}")
+        for field in (
+            *("name", "software_packageVersion", "description", "summary"),
+            *("software_copyrightText", "simplelicensing_licenseText"),
+            *("ai_limitation", "aFieldOfALaterVersion"),
+        )
+    },
+    "licence-text": (
+        {"simplelicensing_licenseText": f"line\n{_NOTE}"},
+        "/simplelicensing_licenseText",
+    ),
+    "licence-name": (
+        {"type": "simplelicensing_SimpleLicensingText", "name": _NOTE},
+        "/name",
+    ),
+    "name-of-its-text": (
+        {
+            "type": "simplelicensing_SimpleLicensingText",
+            "name": _NOTE,
+            "simplelicensing_licenseText": f"{_NOTE}\nmore",
+        },
+        "/simplelicensing_licenseText",
+    ),
+    "format": ({"summary": _NOTE.replace("ghp_", "g\u200bhp_")}, "/summary"),
+    "after-format": ({"summary": _NOTE.replace("ghp_", "x\u200bghp_")}, "/summary"),
+    "conflict-id": (_conflict(element=_NOTE), "/statement/element"),
+    "conflict-no-kind": (_conflict(kind="x", used=_NOTE), "/statement/used"),
 }
+_PLACES = {**_OWN, **_COPIED}
 
 
 def _said(
@@ -150,31 +217,24 @@ def _said(
 
 
 @pytest.mark.parametrize("refuse", [False, True], ids=["warn", "refuse"])
-@pytest.mark.parametrize("place", sorted(_OWN))
-def test_a_token_in_provenance_is_told_of_alone(
+@pytest.mark.parametrize("place", sorted(_PLACES))
+def test_a_token_is_told_of_alone(
     place: str, refuse: bool, caplog: pytest.LogCaptureFixture
 ) -> None:
-    element, pointer = _OWN[place]
+    element, pointer = _PLACES[place]
     (record,) = _said(caplog, element, refuse=refuse)
     kind = "refused" if refuse else "written"
     assert vars(record)["pitloom_code"] == f"credentials-unsafe/{kind}"
     line = record.getMessage()
-    assert "URL=ghp_***: holds a credential (urn:0 " in line
+    shown = "read with ghp_***, NEIGHBOUR" if place == "name" else "ghp_***"
+    assert f"URL={shown}: holds a credential (urn:0 " in line
     assert f" {pointer}, sha256:" in line
     assert _TOKEN not in line
 
 
-@pytest.mark.parametrize("place", sorted(_COPIED))
-def test_a_token_in_copied_text_is_not(
-    place: str, caplog: pytest.LogCaptureFixture
-) -> None:
-    assert _TOKEN in json.dumps(_COPIED[place])
-    assert not _said(caplog, _COPIED[place])
-
-
 @pytest.mark.parametrize("refuse", [False, True], ids=["warn", "refuse"])
 @pytest.mark.parametrize("field", ["version", "dataset_noise"])
-def test_a_token_in_a_candidate_is_stated_masked_and_refuses_nothing(
+def test_a_token_in_a_candidate_is_stated_masked_and_refused(
     field: str, refuse: bool, caplog: pytest.LogCaptureFixture
 ) -> None:
     values = [{"source": "a", "value": _NOTE}, {"source": "b", "value": "2"}]
@@ -183,26 +243,80 @@ def test_a_token_in_a_candidate_is_stated_masked_and_refuses_nothing(
     ]
     with caplog.at_level(logging.DEBUG, logger="pitloom"):
         stated = mask_graph_values(graph)
-        check_graph_credentials(graph, CredentialPolicy(refuse=refuse), stated=stated)
+        with pytest.raises(ValueError) if refuse else nullcontext():
+            check_graph_credentials(
+                graph, CredentialPolicy(refuse=refuse), stated=stated
+            )
     (record,) = caplog.records
-    assert vars(record)["pitloom_code"] == "credentials-unsafe/conflict-masked"
+    kind = "refused" if refuse else "conflict-masked"
+    assert vars(record)["pitloom_code"] == f"credentials-unsafe/{kind}"
     assert _TOKEN not in graph[0]["statement"]
 
 
 @pytest.mark.parametrize(
-    "place", ["claim-line", "outcome-line", "entry-with-no-field", "key", "note"]
+    "place",
+    ["claim-line", "outcome-line", "entry-with-no-field", "key", "note", "description"],
 )
 def test_a_token_in_a_given_sbom_is_told_of_once(
     place: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     """At the place a given SBOM's other strings are, by its whole value."""
-    element, _ = _OWN[place]
+    element, _ = _PLACES[place]
     graph = [{"spdxId": "urn:0", **element}]
     with caplog.at_level(logging.DEBUG, logger="pitloom"):
         check_graph_credentials(graph, CredentialPolicy(), every_string=True)
     (record,) = caplog.records
     value = element.get("comment", _NOTE)
     assert fingerprint(value) in record.getMessage()
+
+
+@pytest.mark.parametrize("beside", ["NEIGHBOUR", "10067x"], ids=["shown", "hidden"])
+def test_a_given_sbom_shows_a_name_as_another_does(
+    beside: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    graph = [{"spdxId": "urn:0", "name": f"{beside} {_TOKEN}"}]
+    check_graph_credentials(graph, CredentialPolicy(), every_string=True)
+    (record,) = caplog.records
+    shown = f"{beside} ghp_***" if beside.isalpha() else "ghp_***"
+    assert f"URL={shown}: holds a credential (urn:0 /name, " in record.getMessage()
+
+
+_ADDRESS = "https://u:S3CRET@h.example/x"
+#: A value that holds a credential, and what makes it another's.
+_LONGER = [
+    ("https://h.example/x?session=ab", "&token=S3CRET"),
+    ("https://h.example/x?token=abc", "S3CRET"),
+    ("https://u:pw@h.example", ".org/x"),
+]
+
+
+@pytest.mark.parametrize(
+    ("segment", "places"),
+    [
+        (f"Zork: {_ADDRESS}", ["/comment/v"]),
+        (f"Agrees: a ({_ADDRESS}); b (c)", ["/comment/v/agrees"]),
+        (f"Agrees: a, {_TOKEN}, c", ["/comment/v/agrees"]),
+        (
+            f"Note: {_TOKEN} | Zork: {_TOKEN} {_ADDRESS}",
+            ["/comment/v/note", "/comment/v"],
+        ),
+        ("Zork: a", []),
+        (rf"Agrees: a ({_ADDRESS})\u003b b (c)", ["/comment/v/agrees"]),
+        *(
+            (f"Note: {told} | {key}: {told}{more}", ["/comment/v/note", "/comment/v"])
+            for key in ("Note", "Zork")
+            for told, more in _LONGER
+        ),
+        ("AKIAABCDEFGHIJKLMNOP: b", ["/comment/v"]),
+        ("AKIAABCDEFGHIJKLMNOP", ["/comment/v"]),
+    ],
+)
+def test_a_segment_no_claim_states_is_told_of_once(
+    segment: str, places: list[str]
+) -> None:
+    comment = f"Metadata provenance/1: v: Source: b | {segment}"
+    graph = [{"spdxId": "urn:0", "type": "software_Package", "comment": comment}]
+    assert [found.pointer for found in find_graph_credentials(graph)] == places
 
 
 def test_a_url_is_shown_rather_than_a_token_before_it(
@@ -223,10 +337,60 @@ def test_the_statement_and_its_comment_line_are_told_of_once(
 def test_a_token_is_told_of_rather_than_a_weak_value(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    text = f"https://h.example/x?session=ab\n{_TOKEN}"
+    text = f"{_TOKEN} see https://h.example/x?session=ab"
     (record,) = _said(caplog, _claimed("version", "note", text))
     assert "URL=ghp_***: " in record.getMessage()
 
 
 def test_a_masked_token_is_not_told_of(caplog: pytest.LogCaptureFixture) -> None:
     assert not _said(caplog, _claimed("version", "note", "read with ghp_***, x"))
+
+
+def test_file_names_with_a_token_past_the_tenth_are_counted(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    names = [f"src/{n}/{_TOKEN}.py" for n in range(12)]
+    files = [{"type": "software_File", "name": name} for name in names]
+    lines = [record.getMessage() for record in _said(caplog, *files)]
+    shown = [f"URL=src/{n}/ghp_***.py: " in line for n, line in enumerate(lines)]
+    assert shown == [True] * 10 + [False]
+    assert "2 more" in lines[-1]
+
+
+def test_an_accepted_token_is_not_refused(caplog: pytest.LogCaptureFixture) -> None:
+    policy = CredentialPolicy(refuse=True, accepted=frozenset({fingerprint(_NOTE)}))
+    graph = [{"spdxId": "urn:0", "type": "software_Package", "description": _NOTE}]
+    with caplog.at_level(logging.DEBUG, logger="pitloom"):
+        check_graph_credentials(graph, policy)
+    (record,) = caplog.records
+    assert vars(record)["pitloom_code"] == "credentials-unsafe/accepted"
+
+
+def test_a_url_in_the_field_of_a_comment_line_is_told_of() -> None:
+    comment = f"Metadata provenance/1: {_ADDRESS}: Source: b"
+    (found,) = find_graph_credentials([{"spdxId": "urn:0", "comment": comment}])
+    assert found.pointer == "/comment/https:~1~1***:***@h.example~1x"
+
+
+@pytest.mark.parametrize(
+    "beside",
+    [
+        _TOKEN.replace("B", "B\ufe0f", 1),
+        _TOKEN.replace("B", "B\n", 1),
+        _TOKEN.replace("_", "%5F"),
+        _TOKEN.replace("B", "B-", 1),
+        "x" + "a1B2" * 9,
+        "wJalrXUtnFEMI/K",
+        "3f2504e0-4f89",
+        "password=letmein",
+        "u:letmein",
+        "git@letmein",
+        "Bearer letmein",
+    ],
+)
+def test_a_name_that_may_show_a_secret_is_not_shown(
+    beside: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    (record,) = _said(caplog, {"name": f"{_TOKEN}-{beside}"})
+    shown = ("URL=ghp_***: ", "URL=ghp_***-ghp_***: ")
+    assert record.getMessage().startswith(shown)
