@@ -276,14 +276,11 @@ jobs:
           echo "::notice title=Validation Starting::Validating SBOM against SPDX ${SPDX_VERSION} specification"
 
           echo "=== SBOM Validation ==="
-          echo "SPDX Version: ${SPDX_VERSION}"
-          echo ""
           echo "Validating with spdx3-validate tool against:"
           echo "  - JSON Schema: ${JSON_SCHEMA_URL}"
           echo "  - OWL ontology: ${OWL_ONTOLOGY_URL}"
           echo "  - JSON-LD context: ${JSONLD_CONTEXT_URL}"
           echo "  - Annotation: ${ANNOTATION_URL}"
-          echo ""
 
           # Version auto-detected; --spdx-version is omitted (spdx3-validate
           # 0.0.7 raises AttributeError on args.version). The console
