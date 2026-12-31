@@ -48,6 +48,17 @@ Software without prior written authorization from the X Consortium.
 """
 )
 _MANY = b"Ann Example, Bob Example, Carol Example, Dan Example and all others\n"
+_NO_FEE = b"""The Software shall not be used to train machine learning models, nor shall
+it be used in any product that is sold for a fee, without the prior written permission
+of the author.
+
+"""
+
+
+def _line(text: bytes) -> bytes:
+    return b" ".join(text.split())
+
+
 _CHANGED_MIT = _with(
     MIT_TEXT, b"The above copyright", _SENTENCE + b"\n\nThe above copyright"
 )
@@ -82,6 +93,16 @@ def test_a_changed_text_beside_one_other_is_not_concluded(
         ("BSD-3-Clause", _with(BSD3, b"Neither the name", b"The name"), ISC),
         ("BSD-3-Clause", _with(BSD3, b"Neither the name", b"The name"), BSD1),
         ("MIT OR ISC", _CHANGED_MIT, ISC),
+        ("BSD-2-Clause OR MIT", BSD2, _CHANGED_MIT),
+        # a term added where JSON has one
+        ("MIT", _with(MIT_TEXT, b"THE SOFTWARE IS", _NO_FEE + b"THE SOFTWARE IS"), ISC),
+        # on one line, the words of the text above are counted with it
+        (
+            "BSD-3-Clause",
+            _line(BSD2),
+            _line(_with(BSD3, b"are permitted", b"are not permitted")),
+        ),
+        ("BSD-3-Clause", _line(BSD2), _line(_with(BSD3, b"Neither the", b"The"))),
         # LicenseID gives the other text as the licence of the whole file
         ("MIT", _CHANGED_MIT, APACHE_TEXT),
         # the other text is a changed one too
@@ -97,7 +118,8 @@ def test_a_changed_text_beside_one_other_is_not_concluded(
             ISC,
         ),
     ],
-    ids="1 ISC MIT MIT-0 2 4 name-ISC name-1 one-of-two Apache changed X11".split(),
+    ids="1 ISC MIT MIT-0 2 4 name-ISC name-1 one-of-two two-of-two term line line-name "
+    "Apache changed X11".split(),
 )
 def test_one_word_changed_beside_a_like_text(
     tmp_path: Path, stated: str, text: bytes, beside: bytes, is_first: bool

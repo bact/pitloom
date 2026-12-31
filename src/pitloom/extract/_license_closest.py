@@ -21,7 +21,7 @@ from pitloom.extract._license_texts_held import checked_words
 from pitloom.extract._license_variant import listed_id
 from pitloom.extract._licenseid_relay import relay_licenseid_warnings
 
-__all__ = ["RIVALS", "Part", "is_closest", "part_of"]
+__all__ = ["RIVALS", "Part", "if_closest", "part_of"]
 
 #: How many of the licences ranked for a text a changed one is compared with, to
 #: tell the closest.
@@ -36,8 +36,9 @@ class Part(NamedTuple):
 
     @property
     def cost(self) -> int:
-        """The characters that :func:`is_closest` compares."""
-        return RIVALS * len(self.text)
+        """The characters that are compared: with the licence once more
+        (:func:`if_closest`), with its rivals, and when the part is read alone."""
+        return (RIVALS + 2) * len(self.text)
 
 
 def part_of(words: WordCheck, text: str) -> Part | None:
@@ -51,25 +52,33 @@ def part_of(words: WordCheck, text: str) -> Part | None:
     return Part(text[start:], end - start)
 
 
-def is_closest(
+def if_closest(
     detector: LicenseDetector, part: Part, licence: str, words: WordCheck
-) -> bool:
-    """Whether no other licence is closer to what *part* starts with: *licence*, whose
-    *words* are found there. None is, of the first :data:`RIVALS` that LicenseID ranks
-    there and whose place overlaps. The words that only one of the two places has
-    differ from the other licence."""
-    (text, end), size = part, words.size
+) -> WordCheck | None:
+    """What differs from *licence*, whose *words* were found where *part* starts,
+    unless another licence is clearly closer: it differs in under half as many words.
+    A term added where a like licence has one of its own is a few words closer to
+    that one. Words that only one of the two places covers count as differing from
+    the other licence.
+
+    The first :data:`RIVALS` that LicenseID ranks for the text are asked. One that
+    starts before *part* is not seen."""
+    text, end = part
+    # the words of a text above it may have been counted
+    again = checked_words(detector, text, licence)
+    if again.place is not None and again.size < words.size:
+        words = again
     with relay_licenseid_warnings(guesses=False):
         # as far again is read: another licence may have terms there, and the texts
         # after it would be ranked before it
         rows = detector.detect(text[: 2 * end])[:RIVALS]
     for rival in dict.fromkeys(listed_id(str(row["expression"])) for row in rows):
         found = checked_words(detector, text, rival)
-        if rival == listed_id(licence) or found.place is None:
+        if found.place is None:
             continue
         start, rival_end = found.place
         unread = len(text[:start].split()) + len(text[rival_end:end].split())
         beyond = len(text[end:rival_end].split())
-        if start < end and found.size + unread < size + beyond:
-            return False
-    return True
+        if start < end and 2 * (found.size + unread) < words.size + beyond:
+            return None
+    return words

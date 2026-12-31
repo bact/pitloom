@@ -198,9 +198,9 @@ the table of prefixes.
   `relationship-conflict`
 - [Wheels](messages-wheels.md): `archive-member-conflict`,
   `archive-member-invalid`, `archive-member-unsafe`, `dist-info-ambiguous`,
-  `dist-info-conflict`, `dist-info-missing`, `wheel-invalid`,
-  `wheel-name-conflict`, `wheel-name-conflict/sdist`, `wheel-unreadable`,
-  `wheel-unusable`, `wheel-unusable/signed`
+  `dist-info-conflict`, `dist-info-missing`, `sdist-unreadable`,
+  `wheel-invalid`, `wheel-name-conflict`, `wheel-name-conflict/sdist`,
+  `wheel-unreadable`, `wheel-unusable`, `wheel-unusable/signed`
 - [Embedded SBOMs](messages-wheel-sboms.md): `datetime-not-recordable`,
   `sbom-name-conflict`, `wheel-sbom-ambiguous`, `wheel-sbom-conflict`,
   `wheel-sbom-conflict/held`, `wheel-sbom-missing`, `wheel-sbom-unusable`,

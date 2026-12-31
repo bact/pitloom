@@ -22,7 +22,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from pitloom.extract._license_changed_words import WordCheck
-from pitloom.extract._license_closest import is_closest, part_of
+from pitloom.extract._license_closest import if_closest, part_of
 from pitloom.extract._license_relation import holds_licence, terms_of
 from pitloom.extract._license_root_read import RootRead
 from pitloom.extract._license_statement import (
@@ -59,7 +59,8 @@ def with_changed_texts(
     files: Iterable[RootRead], named: Collection[str]
 ) -> list[RootRead]:
     """*files*, the licence files of one package; each that holds the text of a
-    licence *named* by the metadata with a word changed is a near miss of it.
+    licence *named* by the metadata with a word changed is a near miss of it, if it is
+    not one of another licence already.
 
     Not when the file has a second copy, unchanged, for LicenseID finds one place
     of a licence. A changed text of another licence is of code the package
@@ -116,12 +117,10 @@ def _with_changed_text(
 
 def _is_to_compare(found: LicenseStatement, terms: Sequence[str]) -> bool:
     """Whether *found*, what a file says, leaves to ask if it has a changed text of
-    one of *terms*: not when it was not matched, is a near miss of one already, or
-    declares the one stated."""
-    if found.method != MATCHED or found.outcome == NOT_READ:
+    one of *terms*: not when it was not matched, is a near miss already, which is
+    concluded beside none, or declares the one stated."""
+    if found.method != MATCHED or found.outcome in (NOT_READ, NEAR_MISS):
         return False
-    if found.outcome == NEAR_MISS:
-        return set(found.candidates).isdisjoint(terms)
     declared = found.expression
     return declared is None or not all(holds_licence(term, declared) for term in terms)
 
@@ -140,10 +139,10 @@ def _changed_among(
 def _changed_apart(
     read: RootRead, licence: str, held: Collection[str], budget: CompareBudget
 ) -> WordCheck | None:
-    """The words of *licence*, which is none of the whole texts *held* by *read*'s,
-    if a part of it is a changed text of *licence*: no other licence is closer to
-    that part (:func:`~pitloom.extract._license_closest.is_closest`). A changed text
-    of a like one (BSD-2-Clause for BSD-3-Clause) is of code the package bundles.
+    """The words of *licence*, which is none of the whole texts *held* by *read*'s, if a
+    part of it is a changed text of *licence*: no other licence is clearly closer
+    (:func:`~pitloom.extract._license_closest.if_closest`). A changed text of a like one
+    (BSD-2-Clause for BSD-3-Clause) is of code the package bundles.
 
     The words may look unchanged: LicenseID marks a change that stands where a name
     may (``the name of`` for ``Neither the name of``) when it reads the part, which
@@ -156,15 +155,14 @@ def _changed_apart(
     if found is None or part is None or not budget.take(part.cost):
         return None
     words = found[0]
-    if not words.is_changed:
-        source = StatementSource(read.statement.label, read.statement.path)
-        alone = read_statement(part.text[: part.size], source, beside_stated=True)
-        if alone is None or alone.outcome != NEAR_MISS:
-            return None
     closest = ask_detector(
-        lambda detector: is_closest(detector, part, licence, words), declared=True
+        lambda detector: if_closest(detector, part, licence, words), declared=True
     )
-    return words if closest else None
+    if closest is None or closest.is_changed:
+        return closest
+    source = StatementSource(read.statement.label, read.statement.path)
+    alone = read_statement(part.text[: part.size], source)
+    return closest if alone is not None and alone.outcome == NEAR_MISS else None
 
 
 def _as(

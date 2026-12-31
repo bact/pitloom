@@ -182,19 +182,22 @@ def test_a_part_whose_words_are_the_licence_s_is_read_alone(detector: Any) -> No
 @pytest.mark.parametrize(
     ("count", "rival", "of_isc", "is_near"),
     [
-        # none, one or both of the ten words of each part differ, of the two a text has
-        (1, (0, 1.0, 1), 2, False),
-        (1, (0, 0.5, 1), 2, True),
-        (1, (0.5, 1.0, 1), 2, True),
-        (1, (0, 2.0, 1), 2, False),
-        (1, (1.0, 2.0, 0), 1, True),
-        (5, (0, 1.0, 1), 2, False),
-        (6, (0, 1.0, 1), 2, True),
+        # under half as many words differ, or just half
+        (1, (0, 1.0, 1), 3, False),
+        (1, (0, 1.0, 1), 2, True),
+        # ten more words are of one of the two only
+        (1, (0, 0.5, 1), 3, True),
+        (1, (0.5, 1.0, 1), 3, True),
+        (1, (0, 1.5, 1), 2, False),
+        (1, (1.0, 3.0, 0), 1, True),
+        (5, (0, 1.0, 1), 3, False),
+        (6, (0, 1.0, 1), 3, True),
         # more words than the part has
         (0, (0, 1.0, 1), 21, False),
         (0, (0, 1.0, 1), 20, True),
     ],
-    ids="closer ends-first starts-later goes-on after last past too-many most".split(),
+    ids="closer half ends-first starts-later goes-on after last past too-many "
+    "most".split(),
 )
 def test_the_place_of_a_like_licence_counts(
     detector: Any,
@@ -232,6 +235,20 @@ def test_the_place_of_a_like_licence_counts(
     assert read_to == ([] if of_isc > 20 else [text[: 2 * unit]])
 
 
+def test_a_part_not_found_again_keeps_its_words(detector: Any) -> None:
+    text = "a text of some length, " * 20
+    found = {**comparison([_CHANGE]), "start": 2, "end": len(text)}
+    detector.texts.return_value = detector.detect.return_value = []
+    detector.compare.side_effect = lambda text, _: (
+        found if text.startswith("a ") else comparison(None, "not located")
+    )
+    statement = LicenseStatement("L", MATCHED, NO_MATCH, path="L")
+    read = RootRead(statement, RootLicence(text, ""), "L", text, None)
+    (found_miss,) = changed.with_changed_texts([read], ["ISC"])
+    assert found_miss.statement.outcome == NEAR_MISS
+    assert found_miss.statement.words is not None
+
+
 def test_what_tells_the_closest_licence_is_counted(detector: Any) -> None:
     """The text is compared with each licence ranked for it: past the budget none is."""
     text = "a text of some length, " * 20
@@ -245,8 +262,8 @@ def test_what_tells_the_closest_licence_is_counted(detector: Any) -> None:
     }
     statement = LicenseStatement("L", MATCHED, NO_MATCH, path="L")
     read = RootRead(statement, RootLicence(text, ""), "L", text, None)
-    needed = (1 + RIVALS) * len(text)
-    for limit, count in ((needed - 1, 1), (needed, 1 + RIVALS)):
+    needed = (3 + RIVALS) * len(text)
+    for limit, count in ((needed - 1, 1), (needed, 2 + RIVALS)):
         detector.compare.reset_mock()
         cap = Cap(limit, "character", "x")
         with pytest.MonkeyPatch.context() as patch:

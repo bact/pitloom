@@ -21,7 +21,7 @@ from collections.abc import Sequence
 from licenseid import Detection, LicenseDetector
 
 from pitloom.extract._license_changed_words import WordCheck
-from pitloom.extract._license_closest import is_closest, part_of
+from pitloom.extract._license_closest import if_closest, part_of
 from pitloom.extract._license_notice import is_offer
 from pitloom.extract._license_texts_held import (
     FILE_CAP,
@@ -65,8 +65,9 @@ def changed_in_offer(
         part = part_of(check, left) if check.is_changed else None
         if part is not None and budget.take(part.cost):
             again, _ = checked_apart(detector, body, name, held, budget)
-            if again.is_changed and is_closest(detector, part, name, check):
-                return name, check
+            closest = if_closest(detector, part, name, check)
+            if again.is_changed and closest is not None:
+                return name, closest
         if budget.reached is not None:
             warn_over_comparison(log, budget.reached, where, name, package=None)
             return name, None

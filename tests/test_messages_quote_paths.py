@@ -76,6 +76,7 @@ _QUOTING_CALLS = frozenset(
         # pitloom.messages.wheel_sboms): their fields quote and cut a name.
         "refuse_unopenable",
         "refuse_unreadable_member",
+        "refuse_unreadable_sdist",
         "refuse_nul_name",
         "refuse_duplicate_name",
         "refuse_no_record",

@@ -179,7 +179,8 @@ def warn_over_comparison(
     named: dict[str, Any] = {"file": file, "expression": licence, **cap.reason_values()}
     line = COMPARISON_LINE
     if package is not None:
-        line, named = PACKAGE_COMPARISON_LINE, {"package": package, **named}
+        line = PACKAGE_COMPARISON_LINE
+        named["package"] = package
     once = f"over-cap:{cap.purpose}:{package}\n{once_path(file)}"
     emit(log, OVER_CAP, logging.WARNING, line=line, once=once, **named)
 
