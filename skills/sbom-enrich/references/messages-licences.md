@@ -70,16 +70,14 @@ values pages.
   dependency.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Declared the text as a custom licence, under a LicenseRef-
-  made from it, and concluded none. When the line says none is read from it,
-  another licence file is read as the licence named: declared that one and
-  concluded none, for the package's may be either. A WARNING is of an AI model,
-  whose metadata, card or another file states the licence named. Said once per
-  file, text and outcome per process.
-- **Tell the user**: Tell the user, for a WARNING, which file it is: only the
-  model's publisher can say which licence applies. Nothing to do for an INFO
-  when the text is the author's own. If it is a listed licence in other words,
-  the author states the licence in project.license as an SPDX license
-  expression, and generates again.
+  made from it, and concluded none. When none is read from it, another file, or
+  an AI model (WARNING), states the licence named: declared that one and
+  concluded none, for either may apply. Said once per file, text and outcome per
+  process.
+- **Tell the user**: Tell the user, for a WARNING, which file it is. Do not
+  choose: only the publisher of the model can. For an INFO, nothing to do; if
+  the text is a listed licence in other words, the author states the licence in
+  project.license as an SPDX license expression, and generates again.
 - **Lines**:
 
   ```text

@@ -266,15 +266,14 @@ LICENSE_CUSTOM_TEXT: Final = Message(
     "nothing else states one: no metadata, no other file, not the PyPI record "
     "of a dependency.",
     did="Declared the text as a custom licence, under a LicenseRef- made from "
-    "it, and concluded none. When the line says none is read from it, another "
-    "licence file is read as the licence named: declared that one and concluded "
-    "none, for the package's may be either. A WARNING is of an AI model, whose "
-    f"metadata, card or another file states the licence named. {_ONCE}",
+    "it, and concluded none. When none is read from it, another file, or an AI "
+    "model (WARNING), states the licence named: declared that one and concluded "
+    f"none, for either may apply. {_ONCE}",
     effect="weaker",
     actor="user",
-    advice="Tell the user, for a WARNING, which file it is: only the model's "
-    "publisher can say which licence applies. Nothing to do for an INFO when the "
-    f"text is the author's own. If it is a listed licence in other words, {_STATE_IT}.",
+    advice="Tell the user, for a WARNING, which file it is. Do not choose: only the "
+    "publisher of the model can. For an INFO, nothing to do; if the text is a listed "
+    f"licence in other words, {_STATE_IT}.",
     subject_key="FILE",
     since=_SINCE,
 )
