@@ -14,7 +14,7 @@ statements of the metadata that differ).
 from __future__ import annotations
 
 import functools
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from types import MappingProxyType
 from typing import Any, Final, NamedTuple
@@ -45,13 +45,19 @@ from pitloom.extract._license_reading import (
     licence_text,
     statement_of,
 )
-from pitloom.extract._license_relation import statement_family, states_proprietary
+from pitloom.extract._license_relation import (
+    statement_family,
+    states_proprietary,
+    texts_hold_all,
+)
 from pitloom.extract._license_statement import (
     NO_MATCH,
+    SEVERAL_TEXTS,
     LicenseStatement,
     StatementSource,
     read_statement,
 )
+from pitloom.messages.files import Cap
 
 __all__ = [
     "CONCLUDED_KEY",
@@ -61,6 +67,8 @@ __all__ = [
     "RootRead",
     "apart_from",
     "is_project_file",
+    "agrees_by_texts",
+    "leaving_open",
     "licence_of",
     "metadata_read",
     "other_metadata",
@@ -119,6 +127,10 @@ class RootRead:
     #: The statement as it was first read, when it reads otherwise beside
     #: another (:meth:`beside`); ``None`` when it does not.
     first: LicenseStatement | None = None
+    #: The cap that comparing the texts of the file would go over, so that the
+    #: licence the metadata states may be changed in it
+    #: (:mod:`pitloom.extract._license_root_changed`).
+    over_cap: Cap | None = None
 
     @property
     def alone(self) -> LicenseStatement:
@@ -355,3 +367,27 @@ def read_beside(
     """Each of *stated* as it reads beside the rest and *others*."""
     told = told_beside(one.statement for one in (*stated, *others))
     return [one.beside(told) for one in stated]
+
+
+def agrees_by_texts(read: RootRead, named: Collection[str]) -> bool:
+    """Whether *read*, a file, holds several licences, among them the text or
+    notice of every licence *named* by the metadata, all compared
+    (:attr:`RootRead.over_cap`)."""
+    found = read.statement
+    return (
+        found.outcome == SEVERAL_TEXTS
+        and read.over_cap is None
+        and texts_hold_all(found.candidates, named)
+    )
+
+
+def leaving_open(stated: Sequence[RootRead]) -> list[RootRead]:
+    """*stated*, but for each licence file with the texts of several licences,
+    among them the text or notice of every licence the metadata states: it agrees
+    with the metadata, and its other texts are of code the package bundles."""
+    named = [
+        r.statement.expression
+        for r in stated
+        if not r.is_of_file and r.statement.expression is not None
+    ]
+    return [r for r in stated if not r.is_of_file or not agrees_by_texts(r, named)]

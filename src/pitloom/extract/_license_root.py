@@ -43,6 +43,7 @@ from pitloom.extract._license_root_caller import (
     say_caller_unused,
     settled_entry,
 )
+from pitloom.extract._license_root_changed import with_changed_texts
 from pitloom.extract._license_root_conclude import conclude_from, is_unsettled
 from pitloom.extract._license_root_disagree import disagree_beside
 from pitloom.extract._license_root_file_conflict import (
@@ -72,6 +73,7 @@ from pitloom.extract._license_root_read import (
     apart_from,
     is_project_file,
     metadata_read,
+    other_metadata,
     read_alone,
     same_words,
 )
@@ -150,7 +152,9 @@ def _files_of(
         for carried in metadata.stated_licences
         if is_project_file(carried)
     )
-    files = [r for r in read if r is not None]
+    beside = [] if main is None else [main, *other_metadata(main, metadata)]
+    named = [e for r in beside if (e := r.statement.expression) is not None]
+    files = with_changed_texts([r for r in read if r is not None], named)
     return files, [r for r in files if same_words(r.text) != words]
 
 

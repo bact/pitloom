@@ -89,8 +89,8 @@ def _assert_read(
         )
     found = root.concluded
     assert (None if found is None else (found.value, found.entry)) == expected
-    # a file of several texts names a licence that is not the one stated
-    several = name == "Apache-2.0" and concluded is None
+    # a file of several texts, the stated one's among them, names another too
+    several = concluded == _sole("Apache-2.0")
     assert (root.record is not None) == (file is not None or several)
 
 
@@ -174,15 +174,15 @@ _PROJECT_CASES: dict[str, _Case] = {
         True,
         None,
     ),
-    # Several licence texts in the file: no licence from it, and nothing is
-    # concluded while what it says is untold.
+    # The text of the stated licence among several: the file agrees, and no
+    # licence is declared from it.
     "id-and-several-texts": (
         'license = "Apache-2.0"\n',
         {"LICENSE": SEVERAL},
         "Apache-2.0",
         "license",
         False,
-        None,
+        _sole("Apache-2.0"),
     ),
     "id-and-file-not-utf8": (
         'license = "Apache-2.0"\n',
@@ -322,7 +322,7 @@ _POETRY_KEY = claim_entry(_MANIFEST, "tool.poetry.license")
             {"LICENSE": SEVERAL},
             "Apache-2.0",
             False,
-            None,
+            _sole("Apache-2.0"),
         ),
         ('license = "Apache-2.0"\n', {"LICENSE": NOT_UTF8}, "Apache-2.0", True, None),
     ],

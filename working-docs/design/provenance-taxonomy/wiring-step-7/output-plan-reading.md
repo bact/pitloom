@@ -449,6 +449,8 @@ licence today (recorded in the plan inputs, not run again); **expected**
 declared `MIT`, `sole-statement`. A folder with a GGUF file stating `apache-2.0`
 and the Apache text: **expected** `statements-agree`.
 
+**The wheel: built.** Next, the model folder: in a Git repository, only the one named.
+
 **Messages.** The per-file line of 7.2e. **Settings:** none. **Docs and
 skills:** `docs/licence-decision-rules.md`, the wheel and model pages, the model
 part of `skills/sbom-generate/references/`, and

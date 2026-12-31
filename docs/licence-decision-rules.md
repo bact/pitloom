@@ -68,7 +68,8 @@ whose licences a `license-ambiguous` line named:
 | `GPL-3.0-or-later`, and the GPL 3.0 text, which states no variant | `GPL-3.0-or-later`, `GPL-3.0` | `GPL-3.0-or-later` | `stated-twin` |
 | `GPLv2`, no variant stated anywhere | `GPL-2.0` | `GPL-2.0-only`, or as [`license-variant`](#the-variant-nothing-states) says | `variant-default` |
 | `Apache-2.0`, and an MIT `LICENSE` | both | none, with a `conflict` and a `WARNING:` | |
-| `MIT`, and a `LICENSE` of several licences' texts | `MIT` | none, with one `WARNING:` and a `conflict` that lists the licences of the file | |
+| `MIT`, and a `LICENSE` that holds the MIT text, or its notice, and those of bundled code | `MIT` | `MIT`; one `INFO:` names the licences of the file, and a `conflict` lists the others as `passed-over` | `sole-statement` |
+| `MIT`, and a `LICENSE` of several licences' texts, none the MIT one | `MIT` | none, with one `WARNING:` and a `conflict` that lists the licences of the file | |
 | `Commercial`, which names no licence, and an MIT `LICENSE` | `MIT` | `MIT`; one `INFO:` ([`metadata-no-effect/no-license-named`](message-codes-metadata-no-effect.md#metadata-no-effectno-license-named)) names the value passed over | `sole-statement` |
 | `Proprietary`, alone in its field, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` and a `WARNING:` | |
 | `GPL`, which names licences but no one SPDX licence, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` and a `WARNING:` | |
@@ -223,6 +224,9 @@ from what its installed copy states:
   by `statements-agree`; `MIT` and an Apache 2.0 file are two declared
   licences, with a `conflict` and none concluded. A package that lists the
   licence files of its bundled libraries at the top loses its conclusion so.
+  They are not read by default, as an environment has many packages: `loom env`
+  can so conclude a licence that `loom wheel` on the package's own wheel, whose
+  files are always read, leaves open.
 - Of the files it lists, those at the top count. With none there, or when each
   of them only points elsewhere (a line or two that name no other licence),
   those in a `LICENSES` folder count. Files in any other folder are taken for

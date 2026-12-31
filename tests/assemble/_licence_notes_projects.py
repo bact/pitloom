@@ -132,7 +132,7 @@ def _licence_files(tmp: Path) -> None:
             f"{info}/licenses/LICENSE": MIT_TEXT,
         },
     )
-    assert said(graph_of_sbom(generate_wheel_sbom(wheel))).declared == []
+    assert said(graph_of_sbom(generate_wheel_sbom(wheel))).declared == ["MIT"]
 
 
 def _dependency(
@@ -252,7 +252,7 @@ CASES: Final[dict[str, Case]] = {
     ),
     "project-license": ("its `text` and `file` tables are read too", _tables),
     "licence-files": (
-        "read in a project directory and an sdist, not in a wheel; also with "
+        "read in a project directory, an sdist and a wheel; also with "
         "more in the name (`LICENSE.txt`, `LICENSE-MIT`): see "
         "[its names](licence-files.md#names-of-licence-files). A file that "
         "holds the texts of several licences gives none",

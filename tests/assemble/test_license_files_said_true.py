@@ -224,11 +224,18 @@ _CASES: dict[
         {"LICENSE": _NEAR_MIT + _BESIDE.format("GPL-2.0")},
     ),
     "several-blocks": (
+        "ISC",
+        {"LICENSE": MIT_TEXT + b"\n\n" + APACHE_TEXT},
+        ["ISC"],
+        [],
+        {"LICENSE": f"{_SEVERAL}, nor beside ISC"},
+    ),
+    "several-holds-the-stated-one": (
         "MIT",
         {"LICENSE": MIT_TEXT + b"\n\n" + APACHE_TEXT},
         ["MIT"],
-        [],
-        {"LICENSE": f"{_SEVERAL}, nor beside MIT"},
+        ["MIT"],
+        {"LICENSE": _SEVERAL},
     ),
     # what applies is open: the own words are not all there is
     "own-text-beside-several": (

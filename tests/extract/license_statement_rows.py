@@ -146,13 +146,20 @@ def stated(expression: str) -> LicenseStatement:
     return found
 
 
+def comparison(
+    runs: Sequence[object] | None, status: str = "compared"
+) -> dict[str, object]:
+    """What ``compare`` gives, in the keys that are read, with no place."""
+    return {"status": status, "start": None, "end": None, "runs": runs}
+
+
 def detector_of(rows: Sequence[Detection], held: object = None) -> LicenseDetector:
     """A detector that answers *rows* for any text, and *held* when asked
     for the texts a text holds."""
     detector = create_autospec(LicenseDetector, instance=True)
     detector.detect.return_value = list(rows)
     detector.texts.return_value = held
-    detector.compare.return_value = {"status": "compared", "runs": []}
+    detector.compare.return_value = comparison([])
     detector.db = Mock(spec=["get_license_details"])
     detector.db.get_license_details.side_effect = lambda licence_id: (
         {"norm_name": NAMES[licence_id]} if licence_id in NAMES else None

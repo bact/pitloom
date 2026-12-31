@@ -62,6 +62,7 @@ _SHOWN = {
     "hook": ("LICENSE", "pyproject.toml"),
     "sdist": ("demo-1.0.tar.gz:LICENSE", "PKG-INFO"),
     "embed-wheel": ("LICENSE", "METADATA"),
+    "wheel": ("demo-1.0-py3-none-any.whl:LICENSE", "METADATA"),
 }
 
 

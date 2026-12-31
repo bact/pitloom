@@ -97,8 +97,8 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   model file ([the caps](ai-model-scan-limits-caps.md)); a
   [source outcome](metadata-provenance-source-outcomes.md) that gives one
   as its reason names the limit reached in its `Note`. So is
-  `license_file_limit`, for the size of a licence file and the number read of
-  one package ([its records](metadata-provenance-licence-claims.md#a-source-that-gave-no-licence)).
+  `license_file_limit`, for the size of a licence file, the number read of
+  one package and the text compared ([its records](metadata-provenance-licence-claims.md#a-source-that-gave-no-licence)).
   A run that reads a
   Hugging Face Hub model adds the Hub route's two: `hub_fetch_limit`
   (`fixed`) and `hub_timeout`, the time one socket operation of each

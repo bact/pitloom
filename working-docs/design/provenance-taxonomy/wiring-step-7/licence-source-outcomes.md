@@ -89,8 +89,9 @@ a family (`BSD`) are statements. Nothing but the outcome is added.
    member of the archive.
 9. **On the Hatchling route** the file that `license.file` names is read by
    Hatchling, before Pitloom: it is never refused there.
-10. **A wheel's licence files** are not read for a licence until 7.2f, so a wheel
-    records only those refused (a cap).
+10. **A wheel's licence files** are read as a project's (7.2f). One refused (a cap,
+    a Git LFS pointer) or that cannot be read (a link) is recorded by its path in
+    the wheel, one read by its name.
 11. **A dependency's file not read because its metadata states a licence** has
     none: nothing was tried. One refused when it was opened for its copyright
     notices has one.

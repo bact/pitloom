@@ -29,7 +29,7 @@ See Also:
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from pathlib import Path, PurePath
 from typing import Any
 
@@ -43,6 +43,7 @@ from pitloom.core.stated_licence import (
     joined_licences,
     joined_tried,
 )
+from pitloom.core.wheel_dist_info import is_wheel_path
 from pitloom.extract._license_classify import (
     classify_license,
     is_weak_licence,
@@ -182,7 +183,9 @@ def apply_in_package_license(
     if placeholder:
         # Any: emit() also has typed keywords, which a dict cannot match.
         named: dict[str, Any]
-        named = {"archive" if is_sdist_archive(Path(project)) else "dir": project}
+        path = Path(project)
+        is_archive = is_sdist_archive(path) or is_wheel_path(path)
+        named = {"archive" if is_archive else "dir": project}
         emit(
             log,
             METADATA_NO_EFFECT_PLACEHOLDER,
@@ -232,9 +235,10 @@ def apply_in_package_license_files(
     *,
     project: PurePath | str,
     tried: LicenceFilesTried | None = None,
+    listed: Collection[str] = (),
 ) -> None:
     """Record what the project's own licence sources say on *metadata*,
-    the one call each route (directory, Hatchling hook, sdist) makes once
+    the one call each route (directory, Hatchling hook, sdist, wheel) makes once
     every metadata source is settled, so a licence file never fills a
     placeholder another source states a licence over: its licence
     (:func:`apply_in_package_license`) and the copyright notices found
@@ -243,14 +247,17 @@ apply_in_package_copyright`). *members* maps a root-level name to its bytes
     (:func:`~pitloom.extract._license_detect.read_license_sources` for a
     directory), *tried* every file the reader went to; *archive* names the
     archive they come from; *project* is the project directory or archive,
-    which a line names."""
+    which a line names; *listed* are the names the metadata lists as licence
+    files, whatever they are."""
     apply_in_package_license(
         metadata,
-        license_candidates_from_members(members, archive, project=project),
+        license_candidates_from_members(
+            members, archive, project=project, listed=listed
+        ),
         project,
         tried,
     )
-    apply_in_package_copyright(metadata, members, archive)
+    apply_in_package_copyright(metadata, members, archive, listed)
 
 
 def stated_license_entry(

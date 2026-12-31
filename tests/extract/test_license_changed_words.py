@@ -36,7 +36,7 @@ from pitloom.extract._license_statement import (
     StatementSource,
     read_statement,
 )
-from tests.extract.license_statement_rows import TEXT, detector_of, row
+from tests.extract.license_statement_rows import TEXT, comparison, detector_of, row
 
 # Files, and the state of one: run on every operating system.
 pytestmark = pytest.mark.platform
@@ -266,7 +266,7 @@ def _detector(text: str, words: str | None, licence: str = "") -> LicenseDetecto
     start = text.index(words) if words else 5
     run = _run(licence, words or "", start=start, end=start + len(words or ""))
     runs = [_run("", "the"), run, _run("", "later")]
-    cast("Any", detector).compare.return_value = {"status": "compared", "runs": runs}
+    cast("Any", detector).compare.return_value = comparison(runs)
     return detector
 
 
@@ -305,7 +305,7 @@ def test_the_first_words_that_differ_are_given_as_written(
     text: str, words: str, shown: str
 ) -> None:
     found = word_check(_detector(text, words, "free"), text, "MIT")
-    assert found == WordCheck("free", shown) and found.is_changed
+    assert found[:2] == ("free", shown) and found.is_changed
 
 
 def test_the_words_about_a_limit_in_a_name_are_shown() -> None:
@@ -313,11 +313,10 @@ def test_the_words_about_a_limit_in_a_name_are_shown() -> None:
     text = f"(c) 2025 {names}and others; commercial use costs a fee, {names}"
     detector: Any = detector_of([row("MIT")])
     run: dict[str, Any] = {**_notice(text, start=0, end=len(text))}
-    detector.compare.return_value = {"status": "compared", "runs": [run]}
-    assert word_check(detector, text, "MIT") == (
+    detector.compare.return_value = comparison([run])
+    assert word_check(detector, text, "MIT")[:2] == (
         None,
         "Ann Lee, and others; commercial use costs a fee, Ann",
-        None,
     )
     # the text about it only as far as the words of the difference go
     text = "Ann Lee (c) 2025 Ann, no use and more"
@@ -327,19 +326,17 @@ def test_the_words_about_a_limit_in_a_name_are_shown() -> None:
     text = "y y " + "word " * 30
     run.update(start=4, end=len(text), file_text=text[4:], file_words=text[4:])
     run.update(accepted=False, copyright=False, open=True)
-    assert word_check(detector, text, "MIT") == (_COPYRIGHT, text[4:].strip(), None)
+    assert word_check(detector, text, "MIT")[:2] == (_COPYRIGHT, text[4:].strip())
 
 
 def test_words_that_are_missing_or_have_no_place() -> None:
-    assert word_check(_detector("a b", None, "not"), "a b", "MIT") == (
-        "not",
-        None,
-        None,
-    )
+    # two: "not", and the "later" that is always added
+    found = word_check(_detector("a b", None, "not"), "a b", "MIT")
+    assert (found[:2], found.size) == (("not", None), 2)
     detector = _detector("a b", "b", "not")
     runs = [_run("not", "b", start=None, end=None, file_text=None)]
-    cast("Any", detector).compare.return_value = {"status": "compared", "runs": runs}
-    assert word_check(detector, "a b", "MIT") == ("not", "", None)
+    cast("Any", detector).compare.return_value = comparison(runs)
+    assert word_check(detector, "a b", "MIT")[:2] == ("not", "")
 
 
 @pytest.fixture(name="read")
@@ -375,7 +372,7 @@ def test_a_text_is_compared_once_with_its_own_id(read: Any) -> None:
 def test_a_guessed_variant_is_not_named(read: Any) -> None:
     detector: Any = detector_of([row("GPL-2.0-only", variant_stated=False)])
     runs = [_run("not", "")]
-    detector.compare.return_value = {"status": "compared", "runs": runs}
+    detector.compare.return_value = comparison(runs)
     found = read(detector)
     assert (found.outcome, found.candidates) == (NEAR_MISS, ("GPL-2.0",))
 
@@ -402,7 +399,7 @@ def test_nothing_else_is_compared(read: Any, match: Any) -> None:
 @pytest.mark.parametrize("status", ["too long", "limit reached", "not located"])
 def test_a_text_that_is_not_compared_is_read_as_before(read: Any, status: str) -> None:
     detector: Any = detector_of([row("MIT")])
-    detector.compare.return_value = {"status": status, "runs": None}
+    detector.compare.return_value = comparison(None, status)
     found = read(detector)
     assert (found.outcome, found.expression) == (ID, "MIT")
     assert found.words == WordCheck(problem=status)
@@ -414,13 +411,11 @@ def test_a_text_too_long_for_its_spaces_is_compared_without_them(read: Any) -> N
     at = short.index("for")
     run = _run("free", "for a fee", start=at, end=at + 9)
     detector.compare.side_effect = lambda text, _: (
-        {"status": "compared", "runs": [run]}
-        if text == short
-        else {"status": "too long", "runs": None}
+        comparison([run]) if text == short else comparison(None, "too long")
     )
     found = read(detector, TEXT + "a \t b\n c \n \n\n d for  a fee" + " " * 9 + "e")
     assert found.outcome == NEAR_MISS
-    assert found.words == WordCheck("free", "for a fee")
+    assert found.words[:2] == ("free", "for a fee")
 
 
 @pytest.mark.parametrize(
@@ -481,7 +476,7 @@ def test_a_credential_parted_by_any_comment_sign_is_not_shown(
     lines = ["Permission is granted", *parted, "", "to any person"]
     text = "\n".join(map(sign.format, lines))
     found = word_check(_detector(text, "fee", "free"), text, "MIT")
-    assert found == WordCheck("free", "")
+    assert found[:2] == ("free", "")
 
 
 @pytest.mark.parametrize("sign", _COMMENTS.values(), ids=_COMMENTS)
@@ -489,11 +484,11 @@ def test_the_words_of_a_commented_text_are_shown(sign: str) -> None:
     lines = ["Permission is granted", "for a fee now", "", "to any person"]
     text = "\n".join(map(sign.format, lines))
     found = word_check(_detector(text, "a fee", "free"), text, "MIT")
-    assert found == WordCheck("free", "a fee")
+    assert found[:2] == ("free", "a fee")
 
 
 @pytest.mark.parametrize(("more", "shown"), [(0, "fee"), (1, "")])
 def test_the_words_of_a_very_long_text_are_not_shown(more: int, shown: str) -> None:
     text = "a fee ".ljust(50_000 + more, "b")
     found = word_check(_detector(text, "fee", "free"), text, "MIT")
-    assert found == WordCheck("free", shown)
+    assert found[:2] == ("free", shown)

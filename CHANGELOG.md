@@ -53,6 +53,10 @@ and this project adheres to
   `unknown` as before ([#1036])
 - A file that is no sdist, given as a project, is `[input-not-found]`, no longer
   `[project-not-found]`, on the command line and in the library ([#1036])
+- A wheel's own licence files are read for its licence, as a project's are: one of
+  another licence than `METADATA` states leaves none concluded ([#1042])
+- A licence file with the text or notice of every licence the metadata states, and
+  those of bundled code, no longer stops the conclusion, in a project folder too ([#1042])
 
 ### Fixed
 
@@ -122,6 +126,10 @@ and this project adheres to
   a cap is no longer left out: the SBOM has its name, as for `[project]` ([#1041])
 - An sdist Python cannot read, given as a project, is refused with a line that
   names it, and the member (`[sdist-unreadable]`) ([#1041])
+- A changed text of a licence the metadata states, beside another whole text in one
+  file, no longer leaves it concluded: it is a near miss ([#1042])
+- Comparing the texts of licence files is capped, per file and per package; past
+  the cap none is concluded (`[over-cap]`) ([#1042])
 
 ## [0.26.0] - 2026-12-30
 
@@ -1041,6 +1049,7 @@ and this project adheres to
 [#1032]: https://github.com/bact/pitloom/pull/1032
 [#1040]: https://github.com/bact/pitloom/pull/1040
 [#1041]: https://github.com/bact/pitloom/pull/1041
+[#1042]: https://github.com/bact/pitloom/pull/1042
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#1029]: https://github.com/bact/pitloom/pull/1029

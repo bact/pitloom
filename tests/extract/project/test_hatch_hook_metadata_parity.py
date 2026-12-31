@@ -223,12 +223,13 @@ def test_a_license_file_table_is_named_alike_on_the_cli_and_the_hook(
 def test_a_file_of_several_licences_is_said_on_each_surface(
     tmp_path: Path, surface: str, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """python-dateutil's ``LICENSE`` concludes nothing, said once."""
+    """python-dateutil's ``LICENSE`` holds the text of the licence stated, and
+    another: the stated one is concluded, and the file said once."""
     licence = (_TEXTS / "python-dateutil-4.0.0-LICENSE").read_bytes()
     with caplog.at_level(logging.INFO, logger="pitloom"):
         meta = _read(surface, tmp_path, licence)
         root = read_root_licences(meta)
-    assert root.concluded is None
+    assert root.concluded is not None and root.concluded.value == "Apache-2.0"
     said = [
         r.getMessage()
         for r in caplog.records
@@ -236,5 +237,5 @@ def test_a_file_of_several_licences_is_said_on_each_surface(
     ]
     assert said == [
         "FILE=LICENSE: holds several licences (Apache-2.0, BSD-3-Clause); "
-        "none concluded from it, nor beside Apache-2.0"
+        "none concluded from it"
     ]

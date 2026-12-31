@@ -29,6 +29,11 @@ version (`LICENSE-2.0`): not code, data, a signature, a PDF or a copy
 - a file header, a report or a list (`LICENSE-HEADER`, `license_report.md`);
 - the licence of bundled code (`LICENSE-third-party.txt`, `LICENSE_vendor`).
 
+In a wheel, a file right in `.dist-info/licenses/` or `.dist-info` that a
+`License-File` header names needs no such name (`legal.txt`, `LICENSE.eigen`),
+unless its name says that it is one of those three, or it is a notice or speaks of
+others (`NOTICE`, `AUTHORS`, `README`).
+
 At most 32 licence files of a package are read, the bare names first; links that
 lead to nothing count too, after the files. The rest
 are counted in one `WARNING:` ([`over-cap`](message-codes-files.md#over-cap)).
@@ -91,7 +96,9 @@ A file that matches a licence's text, and is more than
 only when LicenseID finds its whole text in the file, and the words are the
 licence's. Otherwise the file is a
 near miss: nothing is declared from it, and no licence is concluded, also when
-the metadata states the same licence, which stays declared. When only words
+the metadata states the same licence, which stays declared. In a file of several
+licences, the text of each one the metadata states is compared so, unless the
+file holds another copy of it with no word changed. When only words
 differ, the line names the first (else that the text was not found whole):
 
 ```text
@@ -128,7 +135,8 @@ A word added, left out or changed counts. These do not:
   runs of spaces counted as one, is not compared;
 - a text that LicenseID ranks alike for two licences is a
   [tie](message-codes-licences.md#license-ambiguoustie), which a stated licence
-  settles, and a Hub model's licence files are not checked for this.
+  settles, unless a word of that licence is changed; with none stated the text is
+  not checked, nor are a Hub model's licence files.
 
 If the terms are changed, the licence is another one. The author states it with a
 [`LicenseRef-` id](https://spdx.github.io/spdx-spec/v3.0.1/annexes/spdx-license-expressions/)
@@ -160,6 +168,60 @@ does not judge whether the words change a term. When none is changed, an
 `SPDX-License-Identifier:` line with the licence's id makes it read as that
 licence.
 
+## A file of several licences
+
+python-dateutil's `LICENSE` is the Apache 2.0 notice, then the
+BSD-3-Clause text:
+
+- as a project's licence file it declares no licence, and with none stated, or one
+  it does not hold, none is concluded:
+
+  ```text
+  WARNING: FILE=LICENSE: holds several licences (Apache-2.0, BSD-3-Clause); none concluded from it [license-ambiguous/several-texts]
+  ```
+
+- the declared licence is what the project states: `Apache-2.0 AND
+  BSD-3-Clause` stays that expression, and is concluded, as the file names both;
+- as an installed dependency, python-dateutil 4.0.0 states
+  `License-Expression: BSD-3-Clause`, so its licence files are not read by
+  default.
+  A release that states only the `BSD License` and `Apache Software
+  License` classifiers declares each of the two, and its files are read: a
+  file of several texts adds nothing, and none is concluded. Its line is the
+  one above, as an `INFO:` that `-v` shows.
+
+numpy's `LICENSE.txt` holds the BSD-3-Clause text, then the texts of
+bundled libraries (BSD-3-Clause-Open-MPI, GPL-3.0):
+
+- as a project's licence file it gives no licence, stated or not,
+  `license-ambiguous/several-texts` naming the three. A stated `BSD-3-Clause` is
+  concluded, as the file holds its text; a licence that it does not hold is not;
+- as an installed dependency, numpy states its `License-Expression`, so
+  its licence files are not read by default.
+
+The text of a licence stated is compared with the licence's own words without the
+other texts of the file, up to four copies of each. Beside more copies, or beside
+two texts much like it of which one is changed (BSD-3-Clause beside BSD-2-Clause),
+it can be taken for [a changed text](#a-changed-licence-text), and none is
+concluded.
+
+A changed text of a licence stated is a near miss of it beside other texts too: an
+added `not` in the MIT text above the ISC text leaves a stated `MIT`
+with none concluded. A changed text of a licence that is not stated is taken for
+that of bundled code, also when it is much like the one stated: a changed
+`BSD-2-Clause` text is none of `BSD-3-Clause`. It is taken for the one stated unless
+another of the few that LicenseID ranks first is clearly closer: it differs in under
+half as many words. A changed text is not found below five or more copies of a text
+much like it, and is taken for that of a like licence when what it adds is that
+licence's own term.
+
+The time this takes is bounded. Each comparison counts the characters of the text:
+4,000,000 for one file and 5,000,000 for the files of a package. Past that, no
+licence is concluded, and a `WARNING:`
+([`over-cap`](message-codes-files.md#over-cap)) names the file and the licence it
+was not compared with. No package of the 457 most downloaded that were tried comes
+near it.
+
 ## A notice above a GNU text
 
 The texts of the GPL, LGPL and AGPL do not say whether a later version may be
@@ -187,7 +249,8 @@ nothing is read from:
   of a later version with "only" said of that version below the title;
 - a notice beside any other line, such as a heading (`Demo 1.3`), a sentence on a
   bundled work or an exception;
-- a notice in quotation marks, with a `?` or behind a box to tick.
+- a notice in quotation marks, with a `?` or behind a box to tick;
+- a notice in a file that holds the text of another licence too.
 
 An SPDX id with its variant in the notice (`GPL-2.0-or-later`) is read whatever
 stands beside it, as in any licence file.

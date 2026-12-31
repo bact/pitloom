@@ -20,7 +20,7 @@ from pitloom.extract._license_claims import conclusion_claims
 from pitloom.extract._license_conclude import Conclusion, Convention, conclude
 from pitloom.extract._license_declared import names_another_licence
 from pitloom.extract._license_root_files import is_own_text
-from pitloom.extract._license_root_read import RootLicence, RootRead
+from pitloom.extract._license_root_read import RootLicence, RootRead, leaving_open
 from pitloom.extract._license_root_variant import variant_beside
 from pitloom.extract._license_statement import LicenseStatement
 from pitloom.extract._license_words import respelled
@@ -76,7 +76,10 @@ def conclude_from(
     *convention*; *settled*, the one of the metadata's sources among them.
     None beside the text of a file the metadata names, in words of its own; nor
     from one file alone where the metadata states a licence that was not read
-    (:attr:`~pitloom.core.project.ProjectMetadata.licence_unread`)."""
+    (:attr:`~pitloom.core.project.ProjectMetadata.licence_unread`). A file that
+    holds the text of all the metadata states
+    (:func:`~pitloom.extract._license_root_read.leaving_open`) leaves nothing open."""
+    stated = leaving_open(stated)
     if settled is not None and settled.is_named_text:
         return None
     if any(is_unsettled(r, stated) or _is_open(r, stated) for r in stated):

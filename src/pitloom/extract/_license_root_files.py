@@ -29,6 +29,7 @@ from pitloom.extract._license_root_read import (
     DECLARED_KEY,
     RootLicence,
     RootRead,
+    agrees_by_texts,
     read_alone,
     same_words,
     subject_of,
@@ -242,7 +243,7 @@ def say_files(
     """One line for each licence file of *files*, and the one *named* by a
     ``license.file`` table, with what it gave (an ``INFO:``; a ``WARNING:`` for
     several texts or a near miss that leave the project with no concluded
-    licence), true to
+    licence, not for texts that hold all the metadata states), true to
     what the SBOM holds (*given*), once per file, text and outcome per process.
     A dependency's is said with ``-v`` only
     (:func:`~pitloom.logging_config.details_wanted`).
@@ -259,6 +260,8 @@ def _say_file(read: RootRead, files: Sequence[RootRead], given: Outcome) -> None
     (:func:`say_files`)."""
     found, file = read.statement, read.shown
     once = reading_key(file, read.text)
+    if read.over_cap is not None:
+        return  # said when it was reached
     if read.declares:
         value = found.expression or read.licence.value
         once = f"{once}|read|{value}"
@@ -271,7 +274,8 @@ def _say_file(read: RootRead, files: Sequence[RootRead], given: Outcome) -> None
     elif found.outcome == SEVERAL_TEXTS:
         beside = _blocked_by(read, given)
         licences = ", ".join(found.candidates)
-        is_open = _leaves_open(read, given)
+        agrees = agrees_by_texts(read, given.stated)
+        is_open = _leaves_open(read, given) and not agrees
         say_license_several_texts(
             log,
             is_open=is_open,
