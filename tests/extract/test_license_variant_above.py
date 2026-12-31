@@ -17,7 +17,7 @@ from typing import cast
 import pytest
 from licenseid import LicenseDetector, get_default_db_path
 
-from pitloom.extract._license_statement import StatementSource, read_statement
+from pitloom.extract._license_statement import ID, StatementSource, read_statement
 from pitloom.extract._license_variant_above import variant_above
 from tests._linear_time import assert_linear_time
 
