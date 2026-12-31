@@ -238,7 +238,8 @@ it labels that too.
   one stored weight (tied weights: one blob, one view) count once; views
   of one blob count each; lifted
   constants, in their own config, are not counted. A symbolic size gives
-  none, with the malformed-dimension `WARNING:` below.
+  none, with the malformed-dimension `WARNING:` below and the reason
+  `format-unsupported`.
 - TensorFlow Lite counts each buffer that holds data once, by the shape of
   the first tensor that uses it (a shared buffer, tied weights, counts
   once; a tensor with no buffer, buffer 0, is no weight), a sparse tensor
@@ -271,8 +272,9 @@ it labels that too.
   `split.count` above 1 gives none, since its sum would understate the model.
 - A sum of 0, or a file with no tensor, gives no count (never `"0"`), with
   no message. A malformed dimension (negative, not an integer) or a count
-  over 10**15 gives none and one `WARNING:` ending `parameter count not
-  recorded`; see [scan limits](ai-model-scan-limits-caps.md#size-and-count-caps).
+  over 10**15 gives none, one `WARNING:` ending `parameter count not
+  recorded` and the claim `Basis: not-measured` with the reason
+  (`source-malformed`, `format-unsupported` or `over-reader-field-limit`); see [scan limits](ai-model-scan-limits-caps.md#size-and-count-caps).
 - A hyperparameter the model itself declares under the key `parameters` is
   replaced by the count, with a `WARNING:`.
 

@@ -26,11 +26,11 @@ import pytest
 
 from pitloom.core.source_metadata import source_metadata
 from pitloom.extract.ai_model import keras_training_config
-from pitloom.extract.ai_model.hdf5_config import (
+from pitloom.extract.ai_model._keras_config_parts import (
     ConfigShapeError,
     extract_input_from_layers,
-    parse_model_config,
 )
+from pitloom.extract.ai_model.hdf5_config import parse_model_config
 from pitloom.extract.ai_model.keras_training_config import parse_training_config
 from tests.extract.ai_model.entry_text import stated
 

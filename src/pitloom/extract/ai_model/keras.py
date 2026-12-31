@@ -99,7 +99,8 @@ def read_keras(model_path: Path) -> AiModelMetadata:
       entries -> hyperparameters; the number of ``config.layers`` ->
       ``properties["layer_count"]``; the input shape (a layer's
       ``batch_input_shape``, an ``InputLayer``'s ``batch_shape``, else a
-      layer's or the model's ``build_config.input_shape``) -> inputs;
+      layer's or the model's ``build_config.input_shape``, else
+      ``config.build_input_shape``) -> inputs;
       ``compile_config``'s optimizer, loss and metrics -> properties.
 
     Args:
