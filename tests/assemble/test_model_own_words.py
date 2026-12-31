@@ -303,8 +303,7 @@ _GNU = [
 def test_a_gnu_licence_or_later_is_not_concluded_as_one_version_only(
     tmp_path: Path, short: str, name: str, version: str, is_long: bool, ending: str
 ) -> None:
-    """By the text of the licence, which does not say which of the two it is. A
-    name in full with *or later* is not read as an id: none is concluded."""
+    """By the text of the licence, which does not say which of the two it is."""
     stated = f"GNU {name if is_long else short}, version {version} {ending}"
     folder = _safetensors(tmp_path / "m", stated)
     listed = f"{short}-{version if '.' in version else version + '.0'}"
@@ -313,12 +312,32 @@ def test_a_gnu_licence_or_later_is_not_concluded_as_one_version_only(
     (folder / "LICENSE").write_text(text, encoding="utf-8")
     graph = graph_of_sbom(generate_model_sbom(folder))
     found = license_targets(graph, ("hasConcludedLicense",))
-    if short == "GFDL":  # its text is not told from that with invariants
-        assert found == []
-    elif ending == "only":
+    if ending == "only":
         assert found == [f"{listed}-only"]
     else:
-        assert found == ([] if is_long else [f"{listed}-or-later"])
+        assert found == [f"{listed}-or-later"]
+
+
+@pytest.mark.parametrize(
+    ("ending", "concluded"),
+    [
+        ("v3 +", ["GPL-3.0-or-later"]),
+        ("version 3 or a later version", ["GPL-3.0-or-later"]),
+        (">= 3", ["GPL-3.0-or-later"]),
+        ("v3 later", []),
+        ("v3 or later, non-commercial use only", []),
+    ],
+)
+def test_later_in_other_words(
+    tmp_path: Path, ending: str, concluded: list[str]
+) -> None:
+    """Read by the rules of a project; where it is not, none is concluded."""
+    folder = _safetensors(tmp_path / "m", f"GNU General Public License {ending}")
+    text = ask_detector(lambda d: d.db.get_search_text("GPL-3.0-only"))
+    assert text
+    (folder / "LICENSE").write_text(text, encoding="utf-8")
+    graph = graph_of_sbom(generate_model_sbom(folder))
+    assert license_targets(graph, _KINDS[1:]) == concluded
 
 
 @pytest.mark.parametrize("by_card", [False, True], ids=["file", "card"])

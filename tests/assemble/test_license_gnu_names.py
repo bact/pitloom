@@ -11,18 +11,23 @@ See also: test_license_variant_above_routes.py (the notice above a text).
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 import pytest
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.extract._license_declared import names_another_licence
+from pitloom.extract._license_gnu_names import (
+    _abbreviated,
+    respelled,
+    says_later,
+)
 from pitloom.extract._license_statement import (
     LicenseStatement,
     StatementSource,
     read_statement,
 )
-from pitloom.extract._license_words import respelled
 from tests._installed_dependency import demo_project, install, package_id
 from tests._root_licence import (
     LGPL3_TEXT,
@@ -102,6 +107,17 @@ def test_a_name_and_its_variant(bare: str, variant: str) -> None:
         ("GPLv2 or later. See the LICENSE file.", "GPL-2.0-or-later"),
         ("GNU FDL 1.3 or later (see LICENSE for more details)", "GFDL-1.3-or-later"),
         ("GNU General Public License v3 or greater", "GPL-3.0-or-later"),
+        ("GNU General Public License v3 +", "GPL-3.0-or-later"),
+        ("GNU GPL, version 3 or a later version", "GPL-3.0-or-later"),
+        ("GPL v2 or later versions", "GPL-2.0-or-later"),
+        ("GNU AGPL v3 and later", "AGPL-3.0-or-later"),
+        ("GPL v2 and later MIT", None),
+        ("GPL (>= 2)", "GPL-2.0-or-later"),
+        ("General Public License version >= 3", "GPL-3.0-or-later"),
+        ("GNU Lesser GPL \u2265 v2.1", "LGPL-2.1-or-later"),
+        ("GPL (>= 2) or Acme", None),
+        ("GNU General Public License v3 later", None),
+        ("any later version of the GNU General Public License v3", None),
         ("GPL v3 or later, see me for other terms", None),
         ("GPL v2 or later (see FLOSS-EXCEPTION)", None),
         ("GPL v2, see LICENSE-EXCEPTION", None),
@@ -126,6 +142,58 @@ def test_a_name_and_its_variant(bare: str, variant: str) -> None:
 )
 def test_what_is_more_or_less_than_a_name(value: str, licence: str | None) -> None:
     assert _read(value) == licence
+
+
+@pytest.mark.parametrize("route", ["directory", "hook", "wheel"])
+@pytest.mark.parametrize(
+    ("value", "concluded"),
+    [
+        ("GNU Lesser General Public License v3 later", []),
+        ("any later version of the GNU Lesser GPL v3", []),
+        ("GNU LGPL v3 or later, non-commercial use only", []),
+        ("GNU LGPL v3 or above for Acme", []),
+        # says that no later one may be used
+        ("GNU LGPL v3, no later version", ["LGPL-3.0-only"]),
+        ("GNU LGPL v3 and not any later version", ["LGPL-3.0-only"]),
+        # speaks of no GNU licence
+        ("Acme 3 or later", ["LGPL-3.0-only"]),
+    ],
+)
+def test_a_later_version_in_words_not_read_leaves_the_licence_open(
+    tmp_path: Path, route: str, value: str, concluded: list[str]
+) -> None:
+    """Never that version *only*, which the convention would give."""
+    sources = Sources(
+        f'license = {{text = "{value}"}}\n',
+        f"License: {value}\n",
+        {"LICENSE": LGPL3_TEXT},
+    )
+    found = said(ROUTES[route](tmp_path, sources))
+    assert found.concluded == concluded
+
+
+def test_a_variant_that_is_stated_beside_words_not_read(tmp_path: Path) -> None:
+    value = "GNU LGPL v3 or later, see the site"
+    sources = Sources(
+        f'license = {{text = "{value}"}}\n',
+        "",
+        {
+            "LICENSE": LGPL3_TEXT,
+            "COPYING": b"SPDX-License-Identifier: LGPL-3.0-or-later\n",
+        },
+    )
+    found = said(ROUTES["directory"](tmp_path, sources))
+    assert found.concluded == ["LGPL-3.0-or-later"]
+
+
+def test_the_patterns_take_no_time_of_a_long_value() -> None:
+    parts = ["gpl ", "gpl, ", "gpl v3 ", "gpl or ", "gpl >= ", "gpl (v", "no a ", "3 "]
+    start = time.monotonic()
+    for part in [*parts, " ", ",", "gnu "]:
+        text = part * 20_000
+        assert not says_later(text + "x") or ">=" in part
+        assert _abbreviated("gpl" + text) is not None
+    assert time.monotonic() - start < 20
 
 
 _LATER = "GNU Lesser General Public License, version {} or later"

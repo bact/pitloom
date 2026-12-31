@@ -142,7 +142,8 @@ and this project adheres to
 - Comparing the texts of licence files is capped, per file and per package; past
   the cap none is concluded (`[over-cap]`) ([#1042])
 - "Or later" is no longer lost where the metadata names a GNU licence in full (`GNU
-  General Public License, version 3 or later`) beside its text ([#000])
+  General Public License, version 3 or later`) beside its text; in words that are not
+  read, no licence is concluded, not that version only ([#000])
 
 ## [0.26.0] - 2026-12-30
 

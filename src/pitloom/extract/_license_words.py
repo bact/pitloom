@@ -23,6 +23,7 @@ from collections.abc import Iterable, Iterator
 from itertools import accumulate
 from typing import TYPE_CHECKING, Final, NamedTuple
 
+from pitloom.extract._license_gnu_names import respelled
 from pitloom.extract._license_relation import (
     names_no_licence,
 )
@@ -47,7 +48,6 @@ __all__ = [
     "naming_words",
     "operands_of",
     "plain_words",
-    "respelled",
     "tells_a_licence",
     "told_by_value",
     "told_words",
@@ -82,46 +82,6 @@ _COMMON_WORDS: Final = frozenset({"license", "the", "version"})
 _JOINING_WORDS: Final = frozenset({"dual", "either", "licensed", "under"})
 #: The shortest abbreviation told by its capitals alone (``SSPL``).
 _CAPITALS: Final = 3
-#: The GNU names LicenseID does not read, and what may stand after or round one, in
-#: the order to replace them.
-_GNU_SPELLINGS: Final = (
-    (re.compile(r"(?i)\bgeneral\s+public\s+licen[cs]e\b"), "GPL"),
-    (re.compile(r"(?i)\bfree\s+documentation\s+licen[cs]e\b"), "FDL"),
-    (re.compile(r"(?i)\b(?:gnu\s+)?fdl\b"), "GFDL"),
-    (re.compile(r"(?i)\b(?:gnu\s+)?(?:lesser|library)\s+gpl"), "LGPL"),
-    (re.compile(r"(?i)\b(?:gnu\s+)?affero\s+gpl"), "AGPL"),
-    (re.compile(r"(?i)\bgnu\s+(?=(?:[al]?gpl|gfdl))"), ""),
-    # the abbreviation beside the name: GPL (GPL) v3
-    (re.compile(r"(?i)\b([al]?gpl|gfdl)\s*\(\1\)"), r"\1"),
-    (re.compile(r"(?i)(?<=gpl)\s*\(((?:v|version\s)[^()]*)\)"), r" \1"),
-    (re.compile(r"(?i)(?<=gfdl)\s*\(((?:v|version\s)[^()]*)\)"), r" \1"),
-    (re.compile(r"(?i)(?<=gpl)[\s,]+version\s+(?=\d)"), " v"),
-    (re.compile(r"(?i)(?<=gfdl)[\s,]+version\s+(?=\d)"), " v"),
-    (
-        re.compile(
-            r"(?i)(?<=gpl|fdl)([\s,v.\d]*)\bor\s+(?:any\s+)?(?:above|greater|higher)\b"
-        ),
-        r"\1or later",
-    ),
-    # what may stand round the name: ``Licensed under the``, ``(see COPYING)``
-    (
-        re.compile(
-            r"(?i)^\s*(?:(?:licen[cs]ed|released|distributed)\s+under\s+)?"
-            r"(?:the\s+)?(?:terms\s+of\s+(?:the\s+)?)?(?=(?:[al]?gpl|gfdl))"
-        ),
-        "",
-    ),
-    # that file only: one of another name may hold an exception or more terms
-    (
-        re.compile(
-            r"(?i)^((?:[al]?gpl|gfdl)[^()]*?)(?<![\s,;.])[\s,;.]*\(?"
-            r"\bsee\s+(?:the\s+)?(?:file\s+)?(?:copying|licen[cs]e)"
-            r"(?:\.(?:md|rst|txt))?(?:\s+file)?(?:\s+for\s+(?:more\s+)?details)?"
-            r"\)?\.?\s*$"
-        ),
-        r"\1",
-    ),
-)
 _COPYRIGHT: Final = re.compile(r"(?i)\bcopyright\b|\(c\)|\u00a9")
 _COMPATIBLE: Final = re.compile(r"(?i)(?<![\w.+-])[\w.+-]+[\s-]compatible\b")
 _EXCEPTION: Final = re.compile(r"(?i)\bexceptions?\b")
@@ -231,19 +191,6 @@ def _held_by(statement: LicenseStatement, names: _Names) -> set[str]:
         held.add(_first_part(licence).casefold())
         held.update(_words(names.listed.get(licence, "")))
     return held
-
-
-def respelled(statement: LicenseStatement) -> LicenseStatement | None:
-    """*statement*, a value read as no licence, as LicenseID reads it once
-    its GNU names are abbreviations with nothing round them (``GNU Lesser GPL v3``
-    is ``LGPL v3``); ``None`` when that names no licence either."""
-    text = statement.written or ""
-    for pattern, name in _GNU_SPELLINGS:
-        text = pattern.sub(name, text)
-    if text == statement.written:
-        return None
-    found = read_statement(text.strip(), StatementSource(statement.label))
-    return None if found is None or found.expression is None else found
 
 
 def _own_words(text: str, names: _Names) -> list[set[str]]:

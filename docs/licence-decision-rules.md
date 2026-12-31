@@ -76,6 +76,7 @@ What is declared and concluded:
 | `BSD License`, a [family](metadata-provenance-licences.md#families-of-licences), and a BSD-3-Clause `LICENSE` | both | `BSD-3-Clause` | `narrowed` |
 | `GPL-3.0-or-later`, and the GPL 3.0 text, which states no variant | `GPL-3.0-or-later`, `GPL-3.0` | `GPL-3.0-or-later` | `stated-twin` |
 | `GNU General Public License, version 3 or later`, and the GPL 3.0 text | `GPL-3.0` | `GPL-3.0-or-later` | `stated-twin` |
+| `GNU GPL v3 or later, non-commercial use only`, and the same text: a later version, in words that are not read | `GPL-3.0` | none | - |
 | `GPLv2`, no variant stated anywhere | `GPL-2.0` | `GPL-2.0-only`, or as [`license-variant`](#the-variant-nothing-states) says | `variant-default` |
 | `Apache-2.0`, and an MIT `LICENSE` | both | none, with a `conflict` and a `WARNING:` | |
 | `MIT`, and a `LICENSE` that holds the MIT text, or its notice, and those of bundled code | `MIT` | `MIT`; one `INFO:` names the licences of the file, and a `conflict` lists the others as `passed-over` | `sole-statement` |
@@ -291,8 +292,8 @@ the model's own folder is another
   must be that of a file. A value that names none (`Dual`, `see LICENSE`, a link
   to a file of the licence file's name) is passed over, with one `INFO:`; words
   beside a link are read as any others. `GNU General Public License, version 3 or
-  later` differs from the text of the GPL, which does not say *or later*; in short
-  (`GPL version 3 or later`) it is read, and concluded. A value of 200 characters
+  later` is read, and concluded; *or later* in words that are not read (`GPL v3 or
+  later, non-commercial use only`) differs from the text of the GPL. A value of 200 characters
   or more is no name, and differs;
 - a list of licences that does not say how they combine (a card with
   `[mit, apache-2.0]`): each is declared, none is concluded. That is no

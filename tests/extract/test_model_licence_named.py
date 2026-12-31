@@ -174,16 +174,24 @@ def test_an_id_is_compared_by_the_rules_of_a_project() -> None:
 @pytest.mark.parametrize(
     ("stated", "found", "differs"),
     [
-        (f"{_GPL} or later", "GPL-3.0", True),
-        (f"{_GPL} or later", "GPL-3.0-only", True),
+        # read by a project's rules, with the variant
+        (f"{_GPL} or later", "GPL-3.0", False),
         (f"{_GPL} or later", "GPL-3.0-or-later", False),
-        (f"{_GPL}, or (at your option) any later version", "GPL-3.0", True),
-        (f"{_GPL}+", "GPL-3.0", True),
-        (f"{_GPL}+", "GPL-3.0+", False),
+        (f"{_GPL}, or (at your option) any later version", "GPL-3.0", False),
+        (f"{_GPL} +", "GPL-3.0", False),
         (f"{_GPL} only", "GPL-3.0", False),
         (f"{_GPL} only", "GPL-3.0-or-later", True),
+        (f"{_GPL} or later", "GPL-3.0-only", True),
+        (f"{_GPL} or later", "GPL-2.0", True),
+        # not read
+        (f"{_GPL} later", "GPL-3.0", True),
+        (f"{_GPL} later", "GPL-3.0-only", True),
+        (f"{_GPL} later", "GPL-3.0-or-later", False),
+        (f"any later version of the {_GPL}", "GPL-3.0", True),
+        (f"only the {_GPL}", "GPL-3.0", False),
+        (f"only the {_GPL}", "GPL-3.0-or-later", True),
         (_GPL, "GPL-3.0-or-later", False),
-        ("GNU GPL, version 3 or later", "GPL-3.0", False),  # read by a project's rules
+        ("GNU GPL, version 3 or later", "GPL-3.0", False),
     ],
 )
 def test_the_later_versions_are_told_from_one_only(

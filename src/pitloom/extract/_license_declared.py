@@ -20,6 +20,7 @@ from itertools import chain
 from typing import Final
 
 from pitloom.extract._license_apart import Others, without_expression
+from pitloom.extract._license_gnu_names import respelled
 from pitloom.extract._license_many import FEW
 from pitloom.extract._license_relation import (
     DIFFERS,
@@ -36,7 +37,6 @@ from pitloom.extract._license_words import (
     listed_in,
     names_licence_of,
     naming_words,
-    respelled,
     told_by_value,
     told_words,
     versions_of,

@@ -77,13 +77,6 @@ entries are in
 
 ### Found in review rounds, not yet prioritised
 
-- [ ] **"Or later" in a longer sentence is lost beside the text (S).** A stated
-  value with a GNU licence's name, version and "or later" is read, also after
-  "Licensed under the" and before "(see COPYING)" (`_GNU_SPELLINGS`). In another
-  sentence (`version 3 or later of the GNU GPL`) it is
-  passed over beside the GPL text, and the variant is the default, `-only`. A value
-  that says "later" and is not read could leave the licence open instead.
-  *Found 2026-12-31, review of the model licence files.*
 - [ ] **Per-operand licence provenance is not built (S).** A compound with one
   respelt part (`Apache2 OR MIT`) is read as an expression (#437, #440); the
   design's per-operand results (`Resolution-n`,
@@ -268,9 +261,7 @@ entries are in
   beside an MIT file: both declared, none concluded, a false `WARNING:`.
   *Found 2026-12-31, review.*
 - [ ] **Some names of a model's licence are said to differ from its own file (low).**
-  `ASLv2`, `three-clause BSD`, and a GNU name in full with *or later* beside the
-  licence's text: none concluded. In short (`GNU GPL v3 or later`) it is read. The
-  shared `_GNU_SPELLINGS` could read the full names, for projects too.
+  `ASLv2` and `three-clause BSD` beside the licence's text: none concluded.
   *Found 2026-12-31, review.*
 - [ ] **With no LicenseID database a model's `MIT 2.0` is taken for `MIT` (low).** So
   is `BSD 2` for `BSD-3-Clause`: the versions are not compared.
