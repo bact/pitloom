@@ -93,7 +93,8 @@ _OWN = "license-ambiguous/custom-text"
     ids="agree card-only differ list-differs list-agrees file-only silent other "
     "other-only unknown unknown-only two-files notice notice-only nested pointer "
     "blank own-words named-differs spelling named-own-words agree-own-words "
-    "other-own-words one-of-two proprietary name bare-name old-id list-own-words".split(),
+    "other-own-words one-of-two proprietary name bare-name old-id "
+    "list-own-words".split(),
 )
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def test_a_card_and_the_files_of_its_repository(
