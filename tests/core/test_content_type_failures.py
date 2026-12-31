@@ -13,8 +13,10 @@ tests/extract/test_file_headers.py (``guess_content_type``).
 
 from __future__ import annotations
 
+import gc
 import logging
 import sys
+import weakref
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
@@ -25,6 +27,7 @@ import pytest
 from pitloom.assemble.spdx3 import _deps_authors_file as deps_authors
 from pitloom.core import _models_wheel
 from pitloom.core._models_wheel_types import IncludedFile
+from pitloom.core.content_type_failures import ContentTypeFailures
 from pitloom.core.models import get_wheel_files
 from pitloom.core.project import ProjectFile
 from pitloom.extract._file_headers import _get_magika, guess_content_type
@@ -142,6 +145,23 @@ def test_a_file_is_said_once_however_often_it_is_scanned(
     for project in ("p", "p", "q"):
         scan({"a.py": b"bad"}, project=project)
     assert _said(caplog) == [_LINE.format(error="bad", files="pkg/a.py")] * 2
+
+
+def test_an_error_is_kept_as_text() -> None:
+    """Its traceback holds the bytes of the file: those of a whole wheel, when
+    ``magika`` fails on each."""
+
+    class Failed(RuntimeError):
+        """One that takes a weak reference."""
+
+    failures = ContentTypeFailures()
+    try:
+        raise Failed("bad")
+    except Failed as exc:
+        kept = weakref.ref(exc)
+        failures.add("a.txt", exc)
+    gc.collect()
+    assert kept() is None
 
 
 def test_a_file_that_ships_at_two_paths_is_named_once(

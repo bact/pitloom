@@ -28,12 +28,12 @@ class ContentTypeFailures:
 
     def __init__(self, scope: Path | None = None) -> None:
         self._scope = "" if scope is None else once_path(scope)
-        self._raised: dict[str, Exception] = {}
+        self._raised: dict[str, str] = {}
 
     def add(self, file: str, exc: Exception) -> None:
         """*file*, on which ``magika`` raised *exc*. A file read twice (it
-        ships at two paths) is one."""
-        self._raised.setdefault(file, exc)
+        ships at two paths) is one. Kept as text: *exc* holds the file's bytes."""
+        self._raised.setdefault(file, one_line(exc))
 
     def say(self) -> None:
         """Warn of the files, if any: the first few by name, then a count,
@@ -49,6 +49,6 @@ class ContentTypeFailures:
             line=LIBRARY_UNUSABLE_FILES_LINE,
             once="\0".join(("library-unusable:magika-file", self._scope, *files)),
             module=MAGIKA.module,
-            error=one_line(self._raised[files[0]]),
+            error=self._raised[files[0]],
             files=names_text(files),
         )
