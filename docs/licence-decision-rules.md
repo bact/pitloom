@@ -75,10 +75,13 @@ What is declared and concluded:
 | `MIT`, and an MIT `LICENSE` | `MIT` | `MIT` | `statements-agree` |
 | `BSD License`, a [family](metadata-provenance-licences.md#families-of-licences), and a BSD-3-Clause `LICENSE` | both | `BSD-3-Clause` | `narrowed` |
 | `GPL-3.0-or-later`, and the GPL 3.0 text, which states no variant | `GPL-3.0-or-later`, `GPL-3.0` | `GPL-3.0-or-later` | `stated-twin` |
+| `GNU General Public License, version 3 or later`, and the GPL 3.0 text | `GPL-3.0` | `GPL-3.0-or-later` | `stated-twin` |
+| `GNU GPL v3 or later, non-commercial use only`, and the same text: a later version, in words that are not read | `GPL-3.0` | none | - |
 | `GPLv2`, no variant stated anywhere | `GPL-2.0` | `GPL-2.0-only`, or as [`license-variant`](#the-variant-nothing-states) says | `variant-default` |
 | `Apache-2.0`, and an MIT `LICENSE` | both | none, with a `conflict` and a `WARNING:` | |
 | `MIT`, and a `LICENSE` that holds the MIT text, or its notice, and those of bundled code | `MIT` | `MIT`; one `INFO:` names the licences of the file, and a `conflict` lists the others as `passed-over` | `sole-statement` |
 | `MIT`, and a `LICENSE` of several licences' texts, none the MIT one | `MIT` | none, with one `WARNING:` and a `conflict` that lists the licences of the file | |
+| `MIT`, and a licence file that [is not read](licence-files.md#a-licence-file-that-is-not-read) (a Git LFS pointer, over the cap, a `LICENSE` that is a PDF) | `MIT` | none, with a `WARNING:` that says why it was not read | |
 | `Commercial`, which names no licence, and an MIT `LICENSE` | `MIT` | `MIT`; one `INFO:` ([`metadata-no-effect/no-license-named`](message-codes-metadata-no-effect.md#metadata-no-effectno-license-named)) names the value passed over | `sole-statement` |
 | `Proprietary`, alone in its field, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` and a `WARNING:` | |
 | `GPL`, which names licences but no one SPDX licence, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` and a `WARNING:` | |
@@ -206,8 +209,8 @@ declared nor in a conflict, and names more, is named in an `INFO:`
 Each licence of a model card's `license` list is declared and none is
 concluded; the package's comment says that the card does not tell AND from OR.
 Items that name none ([`other`](licence-lists.md), `unknown`, `NOASSERTION`) are
-left out beside
-one that does, with an `INFO:`, and kept in the provenance.
+left out beside one that does, with an `INFO:`, and kept in the provenance; an
+`other` with a `license_name` is declared by that and its `license_link`.
 
 ## What Pitloom concludes for a dependency
 
@@ -237,7 +240,8 @@ from what its installed copy states:
   of them only points elsewhere (a line or two that name no other licence),
   those in a `LICENSES` folder count. Files in any other folder are taken for
   another component's. A file at the top that cannot be read may be the
-  licence, so no folder is looked at in its place.
+  licence, so no folder is looked at in its place, and [none is
+  concluded](licence-files.md#a-licence-file-that-is-not-read).
 - A file that speaks of others (`NOTICE`, `AUTHORS`, `CONTRIBUTORS`, `CREDITS`,
   `ACKNOWLEDGEMENTS`, `THANKS`, `README`, `CHANGES`, `CHANGELOG`,
   `CODE_OF_CONDUCT`, `OPEN_SOURCE_LICENSES`) or of bundled code (a path with
@@ -247,7 +251,8 @@ from what its installed copy states:
   it has a licence file in words of its own and names none. It is then read
   with the copy: a licence it states goes before that file, and before a value
   that names none (`Dual`). With no such file, that value stays declared and the
-  record is not asked.
+  record is not asked. Beside a licence file that is not read, a licence that the
+  record states is declared, and none is concluded.
 
 | Dependency | Declared | Concluded | `Rule` |
 | --- | --- | --- | --- |
@@ -274,7 +279,8 @@ the model's own folder is another
   states is that of `license-variant`;
 - two that differ: each is declared, none is concluded, with a `conflict` and
   one `WARNING:` for each file or card that differs from the model file. So it
-  is for a card that differs, read with `--enrich`, whatever the files state;
+  is for a card that differs, read with `--enrich`, whatever the files state, and
+  for one that allows later versions where the model file has `gpl-3.0` or `GPL`;
 - a name that is no SPDX id (`llama3`, `gemma`, `proprietary`), beside a licence
   file of another licence: they differ, and each is declared, the name as
   written. The name of the file's licence agrees with it: its id or its name in
@@ -286,8 +292,8 @@ the model's own folder is another
   must be that of a file. A value that names none (`Dual`, `see LICENSE`, a link
   to a file of the licence file's name) is passed over, with one `INFO:`; words
   beside a link are read as any others. `GNU General Public License, version 3 or
-  later` differs from the text of the GPL, which does not say *or later*; in short
-  (`GPL version 3 or later`) it is read, and concluded. A value of 200 characters
+  later` is read, and concluded; *or later* in words that are not read (`GPL v3 or
+  later, non-commercial use only`) differs from the text of the GPL. A value of 200 characters
   or more is no name, and differs;
 - a list of licences that does not say how they combine (a card with
   `[mit, apache-2.0]`): each is declared, none is concluded. That is no
@@ -301,6 +307,9 @@ the model's own folder is another
   or one `INFO:` where a difference or a list leaves the licence open already.
   A project's licence is concluded beside such a text. When nothing else states a
   licence, the text is declared;
+- a licence file, or a card, that is there and
+  [was not read](licence-files.md#a-licence-file-that-is-not-read): what is stated is
+  declared, and none is concluded;
 - a placeholder (`other`, `unknown`) gives way to the licence that the files
   declare, with one `INFO:`.
 

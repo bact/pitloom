@@ -18,6 +18,7 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.core.model_stub import (
+    BASE_MODEL_LONG_URL_COMMENT,
     BASE_MODEL_REF_COMMENT,
     BASE_MODEL_STUB_COMMENT,
     BASE_MODEL_UNLOCATED_COMMENT,
@@ -77,6 +78,7 @@ def _ref(comment: str | None) -> spdx3.ExternalRef:
         (spdx3.ai_AIPackage(name="Gpt2", comment="x"), False),
         (spdx3.ai_AIPackage(name="Gpt2", comment="Base model notes"), False),
         (spdx3.ai_AIPackage(name="Gpt2", comment=BASE_MODEL_UNLOCATED_COMMENT), True),
+        (spdx3.ai_AIPackage(name="Gpt2", comment=BASE_MODEL_LONG_URL_COMMENT), True),
         (
             spdx3.software_Package(name="Gpt2", comment=BASE_MODEL_STUB_COMMENT),
             False,
@@ -95,6 +97,7 @@ def _ref(comment: str | None) -> spdx3.ExternalRef:
     ids=["other-ref", "no-ref", "marked", "marked-enriched", "package", "dataset"]
     + ["no-element", "none", "marked-digest", "marked-no-digest"]
     + ["comment", "other-comment", "mark-like-comment", "unlocated-comment"]
+    + ["long-url-comment"]
     + ["comment-package", "comment-digest"],
 )
 def test_a_stub_is_a_model_with_the_marked_reference(obj: object, stub: bool) -> None:

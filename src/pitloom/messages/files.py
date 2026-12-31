@@ -25,6 +25,7 @@ from pitloom.messages._field_tables import (
     INPUT_USE,
     LICENSE_USE,
     METADATA_USE,
+    NO_LICENCE,
     REGISTRY_USE,
     SBOM_USE,
 )
@@ -39,6 +40,7 @@ from pitloom.messages._file_unreadable import (
     FILE_UNREADABLE_OUTSIDE_REPOSITORY,
     LINKED_HUB_ERROR_LINE,
     OUTSIDE_MODEL_ERROR_LINE,
+    OUTSIDE_MODEL_LICENSE_LINE,
     OUTSIDE_MODEL_LINE,
     OUTSIDE_REPOSITORY_COUNT_LINE,
     OUTSIDE_REPOSITORY_LINE,
@@ -76,6 +78,7 @@ from pitloom.messages._over_cap import (
     Cap,
 )
 from pitloom.messages._over_cap_warning import (
+    licence_cap_outcome,
     over_cap_of,
     reached_cap,
     reached_cap_of,
@@ -103,6 +106,7 @@ __all__ = [
     "LINKED_HUB_ERROR_LINE",
     "METADATA_NOT_READ",
     "OUTSIDE_MODEL_ERROR_LINE",
+    "OUTSIDE_MODEL_LICENSE_LINE",
     "OUTSIDE_MODEL_LINE",
     "OUTSIDE_SCANNED_ERROR_LINE",
     "OUTSIDE_SCANNED_LINE",
@@ -119,6 +123,8 @@ __all__ = [
     "CONFIG_USE",
     "INPUT_USE",
     "LICENSE_USE",
+    "NO_LICENCE",
+    "licence_cap_outcome",
     "METADATA_USE",
     "REGISTRY_USE",
     "AGAIN_EMBED",

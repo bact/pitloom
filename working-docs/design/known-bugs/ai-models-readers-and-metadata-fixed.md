@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-30
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -269,3 +269,19 @@ Found by the fact-check of the AI SBOM workshop paper against 0.24.0
   2.15.0 wrote) as the input shape where neither a layer nor `build_config`
   states one. The layers of a nested Keras 1 model are not searched.
   *Found 2026-12-29, reading of the Keras sources.*
+- [x] **A base model URL is unbounded (S, needs a decision).** Found in
+  #294: the base model name is cut at 1024 characters, but its `externalRef`
+  locator (`https://huggingface.co/<id>`) keeps the whole id read (a 1 MiB id
+  gives a 1 MiB locator, `_ai_package.py`). Decide: drop the `externalRef`
+  when the id is over `MAX_MODEL_NAME_CHARS` (with an over-cap `WARNING:`
+  such as "base model URL dropped"), or cut the locator as the name is cut.
+  Fixed by #1051: a URL over the cap is no locator, with one `WARNING:`; the
+  stub's comment says that a URL was stated.
+- [x] **PT2 tags nested too deeply fail the read (S).** `_tag_text`
+  (`extract/ai_model/pytorch_pt2.py`, new in #433) did not catch the
+  `RecursionError` of its escape, so the model was unreadable. Hostile input
+  only.
+  Fixed by #1051: the tags are kept as their raw text, with the `WARNING:` a text
+  that is no JSON gets; the rest of the model is read. It was so without a
+  surrogate too, about 1,000 levels down.
+  *Found 2026-11-03, review of the 0.22.1 release.*

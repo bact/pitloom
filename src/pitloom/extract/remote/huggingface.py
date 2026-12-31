@@ -302,6 +302,11 @@ def _read_repository(hub: HubFiles, model_id: str, *, as_id: bool) -> AiModelMet
         license=licence.text,
         further_licenses=licence.further,
         licence_files=licence_files,
+        card_unread=(
+            f"{repo_id}/README.md"
+            if hub.outcomes.is_unread(("model", repo_id), "README.md")
+            else None
+        ),
         originators=producer.originators,
         supplier=producer.supplier,
         parameter_count=producer.parameter_count,

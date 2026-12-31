@@ -101,9 +101,11 @@ values pages.
   states the value (PACKAGE= for a dependency), the value, and what is declared.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Left the value out of the declared licences; what is
-  concluded, if anything, comes from the statements that name a licence. With
-  nothing beside it, the value is the declared licence, as text, with no line.
-  Said once per project, file and value.
+  concluded, if anything, comes from the statements that name a licence. One
+  that speaks of later versions of a GNU licence in words that are not read (GPL
+  v3 or later, see the site) leaves none concluded. With nothing beside it, the
+  value is the declared licence, as text, with no line. Said once per project,
+  file and value.
 - **Tell the user**: which value was passed over and which licence the SBOM
   states: when the value restricts the licence, the file or the value is wrong.
   They state an SPDX expression, or a LicenseRef- of their own, in the project

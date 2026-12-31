@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -103,6 +103,12 @@ there is: the user compares the file, you do not judge it. A term added before o
 after the text, or where a name may stand, is mostly missed and the file is
 read as that licence: never tell the user that Pitloom checked the text is
 unchanged.
+A licence file that was not read (over a cap, a Git LFS pointer, a link that leads
+nowhere, no permission, a `LICENSE` that is a PDF or UTF-16) leaves none concluded, also beside a stated
+licence: a `WARNING:` that says `so Pitloom concludes no licence` and why
+(`[over-cap]`, `[license-lfs-pointer]`, `[file-unreadable]`, `[license-unreadable]`).
+So does an AI model's card that was not read. Say so, and never tell the user that
+the stated licence was confirmed.
 None is a failure; relay the advice. A stated value that names only a family of licences (`BSD License`)
 is no conflict with a licence of it (`BSD-3-Clause`), which the SBOM concludes.
 Two licences the project declares that disagree are both in the SBOM with a

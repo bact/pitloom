@@ -265,3 +265,12 @@ release ships.
   (S).** Fixed for projects by the shared rule of wiring step 7 and for the Hub
   by slice 7.2g: a licence file is read beside the licences that a card, a
   classifier or a field states (#286 review).
+- [x] **A model card that could not be read did not leave the licence open (low).**
+  An MIT licence file beside it was concluded `MIT`, on the Hub (HTTP 500) and in a
+  folder with `--enrich`. None is concluded now, with one `WARNING:`.
+  *Found 2026-12-31, review; fixed with the rule for licence files not read.*
+- [x] **The licence files of a Hub model have no joint time limit (low).** Up to 32
+  were downloaded, each with its own 120 s deadline.
+  Fixed by #1053: each has 30 s and all together 120 s; one `WARNING:` names those
+  not asked for, each has a source outcome, and none is concluded.
+  *Found 2026-12-31, review.*

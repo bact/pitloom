@@ -179,7 +179,7 @@ the table of prefixes.
   `license-ambiguous/near-miss`, `license-ambiguous/notice`,
   `license-ambiguous/several-texts`, `license-ambiguous/tie`,
   `license-lfs-pointer`, `license-record-invalid`,
-  `license-relationship-invalid`
+  `license-relationship-invalid`, `license-unreadable`
 - [Licence conflicts](messages-licence-conflicts.md): `license-conflict`,
   `license-conflict/fragment`, `license-conflict/license-file`
 - [Licence expressions](messages-licence-expressions.md): `license-db-missing`,

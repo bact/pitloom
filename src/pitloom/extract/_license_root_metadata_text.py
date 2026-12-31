@@ -27,8 +27,10 @@ from pitloom.extract._license_root_read import (
     subject_of,
 )
 from pitloom.extract._license_statement import NEAR_MISS, NOTICE, SEVERAL_TEXTS, TIE
+from pitloom.extract._license_text_length import MATCH_CAPS, say_over_long
 from pitloom.logging_config import details_wanted
 from pitloom.messages import Message, emit
+from pitloom.messages.files import Cap
 from pitloom.messages.licences import (
     LICENSE_NEAR_MISS,
     LICENSE_NOTICE,
@@ -80,6 +82,15 @@ def _say(read: RootRead, given: Outcome) -> None:
     emit(log, message, getattr(logging, line.level), line=line, **named)
 
 
+def _say_over_long(read: RootRead, cap: Cap, given: Outcome) -> None:
+    """The line of the text *read*, too long to be matched (*cap*)."""
+    once = f"{subject_of(read)}|{reading_key(read.shown, read.text)}|{given.package}"
+    shown, is_open = f"{read.shown}: {DECLARED_KEY}", given.concluded is None
+    if read.package is not None:
+        shown = DECLARED_KEY
+    say_over_long(cap, shown, once=once, licence_open=is_open, package=read.package)
+
+
 def say_metadata_text(
     reads: Iterable[RootRead],
     files: Iterable[RootRead],
@@ -88,13 +99,19 @@ def say_metadata_text(
 ) -> None:
     """The line of each text among *reads*, the statements of the metadata, that
     is a near miss, a notice, a tie or several texts, and is declared as it is
-    written (*given*); at the level of a file's. One that is the text of a file has
-    the line of that file: one of *files*, or the one *named* by a ``license.file``
-    table (:func:`~pitloom.extract._license_root_files.say_files`)."""
+    written (*given*), or is too long to be matched; at the level of a file's. One
+    that is the text of a file has the line of that file: one of *files*, or the one
+    *named* by a ``license.file`` table
+    (:func:`~pitloom.extract._license_root_files.say_files`)."""
     said = {same_words(read.text) for read in files}
     if named is not None:
         said.add(same_words(str(named.text)))
     for read in reads:
+        if read.over_cap in MATCH_CAPS and not read.is_of_file:
+            if same_words(read.text) not in said:
+                said.add(same_words(read.text))
+                _say_over_long(read, read.over_cap, given)
+            continue
         words, outcome = same_words(read.text), read.statement.outcome
         if read.is_of_file or (outcome != NEAR_MISS and outcome not in _LINES):
             continue

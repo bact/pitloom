@@ -38,8 +38,8 @@ from pitloom.enrich.readme import (
     MODEL_CARD_CAP,
     CardKind,
     read_card,
-    say_unread_card_tags,
 )
+from pitloom.extract._license_outcomes import Unread
 from pitloom.extract.remote._hub_api import (
     hub_named_id,
     is_gated,
@@ -64,6 +64,7 @@ from pitloom.messages import emit
 from pitloom.messages.network import (
     HUB_REVISION_UNPINNED,
 )
+from pitloom.messages.text import CARD_MALFORMED, CARD_TAGS_SHAPE_LINE
 from pitloom.messages.url_moves import HUB_ID_CASE, HUB_ID_MOVED
 
 log = logging.getLogger(__name__)
@@ -119,19 +120,34 @@ def _load_model_card(
     local_path = hub.read(model_id, "README.md", revision=revision, kind=kind)
     if local_path is None:
         return None, {}
-    read = read_card(local_path, HUB_MODEL_CARD, name=model_id)
+    unread: list[Unread] = []
+    read = read_card(local_path, HUB_MODEL_CARD, name=model_id, unread=unread)
+    hub.outcomes.keep_card(("model", model_id), unread)
     if read is None:
         return None, {}
-    if read.malformed:
-        hub.outcomes.keep_malformed(
-            ("model", model_id), cm.SourceRef(label="README.md", kind=cm.KIND_CARD)
-        )
     card_data = dict(read.frontmatter or {})
-    if say_unread_card_tags(card_data.get("tags"), model_id):
+    if _say_unread_tags(card_data.get("tags"), model_id):
         del card_data["tags"]
     elif "tags" in card_data:
         card_data["tags"] = _unique_list(card_data["tags"])
     return read.text or None, card_data
+
+
+def _say_unread_tags(value: object, card: str) -> bool:
+    """Whether *value*, the ``tags`` of the Hub model card *card*, holds no
+    tag: a number, a date or true/false; says so once. A text, a list and a
+    mapping (its keys are read) hold some, and ``None`` states nothing."""
+    if value is None or isinstance(value, (str, list, dict)):
+        return False
+    emit(
+        log,
+        CARD_MALFORMED,
+        logging.WARNING,
+        line=CARD_TAGS_SHAPE_LINE,
+        once=f"card-tags-shape:{card}",
+        file=card,
+    )
+    return True
 
 
 def _unique_list(value: Any) -> Any:

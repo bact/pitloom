@@ -91,6 +91,7 @@ from pitloom.extract._license_statement import (
     NO_MATCH,
 )
 from pitloom.extract._license_ungraded import ungraded_package
+from pitloom.extract._license_unread import leaves_unread
 
 __all__ = ["CONCLUDED_KEY", "DECLARED_KEY", "LICENCE_ARGUMENTS", "RootLicence"]
 __all__ += ["RootLicences", "read_root_licences"]
@@ -115,6 +116,8 @@ class RootLicences(NamedTuple):
     #: The source outcomes of the files that gave no claim and of the values
     #: passed over (:mod:`pitloom.extract._license_root_outcomes`).
     outcomes: tuple[SourceOutcome, ...] = ()
+    #: Whether a licence file that was not read leaves the licence open.
+    is_open: bool = False
 
 
 def _passed_over(read: RootRead, *, concluded: bool) -> bool:
@@ -279,6 +282,7 @@ def _outcome(
     if not declared:
         held = [one.value for one in _alone(metadata)]
     given = outcome_of(held, value_of(settled), (*heard.stated, *heard.others))
+    given = given._replace(package=f"{metadata.name} {metadata.version}")
     if settled is not None or convention is None:
         return given
     return with_blocking(
@@ -360,9 +364,9 @@ def _say_and_record(
     source outcomes of those that gave no claim
     and of the values *passed* over."""
     named = metadata.license_table_file
-    say_metadata_text(declared, files, given, named)
-    files = say_files(files, given, named)
+    say_metadata_text([*declared, *passed], files, given, named)
     tried = metadata.licence_files_tried
+    files = say_files(files, given, named, tried)
     return licence_outcomes(passed, files, given, tried, named)
 
 
@@ -394,7 +398,9 @@ def read_root_licences(
     (:class:`RootLicences`), each statement read alone. A file whose text
     is the metadata's own (a ``file`` table, a ``License`` header) is one
     statement with it. Nothing is concluded beside a value that names a
-    licence and not which, nor when two statements of the metadata differ:
+    licence and not which, nor of a package with a licence file that was not read
+    (:func:`~pitloom.extract._license_unread.leaves_unread`), nor when two
+    statements of the metadata differ:
     that conflict is recorded, and only the settled one is declared.
     *convention* names the variant concluded where none is stated
     (``license-variant``).
@@ -417,7 +423,10 @@ def read_root_licences(
     # no variant is told, and nothing concluded, of a conflict or a list
     told = None if recorded or heard.listed else convention
     concluded = None
-    if told is not None:
+    heard = heard._replace(
+        is_open=leaves_unread((*files, *heard.stated, *heard.others), metadata)
+    )
+    if told is not None and not heard.is_open:
         concluded = conclude_from(heard.stated, heard.settled, metadata, told)
     caller = _caller_concluded(metadata)
     say_open_variants(
@@ -441,7 +450,9 @@ def read_root_licences(
             _outcome(declared, None, heard, metadata, told),
             metadata.licence_files_tried,
         )
-        return RootLicences(held=_carried(custom, metadata), outcomes=outcomes)
+        return RootLicences(
+            held=_carried(custom, metadata), outcomes=outcomes, is_open=heard.is_open
+        )
     declared, over = _beside_custom((declared, over), custom, metadata.name)
     outcomes = _say_and_record(
         declared,
@@ -453,7 +464,9 @@ def read_root_licences(
     if not declared and metadata.license_name:
         # said here too, in no record: nothing is declared beside them
         passed_lists(main, heard, metadata, declared, recorded)
-        return _only_a_text(metadata, caller)._replace(outcomes=outcomes)
+        return _only_a_text(metadata, caller)._replace(
+            outcomes=outcomes, is_open=heard.is_open
+        )
     say_caller_unused(declared, over, concluded, metadata)
     said = Statements(
         declared,
@@ -473,7 +486,9 @@ def read_root_licences(
     )
     return _say_differing(
         said,
-        _with_record(said, heard.left_out, metadata, differ, outcomes),
+        _with_record(said, heard.left_out, metadata, differ, outcomes)._replace(
+            is_open=heard.is_open
+        ),
         heard,
         files,
         metadata,

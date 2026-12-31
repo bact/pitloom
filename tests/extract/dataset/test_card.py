@@ -22,6 +22,8 @@ from pitloom.enrich.readme import MODEL_CARD_MAX_BYTES
 from pitloom.extract.dataset import read_dataset_card
 from pitloom.logging_config import loggable
 from tests._code_records import coded
+from tests._lfs import lfs_pointer_bytes
+from tests._symlink import CAN_SYMLINK
 
 
 def _card(directory: Path, body: bytes, filename: str = "README.md") -> Path:
@@ -182,6 +184,8 @@ def test_no_metadata_for_a_missing_directory(tmp_path: Path) -> None:
             "FIELD=version: a value of type int, not text; quote",
         ),
         (b"---\ntags: [a, [b]]\n---\n", "FIELD=tags: a value of type list, not text"),
+        ("---\nlicense: mit\n---\n".encode("utf-16"), "is not UTF-8 text; not read"),
+        (lfs_pointer_bytes(b"x"), "is a Git LFS pointer; not read"),
         (
             b"---\nlicense: 3\n---\n",
             "FIELD=license: a value of type int, not text; skipped",
@@ -196,6 +200,8 @@ def test_no_metadata_for_a_missing_directory(tmp_path: Path) -> None:
         "hex-version",
         "octal-version",
         "nested-tag",
+        "utf-16",
+        "pointer",
         "number-licence",
     ],
 )
@@ -211,6 +217,17 @@ def test_unusable_card_warns(
     if "FIELD=" in expected:
         (record,) = [r for r in caplog.records if r.levelno >= logging.WARNING]
         assert getattr(record, "pitloom_code", None) == "dataset-field-invalid"
+
+
+@pytest.mark.skipif(not CAN_SYMLINK, reason="no symlink privilege")
+def test_a_card_that_is_a_dead_link_warns(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    (tmp_path / "README.md").symlink_to(Path("nothing"))
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        assert read_dataset_card(tmp_path) is None
+    (message,) = _messages(caplog)
+    assert "could not read for the dataset card" in message
 
 
 @pytest.mark.parametrize("label", ["ds", "d\ts"], ids=["plain", "tab"])

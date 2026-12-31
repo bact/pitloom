@@ -36,6 +36,7 @@ from pitloom.enrich.base import EnrichedField
 from pitloom.extract._license import stating_file
 from pitloom.extract._license_ungraded import ungraded_card
 from pitloom.extract._model_licence_conflict import (
+    allows_later_alone,
     differing_licences,
     names_no_licence_value,
 )
@@ -81,12 +82,17 @@ def keeps_own_licence(model: AiModelMetadata) -> bool:
 def _differing(own: Sequence[str], card: CardLicenceText) -> tuple[str, ...]:
     """The licences of *card* that agree with none of *own*: one that its
     ``license_name`` states also by its name with no link, which is what a
-    converter of the model copies into the model file."""
-    found = differing_licences(own, card.texts)
-    if card.other_name is None or differing_licences(own, (card.other_name,)):
-        return found
-    of_name = {text for text, at in card.stated if not isinstance(at, str)}
-    return tuple(text for text in found if text not in of_name)
+    converter of the model copies into the model file; and one that allows the
+    later versions where *own* does not say (``GPL-3.0``)."""
+    found = {*differing_licences(own, card.texts)}
+    names = {text: text for text in card.texts}
+    if card.other_name is not None:
+        of_name = {text for text, at in card.stated if not isinstance(at, str)}
+        names |= dict.fromkeys(of_name, card.other_name)
+        if not differing_licences(own, (card.other_name,)):
+            found -= of_name
+    found |= {text for text, name in names.items() if allows_later_alone(name, own)}
+    return tuple(text for text in card.texts if text in found)
 
 
 def _entry(claimed: Sequence[tuple[str, Claim]]) -> str:

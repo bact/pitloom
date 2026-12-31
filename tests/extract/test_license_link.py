@@ -32,7 +32,7 @@ from pitloom.extract._license_link import link_failures
 from pitloom.extract.project import read_project
 from tests._installed_dependency import INFO, LICENSE, ROUTES, install
 from tests._license_graph import hook_metadata
-from tests._license_links import CAP, GONE, LOOP, line, over_cap, said
+from tests._license_links import CAP, GONE, LOOP, line, open_line, over_cap, said
 from tests._symlink import CAN_SYMLINK
 from tests._zip_on_path import zip_on_path
 
@@ -72,8 +72,10 @@ def test_each_dangling_licence_file_of_a_project_is_said(
     assert callable(read)
     read(root)
     read(root)
-    named = [line(one) for one in ("CITATION.cff", "LICENSE", "LICENSE-MIT")]
-    assert sorted(said(caplog)) == sorted([*named, line("COPYING", "loop of links")])
+    named = [open_line(one) for one in ("CITATION.cff", "LICENSE", "LICENSE-MIT")]
+    assert sorted(said(caplog)) == sorted(
+        [*named, open_line("COPYING", "loop of links")]
+    )
 
 
 def test_a_folder_that_cannot_be_listed_holds_no_link(tmp_path: Path) -> None:
@@ -100,7 +102,7 @@ def test_a_link_whose_target_may_not_be_read_is_not_called_dangling(
     with monkeypatch.context() as patched:
         patched.setattr("pitloom.extract._license_link.os.stat", stat)
         read_license_members(root)
-    assert said(caplog) == [line("LICENSE", "Permission denied")]
+    assert said(caplog) == [open_line("LICENSE", "Permission denied")]
 
 
 @_needs_link
@@ -133,7 +135,7 @@ def test_loom_project_prints_the_line_beside_the_file_it_reads(
     assert main() == 0
     err = capsys.readouterr().err.splitlines()
     assert [one for one in err if one.endswith(f"[{_CODE}]")] == [
-        f"WARNING: {line('LICENSE')} [{_CODE}]"
+        f"WARNING: {open_line('LICENSE')} [{_CODE}]"
     ]
     assert "INFO: FILE=COPYING: licence file read as MIT" in err
 

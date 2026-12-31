@@ -26,9 +26,10 @@ values pages.
 | [`license-ambiguous/notice`](#license-ambiguousnotice) | INFO | A licence file, or a text that the metadata holds, is only a notice or a fragment of the licence LicenseID ranks first (under 0.8 of that licence's text): a header that points to the licence (the Apache 2.0 notice) or a sentence of it, beside other words (the whole notice, or a part of it that names the licence, declares it when a project's or a dependency's file holds nothing more but copyright lines). Such a file names that licence only when the package states it or a licence with the same text; here it states none, or another. | 0.25.2 |
 | [`license-ambiguous/several-texts`](#license-ambiguousseveral-texts) | WARNING, INFO | A licence file, or a text that the metadata holds, has the whole texts of several licences (the project's own, then a bundled library's), or a notice of the licence LicenseID ranks first beside the whole text of another (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text). Its closest match is only one of them, and the texts do not say whether they combine with AND or OR. A WARNING when the package or model then has no concluded licence, an INFO when it has one all the same or the file holds the text or notice of every licence that the metadata states, and for a dependency (said with -v only). | 0.25.2 |
 | [`license-ambiguous/tie`](#license-ambiguoustie) | INFO | The text of a licence file, or one that the metadata holds, matches several licences equally well, and no licence that the package states tells which. | 0.26.0 |
-| [`license-lfs-pointer`](#license-lfs-pointer) | WARNING, INFO | A licence file at the root of the project (LICENSE, CITATION.cff) is a Git LFS pointer, so its text is not in the checkout: a WARNING. Or an sdist, or an installed dependency (said with -v only), was shipped with one: an INFO, which ends at "no licence read from it". | 0.26.0 |
+| [`license-lfs-pointer`](#license-lfs-pointer) | WARNING, INFO | A licence file (LICENSE, CITATION.cff) is a Git LFS pointer: its text is not in the checkout, or an sdist, a wheel or an installed dependency was shipped so: a WARNING. An INFO for one shipped so that leaves the licence as it is (a CITATION.cff; of a dependency, with -v only). | 0.26.0 |
 | [`license-record-invalid`](#license-record-invalid) | WARNING | The sources of a package state different licences, and the conflict record of them breaks a rule of a record: the claim a library caller gives as the provenance entry of a licence is of a party that may not state it (licence-slot-wrong), or has no Kind (kind-missing), say. No file Pitloom reads gives such a record. | 0.26.0 |
 | [`license-relationship-invalid`](#license-relationship-invalid) | ERROR, WARNING | After a fragment merge, a hasDeclaredLicense or hasConcludedLicense relationship has an end of the wrong type: it starts at something that is no package, file or snippet, or goes to something that is no AnyLicenseInfo or subclass (a LicenseExpression, an expandedlicensing licence or a named individual such as NoAssertionLicense). A SimpleLicensingText is not one: a licence text is reached through a LicenseExpression of one LicenseRef- that its customIdToUri maps to the text. One WARNING names each wrong end, then the ERROR ends the run. | 0.24.0 |
+| [`license-unreadable`](#license-unreadable) | WARNING | A licence file of the package or of a dependency is a PDF, an RTF or another binary file, or text in another encoding (UTF-16), and LicenseID finds no licence in it. One in Latin-1 whose text is found is read. | 0.26.1 |
 
 ### `license-ambiguous`
 
@@ -264,13 +265,15 @@ values pages.
 ### `license-lfs-pointer`
 
 - **Level**: WARNING, INFO.
-- **Means**: A licence file at the root of the project (LICENSE, CITATION.cff)
-  is a Git LFS pointer, so its text is not in the checkout: a WARNING. Or an
-  sdist, or an installed dependency (said with -v only), was shipped with one:
-  an INFO, which ends at "no licence read from it".
+- **Means**: A licence file (LICENSE, CITATION.cff) is a Git LFS pointer: its
+  text is not in the checkout, or an sdist, a wheel or an installed dependency
+  was shipped so: a WARNING. An INFO for one shipped so that leaves the licence
+  as it is (a CITATION.cff; of a dependency, with -v only).
 - **SBOM effect**: weaker: what the SBOM says is less sure.
-- **Pitloom did**: Read no licence and no copyright notice from it; the other
-  sources of the licence decide. Said once per file per process.
+- **Pitloom did**: Read no licence and no copyright notice from it. When the
+  line says so, concluded no licence: a stated one stays declared, but the file
+  may state another. Else the other sources of the licence decide. Said once per
+  file, text and outcome per process.
 - **Tell the user**: the SBOM's licence was made without that file. They run
   'git lfs pull' in the checkout (for a Git URL: clone it with Git LFS and run
   Pitloom on that directory) and generate again. For a file shipped so there is
@@ -280,10 +283,15 @@ values pages.
 - **Lines**:
 
   ```text
+  WARNING: FILE=<file>: Git LFS pointer, not the licence text; no licence read from it, so Pitloom concludes no licence; run 'git lfs pull' and generate again [license-lfs-pointer]
+  WARNING: FILE=<file>: Git LFS pointer, not the licence text; no licence read from it, so Pitloom concludes no licence; clone with git lfs, then run on the directory [license-lfs-pointer]
+  WARNING: FILE=<file>: Git LFS pointer, not the licence text; no licence read from it, so Pitloom concludes no licence [license-lfs-pointer]
   WARNING: FILE=<file>: Git LFS pointer, not the licence text; no licence read from it; run 'git lfs pull' and generate again [license-lfs-pointer]
   WARNING: FILE=<file>: Git LFS pointer, not the licence text; no licence read from it; clone with git lfs, then run on the directory [license-lfs-pointer]
   INFO: FILE=<file>: Git LFS pointer, not the licence text; no licence read from it [license-lfs-pointer]
   ```
+
+- **Since**: 0.26.0; lines 1-3: 0.26.1
 
 ### `license-record-invalid`
 
@@ -334,6 +342,25 @@ values pages.
   ERROR: Fragment merge left a licence relationship of the wrong type; fix the fragment [license-relationship-invalid]
   ```
 
+### `license-unreadable`
+
+- **Level**: WARNING.
+- **Means**: A licence file of the package or of a dependency is a PDF, an RTF
+  or another binary file, or text in another encoding (UTF-16), and LicenseID
+  finds no licence in it. One in Latin-1 whose text is found is read.
+- **SBOM effect**: weaker: what the SBOM says is less sure.
+- **Pitloom did**: Read no licence from it and concluded none: a stated licence
+  stays declared, but the file may state another. Said once per file, text and
+  outcome per process.
+- **Tell the user**: which file it is. They save its text as plain UTF-8 (a .txt
+  or .md file) and generate again. Do not convert or replace the file for them;
+  ask first, and with nobody to ask, report it only.
+- **Lines**:
+
+  ```text
+  WARNING: FILE=<file>: licence file is not plain UTF-8 text; no licence read from it, so Pitloom concludes no licence [license-unreadable]
+  ```
+
 ## Summaries
 
 A summary is an `INFO:` line that reports what a run did under its own rule (a
@@ -361,7 +388,9 @@ there is usually nothing to do.
   ```
 
 - A file named as a licence file that is a PDF, an RTF or another binary file,
-  or text in another encoding (UTF-16).
+  or text in another encoding (UTF-16): of a dependency, or where a library
+  caller concludes a licence. Or a copyright notice in another encoding
+  (Latin-1), which leaves the licence as it is.
 
   ```text
   INFO: FILE=<file>: licence file is not plain UTF-8 text; no licence read from it
@@ -409,4 +438,12 @@ there is usually nothing to do.
 
   ```text
   INFO: FILE=<file>: licence file read as <expression>
+  ```
+
+- The card of an AI model is there and could not be read, or its frontmatter
+  could not, as the warning about it says why. The licence that the model file
+  or a licence file states is declared and none is concluded.
+
+  ```text
+  INFO: FILE=<file>: model card not read, which may state another licence than <expression>, so Pitloom concludes no licence
   ```

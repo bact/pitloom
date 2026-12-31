@@ -16,10 +16,11 @@ compares escaped text with escaped text, exactly, in whatever order the
 fragments come: a fragment restating a base element, raw or escaped,
 agrees with it, and no fold puts a raw control back.
 
-Of an element of any other type (a ``software_Package``, a
-``software_File``, whose name is a path as on disk, an ``Annotation``, a
-licence of the expandedLicensing profile) only the creation information
-is escaped.
+Of a ``software_Package`` only the version, and the PURL that holds it,
+is escaped; of an element of any other type (a ``software_File``, whose
+name is a path as on disk, an ``Annotation``, a licence of the
+expandedLicensing profile) only the creation information, which every
+element's is.
 
 See also: :mod:`pitloom.assemble.spdx3._display_text` (the escape of one
 element) and :mod:`pitloom.assemble.spdx3._fragments_read` (a fragment a
@@ -37,6 +38,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 from pitloom.assemble.spdx3._display_text import (
     escape_element_display_text,
     escape_held_display_text,
+    escape_package_version,
 )
 from pitloom.assemble.spdx3._license_elements import LICENSE_TYPES
 from pitloom.export.spdx3_json import Spdx3JsonExporter
@@ -70,6 +72,8 @@ def _escape(objects: Iterable[spdx3.SHACLObject], file: str | None) -> None:
         changed = escape_held_display_text(element)
         if isinstance(element, ESCAPED_TYPES):
             changed += escape_element_display_text(cast(spdx3.Element, element))
+        elif isinstance(element, spdx3.software_Package):
+            changed += escape_package_version(element)
         if changed:
             warn_text_unsafe(log, changed, spdx_id=_element_id(element), **where)
 

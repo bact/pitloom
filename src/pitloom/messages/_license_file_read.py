@@ -16,6 +16,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Final
 
+from pitloom.messages._field_tables import NO_LICENCE
 from pitloom.messages._license_field_text import TIE_FIELD_LINES
 from pitloom.messages._summary import Summary
 from pitloom.messages._types import ASK_FIRST, Line, Message
@@ -71,7 +72,9 @@ LICENSE_FILE_NOT_TEXT: Final = Summary(
     template="FILE=%(file)s: licence file is not plain UTF-8 text; no licence "
     "read from it",
     meaning="A file named as a licence file that is a PDF, an RTF or another "
-    "binary file, or text in another encoding (UTF-16).",
+    "binary file, or text in another encoding (UTF-16): of a dependency, or where "
+    "a library caller concludes a licence. Or a copyright notice in another "
+    "encoding (Latin-1), which leaves the licence as it is.",
     topic=_TOPIC,
 )
 LICENSE_FILE_NO_LICENSE: Final = Summary(
@@ -106,6 +109,14 @@ LICENSE_FILE_BESIDE_MODEL: Final = Summary(
     "states the licence in the model file or its card.",
     topic="targets",
 )
+LICENSE_CARD_NOT_READ: Final = Summary(
+    template="FILE=%(file)s: model card not read, which may state another licence "
+    f"than %(expression)s, {NO_LICENCE}",
+    meaning="The card of an AI model is there and could not be read, or its "
+    "frontmatter could not, as the warning about it says why. The licence that the "
+    "model file or a licence file states is declared and none is concluded.",
+    topic="licences",
+)
 #: The lines with no code.
 SUMMARIES: Final = (
     LICENSE_FILE_READ,
@@ -119,6 +130,7 @@ SUMMARIES: Final = (
     LICENSE_FILE_NAMES_LICENSES,
     LICENSE_FILE_NAMES_LICENSES_OPEN,
     LICENSE_FILE_BESIDE_MODEL,
+    LICENSE_CARD_NOT_READ,
 )
 
 #: What a file that leaves the licence open beside a stated one adds to its line.
@@ -241,6 +253,30 @@ LICENSE_NEAR_MISS: Final = Message(
     since=_SINCE,
 )
 
+LICENSE_UNREADABLE: Final = Message(
+    code="license-unreadable",
+    condition="unreadable",
+    lines=(
+        Line(
+            level="WARNING",
+            template="FILE=%(file)s: licence file is not plain UTF-8 text; no "
+            f"licence read from it, {NO_LICENCE}",
+        ),
+    ),
+    summary="A licence file of the package or of a dependency is a PDF, an RTF or "
+    "another binary file, or text in another encoding (UTF-16), and LicenseID "
+    "finds no licence in it. One in Latin-1 whose text is found is read.",
+    did="Read no licence from it and concluded none: a stated licence stays "
+    f"declared, but the file may state another. {_ONCE}",
+    effect="weaker",
+    actor="user",
+    advice="Tell the user which file it is. They save its text as "
+    "plain UTF-8 (a .txt or .md file) and generate again. "
+    f"Do not convert or replace the file for them; {ASK_FIRST}",
+    subject_key="FILE",
+    since="0.26.1",
+)
+
 LICENSE_CUSTOM_TEXT_LINE: Final = Line(
     level="INFO",
     template="FILE=%(file)s: no known licence's text; declared as "
@@ -289,34 +325,59 @@ LICENSE_CUSTOM_TEXT: Final = Message(
     since=_SINCE,
 )
 
-#: The project's own licence file that is a pointer, in a checkout.
+_LFS: Final = (
+    "FILE=%(file)s: Git LFS pointer, not the licence text; no licence read from it"
+)
+_LFS_PULL: Final = "run 'git lfs pull' and generate again"
+_LFS_CLONE: Final = "clone with git lfs, then run on the directory"
+#: The project's own ``CITATION.cff`` that is a pointer, in a checkout.
 LICENSE_LFS_LINE: Final = Line(
     level="WARNING",
-    template="FILE=%(file)s: Git LFS pointer, not the licence text; no licence "
-    "read from it; run 'git lfs pull' and generate again",
+    template=f"{_LFS}; {_LFS_PULL}",
 )
 #: The same in a Git URL's temporary clone.
 LICENSE_LFS_CLONE_LINE: Final = Line(
     level="WARNING",
-    template="FILE=%(file)s: Git LFS pointer, not the licence text; no licence "
-    "read from it; clone with git lfs, then run on the directory",
+    template=f"{_LFS}; {_LFS_CLONE}",
 )
-#: The same shipped in an sdist or an installed package.
+#: The same two of a licence file of the project.
+LICENSE_LFS_OPEN_LINE: Final = Line(
+    level="WARNING",
+    template=f"{_LFS}, {NO_LICENCE}; {_LFS_PULL}",
+    since="0.26.1",
+)
+LICENSE_LFS_CLONE_OPEN_LINE: Final = Line(
+    level="WARNING",
+    template=f"{_LFS}, {NO_LICENCE}; {_LFS_CLONE}",
+    since="0.26.1",
+)
+#: The same shipped in the sdist or wheel that the SBOM is of, or a dependency.
+LICENSE_LFS_SHIPPED_OPEN_LINE: Final = Line(
+    level="WARNING", template=f"{_LFS}, {NO_LICENCE}", since="0.26.1"
+)
+#: The same where it does not leave the licence open, as of a ``CITATION.cff``.
 LICENSE_LFS_SHIPPED_LINE: Final = Line(
     level="INFO",
-    template="FILE=%(file)s: Git LFS pointer, not the licence text; no licence "
-    "read from it",
+    template=_LFS,
 )
 LICENSE_LFS_POINTER: Final = Message(
     code="license-lfs-pointer",
     condition="lfs-pointer",
-    lines=(LICENSE_LFS_LINE, LICENSE_LFS_CLONE_LINE, LICENSE_LFS_SHIPPED_LINE),
-    summary="A licence file at the root of the project (LICENSE, CITATION.cff) "
-    "is a Git LFS pointer, so its text is not in the checkout: a WARNING. Or an "
-    "sdist, or an installed dependency (said with -v only), was shipped with "
-    'one: an INFO, which ends at "no licence read from it".',
-    did="Read no licence and no copyright notice from it; the other sources "
-    "of the licence decide. Said once per file per process.",
+    lines=(
+        LICENSE_LFS_OPEN_LINE,
+        LICENSE_LFS_CLONE_OPEN_LINE,
+        LICENSE_LFS_SHIPPED_OPEN_LINE,
+        LICENSE_LFS_LINE,
+        LICENSE_LFS_CLONE_LINE,
+        LICENSE_LFS_SHIPPED_LINE,
+    ),
+    summary="A licence file (LICENSE, CITATION.cff) is a Git LFS pointer: its text "
+    "is not in the checkout, or an sdist, a wheel or an installed dependency was "
+    "shipped so: a WARNING. An INFO for one shipped so that leaves the licence as "
+    "it is (a CITATION.cff; of a dependency, with -v only).",
+    did="Read no licence and no copyright notice from it. When the line says "
+    "so, concluded no licence: a stated one stays declared, but the file may "
+    f"state another. Else the other sources of the licence decide. {_ONCE}",
     effect="weaker",
     actor="user",
     advice="Tell the user the SBOM's licence was made without that file. They "
@@ -332,6 +393,7 @@ LICENSE_LFS_POINTER: Final = Message(
 ENTRIES: Final = (
     LICENSE_TIE,
     LICENSE_NEAR_MISS,
+    LICENSE_UNREADABLE,
     LICENSE_CUSTOM_TEXT,
     LICENSE_LFS_POINTER,
 )

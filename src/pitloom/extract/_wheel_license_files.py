@@ -26,15 +26,20 @@ from pitloom.extract._license_detect import (
     files_past_cap,
     within_files_cap,
 )
-from pitloom.extract._license_file_name import pick_license_names
+from pitloom.extract._license_file_name import holds_the_licence, pick_license_names
 from pitloom.extract._license_link import (
     ArchiveLinks,
     is_zip_link,
     say_unread,
     zip_links,
 )
-from pitloom.extract._license_outcomes import POINTER, Unread, over_cap, tried_files
-from pitloom.messages.files import warn_archive_member_over_cap
+from pitloom.extract._license_outcomes import (
+    POINTER,
+    Unread,
+    over_cap,
+    tried_files,
+)
+from pitloom.messages.files import licence_cap_outcome, warn_archive_member_over_cap
 
 __all__ = ["wheel_license_files"]
 
@@ -114,19 +119,21 @@ def _read(
     else why not, said: a link that leads to no file, a Git LFS pointer, or a
     file over the size cap. ``None``, unsaid, for a link to a directory."""
     shown, key = f"{wheel.name}:{name}", f"{wheel}:{name}"
+    is_open = holds_the_licence(name)
     try:
         file = links.follow(name, files)
     except OSError as failure:
-        return say_unread(failure, shown, key)
+        return say_unread(failure, shown, key, licence_open=is_open)
     if file is None:
         return None
     # Read whole above (hashed): a damaged member refused the wheel.
     with zf.open(files[file]) as fh:
         data = fh.read(LICENSE_FILE_MAX_BYTES + 1)
     if parse_lfs_pointer(data) is not None:
-        say_license_pointer(shown, once=key, shipped=True)
+        say_license_pointer(shown, once=key, shipped=True, licence_open=is_open)
         return POINTER
     if len(data) > LICENSE_FILE_MAX_BYTES:
-        warn_archive_member_over_cap(log, LICENSE_FILE_CAP, wheel, name)
+        outcome = licence_cap_outcome(is_open)
+        warn_archive_member_over_cap(log, LICENSE_FILE_CAP, wheel, name, outcome)
         return over_cap(LICENSE_FILE_CAP)
     return data

@@ -232,8 +232,14 @@ def cap_related_name(name: str, label: str, ai_model: AiModelMetadata) -> str:
 def warn_related_name_cut(label: str, ai_model: AiModelMetadata) -> None:
     """Say that a *label* (e.g. ``"model originator name"``) of *ai_model*
     was cut to the name cap."""
+    warn_related_over_cap(f"{label} cut", ai_model)
+
+
+def warn_related_over_cap(outcome: str, ai_model: AiModelMetadata) -> None:
+    """Say that a text *ai_model* brings in is over the name cap, and what
+    came of it (*outcome*)."""
     fmt, where = _model_where(ai_model)
-    warn_over_cap(log, model_cap(MODEL_NAME_CAP, fmt), where, f"{label} cut")
+    warn_over_cap(log, model_cap(MODEL_NAME_CAP, fmt), where, outcome)
 
 
 def _checked_parameter_count(ai_model: AiModelMetadata) -> int | None:

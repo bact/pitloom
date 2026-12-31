@@ -57,22 +57,24 @@ values pages.
   as a source outcome; a hash leaves no verifiedUsing (a model's ID registry
   lookup is then not gated, and the ids of its own SBOM come from its name and
   version alone; a dataset's provenance says Basis: not-measured | Reason:
-  file-unreadable); a project setting's field is not set from the file; the
-  usage scan records no model reference from it; ID registry indexing leaves it
-  out of the index; an ID registry file read again to save the ids a run added
-  is not saved; no dependency pins are read from a lock file; a model whose
-  header could not be read is not listed as an AI model; a model or dataset card
-  (the DIR= line too) or a config or tokenizer file beside a model sets none of
-  the fields it states; installed project metadata is ignored, and a setup.cfg
-  or setup.py read beside a source that names the project leaves it read without
-  it. As an ERROR, the command writes nothing and exits 1, and the library
-  raises the error with its code: a Croissant document (the dataset declaration
-  fails), an SBOM to import or embed, an ID registry file, a 'loom id generate'
-  PATH, a configuration or project metadata file, a wheel, an sdist or a model
-  file named for its SBOM, the only possible model file, or model directory's
-  marker, of a directory named for a model SBOM, the input check, the current
-  directory. A wheel of verify-wheel, validate-wheel or embed-wheel fails alone;
-  the others go on.
+  file-unreadable); a licence file of the project, sdist or wheel leaves no
+  licence concluded, as the line then ends, for it may state another; a project
+  setting's field is not set from the file; the usage scan records no model
+  reference from it; ID registry indexing leaves it out of the index; an ID
+  registry file read again to save the ids a run added is not saved; no
+  dependency pins are read from a lock file; a model whose header could not be
+  read is not listed as an AI model; a model or dataset card (the DIR= line too)
+  or a config or tokenizer file beside a model sets none of the fields it
+  states; installed project metadata is ignored, and a setup.cfg or setup.py
+  read beside a source that names the project leaves it read without it. As an
+  ERROR, the command writes nothing and exits 1, and the library raises the
+  error with its code: a Croissant document (the dataset declaration fails), an
+  SBOM to import or embed, an ID registry file, a 'loom id generate' PATH, a
+  configuration or project metadata file, a wheel, an sdist or a model file
+  named for its SBOM, the only possible model file, or model directory's marker,
+  of a directory named for a model SBOM, the input check, the current directory.
+  A wheel of verify-wheel, validate-wheel or embed-wheel fails alone; the others
+  go on.
 - **Tell the user**: which file could not be read and what the system reported,
   as the line says. They give the account Pitloom runs as read access to it (or
   close the program that holds it), or restore a damaged copy, and generate
@@ -85,6 +87,7 @@ values pages.
   ```text
   WARNING: FILE=<file>: could not read <use>; <failure> [file-unreadable]
   WARNING: FILE=<file>: could not read for file scanning; <failure>; the package gets no hash [file-unreadable]
+  WARNING: FILE=<file>: could not read the licence file; <failure>; so Pitloom concludes no licence [file-unreadable]
   WARNING: FILE=<file>: could not read for <field>; <failure> [file-unreadable]
   WARNING: FORMAT=<format> FILE=<file>: could not read header; <failure> [file-unreadable]
   WARNING: DIR=<dir>: could not read <use>; <failure> [file-unreadable]
@@ -93,7 +96,7 @@ values pages.
   ERROR: DIR=<dir>: could not read <use>; <failure> [file-unreadable]
   ```
 
-- **Since**: 0.22.0; lines 5, 8: 0.25.0; line 2: 0.26.0
+- **Since**: 0.22.0; lines 6, 9: 0.25.0; line 2: 0.26.0; line 3: 0.26.1
 
 ### `file-unreadable/linked-hub-repo`
 
@@ -205,7 +208,8 @@ values pages.
   check, or a path leaves it by no reported link; in a project the model does
   not contain it, and the project's own file element of it keeps the digest its
   build reads (the build ships those bytes). A model file or directory scanned
-  is not read as a model, nor a directory recognised by such a marker. A link
+  is not read as a model, nor a directory recognised by such a marker. Beside a
+  licence file that is such a link, concluded no licence for the model. A link
   named as the model is read. As an ERROR, a directory named for a model SBOM
   holds no other model: no SBOM is written.
 - **Tell the user**: which link leads out, as the line says. To have it read,
@@ -216,10 +220,13 @@ values pages.
 
   ```text
   WARNING: FILE=<file>: a link out of the model's directory; not read [file-unreadable/outside-model]
+  WARNING: FILE=<file>: a link out of the model's directory; not read, so Pitloom concludes no licence [file-unreadable/outside-model]
   WARNING: FILE=<file>: a link out of the directory scanned; not read as a model [file-unreadable/outside-model]
   ERROR: FILE=<file>: a link out of the model's directory; not read [file-unreadable/outside-model]
   ERROR: FILE=<file>: a link out of the directory scanned; not read as a model [file-unreadable/outside-model]
   ```
+
+- **Since**: 0.26.0; line 2: 0.26.1
 
 ### `file-unreadable/outside-project`
 
@@ -231,6 +238,8 @@ values pages.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Did not read it and went on without what it holds: the field
   is not set from it, or its licence text and copyright notices are not used.
+  When the line ends so, no licence is concluded: the file may state another
+  than the one declared.
 - **Tell the user**: which file lies outside the project and which setting or
   licence file names it, as the line says. They move or copy the file into the
   project, or point the setting at a file inside it, and generate again; for an
@@ -242,7 +251,10 @@ values pages.
   ```text
   WARNING: FILE=<file>: could not read <use>; outside the project directory [file-unreadable/outside-project]
   WARNING: FILE=<file>: could not read for <field>; outside the project directory [file-unreadable/outside-project]
+  WARNING: FILE=<file>: could not read the licence file; outside the project directory; so Pitloom concludes no licence [file-unreadable/outside-project]
   ```
+
+- **Since**: 0.22.0; line 3: 0.26.1
 
 ### `file-unreadable/outside-repository`
 

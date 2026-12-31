@@ -191,8 +191,9 @@ def patch_hub_fetch(serve: Callable[..., Path | None]) -> Any:
     """Patch :meth:`HubFiles.fetch` (the download; :meth:`HubFiles.read`
     and its warning still run): ``serve(repo_id, filename, revision=...,
     repo_type=...)`` gives the local copy, ``None`` for a file the
-    repository does not hold, or raises (:func:`hub_failure`); the cap is
-    the real download's concern (tests/extract/remote/test_hub_files_caps.py)."""
+    repository does not hold, or raises (:func:`hub_failure`); the cap and the
+    deadline are the real download's concern
+    (tests/extract/remote/test_hub_files_caps.py)."""
 
     def fetch(
         _self: HubFiles,
@@ -202,8 +203,9 @@ def patch_hub_fetch(serve: Callable[..., Path | None]) -> Any:
         revision: str | None,
         cap: Cap,
         repo_type: str = "model",
+        deadline: float | None = None,
     ) -> Path | None:
-        _ = cap
+        _ = cap, deadline
         return serve(repo_id, filename, revision=revision, repo_type=repo_type)
 
     return patch.object(HubFiles, "fetch", autospec=True, side_effect=fetch)

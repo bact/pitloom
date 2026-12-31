@@ -50,7 +50,7 @@ Available on `project`/`generate`/`model`/`enrich`/`wheel`/`embed-wheel`/`env`
   (`wheel`, `project` and `generate` with that URL), the most disk a Git
   URL's checkout may take (`project`, `model` and `generate` with that URL),
   and each metadata file of a Hugging Face model, under that file's own cap
-  (16 MiB JSON, 1 MiB card, 256 KiB licence) (`model` and `generate`); beats
+  (16 MiB JSON, 1 MiB card, 1 MiB licence) (`model` and `generate`); beats
   `--config`'s `max-download-bytes` (512 MiB by default).
   Over it is an `ERROR:` ([`over-cap`](message-codes-files.md#over-cap)) and no
   SBOM is written; a Hugging Face file over it is left out with a
@@ -109,7 +109,8 @@ Available on `project`/`generate`/`model`/`enrich`/`wheel`/`embed-wheel`/`env`
   read an installed dependency's own licence files also when its metadata
   states an SPDX licence, declare what each names and compare them (off by
   default; no network access). A file that differs, such as that of a bundled
-  library, leaves the dependency with no concluded licence.
+  library, or one that cannot be read, leaves the dependency with no concluded
+  licence.
 - `--content-type` / `--no-content-type` -- detect each file's real content
   type via magika/mimetypes (off by default: real per-file cost; an HDF5
   model file found by a model scan has its registered type either way).

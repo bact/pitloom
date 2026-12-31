@@ -223,7 +223,6 @@ _BLOCKED = "WARNING license-ambiguous/custom-text"
             for text, said in (
                 (b"Copyright 2024 Acme\n", ["INFO"]),
                 (b"n/a", ["INFO"]),
-                (b"\0\1" * 80, ["INFO"]),
                 (b" \n", []),
             )
         ),
@@ -253,7 +252,6 @@ _BLOCKED = "WARNING license-ambiguous/custom-text"
         "two-own",
         "copyright-only",
         "file-placeholder",
-        "binary",
         "blank",
         "file-of-nothing",
         "notice",

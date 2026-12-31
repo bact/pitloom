@@ -21,11 +21,11 @@ import pytest
 from licenseid import LicenseDetector, get_default_db_path
 
 from pitloom.assemble.spdx3._deps_license_files import dist_license_files
-from pitloom.extract._license_detect import (
-    _looks_like_spdx_license_expression,
-    _looks_like_spdx_license_id,
-)
 from pitloom.extract._license_text_match import read_license_text
+from pitloom.extract._license_written_id import (
+    looks_like_license_expression,
+    looks_like_license_id,
+)
 from pitloom.extract.copyright_notices import find_copyright_notices
 from tests.licence_sweep_shared import dist as _dist
 from tests.licence_sweep_shared import element as _element
@@ -250,9 +250,7 @@ def test_a_one_line_statement_is_one_to_pitloom_too(
     sweep: dict[str, ModuleType], text: str
 ) -> None:
     ours = sweep["_sweep_search"].states_an_id(sweep["_sweep_files"].one_line(text))
-    theirs = _looks_like_spdx_license_id(text) or _looks_like_spdx_license_expression(
-        text
-    )
+    theirs = looks_like_license_id(text) or looks_like_license_expression(text)
     assert ours == theirs
 
 

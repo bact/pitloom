@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-30
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -88,12 +88,6 @@ index. Fixed entries are in
   text the display escape changed, but ONNX `raw_metadata` holds only
   opsets and `metadata_props`, so an escaped graph or input name has no
   original in the SBOM. Add them, or narrow the claim per format.
-- [ ] **A base model URL is unbounded (S, needs a decision).** Found in
-  #294: the base model name is cut at 1024 characters, but its `externalRef`
-  locator (`https://huggingface.co/<id>`) keeps the whole id read (a 1 MiB id
-  gives a 1 MiB locator, `_ai_package.py`). Decide: drop the `externalRef`
-  when the id is over `MAX_MODEL_NAME_CHARS` (with an over-cap `WARNING:`
-  such as "base model URL dropped"), or cut the locator as the name is cut.
 - [ ] **Over-cap CRFsuite model keeps only its name (S).** A model with more
   than 1,000 labels (or a hostile `num_labels`) gets the stub entry, though
   the header counts are cheap to read. Same stub rule as every format;
@@ -214,15 +208,6 @@ index. Fixed entries are in
   `read_model_candidate`; decide whether the readers should return escaped
   text.
   *Found 2026-11-03, review of the merges #426 to #429.*
-- [ ] **A PT2 tag nested about 330 levels or more that holds a lone surrogate
-  fails the read (S).** `_tag_text` (`extract/ai_model/pytorch_pt2.py`, new in
-  #433) escapes the surrogate on `copy.deepcopy(tag)` with the recursive
-  `escape_lone_surrogates_in`; past the recursion limit that raises
-  `RecursionError`, which nothing catches, so the model is unreadable.
-  Hostile input only. A loop-based escape (an explicit stack) would fix it and
-  could serve the Keras training-config collections too (they now escape the
-  same way and report a collection too deep to copy as unreadable).
-  *Found 2026-11-03, review of the 0.22.1 release.*
 - [ ] **A collection nested over 32 levels that holds a lone surrogate shows
   as `<nested over 32 levels>` (low).** `_collection_text`
   (`core/ai_metadata.py`) catches the `ValueError` of RFC 8785 together with
@@ -273,3 +258,6 @@ index. Fixed entries are in
   *Done 2026-12-28 (#974): at most 30,000,000 entries walked (fastText's
   own `MAX_VOCAB_SIZE`), about 1 s a million.*
   *Found 2026-12-02, review of #634.*
+- [ ] **The artifact-metadata annotation holds the whole of a base model URL over the
+  cap (low).** The stub records none (`[over-cap]`). For 0.26.2.
+  *Found 2026-12-31, with the cap.*

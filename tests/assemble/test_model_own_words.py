@@ -303,8 +303,7 @@ _GNU = [
 def test_a_gnu_licence_or_later_is_not_concluded_as_one_version_only(
     tmp_path: Path, short: str, name: str, version: str, is_long: bool, ending: str
 ) -> None:
-    """By the text of the licence, which does not say which of the two it is. A
-    name in full with *or later* is not read as an id: none is concluded."""
+    """By the text of the licence, which does not say which of the two it is."""
     stated = f"GNU {name if is_long else short}, version {version} {ending}"
     folder = _safetensors(tmp_path / "m", stated)
     listed = f"{short}-{version if '.' in version else version + '.0'}"
@@ -313,12 +312,102 @@ def test_a_gnu_licence_or_later_is_not_concluded_as_one_version_only(
     (folder / "LICENSE").write_text(text, encoding="utf-8")
     graph = graph_of_sbom(generate_model_sbom(folder))
     found = license_targets(graph, ("hasConcludedLicense",))
-    if short == "GFDL":  # its text is not told from that with invariants
-        assert found == []
-    elif ending == "only":
+    if ending == "only":
         assert found == [f"{listed}-only"]
     else:
-        assert found == ([] if is_long else [f"{listed}-or-later"])
+        assert found == [f"{listed}-or-later"]
+
+
+@pytest.mark.parametrize(
+    ("ending", "concluded"),
+    [
+        ("v3 +", ["GPL-3.0-or-later"]),
+        ("version 3 or a later version", ["GPL-3.0-or-later"]),
+        (">= 3", ["GPL-3.0-or-later"]),
+        ("v3 later", []),
+        ("v3 or later, non-commercial use only", []),
+    ],
+)
+def test_later_in_other_words(
+    tmp_path: Path, ending: str, concluded: list[str]
+) -> None:
+    """Read by the rules of a project; where it is not, none is concluded."""
+    folder = _safetensors(tmp_path / "m", f"GNU General Public License {ending}")
+    text = ask_detector(lambda d: d.db.get_search_text("GPL-3.0-only"))
+    assert text
+    (folder / "LICENSE").write_text(text, encoding="utf-8")
+    graph = graph_of_sbom(generate_model_sbom(folder))
+    assert license_targets(graph, _KINDS[1:]) == concluded
+
+
+@pytest.mark.parametrize("by_card", [False, True], ids=["file", "card"])
+@pytest.mark.parametrize(
+    "value", ["GNU GPL v3+ license", "GPL (v3)+", "any later version of the GPLv3"]
+)
+def test_a_value_with_the_later_versions_beside_one_version_only(
+    tmp_path: Path, by_card: bool, value: str
+) -> None:
+    """The licence file, or the model file, states ``GPL-3.0-only``."""
+    folder = _safetensors(tmp_path / "m", "GPL-3.0-only" if by_card else value)
+    if by_card:
+        (folder / "LICENSE").unlink()
+        (folder / "README.md").write_text(f"---\nlicense: '{value}'\n---\n")
+    else:
+        (folder / "LICENSE").write_text("SPDX-License-Identifier: GPL-3.0-only\n")
+    graph = graph_of_sbom(generate_model_sbom(folder, enrich=by_card))
+    declared = license_targets(graph, _KINDS[:1])
+    assert len(declared) == 2 and "GPL-3.0-only" in declared
+    assert license_targets(graph, _KINDS[1:]) == []
+
+
+_LATER_IN_WORDS = "GNU General Public License, version 3 or later"
+
+
+@pytest.mark.parametrize("own", ["gpl-3.0", "GNU GPL v3", "GPL", "GPL-3.0-or-later"])
+@pytest.mark.parametrize(
+    "card",
+    [
+        f"license: '{_LATER_IN_WORDS}'",
+        "license: GPL-3.0-or-later",
+        "license: 'GPL v3 and up'",
+        f"license: [other, gpl-3.0]\nlicense_name: '{_LATER_IN_WORDS}'",
+        "license: [other, gpl-3.0]\nlicense_name: GPL-3.0-or-later",
+    ],
+    ids=["words", "id", "words-not-read", "name", "name-id"],
+)
+def test_a_card_that_allows_the_later_versions_is_not_left_out(
+    tmp_path: Path, own: str, card: str
+) -> None:
+    """The model file's ``gpl-3.0`` alone would be that version only."""
+    folder = _safetensors(tmp_path / "m", own)
+    (folder / "LICENSE").unlink()
+    (folder / "README.md").write_text(f"---\n{card}\n---\n")
+    graph = graph_of_sbom(generate_model_sbom(folder, enrich=True))
+    does_agree = own.endswith("later")
+    if not does_agree:
+        assert len(license_targets(graph, _KINDS[:1])) >= 2
+    if "and up" not in card:
+        found = license_targets(graph, _KINDS[1:])
+        assert found == (["GPL-3.0-or-later"] if does_agree else [])
+
+
+@pytest.mark.parametrize(
+    ("own", "card"),
+    [
+        ("MIT", "GPL-3.0-or-later OR MIT"),
+        ("MIT", "GPL-2.0-or-later AND MIT"),
+        ("Apache-2.0", "Apache-2.0 OR GPL-2.0-or-later"),
+    ],
+)
+def test_a_card_with_a_gnu_licence_beside_that_of_the_model(
+    tmp_path: Path, own: str, card: str
+) -> None:
+    """The model file does not name the licence whose later versions are allowed."""
+    folder = _safetensors(tmp_path / "m", own)
+    (folder / "LICENSE").unlink()
+    (folder / "README.md").write_text(f"---\nlicense: {card}\n---\n")
+    graph = graph_of_sbom(generate_model_sbom(folder, enrich=True))
+    assert license_targets(graph, _KINDS[1:]) == [own]
 
 
 @pytest.mark.parametrize("by_card", [False, True], ids=["file", "card"])

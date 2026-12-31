@@ -23,11 +23,12 @@ failure), :mod:`pitloom.extract.remote._hub_files` (a file's) and
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Final
 
 from pitloom.core import claim as cm
 from pitloom.core.claim.outcome_names import REASON_SOURCE_MALFORMED
+from pitloom.extract._license_outcomes import Unread
 from pitloom.extract.remote._hub_claims import HUB_API
 from pitloom.messages.files import Cap
 
@@ -102,10 +103,28 @@ class FileOutcomes:
 
     def __init__(self) -> None:
         self._kept: dict[tuple[str, str], list[cm.SourceOutcome]] = {}
+        self._unread: set[tuple[tuple[str, str], str]] = set()
+
+    def mark_unread(self, repo: tuple[str, str], filename: str) -> None:
+        """Mark *filename*, a file that *repo* holds, as not read, whether or not
+        there is an outcome to :meth:`keep`."""
+        self._unread.add((repo, filename))
+
+    def is_unread(self, repo: tuple[str, str], filename: str) -> bool:
+        """Whether *filename* of *repo* was marked (:meth:`mark_unread`)."""
+        return (repo, filename) in self._unread
 
     def keep(self, repo: tuple[str, str], outcome: cm.SourceOutcome) -> None:
         """Keep *outcome*, of a file of *repo* (its type and id)."""
         self._kept.setdefault(repo, []).append(outcome)
+
+    def keep_card(self, repo: tuple[str, str], unread: Iterable[Unread]) -> None:
+        """Mark the card of *repo* as not read, and keep why, for each reason of
+        *unread* (:func:`~pitloom.enrich.readme.read_card`)."""
+        for why in unread:
+            self.mark_unread(repo, "README.md")
+            source = cm.SourceRef(label="README.md", kind=cm.KIND_CARD)
+            self.keep(repo, cm.SourceOutcome(source=source, **why._asdict()))
 
     def keep_malformed(self, repo: tuple[str, str], source: cm.SourceRef) -> None:
         """Keep that *source*, a file of *repo*, was downloaded and is not

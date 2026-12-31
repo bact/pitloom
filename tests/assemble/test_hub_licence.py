@@ -23,11 +23,14 @@ from pitloom.assemble import generate_model_sbom
 from pitloom.assemble.spdx3._model_licences import model_licences, own_licences
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.claim.outcome_names import REASON_OVER_LICENSE_FILE_LIMIT
 from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.extract._license_detect import LICENSE_FILES_MAX
+from pitloom.extract.remote import _hub_licence
 from pitloom.extract.remote._hub_claims import HubRepo
-from pitloom.extract.remote._hub_files import HubFiles, _local_name
+from pitloom.extract.remote._hub_files import FileKind, HubFiles
 from pitloom.extract.remote._hub_licence import licence_file_names, read_licence_files
+from pitloom.extract.remote._hub_local_name import local_name
 from pitloom.extract.remote.huggingface import read_huggingface
 from tests._author_routes import CREATED
 from tests._code_records import coded
@@ -79,7 +82,7 @@ _OWN = "license-ambiguous/custom-text"
         ("mit", {"NOTICE": APACHE_TEXT}, ["MIT"], ["MIT"], []),
         (None, {"NOTICE": APACHE_TEXT}, [], [], []),
         ("mit", {"sub/LICENSE": APACHE_TEXT}, ["MIT"], ["MIT"], []),
-        ("mit", {"LICENSE": _POINTER}, ["MIT"], ["MIT"], ["license-lfs-pointer"]),
+        ("mit", {"LICENSE": _POINTER}, ["MIT"], [], ["license-lfs-pointer"]),
         ("mit", {"LICENSE": b" \n"}, ["MIT"], ["MIT"], []),
         ("mit", {"LICENSE": _OWN_WORDS}, ["MIT"], [], [_OWN]),
         ("llama3", _APACHE, ["Apache-2.0", "llama3"], [], [_CONFLICT]),
@@ -151,7 +154,7 @@ def test_a_name_no_file_can_have_is_said_and_the_next_is_read(
 
     def serve(_repo: str, filename: str, **_: Any) -> Path:
         asked.append(filename)
-        path = tmp_path / _local_name(filename)
+        path = tmp_path / local_name(filename)
         path.write_bytes(MIT_TEXT)
         return path
 
@@ -162,11 +165,14 @@ def test_a_name_no_file_can_have_is_said_and_the_next_is_read(
     with _patch_hf_calls(card_data=card, hub_info=info), patch_hub_fetch(serve):
         sbom = generate_model_sbom("o/m", creation_metadata=CREATED)
     assert [n for n in asked if n in names] == [n for n in held if n in names[2:]]
-    assert license_targets(graph_of_sbom(sbom), ("hasConcludedLicense",)) == ["MIT"]
+    graph = graph_of_sbom(sbom)
+    assert license_targets(graph, ("hasDeclaredLicense",)) == ["MIT"]
+    # the two not asked for may state another
+    assert license_targets(graph, ("hasConcludedLicense",)) == []
     said = [m for code, m in coded(caplog) if code == "file-unreadable"]
-    assert len(said) == 2 and all("could not read for license files" in m for m in said)
-    assert _local_name("LICENSE-a:b") == "LICENSE-a_b"
-    assert _local_name("LICENSE-<c>.txt") == "LICENSE-_c_.txt"
+    assert len(said) == 2 and all("so Pitloom concludes no licence" in m for m in said)
+    assert local_name("LICENSE-a:b") == "LICENSE-a_b"
+    assert local_name("LICENSE-<c>.txt") == "LICENSE-_c_.txt"
 
 
 @pytest.mark.parametrize("names", [None, []], ids=["unknown", "none-held"])
@@ -200,12 +206,15 @@ def test_a_file_that_cannot_be_downloaded_is_said_and_the_next_is_read(
     assert model.licence_files is not None
     assert [one.source.label for one in model.licence_files.stated] == ["COPYING"]
     (line,) = [m for m in caplog.messages if "download failed" in m]
-    assert "LICENSE" in line and line.endswith("license file not read")
+    assert "LICENSE" in line and line.endswith(
+        "license file not read, so Pitloom concludes no licence"
+    )
     (outcome,) = [o for o in model.source_outcome if o.source.label == "LICENSE"]
     assert outcome.source.kind == cm.KIND_PACKAGE_FILE
-    model.license = "MIT"  # the card's stands with the files that were read
-    concluded = model_licences(model).concluded
-    assert concluded is not None and concluded.value == "MIT"
+    model.license = "MIT"
+    found = model_licences(model)
+    assert {one.value for one in found.declared} == {"MIT"}
+    assert found.concluded is None  # the one not read may state another
 
 
 def test_a_file_that_cannot_be_opened_is_said_and_recorded(
@@ -218,6 +227,72 @@ def test_a_file_that_cannot_be_opened_is_said_and_recorded(
     assert "o/m/LICENSE" in line and str(tmp_path) not in line
     gone = fake_hub(tmp_path / "gone")
     assert not read_licence_files(gone, "o/m", ["LICENSE"], _REPO, None).stated
+
+
+@pytest.mark.parametrize("each", [30.0, 50.0], ids=["in-time", "late"])
+def test_the_files_have_one_time_limit_together(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    each: float,
+) -> None:
+    """By a clock that each download moves; the files left are not asked for."""
+    (tmp_path / "LICENSE").write_bytes(MIT_TEXT)
+    clock = [1000.0]
+    monkeypatch.setattr(_hub_licence, "monotonic", lambda: clock[0])
+    given: list[float] = []
+    hub = fake_hub(tmp_path / "LICENSE")
+
+    def serve(*_: Any, kind: FileKind, **__: Any) -> Path:
+        assert kind.deadline is not None
+        given.append(kind.deadline)
+        clock[0] += each
+        return tmp_path / "LICENSE"
+
+    hub.read.side_effect = serve
+    names = [f"LICENSE-{n}" for n in range(4 if each == 30.0 else 10)]
+    found = read_licence_files(hub, "o/m", names, _REPO, None)
+    warned = [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING]
+    if each == 30.0:
+        assert given == [30.0] * 4 and not found.tried.is_open and not warned
+        return
+    assert given == [30.0, 30.0, 20.0]
+    assert (len(found.stated), found.tried.is_open) == (3, True)
+    late = found.tried.outcomes
+    assert [one.source.label for one in late] == names[3:]
+    assert {(one.outcome, one.note) for one in late} == {
+        (cm.OUTCOME_REFUSED, "license download, second limit 120")
+    }
+    assert warned == [
+        f"FILE={_REPO.url}: larger than the 120-second license-download cap; "
+        "LICENSE-3, LICENSE-4, LICENSE-5, LICENSE-6, LICENSE-7 and 2 more not read, "
+        "so Pitloom concludes no licence"
+    ]
+
+
+def test_a_file_that_the_time_limit_cuts_short_is_not_named_as_left(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Its download has its own warning and record."""
+    clock = [1000.0]
+    monkeypatch.setattr(_hub_licence, "monotonic", lambda: clock[0])
+    hub = fake_hub(tmp_path / "LICENSE")
+    takes = iter([1.0, 119.0])
+
+    def serve(*_: Any, **__: Any) -> None:
+        clock[0] += next(takes)
+
+    hub.read.side_effect = serve
+    names = ["LICENSE", "COPYING", "LICENSE'B\n", "LICENSE-\udcff"]
+    found = read_licence_files(hub, "o/m", names, _REPO, None)
+    assert [
+        (one.source.label, one.reason, one.note) for one in found.tried.outcomes
+    ] == [
+        (name, REASON_OVER_LICENSE_FILE_LIMIT, "license download, second limit 120")
+        for name in (names[2], "LICENSE-\\udcff")
+    ]
+    (line,) = [m for m in caplog.messages if "second" in m]
+    assert "COPYING" not in line and "LICENSE" in line and "\n" not in line
 
 
 def test_no_more_files_are_read_than_of_a_folder(

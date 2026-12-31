@@ -21,7 +21,9 @@ import pytest
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelFormatInfo, AiModelMetadata
+from pitloom.core.claim.outcome_names import REASON_OUTSIDE_PROJECT
 from pitloom.core.clone_mark import reading_remote_clone
+from pitloom.core.stated_licence import LicenceFilesRead
 from pitloom.extract._license_detect import LICENSE_FILES_MAX, read_license_sources
 from pitloom.extract._model_licence_files import (
     read_project_licences,
@@ -61,6 +63,14 @@ def test_only_the_licence_files_right_in_the_target_folder(tmp_path: Path) -> No
     assert read_target_licences(folder).tried.labels == ("LICENSE", "COPYING")
 
 
+def _why(found: LicenceFilesRead) -> list[tuple[str, str | None]]:
+    """The outcome and the reason of each file not read."""
+    return [(one.outcome, one.reason) for one in found.tried.outcomes]
+
+
+_LEFT = (cm.OUTCOME_REFUSED, REASON_OUTSIDE_PROJECT)
+
+
 def test_a_pointer_is_recorded_and_not_read(tmp_path: Path) -> None:
     found = read_target_licences(_write(tmp_path, "LICENSE", data=_POINTER))
     (outcome,) = found.tried.outcomes
@@ -79,7 +89,7 @@ def test_a_link_out_is_not_read_but_into_the_hub_cache(tmp_path: Path) -> None:
         folder.mkdir(parents=True)
         (folder / "LICENSE").symlink_to(Path(target))  # Windows follows no "/"
     out = read_target_licences(tmp_path / "m")
-    assert (out.stated, len(out.tried.outcomes)) == ((), 1)
+    assert (out.stated, _why(out)) == ((), [_LEFT])
     assert _labels(cached) == ["LICENSE"]
     # in a clone nothing out of the folder is read, wherever it leads
     with reading_remote_clone(str(cached)):
@@ -97,7 +107,8 @@ def test_a_link_out_is_said_to_leave_the_model(
     with caplog.at_level(logging.WARNING), clone:
         assert not _labels(folder)
     assert [r.getMessage() for r in caplog.records] == [
-        "FILE=LICENSE: a link out of the model's directory; not read"
+        "FILE=LICENSE: a link out of the model's directory; not read, "
+        "so Pitloom concludes no licence"
     ]
 
 
@@ -213,7 +224,16 @@ def test_a_link_out_of_the_target_in_a_directory_model(tmp_path: Path) -> None:
     _write(tmp_path, "LICENSE", "m/s/model")
     (tmp_path / "m" / "s" / "LICENSE").symlink_to(Path("../../LICENSE"))
     found = read_target_licences(tmp_path / "m", tmp_path / "m" / "s")
-    assert (found.stated, len(found.tried.outcomes)) == ((), 1)
+    assert (found.stated, _why(found)) == ((), [_LEFT])
+
+
+@pytest.mark.skipif(not CAN_SYMLINK, reason="no symlink privilege")
+def test_a_link_to_nothing_in_a_models_folder(tmp_path: Path) -> None:
+    folder = _write(tmp_path / "m", "model")
+    (folder / "LICENSE").symlink_to("gone")
+    found = read_target_licences(folder)
+    unreadable = (cm.OUTCOME_FAILED, cm.REASON_FILE_UNREADABLE)
+    assert (found.stated, _why(found)) == ((), [unreadable])
 
 
 def test_models_of_one_folder_share_one_read(

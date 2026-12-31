@@ -41,7 +41,7 @@ from typing import Any
 #: (``pitloom.extract._license_detect.LICENSE_FILE_MAX_BYTES``; a copy,
 #: so that listing the corpus imports no ``pitloom``; a test compares
 #: the two).
-MAX_BYTES = 256 * 1024
+MAX_BYTES = 1024 * 1024
 #: The names Pitloom's project route reads at a project's root
 #: (``pitloom.extract._license_detect.pick_license_names``; a copy, a
 #: test compares the two), any case.

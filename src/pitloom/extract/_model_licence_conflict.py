@@ -26,6 +26,12 @@ from pitloom.core.claim_entry import claims_entry
 from pitloom.extract._license import stating_file
 from pitloom.extract._license_classify import is_vague_license_value, is_weak_licence
 from pitloom.extract._license_declared import is_name_of
+from pitloom.extract._license_gnu_names import (
+    is_variant_unread,
+    names_gnu_licence,
+    respelled,
+    says_later,
+)
 from pitloom.extract._license_relation import relate
 from pitloom.extract._license_root_read import (
     DECLARED_KEY,
@@ -43,6 +49,7 @@ from pitloom.extract._license_statement import (
 from pitloom.extract._license_texts_held import FILE_CAP, PACKAGE_CAP
 
 __all__ = [
+    "allows_later_alone",
     "differing_licences",
     "leaves_open",
     "licences_agree",
@@ -84,6 +91,18 @@ def spelling(text: str) -> str:
     return _FILLER.sub("", words[: last.start()] if last else words) or words
 
 
+#: One id of a licence expression, and the end of one that allows later versions.
+_ID: Final = re.compile(r"[A-Za-z0-9.+-]+")
+_LATER: Final = "-or-later"
+
+
+def _read_name(text: str) -> LicenseStatement:
+    """*text* as :func:`read_value` reads it, a GNU name in full by its words too
+    (:func:`~pitloom.extract._license_gnu_names.respelled`)."""
+    read = read_value(text)
+    return read if read.expression else respelled(read) or read
+
+
 def licences_agree(left: str, right: str) -> bool:
     """Whether the licence texts *left* and *right* state one licence, in any
     spelling, or one a more exact form, or a term, of the other."""
@@ -91,12 +110,41 @@ def licences_agree(left: str, right: str) -> bool:
         return True
     if spelling(left) == spelling(right):
         return True
-    first, second = read_value(left), read_value(right)
+    first, second = _read_name(left), _read_name(right)
     if not relate(first, second).conflict:
         return True
     return any(
-        one.expression is None and is_name_of(one.written or "", other)
+        one.expression is None
+        and is_name_of(one.written or "", other)
+        and not is_variant_unread([one], other.expression or "")
         for one, other in ((first, second), (second, first))
+    )
+
+
+def _versions_of(text: str, ending: str) -> set[str]:
+    """The ids of *text*, a licence value, that end with *ending*, without it."""
+    ids = _ID.findall(_read_name(text).expression or "")
+    return {one.removesuffix(ending) for one in ids if one.endswith(ending)}
+
+
+def _allows_later(text: str) -> bool:
+    """Whether *text*, a licence value, allows the later versions of a GNU licence."""
+    if _read_name(text).expression:
+        return bool(_versions_of(text, _LATER))
+    return names_gnu_licence(text) and says_later(text)
+
+
+def allows_later_alone(text: str, own: Sequence[str]) -> bool:
+    """Whether *text*, a licence value, allows the later versions of a GNU licence
+    that *own*, another source's values, names (``GPL-3.0``, ``GPL``) and none of
+    them does: with *own* alone, that version *only* would be concluded."""
+    if not _allows_later(text) or any(map(_allows_later, own)):
+        return False
+    later = _versions_of(text, _LATER)
+    return any(
+        not later.isdisjoint(_versions_of(one, "-only") | _versions_of(one, ""))
+        or (not _read_name(one).expression and names_gnu_licence(one))
+        for one in own
     )
 
 
@@ -111,23 +159,23 @@ def differing_licences(own: Sequence[str], others: Sequence[str]) -> tuple[str, 
     )
 
 
-#: Whether a licence file that was not read (over a cap, a pointer, a link out,
-#: an error) leaves the licence of a model open. The one place that decides it.
-UNREAD_FILE_LEAVES_OPEN: Final = False
-
-
 def leaves_open(outcome: cm.SourceOutcome, *, declares: bool) -> bool:
-    """Whether *outcome*, that of a licence file, is why no licence is concluded
-    for a model whose document *declares* one and concludes none: read, and not
-    settled, one whose comparison stops at a cap too. Where the document declares
-    none, only a changed text of a licence is, which leaves any licence open."""
+    """Whether *outcome*, that of a licence file or a model card, is why no licence
+    is concluded for a model whose document *declares* one and concludes none: read,
+    and not settled, one whose comparison stops at a cap too. Where the document
+    declares none, only a changed text of a licence is, or a file or card that was not
+    read, which leave any licence open."""
+    is_unread = outcome.outcome in (cm.OUTCOME_FAILED, cm.OUTCOME_REFUSED)
+    if outcome.source.kind == cm.KIND_CARD:
+        return is_unread
     if outcome.source.kind not in (cm.KIND_PACKAGE_FILE, cm.KIND_POINTER):
         return False
     if outcome.outcome == cm.OUTCOME_INCONCLUSIVE:
         return declares or outcome.reason == cm.NO_CLAIM_NEAR_MISS
     if outcome.note in (FILE_CAP.note, PACKAGE_CAP.note):
         return declares
-    return UNREAD_FILE_LEAVES_OPEN
+    # with no LicenseID database, no file tells its licence
+    return is_unread and outcome.reason != cm.REASON_TOOL_MISSING
 
 
 def record_of_none(record: cm.ConflictRecord | None) -> cm.ConflictRecord | None:

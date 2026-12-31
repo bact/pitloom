@@ -52,8 +52,6 @@ from pitloom.extract._license_classify import (
 )
 from pitloom.extract._license_detect import (
     LicenseCandidate,
-    _looks_like_spdx_license_expression,
-    _looks_like_spdx_license_id,
     candidate_licence,
     license_candidates_from_members,
 )
@@ -67,6 +65,10 @@ from pitloom.extract._license_resolve import (
     resolve_declared_value,
 )
 from pitloom.extract._license_statement import StatementSource, read_statement
+from pitloom.extract._license_written_id import (
+    looks_like_license_expression,
+    looks_like_license_id,
+)
 from pitloom.extract.copyright_notices import apply_in_package_copyright
 from pitloom.messages import emit
 from pitloom.messages.metadata_no_effect import METADATA_NO_EFFECT_PLACEHOLDER
@@ -125,8 +127,8 @@ def _licence_and_file(
             if read.written is not None:
                 return value, stated_licence_entry(origin), candidate.file
             return read.expression, matched_licence_entry(origin), candidate.file
-        if _looks_like_spdx_license_id(value) or (
-            _looks_like_spdx_license_expression(value)
+        if looks_like_license_id(value) or (
+            looks_like_license_expression(value)
             # a file's sentence, not the value of a key of one
             and (origin.ref.location is not None or not is_sentence(value))
         ):
@@ -278,7 +280,7 @@ def stated_license_entry(
     hint = (license_hint or "").strip()
     if not hint or is_pointer_text(license_hint or ""):
         return None, None
-    if _looks_like_spdx_license_id(hint) or _looks_like_spdx_license_expression(hint):
+    if looks_like_license_id(hint) or looks_like_license_expression(hint):
         return hint, None
     read = read_statement(hint, StatementSource("license"))
     if read is not None and read.written is None and read.expression is not None:

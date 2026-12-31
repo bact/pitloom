@@ -41,6 +41,7 @@ _CC0 = b"SPDX-License-Identifier: CC0-1.0\n"
 _FILE = "FILE=loomdep-1.0.dist-info/licenses/LICENSE: "
 _CUSTOM = f"no known licence's text; declared as {text_ref(_OWN_TEXT)}, none concluded"
 _NONE = "licence file names no licence; none read from it"
+_OPEN = ", so Pitloom concludes no licence"
 _MIT = Said(["MIT"], ["MIT"], "sole-statement", [])
 _OWN_ONLY = Said([_OWN_TEXT], [], None, [])
 
@@ -124,30 +125,30 @@ def test_own_words_wait_for_the_pypi_record(
         (b"\n \n", []),
         (
             lfs_pointer_bytes(MIT_TEXT, eol="\n"),
-            ["Git LFS pointer, not the licence text; no licence read from it"],
+            ["Git LFS pointer, not the licence text; no licence read from it" + _OPEN],
         ),
         (
             b"%PDF-1.4\n" + bytes(range(256)),
-            ["licence file is not plain UTF-8 text; no licence read from it"],
+            ["licence file is not plain UTF-8 text; no licence read from it" + _OPEN],
         ),
     ],
     ids=["blank", "pointer", "pdf"],
 )
 @pytest.mark.parametrize("detailed", [False, True])
-def test_a_file_with_no_text_leaves_the_licence_to_pypi(
+def test_a_file_with_no_text_beside_the_licence_of_pypi(
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
     data: bytes,
     line: list[str],
     detailed: bool,
 ) -> None:
+    """One that is not blank may state another: PyPI's is declared alone, and the
+    file is said without ``-v`` too."""
     with caplog.at_level(logging.INFO, logger="pitloom"), detail_lines(detailed):
         found = _dependency(tmp_path, "", data, {"license_expression": "MIT"})
-    assert found == _MIT
+    assert found == (_MIT if not data.strip() else Said(["MIT"], [], None, []))
     messages = [r.getMessage() for r in caplog.records]
-    assert [m for m in messages if m.startswith(_FILE)] == [
-        _FILE + one for one in line if detailed
-    ]
+    assert [m for m in messages if m.startswith(_FILE)] == [_FILE + one for one in line]
 
 
 @pytest.mark.parametrize("own", [False, True])

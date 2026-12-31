@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-28
-Last-Modified: 2026-12-30
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -83,3 +83,11 @@ release ships.
   `_dep_groups.group_dependencies`, so the version it fetches can drift from
   the one the grouped rule states.
   *Found 2026-10-30, from #407 (registry package key).*
+- [x] **A control character in a dependency version is written as stated
+  (S).** It passes PEP 508 and reached
+  `software_packageVersion` and the registry key unescaped; ids stayed stable
+  across runs. Decide whether a version gets the display escape.
+  Fixed by #1051: the version, its PURL, its registry key and a unification
+  Annotation have the display escape (`text-unsafe`).
+  *Found 2026-11-02, cold review of the merges since 0.22.0 (noticed, not
+  examined further).*

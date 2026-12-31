@@ -132,7 +132,9 @@ METADATA_NO_EFFECT_NO_LICENSE_NAMED: Final = Message(
     "The line names the file that states the value (PACKAGE= for a "
     "dependency), the value, and what is declared.",
     did="Left the value out of the declared licences; what is concluded, if "
-    "anything, comes from the statements that name a licence. With nothing "
+    "anything, comes from the statements that name a licence. One that speaks of "
+    "later versions of a GNU licence in words that are not read (GPL v3 or later, "
+    "see the site) leaves none concluded. With nothing "
     "beside it, the value is the declared licence, as text, with no line. "
     "Said once per project, file and value.",
     effect="thinner",

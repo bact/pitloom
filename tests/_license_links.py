@@ -15,6 +15,7 @@ from __future__ import annotations
 import pytest
 
 from pitloom.core import claim as cm
+from pitloom.extract._license_file_name import holds_the_licence
 from pitloom.extract._license_outcomes import Unread
 from tests._code_records import coded
 
@@ -29,6 +30,17 @@ UNREADABLE = Unread(cm.OUTCOME_FAILED, cm.REASON_FILE_UNREADABLE)
 
 def line(file: str, why: str = GONE) -> str:
     return f"FILE={file}: could not read for license files; {why}"
+
+
+def open_line(file: str, why: str = GONE) -> str:
+    """The same of a source of the main package: one that is a licence file leaves
+    its licence open."""
+    if not holds_the_licence(file.rpartition(":")[2]):
+        return line(file, why)
+    return (
+        f"FILE={file}: could not read the licence file; {why}; "
+        "so Pitloom concludes no licence"
+    )
 
 
 def said(caplog: pytest.LogCaptureFixture) -> list[str]:

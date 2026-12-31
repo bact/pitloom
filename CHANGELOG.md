@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-30
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -35,6 +35,8 @@ and this project adheres to
 
 ### Changed
 
+- A PDM `pattern`, `tag_regex` or Mercurial `tag_filter` of the project's own
+  needs `--allow-build`, else no version ([#1014])
 - A licence text with a word of its terms added, left out or changed is a near
   miss: no licence is read from it, none concluded; the line names the words
   ([#1016])
@@ -46,6 +48,8 @@ and this project adheres to
   one of them, else none (`[dependency-pin-conflict/not-locked]`) ([#1024])
 - A Model Provenance Kit scan that compared no weights, its fingerprints not
   installed, is recorded `no-reference`, no longer `no-match` ([#1025])
+- A `tool.hatch.version` `pattern` of the project's own needs `--allow-build`,
+  else no version ([#1028], [#1052])
 - A Poetry project with no name, or no `[project]` table and a build backend
   that needs a name, is an error (`[project-name-missing]`); not with
   `package-mode = false` ([#1036])
@@ -75,11 +79,16 @@ and this project adheres to
   `NOTICE` is not read ([#1047])
 - `read_huggingface().license` is the card's value alone, `other` too; the text of the
   licence files is in `.licence_files` ([#1047])
+- A licence file that was not read (over a cap, a Git LFS pointer, a dead link, no text)
+  leaves no licence concluded, with one warning on every route ([#1053])
+- So does one of an AI model, in a folder or on the Hub, or its card ([#1053])
+- The licence files of a Hugging Face Hub model are downloaded within 120 s in all,
+  30 s each; those left are named (`[over-cap]`) ([#1053])
+- A licence file is read up to 1 MiB, before 256 KiB; a text of over 400,000 characters
+  or 50,000 words is matched with no licence, and none is concluded ([#1053])
 
 ### Fixed
 
-- A PDM `pattern`, `tag_regex` or Mercurial `tag_filter` of the project's own
-  needs `--allow-build`, else no version ([#1014])
 - A setuptools `attr:` version is read as setuptools reads it: the first
   top-level literal (a tuple or number too), never a docstring, function or
   `try:` ([#1015])
@@ -115,8 +124,7 @@ and this project adheres to
   `setup.py` (description, licence, authors, URLs) are read ([#1028])
 - `setup.cfg` keys such as `home-page` and `author-email`, and
   `license_expression`, are read ([#1028])
-- `tool.hatch.version` is read as Hatchling reads it; a `pattern` of the
-  project's own is not run and gives no version ([#1028])
+- `tool.hatch.version` is read as Hatchling reads it ([#1028])
 - `tool.hatch.version` with `source = "code"` gives a version only where the
   file binds the name once, to a version string ([#1028])
 - An unpacked sdist with no `[project]` table takes from its `PKG-INFO` a
@@ -156,6 +164,20 @@ and this project adheres to
   `loom wheel` and `loom env` before they type an authors file ([#1045])
 - A licence text with a limit in place of a holder's name (`academic use`, `not for
   resale`) is a near miss, also at the very end of the text ([#1048])
+- "Or later" is no longer lost where the metadata names a GNU licence in full (`GNU
+  General Public License, version 3 or later`) beside its text; in words that are not
+  read, no licence is concluded, not that version only ([#1050])
+- A URL with white space inside its `://` (an author's name, a model card's dataset
+  or base model) is checked for a credential, and masked in messages ([#1051])
+- A warning of a credential in the SBOM says `(not shown)` for a text it cannot mask
+  whole ([#1051])
+- A failure that stops the Hatchling hook leaves with its text masked, without the
+  exception it came from ([#1051])
+- A base model URL over 1,024 characters is not recorded (`[over-cap]`) ([#1051])
+- A control character in a dependency's version is escaped (`[text-unsafe]`), as in
+  its PURL and registry key, and in a unification annotation ([#1051])
+- PT2 tags nested too deeply are kept as text, and the rest of the model is read
+  ([#1051])
 
 ## [0.26.0] - 2026-12-30
 
@@ -1081,6 +1103,10 @@ and this project adheres to
 [#1046]: https://github.com/bact/pitloom/pull/1046
 [#1047]: https://github.com/bact/pitloom/pull/1047
 [#1048]: https://github.com/bact/pitloom/pull/1048
+[#1050]: https://github.com/bact/pitloom/pull/1050
+[#1051]: https://github.com/bact/pitloom/pull/1051
+[#1052]: https://github.com/bact/pitloom/pull/1052
+[#1053]: https://github.com/bact/pitloom/pull/1053
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#1029]: https://github.com/bact/pitloom/pull/1029

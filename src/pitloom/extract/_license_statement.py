@@ -49,6 +49,7 @@ from pitloom.extract._license_notice import (
 )
 from pitloom.extract._license_offer import changed_in_offer
 from pitloom.extract._license_resolve import DeclaredResolution
+from pitloom.extract._license_text_length import matching_cap
 from pitloom.extract._license_text_match import (
     _MIN_LICENSE_TEXT_LENGTH,
     _fragment,
@@ -439,7 +440,7 @@ def read_statement(
     expression is that, canonical (``GPLv2`` is ``GPL-2.0``, with no variant);
     ``NONE`` is itself. A short value that names no licence (``BSD
     License``) is a statement with no match, when it is no file's text; so
-    is a longer one of one line that matches none.
+    is a longer one of one line that matches none, and one too long to match.
     Any other text is matched (:func:`_from_results`) under *thresholds*.
 
     *beside_stated* changes no reading: another statement names a licence,
@@ -463,8 +464,10 @@ def read_statement(
             variant_stated=value_variant_stated(classified.value),
             resolution=classified.resolution,
         )
-    if len(stripped) < _MIN_LICENSE_TEXT_LENGTH and not _TAG_RE.search(stripped):
-        outcome: Outcome = NO_MATCH if source.path is None else NOT_READ
+    too_long = matching_cap(stripped) is not None
+    is_short = len(stripped) < _MIN_LICENSE_TEXT_LENGTH
+    if too_long or (is_short and not _TAG_RE.search(stripped)):
+        outcome: Outcome = NO_MATCH if too_long != (source.path is None) else NOT_READ
         return LicenseStatement(
             source.label, READ, outcome, path=source.path, written=stripped
         )

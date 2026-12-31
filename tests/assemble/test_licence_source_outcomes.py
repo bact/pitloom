@@ -146,8 +146,8 @@ _CASES = {
     "over-limit": _Case(
         b"x" * (LICENSE_FILE_MAX_BYTES + 1),
         "Kind: package-file | Outcome: refused | Reason: over-license-file-limit "
-        "| Reason-Class: limit | Note: license detection, byte limit 262144",
-        "larger than the 262144-byte license-detection cap",
+        "| Reason-Class: limit | Note: license detection, byte limit 1048576",
+        "larger than the 1048576-byte license-detection cap",
     ),
     "lfs-pointer": _Case(
         lfs_pointer_bytes(MIT_TEXT),
@@ -207,8 +207,8 @@ def test_a_file_of_a_dependency_that_gave_no_claim(
         == [f"Source: {INFO}/licenses/LICENSE | {record}"] * recorded
     )
     assert len([m for m in caplog.messages if line in m]) == 1
-    concluded = [] if case in _BLOCKING else ["MIT"]
     found = said(graph, subject)
+    concluded = [] if recorded else ["MIT"]
     assert (found.declared, found.concluded) == (["MIT"], concluded)
     # nothing of the dependency is said of the project
     assert not outcomes_of(graph, main_package(graph))

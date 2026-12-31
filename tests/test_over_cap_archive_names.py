@@ -35,7 +35,10 @@ from tests.assemble.embed_surfaces_shared import run_cli
 _BIG = b"x" * (LICENSE_FILE_MAX_BYTES + 1)
 _WHEEL = "demo-1.0.0-py3-none-any.whl"
 _INFO = "demo-1.0.0.dist-info/"
-_CAP = "larger than the 262144-byte license-detection cap; skipped"
+_CAP = (
+    "larger than the 1048576-byte license-detection cap; not read, "
+    "so Pitloom concludes no licence"
+)
 _Make = Callable[[Path], Path]
 
 
