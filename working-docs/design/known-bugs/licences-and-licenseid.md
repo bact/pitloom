@@ -71,6 +71,21 @@ entries are in
 
 ### Found in review rounds, not yet prioritised
 
+- [ ] **Two classifiers, one a bare "GPL", hide a value of another version (low).**
+  `GNU General Public License, version 3 or later` with the MIT and the
+  `GNU General Public License (GPL)` classifiers, beside the GPL-2.0 text: none is
+  concluded, but the value is not declared and there is no conflict record;
+  `GPL-3.0-or-later` in its place has both. The same with the classifier
+  `GNU General Public License v3 (GPLv3)` and a file that says `GPL-3.0-only`.
+  *Found 2026-12-31, review.*
+- [ ] **A card's `GPL-3.0-or-later` beside a model's `gpl-3.0` leaves none concluded,
+  though the licence file states it too (low).** With `--enrich`, a file that says
+  `SPDX-License-Identifier: GPL-3.0-or-later`: the card is compared with the model
+  file alone, which does not see the licence files. *Found 2026-12-31, review.*
+- [ ] **A model's `GPL-3.0` is still concluded `GPL-3.0-only` beside two rare cards
+  that allow later versions (low).** One written `GPL v3 (+)` or `GPL v3++`; or any,
+  when the model file also names another licence *or later*
+  (`GPL-3.0 AND LGPL-2.1-or-later`). *Found 2026-12-31, review.*
 - [ ] **Per-operand licence provenance is not built (S).** A compound with one
   respelt part (`Apache2 OR MIT`) is read as an expression (#437, #440); the
   design's per-operand results (`Resolution-n`,
@@ -261,9 +276,7 @@ entries are in
   An MIT licence file beside it is concluded `MIT`, on the Hub (HTTP 500) and in a
   folder with `--enrich`. *Found 2026-12-31, review.*
 - [ ] **Some names of a model's licence are said to differ from its own file (low).**
-  `ASLv2`, `three-clause BSD`, and a GNU name in full with *or later* beside the
-  licence's text: none concluded. In short (`GNU GPL v3 or later`) it is read. The
-  shared `_GNU_SPELLINGS` could read the full names, for projects too.
+  `ASLv2` and `three-clause BSD` beside the licence's text: none concluded.
   *Found 2026-12-31, review.*
 - [ ] **With no LicenseID database a model's `MIT 2.0` is taken for `MIT` (low).** So
   is `BSD 2` for `BSD-3-Clause`: the versions are not compared.

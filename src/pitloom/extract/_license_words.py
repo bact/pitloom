@@ -23,6 +23,7 @@ from collections.abc import Iterable, Iterator
 from itertools import accumulate
 from typing import TYPE_CHECKING, Final, NamedTuple
 
+from pitloom.extract._license_gnu_names import respelled
 from pitloom.extract._license_relation import (
     names_no_licence,
 )
@@ -47,7 +48,6 @@ __all__ = [
     "naming_words",
     "operands_of",
     "plain_words",
-    "respelled",
     "tells_a_licence",
     "told_by_value",
     "told_words",
@@ -82,13 +82,6 @@ _COMMON_WORDS: Final = frozenset({"license", "the", "version"})
 _JOINING_WORDS: Final = frozenset({"dual", "either", "licensed", "under"})
 #: The shortest abbreviation told by its capitals alone (``SSPL``).
 _CAPITALS: Final = 3
-#: The GNU names LicenseID does not read, in the order to replace them.
-_GNU_SPELLINGS: Final = (
-    (re.compile(r"(?i)\b(?:gnu\s+)?(?:lesser|library)\s+gpl"), "LGPL"),
-    (re.compile(r"(?i)\b(?:gnu\s+)?affero\s+gpl"), "AGPL"),
-    (re.compile(r"(?i)\bgnu\s+(?=[al]?gpl)"), ""),
-    (re.compile(r"(?i)(?<=gpl)[\s,]+version\s+(?=\d)"), " v"),
-)
 _COPYRIGHT: Final = re.compile(r"(?i)\bcopyright\b|\(c\)|\u00a9")
 _COMPATIBLE: Final = re.compile(r"(?i)(?<![\w.+-])[\w.+-]+[\s-]compatible\b")
 _EXCEPTION: Final = re.compile(r"(?i)\bexceptions?\b")
@@ -198,19 +191,6 @@ def _held_by(statement: LicenseStatement, names: _Names) -> set[str]:
         held.add(_first_part(licence).casefold())
         held.update(_words(names.listed.get(licence, "")))
     return held
-
-
-def respelled(statement: LicenseStatement) -> LicenseStatement | None:
-    """*statement*, a value read as no licence, as LicenseID reads it once
-    its GNU names are abbreviations (``GNU Lesser GPL v3`` is ``LGPL v3``);
-    ``None`` when that names no licence either."""
-    text = statement.written or ""
-    for pattern, name in _GNU_SPELLINGS:
-        text = pattern.sub(name, text)
-    if text == statement.written:
-        return None
-    found = read_statement(text.strip(), StatementSource(statement.label))
-    return None if found is None or found.expression is None else found
 
 
 def _own_words(text: str, names: _Names) -> list[set[str]]:

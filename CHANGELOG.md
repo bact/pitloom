@@ -154,6 +154,9 @@ and this project adheres to
   `loom wheel` and `loom env` before they type an authors file ([#1045])
 - A licence text with a limit for a holder's name (`academic use`, `not for resale`) is
   a near miss, also at the very end of the text ([#1048])
+- "Or later" is no longer lost where the metadata names a GNU licence in full (`GNU
+  General Public License, version 3 or later`) beside its text; in words that are not
+  read, no licence is concluded, not that version only ([#1050])
 - A URL with white space inside its `://` (an author's name, a model card's dataset
   or base model) is checked for a credential, and masked in messages ([#0000])
 - A warning of a credential in the SBOM says `(not shown)` for a text it cannot mask
@@ -1090,6 +1093,7 @@ and this project adheres to
 [#1046]: https://github.com/bact/pitloom/pull/1046
 [#1047]: https://github.com/bact/pitloom/pull/1047
 [#1048]: https://github.com/bact/pitloom/pull/1048
+[#1050]: https://github.com/bact/pitloom/pull/1050
 [#0000]: https://github.com/bact/pitloom/pull/0000
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
