@@ -23,11 +23,13 @@ not read).
 from __future__ import annotations
 
 import logging
+import posixpath
 import re
 import warnings
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
+from pitloom._toml_io import load_toml_bytes
 from pitloom.core._project_code import ProjectCode, project_code
 from pitloom.core.clone_mark import in_remote_clone
 from pitloom.core.pep440 import parse_version
@@ -102,6 +104,16 @@ def hatch_version(
     return found["version"], source
 
 
+def _set_elsewhere(project_dir: Path) -> bool:
+    """Whether ``hatch.toml``, whose tables Hatchling takes in place of those
+    of ``pyproject.toml``, states a ``version`` table, or cannot be read."""
+    found, text = read_listed_file(project_dir, "hatch.toml", "hatch.toml")
+    try:
+        return found and (text is None or "version" in load_toml_bytes(text.encode()))
+    except (ValueError, RecursionError):
+        return True
+
+
 # pylint: disable-next=too-many-return-statements
 def _found_by(pattern: object, text: str | None, name: str) -> str | Exception:
     """The version that Hatchling finds with *pattern* in *text*, that of the
@@ -143,22 +155,25 @@ def own_pattern_version(
     (:func:`states_hatch_path`), found with the ``pattern`` it states
     (:func:`hatch_own_pattern`), as Hatchling applies it, where *allow_build*
     lets the project's code run; ``(None, None)`` else, and where a build would
-    find none.
+    find none, or ``hatch.toml`` states the version's table.
 
     Nothing is read or said where the version is not used (*version_used*).
     *later* gets the line for a caller that has an option to allow it. *said*
     gets ``"version"`` when a line tells that a build would find none, but for
     *quiet*, which leaves the line out."""
     code = project_code(allowed=allow_build)
-    if not version_used or not code.runs:
-        offered = code is ProjectCode.LEFT_OUT and not in_remote_clone()
-        if version_used and offered and later is not None:
+    offered = code is ProjectCode.LEFT_OUT and not in_remote_clone()
+    if not (version_used and (code.runs or offered)) or _set_elsewhere(project_dir):
+        return None, None
+    if not code.runs:
+        if later is not None:
             later.append((_PATTERNED, HATCH_PATTERN_BUILD_LINES))
         return None, None
     table = table_at(data, "tool", "hatch", "version")
     if said is not None:
         said.add("version")
-    found, text = read_listed_file(project_dir, table["path"], _WHAT)
+    path = posixpath.normpath(table["path"])  # as Hatchling does
+    found, text = read_listed_file(project_dir, path, _WHAT)
     if found and text is None:  # warned of
         return None, None
     version = _found_by(table["pattern"], text, table["path"])

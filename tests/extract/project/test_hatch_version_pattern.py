@@ -82,11 +82,12 @@ def _said(caplog: pytest.LogCaptureFixture) -> list[tuple[str, str]]:
         (r"V=(?P<version>9)?", b"V=1.2\n", None, "finds no version, but None"),
         (r"V=(?P<version>.+)", b"V=1.2 beta x", None, "no version, but '1.2 beta x'"),
         (r"V=(?P<version>.+", b"V=1.2\n", None, "missing ), unterminated"),
+        (r"V{99999999999}", b"V=1.2\n", None, "repetition number is too large"),
     ],
     ids=[
         "quoted", "line-ends", "normalised", "first-match", "other-group",
         "python-warns-of-it", "no-match", "no-group", "group-not-taken",
-        "no-version", "malformed",
+        "no-version", "malformed", "too-many-times",
     ],
 )  # fmt: skip
 def test_the_pattern_finds_what_hatchling_finds(
@@ -130,8 +131,44 @@ def test_a_caller_that_keeps_no_notes(
     root = _project(tmp_path, _OWN)
     assert own_pattern_version(root, data, allow_build=False) == (None, None)
     assert not _said(caplog)
+    unused = own_pattern_version(root, data, allow_build=True, version_used=False)
+    assert unused == (None, None)
+    assert not _said(caplog)
     assert own_pattern_version(root, data, allow_build=True) == (None, None)
     assert len(_said(caplog)) == 1
+
+
+@pytest.mark.parametrize(
+    ("text", "version"),
+    [
+        (b'[version]\npath = "d/__about__.py"\n', None),
+        (b"[envs.default]\n", "1.2"),
+        (b"[version\n", None),
+        (b"\xff", None),
+    ],
+    ids=["version", "another-table", "malformed", "not-utf-8"],
+)
+def test_a_hatch_toml_that_states_the_version_is_not_contradicted(
+    text: bytes, version: str | None, tmp_path: Path
+) -> None:
+    """Hatchling takes its table in place of the one read here."""
+    root = _project(tmp_path, _OWN)
+    (root / "hatch.toml").write_bytes(text)
+    metadata = _read(root)
+    assert metadata.version == version
+    assert (metadata.unresolved_version is None) is (version is not None)
+    assert metadata.unresolved_version_line is None
+
+
+def test_a_path_is_normalised_first(tmp_path: Path) -> None:
+    """Through a folder that does not exist, as Hatchling does."""
+    root = _project(tmp_path, _OWN)
+    path = root / "pyproject.toml"
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text.replace("d/v.py", "x/../d/v.py"), encoding="utf-8")
+    assert "x/.." in path.read_text(encoding="utf-8")
+    assert _read(root).version == "1.2"
+    assert BuiltMetadata(str(root), PluginManager()).version == "1.2"
 
 
 @pytest.mark.parametrize(

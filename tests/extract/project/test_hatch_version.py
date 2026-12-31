@@ -104,10 +104,12 @@ def test_a_source_or_a_pattern_of_the_project(
 
 def test_the_pattern_of_the_project_is_not_compiled(tmp_path: Path) -> None:
     with mock.patch(
-        "pitloom.extract.project._hatch_version.read_listed_file", autospec=True
+        "pitloom.extract.project._hatch_version.read_listed_file",
+        autospec=True,
+        return_value=(False, None),
     ) as read:
         _read(tmp_path, "V = 1\n", 'pattern = "(?P<version>"')
-    read.assert_not_called()
+    assert "d/v.py" not in [one.args[1] for one in read.call_args_list]
 
 
 @pytest.mark.parametrize(
