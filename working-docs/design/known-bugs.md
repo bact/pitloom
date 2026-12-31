@@ -68,12 +68,12 @@ lists its open entries first, ranked as described under
 | [Remote sources, Git LFS and datasets](known-bugs/remote-sources-lfs-and-datasets.md) | - | - | - | - | 25 | - | 25 | 14 |
 | [Extraction, fragments and merge](known-bugs/extraction-and-fragments.md) | - | - | 4 | 9 | 33 | - | 46 | 12 |
 | [Setup files and dynamic versions](known-bugs/setup-files.md) | - | - | - | - | 8 | - | 8 | 10 |
-| [Merging SBOMs](known-bugs/fragment-merges.md) | - | - | - | - | 8 | - | 8 | - |
+| [Merging SBOMs](known-bugs/fragment-merges.md) | - | - | - | - | 9 | - | 9 | - |
 | [CLI, Action, hook and wheel](known-bugs/surfaces-hook-and-wheel.md) | - | - | - | 6 | 42 | 2 | 50 | 10 |
 | [Process, tooling and release checks](known-bugs/process-tooling-and-release-checks.md) | - | - | - | 2 | 10 | - | 12 | 12 |
 | [Extraction, fragments and merge, fixed](known-bugs/extraction-and-fragments-fixed.md) | - | - | - | - | - | - | - | 9 |
 | [Lock and pin files](known-bugs/lock-files.md) | - | - | - | - | 10 | - | 10 | - |
-| **Total** | **-** | **2** | **7** | **56** | **240** | **3** | **308** | **167** |
+| **Total** | **-** | **2** | **7** | **56** | **241** | **3** | **309** | **167** |
 
 Open = the `- [ ]` entries plus the Leads, which are plain bullets with no box;
 Fixed = the `- [x]` entries. The P and Found columns count `- [ ]` entries only.
