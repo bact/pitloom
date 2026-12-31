@@ -55,7 +55,7 @@ from pitloom.core.license_individuals import INDIVIDUAL_BY_REFERENCE
 from pitloom.export.spdx3_describe import property_names
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract._license_root import DECLARED_KEY
-from pitloom.messages import emit
+from pitloom.messages import Line, emit
 from pitloom.messages.fragment_merges import say_conclusion_replaced
 from pitloom.messages.licence_conflicts import (
     CONCLUSION_DROPPED_LINE,
@@ -294,6 +294,19 @@ class PitloomConclusions:
         held = {subject: values for subject, values in ours.items() if values}
         return models_that_differ(self._exporter.object_set.objects, by_id, held)
 
+    def _lines_of_models_left_without(
+        self, concluded: Mapping[str, Sequence[spdx3.Relationship]]
+    ) -> dict[str, Line]:
+        """The models that keep no conclusion of Pitloom's, each with the line
+        that says why: a document concludes none, or a licence differs."""
+        refused = {str(_endpoint_id(one.subject)) for one in self._refusals}
+        return {
+            **dict.fromkeys(refused, CONCLUSION_REFUSED_LINE),
+            **dict.fromkeys(
+                self._models_that_differ(concluded), CONCLUSION_DROPPED_LINE
+            ),
+        }
+
     def drop_superseded(self, roots: Iterable[str] = ()) -> None:
         """Drop from the merged graph each licence Pitloom concluded for an
         element that a conclusion not Pitloom's, of another licence, is
@@ -308,8 +321,7 @@ class PitloomConclusions:
         removed: set[spdx3.SHACLObject] = set()
         dropped: list[spdx3.Relationship] = []
         concluded = _conclusions_of(objects)
-        differing = self._models_that_differ(concluded)
-        refused = {str(_endpoint_id(one.subject)) for one in self._refusals}
+        without = self._lines_of_models_left_without(concluded)
         none_left: set[str] = set()
         for subject, rels in concluded.items():
             values = {
@@ -322,14 +334,12 @@ class PitloomConclusions:
                 say_conclusion_replaced(
                     log, spdx_id=subject, kept=_shown(stated), dropped=_shown(lost)
                 )
-            elif mine and (subject in differing or subject in refused):
+            elif mine and subject in without:
                 emit(
                     log,
                     LICENSE_FRAGMENT_CONFLICT,
                     logging.WARNING,
-                    line=CONCLUSION_DROPPED_LINE
-                    if subject in differing
-                    else CONCLUSION_REFUSED_LINE,
+                    line=without[subject],
                     spdx_id=subject,
                     dropped=_shown(lost),
                 )
