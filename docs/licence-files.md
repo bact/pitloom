@@ -195,14 +195,16 @@ A word added, left out or changed counts. These do not:
   `server` or `toolkit`). In a part that may be left out (the `how to apply` after
   the terms of Apache-2.0 or a GNU licence), only a word of limit, use, purpose or
   time that is added counts (`for non-commercial use only`, another licence's text),
-  not one that says which versions may be used (`version 3 only`);
+  not one that says which versions may be used (`version 3 only`, `GPLv2 only`; but
+  `you may not use any later version` counts);
 - the address of the Free Software Foundation, old or new, a link, whatever it
   says, and years added.
 
 **This does not find every changed text**:
 
 - a term added before or after the text is often not found: in its title, in the
-  lines under the copyright line (`For academic use.`), after its end, or as a last
+  lines under the copyright line (`For academic use.`), after its end (for a GNU
+  licence, after the last words of its `how to apply` that are found), or as a last
   clause just before "END OF TERMS AND CONDITIONS";
 - a term in other words where a name may stand (`Neither the name of Acme
   (Germans excluded) nor`, `Evaluation use 30 days` in a copyright line) is not
@@ -210,7 +212,8 @@ A word added, left out or changed counts. These do not:
   the name of such a product (`for use in the evaluation server`, `for use in the
   home or a school project`), nor a number left out;
 - a term taken away or in other words in a part that may be left out (`makes
-  representations` for `makes no representations` in HPND);
+  representations` for `makes no representations` in HPND, `you can only redistribute
+  it` or `you cannot redistribute it` in a GNU `how to apply`);
 - a text that LicenseID ranks alike for two licences is a
   [tie](message-codes-licences.md#license-ambiguoustie), which a stated licence
   settles, unless a word of that licence is changed; with none stated the text is

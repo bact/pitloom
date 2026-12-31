@@ -35,6 +35,7 @@ _GPL2 = (_TEXTS / "pylint-4.1.1-LICENSE").read_text(encoding="utf-8")
 _APACHE = (_TEXTS / "types-setuptools-84.2.0.20261122-LICENSE").read_text(
     encoding="utf-8"
 )
+_VERSION_WORDS = "affero any but general gnu lesser library not".split()
 _LATER = "or at your option any later version"
 
 
@@ -58,6 +59,15 @@ def _run(licence: str, file: str, **fields: object) -> TextRun:
         (_run("", "this and no later version this is"), False),
         (_run("", "general public license only this is"), False),
         (_run("", "version 2 1 only of it"), False),
+        (_run("", "of the license only it is"), False),
+        (_run("", "gplv2 only it is"), False),
+        (_run("", "it is lgpl 2 1 only"), False),
+        (_run("", "it is v2 only"), False),
+        (_run("", "but no other version applies"), False),
+        (_run("", "it has no other versions"), False),
+        (_run("", "xgpl only it is"), True),
+        *((_run("", f"it is version 2 {word} only"), False) for word in _VERSION_WORDS),
+        (_run("it may not", "you may not for"), False),
         (_run("", "version 2 only for research purposes"), True),
         (_run("", "acme gives no license to it"), True),
         # no limit, or another's word
@@ -66,6 +76,7 @@ def _run(licence: str, file: str, **fields: object) -> TextRun:
         (_run("", "acme does not waive it"), False),
         (_run("", "may contain"), False),
         (_run("", "unless required by law"), False),
+        (_run("", "except as stated"), False),
         (_run("for no fee", "for a fee"), False),
         # taken away
         (_run("only", ""), False),
@@ -108,7 +119,13 @@ _VERSIONS = r"either\s+version\s+2\s+of\s+the\s+License,\s+or\s+[^.]+\."
         ("version 2 only of the License.", ID),
         ("only version 2 of the License.", ID),
         ("version 2 of the License, and no later version.", ID),
+        ("version 2 of the License (GPLv2 only).", ID),
+        ("version 2 of the License (GPL-2.0-only).", ID),
+        ("version 2 of the License, but no other version.", ID),
         ("version 2 of the License for non-commercial use only.", NEAR_MISS),
+        # a sentence of its own, which LicenseID places after the terms
+        ("version 2 of the License. For academic use only.", NEAR_MISS),
+        ("version 2 of the License. It is for a student.", ID),
     ],
 )
 def test_the_notice_of_a_gnu_licence(
@@ -119,6 +136,17 @@ def test_the_notice_of_a_gnu_licence(
     found = read_statement(text, StatementSource("LICENSE", "LICENSE"))
     assert found is not None
     assert found.outcome == outcome
+
+
+def test_a_limit_as_its_own_sentence(detector: LicenseDetector) -> None:
+    """In the ``how to apply``; not after the end of the licence."""
+    said = "\nYou may not sell this software.\n"
+    notice = _with(_APACHE, r"(?=\n +Copyright [\[{]yyyy)", said)
+    found = word_check(detector, notice, "Apache-2.0")
+    assert found.is_changed and found.licence is None
+    for text in (notice.replace(said, "\nThis is a notice.\n"), f"{_GPL2}{said}"):
+        licence = "GPL-2.0-only" if text.startswith(_GPL2) else "Apache-2.0"
+        assert not word_check(detector, text, licence).is_changed
 
 
 def test_another_licence_in_place_of_the_appendix(detector: LicenseDetector) -> None:
