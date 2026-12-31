@@ -65,6 +65,13 @@ _TERM_WORDS: Final = frozenset(
 #: letters, or in capitals, is no part of it (``academic use``, ``ACADEMIC USE``;
 #: not ``Browser Use``, but in an HTML file, whose letters' case is not told).
 _USE_WORDS: Final = frozenset("days purpose purposes use uses within".split())
+#: What an acknowledgement says the software was developed for (mod_ssl's ``for use
+#: in the mod_ssl project``): the product is named, and nothing limited.
+_FOR_A_PRODUCT: Final = re.compile(
+    r"\bfor{gap}use{gap}in{gap}the(?:{gap}[^\W_]+){{1,6}}?{gap}"
+    r"(?:framework|library|package|project|toolkit)\b".format(gap=r"(?:[^\w.;]|_)+"),
+    re.IGNORECASE,
+)
 #: :data:`_TERM_WORDS`, and those that a template's own words around a name may
 #: hold (``may not`` of a BSD clause), or a company's (``limited``): they count
 #: only where the template does not take the words.
@@ -250,7 +257,7 @@ def _limits(run: TextRun) -> set[str]:
         taken = run["accepted"] is True
         limits = new & (_TERM_WORDS if taken else _TERM_WORDS_NOT_TAKEN)
         text = run["file_text"] or run["file_words"] or ""
-        words = re.findall(r"[^\W_]+", text)
+        words = re.findall(r"[^\W_]+", _FOR_A_PRODUCT.sub(" ", text))
         limits |= new & _USE_WORDS & {w.lower() for w in words if not w.istitle()}
     if is_notice and len(limits) == 1 and limits <= _NAME_WORDS:
         limits = {word for word in limits if not _is_name(run, word)}

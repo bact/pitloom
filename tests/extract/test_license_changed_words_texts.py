@@ -29,6 +29,7 @@ from pitloom.extract._license_statement import (
     read_statement,
 )
 from tests._root_licence import APACHE_TEXT, MIT_TEXT
+from tests.assemble._license_texts import BSD4
 from tests.extract.license_word_edits import (
     CHANGED,
     CHANGED_UNSEEN,
@@ -190,11 +191,32 @@ def test_a_limit_for_the_last_name(detector: LicenseDetector, limit: str) -> Non
     assert (found.outcome, found.expression) == (NEAR_MISS, None)
 
 
+@pytest.mark.parametrize(
+    ("said", "outcome"),
+    [
+        ("Ann Smith <ann@x.org> for use in the mod_x project (http://x.org/)", ID),
+        ("the Acme Project\n * for use\n * in the Acme Web Toolkit", ID),
+        ("Acme for use in the Acme project within 30 days", NEAR_MISS),
+        ("Acme for use in the Acme project for academic use", NEAR_MISS),
+        ("Acme for use in the home", NEAR_MISS),
+        ("Acme for use in schools", NEAR_MISS),
+    ],
+)
+def test_the_product_that_an_acknowledgement_names(
+    detector: LicenseDetector, said: str, outcome: str
+) -> None:
+    del detector
+    whole, holder = BSD4.decode(), "developed by Acme Inc."
+    assert holder in whole
+    assert _read(whole.replace(holder, f"developed by {said}.")).outcome == outcome
+
+
 def test_a_holder_named_by_a_word_of_use(detector: LicenseDetector) -> None:
     text = _text_of(detector, "BSD-3-Clause")
     assert " the copyright holder nor " in text
     for name, outcome in (
         ("Browser Use", ID),
+        ("browser-use", NEAR_MISS),
         ("academic use", NEAR_MISS),
         ("INTERNAL PURPOSES", NEAR_MISS),
     ):

@@ -122,7 +122,8 @@ A word added, left out or changed counts. These do not:
   but not one that is part of a name with capitals in a copyright line (`Agent Paid
   Ltd`). In a holder's name, a word of use, purpose or time counts too, in small
   letters or in capitals (`academic use`, `INTERNAL PURPOSES`; not `Browser
-  Use`, but in an HTML file);
+  Use`, but in an HTML file, nor the product that software was developed `for use in
+  the Acme project`);
 - the address of the Free Software Foundation, old or new, a link, whatever it
   says, and years added.
 
@@ -163,7 +164,8 @@ A near miss may also have the licence's own terms:
 - a holder's name where the licence's text has no place for one (another's for the
   Python Software Foundation's in `PSF-2.0`) or, before LicenseID 0.11.2, at its very
   end (`BSD-2-Clause-Views`), or one that holds a word of limit (`Only Connect Ltd`,
-  `No Starch Press`);
+  `No Starch Press`) or, in small letters or in capitals, of use, purpose or time
+  (`browser-use`, `BROWSER USE`);
 - a comment sign that is a word (`dnl`) before each line;
 - a licence of under 40 words (`Fair`) with any other line, such as a copyright line.
 
