@@ -51,7 +51,7 @@ _NAMES = {
     "forged": _FORGED,
     "escape": "\x1b[31mred\u2028",
     "credential": "https://u:pw@h/m.py",
-    "long": "x" * 65_000,
+    "long": "x" * 4_000,
     "quotes": 'it\'s "q"',
 }
 _TAGS = ("ERROR: ", "WARNING: ", "INFO: ")
@@ -198,7 +198,7 @@ def test_a_hostile_sbom_filename_asked_for_is_one_safe_quoted_error(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     wheel = make_wheel(tmp_path)
-    for name in (_FORGED + "\x1b[31m https://u:pw@h/m.py", "x" * 65_000):
+    for name in (_FORGED + "\x1b[31m https://u:pw@h/m.py", "x" * 4_000):
         done = run_cli(
             monkeypatch, capsys, "verify-wheel", wheel, "--sbom-filename", name
         )

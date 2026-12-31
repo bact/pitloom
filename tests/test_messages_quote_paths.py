@@ -79,6 +79,7 @@ _QUOTING_CALLS = frozenset(
         "refuse_unreadable_sdist",
         "refuse_nul_name",
         "refuse_duplicate_name",
+        "refuse_archive_over_cap",
         "refuse_no_record",
         "refuse_non_conforming",
         "refuse_signed",

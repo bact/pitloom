@@ -15,12 +15,14 @@ from __future__ import annotations
 
 import logging
 import time
+import tracemalloc
 import warnings
 import zipfile
 from pathlib import Path
 
 import pytest
 
+from pitloom.core import archive_member_names
 from pitloom.core.archive_member_names import (
     MemberName,
     archive_members,
@@ -28,6 +30,8 @@ from pitloom.core.archive_member_names import (
     normalize_member_name,
     zip_file_members,
 )
+from pitloom.messages import CodedValueError
+from pitloom.messages.wheels import WheelRefused
 from tests._raw_archive import write_raw_member
 
 _LOG = logging.getLogger("test.archive_member_names")
@@ -272,3 +276,77 @@ def test_a_deep_directory_chain_costs_time_linear_in_its_names() -> None:
 
     assert [name for name, _ in members] == names
     assert elapsed < 5  # generous: well under a second when linear
+
+
+def test_a_name_is_a_directory_of_another_at_any_place_in_the_order(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    names = ["a/b", "a", "a-b", "a.b/c", "d/e/f", "d/e", "d", "d/ef", "\U0001f600"]
+    kept = archive_members([(name, 0) for name in names], "x.whl", _LOG)
+    assert [name for name, _ in kept] == [
+        name for name in names if name not in {"a", "d", "d/e"}
+    ]
+    assert len(caplog.records) == 3
+
+
+@pytest.mark.parametrize(
+    ("cap", "fits", "over", "reason"),
+    [
+        (
+            ("MAX_NAME_CHARS", 4),
+            ["a/bc", "a/b"],
+            ["a/b", "a/bcd"],
+            "4-character archive-member-name",
+        ),
+        (
+            ("MAX_DIRECTORIES", 3),
+            ["a/b/c", "a/b/d", "a/e", "f/g"],
+            ["a/b/c", "f/g/h"],
+            "3-directory archive-directories",
+        ),
+        (
+            ("MAX_DIRECTORY_CHARS", 5),
+            ["a/b/c", "a/b/d", "f/g"],
+            ["a/b/c", "fg/h"],
+            "5-character archive-directory-names",
+        ),
+    ],
+    ids=["name", "directories", "characters"],
+)
+@pytest.mark.parametrize("archive", ["X.WHL", "x.zip"])
+def test_names_over_a_cap_refuse_the_archive(
+    monkeypatch: pytest.MonkeyPatch,
+    cap: tuple[str, int],
+    fits: list[str],
+    over: list[str],
+    reason: str,
+    archive: str,
+) -> None:
+    monkeypatch.setattr(archive_member_names, *cap)
+    kept = archive_members([(name, 0) for name in fits], archive, None)
+    assert [name for name, _ in kept] == fits
+    with pytest.raises(CodedValueError) as raised:
+        archive_members([(name, 0) for name in over], archive, None)
+    assert str(raised.value) == (
+        f"ARCHIVE='{archive}': larger than the {reason} cap; archive refused"
+    )
+    assert raised.value.pitloom_code == "over-cap"
+    assert isinstance(raised.value, WheelRefused) == (archive == "X.WHL")
+
+
+def test_a_name_left_out_as_unsafe_is_capped_too() -> None:
+    name = "../" + "x" * archive_member_names.MAX_NAME_CHARS
+    with pytest.raises(CodedValueError, match="archive-member-name cap"):
+        archive_members([(name, 0)], "x.zip", None)
+
+
+def test_directories_over_a_cap_stop_the_count(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(archive_member_names, "MAX_DIRECTORY_CHARS", 1000)
+    names = [f"{i}/" + "a/" * 1000 + "f" for i in range(50)]
+    tracemalloc.start()
+    try:
+        with pytest.raises(CodedValueError):
+            archive_member_names.checked_directories(names, "x.zip")
+        assert tracemalloc.get_traced_memory()[1] < 5_000_000  # one name's, not all
+    finally:
+        tracemalloc.stop()

@@ -198,7 +198,8 @@ def wheel_members(
     shorter name that may be another member's.
 
     Raises:
-        WheelRefused: Two members have the same name, or a name holds a NUL.
+        WheelRefused: Two members have the same name, a name holds a NUL, or
+            the names are over a cap (``over-cap``).
     """
     for info in zf.infolist():
         if "\0" in info.orig_filename:

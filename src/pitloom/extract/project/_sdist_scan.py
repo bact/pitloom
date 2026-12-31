@@ -7,7 +7,8 @@
 :mod:`pitloom.extract.project.sdist` reads (``PKG-INFO``, the config) and
 the project's licence sources kept, each up to its cap.
 
-See also: :mod:`pitloom.extract.project.sdist` (the reader) and
+See also: :mod:`pitloom.extract.project.sdist` (the reader),
+:mod:`pitloom.extract.project._sdist_tar` (a tar archive's headers) and
 :mod:`pitloom.core.archive_member_names` (member names).
 """
 
@@ -50,12 +51,9 @@ from pitloom.extract._license_link import (
     tar_links,
     zip_links,
 )
-from pitloom.extract._license_outcomes import (
-    POINTER,
-    PastCap,
-    Unread,
-    over_cap,
-)
+from pitloom.extract._license_outcomes import POINTER, PastCap, Unread, over_cap
+from pitloom.extract.project._sdist_tar import CheckedTarFile
+from pitloom.messages import code_of
 from pitloom.messages.files import (
     SBOM_USE,
     Cap,
@@ -191,6 +189,8 @@ def _refused(sdist_path: str | Path, member: str | None = None) -> Iterator[None
         raise  # where a link leads, for the caller to say
     except _DAMAGED as exc:
         reraise_internal(exc)
+        if code_of(exc) is not None:
+            raise  # a refusal already, with its own line
         raise refuse_unreadable_sdist(sdist_path, exc, member) from exc
     except OSError as exc:
         # A damaged archive, not the system: no errno (gzip.BadGzipFile), or
@@ -434,14 +434,15 @@ def _opened(
         pitloom.messages.CodedOSError: The system refuses to open or read it
             (``file-unreadable``).
         pitloom.messages.CodedValueError: It is damaged, or of another format
-            (``sdist-unreadable``).
+            (``sdist-unreadable``), or its member names are over a cap
+            (``over-cap``).
     """
     archive: zipfile.ZipFile | tarfile.TarFile
     with _refused(sdist_path):
         if sdist_path.name.lower().endswith(".zip"):
             archive = zipfile.ZipFile(sdist_path, "r")
         else:
-            archive = tarfile.open(sdist_path, "r:*")
+            archive = CheckedTarFile.open(sdist_path, "r:*")
     with archive:
         with _refused(sdist_path):
             if isinstance(archive, zipfile.ZipFile):

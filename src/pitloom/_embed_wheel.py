@@ -46,6 +46,7 @@ from pitloom._wheel_sbom_location import (
     find_dist_info_prefix,
     read_wheel_name_version,
 )
+from pitloom.core.archive_member_names import checked_directories, checked_name
 from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.document import stated_name
 from pitloom.core.file_hash import sha256_digest
@@ -157,7 +158,8 @@ def _plan_embed(
     it, which a message names it by; *created* the creation date the run pins.
 
     Raises:
-        ValueError: ``RECORD`` is not UTF-8.
+        ValueError: ``RECORD`` is not UTF-8, or the SBOM's name puts the
+            wheel over a cap (``over-cap``).
     """
     members_by_name = dict(members)
     target_name = (
@@ -170,6 +172,9 @@ def _plan_embed(
     )
     validate_sbom_filename(target_name)
     sbom_arcname = f"{dist_info}sboms/{target_name}"
+    # The wheel to write is one Pitloom reads again.
+    checked_name(sbom_arcname, archive)
+    checked_directories((*members_by_name, sbom_arcname), archive)
     record_arcname = f"{dist_info}RECORD"
     stale_arcnames = stale_sboms(
         original_zf, members_by_name, dist_info, sbom_arcname, identity, archive=archive
