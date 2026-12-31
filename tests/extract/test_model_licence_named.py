@@ -12,10 +12,14 @@ tests/assemble/test_model_own_words.py (what the SBOM holds then).
 
 from __future__ import annotations
 
+import time
+
 import pytest
 
-from pitloom.extract._model_licence_names import states_another_licence
+from pitloom.extract._model_licence_conflict import licences_agree, spelling
+from pitloom.extract._model_licence_names import names_one_of, states_another_licence
 
+_GPL = "GNU General Public License, version 3"
 _HUB = "llama2 llama3.1 gemma openrail++ creativeml-openrail-m proprietary"
 
 
@@ -165,6 +169,82 @@ def test_a_value_that_names_no_licence_is_not(stated: str) -> None:
 
 def test_an_id_is_compared_by_the_rules_of_a_project() -> None:
     assert not states_another_licence("GPL-2.0-only", ["MIT"], ["LICENSE"])
+
+
+@pytest.mark.parametrize(
+    ("stated", "found", "differs"),
+    [
+        (f"{_GPL} or later", "GPL-3.0", True),
+        (f"{_GPL} or later", "GPL-3.0-only", True),
+        (f"{_GPL} or later", "GPL-3.0-or-later", False),
+        (f"{_GPL}, or (at your option) any later version", "GPL-3.0", True),
+        (f"{_GPL}+", "GPL-3.0", True),
+        (f"{_GPL}+", "GPL-3.0+", False),
+        (f"{_GPL} only", "GPL-3.0", False),
+        (f"{_GPL} only", "GPL-3.0-or-later", True),
+        (_GPL, "GPL-3.0-or-later", False),
+        ("GNU GPL, version 3 or later", "GPL-3.0", False),  # read by a project's rules
+    ],
+)
+def test_the_later_versions_are_told_from_one_only(
+    stated: str, found: str, differs: bool
+) -> None:
+    assert states_another_licence(stated, [found], ["LICENSE"]) is differs
+    assert names_one_of(stated, [found]) is not differs
+
+
+@pytest.mark.parametrize(
+    ("stated", "differs"),
+    [
+        ("Proprietary, see https://acme.example/LICENSE", True),
+        ("MIT, see https://acme.example/terms", True),
+        ("MIT, see https://acme.example/LICENSE.", False),
+        ("see https://acme.example/LICENSE/", False),
+        ("MIT License (https://opensource.org/licenses/MIT)", False),
+        ("[MIT](https://opensource.org/licenses/MIT)", False),
+        ("MIT (https://www.apache.org/licenses/)", True),
+    ],
+)
+def test_words_beside_a_link_are_read_too(stated: str, differs: bool) -> None:
+    assert states_another_licence(stated, ["MIT"], ["LICENSE"]) is differs
+
+
+@pytest.mark.parametrize(("spaces", "differs"), [(180, False), (181, True)])
+def test_a_text_longer_than_a_name_is_another_licence(
+    spaces: int, differs: bool
+) -> None:
+    text = f"Expat, see{' ' * spaces}(LICENSE)"
+    assert states_another_licence(text, ["MIT"], ["LICENSE"]) is differs
+    assert names_one_of(text, ["MIT"]) is not differs
+
+
+_RUNS = ["-", " ", "9", "\0", "(", " ,", "v9", " or", "w://"]
+
+
+@pytest.mark.parametrize("run", _RUNS, ids=ascii)
+def test_a_long_run_of_one_sign_takes_no_longer(run: str) -> None:
+    """A bound far above what it takes, and far below what a scan of the run from
+    each of its places does."""
+    text = f"MIT{run * (100_000 // len(run))}x"
+    start = time.monotonic()
+    assert states_another_licence(text, ["MIT"], ["LICENSE"])
+    assert not licences_agree(text, "MIT")
+    assert time.monotonic() - start < 15
+
+
+@pytest.mark.parametrize(
+    ("text", "name"),
+    [
+        ("MIT License", "mit"),
+        ("MIT-Licence. ", "mit"),
+        ("License", "license"),
+        ("MITLicense", "mitlicense"),
+        ("MIT License 2", "mitlicense2"),
+        ("C+License", "c+license"),
+    ],
+)
+def test_a_name_is_compared_without_its_last_word_license(text: str, name: str) -> None:
+    assert spelling(text) == name
 
 
 def test_with_no_licence_found_there_is_none_to_differ_from() -> None:
