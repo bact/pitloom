@@ -52,6 +52,7 @@ _MIT, _APACHE = {"LICENSE": MIT_TEXT}, {"LICENSE": APACHE_TEXT}
 _TWO = {**_MIT, "COPYING": APACHE_TEXT}
 _CONFLICT = "license-conflict/license-file"
 _PASSED = "metadata-no-effect/no-license-named"
+_RESOLVED = "license-expression-invalid/resolved"
 _OWN = "license-ambiguous/custom-text"
 
 
@@ -76,13 +77,16 @@ _OWN = "license-ambiguous/custom-text"
         ("mit", {"LICENSE": _POINTER}, ["MIT"], ["MIT"], ["license-lfs-pointer"]),
         ("mit", {"LICENSE": b" \n"}, ["MIT"], ["MIT"], []),
         ("mit", {"LICENSE": _OWN_WORDS}, ["MIT"], [], [_OWN]),
+        ("llama3", _APACHE, ["Apache-2.0", "llama3"], [], [_CONFLICT]),
+        ("apache-2", _APACHE, ["Apache-2.0"], ["Apache-2.0"], [_RESOLVED]),
         ("llama3", {"LICENSE": _OWN_WORDS}, ["llama3"], [], [_OWN]),
         ("mit", {**_MIT, "LICENSE.md": _OWN_WORDS}, ["MIT"], [], [_OWN]),
         ("other", {**_MIT, "LICENSE.md": _OWN_WORDS}, ["MIT"], [], [_PASSED, _OWN]),
     ],
     ids="agree card-only differ list-differs list-agrees file-only silent other "
     "other-only unknown unknown-only two-files notice notice-only nested pointer "
-    "blank own-words named-own-words agree-own-words other-own-words".split(),
+    "blank own-words named-differs spelling named-own-words agree-own-words "
+    "other-own-words".split(),
 )
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def test_a_card_and_the_files_of_its_repository(

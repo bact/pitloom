@@ -68,6 +68,7 @@ from pitloom.extract._model_licence_conflict import (
     model_licence_record,
     names_no_licence_value,
     stated_read,
+    states_another_licence,
 )
 from pitloom.messages import emit
 from pitloom.messages.licences import (
@@ -136,6 +137,8 @@ def _from_one(
     if beside is not None:
         return beside
     value = model.license if (model.license or "").strip() else None
+    if value is not None and _is_apart(value, files):
+        return _beside_several(model, files)
     placeholder = _placeholder(model) if files.stated else None
     if placeholder is None:
         return _by_the_rules(model, value, files, convention)
@@ -147,6 +150,15 @@ def _from_one(
     say_passed_over(passed, instead, model.resolve_name()[0])
     outcomes = licence_outcomes(passed, (), NOTHING_HELD, None)
     return found._replace(outcomes=(*outcomes, *found.outcomes))
+
+
+def _is_apart(value: str, files: LicenceFilesRead) -> bool:
+    """Whether *value*, the licence a model states, names one that is no SPDX
+    licence (``llama3``) and none of those of its *files*."""
+    reads = (read_alone(one, beside_stated=True) for one in files.stated)
+    found = [read.licence.value for read in reads if read and read.declares]
+    names = [one.source.label.rpartition("/")[2] for one in files.stated]
+    return states_another_licence(value, found, names)
 
 
 def _in_own_words(files: LicenceFilesRead) -> list[RootRead]:
@@ -240,8 +252,8 @@ def _by_the_rules(
 
 
 def _beside_several(model: AiModelMetadata, files: LicenceFilesRead) -> RootLicences:
-    """The licences of a *model* that states several, and those of its
-    *files* that agree with none of them."""
+    """The licences of a *model* that states several, or one that is none of its
+    *files*', and those of its *files* that agree with none of them."""
     own = own_licences(model)
     reads = [r for one in files.stated if (r := read_alone(one, beside_stated=True))]
     texts = [one.value for one in own.declared]
