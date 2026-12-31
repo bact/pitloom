@@ -80,6 +80,9 @@ def test_the_gpl_text_beside_that_of_the_lgpl_is_no_difference(
 
 _CLASSIFIER = "License :: OSI Approved :: GNU %s v3 (%sGPLv3)"
 _LGPL3 = _CLASSIFIER % ("Lesser General Public License", "L")
+_FAMILY = (
+    "License :: OSI Approved :: GNU Library or Lesser General Public License (LGPL)"
+)
 _GPL3 = _CLASSIFIER % ("General Public License", "")
 
 
@@ -91,13 +94,25 @@ _GPL3 = _CLASSIFIER % ("General Public License", "")
         ("", _LGPL3, True),
         ("LGPL v3", _LGPL3, True),
         ("UNKNOWN", _LGPL3, True),
+        ("GNU LGPL", _LGPL3, True),
+        ("GNU LGPLv3", _LGPL3, True),
+        ("GNU LGPLv3", "", True),
+        ("GNU Lesser General Public License v3.0", _LGPL3, True),
+        ("LGPLv3", _FAMILY, True),
+        ("GNU LGPL", "", False),
+        ("LGPL v2", _LGPL3, False),
+        ("LGPL or commercial", _LGPL3, False),
+        ("see LICENSE", _LGPL3, False),
         ("", "", False),
         ("LGPL v3", _GPL3, False),
         ("GNU GPLv3 and LGPLv3", _LGPL3, False),
         ("GPL", _LGPL3, False),
         ("Proprietary", _LGPL3, False),
     ],
-    ids="ldap3 classifier both unknown none gpl-too two family closed".split(),
+    ids=(
+        "ldap3 classifier both unknown lgpl gnu-v3 gnu-v3-alone long classifier-family "
+        "lgpl-alone v2 commercial see none gpl-too two family closed"
+    ).split(),
 )
 def test_every_licence_the_metadata_states_is_the_lgpl(
     tmp_path: Path, route: str, field: str, classifier: str, is_lgpl: bool

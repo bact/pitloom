@@ -27,6 +27,7 @@ from pitloom.extract._license_statement import (
 )
 from pitloom.extract._license_text_match import ask_detector
 from pitloom.extract._license_texts_held import checked_words
+from pitloom.extract._license_words import respelled, told_words
 from pitloom.logging_config import details_wanted
 from pitloom.messages import say_summary
 from pitloom.messages.licences import LICENSE_FILE_GPL_OF_LGPL
@@ -36,15 +37,20 @@ log = logging.getLogger(__name__)
 __all__ = ["without_gpl_of_lgpl"]
 
 _LGPL: Final = frozenset({"LGPL-3.0", "LGPL-3.0-only", "LGPL-3.0-or-later"})
+#: The words of the LGPL's name, and of its version 3.
+_LGPL_WORDS: Final = frozenset(
+    "gnu lgpl lgplv3 lesser library general public license licence version v3 3 0 or "
+    "later osi approved".split()
+)
 _GPL: Final = frozenset({"GPL-3.0", "GPL-3.0-only", "GPL-3.0-or-later"})
 
 
 def without_gpl_of_lgpl(
     files: Sequence[RootRead], stated: Sequence[LicenseStatement]
 ) -> list[RootRead]:
-    """*files*, the licence files of one package, without those that hold the text
-    of GPL-3.0 alone, when each licence *stated* by the metadata is LGPL-3.0, of any
-    variant (a placeholder states none), and another file holds that text. Neither
+    """*files*, the licence files of one package, without those that hold the text of
+    GPL-3.0 alone, when the metadata, whose statements are *stated*, states LGPL-3.0,
+    of any variant, and no other licence, and another file holds that text. Neither
     text has a word changed, and the file of the GPL has no other words but copyright
     lines: a variant or a term would be of the package.
     One ``INFO:`` for each says so, a dependency's with ``-v`` only."""
@@ -86,9 +92,24 @@ def _is_alone(text: str) -> bool:
 
 
 def _state_lgpl(stated: Sequence[LicenseStatement]) -> bool:
-    """Whether there is a licence *stated*, and each is LGPL-3.0."""
-    named = [one for one in stated if not is_weak_licence(one.written)]
-    return bool(named) and all(map(_is_lgpl, named))
+    """Whether a licence *stated* is LGPL-3.0, and each other is, or names no other:
+    a placeholder, or the LGPL without a version (``GNU LGPL``)."""
+    # a name LicenseID reads only when it is abbreviated: ``GNU LGPLv3``
+    read = [one if one.expression else respelled(one) or one for one in stated]
+    lgpl = [one for one in read if _is_lgpl(one)]
+    rest = [one for one in read if one not in lgpl]
+    return bool(lgpl) and all(
+        is_weak_licence(one.written) or _names_lgpl_alone(one) for one in rest
+    )
+
+
+def _names_lgpl_alone(stated: LicenseStatement) -> bool:
+    """Whether the words of *stated*, a value read as no licence, are the name of the
+    LGPL, of version 3 if any, and nothing else (not ``LGPL or commercial``)."""
+    if stated.expression is not None or stated.written is None:
+        return False
+    words, parts = told_words(stated.written)
+    return parts == {"lgpl"} and words <= _LGPL_WORDS
 
 
 def _is_lgpl(stated: LicenseStatement) -> bool:

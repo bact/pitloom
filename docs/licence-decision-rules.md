@@ -61,7 +61,7 @@ LGPL 3.0 adds to the GPL (unless the metadata states the LGPL 3.0 alone, still a
 line named.
 
 The GPL 3.0 text is no difference where the metadata states LGPL 3.0, of either
-variant and nothing else, and another file holds the LGPL 3.0 text: such a package
+variant and no other licence (`GNU LGPL` beside it names none), and another file holds the LGPL 3.0 text: such a package
 ships both. The LGPL is concluded, the GPL is not declared, and an `INFO:` names the
 two files. Neither text may have a word changed, and the file of the GPL may have no
 other words but copyright lines: a term, or a notice that states a variant, is of the

@@ -58,8 +58,8 @@ def with_changed_texts(
     licence *named* by the metadata with a word changed is a near miss of it, if it is
     not one of another licence already.
 
-    Not when the file has a second copy, unchanged, for LicenseID finds one place
-    of a licence. A changed text of another licence is of code the package
+    Mostly not when the file has a second copy, unchanged, for LicenseID finds one
+    place of a licence. A changed text of another licence is of code the package
     bundles. A file with more text than may be compared leaves the licence open:
     it has the cap (:attr:`~RootRead.over_cap`), which one ``WARNING:`` says."""
     package = CompareBudget(PACKAGE_CAP)
