@@ -51,9 +51,13 @@ def without_repeated(runs: Sequence[TextRun], text: str) -> list[TextRun]:
     for found in places.values():
         # one with half its words added at each place is of another text given twice
         shared = [owner[p : p + _PASSAGE].count(None) for p in found]
-        if len(found) > 1 and max(shared) * 2 > _PASSAGE:
-            for place in found:
-                repeated[place : place + _PASSAGE] = [True] * _PASSAGE
+        if len(found) < 2 or max(shared) * 2 <= _PASSAGE:
+            continue
+        for word in range(_PASSAGE):
+            # one added at each place is a limit that is given twice
+            if any(owner[place + word] is None for place in found):
+                for place in found:
+                    repeated[place + word] = True
     kept: dict[int, list[int]] = {}
     for place, number in enumerate(owner):
         if number is not None and not repeated[place]:

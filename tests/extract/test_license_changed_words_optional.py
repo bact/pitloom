@@ -173,16 +173,18 @@ def _twice(text: str, words: str) -> str:
 
 
 def test_the_notice_given_for_each_holder(detector: LicenseDetector) -> None:
-    """Of the licence itself: words added in one of them count."""
+    """Of the licence itself: words added in one of them, or in each, count."""
     start = _APACHE.index("Licensed under the Apache License, Version 2.0")
     notice = _APACHE[start : _APACHE.index("limitations under the License.") + 30]
     text = _APACHE[: start + len(notice)]
     assert not word_check(detector, _twice(text, notice), "Apache-2.0").is_changed
     limited = notice.replace("limitations", "limitations, for academic use only,")
     assert limited != notice
-    twice = _twice(text.replace(notice, limited), notice)
-    found = word_check(detector, twice, "Apache-2.0")
-    assert found.is_changed and found.file is not None and "academic" in found.file
+    once = text.replace(notice, limited)
+    header = f"{limited}\n\n{once}"
+    for changed in (_twice(once, notice), _twice(once, limited), header):
+        found = word_check(detector, changed, "Apache-2.0")
+        assert found.is_changed and found.file is not None and "academic" in found.file
 
 
 def test_another_licence_given_twice_is_not_the_licence(

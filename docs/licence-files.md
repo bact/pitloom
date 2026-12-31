@@ -197,7 +197,8 @@ A word added, left out or changed counts. These do not:
   time that is added counts (`for non-commercial use only`, another licence's text),
   not one that says which versions may be used (`version 3 only`, `GPLv2 only`; but
   `you may not use any later version` counts), nor one that says what the program does
-  (`a tool for use in web servers`), nor the licence's own notice given once more;
+  (`a tool for use in web servers`), nor words of the licence's own notice where
+  it is given once more;
 - the address of the Free Software Foundation, old or new, a link, whatever it
   says, and years added.
 
