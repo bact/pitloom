@@ -19,6 +19,7 @@ from typing import Any
 
 import pytest
 
+from pitloom.assemble import generate_model_sbom
 from pitloom.assemble.spdx3._model_licences import model_licences
 from pitloom.core import claim as cm
 from pitloom.core.fetch_policy import RemoteFetchPolicy
@@ -27,10 +28,11 @@ from pitloom.extract.remote._hub_claims import HubRepo
 from pitloom.extract.remote._hub_files import HubFiles
 from pitloom.extract.remote._hub_licence import licence_file_names, read_licence_files
 from pitloom.extract.remote.huggingface import read_huggingface
+from tests._author_routes import CREATED
 from tests._code_records import coded
 from tests._license_graph import license_targets
-from tests._root_licence import APACHE_TEXT, MIT_TEXT
-from tests.assemble._licence_notes_models import _hub_graph
+from tests._root_licence import APACHE_TEXT, MIT_TEXT, graph_of_sbom
+from tests.assemble._licence_notes_models import _hub_graph, _safetensors
 from tests.extract.remote.hf_patches._hf_patches_base import (
     _patch_hf_calls,
     fake_hub,
@@ -61,7 +63,7 @@ _CONFLICT = "license-conflict/license-file"
         (["mit", "isc"], _MIT, ["ISC", "MIT"], [], []),
         (None, _MIT, ["MIT"], ["MIT"], []),
         (None, {}, [], [], []),
-        ("other", _MIT, ["MIT"], ["MIT"], []),
+        ("other", _MIT, ["MIT"], ["MIT"], ["metadata-no-effect/no-license-named"]),
         ("other", {}, [], [], []),
         ("unknown", _MIT, ["MIT"], ["MIT"], ["metadata-no-effect/placeholder"]),
         ("unknown", {}, ["NOASSERTION"], [], []),
@@ -90,7 +92,7 @@ def test_a_card_and_the_files_of_its_repository(
         graph = _hub_graph(tmp_path, {"license": card}, files)
     assert sorted(license_targets(graph, ("hasDeclaredLicense",))) == declared
     assert license_targets(graph, ("hasConcludedLicense",)) == concluded
-    told = [c for c, _ in coded(caplog) if c and ("licen" in c or "placeholder" in c)]
+    told = [c for c, _ in coded(caplog) if c and ("licen" in c or "no-effect" in c)]
     assert told == said
     records = [e for e in graph if '"conflict/1' in e.get("statement", "")]
     records += [e for e in graph if '"conflict"' in e.get("statement", "")]
@@ -199,3 +201,31 @@ def test_a_named_other_of_a_list_is_compared_with_the_file(tmp_path: Path) -> No
     claims = [c for one in held for c in one.get("field", {}).get("license", [])]
     named = [c for c in claims if "/license_name" in str(c.get("location"))]
     assert [c["value"] for c in named] == ["acme-terms"]
+
+
+@pytest.mark.parametrize("stated", ["other", "custom", "unknown"])
+@pytest.mark.parametrize("text", [MIT_TEXT, b" \n"], ids=["file", "blank-file"])
+def test_a_card_that_names_no_licence_is_said_as_that_of_a_local_folder(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, stated: str, text: bytes
+) -> None:
+    """One card and one file: the same line, and the same outcome."""
+
+    def heard(graph: list[dict[str, Any]]) -> tuple[list[object], list[str]]:
+        held = [json.loads(e["statement"]) for e in graph if "fields/1" in str(e)]
+        told = [one for one in coded(caplog) if "no-effect" in str(one[0])]
+        caplog.clear()
+        outcomes = [o for one in held for o in one.get("source_outcome", [])]
+        page = " | Container: https://huggingface.co/acme/model"
+        return [*told], [o.replace(page, "") for o in outcomes if "README" in o]
+
+    folder = _safetensors(tmp_path / "m").parent
+    (folder / "LICENSE").write_bytes(text)
+    (folder / "README.md").write_bytes(f"---\nlicense: {stated}\n---\n".encode())
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        sbom = generate_model_sbom(folder, creation_metadata=CREATED, enrich=True)
+        local = heard(graph_of_sbom(sbom))
+        hub = heard(_hub_graph(tmp_path / "h", {"license": stated}, {"LICENSE": text}))
+    assert hub == local
+    assert len(hub[0]) == (text == MIT_TEXT)
+    # a placeholder is no claim, so it has no outcome
+    assert len(hub[1]) == (text == MIT_TEXT and stated != "unknown")

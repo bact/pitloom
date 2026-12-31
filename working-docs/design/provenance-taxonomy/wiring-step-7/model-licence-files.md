@@ -143,11 +143,7 @@ Taken, owner to confirm:
 - A file that is not downloaded is said, and is an outcome of the model's
   sources; the card's licence is then concluded alone, as for a folder whose file
   cannot be opened.
-
-Taken, owner to confirm:
-
-- a card's `other` beside a licence file is kept as the property
-  `hf.license_raw` with no `INFO:`; an `unknown` that gives way is said, since
-  the card's `unknown` is recorded as a licence and `other` is not;
-- a licence file is asked for also where the card states a licence: two more
-  `GET` for each file.
+- A card's `other` that gives way to a file is said and recorded as passed over,
+  as with `--enrich` on a local folder, and stays the property `hf.license_raw`.
+- A licence file is asked for also where the card states a licence, to compare
+  the two: two more `GET` for each file.

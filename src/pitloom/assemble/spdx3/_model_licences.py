@@ -21,6 +21,7 @@ See also: :mod:`pitloom.extract._model_licence_files` (which files are read),
 from __future__ import annotations
 
 from dataclasses import replace
+from typing import Final
 
 from pitloom.assemble.spdx3._license_package_claims import (
     licence_claim_value,
@@ -58,6 +59,9 @@ from pitloom.extract._model_licence_conflict import (
 
 __all__ = ["model_licences", "own_licences"]
 
+#: The part of ``extra_data`` that holds a card's ``other``, as written.
+LICENSE_RAW_KEY: Final = "hf.license_raw"
+
 
 def _further(model: AiModelMetadata) -> tuple[str, ...]:
     """The licences the source of the *model*'s own lists after the first."""
@@ -86,6 +90,21 @@ def own_licences(model: AiModelMetadata) -> RootLicences:
     return RootLicences(stated, record=model_licence_record(model, _own_claims(model)))
 
 
+def _placeholder(model: AiModelMetadata) -> tuple[str, cm.Claim] | None:
+    """What the source of the *model*'s own licence states that names no
+    licence (``other``), with its claim: its one licence, or the value that a
+    Hub card's reader keeps as a property alone."""
+    if (model.license or "").strip():
+        text, claim = _own_claims(model)[0]
+        return (text, claim) if names_no_licence_value(text) else None
+    raw = model.extra_data.get(LICENSE_RAW_KEY)
+    entry = model.provenance.get(f"extra_data.{LICENSE_RAW_KEY}", "")
+    if not (raw and entry):
+        return None
+    claim = licence_claims(entry, cm.LICENSE_FIELD)[0]
+    return raw, replace(claim, field=cm.LICENSE_FIELD)
+
+
 def _from_one(
     model: AiModelMetadata, files: LicenceFilesRead, convention: Convention
 ) -> RootLicences:
@@ -93,12 +112,13 @@ def _from_one(
     *files*, by the rules of a project's. A placeholder (``other``) gives way
     to what the files declare, and is said and recorded as passed over."""
     value = model.license if (model.license or "").strip() else None
-    if value is None or not (files.stated and names_no_licence_value(value)):
+    placeholder = _placeholder(model) if files.stated else None
+    if placeholder is None:
         return _by_the_rules(model, value, files, convention)
     found = _by_the_rules(model, None, files, convention)
     if not found.declared:
         return _by_the_rules(model, value, files, convention)
-    passed = [stated_read(*_own_claims(model)[0])]
+    passed = [stated_read(*placeholder)]
     instead = licence_claim_value(found.declared[0].value) or ""
     say_passed_over(passed, instead, model.resolve_name()[0])
     outcomes = licence_outcomes(passed, (), NOTHING_HELD, None)
