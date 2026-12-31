@@ -324,6 +324,10 @@ entries are in
 - [ ] **A card's `-or-later` beside the plain text of the GPL differs in a merge
   (low).** One run concludes it, a merge concludes none.
   *Found 2026-12-31, review.*
+- [ ] **`only`, `not` or `cannot` alone, added in an optional part, is not found (low).**
+  `you can only redistribute it` or `you cannot redistribute it` in the `how to apply`
+  of a GNU licence: `only` alone is taken for one of a version (`version 2 only`), whose
+  words LicenseID does not give. *Found 2026-12-31, review.*
 - [ ] **A changed term in an optional part of a licence is found only by an added word
   of limit (low).** `makes representations` or `makes strong representations` for
   `makes no representations` in HPND: concluded `HPND`. Counting every difference

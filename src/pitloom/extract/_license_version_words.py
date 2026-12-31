@@ -12,6 +12,7 @@ a text adds).
 from __future__ import annotations
 
 import itertools
+import re
 from collections.abc import Sequence
 from typing import Final
 
@@ -21,27 +22,29 @@ __all__ = ["without_versions"]
 #: later version``; numbers are such words too.
 _WORDS: Final = frozenset(
     "affero and any but general gnu later lesser library license no not of only or"
-    " public that the version".split()
+    " other public that the version versions".split()
 )
+#: What a phrase of versions is told by: ``version``, ``gplv2``, ``lgpl``, ``v3``.
+_TOLD: Final = re.compile(r"versions?|[al]?gpl(?:v[0-9]+)?|v[0-9]+")
 
 
 def _is_of_version(word: str) -> bool:
-    return word in _WORDS or word.isdigit()
+    return word in _WORDS or word.isdigit() or _TOLD.fullmatch(word) is not None
 
 
 def without_versions(words: Sequence[str]) -> list[str]:
     """*words*, a difference of a text, without each phrase of versions: one that says
-    ``version``, or ``license`` with ``only``. A phrase of fewer words (``only``) is
-    one beside the words that the text shares with the licence: at the start, with
-    nothing or ``This program`` after it, or right after ``Free Software
-    Foundation``."""
+    ``version`` or has a short GNU name (``GPLv2 only``), or ``license`` with ``only``.
+    A phrase of fewer words (``only``) is one beside the words that the text shares with
+    the licence: at the start, with nothing or ``This program`` after it, or right after
+    ``Free Software Foundation``."""
     parts = [
         (is_one, list(g)) for is_one, g in itertools.groupby(words, _is_of_version)
     ]
     kept: list[str] = []
     for index, (is_one, part) in enumerate(parts):
         after = parts[index + 1][1][0] if index + 1 < len(parts) else "this"
-        is_phrase = "version" in part or {"license", "only"} <= set(part)
+        is_phrase = any(map(_TOLD.fullmatch, part)) or {"license", "only"} <= set(part)
         is_beside = kept[-1:] == ["foundation"] or (not index and after == "this")
         if not is_one or not (is_phrase or is_beside):
             kept += part
