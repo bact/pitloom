@@ -1,0 +1,60 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""Whether words beside a licence restrict what it allows.
+
+See also: :mod:`pitloom.extract._license_own_words` (a licence file in words of its own)
+and :mod:`pitloom.extract._license_value_names` (a value that names a licence).
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Final
+
+from pitloom.extract._license_notice import without_copyright_lines
+
+__all__ = ["is_unread_script", "restricts"]
+
+_FOR: Final = r"(?:use|purposes?|applications?|projects?)"
+_KIND: Final = r"(?:academic|educational|evaluation|internal|personal|private|research)"
+_ACT: Final = (
+    r"(?:copy|copied|distributed?|modify|modified|redistributed?|sell|share|sold|used?)"
+)
+#: Phrases that restrict what may be done, in words parted by one space. Phrases, not
+#: words: ``commercial`` and ``only`` alone are in harmless texts too.
+_RESTRICTING: Final = re.compile(
+    r"\b(?:"
+    r"(?:may|must|shall) not|not for|no sale"
+    rf"|(?:do not|don t|can(?:not| not| t)(?: be)?) {_ACT}"
+    r"|not (?:allowed|covered|granted|licensed|permitted)|prohibited|forbidden"
+    r"|no(?:n ?| )commercial(?:ly)?|only for|only with|only if"
+    rf"|{_KIND}(?: \w+){{0,3}} only|{_KIND}(?: \w+)? {_FOR}"
+    r"|without (?:\w+ ){0,4}(?:agreement|approval|consent|permission)"
+    r"|(?<!without )(?<!without any )(?:additional|extra|further|other|special)"
+    r" (?:conditions|restrictions|terms)"
+    r"|resell|resale|rental|proprietary|confidential|commercial licen[cs]e"
+    r")\b"
+)
+#: What the notice of the Apache License says of the licence itself.
+_APACHE_NOTICE: Final = "you may not use this file except in compliance with"
+_WORDS: Final = re.compile(r"[^\W_]+")
+#: A letter of another script than the Latin one, whose words are not read.
+_OTHER_SCRIPT: Final = re.compile(r"[^\W\d_\u0000-\u024f\u1e00-\u1eff]")
+
+
+def is_unread_script(text: str) -> bool:
+    """Whether *text* has a letter of another script than the Latin one: its words may
+    restrict, and :data:`_RESTRICTING` does not tell."""
+    return _OTHER_SCRIPT.search(text) is not None
+
+
+def restricts(text: str) -> bool:
+    """Whether *text* has one of the phrases that restrict (:data:`_RESTRICTING`), or
+    words in a script that is not read, but in its copyright lines."""
+    words = " ".join(_WORDS.findall(text.casefold())).replace(_APACHE_NOTICE, "")
+    return _RESTRICTING.search(words) is not None or is_unread_script(
+        without_copyright_lines(text)
+    )

@@ -105,16 +105,19 @@ The conclusion stands only when the file does both:
 
 1. it says which licence it is about: it names the one stated, by its id or its name
    in the SPDX licence list; or it points to the licence file read as that licence
-   (`the licenses found in LICENSE.APACHE or LICENSE.MIT`, `see the LICENSE file`);
+   (`the licenses found in LICENSE.APACHE or LICENSE.MIT`, `see LICENSE`, also with
+   its path: `LICENSES/MIT.txt`);
    or it holds copyright lines, a heading and `All rights reserved.` only;
-2. it has none of the phrases that restrict: `may not`, `must not`, `not for`, `do not
-   use` (copy, sell, share, ...), `not permitted` (allowed, granted, covered, ...),
-   `prohibited`, `non-commercial`, `research only`, `for academic use` (internal,
-   personal, private, ...), `only for`, `no sale`, `resale`, `rental`, `without the
+2. it has none of the phrases that restrict: `may not`, `must not`, `shall not`, `not
+   for`, `do not use` or `cannot use` (copy, sell, share, ...), `not permitted` (allowed,
+   granted, covered, ...), `prohibited`, `forbidden`, `non-commercial`, `no commercial`, `research only`, `for academic use` (internal,
+   personal, private, ...), `only for`, `only with`, `only if`, `no sale`, `resale`, `rental`, `without the
    consent` (agreement, permission, ...) `of`, `additional terms` (but not `without any
    additional terms`), `commercial license`, `proprietary`, `confidential`. The
    notice of the Apache License (`you may not use this file except in compliance
-   with the License`) is none.
+   with the License`) is none. The phrases are English: words in another script than
+   the Latin one, but in copyright lines, are taken to restrict; those in another
+   language in Latin letters are not seen.
 
 | The `LICENSE` beside a stated `MIT` | Concluded |
 | --- | --- |

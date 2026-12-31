@@ -140,6 +140,13 @@ def _holds_licence_token(tokens: Sequence[str]) -> bool:
     return False
 
 
+def holds_condition(text: str) -> bool:
+    """Whether *text* has a word of a condition or a licensing statement, or a token
+    shaped like a licence id."""
+    words = (word.casefold() for word in re.findall(r"[^\W\d_]+", text))
+    return not _CONDITION_WORDS.isdisjoint(words) or _holds_licence_token(text.split())
+
+
 def is_plain_notice(line: str) -> bool:
     """Whether the copyright notice *line* holds a notice and nothing
     else. An e-mail address (``x@y.z``) and a URL of a host alone are not
@@ -223,6 +230,7 @@ def named_among(
 
 __all__ = [
     "is_long_offer",
+    "holds_condition",
     "is_plain_notice",
     "named_among",
     "names_licence",

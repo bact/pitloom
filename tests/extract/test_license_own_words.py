@@ -13,13 +13,13 @@ tests/assemble/test_model_licences.py (AI models).
 from __future__ import annotations
 
 import logging
+import time
 from pathlib import Path
 
 import pytest
 
 from pitloom.extract._license_own_words import (
     is_notice_alone,
-    restricts,
     tells_licence_beside,
 )
 from pitloom.logging_config import CODE_ATTR
@@ -57,6 +57,12 @@ _FILES = ("LICENSE.APACHE", "LICENSE.MIT")
         "Rental needs a licence.",
         "A commercial license is needed at work.",
         "Proprietary and confidential.",
+        "No commercial use.",
+        "Don't sell it.",
+        "You can't sell it.",
+        "You can not copy it.",
+        # for use that makes no money only, in a script that is not read
+        "\u975e\u5546\u7528",
     ],
 )
 def test_a_phrase_that_restricts(text: str) -> None:
@@ -76,6 +82,8 @@ def test_a_phrase_that_restricts(text: str) -> None:
         "Submitted by you, without any additional terms or conditions.",
         "Shared without additional restrictions.",
         "Do not edit this section.",
+        "Merci \xe0 \u0141ukasz et \u1ea4n.",
+        "Copyright (c) 2020 \u5f20\u4e09\nAll of it is free.",
         'Licensed under the Apache License, Version 2.0 (the "License"); you may not '
         "use this file except in compliance with the License.",
     ],
@@ -102,6 +110,17 @@ def test_words_that_restrict_nothing(text: str) -> None:
         ("LICENSE\n\nPay the author.", ["Zlib"], ["LICENSE"], False),
         ("See the LICENSE.old file.", ["Zlib"], ["LICENSE"], False),
         ("See MY-LICENSE.", ["Zlib"], ["LICENSE"], False),
+        ("See `LICENSE`.", ["Zlib"], ["licenses/LICENSE"], True),
+        ("All is under LICENSE", ["Zlib"], ["LICENSE"], True),
+        ("Use the LICENSE file.", ["Zlib"], ["LICENSE"], True),
+        ("Read LICENSE", ["Zlib"], ["LICENSE"], False),
+        ("See the LICENSES/MIT.txt file", ["Zlib"], ["a/LICENSES/MIT.txt"], True),
+        ("see LICENSES/MIT", ["Zlib"], ["a/LICENSES/MIT"], True),
+        ("MIT.txt has it", ["Zlib"], ["a/LICENSES/MIT.txt"], True),
+        ("see ./LICENSE.MIT.", ["Zlib"], ["LICENSE.MIT"], True),
+        ("see vendor/LICENSE", ["Zlib"], ["LICENSE"], False),
+        ("see https://acme.example/LICENSE.MIT", ["Zlib"], ["LICENSE.MIT"], False),
+        ("see ... and pay", ["Zlib"], ["LICENSE"], False),
         # by holding no more than copyright lines
         ("Copyright (c) 2020 Ann Example\n", ["Zlib"], [], True),
         ("Copyright (c) 2020 Ann Example\nPay her.\n", ["Zlib"], [], False),
@@ -120,6 +139,13 @@ def test_what_tells_the_licence_stated_beside_it(
         ("* Copyright (c) 2020 Ann Example\n\nAll rights reserved.\n---\n", True),
         ("Copyright (c) 2020 Ann Example\nAll rights reserved by its terms.\n", False),
         ("", True),
+        # and a heading that names no licence
+        ("# License\n\nCopyright (c) 2020 Ann Example\n", True),
+        ("The Licence:\n============\n", True),
+        ("COPYRIGHT AND LICENSE\n", True),
+        ("Copyright notice\n", True),
+        ("Acme License\n", False),
+        ("License to kill\n", False),
     ],
 )
 def test_a_file_of_copyright_lines_alone(text: str, expected: bool) -> None:
@@ -176,3 +202,22 @@ def test_a_listed_licence_file_needs_no_licence_file_s_name(tmp_path: Path) -> N
         folder = tmp_path / str(len(listed))
         folder.mkdir()
         assert said(ROUTES["wheel"](folder, sources)).concluded == concluded
+
+
+@pytest.mark.parametrize("unit", ["file ", "in the ", "LICENSE ", "a/", "LICENSE/"])
+def test_a_long_run_takes_no_longer(unit: str) -> None:
+    """A bound far above what it takes, and far below what a scan of the run from
+    each of its places does."""
+    text = f"{unit * (100_000 // len(unit))}x"
+    start = time.monotonic()
+    assert not tells_licence_beside(text, ["Zlib"], ["LICENSE"]) or "LIC" in unit
+    assert time.monotonic() - start < 10
+
+
+def test_with_no_metadata_a_second_file_leaves_the_licence_open(tmp_path: Path) -> None:
+    """Though it names the licence of the other: the package's may be either."""
+    files = {
+        "LICENSE": b"Licensed under the MIT license.\nAsk.\n",
+        "LICENSE-B": MIT_TEXT,
+    }
+    assert said(ROUTES["directory"](tmp_path, Sources("", "", files))).concluded == []

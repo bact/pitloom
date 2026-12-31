@@ -24,6 +24,7 @@ from typing import Final
 from pitloom.core import claim as cm
 from pitloom.core.license_text_ref import is_plain_text
 from pitloom.extract._license_file_name import is_licence_file_name
+from pitloom.extract._license_limits import restricts
 from pitloom.extract._license_notice import names_licence, without_copyright_lines
 from pitloom.extract._license_root_read import RootRead
 from pitloom.extract._license_statement import NO_MATCH, NOT_READ
@@ -38,7 +39,7 @@ from pitloom.messages.licences import (
 )
 
 __all__ = ["is_in_own_words", "is_notice_alone", "is_own_text", "is_unrecognised"]
-__all__ += ["restricts", "say_own_words", "tells_licence_beside"]
+__all__ += ["say_own_words", "tells_licence_beside"]
 
 log = logging.getLogger(__name__)
 
@@ -46,42 +47,38 @@ log = logging.getLogger(__name__)
 _DECORATION: Final = " \t#*-_=<>!/"
 _RESERVED: Final = re.compile(r"all rights reserved\W*", re.IGNORECASE)
 
-_FOR: Final = r"(?:use|purposes?|applications?|projects?)"
-_KIND: Final = r"(?:academic|educational|evaluation|internal|personal|private|research)"
-_ACT: Final = (
-    r"(?:copy|copied|distributed?|modify|modified|redistributed?|sell|share|sold|used?)"
-)
-#: Phrases that restrict what may be done, in words parted by one space. Phrases, not
-#: words: ``commercial`` and ``only`` alone are in harmless texts too.
-_RESTRICTING: Final = re.compile(
-    r"\b(?:"
-    r"(?:may|must|shall) not|not for|no sale"
-    rf"|(?:do not|cannot(?: be)?) {_ACT}"
-    r"|not (?:allowed|covered|granted|licensed|permitted)|prohibited|forbidden"
-    r"|non ?commercial(?:ly)?|only for|only with|only if"
-    rf"|{_KIND}(?: \w+){{0,3}} only|{_KIND}(?: \w+)? {_FOR}"
-    r"|without (?:\w+ ){0,4}(?:agreement|approval|consent|permission)"
-    r"|(?<!without )(?<!without any )(?:additional|extra|further|other|special)"
-    r" (?:conditions|restrictions|terms)"
-    r"|resell|resale|rental|proprietary|confidential|commercial licen[cs]e"
-    r")\b"
-)
-#: What the notice of the Apache License says of the licence itself.
-_APACHE_NOTICE: Final = "you may not use this file except in compliance with"
-_WORDS: Final = re.compile(r"[^\W_]+")
 #: An SPDX id, with its letters, digits, ``-``, ``.`` and ``+``, whole.
 _ID: Final = re.compile(r"[A-Za-z0-9](?:[\w.+-]*[A-Za-z0-9+])?")
 #: The operators of an expression, which are no ids.
 _OPERATORS: Final = frozenset("and or with".split())
-#: What points to the file whose name follows, or stands before it.
-_POINTS: Final = r"(?:file|in|per|see|under)\s+(?:(?:file|its|our|the)\s+)*[`'\"(\[<]*"
+#: A name or a path of a file, with the full stop of a sentence.
+_PATH: Final = re.compile(r"[\w./-]+")
+_MARK: Final = re.compile(r"[./_-]")
+#: What points to the file whose name follows, and what says it after the name.
+_POINTS: Final = re.compile(
+    r"\b(?:file|in|per|see|under)\s+(?:(?:file|its|our|the)\s+){0,2}[`'\"(\[<]*\Z",
+    re.IGNORECASE,
+)
+_FILE_AFTER: Final = re.compile(r"[`'\")\]>]{0,3}\s+file\b", re.IGNORECASE)
+#: How many characters before a name are read for it.
+_BESIDE: Final = 40
+#: A heading that names no licence.
+_HEADING: Final = re.compile(
+    r"(?:the )?(?:copyright|copying|licen[cs]es?)(?: (?:and licen[cs]e|file"
+    r"|information|notices?))?\W*",
+    re.IGNORECASE,
+)
 
 
 def is_notice_alone(text: str) -> bool:
     """Whether *text* holds copyright lines and nothing else, a heading, a rule or
     ``All rights reserved.`` on a line of its own aside."""
     lines = (line.strip(_DECORATION) for line in text.splitlines())
-    kept = [line for line in lines if line and not _RESERVED.fullmatch(line)]
+    kept = [
+        line
+        for line in lines
+        if line and not (_RESERVED.fullmatch(line) or _HEADING.fullmatch(line))
+    ]
     return not (kept and without_copyright_lines("\n".join(kept)).strip())
 
 
@@ -107,20 +104,24 @@ def is_unrecognised(read: RootRead) -> bool:
     )
 
 
-def restricts(text: str) -> bool:
-    """Whether *text* has one of the phrases that restrict (:data:`_RESTRICTING`)."""
-    words = " ".join(_WORDS.findall(text.casefold())).replace(_APACHE_NOTICE, "")
-    return _RESTRICTING.search(words) is not None
-
-
-def _points_to(text: str, name: str) -> bool:
-    """Whether *text* points to the file *name*: one with a mark in it (``LICENSE.MIT``)
-    anywhere, another (``LICENSE``) where the words beside it say that it is a file."""
-    own = rf"(?<![\w./-]){re.escape(name)}(?![\w-]|\.\w)"
-    if re.search(r"[.\-_]", name):
-        return re.search(own, text) is not None
-    beside = rf"{_POINTS}{own}|{own}[`'\")\]>]*\s+file\b"
-    return re.search(beside, text) is not None
+def _points_to(text: str, paths: Collection[str]) -> bool:
+    """Whether *text* points to one of the files *paths*, by its path or the end of it:
+    a name with a mark in it (``LICENSE.MIT``, ``LICENSES/MIT``) anywhere, another
+    (``LICENSE``) where the words beside it say that it is a file."""
+    parted = [path.split("/") for path in paths]
+    ends = {"/".join(parts[at:]) for parts in parted for at in range(len(parts))}
+    for found in _PATH.finditer(text):
+        name = found[0].rstrip(".").removeprefix("./")
+        if not name or name not in ends:
+            continue
+        start = found.start()
+        if (
+            _MARK.search(name)
+            or _POINTS.search(text[max(0, start - _BESIDE) : start])
+            or _FILE_AFTER.match(text, start + len(found[0]))
+        ):
+            return True
+    return False
 
 
 def _names_one_of(text: str, licences: Sequence[str]) -> bool:
@@ -138,16 +139,16 @@ def _names_one_of(text: str, licences: Sequence[str]) -> bool:
 
 
 def tells_licence_beside(
-    text: str, licences: Sequence[str], file_names: Collection[str]
+    text: str, licences: Sequence[str], paths: Collection[str]
 ) -> bool:
     """Whether *text*, a licence file in words of its own, leaves the *licences*
-    stated beside it as they are, the licence files *file_names* read as one of them:
+    stated beside it as they are, the licence files *paths* read as one of them:
     see the module's docstring."""
     if restricts(text):
         return False
     return (
         is_notice_alone(text)
-        or any(_points_to(text, name) for name in file_names)
+        or _points_to(text, paths)
         or _names_one_of(text, licences)
     )
 

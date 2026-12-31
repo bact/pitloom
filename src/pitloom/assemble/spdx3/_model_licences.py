@@ -168,13 +168,13 @@ def _in_own_words(model: AiModelMetadata, files: LicenceFilesRead) -> list[RootR
     named = [one for one in stated if one.strip()]
     told = [read for read in reads if read.declares]
     named += [read.licence.value for read in told]
-    names = [read.shown.rpartition("/")[2] for read in told if read.source]
+    paths = [read.shown for read in told if read.source]
     return [
         read
         for read in reads
         if is_unrecognised(read)
         and same_words(read.text) not in words
-        and not tells_licence_beside(read.text, named, names)
+        and not tells_licence_beside(read.text, named, paths)
     ]
 
 

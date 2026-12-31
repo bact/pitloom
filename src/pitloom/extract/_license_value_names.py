@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Final, cast
 from licenseid.urlkey import url_key
 
 from pitloom.core.license_text_ref import empty_blank_lines, same_words
+from pitloom.extract._license_changed_words import TERM_WORDS
 from pitloom.extract._license_classify import (
     classify_license,
     is_vague_license_value,
@@ -36,7 +37,8 @@ from pitloom.extract._license_gnu_names import (
     respelled,
     says_later,
 )
-from pitloom.extract._license_notice import is_plain_notice
+from pitloom.extract._license_limits import is_unread_script
+from pitloom.extract._license_notice import holds_condition, is_plain_notice
 from pitloom.extract._license_relation import relate
 from pitloom.extract._license_statement import (
     LicenseStatement,
@@ -44,22 +46,28 @@ from pitloom.extract._license_statement import (
     read_statement,
 )
 from pitloom.extract._license_text_match import ask_detector
-from pitloom.extract._license_words import listed_name
+from pitloom.extract._license_words import listed_name, naming_words
 
 if TYPE_CHECKING:
     from licenseid import LicenseDetector
 
-__all__ = ["licence_key", "licences_agree", "names_no_licence_value", "names_one_of"]
+__all__ = [
+    "is_whole_name",
+    "licence_key",
+    "licences_agree",
+    "names_no_licence_value",
+    "names_one_of",
+]
 __all__ += ["read_name", "read_value", "spelling", "states_another_licence"]
 
 #: Words that name no licence: they point to one, or say that there is one.
 _NAMING_NONE: Final = frozenset(
     "a also an and any approved are as at available below by card check code custom "
-    "description details dual example file files follows for free full found given "
-    "here in info information is it later license licence licensed licences "
+    "description details directory dual example file files folder follows for free "
+    "full found given here in info information is it later license licence licensed licences "
     "licenses licensing link many model more multiple n/a never newer no none not "
     "of on one open or osi other our page please provided read readme refer "
-    "released repo repository see several site source specified stated tba tbd "
+    "released repo repository root see several site source specified stated tba tbd "
     "terms text the this to todo under undefined unknown unspecified unstated use "
     "various version website with".split()
 )
@@ -73,11 +81,13 @@ _SPELLINGS: Final = (
     (re.compile(r"\bver\b\.?\s*(?=\d)", re.IGNORECASE), "version "),
     (re.compile(r"\b(?:two|2)[ -]clause\b", re.IGNORECASE), "2-clause"),
     (re.compile(r"\b(?:three|3)[ -]clause\b", re.IGNORECASE), "3-clause"),
+    (re.compile(r"\bmit \(expat\)|\bexpat \(mit\)", re.IGNORECASE), "MIT"),
 )
-#: ``Charm is released under the terms of``, before the name of a licence.
+#: ``Charm is released under the terms of``, ``This project is licensed
+#: under``, before the name of a licence.
 _UNDER: Final = re.compile(
-    r"^\s*([^\s,;:]+) is (?:distributed|licen[cs]ed|released) under "
-    r"(?:the terms of )?",
+    r"^\s*(?:(?:(?:the|this) )?([^\s,;:]+) is )?"
+    r"(?:distributed|licen[cs]ed|released) under (?:the terms of )?",
     re.IGNORECASE,
 )
 #: Words before it that name a part of a work.
@@ -96,7 +106,7 @@ _CHOICE: Final = re.compile(
 _VERSION: Final = re.compile(r"-v?\d[\d.]*(-only|-or-later)?$")
 #: Terms beside the licence that a value names: more than that licence.
 _MORE_TERMS: Final = re.compile(
-    r"\b(?:additional|custom|extra|further|other|special)\s+"
+    r"(?<!for )(?<!for the )\b(?:additional|custom|extra|further|more|other|special)\s+"
     r"(?:conditions|restrictions|terms)\b",
     re.IGNORECASE,
 )
@@ -129,6 +139,10 @@ _LATER: Final = re.compile(
     re.IGNORECASE,
 )
 _ONLY: Final = re.compile(r"\bonly\b", re.IGNORECASE)
+#: Whom or what a licence is for, alone: ``for one site only``, ``only if asked``.
+_LIMITED: Final = re.compile(
+    r"\bfor\b.*\bonly\b|\bonly\s+(?:as|by|for|if|in|on|to|when|with)\b", re.IGNORECASE
+)
 _URL: Final = re.compile(r"\w+://[^\s()<>\[\]\"']+")
 _LANGUAGE: Final = re.compile(r"\.[a-z]{2}(?=\.html$)")
 
@@ -194,8 +208,24 @@ def licences_agree(left: str, right: str) -> bool:
     )
 
 
+def _says_terms(comment: str) -> bool:
+    """Whether *comment*, after a value, may hold a term or name a licence."""
+    return (
+        holds_condition(comment)
+        or not TERM_WORDS.isdisjoint(re.findall(r"[a-z]+", comment.casefold()))
+        or is_unread_script(comment)
+        or bool(naming_words(comment))
+    )
+
+
+def is_whole_name(text: str) -> bool:
+    """Whether *text*, a value, is one of the names :data:`_WHOLE_NAMES`."""
+    return _name_in(_plain(text)).casefold() in _WHOLE_NAMES
+
+
 def _plain(text: str) -> str:
-    """*text*, a value, without what adds nothing to the licence that it names: what
+    """*text*, a value, without what adds nothing to the licence that it names: a
+    comment after ``#``, what
     is released under it (``Charm is released under``), when that is no part of a
     work, and a copyright notice after it, when that holds no condition and no
     licence (:func:`~pitloom.extract._license_notice.is_plain_notice`)."""
@@ -203,10 +233,13 @@ def _plain(text: str) -> str:
         return text
     for pattern, spelled in _SPELLINGS:
         text = pattern.sub(spelled, text)
+    value, mark, comment = text.partition("#")
+    if mark and value[-1:].isspace() and not _says_terms(comment):
+        text = value
     under = _UNDER.match(text)
     if under is not None:
-        name = under[1]
-        is_whole = is_plain_notice(f"Copyright 2020 {name.upper()}")
+        name = under[1] or ""
+        is_whole = not name or is_plain_notice(f"Copyright 2020 {name.upper()}")
         if is_whole and name.casefold() not in _PARTS:
             text = text[under.end() :]
     notice = _COPYRIGHT.search(text)
@@ -291,9 +324,9 @@ def _is_named_by(name: str, found: str) -> bool:
 
 def _is_beyond(text: str, found: Sequence[str]) -> bool:
     """Whether *text* names none of the licences *found*, ids, whatever its words
-    are: it is longer than a name, or it states the later versions too, or one
-    version *only*, which *found* does not."""
-    if len(text) >= _NAME_CHARACTERS:
+    are: it is longer than a name, or for some only, or it states the later
+    versions too, or one version *only*, which *found* does not."""
+    if len(text) >= _NAME_CHARACTERS or _LIMITED.search(text):
         return True
     is_later = any(one.endswith(("-or-later", "+")) for one in found)
     if is_later:

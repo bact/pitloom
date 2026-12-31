@@ -62,8 +62,8 @@ def _is_open(read: RootRead, stated: Sequence[RootRead]) -> bool:
     paths = [r.statement.path for _, r in known if r.statement.path is not None]
     if len(paths) == len(known):
         return True
-    names = [PurePosixPath(path).name for path in paths]
-    return not tells_licence_beside(read.text, [one for one, _ in known], names)
+    files = [str(PurePosixPath(path)) for path in paths]
+    return not tells_licence_beside(read.text, [one for one, _ in known], files)
 
 
 def _is_of_a_file_alone(stated: Sequence[RootRead], conclusion: Conclusion) -> bool:

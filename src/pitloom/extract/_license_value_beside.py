@@ -22,7 +22,7 @@ from pitloom.extract._license_gnu_names import respelled
 from pitloom.extract._license_many import FEW
 from pitloom.extract._license_relation import names_no_licence
 from pitloom.extract._license_statement import LicenseStatement
-from pitloom.extract._license_value_names import states_another_licence
+from pitloom.extract._license_value_names import is_whole_name, states_another_licence
 from pitloom.extract._license_words import names_licence_of
 
 __all__ = ["is_none_of", "names_another_licence", "says_more"]
@@ -36,8 +36,8 @@ _LINK_END: Final = re.compile(r"/([^\s/()<>\[\]\"']+?)[.,;]?(?=[\s()<>\[\]\"']|$
 def says_more(
     statement: LicenseStatement, declared: Iterable[LicenseStatement]
 ) -> bool:
-    """Whether *statement*, a value of one line, names a licence of those *declared*
-    and has words that no name of it has
+    """Whether *statement*, a value of one line, names a licence of those *declared*,
+    or is a name in use as a whole (``FreeBSD``), and has words that no name of it has
     (:func:`~pitloom.extract._license_value_names.states_another_licence`). A
     classifier is a category of a fixed list and has none of its own; a GNU name is
     compared by its own rules (:func:`~pitloom.extract._license_gnu_names.respelled`).
@@ -47,7 +47,9 @@ def says_more(
         return False
     named = [s for s in declared if s.expression is not None]
     found = {str(s.expression) for s in named}
-    if len(found) > FEW or not any(names_licence_of(text, one) for one in named):
+    if not found or len(found) > FEW:
+        return False
+    if not (is_whole_name(text) or any(names_licence_of(text, one) for one in named)):
         return False
     if respelled(statement) is not None:
         return False

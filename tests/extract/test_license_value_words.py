@@ -70,7 +70,31 @@ _CASES = [
     ("Documentation is released under the MIT license", "MIT", True),
     ("GPL is licensed under the MIT license", "MIT", True),
     ("Charm is distributed under the MIT license, no sale", "MIT", True),
+    ("Distributed under the MIT license", "MIT", False),
+    ("This project is licensed under the MIT License", "MIT", False),
+    ("The software is released under the MIT license", "MIT", False),
+    ("This project is licensed under the GPL v3", "GPL-3.0", False),
+    ("This project is licensed under the GPL v3", "GPL-2.0", True),
+    ("The documentation is licensed under the MIT license", "MIT", True),
+    ("MIT License, see LICENSE file in the root directory", "MIT", False),
+    ("MIT (Expat)", "MIT", False),
+    ("Expat (MIT)", "MIT", False),
+    ("MIT (Acme)", "MIT", True),
+    # for some only, or with more terms
+    ("MIT for one site only", "MIT", True),
+    ("MIT only for open source", "MIT", True),
+    ("Apache 2.0 for open source use only", "Apache-2.0", True),
+    ("MIT only", "MIT", False),
+    ("MIT, more terms", "MIT", True),
+    ("MIT, see LICENSE for more terms", "MIT", False),
     # a comment
+    ("BSD-3-Clause # comment", _BSD3, False),
+    ("BSD-3-Clause # keep in sync with setup.py", _BSD3, False),
+    ("MIT# keep in sync", "MIT", True),
+    ("MIT # never sell it", "MIT", True),
+    ("MIT # Apache", "MIT", True),
+    ("MIT # GPLv3", "MIT", True),
+    ("MIT # \u975e\u5546\u7528", "MIT", True),
     ("BSD-3-Clause  # Example license", _BSD3, False),
     ("MIT # see LICENSE", "MIT", False),
     ("MIT # non-commercial", "MIT", True),
@@ -97,7 +121,13 @@ def test_the_words_beside_the_name(stated: str, found: str, another: bool) -> No
 @pytest.mark.parametrize("route", ROUTES)
 @pytest.mark.parametrize(
     ("value", "is_open"),
-    [("MIT License (see LICENSE)", False), ("MIT non-commercial", True)],
+    [
+        ("MIT License (see LICENSE)", False),
+        ("This project is licensed under the MIT License", False),
+        ("MIT non-commercial", True),
+        # a name in use that is of another licence
+        ("PSFL", True),
+    ],
 )
 def test_a_package_that_states_more_than_its_licence_file(
     tmp_path: Path, route: str, value: str, is_open: bool
