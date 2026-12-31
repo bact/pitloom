@@ -117,7 +117,8 @@ prose" (the ruling on URLs in prose stands):
 
 - **What a token is** did not change, in the masker and the detector alike.
 - **Read in every string** of an SBOM: names, descriptions, licence texts, a
-  model's metadata, text of another tool. A finding is strong, as any other:
+  model's metadata, text of another tool (its escapes undone), and the keys of
+  its objects, each once, told at the object. A finding is strong, as any other:
   same codes, modes and fingerprint (of the whole value). A conflict
   record states it masked, and the refuse mode refuses it all the same.
 - **False alarms measured**: 411,732 names of files (801 wheels, 88 sdists of

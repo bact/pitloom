@@ -90,8 +90,10 @@ and this project adheres to
   the first 10 are counted in one line ([#0000])
 - Archive members past the first 10 with one problem are counted in one line
   ([#0000])
-- A wheel or an sdist with member names, or a tar with headers, far beyond any real
-  one's is refused (`[over-cap]`) ([#0000])
+- A wheel or an sdist with members, a size or names, or a tar with headers, far
+  beyond any real one's is refused (`[over-cap]`) ([#0000])
+- A tar sdist that breaks off, or has a damaged header, gets a warning that files
+  may be missing (`[sdist-unreadable/no-end]`) ([#0000])
 
 ### Fixed
 
@@ -186,6 +188,10 @@ and this project adheres to
   ([#1051])
 - A tar sdist whose headers do not fit its content, or give every file one path or
   size, is refused (`[sdist-unreadable]`) ([#0000])
+- A named pipe as the `METADATA`, `RECORD` or `SOURCES.txt` of an installed package no
+  longer blocks the run; it is said as one that cannot be opened ([#0000])
+- A bzip2 or LZMA member of a wheel, `.zip` sdist or model file is read a piece at a time
+  within the caps, on every Python ([#0000])
 
 ## [0.26.0] - 2026-12-30
 

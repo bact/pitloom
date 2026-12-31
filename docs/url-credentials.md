@@ -199,7 +199,7 @@ in a string (a note's `see https://...` too), but in text copied from a source,
 a description or a model's metadata say, only when it is the whole value, or in
 a licence of one line of up to 500 characters.
 
-An access token on its own is found in every string: a name (of a file, a
+An access token on its own is found in every string and key: a name (of a file, a
 package, a person), a description, a licence text, a model's metadata, Pitloom's
 own statements and comment lines. The line shows the
 token alone (`ghp_***`), or a name, masked, if nothing else in it looks secret. A

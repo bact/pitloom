@@ -91,3 +91,9 @@ release ships.
   Annotation have the display escape (`text-unsafe`).
   *Found 2026-11-02, cold review of the merges since 0.22.0 (noticed, not
   examined further).*
+- [x] **A FIFO as the `METADATA` or a list of the files of an installed package
+  blocked the run (low).** Fixed in #0000: neither is opened; it is said as one
+  that could not be. *Found 2026-12-30, review of the installed folders of two names.*
+- [x] **A damaged tar sdist could give a short file list, silently (S).** Fixed in
+  #0000: a tar that does not end in a block of zeros is said
+  (`sdist-unreadable/no-end`). *Found 2026-12-30, a review.*

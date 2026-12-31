@@ -140,6 +140,9 @@ described there.
   2026-12-29; [model-readers-plan.md](model-readers-plan.md), step 2).
 - [ ] `mask_split_tokens` takes about 15 s for 1 MB of token prefixes that
   each end in a tab. The time is linear.
+- [ ] On Python 3.10 a package can lose its list of installed files with no
+  line:
+  [extraction-and-fragments.md](known-bugs/extraction-and-fragments.md).
 
 ## 0.26.3: reorganisation, and the foundation for more metadata
 

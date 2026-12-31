@@ -271,3 +271,10 @@ tag; see the severity scale in the index. The fixed entries are in
 - [ ] **The pointer of a `credentials-unsafe` line spells a statement key in full
   (S).** The credential in the key is masked, its other words are shown. *Found
   2026-12-29, review of #1000.*
+- [ ] **An ID registry's lines on credentials in file names are not counted past
+  the first 10 (low).** One line each; those of an SBOM are. *Found 2026-12-31,
+  work on access tokens.*
+- [ ] **A line on a credential in JSON text can lose words (low).** When a library
+  caller has every string of its graph read, and a string holds a URL with `code=`
+  before the credential, "holds a credential (...)" is masked too. The code and the
+  refusal are right. *Found 2026-12-31, work on archive sizes.*
