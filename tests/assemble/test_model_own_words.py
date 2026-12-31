@@ -157,6 +157,7 @@ def test_a_name_that_is_no_id_beside_a_known_text(
 
 
 _BLOCKED = "license-ambiguous/custom-text"
+_MORE = "MIT \u975e\u5546\u7528"
 _LONG = _OWN.decode().strip()
 
 
@@ -177,6 +178,9 @@ _LONG = _OWN.decode().strip()
             None,
         ),
         ("MIT", b"GPL", ["MIT"], [], _BLOCKED),
+        # its name and more, in another script
+        ("MIT", _MORE.encode(), ["MIT"], [], _BLOCKED),
+        (_MORE, MIT_TEXT, ["MIT", _MORE], [], _DIFFERS),
         # the text that the model holds itself
         (_LONG, _OWN, [_LONG], [], None),
         (_LONG, _OWN.replace(b"\n", b"\r\n"), [_LONG], [], None),
@@ -187,8 +191,8 @@ _LONG = _OWN.decode().strip()
         ("MIT", b"<!-- -->\n", ["MIT"], ["MIT"], None),
         ("MIT", b"Copyright 2024 Acme\nNo use at all.\n", ["MIT"], [], _BLOCKED),
     ],
-    ids="proprietary broken family bare-name full-name other-name same-text same-crlf "
-    "reserved heading rule comment condition".split(),
+    ids="proprietary broken family bare-name full-name other-name more-file more-model "
+    "same-text same-crlf reserved heading rule comment condition".split(),
 )
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def test_a_file_that_is_not_in_words_of_its_own(
@@ -248,6 +252,18 @@ def test_beside_what_is_open_already_the_line_is_an_info(
     (line,) = [r for r in caplog.records if getattr(r, "pitloom_code", "") == _BLOCKED]
     assert line.levelno == logging.INFO
     assert "and none concluded beside MIT" in line.getMessage()
+
+
+def test_a_card_with_more_than_the_model_s_licence_differs(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    folder = _safetensors(tmp_path / "m", "MIT")
+    (folder / "README.md").write_text(f"---\nlicense: {_MORE}\n---\n", encoding="utf-8")
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        graph = json.loads(generate_model_sbom(folder, enrich=True))["@graph"]
+    assert sorted(license_targets(graph, _KINDS[:1])) == ["MIT", _MORE]
+    assert not license_targets(graph, _KINDS[1:])
+    assert [code for code, _ in coded(caplog)] == [_DIFFERS]
 
 
 def test_the_licence_folder_a_caller_gives(
