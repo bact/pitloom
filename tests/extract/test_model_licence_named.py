@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import pytest
 
-from pitloom.extract._model_licence_conflict import states_another_licence
+from pitloom.extract._model_licence_names import states_another_licence
 
 _HUB = "llama2 llama3.1 gemma openrail++ creativeml-openrail-m proprietary"
 
@@ -55,6 +55,70 @@ def test_a_name_of_its_own_is_another_licence(stated: str, found: str) -> None:
 def test_a_name_of_the_licence_found_is_not(stated: str, found: str) -> None:
     assert not states_another_licence(stated, [found], ["LICENSE"])
     assert not states_another_licence(stated, ["ISC", found], ["LICENSE"])
+
+
+_CC = "Creative Commons Attribution"
+
+
+@pytest.mark.parametrize(
+    ("stated", "found"),
+    [
+        (f"{_CC}-NonCommercial 4.0 International", "CC-BY-NC-4.0"),
+        (f"{_CC}-ShareAlike 4.0 International", "CC-BY-SA-4.0"),
+        ("Attribution-NonCommercial 4.0 International", "CC-BY-NC-4.0"),
+        (_CC, "CC-BY-4.0"),
+        ("Apache License Version 2.0, January 2004", "Apache-2.0"),
+        ("ASL 2.0", "Apache-2.0"),
+        ("Released under the MIT License", "MIT"),
+        ("Expat", "MIT"),
+        (
+            "GNU General Public License, version 3 or any later version",
+            "GPL-3.0-or-later",
+        ),
+        ("https://www.apache.org/licenses/", "Apache-2.0"),
+        ("https://mit-license.org", "MIT"),
+        ("https://www.gnu.org/licenses/gpl-3.0.en.html", "GPL-3.0-only"),
+        ("\uff08MIT\uff09", "MIT"),
+        ("Custom Terms", "MIT"),
+    ],
+    ids=lambda text: ascii(text)[:24],
+)
+def test_a_name_or_a_page_of_the_licence_found_is_not(stated: str, found: str) -> None:
+    assert not states_another_licence(stated, [found], ["LICENSE"])
+
+
+@pytest.mark.parametrize(
+    ("stated", "found"),
+    [
+        (f"{_CC}-NonCommercial 4.0 International", "CC-BY-4.0"),
+        (_CC, "CC-BY-NC-4.0"),
+        (f"{_CC} 3.0", "CC-BY-4.0"),
+        ("ASL 1.1", "Apache-2.0"),
+        ("GNU General Public License, version 2", "GPL-3.0-only"),
+        ("https://www.gnu.org/licenses/gpl-2.0.en.html", "GPL-3.0-only"),
+        ("https://www.apache.org/licenses/", "MIT"),
+        # more than the licence found, in any script
+        ("MIT \u975e\u5546\u7528", "MIT"),
+        ("MIT\u975e\u5546\u7528", "MIT"),
+        ("MIT/\u975e", "MIT"),
+        ("MIT\uff0c\u975e\u5546\u7528", "MIT"),
+        ("Apache 2.0 \u9644\u52a0\u6761\u6b3e", "Apache-2.0"),
+        ("MIT \u0438 \u043e\u0433\u0440\u0430\u043d\u0438\u0447", "MIT"),
+        ("MIT, other terms available", "MIT"),
+    ],
+    ids=lambda text: ascii(text)[:24],
+)
+def test_more_than_the_licence_found_is_another(stated: str, found: str) -> None:
+    assert states_another_licence(stated, [found], ["LICENSE"])
+
+
+def test_with_no_database_a_name_of_the_list_is_not_known(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for module in ("_license_words", "_model_licence_names"):
+        name = f"pitloom.extract.{module}.ask_detector"
+        monkeypatch.setattr(name, lambda *_, **__: None)
+    assert states_another_licence(_CC, ["CC-BY-4.0"], ["LICENSE"])
 
 
 @pytest.mark.parametrize("join", [" and ", " & ", ", ", " or ", "/"])

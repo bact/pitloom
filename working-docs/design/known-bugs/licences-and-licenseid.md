@@ -236,3 +236,16 @@ entries are in
   beside `license` on a case-sensitive disk (one is read), and a `LICENSE` that is
   a directory or a FIFO. The choice of names is shared by all routes
   (`_license_file_name.py`). *Found 2026-12-31, review.*
+- [ ] **`loom enrich FILE` does not say that a licence file lies beside the model
+  (low).** `loom model FILE` does, in one `INFO:`. *Found 2026-12-31, review.*
+- [ ] **A merge can conclude a licence that a silent model's file leaves open (low).**
+  The model states none and its `LICENSE` holds several texts: its SBOM declares and
+  concludes none, and a card's fragment is then concluded. Only a changed licence
+  text is a reason there (`leaves_open` in `_model_licence_conflict.py`).
+  *Found 2026-12-31, review.*
+- [ ] **A model's `MIT and Apache 2.0` beside both files is said to differ from the
+  Apache one (low).** None is concluded, as for any two files that differ; the
+  `WARNING:` names one file. *Found 2026-12-31, review.*
+- [ ] **A project's `MIT non-commercial` beside an MIT file is concluded `MIT` (S).**
+  The value names no SPDX licence and is passed over, with an `INFO:`, so its other
+  words are lost, in any script. A model's differs. *Found 2026-12-31.*

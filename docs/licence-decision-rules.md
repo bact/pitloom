@@ -277,10 +277,14 @@ the model's own folder is another
   is for a card that differs, read with `--enrich`, whatever the files state;
 - a name that is no SPDX id (`llama3`, `gemma`, `proprietary`), beside a licence
   file of another licence: they differ, and each is declared, the name as
-  written. A name of the file's licence in any spelling (`Apache License 2.0`,
-  `MIT (see LICENSE)`) agrees with it, and a value that names none (`Dual`,
-  `see LICENSE`) is passed over, with one `INFO:`. Of several names (`MIT and
-  Acme Licence`, `MIT or Acme Licence`) each must be that of a file;
+  written. The name of the file's licence agrees with it: its id or its name in
+  the SPDX licence list, with or without the version, also with words that name
+  no licence (`Apache License 2.0`, `MIT (see LICENSE)`), a few other names in use
+  (`ASL 2.0`, `Expat`) and the URL of its page. Any other word, in any script, is
+  more than the name, and differs (`MIT non-commercial`), as does `MIT, other
+  terms`. Of several names (`MIT and Acme Licence`, `MIT or Acme Licence`) each
+  must be that of a file. A value that names none (`Dual`, `see LICENSE`) is
+  passed over, with one `INFO:`;
 - a list of licences that does not say how they combine (a card with
   `[mit, apache-2.0]`): each is declared, none is concluded. That is no
   difference, so there is no `conflict` and no line, unless a licence file

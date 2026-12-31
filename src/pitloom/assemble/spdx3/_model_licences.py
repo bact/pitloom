@@ -68,9 +68,11 @@ from pitloom.extract._model_licence_conflict import (
     differing_licences,
     model_licence_record,
     names_no_licence_value,
-    names_one_of,
     record_of_none,
     stated_read,
+)
+from pitloom.extract._model_licence_names import (
+    names_one_of,
     states_another_licence,
 )
 from pitloom.messages import emit
