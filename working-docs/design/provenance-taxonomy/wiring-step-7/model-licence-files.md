@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-30
-Last-Modified: 2026-12-30
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -105,8 +105,9 @@ None has a concluded licence today.
 5. A card read with `--enrich` that differs leaves no conclusion.
 6. A card or a model file that names a licence, beside a text LicenseID does not
    know (Llama, OpenRAIL): the named licence is declared and nothing concluded,
-   with a `WARNING:`, as for a project. The shared rule for it is built apart;
-   a model takes it from `read_root_licences`.
+   with a `WARNING:`. Built for models only, for any such text, however short
+   (`_beside_own_words` in `_model_licences.py`), until the shared rule, built
+   apart, lets the harmless ones through on every route.
 7. `other` with a file in words of its own: the whole text is declared.
 
 ## Built for local models (7.2f)
@@ -121,6 +122,13 @@ None has a concluded licence today.
   (`license-conflict/fragment`), when a fragment declares one that differs
   (`_fragments_model_licences.py`). `loom enrich` reads no licence file, so its
   fragment has no conflict record of a folder's `LICENSE` and the card.
+- A merge: so does one with an SBOM of the model that declares a licence and says
+  why it concludes none, by a conflict record or a licence file's source outcome.
+  With `provenance` off neither is there, and the conclusion stays.
+- A link out of the folder given is not read; with the project given it is, when it
+  leads into the project. Whether a licence file that was not read should leave no
+  conclusion is with the owner.
+- A model named as a file: an `INFO:` names the licence file beside it.
 
 Taken, owner to confirm:
 
@@ -130,5 +138,7 @@ Taken, owner to confirm:
 - a model that is a directory inside a project or a folder given: its files are
   those right in the directory and those of the folder that holds it, compared as
   any two;
-- `generate_model_sbom(licence_folder=...)` is ignored for a Hub source, as
+- a file of one line or a few words beside a stated licence (`See the site.`) leaves
+  no conclusion, as a long text does;
+- `generate_model_sbom(licence_folder=...)` is checked, and ignored for a Hub source, as
   `shown` is.

@@ -88,6 +88,16 @@ LICENSE_FILE_NAMES_LICENSES_OPEN: Final = Summary(
     "it in project.license as an SPDX license expression (MIT OR Apache-2.0).",
     topic=_TOPIC,
 )
+LICENSE_FILE_BESIDE_MODEL: Final = Summary(
+    template="FILE=%(file)s: licence file beside the model named, not read; it is "
+    "when the directory is named and holds one model",
+    meaning="An AI model file, or a bundle such as an .mlpackage, was named for the "
+    "SBOM. A licence file beside it may be of something else, so only the "
+    "licence that the model states is taken. Said for the first such file. Where "
+    "the directory holds several models, neither way reads it: the publisher "
+    "states the licence in the model file or its card.",
+    topic="targets",
+)
 #: The lines with no code.
 SUMMARIES: Final = (
     LICENSE_FILE_READ,
@@ -99,6 +109,7 @@ SUMMARIES: Final = (
     LICENSE_FILE_NO_LICENSE,
     LICENSE_FILE_NAMES_LICENSES,
     LICENSE_FILE_NAMES_LICENSES_OPEN,
+    LICENSE_FILE_BESIDE_MODEL,
 )
 
 #: What a file that leaves the licence open beside a stated one adds to its line.
@@ -235,6 +246,12 @@ LICENSE_CUSTOM_TEXT_BLOCKS_LINE: Final = Line(
     level="INFO",
     template="FILE=%(file)s: no known licence's text; none read from it" + _BLOCKS,
 )
+#: The same beside the licence of a model, which may be either.
+LICENSE_CUSTOM_TEXT_BLOCKS_OPEN_LINE: Final = Line(
+    level="WARNING",
+    template=LICENSE_CUSTOM_TEXT_BLOCKS_LINE.template,
+    since="0.26.2",
+)
 LICENSE_CUSTOM_TEXT: Final = Message(
     code="license-ambiguous/custom-text",
     condition="ambiguous",
@@ -242,6 +259,7 @@ LICENSE_CUSTOM_TEXT: Final = Message(
         LICENSE_CUSTOM_TEXT_LINE,
         LICENSE_CUSTOM_TEXT_CONCLUDED_LINE,
         LICENSE_CUSTOM_TEXT_BLOCKS_LINE,
+        LICENSE_CUSTOM_TEXT_BLOCKS_OPEN_LINE,
     ),
     summary="A licence file holds a text of its own, no licence LicenseID "
     "knows (a company's terms). It is the licence when license.file names it or "
@@ -250,11 +268,13 @@ LICENSE_CUSTOM_TEXT: Final = Message(
     did="Declared the text as a custom licence, under a LicenseRef- made from "
     "it, and concluded none. When the line says none is read from it, another "
     "licence file is read as the licence named: declared that one and concluded "
-    f"none, for the package's may be either. {_ONCE}",
-    effect="none",
-    actor="none",
-    advice="Nothing to do when the text is the author's own. If it is a listed "
-    f"licence in other words, {_STATE_IT}.",
+    "none, for the package's may be either. A WARNING is of an AI model, whose "
+    f"metadata, card or another file states the licence named. {_ONCE}",
+    effect="weaker",
+    actor="user",
+    advice="Tell the user, for a WARNING, which file it is: only the model's "
+    "publisher can say which licence applies. Nothing to do for an INFO when the "
+    f"text is the author's own. If it is a listed licence in other words, {_STATE_IT}.",
     subject_key="FILE",
     since=_SINCE,
 )

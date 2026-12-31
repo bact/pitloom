@@ -403,3 +403,19 @@ values pages.
   ```
 
 - **Since**: 0.25.0; lines 3-5: 0.25.2
+
+## Summaries
+
+A summary is an `INFO:` line that reports what a run did under its own rule (a
+count, the key it wrote), with no condition to name: it carries no code, and
+there is usually nothing to do.
+
+- An AI model file, or a bundle such as an .mlpackage, was named for the SBOM. A
+  licence file beside it may be of something else, so only the licence that the
+  model states is taken. Said for the first such file. Where the directory holds
+  several models, neither way reads it: the publisher states the licence in the
+  model file or its card.
+
+  ```text
+  INFO: FILE=<file>: licence file beside the model named, not read; it is when the directory is named and holds one model
+  ```

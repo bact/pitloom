@@ -7,7 +7,7 @@
 
 - A folder given as the target: that folder, also when it is itself a model
   directory (:func:`read_target_licences`). A model file given has none: a
-  ``LICENSE`` beside it may be of something else.
+  ``LICENSE`` beside it may be of something else (:func:`say_licence_beside`).
 - A model found in a project: the folder it is in
   (:func:`read_project_licences`), but never the project's top folder, whose
   licence files are the project's, nor a Python package's (one with an
@@ -26,15 +26,18 @@ conclude beside what the model states).
 
 from __future__ import annotations
 
+import logging
 import os
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import replace
+from functools import partial
 from pathlib import Path, PurePosixPath
-from typing import Final
+from typing import BinaryIO, Final
 
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim import SourceOutcome
 from pitloom.core.clone_mark import in_remote_clone
+from pitloom.core.path_confine import OutsideRootError, open_inside
 from pitloom.core.source_path import source_path
 from pitloom.core.stated_licence import (
     LicenceFilesRead,
@@ -43,33 +46,53 @@ from pitloom.core.stated_licence import (
     joined_licences,
     joined_tried,
 )
-from pitloom.extract._beside import link_leaves
+from pitloom.extract._beside import (
+    LeftFolderError,
+    open_regular,
+    shown_beside,
+    shown_from_parent,
+)
 from pitloom.extract._license_detect import (
     candidate_licence,
     license_candidates_from_members,
     read_license_sources,
 )
+from pitloom.extract._license_file_name import pick_license_names
+from pitloom.extract._license_link import Opener
+from pitloom.extract.ai_model.directory_formats import bundle_format
+from pitloom.logging_config import once_path
+from pitloom.messages import say_summary
+from pitloom.messages.licences import LICENSE_FILE_BESIDE_MODEL
 
-__all__ = ["read_project_licences", "read_target_licences"]
+__all__ = ["read_project_licences", "read_target_licences", "say_licence_beside"]
+
+log = logging.getLogger(__name__)
 
 #: What makes a folder a Python package.
 _PACKAGE_MARKER: Final = "__init__.py"
 
 
-def _read(folder: Path, place: str, root: Path | None = None) -> LicenceFilesRead:
+def _open_of_target(path: Path, folder: Path) -> BinaryIO:
+    """*path*, a licence file of the model whose *folder* is the target, opened
+    where it is in it, or a link into the hub cache that *folder* is a snapshot
+    in (:func:`~pitloom.extract._beside.open_regular`).
+
+    Raises:
+        LeftFolderError: It is a link out of *folder*.
+        OSError: It cannot be opened.
+    """
+    if not in_remote_clone():
+        return open_regular(path, folder=folder)
+    try:
+        return open_inside(path, folder)
+    except OutsideRootError as exc:
+        raise LeftFolderError from exc
+
+
+def _read(folder: Path, place: str, opened: Opener) -> LicenceFilesRead:
     """The licence files right in *folder*, each named by its name after
-    *place* (``""``, or a path that ends with ``/``). A link out of *root* is
-    not read; out of *folder* by default, but for one into the hub cache that
-    *folder* is a snapshot in (:func:`~pitloom.extract._beside.link_leaves`)."""
-
-    def bound(path: Path) -> Path | None:
-        if root is not None:
-            return root
-        if in_remote_clone() or not os.path.islink(path):
-            return folder
-        return folder if link_leaves(path, folder) else None
-
-    found = read_license_sources(folder, place=place, bound=bound)
+    *place* (``""``, or a path that ends with ``/``), and opened by *opened*."""
+    found = read_license_sources(folder, place=place, opened=opened)
 
     def stated(one: StatedLicence) -> StatedLicence:
         source = replace(one.source, label=f"{place}{one.source.label}")
@@ -102,10 +125,33 @@ def read_target_licences(folder: Path, model: Path | None = None) -> LicenceFile
     """The licence files of the model whose *folder* is the target, each named
     by its path in it. With *model*, the path of the one in it, those of that
     model come first where it is a directory of its own."""
-    reads = [_read(folder, "")]
+    opened = partial(_open_of_target, folder=folder)
+    reads = [_read(folder, "", opened)]
     if model and os.path.isdir(model) and not os.path.samefile(model, folder):
-        reads.insert(0, _read(model, f"{source_path(model, folder)}/", folder))
+        reads.insert(0, _read(model, f"{source_path(model, folder)}/", opened))
     return _joined(reads)
+
+
+def say_licence_beside(model: Path, shown: str) -> None:
+    """Say, in one ``INFO:`` per path, that the licence file beside *model* (the
+    first of several) is not read: *model*, named *shown*, is the target, a file
+    or a bundle (an ``.mlpackage``). Nothing where there is none."""
+    if os.path.isdir(model):
+        if bundle_format(model.resolve().name) is None:
+            return
+        shown = shown_from_parent(shown, model)
+        model = model.resolve()
+    try:
+        names = os.listdir(model.parent)
+    except OSError:
+        return  # beside the model named: no file of it
+    for name in pick_license_names(names):
+        path = model.parent / name
+        skipped = in_remote_clone() and os.path.islink(path)  # it may lead out
+        if name != model.name and not skipped and os.path.isfile(path):
+            file, once = shown_beside(shown, name), f"beside-model:{once_path(path)}"
+            say_summary(log, LICENSE_FILE_BESIDE_MODEL, once=once, file=file)
+            return
 
 
 def _own_folders(physical_path: str | None, project_dir: Path) -> Iterator[str]:
@@ -132,13 +178,14 @@ def read_project_licences(models: Iterable[AiModelMetadata], project_dir: Path) 
     licence files of its folders, when they are its own (:func:`_own_folders`),
     each named by its path in the project; a folder of several is read once."""
     read: dict[str, LicenceFilesRead] = {}
+    opened = partial(open_inside, root=project_dir)
     for model in models:
         folders = list(_own_folders(model.format_info.physical_path, project_dir))
         for within in folders:
             if within not in read:
                 folder = project_dir / within
                 place = f"{source_path(folder, project_dir)}/"
-                read[within] = _read(folder, place, project_dir)
+                read[within] = _read(folder, place, opened)
         found = _joined([read[within] for within in folders])
         if found != LicenceFilesRead():
             model.licence_files = found

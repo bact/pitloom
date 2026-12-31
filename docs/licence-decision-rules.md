@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-30
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -130,8 +130,9 @@ packages (`loom env`) can have more than one for `GPL-2.0`; each package's
 INFO: licenseid: input: variant not stated: GPL-2.0; using GPL-2.0-or-later
 ```
 
-It does not act on a model: a Hub model's licence is declared only, and a GPL
-text there is declared as LicenseID reads it (`GPL-2.0-only`).
+It acts on a local model, and on a model in a project, as on a project. It has
+no effect for a Hub model, whose licence is declared only: a GPL text there is
+declared as LicenseID reads it (`GPL-2.0-only`).
 
 ### A licence field and classifiers
 
@@ -267,8 +268,19 @@ the model's own folder is another
 - one of them alone, or all that agree: concluded. A variant that nothing
   states is that of `license-variant`;
 - two that differ: each is declared, none is concluded, with a `conflict` and
-  one `WARNING:`. So is a card that differs, read with `--enrich`, whatever the
-  files state, and a list of licences that does not say how they combine;
+  one `WARNING:` for each file or card that differs from the model file. So it
+  is for a card that differs, read with `--enrich`, whatever the files state;
+- a list of licences that does not say how they combine (a card with
+  `[mit, apache-2.0]`): each is declared, none is concluded. That is no
+  difference, so there is no `conflict` and no line, unless a licence file
+  states one that is not in the list;
+- a licence file with a text that is no known licence's (the terms of Llama, an
+  OpenRAIL) beside a licence that the model, its card or another file states:
+  that licence is declared, as written when it is no SPDX id (`llama3`), and none
+  is concluded, with one `WARNING:` for each such file
+  ([`license-ambiguous/custom-text`](message-codes-licences.md#license-ambiguouscustom-text)).
+  A project's licence is concluded beside such a text. When nothing else states a
+  licence, the text is declared;
 - a placeholder (`other`, `unknown`) gives way to the licence that the files
   declare, with one `INFO:`.
 

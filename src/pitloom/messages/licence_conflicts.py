@@ -23,6 +23,7 @@ from pitloom.messages._license_conflict import (
 )
 from pitloom.messages._license_file_conflict import (
     CONCLUSION_DROPPED_LINE,
+    CONCLUSION_REFUSED_LINE,
     FILE_DIFFERS_LINE,
     FILES_DIFFER_LINE,
     LICENSE_FILE_CONFLICT,
@@ -33,6 +34,7 @@ from pitloom.messages._license_file_conflict import (
 
 __all__ = [
     "CONCLUSION_DROPPED_LINE",
+    "CONCLUSION_REFUSED_LINE",
     "CONFLICT_DIFFERS_LINE",
     "CONFLICT_LINE",
     "FILES_DIFFER_LINE",

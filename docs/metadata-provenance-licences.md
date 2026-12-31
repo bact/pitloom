@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-12-30
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -185,6 +185,8 @@ is never compared with a card. A merge that joins a licence a model's SBOM
 concludes with one of a fragment that differs, or whose text or element is in no
 document merged, drops the conclusion, with one `WARNING:`
 ([`license-conflict/fragment`](message-codes-licence-conflicts.md#license-conflictfragment));
+so does a merge with an SBOM of the model whose provenance says why it concludes
+none (a licence file with a changed text);
 a conflict record is written only where the fragment has one, that is where the
 model file itself states its licence. On the Hub, Pitloom reads the card and not the
 licence in the header of a model file.

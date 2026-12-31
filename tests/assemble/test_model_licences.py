@@ -112,6 +112,13 @@ def _conflicts(sbom: str) -> list[dict[str, Any]]:
 
 
 _OWN_TEXT = _OWN.decode().strip()
+_LLAMA = (
+    b"LLAMA 3 COMMUNITY LICENSE AGREEMENT\n"
+    b"Agreement means the terms for use of the Llama Materials set forth herein.\n"
+    b"You may not use them with more than 700 million users.\n"
+)
+_BESIDE = "beside the model named, not read"
+_BLOCKED = "WARNING license-ambiguous/custom-text"
 
 
 @pytest.mark.parametrize(
@@ -164,6 +171,62 @@ _OWN_TEXT = _OWN.decode().strip()
             (["MIT"], ["MIT"], "sole-statement"),
             ["INFO", "INFO metadata-no-effect/placeholder"],
         ),
+        # a text of its own beside a licence stated: nothing is concluded
+        ("MIT", {"LICENSE": _OWN}, (["MIT"], [], None), [_BLOCKED]),
+        ("llama3", {"LICENSE": _LLAMA}, (["llama3"], [], None), [_BLOCKED]),
+        ("MIT", {"LICENSE": b"Acme Model License"}, (["MIT"], [], None), [_BLOCKED]),
+        ("MIT", {"LICENSE": b"Dual"}, (["MIT"], [], None), [_BLOCKED]),
+        (
+            "GPL-2.0",
+            {"LICENSE": _OWN, "LICENSE_B": _LLAMA},
+            (["GPL-2.0"], [], None),
+            [_BLOCKED, _BLOCKED],
+        ),
+        (
+            "MIT",
+            {"LICENSE": MIT_TEXT, "LICENSE_B": _OWN},
+            (["MIT"], [], None),
+            ["INFO", _BLOCKED],
+        ),
+        (
+            None,
+            {"LICENSE": MIT_TEXT, "LICENSE_B": _OWN},
+            (["MIT"], [], None),
+            ["INFO", _BLOCKED],
+        ),
+        (
+            "unknown",
+            {"LICENSE": MIT_TEXT, "LICENSE_B": _OWN},
+            (["MIT"], [], None),
+            ["INFO", "INFO metadata-no-effect/placeholder", _BLOCKED],
+        ),
+        # the difference is the one warning
+        (
+            "MIT",
+            {"LICENSE": APACHE_TEXT, "LICENSE_B": _OWN},
+            (["Apache-2.0", "MIT"], [], None),
+            [
+                "INFO",
+                "INFO license-ambiguous/custom-text",
+                "WARNING license-conflict/license-file",
+            ],
+        ),
+        (
+            None,
+            {"LICENSE": _OWN, "LICENSE_B": _LLAMA},
+            (sorted([_OWN_TEXT, _LLAMA.decode().strip()]), [], None),
+            ["INFO license-ambiguous/custom-text"] * 2,
+        ),
+        # one that says nothing of its own leaves the conclusion
+        *(
+            ("MIT", {"LICENSE": text}, (["MIT"], ["MIT"], "sole-statement"), said)
+            for text, said in (
+                (b"Copyright 2024 Acme\n", ["INFO"]),
+                (b"n/a", ["INFO"]),
+                (b"\0\1" * 80, ["INFO"]),
+                (b" \n", []),
+            )
+        ),
         # a file that gives nothing leaves the placeholder as it was
         ("other", {"LICENSE": b"see the website"}, (["other"], [], None), None),
         ("MIT", {"NOTICE": APACHE_TEXT}, (["MIT"], ["MIT"], "sole-statement"), []),
@@ -178,6 +241,20 @@ _OWN_TEXT = _OWN.decode().strip()
         "own-text",
         "other-own-text",
         "placeholder",
+        "stated-own-text",
+        "no-id-own-text",
+        "stated-own-short",
+        "stated-own-word",
+        "stated-two-own",
+        "agree-own-text",
+        "file-own-text",
+        "placeholder-own-text",
+        "differ-own-text",
+        "two-own",
+        "copyright-only",
+        "file-placeholder",
+        "binary",
+        "blank",
         "file-of-nothing",
         "notice",
     ],
@@ -308,9 +385,17 @@ def _cli_git_file(tmp: Path, mp: pytest.MonkeyPatch) -> str:
     ],
 )
 def test_a_folder_has_its_files_and_a_file_named_has_none(
-    route: _Route, expected: _Said, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    route: _Route,
+    expected: _Said,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    assert _said(route(tmp_path, monkeypatch)) == expected
+    with caplog.at_level("INFO", logger="pitloom"):
+        assert _said(route(tmp_path, monkeypatch)) == expected
+    beside = [m for r in caplog.records if _BESIDE in (m := r.getMessage())]
+    assert len(beside) == (expected == _ALONE)
+    assert all("LICENSE: licence file" in line for line in beside)
 
 
 def _project(tmp: Path) -> Path:

@@ -107,6 +107,41 @@ def test_the_authors_conclusion_stands_beside_a_card_that_differs(
         assert license_targets(graph, ("hasConcludedLicense",)) == ["ISC"]
 
 
+@pytest.mark.parametrize(
+    "text",
+    [MIT_TEXT.replace(b"free of charge", b"for a fee"), b"Acme terms. " * 30],
+    ids=["changed", "own"],
+)
+def test_a_conclusion_that_one_document_refused_does_not_come_back(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, text: bytes
+) -> None:
+    """One SBOM of a model with its licence files, one of its file alone."""
+    _, _, package = _parts(tmp_path, "mit", "MIT")
+    (tmp_path / "m" / "LICENSE").write_bytes(text)
+    parts = tmp_path / "folder.json", tmp_path / "file.json"
+    for part, source in zip(parts, ("m", "m/m.safetensors"), strict=True):
+        generate_model_sbom(tmp_path / source, output_path=part)
+    alone = merge_files(tmp_path, [parts[1]])
+    assert license_targets(alone, ("hasConcludedLicense",)) == ["MIT"]
+    author = concluding(tmp_path, package, "ISC")
+    said = author.read_text(encoding="utf-8").replace(
+        "software_Package", "ai_AIPackage"
+    )
+    author.write_text(said.replace('"demo"', '"m"'), encoding="utf-8")
+    for files in itertools.permutations(parts):
+        caplog.clear()
+        with caplog.at_level(logging.INFO, logger="pitloom"):
+            graph = merge_files(tmp_path, files)
+        assert license_targets(graph, ("hasDeclaredLicense",)) == ["MIT"]
+        assert not license_targets(graph, ("hasConcludedLicense",))
+        assert [m for c, m in coded(caplog) if c == _CODE] == [
+            f"Merge: ELEMENT={package}: licence concluded by Pitloom dropped, as "
+            "another document concludes none and says why; dropped 'MIT'"
+        ]
+        graph = merge_files(tmp_path, [*files, author])
+        assert license_targets(graph, ("hasConcludedLicense",)) == ["ISC"]
+
+
 _MODEL, _LICENCE, _MIT, _ACME = (f"https://e.org/{n}" for n in ("m", "l", "t", "a"))
 
 

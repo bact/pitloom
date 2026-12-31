@@ -258,3 +258,16 @@ entries are in
   License` too. The text is the `note` of `dependency-licence-files` in
   `core/_licence_list_rows.py`; change it there and regenerate the page.
   *Found 2026-12-29, reading the user pages.*
+- [ ] **A licence file beside a model in a wheel is not read and not said (low).**
+  `loom wheel`, and `loom embed-wheel` with no `--project-dir`: a
+  `demo/weights/LICENSE` beside the model leaves the model with its own licence
+  concluded, with no line; with the project directory it is compared.
+  *Found 2026-12-31, review.*
+- [ ] **Some names of licence files are passed over in silence (low).** `LICENSE`
+  beside `license` on a case-sensitive disk (one is read), and a `LICENSE` that is
+  a directory or a FIFO. The choice of names is shared by all routes
+  (`_license_file_name.py`). *Found 2026-12-31, review.*
+- [ ] **A model whose licence is no SPDX id, beside a listed text (low).** A header
+  `llama3` and an Apache-2.0 `LICENSE` in the folder: `llama3` is passed over with an
+  `INFO:` and Apache-2.0 concluded, by the rule for a project's `Dual`. For a
+  model such a name is often a licence. *Found 2026-12-31.*

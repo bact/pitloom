@@ -17,7 +17,8 @@ not matter.
 Two conclusions that are both Pitloom's (two of its SBOMs merged) both stay.
 Pitloom's conclusion for a model goes too, with one ``WARNING:``, where another
 document, such as the fragment of ``loom enrich``, declares a licence that
-differs (:mod:`pitloom.assemble.spdx3._fragments_model_licences`).
+differs, or concludes none of the same and says why
+(:mod:`pitloom.assemble.spdx3._fragments_model_licences`).
 
 See also: :mod:`pitloom.extract._license_root` (Pitloom's conclusion) and
 :mod:`pitloom.assemble.spdx3._fragments_unify` (the caller).
@@ -32,7 +33,10 @@ from functools import partial
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_licence_records import LicenceRecords
-from pitloom.assemble.spdx3._fragments_model_licences import models_that_differ
+from pitloom.assemble.spdx3._fragments_model_licences import (
+    models_that_differ,
+    refusals_of,
+)
 from pitloom.assemble.spdx3._fragments_refs import _endpoint_id
 from pitloom.assemble.spdx3._license_record import without_conclusion
 from pitloom.assemble.spdx3._provenance_comment import (
@@ -53,7 +57,11 @@ from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract._license_root import DECLARED_KEY
 from pitloom.messages import emit
 from pitloom.messages.fragment_merges import say_conclusion_replaced
-from pitloom.messages.licence_conflicts import LICENSE_FRAGMENT_CONFLICT
+from pitloom.messages.licence_conflicts import (
+    CONCLUSION_DROPPED_LINE,
+    CONCLUSION_REFUSED_LINE,
+    LICENSE_FRAGMENT_CONFLICT,
+)
 
 __all__ = ["PitloomConclusions"]
 
@@ -237,12 +245,15 @@ class PitloomConclusions:
         self._ours: dict[int, spdx3.Relationship] = {}
         #: Pitloom's conflict records of a licence.
         self.records = LicenceRecords()
+        #: What says why a document concludes no licence for a model.
+        self._refusals: list[spdx3.Annotation] = []
         self.open_document(exporter.object_set.objects)
 
     def open_document(self, objects: Iterable[spdx3.SHACLObject]) -> None:
         """Note the relationships of *objects*, one document's as read,
         that are to a licence its provenance says Pitloom concluded."""
         self.records.open_document(objects)
+        self._refusals += refusals_of(objects)
         found = _conclusions_of(objects)
         if not found:
             return
@@ -287,7 +298,8 @@ class PitloomConclusions:
         """Drop from the merged graph each licence Pitloom concluded for an
         element that a conclusion not Pitloom's, of another licence, is
         stated for, or for a model that a licence that differs is declared
-        for; and settle the conflict records of each that has one.
+        for or that a document concludes none for; and settle the conflict
+        records of each that has one.
         *roots*: the elements the finished document is to root, which stay."""
         objects = self._exporter.object_set.objects
         by_id = self._exporter.object_set.obj_by_id
@@ -297,6 +309,7 @@ class PitloomConclusions:
         dropped: list[spdx3.Relationship] = []
         concluded = _conclusions_of(objects)
         differing = self._models_that_differ(concluded)
+        refused = {str(_endpoint_id(one.subject)) for one in self._refusals}
         none_left: set[str] = set()
         for subject, rels in concluded.items():
             values = {
@@ -309,11 +322,14 @@ class PitloomConclusions:
                 say_conclusion_replaced(
                     log, spdx_id=subject, kept=_shown(stated), dropped=_shown(lost)
                 )
-            elif mine and subject in differing:
+            elif mine and (subject in differing or subject in refused):
                 emit(
                     log,
                     LICENSE_FRAGMENT_CONFLICT,
                     logging.WARNING,
+                    line=CONCLUSION_DROPPED_LINE
+                    if subject in differing
+                    else CONCLUSION_REFUSED_LINE,
                     spdx_id=subject,
                     dropped=_shown(lost),
                 )

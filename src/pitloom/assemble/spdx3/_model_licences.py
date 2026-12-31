@@ -12,12 +12,18 @@ or its card), and those of the licence files of its folder.
   that differs from the model file: each is declared and none concluded. So is
   the licence of a file that agrees with none of them, said in one
   ``WARNING:``.
+- A file in words of its own beside any other licence: that licence is
+  declared and none concluded, for the words may be the model's licence
+  (:func:`_beside_own_words`).
 
 See also: :mod:`pitloom.extract._model_licence_files` (which files are read),
 :mod:`pitloom.assemble.spdx3._ai_licence` (the elements of these licences).
 """
 
 from __future__ import annotations
+
+import logging
+from collections.abc import Sequence
 
 from pitloom.assemble.spdx3._license_package_claims import (
     licence_claim_value,
@@ -28,9 +34,15 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim_entry import claims_entry
 from pitloom.core.invocation import called_by_script
 from pitloom.core.licence_claims import licence_claims
+from pitloom.core.license_text_ref import is_plain_text, reading_key
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import LicenceFilesRead
-from pitloom.extract._license_conclude import DEFAULT_CONVENTION, Convention
+from pitloom.extract._license_conclude import (
+    DEFAULT_CONVENTION,
+    NO_CONVENTION,
+    Convention,
+)
+from pitloom.extract._license_notice import without_copyright_lines
 from pitloom.extract._license_root import (
     DECLARED_KEY,
     RootLicence,
@@ -40,20 +52,30 @@ from pitloom.extract._license_root import (
 from pitloom.extract._license_root_file_conflict import say_differing_file
 from pitloom.extract._license_root_files import (
     NOTHING_HELD,
+    Outcome,
     outcome_of,
     say_files,
     say_passed_over,
 )
 from pitloom.extract._license_root_outcomes import licence_outcomes
 from pitloom.extract._license_root_read import RootRead, read_alone
+from pitloom.extract._license_statement import NO_MATCH, NOT_READ
 from pitloom.extract._model_licence_conflict import (
     differing_licences,
     model_licence_record,
     names_no_licence_value,
     stated_read,
 )
+from pitloom.messages import emit
+from pitloom.messages.licences import (
+    LICENSE_CUSTOM_TEXT,
+    LICENSE_CUSTOM_TEXT_BLOCKS_LINE,
+    LICENSE_CUSTOM_TEXT_BLOCKS_OPEN_LINE,
+)
 
 __all__ = ["model_licences", "own_licences"]
+
+log = logging.getLogger(__name__)
 
 
 def _further(model: AiModelMetadata) -> tuple[str, ...]:
@@ -89,6 +111,9 @@ def _from_one(
     """The licences of a *model* that states one licence at most, and of its
     *files*, by the rules of a project's. A placeholder (``other``) gives way
     to what the files declare, and is said and recorded as passed over."""
+    beside = _beside_own_words(model, files)
+    if beside is not None:
+        return beside
     value = model.license if (model.license or "").strip() else None
     if value is None or not (files.stated and names_no_licence_value(value)):
         return _by_the_rules(model, value, files, convention)
@@ -100,6 +125,71 @@ def _from_one(
     say_passed_over(passed, instead, model.resolve_name()[0])
     outcomes = licence_outcomes(passed, (), NOTHING_HELD, None)
     return found._replace(outcomes=(*outcomes, *found.outcomes))
+
+
+def _in_own_words(files: LicenceFilesRead) -> list[RootRead]:
+    """Those of *files* whose text is no known licence's, one too short to be
+    any (``Acme Model Licence``) too; not a placeholder, a file with copyright
+    lines only, nor one that is not read as text or was not compared."""
+    reads = (read_alone(one, beside_stated=True) for one in files.stated)
+    return [read for read in reads if read is not None and _is_unrecognised(read)]
+
+
+def _is_unrecognised(read: RootRead) -> bool:
+    """Whether *read*, a licence file, is one of :func:`_in_own_words`."""
+    if names_no_licence_value(read.text.strip()):
+        return False
+    if read.is_value:
+        return True
+    found = read.statement
+    is_short = found.outcome == NOT_READ and found.method != cm.MATCHED
+    return (
+        (found.outcome == NO_MATCH or is_short)
+        and is_plain_text(read.text)
+        and bool(without_copyright_lines(read.text).strip())
+    )
+
+
+def _beside_own_words(
+    model: AiModelMetadata, files: LicenceFilesRead
+) -> RootLicences | None:
+    """The licences of a *model* where one of its *files* is in words of its own
+    and another licence is declared, the model's or that of another file: each
+    declared, none concluded, and each such file said in one line. ``None``
+    where there is no such file, or nothing else that names a licence: its text
+    is then the licence."""
+    own = _in_own_words(files)
+    if not own:
+        return None
+    apart = {read.source for read in own}
+    others = tuple(one for one in files.stated if one.source not in apart)
+    # no variant is chosen for a licence that is not concluded
+    rest = _from_one(model, files._replace(stated=others), NO_CONVENTION)
+    if not rest.declared or names_no_licence_value(rest.declared[0].value):
+        return None
+    settled = rest.concluded or rest.declared[0]
+    beside = licence_claim_value(settled.value) or settled.value
+    _say_own_words(own, beside, is_open=rest.record is None)
+    held = Outcome(blocking=tuple(own), without_them=beside)
+    outcomes = licence_outcomes((), own, held, None)
+    return rest._replace(concluded=None, outcomes=(*rest.outcomes, *outcomes))
+
+
+def _say_own_words(own: Sequence[RootRead], beside: str, *, is_open: bool) -> None:
+    """The line of each file of *own*, with the licence declared *beside* it: a
+    ``WARNING:`` when nothing else leaves the conclusion open (*is_open*)."""
+    for read in own:
+        emit(
+            log,
+            LICENSE_CUSTOM_TEXT,
+            logging.WARNING if is_open else logging.INFO,
+            line=LICENSE_CUSTOM_TEXT_BLOCKS_OPEN_LINE
+            if is_open
+            else LICENSE_CUSTOM_TEXT_BLOCKS_LINE,
+            once=f"{reading_key(read.shown, read.text)}|{beside}|{is_open}",
+            file=read.shown,
+            expression=beside,
+        )
 
 
 def _by_the_rules(

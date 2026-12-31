@@ -21,7 +21,7 @@ values pages.
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`license-ambiguous`](#license-ambiguous) | WARNING, INFO | A package's licence comes from its License :: trove classifiers (no licence field states one), and they name several licences, or its free-text licence field (License: in core metadata, project.license.text) names only part of what they do: MIT beside the MIT and ISC classifiers. Classifiers cannot say whether every licence applies (AND) or the licences offer a choice (OR). | 0.25.0 |
-| [`license-ambiguous/custom-text`](#license-ambiguouscustom-text) | INFO | A licence file holds a text of its own, no licence LicenseID knows (a company's terms). It is the licence when license.file names it or nothing else states one: no metadata, no other file, not the PyPI record of a dependency. | 0.26.0 |
+| [`license-ambiguous/custom-text`](#license-ambiguouscustom-text) | WARNING, INFO | A licence file holds a text of its own, no licence LicenseID knows (a company's terms). It is the licence when license.file names it or nothing else states one: no metadata, no other file, not the PyPI record of a dependency. | 0.26.0 |
 | [`license-ambiguous/family`](#license-ambiguousfamily) | INFO | One source of a project's or a dataset's licence names only a family of licences (BSD License, the trove classifier's name) and another names a licence of it (BSD-3-Clause), by LicenseID's families: setup.py and setup.cfg, the declared metadata and an installed .dist-info or .egg-info, an sdist's PKG-INFO and its pyproject.toml, or two references of a model to one dataset. | 0.26.0 |
 | [`license-ambiguous/near-miss`](#license-ambiguousnear-miss) | WARNING, INFO | The text of a licence file, or one that the metadata holds (license.text, a wheel's METADATA), is closest to a listed licence, but is not its text: LicenseID does not find it whole, or finds it with other words, of which the line names the first. A term may be changed; or only a name is filled in or a word misspelt; or the file is another version, holds other licences too, or is a list of notices. The line names that licence, also when the package states it. A WARNING when the package then has no concluded licence, an INFO when it has one all the same, and for a dependency (said with -v only). | 0.26.0 |
 | [`license-ambiguous/notice`](#license-ambiguousnotice) | INFO | A licence file holds only a notice or a fragment of the licence LicenseID ranks first (under 0.8 of that licence's text): a header that points to the licence (the Apache 2.0 notice) or a sentence of it, beside other words (the whole notice, or a part of it that names the licence, declares it when a project's or a dependency's file holds nothing more but copyright lines). Such a file names that licence only when the package states it or a licence with the same text; here it states none, or another. | 0.25.2 |
@@ -64,26 +64,30 @@ values pages.
 
 ### `license-ambiguous/custom-text`
 
-- **Level**: INFO.
+- **Level**: WARNING, INFO.
 - **Means**: A licence file holds a text of its own, no licence LicenseID knows
   (a company's terms). It is the licence when license.file names it or nothing
   else states one: no metadata, no other file, not the PyPI record of a
   dependency.
-- **SBOM effect**: none: the SBOM states what the input holds.
+- **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Declared the text as a custom licence, under a LicenseRef-
   made from it, and concluded none. When the line says none is read from it,
   another licence file is read as the licence named: declared that one and
-  concluded none, for the package's may be either. Said once per file, text and
-  outcome per process.
-- **Nothing to do**: Nothing to do when the text is the author's own. If it is a
-  listed licence in other words, the author states the licence in
-  project.license as an SPDX license expression, and generates again.
+  concluded none, for the package's may be either. A WARNING is of an AI model,
+  whose metadata, card or another file states the licence named. Said once per
+  file, text and outcome per process.
+- **Tell the user**: Nothing to do for an INFO when the text is the author's
+  own. If it is a listed licence in other words, the author states the licence
+  in project.license as an SPDX license expression, and generates again. For a
+  WARNING, tell the user which file it is; only the model's publisher can say
+  which licence applies.
 - **Lines**:
 
   ```text
   INFO: FILE=<file>: no known licence's text; declared as <expression>, none concluded [license-ambiguous/custom-text]
   INFO: FILE=<file>: no known licence's text; declared as <expression> [license-ambiguous/custom-text]
   INFO: FILE=<file>: no known licence's text; none read from it, and none concluded beside <expression> [license-ambiguous/custom-text]
+  WARNING: FILE=<file>: no known licence's text; none read from it, and none concluded beside <expression> [license-ambiguous/custom-text]
   ```
 
 ### `license-ambiguous/family`

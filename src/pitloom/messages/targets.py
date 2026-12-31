@@ -38,6 +38,7 @@ from pitloom.messages._input_not_found import (
     WHEEL_PATTERN_TOO_DEEP_LINE,
 )
 from pitloom.messages._input_not_found_say import (
+    MODEL_DIRECTORY_KIND,
     MODEL_FILE_KIND,
     input_exists,
     input_not_found,
@@ -135,6 +136,7 @@ __all__ = [
     "PROJECT_MODEL_COPY_LINE",
     "PROJECT_MODEL_SEVERAL_LINE",
     "MODEL_FILES_LINES",
+    "MODEL_DIRECTORY_KIND",
     "MODEL_FILE_KIND",
     "NAMED_NOT_A_MODEL_LINE",
     "NOT_A_WHEEL_LINE",

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-30
-Last-Modified: 2026-12-30
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -26,10 +26,10 @@ is concluded.
 | Wheel, `loom wheel` | `License-Expression`/`License` of its `METADATA`, the `License ::` classifiers | its [licence files](licence-files.md#names-of-licence-files) right in `.dist-info/licenses/` or in `.dist-info`, and any other file there that a `License-File` header names; none in a sub-folder | As for a project directory. |
 | Wheel, `loom embed-wheel` with `--project-dir` | the wheel's `METADATA`, as above | the wheel's, as above, and the project directory's, as for a project | As for a project directory. |
 | Dependency (installed, in a project SBOM or `loom env`) | installed `License-Expression`/`License`, then `License ::` classifiers, then the PyPI record | its `License-File` entries (under `.dist-info/licenses/`, else at the `.dist-info` root; with none, the [licence files](licence-files.md#names-of-licence-files) at that root), only when the first of these that is stated names no SPDX licence, or is several classifiers of which one names none; always with `read-dependency-license-files` | A **declared** licence each, as for a project directory. |
-| Model file, `loom model <file>` | the [licence key](licence-lists.md) of the model file; with `--enrich` (or `loom enrich`) the `license` of the `README.md` or `MODEL_CARD.md` beside it too | none: a `LICENSE` beside one file may be of something else | - |
+| Model file, `loom model <file>` | the [licence key](licence-lists.md) of the model file; with `--enrich` (or `loom enrich`) the `license` of the `README.md` or `MODEL_CARD.md` beside it too | none: a `LICENSE` beside one file may be of something else; one `INFO:` names it | - |
 | Model folder, `loom model <folder>`, or a folder of a Git repository | as for a model file | always, every [licence file](licence-files.md#names-of-licence-files) right in the folder given, and right in the model where that is a directory in it (a SavedModel, an `.mlpackage`), and no `CITATION.cff` or `codemeta.json`; none in a sub-folder or in the folder above | A **declared** licence each, as for a project directory. Beside several stated licences, only one that differs from them all. |
 | Model in a project, on each route that reads the project directory | as for a model file | always, the same files right in the folder that holds the model, unless that is the project directory itself or has an `__init__.py`: those are the project's. Those right in a model that is a directory (a SavedModel, an `.mlpackage`) too, wherever it is | As for a model folder. |
-| Model in a wheel (`loom wheel`, `loom embed-wheel`) | the licence key of the model file | none (`loom env` lists no model) | - |
+| Model in a wheel (`loom wheel`, `loom embed-wheel`) | the licence key of the model file | none, with no line (`loom env` lists no model) | - |
 | Hugging Face Hub model | the model card's `license`, each of a list | `LICENSE`, `LICENCE`, `COPYING` (bare, `.txt` or `.md`) and `NOTICE` that the repository lists, only when the card states no licence or a vague one (`other`, `custom`, `unknown`, `unlicensed`, `n/a`) | The **declared** licence. Each file is read as text (rule 1 does not apply), and nothing counts as stated, so a notice alone gives none. |
 | Dataset | of a Hub model: the dataset card's `license`, from the Hub; of a `loom` library call: the licence the caller gives, else that of a Croissant file it names or of the dataset card in the dataset's directory | none | - |
 
@@ -42,6 +42,7 @@ disk.
 | File | Why |
 | --- | --- |
 | the licence file at the top of a Git repository, for a model folder below it | it may be of the code. The model's folder states the model's licence; a model at the top is read with the files there |
+| a link in a model folder given to a file out of that folder | the folder is the model; with the project given, the project is the bound, and the link is read |
 | a licence file in a sub-folder of a project or of a model folder | it may be of the part in that sub-folder |
 | `NOTICE`, beside a project, a dependency or a local model | it lists attributions, which name the licences of others |
 | the licences of bundled code (`LICENSE-third-party.txt`, a `vendor` folder) | they are of another component |
