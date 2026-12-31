@@ -19,6 +19,7 @@ from licenseid import LicenseDetector, get_default_db_path
 from licenseid.comparetypes import TextRun
 
 from pitloom.extract._license_changed_words import is_changed_run, word_check
+from pitloom.extract._license_optional_words import with_appendix, without_harmless
 from pitloom.extract._license_statement import (
     ID,
     NEAR_MISS,
@@ -35,8 +36,12 @@ _GPL2 = (_TEXTS / "pylint-4.1.1-LICENSE").read_text(encoding="utf-8")
 _APACHE = (_TEXTS / "types-setuptools-84.2.0.20261122-LICENSE").read_text(
     encoding="utf-8"
 )
-_LINE = "one line to give the program s name and an idea of what it does copyright c"
-_DOES = ("header only library", "count days", "for use in servers", "sell tickets")
+_NUMPY = (_TEXTS / "numpy-2.5.5-LICENSE").read_text(encoding="utf-8")
+_GNU = {
+    "GPL-2.0-only": _GPL2,
+    "GPL-3.0-only": _NUMPY[_NUMPY.index("GNU GENERAL PUBLIC LICENSE") :],
+    "LGPL-2.1-only": (_TEXTS / "astroid-4.3.2-LICENSE").read_text(encoding="utf-8"),
+}
 _VERSION_WORDS = "affero any but general gnu lesser library not".split()
 _LATER = "or at your option any later version"
 
@@ -71,14 +76,7 @@ def _run(licence: str, file: str, **fields: object) -> TextRun:
         (_run("", "personal license only"), True),
         (_run("", "evaluation version only"), True),
         (_run("", "it is under the license only"), False),
-        # what a tool does, in the line for it, or beside the notice
-        *((_run(_LINE, f"foo {does}"), False) for does in _DOES),
-        (_run(_LINE, "foo for academic use only"), True),
-        (_run(_LINE, "foo for research purposes only"), True),
-        (_run(_LINE, "foo for noncommercial work"), True),
-        (_run(_LINE, "foo only for members"), True),
-        (_run(_LINE, "foo is not for sale"), True),
-        (_run(_LINE, "foo must not be used at work"), True),
+        # a sentence beside the notice
         (_run("", "it uses zlib you must have python 3"), False),
         (_run("", "you must not copy it"), True),
         (_run("", "you shall not copy it"), True),
@@ -88,6 +86,14 @@ def _run(licence: str, file: str, **fields: object) -> TextRun:
         *((_run("", f"it is version 2 {word} only"), False) for word in _VERSION_WORDS),
         (_run("it may not", "you may not for"), False),
         (_run("", "version 2 only for research purposes"), True),
+        (_run("", "version 2 only for students"), True),
+        (_run("", "version 2 but not for companies"), True),
+        (_run("", "version 2 only by members"), True),
+        (_run("", "of this version only to members"), True),
+        (_run("", "it is agpl only"), False),
+        (_run("", "it is for no later version"), False),
+        (_run("", "it is for any version"), False),
+        (_run("", "a purpose"), True),
         (_run("", "you may not license it"), True),
         # no limit, or another's word
         (_run("an idea", "a brief idea"), False),
@@ -168,6 +174,35 @@ def test_a_limit_as_its_own_sentence(detector: LicenseDetector) -> None:
         assert not word_check(detector, text, licence).is_changed
 
 
+def _program(text: str, line: str) -> str:
+    return _with(text, r"<one\s+line\s+to\s+give[^>]*>", line)
+
+
+@pytest.mark.parametrize("licence", ["GPL-2.0-only", "GPL-3.0-only", "LGPL-2.1-only"])
+@pytest.mark.parametrize(
+    ("line", "is_changed"),
+    [
+        ("Foo, a tool for use in web servers", False),
+        ("foo: a header only library", False),
+        ("Foo, a permission manager", False),
+        ("Foo, a brief tool to track cost", False),
+        ("Foo - a program to count the cost\n    of cloud use", False),
+        ("Foo, a server that never stops", False),
+        ("Foo, for academic use only", True),
+        ("Foo, for research purposes only", True),
+        ("Foo - commercial use is forbidden", True),
+        ("Foo, resale prohibited", True),
+        ("Foo, never to be sold", True),
+        ("Foo\n    Copyright (C) 2020 Ann\n\n    Not for sale.", True),
+    ],
+)
+def test_the_line_that_says_what_the_program_does(
+    detector: LicenseDetector, licence: str, line: str, is_changed: bool
+) -> None:
+    text = _program(_GNU[licence], line)
+    assert word_check(detector, text, licence).is_changed is is_changed
+
+
 def _twice(text: str, words: str) -> str:
     return f"{text}\n\nCopyright 2020 Foo Authors\n\n{words}\n"
 
@@ -204,3 +239,43 @@ def test_another_licence_in_place_of_the_appendix(detector: LicenseDetector) -> 
     assert found.is_changed and found.licence is None
     assert found.file is not None
     assert "Permission is" in found.file and len(found.file) < 80
+
+
+_TWELVE = "one two three four five six seven eight nine ten eleven twelve"
+
+
+@pytest.mark.parametrize(
+    ("passage", "start", "place", "kept"),
+    [
+        # given twice, its first the licence's own
+        (_TWELVE, 0, "optional", ""),
+        # too short to tell
+        (_TWELVE.removesuffix(" twelve"), 0, "optional", None),
+        # words added at both places stay, and all of a passage that is half added
+        (f"{_TWELVE} end", 5, "optional", "one two three four five"),
+        (f"{_TWELVE} end", 7, "optional", None),
+        # elsewhere than in an optional part
+        (_TWELVE, 0, "inside", None),
+    ],
+)
+def test_the_words_of_a_passage_given_twice(
+    passage: str, start: int, place: str, kept: str | None
+) -> None:
+    """Those that the licence has at one place are cut from the run at the other."""
+    text = f"{passage}. New: {passage}"
+    at = text.rindex(passage)
+    run = _run("", passage, start=at, end=len(text), place=place)
+    first = _run("", "", start=0, end=len(" ".join(passage.split()[:start])))
+    cut = without_harmless([first, run], text)[1]
+    assert cut["file_words"] == (run["file_words"] if kept is None else kept)
+
+
+@pytest.mark.parametrize(
+    ("end", "place"), [(9, "optional"), (10, "after"), (None, "after")]
+)
+def test_what_is_added_before_the_end_is_of_the_appendix(
+    end: int | None, place: str
+) -> None:
+    run = _run("", "never", start=4, end=end, place="after")
+    assert with_appendix([run], 10)[0]["place"] == place
+    assert with_appendix([run], None) == [run]

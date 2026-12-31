@@ -328,8 +328,8 @@ entries are in
 - [ ] **A harmless sentence with a word of limit in a `how to apply` is a near miss
   (low).** `Foo includes libbar, used with permission of Bar Inc.` in that of a GNU
   licence, `Commercial support is available.` in that of Apache-2.0: a word counts
-  there, not a phrase, but in the line that says what the program does. None in 9,443
-  real texts. *Found 2026-12-31, review.*
+  there, not a phrase, but in the line that says what the program does (in an HTML
+  file there too). None in 9,443 real texts. *Found 2026-12-31, review.*
 - [ ] **A GPL-2.0 text whose notice is given for two holders is a near miss (low).**
   LicenseID takes the second notice into the address of the Free Software Foundation, a
   filled variable, not an optional part. *Found 2026-12-31, review.*
