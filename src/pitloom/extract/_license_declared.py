@@ -52,6 +52,8 @@ __all__ = [
 
 #: One id of a licence expression.
 _ID: Final = re.compile(r"[A-Za-z0-9.+-]+")
+#: The exception of an expression, in a deprecated id too (``-with-GCC-exception``).
+_EXCEPTION: Final = re.compile(r"(?i)[ -]with[ -][\w.-]+")
 
 
 def tells_another_licence(
@@ -199,19 +201,22 @@ class DeclaredLicences:
         said = str(again.expression)
         if said not in self._named:
             self._named[said] = not self._expressed.all_differ_from(again) or (
-                self._unread.may_be(again) and not self._has_other_version(said)
+                self._unread.may_be(again) and not self._lack_a_part_of(said)
             )
         return not self._named[said]
 
-    def _has_other_version(self, licence: str) -> bool:
-        """Whether expressions of these state the licence of *licence*, an id, and
-        none its version (``GPL-2.0`` for ``GPL-3.0-or-later``): a name with no
-        version beside them (``GNU GPL``) does not tell that it is meant."""
-        kind = licence.partition("-")[0]
-        same = [
-            i for i in _ID.findall(self._expressions) if i.partition("-")[0] == kind
-        ]
-        return bool(same) and not versions_of(licence) <= versions_of(" ".join(same))
+    def _lack_a_part_of(self, licence: str) -> bool:
+        """Whether no expression of these has the exception that *licence*, an
+        expression, has; or some state its first licence and none the version
+        (``GPL-2.0`` for ``GPL-3.0-or-later``): a name that tells neither beside
+        them (``GNU GPL``) does not say that it is meant."""
+        held = self._expressions
+        if _EXCEPTION.search(licence) and not _EXCEPTION.search(held):
+            return True
+        first = _EXCEPTION.sub("", licence)
+        kind = first.partition("-")[0]
+        same = [one for one in _ID.findall(held) if one.partition("-")[0] == kind]
+        return bool(same) and not versions_of(first) <= versions_of(" ".join(same))
 
     def are_named_by(self, text: str) -> bool:
         """Whether *text* is the name of one of these (:func:`is_name_of`)."""

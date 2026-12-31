@@ -28,6 +28,7 @@ from pitloom.extract._license_statement import (
     StatementSource,
     read_statement,
 )
+from pitloom.extract._license_text_match import ask_detector
 from tests._installed_dependency import demo_project, install, package_id
 from tests._root_licence import (
     LGPL3_TEXT,
@@ -244,6 +245,49 @@ def test_a_name_with_no_version_does_not_settle_two(
     found = said(ROUTES[route](tmp_path, sources))
     assert any(value in sides for sides in found.conflicts) is conflicts
     assert (value in found.declared) is conflicts
+
+
+@pytest.mark.parametrize("route", ["directory", "wheel"])
+@pytest.mark.parametrize("of_text", ["GPL-2.0-only", "GPL-3.0-only"])
+def test_a_name_does_not_settle_an_exception(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, route: str, of_text: str
+) -> None:
+    """The exception that the value states is not lost for the classifier."""
+    name = "License :: OSI Approved :: GNU General Public License (GPL)"
+    value = "GNU General Public License, version 2 with Classpath exception"
+    text = ask_detector(lambda d: d.db.get_search_text(of_text))
+    assert text
+    sources = Sources(
+        f'license = {{text = "{value}"}}\nclassifiers = ["{name}"]\n',
+        f"License: {value}\nClassifier: {name}\n",
+        {"LICENSE": text.encode()},
+    )
+    found = said(ROUTES[route](tmp_path, sources))
+    assert value in found.declared and found.concluded == []
+    assert any(value in sides for sides in found.conflicts)
+    assert [r for r in caplog.records if r.levelname == "WARNING"]
+
+
+@pytest.mark.parametrize(
+    ("value", "beside", "another"),
+    [
+        ("GNU GPL v3 with GCC exception", "GPL-3.0-only", True),
+        ("GNU GPL v3 WITH Classpath-exception-2.0", "GPL-3.0-only", True),
+        (
+            "GNU GPL v3 WITH Classpath-exception-2.0",
+            "GPL-3.0-only WITH Classpath-exception-2.0",
+            False,
+        ),
+        (
+            "GNU GPL v2 WITH Classpath-exception-2.0",
+            "GPL-3.0-only WITH Classpath-exception-2.0",
+            True,
+        ),
+    ],
+)
+def test_an_exception_beside_a_name(value: str, beside: str, another: bool) -> None:
+    declared = [_statement("GNU General Public License"), _statement(beside)]
+    assert names_another_licence(_statement(value), declared) is another
 
 
 @pytest.mark.parametrize(
