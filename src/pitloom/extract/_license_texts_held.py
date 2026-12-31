@@ -29,7 +29,7 @@ from licenseid import LicenseDetector
 
 from pitloom.core.internal_error import reraise_internal
 from pitloom.extract._license_changed_words import WordCheck, word_check
-from pitloom.extract._license_variant import listed_id
+from pitloom.extract._license_variant import listed_id, variant_twins
 from pitloom.extract._licenseid_relay import relay_licenseid_warnings
 from pitloom.messages.files import Cap
 
@@ -228,8 +228,10 @@ def checked_apart(
 
 
 def _listed(licences: Iterable[str], but: str) -> list[str]:
-    """The List ids of *licences*, once each, without the one of *but*."""
-    return [one for one in dict.fromkeys(map(listed_id, licences)) if one != but]
+    """The List ids of *licences*, once each, without the one of *but*, of either
+    variant: ``-only`` and ``-or-later`` have one text."""
+    own = {but, *variant_twins(but)}
+    return [one for one in dict.fromkeys(map(listed_id, licences)) if one not in own]
 
 
 def _without_others(

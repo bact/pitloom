@@ -19,9 +19,9 @@ from __future__ import annotations
 import logging
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import replace
-from typing import TYPE_CHECKING, Final
 
 from pitloom.extract._license_changed_words import WordCheck
+from pitloom.extract._license_closest import if_closest, part_of
 from pitloom.extract._license_relation import holds_licence, terms_of
 from pitloom.extract._license_root_read import RootRead
 from pitloom.extract._license_statement import (
@@ -42,33 +42,24 @@ from pitloom.extract._license_texts_held import (
     CompareBudget,
     checked_among,
     checked_apart,
-    checked_words,
     whole_texts,
 )
-from pitloom.extract._license_variant import listed_id
-from pitloom.extract._licenseid_relay import relay_licenseid_warnings
 from pitloom.messages.files import Cap, warn_over_comparison
-
-if TYPE_CHECKING:
-    from licenseid import LicenseDetector
 
 log = logging.getLogger(__name__)
 
 __all__ = ["with_changed_texts"]
-
-#: How many of the licences ranked for a text a changed one is compared with, to
-#: tell the closest.
-RIVALS: Final = 5
 
 
 def with_changed_texts(
     files: Iterable[RootRead], named: Collection[str]
 ) -> list[RootRead]:
     """*files*, the licence files of one package; each that holds the text of a
-    licence *named* by the metadata with a word changed is a near miss of it.
+    licence *named* by the metadata with a word changed is a near miss of it, if it is
+    not one of another licence already.
 
-    Not when the file has a second copy, unchanged, for LicenseID finds one place
-    of a licence. A changed text of another licence is of code the package
+    Mostly not when the file has a second copy, unchanged, for LicenseID finds one
+    place of a licence. A changed text of another licence is of code the package
     bundles. A file with more text than may be compared leaves the licence open:
     it has the cap (:attr:`~RootRead.over_cap`), which one ``WARNING:`` says."""
     package = CompareBudget(PACKAGE_CAP)
@@ -144,10 +135,10 @@ def _changed_among(
 def _changed_apart(
     read: RootRead, licence: str, held: Collection[str], budget: CompareBudget
 ) -> WordCheck | None:
-    """The words of *licence*, which is none of the whole texts *held* by *read*'s,
-    if a part of it is a changed text of *licence*: no other licence is closer to
-    that part (:func:`_is_closest`). A changed text of a like one (BSD-2-Clause for
-    BSD-3-Clause) is of code the package bundles.
+    """The words of *licence*, which is none of the whole texts *held* by *read*'s, if a
+    part of it is a changed text of *licence*: no other licence is clearly closer
+    (:func:`~pitloom.extract._license_closest.if_closest`). A changed text of a like one
+    (BSD-2-Clause for BSD-3-Clause) is of code the package bundles.
 
     The words may look unchanged: LicenseID marks a change that stands where a name
     may (``the name of`` for ``Neither the name of``) when it reads the part, which
@@ -156,57 +147,18 @@ def _changed_apart(
         lambda detector: checked_apart(detector, read.text, licence, held, budget),
         declared=True,
     )
-    if found is None or found[0].place is None:
+    part = None if found is None else part_of(*found)
+    if found is None or part is None or not budget.take(part.cost):
         return None
-    (words, left), (start, end) = found, found[0].place
-    text, size = left[start:], end - start
-    if words.size > len(text[:size].split()):
-        return None  # more words differ than are there: most are of another text
-    if not budget.take((RIVALS + 1) * len(text)):
-        return None
+    words = found[0]
     closest = ask_detector(
-        lambda detector: _if_closest(
-            detector, text, licence, words._replace(place=(0, size))
-        ),
-        declared=True,
+        lambda detector: if_closest(detector, part, licence, words), declared=True
     )
     if closest is None or closest.is_changed:
         return closest
     source = StatementSource(read.statement.label, read.statement.path)
-    alone = read_statement(text[:size], source)
+    alone = read_statement(part.own, source)
     return closest if alone is not None and alone.outcome == NEAR_MISS else None
-
-
-def _if_closest(
-    detector: LicenseDetector, text: str, licence: str, words: WordCheck
-) -> WordCheck | None:
-    """What differs from *licence*, whose *words* were found where *text* starts,
-    unless another licence is clearly closer: it differs in under half as many words.
-    A term added where a like licence has one of its own is a few words closer to
-    that one. Words that only one of the two places covers count as differing from
-    the other licence.
-
-    The first :data:`RIVALS` that LicenseID ranks for the text are asked. One that
-    starts before *text* is not seen."""
-    # the words of a text above it may have been counted
-    again = checked_words(detector, text, licence)
-    if again.place is not None and again.size < words.size:
-        words = again
-    end = words.place[1] if words.place else len(text)
-    with relay_licenseid_warnings(guesses=False):
-        # as far again is read: another licence may have terms there, and the texts
-        # after it would be ranked before it
-        rows = detector.detect(text[: 2 * end])[:RIVALS]
-    for rival in dict.fromkeys(listed_id(str(row["expression"])) for row in rows):
-        found = checked_words(detector, text, rival)
-        if found.place is None:
-            continue
-        start, rival_end = found.place
-        unread = len(text[:start].split()) + len(text[rival_end:end].split())
-        beyond = len(text[end:rival_end].split())
-        if start < end and 2 * (found.size + unread) < words.size + beyond:
-            return None
-    return words
 
 
 def _as(

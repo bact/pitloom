@@ -114,6 +114,27 @@ release ships.
 
 ### Fixed, Found in review rounds, not yet prioritised
 
+- [x] **A reused licence element's comment names the first source only
+  (S).** Fixed by step 7.3b: the claim is on the file, whoever made the
+  element. A file tag that reuses the package's element records no provenance
+  of its own unless it was normalised. Folded into the licence rules
+  ([license-pr276-followups.md](../license-pr276-followups.md), group B).
+- [x] **A shared licence element keeps the first source's provenance (S).**
+  Fixed by step 7.3b: no licence element holds provenance, and each
+  element with a licence holds its own claim. A
+  `MIT License` classifier and a file tagged `MIT` are one `LicenseExpression`;
+  its resolution notes describe the first source only and
+  the second source's annotation is not written. First-wins is old; the
+  resolver merges more values, so it shows more often. Found in the #359
+  review.
+  *Found 2026-10-27, combined review of #352 to #357.*
+- [x] **Five small gaps of 0.26.1 (S).** *Found 2026-12-28 and 2026-12-29,
+  message reviews.* A dual-licence sentence on one line of a licence file was
+  declared as a licence text: it is read as one on two lines is.
+  `license-expression-invalid` was said of a licence file's text, which has its
+  own line. A changed text beside a whole one that an offer names was not seen.
+  A notice, a tie or several texts in the metadata had no line. The licence list
+  left out `Other/Proprietary License` as a trigger for a dependency's files.
 - [x] **LicenseID reads no id in 14 deprecated ids' List names, and gives
   no List name for an id (S, upstream).** `resolve()` answers `not found` for
   `GNU Free Documentation License v1.3` (`GFDL-1.3`), `GNU Affero General

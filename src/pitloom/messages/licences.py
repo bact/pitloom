@@ -14,13 +14,6 @@ See also: :mod:`pitloom.messages.licence_conflicts`,
 
 from __future__ import annotations
 
-from pitloom.messages._license_db import (
-    DB_MISSING_INFO_LINE,
-    DB_MISSING_LINE,
-    DB_UNUSABLE_LINE,
-    LICENSE_DB_MISSING,
-    LICENSE_DB_UNUSABLE,
-)
 from pitloom.messages._license_expression import (
     AMBIGUOUS_FIELD_LINE,
     AMBIGUOUS_LINE,
@@ -39,6 +32,12 @@ from pitloom.messages._license_family import (
     PROJECT_FAMILY_LINE,
 )
 from pitloom.messages._license_family_say import say_dataset_family, say_project_family
+from pitloom.messages._license_field_text import (
+    NOTICE_FIELD_LINES,
+    SEVERAL_TEXTS_FIELD_LINES,
+    TIE_FIELD_LINES,
+    FieldLines,
+)
 from pitloom.messages._license_file_read import (
     LICENSE_CUSTOM_TEXT,
     LICENSE_CUSTOM_TEXT_BLOCKS_LINE,
@@ -48,6 +47,7 @@ from pitloom.messages._license_file_read import (
     LICENSE_FILE_AS_ANOTHER,
     LICENSE_FILE_AS_STATED,
     LICENSE_FILE_BESIDE_MODEL,
+    LICENSE_FILE_GPL_OF_LGPL,
     LICENSE_FILE_NAMES_LICENSES,
     LICENSE_FILE_NAMES_LICENSES_OPEN,
     LICENSE_FILE_NO_LICENSE,
@@ -82,28 +82,25 @@ from pitloom.messages._license_relationship_invalid import (
     LICENSE_RELATIONSHIP_TO_LINE,
 )
 from pitloom.messages._license_say import (
-    say_license_db_missing,
     say_license_notice,
     say_license_several_texts,
-    warn_license_db_unusable,
 )
 
 __all__ = [
+    "FieldLines",
+    "NOTICE_FIELD_LINES",
+    "SEVERAL_TEXTS_FIELD_LINES",
+    "TIE_FIELD_LINES",
     "AMBIGUOUS_FIELD_LINE",
     "AMBIGUOUS_LINE",
     "AMBIGUOUS_PASSED_LINE",
     "DATASET_FAMILY_LINE",
-    "DB_MISSING_INFO_LINE",
-    "DB_MISSING_LINE",
-    "DB_UNUSABLE_LINE",
     "LICENSE_AMBIGUOUS",
     "LICENSE_CUSTOM_TEXT",
     "LICENSE_CUSTOM_TEXT_BLOCKS_LINE",
     "LICENSE_CUSTOM_TEXT_BLOCKS_OPEN_LINE",
     "LICENSE_CUSTOM_TEXT_CONCLUDED_LINE",
     "LICENSE_CUSTOM_TEXT_LINE",
-    "LICENSE_DB_MISSING",
-    "LICENSE_DB_UNUSABLE",
     "LICENSE_FAMILY",
     "LICENSE_FILE_AS_ANOTHER",
     "LICENSE_FILE_AS_STATED",
@@ -113,6 +110,7 @@ __all__ = [
     "LICENSE_FILE_NO_LICENSE",
     "LICENSE_FILE_NOT_TEXT",
     "LICENSE_FILE_PLACEHOLDER",
+    "LICENSE_FILE_GPL_OF_LGPL",
     "LICENSE_FILE_READ",
     "LICENSE_FILE_VALUE",
     "LICENSE_LFS_CLONE_LINE",
@@ -144,9 +142,7 @@ __all__ = [
     "SEVERAL_TEXTS_BLOCKS_LINE",
     "SEVERAL_TEXTS_LINE",
     "say_dataset_family",
-    "say_license_db_missing",
     "say_license_notice",
     "say_license_several_texts",
     "say_project_family",
-    "warn_license_db_unusable",
 ]

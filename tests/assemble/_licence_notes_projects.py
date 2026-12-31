@@ -167,6 +167,9 @@ def _dependency_files(tmp: Path) -> None:
         ("License: Apache-2.0\n", held, ["Apache-2.0"]),
         (BSD + MIT, {"licenses/LICENSE": APACHE_TEXT},
          ["Apache-2.0", "BSD License", "MIT"]),
+        (MIT + "Classifier: License :: Other/Proprietary License\n",
+         {"licenses/LICENSE": APACHE_TEXT},
+         ["Apache-2.0", "MIT", "Other/Proprietary License"]),
         (MIT + OSI + "ISC License (ISCL)\n", {"licenses/LICENSE": APACHE_TEXT},
          ["ISC", "MIT"]),
         ("", {"LICENSE": MIT_TEXT}, ["MIT"]),  # no License-File header
@@ -272,8 +275,9 @@ CASES: Final[dict[str, Case]] = {
     "dependency-licence-files": (
         "read when its metadata gives no SPDX licence or expression, or one of "
         "several classifiers names only a [family]"
-        "(metadata-provenance-licences.md#families-of-licences) (`BSD License`), "
-        "and always with [`read-dependency-license-files`]"
+        "(metadata-provenance-licences.md#families-of-licences) (`BSD License`) "
+        "or is `Other/Proprietary License`, and "
+        "always with [`read-dependency-license-files`]"
         "(licence-decision-rules.md#what-pitloom-concludes-for-a-dependency); "
         "without the header, files named as those of a project; a `NOTICE` and "
         "the licences of bundled code are left out",
