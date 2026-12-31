@@ -53,8 +53,9 @@ and this project adheres to
   `unknown` as before ([#1036])
 - A file that is no sdist, given as a project, is `[input-not-found]`, no longer
   `[project-not-found]`, on the command line and in the library ([#1036])
-- A wheel's own licence files are read for its licence, as a project's are: one of
-  another licence than `METADATA` states leaves none concluded ([#1042])
+- A wheel's own licence files are read for its licence, as a project's are: one
+  beside a `METADATA` that states none can give it; one of another licence than it
+  states leaves none concluded ([#1042])
 - A licence file with the text or notice of every licence the metadata states, and
   those of bundled code, no longer stops the conclusion, in a project folder too ([#1042])
 - The GPL-3.0 text beside that of LGPL-3.0 no longer stops the conclusion of a
@@ -63,9 +64,10 @@ and this project adheres to
   lines; a changed text after an offer of licences is a near miss ([#1043])
 - A notice, a tie or several texts in `license.text` or a `License` header have one
   line; a file's own text has its file's line, no `license-expression-*` warning ([#1043])
-- A local model has a concluded licence when its file and the licence files of its
-  folder agree, or one alone states it; two that differ leave none ([#1046])
-- `--license-variant` applies to a local model too ([#1046])
+- A model folder, given by name, has a concluded licence when its model file and its
+  licence files agree, or one alone states it; two that differ leave none ([#1046])
+- `--license-variant` applies to a local model too; `generate_model_sbom()` has the
+  parameters `license_variant` and `licence_folder` ([#1046])
 - A merge drops the licence Pitloom concluded for a model when another document
   declares one that differs, or concludes none, with a warning ([#1046])
 - A Hugging Face Hub model's card is compared with the licence files of its
@@ -152,8 +154,8 @@ and this project adheres to
   every file under `auto`: types come from extensions, with a warning ([#1045])
 - `--content-type-detector magika` without a working `magika` also stops
   `loom wheel` and `loom env` before they type an authors file ([#1045])
-- A licence text with a limit for a holder's name (`academic use`, `not for resale`) is
-  a near miss, also at the very end of the text ([#1048])
+- A licence text with a limit in place of a holder's name (`academic use`, `not for
+  resale`) is a near miss, also at the very end of the text ([#1048])
 
 ## [0.26.0] - 2026-12-30
 

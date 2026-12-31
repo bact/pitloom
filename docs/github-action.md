@@ -274,7 +274,9 @@ jobs:
 
       # 1. Build wheel using ANY build backend (Flit, Setuptools, Maturin, etc.)
       - name: Build wheel
-        run: python -m build --wheel
+        run: |
+          python -m pip install build
+          python -m build --wheel
 
       # 2. Generate and embed PEP 770 SBOM into built wheels
       - name: Embed PEP 770 SBOM

@@ -15,7 +15,7 @@ inputs:
   project-path:
     description: >-
       Directory to scan for a Python project (containing pyproject.toml,
-      setup.cfg, or setup.py). Ignored when "model" is set.
+      setup.cfg, or setup.py). Ignored with "model" but no "embed-wheel".
     required: false
     default: "."
   embed-wheel:
