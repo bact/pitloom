@@ -171,15 +171,15 @@ _PYTHON_ROWS: Final = (
 _FILE_ROWS: Final = (
     ListReading(
         kind="licence-files",
-        source="Licence files of the project",
+        source="Licence files of a project or a local model",
         field="LICENSE, LICENCE, COPYING, COPYRIGHT",
         reading=UNSTATED,
         applied=SEPARATE,
         ruling="decision 7 of the main package's licence reading",
-        note="read in a project directory, an sdist and a wheel; also "
-        "with more in the name (`LICENSE.txt`, `LICENSE-MIT`): see "
-        "[its names](licence-files.md#names-of-licence-files). A file that "
-        "holds the texts of several licences gives none",
+        note="read in a project directory, an sdist, a wheel and a local "
+        "model's folder; also with more in the name (`LICENSE.txt`, "
+        "`LICENSE-MIT`): see [its names](licence-files.md#names-of-licence-files). "
+        "A file that holds the texts of several licences gives none",
         spec=Spec(
             title="Licence files",
             url=None,

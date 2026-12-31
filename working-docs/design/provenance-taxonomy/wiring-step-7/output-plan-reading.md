@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -449,7 +449,7 @@ licence today (recorded in the plan inputs, not run again); **expected**
 declared `MIT`, `sole-statement`. A folder with a GGUF file stating `apache-2.0`
 and the Apache text: **expected** `statements-agree`.
 
-**The wheel: built.** Next, the model folder: in a Git repository, only the one named.
+**Built**, with a model in a project: [model-licence-files.md](model-licence-files.md).
 
 **Messages.** The per-file line of 7.2e. **Settings:** none. **Docs and
 skills:** `docs/licence-decision-rules.md`, the wheel and model pages, the model

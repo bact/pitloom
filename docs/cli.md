@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -376,8 +376,8 @@ Options: <target>: <flag> has no effect <reason>` and is dropped, never silently
 | wheel at a PyPI URL | `--enrich`, `--provenance-scan`, `--extract-file-header`, `--content-type`, `--use-lockfile`, `--project-dir` |
 | sdist at a PyPI URL | `--enrich`, `--provenance-scan`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--use-lockfile`, `--project-dir` |
 | installed environment | `--enrich`, `--provenance-scan`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--use-lockfile`, `--project-dir` |
-| local model file | `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--content-type-detector`, `--license-variant`, `--read-dependency-license-files`, `--offline`, `--use-lockfile`, `--update-id-registry`, `--project-dir` |
-| model file at a Git URL | `--provenance-scan`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--max-model-extract-bytes`, `--content-type-detector`, `--license-variant`, `--read-dependency-license-files`, `--use-lockfile`, `--update-id-registry`, `--project-dir` |
+| local model file | `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--content-type-detector`, `--read-dependency-license-files`, `--offline`, `--use-lockfile`, `--update-id-registry`, `--project-dir` |
+| model file at a Git URL | `--provenance-scan`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--max-model-extract-bytes`, `--content-type-detector`, `--read-dependency-license-files`, `--use-lockfile`, `--update-id-registry`, `--project-dir` |
 | Hugging Face model | `--enrich`, `--provenance-scan`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--content-type-detector`, `--license-variant`, `--read-dependency-license-files`, `--use-lockfile`, `--id-registry`, `--update-id-registry`, `--project-dir` |
 | enrich --project-dir | `--describe-relationship`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--content-type-detector`, `--license-variant`, `--read-dependency-license-files`, `--max-source-metadata-bytes`, `--offline`, `--update-id-registry` |
 | enrich without --project-dir | `--describe-relationship`, `--extract-file-header`, `--content-type`, `--scan-model-usage`, `--trust-model-files`, `--max-model-extract-bytes`, `--max-download-bytes`, `--content-type-detector`, `--license-variant`, `--read-dependency-license-files`, `--max-source-metadata-bytes`, `--offline`, `--use-lockfile`, `--update-id-registry` |

@@ -396,7 +396,7 @@ def test_an_unknown_variant_is_refused_by_the_library_and_the_config(
 
 
 @pytest.mark.parametrize("command", ["model", "enrich"])
-def test_both_flags_have_no_effect_on_a_model(
+def test_the_flags_with_no_effect_on_a_model(
     command: str,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -409,6 +409,10 @@ def test_both_flags_have_no_effect_on_a_model(
     run_cli([command, str(model), "-o", str(out), *flags], monkeypatch)
     said_lines = capsys.readouterr().err.splitlines()
     warned = [line for line in said_lines if "no effect" in line]
-    assert len(warned) == 2 and all(line.startswith("WARNING: ") for line in warned)
-    assert re.search(r"--license-variant has no effect .*none is concluded", warned[0])
-    assert "dependencies" in warned[1]
+    assert all(line.startswith("WARNING: ") for line in warned)
+    assert "it has no dependencies" in warned.pop()
+    if command == "enrich":
+        assert re.search(
+            r"--license-variant has no effect .*concludes none", warned.pop()
+        )
+    assert not warned

@@ -403,6 +403,7 @@ _SETTLES_ITSELF = {
         "offline",
         "enrich",
         "id_registry",
+        "license_variant",
         "max_download_bytes",
         "provenance_scan",
     },

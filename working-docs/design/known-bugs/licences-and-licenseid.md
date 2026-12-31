@@ -233,3 +233,38 @@ entries are in
   or classifiers alone (LGPLv3 and LGPLv3+), beside the texts of both: none is
   concluded. The name is one pattern, `_LGPL_NAME` in `_license_root_lgpl.py`.
   *Found 2026-12-31, review.*
+- [ ] **A licence file beside a model in a wheel is not read and not said (low).**
+  `loom wheel`, and `loom embed-wheel` with no `--project-dir`: a
+  `demo/weights/LICENSE` beside the model leaves the model with its own licence
+  concluded, with no line; with the project directory it is compared.
+  *Found 2026-12-31, review.*
+- [ ] **Some names of licence files are passed over in silence (low).** `LICENSE`
+  beside `license` on a case-sensitive disk (one is read), and a `LICENSE` that is
+  a directory or a FIFO. The choice of names is shared by all routes
+  (`_license_file_name.py`). *Found 2026-12-31, review.*
+- [ ] **`loom enrich FILE` does not say that a licence file lies beside the model
+  (low).** `loom model FILE` does, in one `INFO:`. *Found 2026-12-31, review.*
+- [ ] **A merge can conclude a licence that a silent model's file leaves open (low).**
+  The model states none and its `LICENSE` holds several texts: its SBOM declares and
+  concludes none, and a card's fragment is then concluded. Only a changed licence
+  text is a reason there (`leaves_open` in `_model_licence_conflict.py`).
+  *Found 2026-12-31, review.*
+- [ ] **A model's `MIT and Apache 2.0` beside both files is said to differ from the
+  Apache one (low).** None is concluded, as for any two files that differ; the
+  `WARNING:` names one file. *Found 2026-12-31, review.*
+- [ ] **A project's `MIT non-commercial` beside an MIT file is concluded `MIT` (S).**
+  The value names no SPDX licence and is passed over, with an `INFO:`, so its other
+  words are lost, in any script (so in `Proprietary, see https://acme.com/LICENSE`,
+  as the text of `license`). A model's differs. *Found 2026-12-31.*
+- [ ] **A model's licence name with a word for "licence" or "see" in another script
+  is said to differ (low).** `MIT` and the Chinese for "licence" or "(see LICENSE)",
+  beside an MIT file: both declared, none concluded, a false `WARNING:`.
+  *Found 2026-12-31, review.*
+- [ ] **Some names of a model's licence are said to differ from its own file (low).**
+  `ASLv2`, `three-clause BSD`, and a GNU name in full with *or later* beside the
+  licence's text: none concluded. In short (`GNU GPL v3 or later`) it is read. The
+  shared `_GNU_SPELLINGS` could read the full names, for projects too.
+  *Found 2026-12-31, review.*
+- [ ] **With no LicenseID database a model's `MIT 2.0` is taken for `MIT` (low).** So
+  is `BSD 2` for `BSD-3-Clause`: the versions are not compared.
+  *Found 2026-12-31, review.*

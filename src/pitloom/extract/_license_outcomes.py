@@ -32,6 +32,7 @@ from pitloom.messages.files import Cap
 __all__ = [
     "OUTSIDE",
     "POINTER",
+    "LicenceMembers",
     "PastCap",
     "Unread",
     "not_opened",
@@ -120,3 +121,11 @@ def tried_files(
         tuple(_outcome(name, refused, container) for name in past.names),
         past.listed,
     )
+
+
+class LicenceMembers(NamedTuple):
+    """The licence sources of a project directory: the *members* read, name to
+    bytes, and every file *tried*, with why each one not read was not."""
+
+    members: dict[str, bytes]
+    tried: LicenceFilesTried

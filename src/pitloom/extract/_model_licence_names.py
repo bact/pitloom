@@ -1,0 +1,214 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""Whether a licence value of an AI model that is no SPDX id (``llama3``,
+``Apache License Version 2.0, January 2004``) names the licence found in its
+licence files, or another.
+
+The names and the pages of the licences are those of the SPDX licence list that
+LicenseID holds; Pitloom adds only the few that it does not (:data:`_OTHER_NAMES`,
+:data:`_OTHER_PAGES`). A word in any script that no name has is more than the name.
+
+See also: :mod:`pitloom.extract._model_licence_conflict` (two sources of one
+model's licence).
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Sequence
+from typing import TYPE_CHECKING, Final
+
+from licenseid.urlkey import url_key
+
+from pitloom.extract._license_text_match import ask_detector
+from pitloom.extract._license_words import listed_name, respelled
+from pitloom.extract._model_licence_conflict import (
+    licences_agree,
+    names_no_licence_value,
+    read_value,
+    spelling,
+)
+
+if TYPE_CHECKING:
+    from licenseid import LicenseDetector
+
+__all__ = ["names_one_of", "states_another_licence"]
+
+#: Words that name no licence: they point to one, or say that there is one.
+_NAMING_NONE: Final = frozenset(
+    "a an and any approved are as at available below by card check custom description "
+    "details dual file files follows for free full found given here in info "
+    "information is it later license licence licensed licences licenses "
+    "licensing link many model more multiple n/a newer none not of on open or osi "
+    "other our page please provided read readme refer released repo repository see "
+    "several source specified stated tba tbd terms text the this to todo under "
+    "undefined unknown unspecified unstated use various version website with".split()
+)
+_WORD: Final = re.compile(r"[^\s()\[\]{}<>\"',;:\uff08\uff09\u3001\uff0c\uff1b\uff0f]+")
+#: Two Latin letters, or one of a script whose words may be one character.
+_LETTERS: Final = re.compile(r"[^\W\d_]{2}|[^\W\d_a-zA-Z]")
+_FILE_NAME: Final = re.compile(r"(licen[cs]e|copying|readme)\.\w+", re.IGNORECASE)
+_VERSION_WORD: Final = re.compile(r",?\s+version\s+(?=\d)", re.IGNORECASE)
+#: What joins two licences; the full-width signs are those of Chinese, Japanese.
+_CHOICE: Final = re.compile(
+    r"\s+(?:and|or)\s+|[/,;&\u3001\uff0c\uff1b\uff0f]", re.IGNORECASE
+)
+#: The end of an id that its bare name (``CC-BY-NC``, ``GPL``) does not have.
+_VERSION: Final = re.compile(r"-v?\d[\d.]*(-only|-or-later)?$")
+#: Terms beside the licence that a value names: more than that licence.
+_MORE_TERMS: Final = re.compile(
+    r"\b(?:additional|custom|extra|further|other|special)\s+"
+    r"(?:conditions|restrictions|terms)\b",
+    re.IGNORECASE,
+)
+#: The date that the Apache licence's own heading ends with.
+_DATE: Final = re.compile(r",?\s*\bjanuary\s+2004\b", re.IGNORECASE)
+#: Names in use that the SPDX licence list does not give.
+_OTHER_NAMES: Final = {"asl": "apache", "expat": "mit"}
+#: Pages of a licence that the list does not give, by the start of its id.
+_OTHER_PAGES: Final = {
+    "https://www.apache.org/licenses/": "Apache-",
+    "https://mit-license.org": "MIT",
+}
+_CREATIVE_COMMONS: Final = "creative commons "
+#: Words of a listed name that a value leaves out, those of the version aside.
+_LEFT_OUT: Final = _NAMING_NONE | {"gnu", "international", "only"}
+_NAME_PART: Final = re.compile(r"\d+(?:\.\d+)*|[^\W\d_]+|\+")
+#: More characters than a licence's name, on a line of its own, has. A longer text
+#: is not compared as a name, which the patterns here rely on for their time.
+_NAME_CHARACTERS: Final = 200
+#: ``or any later version``, or the ``+`` of ``v3+``.
+_LATER: Final = re.compile(
+    r"\b(?:and|or)\W+(?:at\s+your\s+option\W+)?(?:any\s+)?(?:higher|later|newer)\b"
+    r"|\d\+",
+    re.IGNORECASE,
+)
+_ONLY: Final = re.compile(r"\bonly\b", re.IGNORECASE)
+_URL: Final = re.compile(r"\w+://[^\s()<>\[\]\"']+")
+_LANGUAGE: Final = re.compile(r"\.[a-z]{2}(?=\.html$)")
+
+
+def _name_in(text: str) -> str:
+    """The words of *text* that may name a licence; none in ``see LICENSE``, nor
+    in a version alone (``v3``)."""
+    words = [word.strip(".!?*-_") for word in _WORD.findall(text)]
+    name = " ".join(
+        word
+        for word in words
+        if word
+        and word.casefold() not in _NAMING_NONE
+        and _FILE_NAME.fullmatch(word) is None
+    )
+    return name if _LETTERS.search(name) else ""
+
+
+def _parts_of_name(name: str) -> tuple[str, str]:
+    """The words of *name*, a licence's in words, as one string with none that
+    all may leave out, and its version (``3`` for ``v3.0``), empty where it has
+    none. The words after the version are kept."""
+    text = _DATE.sub("", name).casefold().removeprefix(_CREATIVE_COMMONS)
+    words, version = [], ""
+    for part in _NAME_PART.findall(text):
+        if part[0].isdigit() and not version:
+            version = part.removesuffix(".0")
+        elif part != "v" and part not in _LEFT_OUT:
+            words.append(_OTHER_NAMES.get(part, part))
+    return "".join("".join(words).split()), version
+
+
+def _has_listed_name(text: str, licence: str) -> bool:
+    """Whether *text* is the name that the SPDX licence list gives *licence*, an
+    id, with its version, that of another spelling, or none."""
+    listed = listed_name(licence)
+    if listed is None:
+        return False
+    (name, version), (words, stated) = _parts_of_name(listed), _parts_of_name(text)
+    return bool(words) and words == name and stated in ("", version)
+
+
+def _is_page_of(text: str, licence: str) -> bool:
+    """Whether *text* is the URL of a page of *licence*, an id, by the SPDX
+    licence list, which may give one page to several, or by
+    :data:`_OTHER_PAGES`; a page in one language is the page."""
+
+    def listed(detector: LicenseDetector) -> bool:
+        key = url_key(_LANGUAGE.sub("", text.strip()))
+        pages = detector.db.get_ids_by_url(url_key) if key else {}
+        return any(one["id"] == licence for one in pages.get(key or "", ()))
+
+    if any(
+        url_key(page) == url_key(text) and licence.startswith(start)
+        for page, start in _OTHER_PAGES.items()
+    ):
+        return True
+    return bool(ask_detector(listed, declared=True))
+
+
+def _is_named_by(name: str, found: str) -> bool:
+    """Whether *name*, words of a value, is a name of the licence *found*, its
+    version stated or not."""
+    if "://" in name:
+        return licences_agree(name, found) or _is_page_of(name, found)
+    name = _VERSION_WORD.sub(" v", name)
+    plain = re.sub(r"^gnu\s+", "", name, flags=re.IGNORECASE)
+    return (
+        licences_agree(name, found)
+        or licences_agree(plain, found)
+        or spelling(name) == spelling(_VERSION.sub("", found))
+        or _has_listed_name(name, found)
+    )
+
+
+def _is_beyond(text: str, found: Sequence[str]) -> bool:
+    """Whether *text* names none of the licences *found*, ids, whatever its words
+    are: it is longer than a name, or it states the later versions too, or one
+    version *only*, which *found* does not. A GNU name in short (``GNU GPL v3 or
+    later``) is read with its variant, by the rules of a project."""
+    if len(text) >= _NAME_CHARACTERS:
+        return True
+    is_later = any(one.endswith(("-or-later", "+")) for one in found)
+    pattern = _ONLY if is_later else _LATER
+    return bool(pattern.search(text)) and respelled(read_value(text)) is None
+
+
+def names_one_of(text: str, found: Sequence[str]) -> bool:
+    """Whether *text*, a value or a line, is a name of one of the licences
+    *found*, or the URL of its page, with words that name none beside it or not
+    (``MIT License (see LICENSE)``)."""
+    if _is_beyond(text, found):
+        return False
+    names = {text} if "://" in text else {text, _name_in(text)} - {""}
+    return any(_is_named_by(name, one) for name in names for one in found)
+
+
+def states_another_licence(
+    text: str, found: Sequence[str], file_names: Sequence[str]
+) -> bool:
+    """Whether *text*, the licence a model states, is no SPDX id and names a
+    licence (``llama3``) that is none of those *found* in its licence files, whose
+    names are *file_names*. One of several that it joins (``MIT and Acme``, ``MIT
+    or Acme``) is enough: the one found is not what the model states; so are more
+    terms (``MIT, other terms``). Not a value that names none (``other``, ``Dual``,
+    ``Custom Terms``, ``see LICENSE``, a link to one of the files), nor one that
+    names one found (``Apache``, ``MIT/X11``). A URL in *text* is a link to one of
+    the files, or a page of a licence found, else it is of another."""
+    if not found or names_no_licence_value(text) or read_value(text).expression:
+        return False
+    if _is_beyond(text, found):
+        return True
+    for link in _URL.findall(text):
+        last = link.rstrip("/.,;").rpartition("/")[2]
+        if last not in file_names and not names_one_of(link.rstrip(".,;"), found):
+            return True
+    text = _URL.sub(" ", text)
+    if _MORE_TERMS.search(text) and _name_in(_MORE_TERMS.sub(" ", text)):
+        return True
+    if names_one_of(text, found):
+        return False
+    # the version after a comma is that of the name before it
+    parts = _CHOICE.split(_VERSION_WORD.sub(" v", text))
+    names = [name for part in parts if (name := _name_in(part))]
+    return not all(names_one_of(name, found) for name in names)

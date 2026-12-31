@@ -54,7 +54,9 @@ from pitloom.messages._types import Line
 #: ``model file`` (a model file, or a directory holding one) and ``target``
 #: (``loom generate``'s, of any kind) name either, so none is expected of
 #: them.
-_DIRECTORY_KINDS: Final = frozenset({"fragments directory", "project directory"})
+_DIRECTORY_KINDS: Final = frozenset(
+    {"fragments directory", "model directory", "project directory"}
+)
 _EITHER_KINDS: Final = frozenset({"PATH", "model file", "project path", "target"})
 #: The line said when something of the wrong kind is at the path, by kind.
 _WRONG_KIND_LINES: Final[Mapping[str, Line]] = MappingProxyType(
@@ -69,6 +71,8 @@ _WRONG_KIND_LINES: Final[Mapping[str, Line]] = MappingProxyType(
 #: The kind of :data:`~pitloom.messages._field_tables.INPUT_KINDS` the model
 #: routes name their input by (a model file, or a directory holding one).
 MODEL_FILE_KIND: Final = "model file"
+#: What a library caller names the folder of a model as.
+MODEL_DIRECTORY_KIND: Final = "model directory"
 
 
 def is_empty_input(given: str | os.PathLike[str]) -> bool:

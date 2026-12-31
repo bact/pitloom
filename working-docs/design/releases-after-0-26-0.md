@@ -58,8 +58,8 @@ described there.
 
 ## 0.26.1: provenance and security
 
-- [ ] Licence files that give no licence yet (a wheel's own do): a model
-  folder's (slice 7.2f) and a Hub model's (7.2g): [roadmap.md](roadmap.md).
+- [ ] Licence files that give no licence yet (a wheel's and a model folder's
+  do): a Hub model's (7.2g): [roadmap.md](roadmap.md).
 - [x] A card's `license: other` in a list (7.3b). *Done 2026-12-30 (#1035).*
 - [x] What was left of wiring step 8: a conflict record for a repeated key of an
   ONNX file, for several installed copies of a project, and for two references

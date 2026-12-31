@@ -63,6 +63,11 @@ and this project adheres to
   lines; a changed text after an offer of licences is a near miss ([#1043])
 - A notice, a tie or several texts in `license.text` or a `License` header have one
   line; a file's own text has its file's line, no `license-expression-*` warning ([#1043])
+- A local model has a concluded licence when its file and the licence files of its
+  folder agree, or one alone states it; two that differ leave none ([#1046])
+- `--license-variant` applies to a local model too ([#1046])
+- A merge drops the licence Pitloom concluded for a model when another document
+  declares one that differs, or concludes none, with a warning ([#1046])
 
 ### Fixed
 
@@ -1064,6 +1069,7 @@ and this project adheres to
 [#1042]: https://github.com/bact/pitloom/pull/1042
 [#1045]: https://github.com/bact/pitloom/pull/1045
 [#1043]: https://github.com/bact/pitloom/pull/1043
+[#1046]: https://github.com/bact/pitloom/pull/1046
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#1029]: https://github.com/bact/pitloom/pull/1029

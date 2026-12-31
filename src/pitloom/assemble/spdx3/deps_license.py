@@ -61,9 +61,10 @@ def add_stated_license(
     package_spdx_id: str,
     doc: LicenceDoc,
     exporter: Spdx3JsonExporter,
+    kind: str = spdx3.RelationshipType.hasDeclaredLicense,
 ) -> list[tuple[str, spdx3.Element]]:
     """Build the element of the licence *license_id* of a model or a dataset
-    and its ``hasDeclaredLicense`` from *package_spdx_id*, add the
+    and its relationship of *kind* from *package_spdx_id*, add the
     relationship to *exporter* and return the licence elements, sorted by id,
     then the relationship, each labelled for the display-text warning
     (:data:`~pitloom.assemble.spdx3._display_text.LICENSE`,
@@ -80,7 +81,6 @@ with_stated_licences`).
     found = license_element(license_id, doc, exporter)
     if found is None:
         return []
-    kind = spdx3.RelationshipType.hasDeclaredLicense
     rel = build_license_relationship(package_spdx_id, found, kind, doc)
     exporter.add_relationship(rel)
     element = exporter.object_set.find_by_id(found.spdx_id)

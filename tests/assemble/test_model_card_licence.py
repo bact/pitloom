@@ -99,7 +99,9 @@ def _loom(monkeypatch: pytest.MonkeyPatch, *argv: str | Path) -> None:
     assert __main__.main() == 0
 
 
-def _assert_both(graph: list[dict[str, Any]]) -> None:
+def _assert_both(
+    graph: list[dict[str, Any]], no_conclusion: str | None = "differs"
+) -> None:
     """The model of *graph* declares MIT and Apache-2.0, each of which the one
     record lists, by the source, the status and the element of each."""
     assert _declared(graph) == ["Apache-2.0", "MIT"]
@@ -114,7 +116,8 @@ def _assert_both(graph: list[dict[str, Any]]) -> None:
         ("MIT", "m.safetensors", *rest),
     ]
     assert record["grade"] == [{"grade": "compatible", "pair": [0, 1]}]
-    assert "no_conclusion" not in record and "rule" not in record
+    assert record.get("no_conclusion") == no_conclusion and "rule" not in record
+    assert not license_targets(graph, ("hasConcludedLicense",))
     targets = {
         target
         for one in graph

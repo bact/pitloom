@@ -41,6 +41,7 @@ __all__ = [
     "joins_licences",
     "licence_names",
     "listed_in",
+    "listed_name",
     "names_a_licence",
     "names_licence_of",
     "naming_words",
@@ -67,11 +68,13 @@ _JOINED: Final = re.compile(r"(?i)\b(?:and|or)\b|/")
 #: What parts the licences of one text (``MIT, Zlib``).
 _PART: Final = re.compile(r"(?i)[,;/|]|\b(?:and|or)\b")
 _ADDRESS: Final = re.compile(r"\w+://\S+")
-_WORD: Final = re.compile(r"[A-Za-z0-9]+")
+#: A word, or the part of one, in plain Latin letters and digits, or in any other
+#: script: a name written with no space before a word in Chinese is two.
+_WORD: Final = re.compile(r"[A-Za-z0-9]+|[^\W_A-Za-z0-9]+")
 _WORD_OR_BRACKET: Final = re.compile(r"[()]|[^\s()]+")
 _WORD_OF_A_NAME: Final = re.compile(r"[\w+]+")
 #: The version a word ends with (``GPLv3``, ``Apache2``), or is.
-_VERSION: Final = re.compile(r"(?i:v?\d+)$")
+_VERSION: Final = re.compile(r"(?i:v?(?<!\d)\d+)$")
 _LICENCE_WORDS: Final = frozenset({"licence", "licences", "licenses"})
 #: Words of a licence's name that tell none (:func:`_words`).
 _COMMON_WORDS: Final = frozenset({"license", "the", "version"})
@@ -314,6 +317,13 @@ def licence_names() -> object | None:
     """The names of the SPDX licences, one object as long as they are the same;
     ``None`` with no LicenseID database, which holds them."""
     return ask_detector(_names, declared=True)
+
+
+def listed_name(licence: str) -> str | None:
+    """The name of *licence*, an id, in the SPDX licence list; ``None`` for any
+    other text, or with no LicenseID database."""
+    names = ask_detector(_names, declared=True)
+    return None if names is None else names.listed.get(licence)
 
 
 def words_that_name(statement: LicenseStatement) -> set[str]:

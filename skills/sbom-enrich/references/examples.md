@@ -174,7 +174,7 @@ name and version in `Tool`:
 The base's `hasDeclaredLicense` to `apache-2.0` stays: it is what the model's
 own card states.
 
-On the project's main package or a dependency, Pitloom may already have a
+On the project's main package, a dependency or a local model, Pitloom may already have a
 `hasConcludedLicense` of its own. A confirmed fragment that concludes another
 licence replaces it, with `INFO: Merge: ELEMENT=<spdx-id>: licence concluded
 by Pitloom replaced by a fragment's; kept <kept>, dropped <dropped>

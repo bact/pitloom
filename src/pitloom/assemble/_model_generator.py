@@ -13,6 +13,7 @@ See also: :mod:`pitloom.assemble._model_local` for the local-file steps
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from pathlib import Path
 
@@ -27,6 +28,7 @@ from pitloom.assemble._model_local import (
     read_local_model,
 )
 from pitloom.assemble.spdx3.document import build_model
+from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.config import PitloomConfig
 from pitloom.core.config_cascade import (
@@ -54,6 +56,10 @@ from pitloom.core.provenance_scan_options import (
 from pitloom.core.run_route import run_settings_of
 from pitloom.enrich import kit_runner, run_model_enrichers
 from pitloom.enrich.base import EnrichmentResult
+from pitloom.extract._model_licence_files import (
+    read_target_licences,
+    say_licence_beside,
+)
 from pitloom.extract.model_target import model_path_of
 from pitloom.extract.remote import (
     is_huggingface_source,
@@ -69,7 +75,13 @@ from pitloom.logging_config import configure_logging
 from pitloom.messages import CodedValueError, url_text
 from pitloom.messages.config import require_path_argument
 from pitloom.messages.pypi import MODEL_URL_LINES, PYPI_URL_UNUSABLE
-from pitloom.messages.targets import MODEL_FILE_KIND, refuse_empty_input
+from pitloom.messages.targets import (
+    MODEL_DIRECTORY_KIND,
+    MODEL_FILE_KIND,
+    input_not_found,
+    is_input_dir,
+    refuse_empty_input,
+)
 
 __all__ = ["enrich_model", "generate_model_sbom", "project_document_id"]
 
@@ -90,6 +102,38 @@ def _refuse_pypi_url(source: Path | str) -> None:
         url=url_text(source.strip()),
     )
     raise error
+
+
+def _require_licence_folder(folder: str | Path | None) -> None:
+    """Refuse *folder*, the ``licence_folder`` a caller gives, unless it is
+    ``None`` or a directory that is there.
+
+    Raises:
+        pitloom.messages.CodedTypeError: It is no path (``option-invalid``).
+        pitloom.messages.CodedFileNotFoundError: Nothing is there, or no
+            directory (``input-not-found``).
+    """
+    if folder is None:
+        return
+    require_path_argument(folder, "licence_folder")
+    if not is_input_dir(folder):
+        raise input_not_found(MODEL_DIRECTORY_KIND, folder)
+
+
+def _set_licence_files(
+    model: AiModelMetadata,
+    folder: str | Path | None,
+    model_path: Path,
+    shown: str,
+) -> None:
+    """Record on *model*, at *model_path* and named *shown*, the licence files
+    of its *folder*; and say that one beside the model given is not read, where
+    the target is no folder that holds it."""
+    if folder is not None:
+        model.licence_files = read_target_licences(Path(folder), model_path)
+        if not os.path.samefile(folder, model_path):
+            return
+    say_licence_beside(model_path, shown)
 
 
 @checked_bools
@@ -113,6 +157,8 @@ def generate_model_sbom(
     credentials: CredentialPolicy | None = None,
     provenance_scan: ScanArgument = None,
     git_state: GitState | None = None,
+    license_variant: str | None = None,
+    licence_folder: str | Path | None = None,
 ) -> str:
     """Generate an Analyzed SPDX 3 AIBOM for a local model file or HF repository.
 
@@ -150,6 +196,16 @@ def generate_model_sbom(
     that names a revision is kept in the run record too, as its files are
     read at the default branch.
 
+    *license_variant* (``"only"``, ``"or-later"``, ``"none"``) is the variant
+    of the licence concluded where none is stated, as for
+    :func:`~pitloom.assemble.generate_project_sbom`.
+
+    *licence_folder* is the folder whose licence files are the local model's
+    own: by default *source* when it is a folder, else none (a ``LICENSE``
+    beside a file named may be of something else). A caller that resolved a
+    folder to its one model file gives the folder. It is checked, and has no
+    effect for a Hugging Face source.
+
     *credentials* (:class:`~pitloom.core.credential_policy.CredentialPolicy`)
     adds to the credentials *pitloom_config* accepts.
 
@@ -179,7 +235,7 @@ def generate_model_sbom(
             release is not a model), refused as ``loom model`` refuses it,
             before anything is read or fetched.
         pitloom.messages.CodedFileNotFoundError: *source* is given as empty
-            (``input-not-found``).
+            (``input-not-found``), or *licence_folder* is no directory.
         pitloom.messages.CodedOSError: The system refused a write
             (``file-unwritable``): the ``-o`` copy at *output_path* (as
             given).
@@ -189,6 +245,7 @@ def generate_model_sbom(
     require_path_argument(source, "source")
     _refuse_pypi_url(source)
     refuse_empty_input(source, MODEL_FILE_KIND)
+    _require_licence_folder(licence_folder)
     if max_download_bytes is not None:
         require_download_override(max_download_bytes)  # even if inert
     source_str = str(source)
@@ -210,6 +267,7 @@ def generate_model_sbom(
             ),
             "enrich": enrich,
             "id_registry": id_registry,
+            "license_variant": license_variant,
             "max_download_bytes": max_download_bytes,
             "provenance_scan": scan_given,
         },
@@ -226,6 +284,7 @@ def generate_model_sbom(
         max_download_bytes=max_download_bytes,
         credentials=credentials,
         provenance_scan=scan_given,
+        license_variant=license_variant,
     )
     # offline is kept: nothing used the network, as the run record then says.
     dropped = [name for name in inert if name != "offline"]
@@ -261,6 +320,9 @@ def generate_model_sbom(
             refuse_credentials=cfg.credential_policy.refuse,
         )
         model = read_local_model(model_path, shown)
+        if licence_folder is None and os.path.isdir(source):
+            licence_folder = Path(source)
+        _set_licence_files(model, licence_folder, model_path, shown or source_str)
         digest = model_file_digests(model_path)
         held = model_registry_hits(
             resolved_registry,
@@ -289,6 +351,7 @@ def generate_model_sbom(
         ),
         git_state=git_state,
         asked=asked,
+        licence_settings=cfg.licence_settings,
     )
 
     sbom_json = exporter.to_json(

@@ -77,6 +77,7 @@ def run_remote(
                     subject=url,
                     shown=target.model.shown,
                     git_state=checkout.state,
+                    licence_folder=target.licence_folder,
                 )
             else:
                 if explicit is None:
