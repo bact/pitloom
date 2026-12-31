@@ -188,6 +188,14 @@ def _program(text: str, line: str) -> str:
         ("Foo, a brief tool to track cost", False),
         ("Foo - a program to count the cost\n    of cloud use", False),
         ("Foo, a server that never stops", False),
+        ("Foo, a shell to use only what you need", False),
+        ("Foo: files must not be lost", False),
+        ("Foo, only for members", True),
+        ("Foo, not for resellers", True),
+        ("Foo, no commercial work", True),
+        ("Foo, for non-commercial work", True),
+        ("Foo must not be used at work", True),
+        ("Foo, you may not sell it", True),
         ("Foo, for academic use only", True),
         ("Foo, for research purposes only", True),
         ("Foo - commercial use is forbidden", True),
@@ -201,6 +209,42 @@ def test_the_line_that_says_what_the_program_does(
 ) -> None:
     text = _program(_GNU[licence], line)
     assert word_check(detector, text, licence).is_changed is is_changed
+
+
+def test_a_line_above_a_notice_with_no_copyright_line(
+    detector: LicenseDetector,
+) -> None:
+    """It is not the one that says what the program does."""
+    notice = r"<one\s+line\s+to\s+give[^>]*>\s+Copyright[^\n]*\n"
+    text = _with(_GPL2, notice, "It is of use to members.\n")
+    assert word_check(detector, text, "GPL-2.0-only").is_changed
+
+
+@pytest.mark.parametrize(
+    ("line", "is_changed"),
+    [
+        ("Home page: https://acme.example/commercial-licence", False),
+        ("See <https://acme.example/terms/use>.", False),
+        ("See https://acme.example/use for academic use only.", True),
+        ("https://acme.example/a (not for sale)", True),
+    ],
+)
+def test_a_link_in_an_optional_part(
+    detector: LicenseDetector, line: str, is_changed: bool
+) -> None:
+    """Says nothing of the licence, whatever its words are; what is beside it does."""
+    said = "This program is distributed in the hope"
+    for text, before, licence in (
+        (_GNU["GPL-3.0-only"], said, "GPL-3.0-only"),
+        (
+            _APACHE,
+            'Licensed under the Apache License, Version 2.0 (the "',
+            "Apache-2.0",
+        ),
+    ):
+        changed = text.replace(before, f"{line}\n\n{before}")
+        assert changed != text
+        assert word_check(detector, changed, licence).is_changed is is_changed
 
 
 def _twice(text: str, words: str) -> str:
