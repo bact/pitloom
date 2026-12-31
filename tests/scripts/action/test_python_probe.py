@@ -170,3 +170,13 @@ def test_script_runs_under_the_current_interpreter(scripts_dir: Path) -> None:
     assert result.returncode in (0, 1)
     assert (result.returncode == 0) == (result.stdout == "")
     assert result.stderr == ""
+
+
+def test_reason_is_escaped_for_a_workflow_command(
+    probe: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(probe, "unusable_reason", lambda *_: "a%0A\r\n::b")
+    assert probe.main() == 1
+    assert capsys.readouterr().out == "a%250A%0D%0A::b\n"

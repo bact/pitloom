@@ -565,10 +565,9 @@ runs:
 
         last_annotation_level=""
         # "|| [ -n ]" keeps a final line that has no trailing newline.
-        # A CR alone ends a line for the runner too: split there first.
+        # A CR alone ends a line for the runner too: split there first. The
+        # runner decodes %25: escape "%" here (bash's own is slow).
         while IFS= read -r line || [ -n "${line}" ]; do
-          # The runner decodes %25/%0A/%0D in annotation text.
-          line=${line//'%'/%25}
           case "${line}" in
             "ERROR: "*)
               last_annotation_level="error"
@@ -594,7 +593,8 @@ runs:
               fi
               ;;
           esac
-        done < <(LC_ALL=C tr '\r' '\n' < "${loom_stderr_file}")
+        done < <(LC_ALL=C tr '\r' '\n' < "${loom_stderr_file}" \
+          | LC_ALL=C sed 's/%/%25/g')
 
         if [ "${loom_exit}" -ne 0 ]; then
           exit "${loom_exit}"
