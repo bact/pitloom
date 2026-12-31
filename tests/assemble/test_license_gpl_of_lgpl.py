@@ -43,6 +43,7 @@ the Free Software Foundation, either version 3 of the License, or
 (at your option) any later version.
 
 """
+_HTML = b"<html><body><pre>%s</pre></body></html>"
 _NOTICE = b"This library is licensed under the GNU LGPL, version 3.\n"
 _TERM = b"It may be used commercially only under the terms of the GPL below.\n\n"
 _BOTH = {"COPYING.LESSER.txt": LGPL3_TEXT, "COPYING.txt": GPL3_TEXT}
@@ -161,13 +162,15 @@ def test_a_copyright_line_above_the_gpl_text_is_no_term(tmp_path: Path) -> None:
         ("LGPL-3.0-only", {**_BOTH, "COPYING.txt": _LATER + GPL3_TEXT}),
         ("LGPL-3.0-only", {**_BOTH, "COPYING.txt": _TERM + GPL3_TEXT}),
         ("LGPL-3.0-only", {**_BOTH, "COPYING.txt": GPL3_TEXT + b"\n" + _TERM}),
+        # LicenseID tells no place in HTML, so not what is beside the text
+        ("LGPL-3.0-only", {**_BOTH, "COPYING.txt": _HTML % GPL3_TEXT}),
         ("LGPL-3.0-only", {**_BOTH, "COPYING.txt": b"GPL-3.0\n"}),
         ("LGPL-3.0-only", {**_BOTH, "COPYING.LESSER.txt": b"LGPL-3.0\n"}),
         ("LGPL-3.0-only", {**_BOTH, "COPYING.LESSER.txt": _NOTICE}),
     ],
     ids=(
         "no-lgpl lgpl-2 mit mit-both choice gpl-changed lgpl-changed notice term "
-        "term-below id lgpl-id lgpl-notice"
+        "term-below html id lgpl-id lgpl-notice"
     ).split(),
 )
 def test_any_other_pair_stays_a_difference(

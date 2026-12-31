@@ -228,3 +228,8 @@ entries are in
   licence stated stays concluded, with no `WARNING:`. The other way, a whole `HPND-export-US` text
   above ISC is taken for a changed `HPND`: LicenseID finds no whole text in that file.
   *Found 2026-12-31, review.*
+- [ ] **Some spellings of LGPL-3.0 leave the GPL text a difference (low).** `GNU LGPLv3.`,
+  `GNU LGPL v3 license`, `GNU Lesser General Public License (LGPLv3)`, `LGPL (>= 3)`,
+  or classifiers alone (LGPLv3 and LGPLv3+), beside the texts of both: none is
+  concluded. The name is one pattern, `_LGPL_NAME` in `_license_root_lgpl.py`.
+  *Found 2026-12-31, review.*
