@@ -24,6 +24,7 @@ __all__ = ["with_appendix", "without_harmless"]
 _WORD: Final = re.compile(r"[^\W_]+")
 #: So many words in a row, found twice, are one passage given twice.
 _PASSAGE: Final = 12
+_LINK: Final = re.compile(r"\b(?:https?|ftp)://[^\s<>()\[\]\"']+", re.IGNORECASE)
 #: What the notice of a GNU licence goes on with after its copyright lines.
 _NOTICE: Final = re.compile(r"\bis free software[:;,]?\s+you can redistribute\b")
 _COPYRIGHT: Final = re.compile(r"\bcopyright\b|\(c\)|\xa9", re.IGNORECASE)
@@ -33,7 +34,8 @@ _BESIDE: Final = 2_000
 #: use in web servers``).
 _LIMITS_USE: Final = re.compile(
     r"\bnon[- ]?commercial(?:ly)?\b|\bno commercial\b|\bonly for\b|\bnot for\b"
-    r"|\b(?:purposes?|use) only\b|\b(?:can|may|must|shall) ?not\b"
+    r"|\b(?:purposes?|use) only\b(?! (?:the|what)\b)"
+    r"|\b(?:can|may|must|shall) ?not (?:be )?(?:cop(?:ied|y)|sell|share|sold|used?)\b"
     r"|\bforbidden\b|\bprohibited\b|\bnever (?:to )?be\b",
     re.IGNORECASE,
 )
@@ -74,9 +76,9 @@ def _program_lines(text: str) -> list[tuple[int, int]]:
 
 def without_harmless(runs: Sequence[TextRun], text: str) -> list[TextRun]:
     """*runs*, the differences of *text*, those of an optional part without the words of
-    the line that says what the program does (:func:`_program_lines`), and of a passage
-    that the text has elsewhere too, where words of the licence are: its notice, or the
-    whole of it, given once for each holder."""
+    a link, of the line that says what the program does (:func:`_program_lines`), and of
+    a passage that the text has elsewhere too, where words of the licence are: its
+    notice, or the whole of it, given once for each holder."""
     words = list(_WORD.finditer(text))
     said = [word[0].casefold() for word in words]
     owner = _owners([word.start() for word in words], runs)
@@ -95,7 +97,8 @@ def without_harmless(runs: Sequence[TextRun], text: str) -> list[TextRun]:
                 for place in found:
                     repeated[place + word] = True
     starts = [word.start() for word in words]
-    for line in _program_lines(text):
+    links = [link.span() for link in _LINK.finditer(text)]
+    for line in _program_lines(text) + links:
         for place in range(*(bisect.bisect_left(starts, at) for at in line)):
             repeated[place] = True
     kept: dict[int, list[int]] = {}
