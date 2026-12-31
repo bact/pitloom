@@ -394,8 +394,28 @@ def test_a_name_that_may_show_a_secret_is_not_shown(
     beside: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     (record,) = _said(caplog, {"name": f"{_TOKEN}-{beside}"})
-    shown = ("URL=ghp_***: ", "URL=ghp_***-ghp_***: ")
-    assert record.getMessage().startswith(shown)
+    assert record.getMessage().startswith("URL=ghp_***: ")
+
+
+@pytest.mark.parametrize(
+    ("name", "text"),
+    [
+        (_TOKEN, f"word{_TOKEN}"),
+        (_TOKEN.replace("B", "\\u200bB", 1), "x"),
+        (_TOKEN.replace("B", "\\u200bB", 1), f"word{_TOKEN}"),
+        (_TOKEN, f"{_TOKEN[:-4]}zzz9 {_TOKEN}"),
+        (_TOKEN, "x"),
+    ],
+    ids=["glued", "escaped", "escaped-and-glued", "second", "none"],
+)
+def test_a_token_its_licence_text_does_not_tell_of_is_told_of_in_the_name(
+    name: str, text: str
+) -> None:
+    kind = "simplelicensing_SimpleLicensingText"
+    graph = [{"type": kind, "name": name, "simplelicensing_licenseText": text}]
+    assert "/name" in [found.pointer for found in find_graph_credentials(graph)]
+    with pytest.raises(ValueError, match="the SBOM is refused"):
+        check_graph_credentials(graph, CredentialPolicy(refuse=True))
 
 
 _ESCAPED = "".join(f"\\u{ord(char):04x}" for char in _TOKEN)
