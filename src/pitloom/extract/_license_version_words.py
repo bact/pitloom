@@ -26,10 +26,26 @@ _WORDS: Final = frozenset(
 )
 #: What a phrase of versions is told by: ``version``, ``gplv2``, ``lgpl``, ``v3``.
 _TOLD: Final = re.compile(r"versions?|[al]?gpl(?:v[0-9]+)?|v[0-9]+")
+#: What tells a phrase of versions from ``evaluation version only``, a number and a GNU
+#: name aside; and the words of the notice that one follows.
+_OF_VERSIONS: Final = frozenset({"any", "later", "other"})
+_BEFORE: Final = frozenset({"foundation", "under"})
 
 
 def _is_of_version(word: str) -> bool:
     return word in _WORDS or word.isdigit() or _TOLD.fullmatch(word) is not None
+
+
+def _is_phrase(part: Sequence[str], before: Sequence[str]) -> bool:
+    """Whether *part* is a phrase of versions after the words *before* it: not the end
+    of ``a personal license only``, whose first word is no such word."""
+    if not (any(map(_TOLD.fullmatch, part)) or {"license", "only"} <= set(part)):
+        return False
+    if not before or before[-1] in _BEFORE:
+        return True
+    return any(
+        word in _OF_VERSIONS or "gpl" in word or word[-1].isdigit() for word in part
+    )
 
 
 def without_versions(words: Sequence[str]) -> list[str]:
@@ -44,7 +60,7 @@ def without_versions(words: Sequence[str]) -> list[str]:
     kept: list[str] = []
     for index, (is_one, part) in enumerate(parts):
         after = parts[index + 1][1][0] if index + 1 < len(parts) else "this"
-        is_phrase = any(map(_TOLD.fullmatch, part)) or {"license", "only"} <= set(part)
+        is_phrase = _is_phrase(part, kept)
         is_beside = kept[-1:] == ["foundation"] or (not index and after == "this")
         if not is_one or not (is_phrase or is_beside):
             kept += part

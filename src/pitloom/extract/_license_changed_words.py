@@ -36,6 +36,7 @@ from licenseid.comparetypes import TextRun
 from licenseid.errors import InvalidInputError
 
 from pitloom.core.unkept_params import mask_spaced_beside
+from pitloom.extract._license_optional_words import with_appendix, without_repeated
 from pitloom.extract._license_version_words import without_versions
 from pitloom.log_masking import masked_text
 
@@ -93,10 +94,19 @@ _NAME_WORDS: Final = frozenset(
 )
 #: Those that a text may add where the template marks a part optional (the ``how to
 #: apply`` of a GNU licence): not those that a company, a notice or the statement of
-#: a holder has there (``Acme Limited``, ``does not waive``, ``unless required by``).
-_TERM_WORDS_OPTIONAL: Final = (TERM_WORDS | _USE_WORDS) - {"except", "unless"}
+#: a holder has there (``Acme Limited``, ``does not waive``, ``unless required by``,
+#: ``in no event shall``).
+_TERM_WORDS_OPTIONAL: Final = (TERM_WORDS | {"purpose", "purposes", "use"}) - set(
+    "except must no price shall unless".split()
+)
 #: A term of limit in two words, each of which says nothing alone.
-_NOT_ALLOWED: Final = re.compile(r"\bmay not\b|\bnot for\b")
+_NOT_ALLOWED: Final = re.compile(r"\b(?:(?:may|must|shall) not|not for)\b")
+#: What a template has where an author says in one line what the program does, and the
+#: phrases that say more than that (``a tool for use in web servers`` is none).
+_PROGRAM_LINE: Final = "one line to give the "
+_LIMITS_USE: Final = re.compile(
+    r"\b(?:non ?commercial(?:ly)?|only for|(?:purposes?|use) only)\b"
+)
 #: How many more words than the licence's a name may have, where the template
 #: does not take it.
 _LONGEST_NAME: Final = 12
@@ -122,8 +132,6 @@ _LINK_WORDS: Final = re.compile(
     r"https? (?:www )?(?:[\w-]+ ){1,2}(?:org|com|net)(?: [\w-]+)*"
 )
 _LINK_MARKS: Final = "<>()[].,"
-
-
 _LAYOUT: Final = re.compile(r"\s{2,}")
 #: What starts a line of a comment.
 _COMMENT_SIGNS: Final = " \t#/*;%!>|-'\".\\"
@@ -285,8 +293,11 @@ def _limits_added(run: TextRun) -> set[str]:
     if run["place"] != "optional" or run["copyright"]:
         return set()
     given = without_versions(_words(run["file_words"]))
-    new = set(given) - set(_words(run["license_text"]))
-    denied = {"not"} if _NOT_ALLOWED.search(" ".join(given)) else set()
+    new, said = set(given) - set(_words(run["license_text"])), " ".join(given)
+    denied = {"not"} if _NOT_ALLOWED.search(said) else set()
+    is_line = (run["license_text"] or "").startswith(_PROGRAM_LINE)
+    if is_line and not (denied or _LIMITS_USE.search(said)):
+        return set()
     return new & (_TERM_WORDS_OPTIONAL | denied)
 
 
@@ -325,18 +336,6 @@ def is_changed_run(run: TextRun) -> bool:
         return bool(_limits_added(run))
     licence, file = _words(run["license_text"]), _words(run["file_words"])
     return not _is_harmless(licence, file) and not _is_form(run, licence, file)
-
-
-def _within(runs: list[TextRun], end: int | None) -> list[TextRun]:
-    """*runs*, with what is added after the terms but before *end*, where the licence
-    found in the text ends, as part of its optional ``how to apply``."""
-
-    def is_within(run: TextRun) -> bool:
-        if run["place"] != "after" or end is None or run["end"] is None:
-            return False
-        return run["end"] < end
-
-    return [{**run, "place": "optional"} if is_within(run) else run for run in runs]
 
 
 def _size(run: TextRun) -> int:
@@ -481,7 +480,10 @@ def word_check(detector: LicenseDetector, text: str, licence: str) -> WordCheck:
     runs = found["runs"]
     if runs is None:
         return _uncompared(str(found["status"]), licence)
-    counted = list(filter(is_changed_run, _within(runs, found["end"])))
+    runs = with_appendix(runs, found["end"])
+    counted = list(filter(is_changed_run, runs))
+    if any(run["place"] == "optional" for run in counted):
+        counted = list(filter(is_changed_run, without_repeated(runs, text)))
     changed = counted[0] if counted else None
     start, end = found["start"], found["end"]
     # the places of a text laid out anew are not those of the one given
