@@ -99,7 +99,7 @@ LICENSE_FILE_NAMES_LICENSES_OPEN: Final = Summary(
 LICENSE_FILE_BESIDE_MODEL: Final = Summary(
     template="FILE=%(file)s: licence file beside the model named, not read; it is "
     "when the directory is named and holds one model",
-    meaning="An AI model file, or a bundle such as an .mlpackage, was named for the "
+    meaning="An AI model file, or a directory that is one model, was named for the "
     "SBOM. A licence file beside it may be of something else, so only the "
     "licence that the model states is taken. Said for the first such file. Where "
     "the directory holds several models, neither way reads it: the publisher "

@@ -16,7 +16,8 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from typing import cast
+from dataclasses import replace
+from typing import Final, cast
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
@@ -38,11 +39,15 @@ from pitloom.extract._license_statement import (
     StatementSource,
     read_statement,
 )
+from pitloom.extract._license_texts_held import FILE_CAP, PACKAGE_CAP
 
 __all__ = [
     "differing_licences",
+    "leaves_open",
     "model_licence_record",
     "names_no_licence_value",
+    "names_one_of",
+    "record_of_none",
     "stated_read",
     "states_another_licence",
 ]
@@ -103,34 +108,39 @@ def differing_licences(own: Sequence[str], others: Sequence[str]) -> tuple[str, 
 _NAMING_NONE = frozenset(
     "a an and any approved are as at available below by card check custom description "
     "details dual file files follows for free full found given here in info "
-    "information is it license licence licensed licences licenses "
-    "licensing link many model more multiple n/a none not of on open or osi other our "
-    "page please provided read readme refer repo repository see several source "
-    "specified stated tba tbd terms text the this to todo under undefined "
-    "unknown unspecified unstated use various website with".split()
+    "information is it later license licence licensed licences licenses "
+    "licensing link many model more multiple n/a newer none not of on open or osi "
+    "other our page please provided read readme refer repo repository see several "
+    "source specified stated tba tbd terms text the this to todo under undefined "
+    "unknown unspecified unstated use various version website with".split()
 )
 _WORD = re.compile(r"[^\s()\[\]{}<>\"',;:]+")
+_LETTERS = re.compile(r"[^\W\d_]{2}")
 _FILE_NAME = re.compile(r"(licen[cs]e|copying|readme)\.\w+", re.IGNORECASE)
+_VERSION_WORD = re.compile(r",?\s+version\s+(?=\d)", re.IGNORECASE)
 _CHOICE = re.compile(r"\s+(?:and|or)\s+|[/,;&]", re.IGNORECASE)
 #: The end of an id that its bare name (``CC-BY-NC``, ``GPL``) does not have.
 _VERSION = re.compile(r"-v?\d[\d.]*(-only|-or-later)?$")
 
 
 def _name_in(text: str) -> str:
-    """The words of *text* that may name a licence; none in ``see LICENSE``."""
+    """The words of *text* that may name a licence; none in ``see LICENSE``, nor
+    in a version alone (``v3``)."""
     words = [word.strip(".!?*-_") for word in _WORD.findall(text)]
-    return " ".join(
+    name = " ".join(
         word
         for word in words
         if word
         and word.casefold() not in _NAMING_NONE
         and _FILE_NAME.fullmatch(word) is None
     )
+    return name if _LETTERS.search(name) else ""
 
 
 def _is_named_by(name: str, found: str) -> bool:
     """Whether *name*, words of a value, is the name of the licence *found*,
     in any spelling, its version stated or not."""
+    name = _VERSION_WORD.sub(" v", name)
     plain = re.sub(r"^gnu\s+", "", name, flags=re.IGNORECASE)
     return (
         _agree(name, found)
@@ -139,23 +149,76 @@ def _is_named_by(name: str, found: str) -> bool:
     )
 
 
+def names_one_of(text: str, found: Sequence[str]) -> bool:
+    """Whether *text*, a value or a line, is the name of one of the licences
+    *found*, in any spelling, with words that name none beside it or not
+    (``MIT License (see LICENSE)``)."""
+    names = {text, _name_in(text)} - {""}
+    return any(_is_named_by(name, one) for name in names for one in found)
+
+
 def states_another_licence(
     text: str, found: Sequence[str], file_names: Sequence[str]
 ) -> bool:
     """Whether *text*, the licence a model states, is no SPDX id and names a
     licence (``llama3``) that is none of those *found* in its licence files, whose
-    names are *file_names*. Not a value that names none (``other``, ``Dual``,
-    ``see LICENSE``, a link to one of the files), nor one that names one found
-    (``Apache``, ``MIT (see LICENSE)``, ``MIT or Acme``)."""
+    names are *file_names*. One of several that it joins (``MIT and Acme``, ``MIT
+    or Acme``) is enough: the one found is not what the model states. Not a value
+    that names none (``other``, ``Dual``, ``see LICENSE``, a link to one of the
+    files), nor one that names one found (``Apache``, ``MIT/X11``)."""
     if not found or names_no_licence_value(text) or _read(text).expression:
         return False
     is_link = "://" in text
     if is_link and text.rstrip("/").rpartition("/")[2] in file_names:
         return False
-    parts = [text] if is_link else [text, *_CHOICE.split(text)]
+    if names_one_of(text, found):
+        return False
+    parts = [text] if is_link else _CHOICE.split(text)
     names = [name for part in parts if (name := _name_in(part))]
-    return bool(names) and not any(
-        _is_named_by(name, one) for name in (text, *names) for one in found
+    return not all(names_one_of(name, found) for name in names)
+
+
+#: Whether a licence file that was not read (over a cap, a pointer, a link out,
+#: an error) leaves the licence of a model open. The one place that decides it.
+UNREAD_FILE_LEAVES_OPEN: Final = False
+
+
+def leaves_open(outcome: cm.SourceOutcome, *, declares: bool) -> bool:
+    """Whether *outcome*, that of a licence file, is why no licence is concluded
+    for a model whose document *declares* one and concludes none: read, and not
+    settled, one whose comparison stops at a cap too. Where the document declares
+    none, only a changed text of a licence is, which leaves any licence open."""
+    if outcome.source.kind not in (cm.KIND_PACKAGE_FILE, cm.KIND_POINTER):
+        return False
+    if outcome.outcome == cm.OUTCOME_INCONCLUSIVE:
+        return declares or outcome.reason == cm.NO_CLAIM_NEAR_MISS
+    if outcome.note in (FILE_CAP.note, PACKAGE_CAP.note):
+        return declares
+    return UNREAD_FILE_LEAVES_OPEN
+
+
+def record_of_none(record: cm.ConflictRecord | None) -> cm.ConflictRecord | None:
+    """*record* where a licence file in words of its own leaves the licence that
+    it says Pitloom concluded open: without that candidate and its rule. *record*
+    itself where it says that none is concluded; ``None`` where fewer than two
+    candidates are left, so that nothing differs."""
+    if record is None or record.no_conclusion is not None:
+        return record
+    slot = cm.LICENSE_CONCLUDED_SLOT
+    kept = [i for i, one in enumerate(record.candidates) if one.slot != slot]
+    if len(kept) < 2:
+        return None
+    place = {old: new for new, old in enumerate(kept)}
+    return replace(
+        record,
+        candidates=tuple(record.candidates[i] for i in kept),
+        grades=tuple(
+            replace(one, pair=(place[one.pair[0]], place[one.pair[1]]))
+            for one in record.grades
+            if place.keys() >= set(one.pair)
+        ),
+        rules=tuple((name, rule) for name, rule in record.rules if name != slot),
+        no_conclusion=cm.NO_CONCLUSION_STATEMENT_BLOCKS,
     )
 
 

@@ -13,6 +13,7 @@ concludes one), tests/assemble/test_model_card_licence.py (the fragment of
 
 from __future__ import annotations
 
+import io
 import itertools
 import json
 import logging
@@ -22,10 +23,14 @@ import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble import enrich_model, generate_model_sbom
-from pitloom.assemble.spdx3._fragments_model_licences import models_that_differ
+from pitloom.assemble.spdx3._fragments_model_licences import (
+    models_that_differ,
+    refusals_of,
+)
+from pitloom.core.provenance import ProvenanceConfig
 from tests._code_records import coded
 from tests._license_graph import license_targets
-from tests._root_licence import MIT_TEXT
+from tests._root_licence import MIT_TEXT, graph_of_sbom
 from tests._wheel_models import safetensors_bytes
 
 from .fragment_licences_shared import concluding, merge_files
@@ -140,6 +145,51 @@ def test_a_conclusion_that_one_document_refused_does_not_come_back(
         ]
         graph = merge_files(tmp_path, [*files, author])
         assert license_targets(graph, ("hasConcludedLicense",)) == ["ISC"]
+
+
+_CHANGED = MIT_TEXT.replace(b"free of charge", b"for a fee")
+
+
+@pytest.mark.parametrize("form", ["annotation", "comment", "both"])
+@pytest.mark.parametrize(
+    ("own", "text", "refused"),
+    [
+        ("MIT", _CHANGED, True),
+        ("MIT", b"Acme terms. " * 30, True),
+        (None, _CHANGED, True),  # which declares none
+        (None, b"Copyright 2024 Acme\n", False),
+        (None, b"MIT terms " * 40_000, False),  # over the cap, not read
+    ],
+    ids=["changed", "own", "silent-changed", "silent-notice", "silent-over-cap"],
+)
+def test_a_refusal_is_read_from_each_form_of_provenance(
+    tmp_path: Path, form: str, own: str | None, text: bytes, refused: bool
+) -> None:
+    _, fragment, _ = _parts(tmp_path, "mit", own)
+    (tmp_path / "m" / "LICENSE").write_bytes(text)
+    kept = ProvenanceConfig(format=form)
+    refusing, alone = tmp_path / "folder.json", tmp_path / "file.json"
+    generate_model_sbom(tmp_path / "m", output_path=refusing, provenance=kept)
+    (tmp_path / "m" / "LICENSE").write_bytes(MIT_TEXT)
+    generate_model_sbom(tmp_path / "m", output_path=alone, provenance=kept)
+    for files in itertools.permutations([refusing, alone, fragment]):
+        graph = merge_files(tmp_path, files)
+        left = license_targets(graph, ("hasConcludedLicense",))
+        assert left == ([] if refused else ["MIT"])
+
+
+def test_a_file_that_was_not_read_is_no_refusal(tmp_path: Path) -> None:
+    """Of a model with no concluded licence for another reason."""
+    _parts(tmp_path, "mit")
+    data = safetensors_bytes(metadata={"modelspec.license": "llama3"})
+    (tmp_path / "m" / "m.safetensors").write_bytes(data)
+    (tmp_path / "m" / "LICENSE").write_bytes(b"MIT terms " * 40_000)
+    sbom = generate_model_sbom(tmp_path / "m")
+    assert "over-license-file-limit" in sbom
+    assert not license_targets(graph_of_sbom(sbom), ("hasConcludedLicense",))
+    objects = spdx3.SHACLObjectSet()
+    spdx3.JSONLDDeserializer().read(io.BytesIO(sbom.encode()), objects)
+    assert not refusals_of(objects.objects)
 
 
 _MODEL, _LICENCE, _MIT, _ACME = (f"https://e.org/{n}" for n in ("m", "l", "t", "a"))

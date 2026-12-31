@@ -245,15 +245,16 @@ class PitloomConclusions:
         self._ours: dict[int, spdx3.Relationship] = {}
         #: Pitloom's conflict records of a licence.
         self.records = LicenceRecords()
-        #: What says why a document concludes no licence for a model.
-        self._refusals: list[spdx3.Annotation] = []
+        #: The models for which a document concludes no licence and says why,
+        #: by object id, each as the merge keeps it.
+        self._refusals: dict[int, spdx3.SHACLObject] = {}
         self.open_document(exporter.object_set.objects)
 
     def open_document(self, objects: Iterable[spdx3.SHACLObject]) -> None:
         """Note the relationships of *objects*, one document's as read,
         that are to a licence its provenance says Pitloom concluded."""
         self.records.open_document(objects)
-        self._refusals += refusals_of(objects)
+        self._refusals.update((id(one), one) for one in refusals_of(objects))
         found = _conclusions_of(objects)
         if not found:
             return
@@ -271,9 +272,11 @@ class PitloomConclusions:
     def fold(self, survivor: spdx3.SHACLObject, obj: spdx3.SHACLObject) -> None:
         """Note that *obj* folds into *survivor*: one conclusion that two
         documents state is no more Pitloom's than in the one where it is
-        least so."""
+        least so; and a model for which *obj*'s document refuses one."""
         if id(obj) not in self._ours:
             self._ours.pop(id(survivor), None)
+        if id(obj) in self._refusals:
+            self._refusals[id(survivor)] = survivor
 
     def is_ours(self, rel: spdx3.Relationship) -> bool:
         """Whether Pitloom concluded the licence of *rel*, in its document."""
@@ -299,7 +302,7 @@ class PitloomConclusions:
     ) -> dict[str, Line]:
         """The models that keep no conclusion of Pitloom's, each with the line
         that says why: a document concludes none, or a licence differs."""
-        refused = {str(_endpoint_id(one.subject)) for one in self._refusals}
+        refused = {str(getattr(one, "spdxId", None)) for one in self._refusals.values()}
         return {
             **dict.fromkeys(refused, CONCLUSION_REFUSED_LINE),
             **dict.fromkeys(

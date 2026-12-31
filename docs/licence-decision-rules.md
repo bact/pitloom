@@ -283,7 +283,8 @@ the model's own folder is another
   file of another licence: they differ, and each is declared, the name as
   written. A name of the file's licence in any spelling (`Apache License 2.0`,
   `MIT (see LICENSE)`) agrees with it, and a value that names none (`Dual`,
-  `see LICENSE`) is passed over, with one `INFO:`;
+  `see LICENSE`) is passed over, with one `INFO:`. Of several names (`MIT and
+  Acme Licence`, `MIT or Acme Licence`) each must be that of a file;
 - a list of licences that does not say how they combine (a card with
   `[mit, apache-2.0]`): each is declared, none is concluded. That is no
   difference, so there is no `conflict` and no line, unless a licence file
@@ -292,7 +293,8 @@ the model's own folder is another
   OpenRAIL) beside a licence that the model, its card or another file states:
   that licence is declared, as written when it is no SPDX id (`llama3`), and none
   is concluded, with one `WARNING:` for each such file
-  ([`license-ambiguous/custom-text`](message-codes-licences.md#license-ambiguouscustom-text)).
+  ([`license-ambiguous/custom-text`](message-codes-licences.md#license-ambiguouscustom-text)),
+  or one `INFO:` where a difference or a list leaves the licence open already.
   A project's licence is concluded beside such a text. When nothing else states a
   licence, the text is declared;
 - a placeholder (`other`, `unknown`) gives way to the licence that the files

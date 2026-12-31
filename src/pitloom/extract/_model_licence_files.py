@@ -59,7 +59,6 @@ from pitloom.extract._license_detect import (
 )
 from pitloom.extract._license_file_name import pick_license_names
 from pitloom.extract._license_link import Opener
-from pitloom.extract.ai_model.directory_formats import bundle_format
 from pitloom.logging_config import once_path
 from pitloom.messages import say_summary
 from pitloom.messages.licences import LICENSE_FILE_BESIDE_MODEL
@@ -70,6 +69,8 @@ log = logging.getLogger(__name__)
 
 #: What makes a folder a Python package.
 _PACKAGE_MARKER: Final = "__init__.py"
+#: The most bytes of a licence file that are read to tell whether it is blank.
+_BLANK_BYTES: Final = 1024
 
 
 def _open_of_target(path: Path, folder: Path) -> BinaryIO:
@@ -132,13 +133,21 @@ def read_target_licences(folder: Path, model: Path | None = None) -> LicenceFile
     return _joined(reads)
 
 
+def _is_blank(path: Path) -> bool:
+    """Whether the file at *path* holds nothing but white space; ``False`` for one
+    that is longer than a blank file is, or that cannot be read."""
+    try:
+        return os.path.getsize(path) <= _BLANK_BYTES and not path.read_bytes().strip()
+    except OSError:
+        return False
+
+
 def say_licence_beside(model: Path, shown: str) -> None:
     """Say, in one ``INFO:`` per path, that the licence file beside *model* (the
     first of several) is not read: *model*, named *shown*, is the target, a file
-    or a bundle (an ``.mlpackage``). Nothing where there is none."""
+    or a model that is a directory (an ``.mlpackage``, a SavedModel). Nothing
+    where there is none, or a blank one."""
     if os.path.isdir(model):
-        if bundle_format(model.resolve().name) is None:
-            return
         shown = shown_from_parent(shown, model)
         model = model.resolve()
     try:
@@ -148,7 +157,9 @@ def say_licence_beside(model: Path, shown: str) -> None:
     for name in pick_license_names(names):
         path = model.parent / name
         skipped = in_remote_clone() and os.path.islink(path)  # it may lead out
-        if name != model.name and not skipped and os.path.isfile(path):
+        if name == model.name or skipped or not os.path.isfile(path):
+            continue
+        if not _is_blank(path):
             file, once = shown_beside(shown, name), f"beside-model:{once_path(path)}"
             say_summary(log, LICENSE_FILE_BESIDE_MODEL, once=once, file=file)
             return
