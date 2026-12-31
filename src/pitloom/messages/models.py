@@ -7,17 +7,13 @@
 (``models`` in :data:`~pitloom.messages.TOPIC_TITLES`): their
 entries, their lines and the helpers that say them.
 
-See also: :mod:`pitloom.messages` (the mechanism) and
+See also: :mod:`pitloom.messages` (the mechanism),
+:mod:`pitloom.messages.libraries` (a library a reader needs) and
 :mod:`pitloom.messages._topics` (which family is on which page).
 """
 
 from __future__ import annotations
 
-from pitloom.messages._hook import (
-    HATCHLING_TOO_OLD_LINE,
-    HATCHLING_VERSION_UNKNOWN_LINE,
-    LIBRARY_UNUSABLE_HATCHLING,
-)
 from pitloom.messages._lfs_pointer import (
     LFS_CLONE_ERROR_LINE,
     LFS_CLONE_LINE,
@@ -43,12 +39,6 @@ from pitloom.messages._model_limits import (
 )
 from pitloom.messages._model_stub import (
     EMPTY_LINE,
-    LIBRARY_API_LINE,
-    LIBRARY_MISSING,
-    LIBRARY_MISSING_WARNING_LINE,
-    LIBRARY_UNUSABLE,
-    LIBRARY_UNUSABLE_CONTENT_LINE,
-    LIBRARY_UNUSABLE_FILES_LINE,
     MODEL_UNREADABLE,
     MODEL_WRONG_FORMAT,
     NO_MODEL_IN_DIRECTORY_LINE,
@@ -85,8 +75,6 @@ __all__ = [
     "AMBIGUOUS_MIXED_FILE_LINE",
     "AMBIGUOUS_MODELS_ERROR_LINE",
     "EMPTY_LINE",
-    "HATCHLING_TOO_OLD_LINE",
-    "HATCHLING_VERSION_UNKNOWN_LINE",
     "LFS_CLONE_ERROR_LINE",
     "LFS_CLONE_LINE",
     "LFS_POINTER",
@@ -94,13 +82,6 @@ __all__ = [
     "LFS_POINTER_SHIPPED",
     "LFS_PULL_ERROR_LINE",
     "LFS_PULL_LINE",
-    "LIBRARY_API_LINE",
-    "LIBRARY_MISSING",
-    "LIBRARY_MISSING_WARNING_LINE",
-    "LIBRARY_UNUSABLE",
-    "LIBRARY_UNUSABLE_CONTENT_LINE",
-    "LIBRARY_UNUSABLE_FILES_LINE",
-    "LIBRARY_UNUSABLE_HATCHLING",
     "LIMIT_GGUF_ARRAY",
     "LIMIT_GGUF_PAIRS",
     "LIMIT_GGUF_TENSORS",

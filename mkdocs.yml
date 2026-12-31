@@ -89,6 +89,7 @@ nav:
       - Message codes:
           - Index: message-codes.md
           - AI models: message-codes-models.md
+          - Libraries: message-codes-libraries.md
           - Model fields: message-codes-model-fields.md
           - Fields not recordable: message-codes-model-fields-unrecordable.md
           - Provenance claims: message-codes-claims.md

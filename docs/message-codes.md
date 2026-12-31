@@ -27,11 +27,12 @@ each `<name>` (the values pages say what each is), after at most one prefix from
 the table of prefixes.
 
 - [AI models](message-codes-models.md): `lfs-pointer`, `lfs-pointer-malformed`,
-  `lfs-pointer/shipped`, `library-missing`, `library-unusable`,
-  `library-unusable/hatchling`, `model-ambiguous`, `model-ambiguous/over-cap`,
+  `lfs-pointer/shipped`, `model-ambiguous`, `model-ambiguous/over-cap`,
   `model-unreadable`, `model-wrong-format`, `reader-unsafe`,
   `reader-unsafe/remote`, `usage-unparseable`, `usage-unparseable/mention`,
   `usage-unusable`
+- [Libraries](message-codes-libraries.md): `library-missing`,
+  `library-unusable`, `library-unusable/hatchling`
 - [Model fields](message-codes-model-fields.md): `hyperparameter-conflict`,
   `model-field-conflict`, `model-field-conflict/base-model-path`,
   `model-field-conflict/base-model-spelling`,
