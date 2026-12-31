@@ -49,7 +49,7 @@ and this project adheres to
 - A Model Provenance Kit scan that compared no weights, its fingerprints not
   installed, is recorded `no-reference`, no longer `no-match` ([#1025])
 - A `tool.hatch.version` `pattern` of the project's own needs `--allow-build`,
-  else no version ([#1028])
+  else no version ([#1028], [#0000])
 - A Poetry project with no name, or no `[project]` table and a build backend
   that needs a name, is an error (`[project-name-missing]`); not with
   `package-mode = false` ([#1036])
@@ -1096,6 +1096,7 @@ and this project adheres to
 [#1048]: https://github.com/bact/pitloom/pull/1048
 [#1050]: https://github.com/bact/pitloom/pull/1050
 [#1051]: https://github.com/bact/pitloom/pull/1051
+[#0000]: https://github.com/bact/pitloom/pull/0000
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#1029]: https://github.com/bact/pitloom/pull/1029
