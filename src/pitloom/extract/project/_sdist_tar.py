@@ -20,7 +20,7 @@ import os
 import tarfile
 from typing import IO, Any, Final, NoReturn, cast
 
-from pitloom.core.archive_member_names import checked_name
+from pitloom.core.archive_member_names import check_size, checked_name
 from pitloom.messages.files import Cap
 from pitloom.messages.wheels import refuse_archive_over_cap
 
@@ -59,6 +59,8 @@ class _StepReader:
         self._bounded = False
         self._bytes = 0
         self._reads = 0
+        #: The last bytes read.
+        self.last = b""
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self._stream, name)
@@ -87,7 +89,8 @@ class _StepReader:
             if self._bytes > MAX_STEP_BYTES:
                 cap = Cap(MAX_STEP_BYTES, "byte", "archive-member-headers")
                 raise refuse_archive_over_cap(self._archive, cap)
-        return self._stream.read(size)
+        self.last = self._stream.read(size)
+        return self.last
 
 
 def _hole_bytes(member: tarfile.TarInfo, room: int) -> int:
@@ -119,7 +122,11 @@ class CheckedTarFile(tarfile.TarFile):
     :func:`~pitloom.core.archive_member_names.checked_name`'s (``over-cap``),
     and one that states what cannot be (:class:`tarfile.ReadError`)."""
 
+    #: Whether the block after the last member is the one of zeros that ends a
+    #: tar; known once the members are listed.
+    has_end = True
     _hole_total = 0
+    _member_count = 0
 
     def next(self) -> tarfile.TarInfo | None:
         """The next member, checked.
@@ -146,6 +153,8 @@ class CheckedTarFile(tarfile.TarFile):
             reader.stop()
         if member is not None:
             self._check_member(member, begin)
+        elif reader.last != bytes(tarfile.BLOCKSIZE):
+            self.has_end = False  # tarfile stops at any other block too
         return member
 
     def _archive(self) -> str:
@@ -175,3 +184,6 @@ class CheckedTarFile(tarfile.TarFile):
             if self._hole_total > MAX_HOLE_BYTES:
                 cap = Cap(MAX_HOLE_BYTES, "byte", "archive-member-holes")
                 raise refuse_archive_over_cap(archive, cap)
+        # What precedes the next header: read to get there, whatever it is of.
+        self._member_count += 1
+        check_size(self._member_count, self.offset + self._hole_total, archive)

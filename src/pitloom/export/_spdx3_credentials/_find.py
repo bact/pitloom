@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
+from itertools import chain
 from typing import TYPE_CHECKING, Any, Final
 
 from pitloom.core.claim import (
@@ -31,7 +32,7 @@ from pitloom.core.provenance import (
     unescape_provenance_value,
 )
 from pitloom.core.shown_address import shown_address
-from pitloom.core.unkept_params import shown_masked
+from pitloom.core.unkept_params import shown_masked, undo_escapes
 from pitloom.export._spdx3_credentials._fields import (
     CLAIM_COMMENT_PREFIX,
     ENTRY_SEPARATOR,
@@ -68,6 +69,10 @@ from pitloom.messages._field_writers import NAME_CHARACTERS, cut_masked
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
+
+    #: A :data:`~pitloom.export._spdx3_credentials._statements.Value`, or a
+    #: key of the element itself, which stands at no place in it.
+    _Placed = tuple[At | None, str, Reading, tuple[str, ...]]
 
     from pitloom.core.url_masking import Finding
 
@@ -269,6 +274,14 @@ def _in_its_text(node: str, key: str, parent: dict[str, Any]) -> bool:
     return named and bare_token(node) in str(text)
 
 
+def _unescaped(key: str, node: str) -> tuple[str, ...]:
+    """The other form of the string *node* of *key*: of a statement, JSON of
+    another tool, its escapes undone."""
+    if key != "statement" or "\\" not in node:
+        return ()
+    return (undo_escapes(node),)
+
+
 def _string_values(
     at: At, key: str, node: str, parent: dict[str, Any], every_string: bool
 ) -> Iterator[Value]:
@@ -297,12 +310,13 @@ def _string_values(
     elif key == "comment":
         yield from _comment_reads(node, at, every_string)
     if every_string and not own:
-        yield at, node, EVERY_READING.get(key, URL_READING), ()
+        reading = EVERY_READING.get(key, URL_READING)
+        yield at, node, reading, _unescaped(key, node)
     elif key in VALUE_FIELDS:
         reading = NAME_READING if key == "name" else VERSION_READING
         yield at, node, reading, ()
     elif key != "comment" and not own:
-        yield at, node, TEXT_READING, ()
+        yield at, node, TEXT_READING, _unescaped(key, node)
 
 
 def graph_strings(graph: list[dict[str, Any]]) -> Iterator[str]:
@@ -337,21 +351,26 @@ def _value_hit(
     value: str, reading: Reading, others: tuple[str, ...], reader: _ReadHit
 ) -> tuple[str, str, Finding] | None:
     """The text a credential is found in, the text read and the hit:
-    *reader* (:func:`read_hit`) of *value*, and when it finds none, of each of
-    its *others* (:data:`~pitloom.export._spdx3_credentials._statements.Value`)."""
+    *reader* (:func:`read_hit`) of *value*, and when it finds none, or a weak
+    one, of each of its *others*
+    (:data:`~pitloom.export._spdx3_credentials._statements.Value`): the first
+    that is not weak, else the first."""
+    weak = None
     for text in dict.fromkeys((value, *others)):
         hit = reader(text, reading)
         if hit is not None:
             read, first = hit
             if reading.hit_only:
                 read = quoted(first, reading)
-            return text, read, first
-    return None
+            if not first.weak:
+                return text, read, first
+            weak = weak or (text, read, first)
+    return weak
 
 
-def _is_file_name(element: dict[str, Any], at: At) -> bool:
+def _is_file_name(element: dict[str, Any], at: At | None) -> bool:
     """Whether *at* is the name of *element*, a file or directory."""
-    named = at.parent is None and at.key == "name"
+    named = at is not None and at.parent is None and at.key == "name"
     return named and element.get("type") == "software_File"
 
 
@@ -364,6 +383,8 @@ class _Findings:
         #: The texts that stand in a place other than a file's name.
         self._elsewhere: set[str] = set()
         self._pointers = Pointers()
+        #: The keys of the objects read.
+        self._keys: set[str] = set()
         # The words of a claim stand in thousands of entries. Of this graph
         # alone: a value may hold a credential.
         self._read = lru_cache(maxsize=_REMEMBERED_VALUES)(read_hit)
@@ -374,7 +395,10 @@ class _Findings:
     def add(self, element: dict[str, Any], every_string: bool) -> None:
         """Those of each value of *element*."""
         name = ""
-        for at, value, reading, others in _values(element, every_string):
+        values: Iterator[_Placed] = chain(
+            _values(element, every_string), self._new_keys(element)
+        )
+        for at, value, reading, others in values:
             known = self._strong(value)
             hit = None if known else _value_hit(value, reading, others, self._read)
             if known or hit is not None:
@@ -385,16 +409,32 @@ class _Findings:
                 name = name or element_name(element)
                 self._found[hit[0]] = self._finding(name, at, hit)
 
+    def _new_keys(self, element: dict[str, Any]) -> Iterator[_Placed]:
+        """Each key in *element* that no element before it has, for an access
+        token, at the object: the pointer of the key would show the text
+        around it. A handful of keys name thousands of values."""
+        stack: list[tuple[At | None, object]] = [(None, element)]
+        while stack:
+            at, node = stack.pop()
+            if isinstance(node, dict):
+                new = sorted(node.keys() - self._keys)
+                self._keys.update(new)
+                yield from ((at, key, TOKEN_READING, ()) for key in new)
+                stack.extend((At(at, k), node[k]) for k in sorted(node, reverse=True))
+            elif isinstance(node, list):
+                last = len(node) - 1
+                stack.extend((At(at, str(i)), node[i]) for i in range(last, -1, -1))
+
     def _is_new(self, text: str, finding: Finding) -> bool:
         """Whether *finding* is the first of *text*, or its first strong one."""
         return text not in self._found or not (finding.weak or self._strong(text))
 
     def _finding(
-        self, name: str, at: At, hit: tuple[str, str, Finding]
+        self, name: str, at: At | None, hit: tuple[str, str, Finding]
     ) -> GraphFinding:
         text, read, first = hit
         shown = read if read != text else ""
-        pointer = self._pointers.text(at)
+        pointer = self._pointers.text(at) or "/"  # a key of the element itself
         return GraphFinding(name, pointer, fingerprint(text), first, text, shown)
 
     def all(self) -> list[GraphFinding]:

@@ -46,7 +46,11 @@ from pitloom._wheel_sbom_location import (
     find_dist_info_prefix,
     read_wheel_name_version,
 )
-from pitloom.core.archive_member_names import checked_directories, checked_name
+from pitloom.core.archive_member_names import (
+    check_size,
+    checked_directories,
+    checked_name,
+)
 from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.document import stated_name
 from pitloom.core.file_hash import sha256_digest
@@ -134,6 +138,17 @@ def _derive_wheel_sbom_filename(
     )
 
 
+def _check_new_size(
+    zf: zipfile.ZipFile, replaced: set[str], added: tuple[bytes, ...], archive: str
+) -> None:
+    """Refuse a wheel that would be over a cap
+    (:func:`~pitloom.core.archive_member_names.check_size`): *zf* without the
+    members *replaced*, with those of the contents *added*."""
+    kept = [info for info in zf.infolist() if info.orig_filename not in replaced]
+    size = sum(info.file_size for info in kept) + sum(map(len, added))
+    check_size(len(kept) + len(added), size, archive)
+
+
 # One keyword more than the ratchet: the name a message gives the wheel.
 # pylint: disable-next=too-many-arguments
 def _plan_embed(
@@ -192,6 +207,12 @@ def _plan_embed(
         dist_info,
         stale_arcnames,
     ).encode("utf-8")
+    _check_new_size(
+        original_zf,
+        {*stale_arcnames, record_arcname, sbom_arcname},
+        (new_record, sbom_bytes),
+        archive,
+    )
     timestamp, timestamp_floored = resolve_zip_timestamp(record_info.date_time, created)
     if timestamp_floored and timestamp[0] > 2000:
         # Clamped to the ZIP ceiling, not raised to the 1980 floor.

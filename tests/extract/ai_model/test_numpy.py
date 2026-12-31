@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import logging
+import zipfile
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, patch
@@ -192,61 +193,32 @@ def test_read_numpy_npy_invalid_magic(tmp_path: Path) -> None:
             read_numpy(model_file)
 
 
-def test_read_numpy_npz_multiple_arrays(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("names", "count"),
+    [(["weights.npy", "biases.npy"], "2"), (["readme.txt"], "0")],
+    ids=["two", "none"],
+)
+def test_read_numpy_npz_counts_its_arrays(
+    tmp_path: Path, names: list[str], count: str
+) -> None:
+    """The archive has no format version: each array has its own."""
     model_file = tmp_path / "arrays.npz"
-    model_file.write_bytes(b"fake")
-
-    mock_npz = MagicMock()
-    mock_npz.__enter__ = MagicMock(return_value=mock_npz)
-    mock_npz.__exit__ = MagicMock(return_value=False)
-    mock_npz.zip.namelist.return_value = ["weights.npy", "biases.npy"]
-
-    mock_file_a = MagicMock()
-    mock_file_b = MagicMock()
-    mock_file_a.read.side_effect = mock_file_b.read.side_effect = lambda n: b"\0" * n
-
-    def mock_zip_open(name: str) -> MagicMock:
-        cm = MagicMock()
-        cm.__enter__.return_value = (
-            mock_file_a if name == "weights.npy" else mock_file_b
-        )
-        return cm
-
-    mock_npz.zip.open.side_effect = mock_zip_open
-
-    mock_np = MagicMock()
-    mock_np.load.return_value = mock_npz
-
+    with zipfile.ZipFile(model_file, "w") as archive:
+        for name in names:
+            archive.writestr(name, bytes(20))
     mock_format = MagicMock()
     mock_format.read_magic.return_value = (1, 0)
     headers = iter([((10, 5), False, "float32"), ((5,), False, "float32")])
     # pylint: disable-next=protected-access
     mock_format._read_array_header.side_effect = lambda f, v: next(headers)
-    mock_np.lib.format = mock_format
-
-    with patch.dict("sys.modules", {"numpy": mock_np, "numpy.lib.format": mock_format}):
+    modules = {"numpy": MagicMock(), "numpy.lib.format": mock_format}
+    with patch.dict("sys.modules", modules):
         meta = read_numpy(model_file)
 
     assert meta.format_info.model_format == AiModelFormat.NUMPY
-    assert meta.properties["array_count"] == "2"
-    assert (meta.inputs, meta.outputs) == ([], [])  # arrays are not inputs
-
-
-def test_read_numpy_npz_no_format_version(tmp_path: Path) -> None:
-    # .npz archives do not expose a per-file NPY format version.
-    model_file = tmp_path / "arrays.npz"
-    model_file.write_bytes(b"fake")
-
-    mock_npz = MagicMock()
-    mock_npz.__enter__ = MagicMock(return_value=mock_npz)
-    mock_npz.__exit__ = MagicMock(return_value=False)
-    mock_npz.zip.namelist.return_value = []
-
-    mock_np = MagicMock()
-    mock_np.load.return_value = mock_npz
-    with patch.dict("sys.modules", {"numpy": mock_np, "numpy.lib.format": MagicMock()}):
-        meta = read_numpy(model_file)
     assert meta.format_info.format_version is None
+    assert meta.properties["array_count"] == count
+    assert (meta.inputs, meta.outputs) == ([], [])  # arrays are not inputs
 
 
 def test_read_numpy_invalid_file(
