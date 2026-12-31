@@ -245,6 +245,12 @@ entries come first; fixed entries stay in the last section for history.
 - [ ] **A file with one whole text is said to name no licence (low).** A changed
   text of a licence not stated above the whole ISC text gives no match, so the
   `INFO:` says the file names none. *Found 2026-12-30, review.*
+- [ ] **A changed text can pass for that of a like licence (low).** Below five or
+  more copies of a like text (`COPIES_CUT`), or when it adds a term much like that of
+  another licence (X11's advertising clause, at the end of MIT), the licence stated
+  stays concluded, with no `WARNING:`. The other way, a whole `HPND-export-US` text
+  above ISC is taken for a changed `HPND`: LicenseID finds no whole text in that file.
+  *Found 2026-12-31, review.*
 - [ ] **The licence list leaves out one trigger for a dependency's licence files
   (S, 0.26.1).** `docs/licence-lists.md` says they are read when a classifier
   names only a family (`BSD License`); they are read for `Other/Proprietary

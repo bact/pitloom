@@ -205,12 +205,15 @@ two texts much like it of which one is changed (BSD-3-Clause beside BSD-2-Clause
 it can be taken for [a changed text](#a-changed-licence-text), and none is
 concluded.
 
-A changed text of a licence stated is a near miss of it beside other texts too,
-one or many: an added `not` in the MIT text above the ISC text leaves a stated `MIT`
+A changed text of a licence stated is a near miss of it beside other texts too: an
+added `not` in the MIT text above the ISC text leaves a stated `MIT`
 with none concluded. A changed text of a licence that is not stated is taken for
 that of bundled code, also when it is much like the one stated: a changed
-`BSD-2-Clause` text is none of `BSD-3-Clause`. It is taken for the licence it differs
-from in the fewest words, of the few that LicenseID ranks first.
+`BSD-2-Clause` text is none of `BSD-3-Clause`. It is taken for the one stated unless
+another of the few that LicenseID ranks first is clearly closer: it differs in under
+half as many words. A changed text is not found below five or more copies of a text
+much like it, and is taken for that of a like licence when what it adds is that
+licence's own term.
 
 The time this takes is bounded. Each comparison counts the characters of the text:
 4,000,000 for one file and 5,000,000 for the files of a package. Past that, no

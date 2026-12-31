@@ -122,12 +122,10 @@ def _with_changed_text(
 
 def _is_to_compare(found: LicenseStatement, terms: Sequence[str]) -> bool:
     """Whether *found*, what a file says, leaves to ask if it has a changed text of
-    one of *terms*: not when it was not matched, is a near miss of one already, or
-    declares the one stated."""
-    if found.method != MATCHED or found.outcome == NOT_READ:
+    one of *terms*: not when it was not matched, is a near miss already, which is
+    concluded beside none, or declares the one stated."""
+    if found.method != MATCHED or found.outcome in (NOT_READ, NEAR_MISS):
         return False
-    if found.outcome == NEAR_MISS:
-        return set(found.candidates).isdisjoint(terms)
     declared = found.expression
     return declared is None or not all(holds_licence(term, declared) for term in terms)
 
@@ -160,47 +158,55 @@ def _changed_apart(
     )
     if found is None or found[0].place is None:
         return None
-    words, (start, end) = found[0], found[0].place
-    size = end - start
-    text = found[1][start:]
+    (words, left), (start, end) = found, found[0].place
+    text, size = left[start:], end - start
     if words.size > len(text[:size].split()):
         return None  # more words differ than are there: most are of another text
-    if not budget.take(RIVALS * len(text)):
+    if not budget.take((RIVALS + 1) * len(text)):
         return None
-    if not words.is_changed:
-        source = StatementSource(read.statement.label, read.statement.path)
-        alone = read_statement(text[:size], source, beside_stated=True)
-        if alone is None or alone.outcome != NEAR_MISS:
-            return None
-    is_closest = ask_detector(
-        lambda detector: _is_closest(detector, text, licence, (words.size, size)),
+    closest = ask_detector(
+        lambda detector: _if_closest(
+            detector, text, licence, words._replace(place=(0, size))
+        ),
         declared=True,
     )
-    return words if is_closest else None
+    if closest is None or closest.is_changed:
+        return closest
+    source = StatementSource(read.statement.label, read.statement.path)
+    alone = read_statement(text[:size], source)
+    return closest if alone is not None and alone.outcome == NEAR_MISS else None
 
 
-def _is_closest(
-    detector: LicenseDetector, text: str, licence: str, own: tuple[int, int]
-) -> bool:
-    """Whether no other licence is closer to what *text* starts with: *licence*, with
-    its *own* count of words that differ, and the place it ends. None is, of the
-    first :data:`RIVALS` that LicenseID ranks there and whose place overlaps. The
-    words that only one of the two places has differ from the other licence."""
-    size, end = own
+def _if_closest(
+    detector: LicenseDetector, text: str, licence: str, words: WordCheck
+) -> WordCheck | None:
+    """What differs from *licence*, whose *words* were found where *text* starts,
+    unless another licence is clearly closer: it differs in under half as many words.
+    A term added where a like licence has one of its own is a few words closer to
+    that one. Words that only one of the two places covers count as differing from
+    the other licence.
+
+    The first :data:`RIVALS` that LicenseID ranks for the text are asked. One that
+    starts before *text* is not seen."""
+    # the words of a text above it may have been counted
+    again = checked_words(detector, text, licence)
+    if again.place is not None and again.size < words.size:
+        words = again
+    end = words.place[1] if words.place else len(text)
     with relay_licenseid_warnings(guesses=False):
         # as far again is read: another licence may have terms there, and the texts
         # after it would be ranked before it
         rows = detector.detect(text[: 2 * end])[:RIVALS]
     for rival in dict.fromkeys(listed_id(str(row["expression"])) for row in rows):
         found = checked_words(detector, text, rival)
-        if rival == listed_id(licence) or found.place is None:
+        if found.place is None:
             continue
         start, rival_end = found.place
         unread = len(text[:start].split()) + len(text[rival_end:end].split())
         beyond = len(text[end:rival_end].split())
-        if start < end and found.size + unread < size + beyond:
-            return False
-    return True
+        if start < end and 2 * (found.size + unread) < words.size + beyond:
+            return None
+    return words
 
 
 def _as(
