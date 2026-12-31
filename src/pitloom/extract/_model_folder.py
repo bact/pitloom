@@ -22,7 +22,6 @@ import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
-from typing import Final
 
 from pitloom.core.lfs_pointer import refuse_named_pointer, warn_pointers_not_read
 from pitloom.core.path_probe import is_missing_errno
@@ -44,7 +43,7 @@ from pitloom.extract._model_sniff import sniff_model_format
 from pitloom.extract.scan_candidates import ModelCandidate, is_model_candidate_name
 from pitloom.extract.scanner import scan_step
 from pitloom.extract.scanner_project import local_model_candidate
-from pitloom.messages import CodedValueError, emit, escaped_name
+from pitloom.messages import CodedValueError, emit, names_text
 from pitloom.messages.files import (
     DISCOVERY_USE,
     Cap,
@@ -75,8 +74,6 @@ log = logging.getLogger("pitloom.extract.model_target")
 #: sniffed (a bounded header read), so a folder of more is not read, said in
 #: one ``over-cap`` warning, and refused (``model-ambiguous/over-cap``).
 MAX_FOLDER_CANDIDATES = 1000
-#: How many names a line names before ``and N more``.
-_NAMES_SHOWN: Final = 5
 
 
 class FolderModels:
@@ -221,13 +218,6 @@ def say_unlisted(folder: FolderModels, read: tuple[ModelCandidate, ModelFile]) -
             number=len(unlisted),
             files=names_text(unlisted),
         )
-
-
-def names_text(names: list[str]) -> str:
-    """*names*, sorted, comma-separated, at most five, then ``and N more``."""
-    shown = ", ".join(escaped_name(name) for name in sorted(names)[:_NAMES_SHOWN])
-    more = len(names) - _NAMES_SHOWN
-    return f"{shown} and {more} more" if more > 0 else shown
 
 
 def unread_models(folder: FolderModels) -> list[ModelFile]:

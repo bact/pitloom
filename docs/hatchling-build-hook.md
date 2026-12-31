@@ -44,7 +44,7 @@ only runs hooks whose name appears under `[tool.hatch.build.hooks]`, so
 the table itself is what turns it on, even left empty. A Hatchling older
 than that, or one whose version cannot be read, fails the build before the
 hook makes an SBOM
-([`library-unusable/hatchling`](message-codes-models.md#library-unusablehatchling)).
+([`library-unusable/hatchling`](message-codes-libraries.md#library-unusablehatchling)).
 
 No separate `pip install` step is needed beyond that -- the build
 front-end (`pip`, `build`, `hatch`) installs `pitloom` as a build-time

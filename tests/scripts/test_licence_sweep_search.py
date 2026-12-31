@@ -16,7 +16,6 @@ import importlib.metadata
 from pathlib import Path, PurePosixPath
 from types import ModuleType
 from typing import Any
-from unittest.mock import create_autospec
 
 import pytest
 from licenseid import LicenseDetector, get_default_db_path
@@ -28,9 +27,6 @@ from pitloom.extract._license_detect import (
 )
 from pitloom.extract._license_text_match import read_license_text
 from pitloom.extract.copyright_notices import find_copyright_notices
-from pitloom.extract.remote._hub_files import HubFiles
-from pitloom.extract.remote._hub_outcomes import FileOutcomes
-from pitloom.extract.remote.huggingface_fetch import _detect_license_from_hf_files
 from tests.licence_sweep_shared import dist as _dist
 from tests.licence_sweep_shared import element as _element
 from tests.licence_sweep_shared import read as _read
@@ -307,19 +303,18 @@ def record_of_fixture() -> Any:
 @pytest.mark.parametrize(
     ("texts", "ends"),
     [
-        (["prose", "attrs-26.1.0-LICENSE", "six-1.17.0-LICENSE"], True),
-        (["numpy-2.5.5-LICENSE", "attrs-26.1.0-LICENSE"], False),
-        (["See the file LICENSE.", "astroid-4.3.2-LICENSE"], True),
-        (["prose", "See the file LICENSE."], False),
+        (["prose", "attrs-26.1.0-LICENSE", "six-1.17.0-LICENSE"], "MIT"),
+        (["numpy-2.5.5-LICENSE", "attrs-26.1.0-LICENSE"], "-"),
+        (["See the file LICENSE.", "astroid-4.3.2-LICENSE"], "LGPL-2.1-only"),
+        (["prose", "See the file LICENSE."], "-"),
     ],
     ids=["prose-first", "several-first", "short", "none"],
 )
-def test_the_search_ends_where_pitlooms_does(
+def test_the_search_ends_at_the_first_licence_found(
     sweep: dict[str, ModuleType],
     record_of: Any,
     texts: list[str],
-    ends: bool,
-    tmp_path: Path,
+    ends: str,
 ) -> None:
     search = sweep["_sweep_search"]
     read = [
@@ -330,14 +325,6 @@ def test_the_search_ends_where_pitlooms_does(
         else t
         for t in texts
     ]
-    for n, text in enumerate(read):
-        (tmp_path / f"f{n}").write_bytes(text.encode())
-    hub = create_autospec(HubFiles, instance=True)
-    hub.outcomes, hub.asks_hub = FileOutcomes(), True
-    hub.read.side_effect = lambda _model, name, **_kw: tmp_path / name
-    names = [f"f{n}" for n in range(len(read))]
-    theirs, _ = _detect_license_from_hf_files(hub, "o/m", license_files=names)
     records = [record_of(sweep, f"f{n}", text) for n, text in enumerate(read)]
     ours, _ = search.today([search.outcome(record) for record in records])
-    assert ours == (theirs or "-")
-    assert (ours != "-") == ends
+    assert ours == ends

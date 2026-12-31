@@ -53,7 +53,6 @@ _BESIDE_A_FIELD = re.compile(
 _ALLOWED = {
     ("assemble/spdx3/_dep_name.py", "_gate_marker"): "conditions of a marker",
     ("extract/_license_resolve.py", "_ambiguous"): "one id or its successor",
-    ("extract/_model_folder.py", "names_text"): _PROSE,
     ("extract/remote/_git_folder.py", "folders_text"): _PROSE,
     ("extract/remote/git_target.py", "_refuse_no_project"): _PROSE,
     ("extract/remote/_pypi_pick.py", "_names"): _PROSE,
@@ -119,10 +118,6 @@ _FIELDS_OF: dict[str, tuple[str, ...]] = {
     "extract/project/hatchling.py": ("project-license", "trove-classifiers"),
     "extract/project/poetry.py": ("poetry-license",),
     "extract/remote/huggingface_dataset.py": _DATASET_CARD,
-    "extract/remote/huggingface_fetch.py": (
-        "huggingface-model-card",
-        "huggingface-licence-files",
-    ),
 }
 #: The module -> why no row is asked of it.
 _NO_ROW = {

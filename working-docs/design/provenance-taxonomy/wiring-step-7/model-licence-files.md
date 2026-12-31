@@ -8,7 +8,7 @@ SPDX-License-Identifier: CC0-1.0
 
 # The licence files of a model: rulings, what is measured, what is built
 
-Slice 7.2f (model part) is built, 7.2g is not. The measurements are from before.
+Slices 7.2f (model part) and 7.2g (the Hub) are built. The measurements are from before.
 
 See also: [output-plan-reading.md](output-plan-reading.md#72f-a-wheel-and-a-model-folder-about-400)
 (the slices) and
@@ -125,7 +125,6 @@ None has a concluded licence today.
   for one licence stated or none, each declared and none concluded for several.
 - Beside several stated licences, or a card that differs, a licence file is
   declared only when it differs from them all.
-- The Hub is as before (`"hf.model_id"` in `extra_data`) until 7.2g.
 - A merge: a licence that Pitloom concluded for a model goes, with a `WARNING:`
   (`license-conflict/fragment`), when a fragment declares one that differs
   (`_fragments_model_licences.py`). `loom enrich` reads no licence file, so its
@@ -156,3 +155,26 @@ Taken, owner to confirm:
   holders goes on in a second line, which is not told from other words;
 - `generate_model_sbom(licence_folder=...)` is checked, and ignored for a Hub source, as
   `shown` is.
+
+## Built for the Hub (7.2g)
+
+- `extract/remote/_hub_licence.py`: the card's licence, and the licence files at
+  the top of the repository, always read, by the names and the caps of a local
+  folder, at the commit `model_info()` states. Both go to
+  `_model_licences.py`, so the rules above are the same.
+- A file has the repository's page as its container; with no commit stated its
+  claim has the rule `default-branch`, as the Hub's other files.
+- A file that is not downloaded is said, and is an outcome of the model's
+  sources; the card's licence is then concluded alone, as for a folder whose file
+  cannot be opened.
+- A card's `other` is declared, or gives way to a file, is said and recorded as
+  passed over, as with `--enrich` on a local folder; it is also the property
+  `hf.license_raw`. Eight card values by nine sets of files give the same licences
+  and records on both routes.
+- A name that no file can have (a NUL, a lone surrogate) is said and not asked for.
+- A card that is there and could not be read (HTTP 500; locally a card that does not
+  parse) beside an MIT file: `MIT` is concluded on both routes. By the rule for unread
+  sources it should leave none: for the change that sets `UNREAD_FILE_LEAVES_OPEN`,
+  on both routes.
+- A licence file is asked for also where the card states a licence, to compare
+  the two: two more `GET` for each file.

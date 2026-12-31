@@ -23,11 +23,13 @@ from licenseid import LicenseDetector, get_default_db_path
 
 from pitloom.extract._license_statement import (
     ID,
+    NEAR_MISS,
     LicenseStatement,
     StatementSource,
     read_statement,
 )
 from tests._root_licence import APACHE_TEXT, MIT_TEXT
+from tests.assemble._license_texts import BSD4
 from tests.extract.license_word_edits import (
     CHANGED,
     CHANGED_UNSEEN,
@@ -153,3 +155,82 @@ def test_another_layout_is_the_licence(
     }[layout]
     assert laid_out != text
     assert _read(laid_out).outcome == ID
+
+
+#: ``MIT-open-group``, which ends where a name may stand, without that name.
+_OPEN_GROUP = """Copyright 1995, 1998 The Open Group
+
+Permission to use, copy, modify, distribute, and sell this software and its
+documentation for any purpose is hereby granted without fee, provided that the above
+copyright notice appear in all copies and that both that copyright notice and this
+permission notice appear in supporting documentation.
+
+The above copyright notice and this permission notice shall be included in all copies
+or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE OPEN GROUP BE LIABLE
+FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
+
+Except as contained in this notice, the name of The Open Group shall not be used in
+advertising or otherwise to promote the sale, use or other dealings in this Software
+without prior written authorization from """
+
+
+@pytest.mark.parametrize(
+    "limit", ["non-commercial use only", "not for resale", "academic use"]
+)
+def test_a_limit_for_the_last_name(detector: LicenseDetector, limit: str) -> None:
+    """LicenseID 0.11.2 takes any words there for a name, 0.11.1 none."""
+    del detector
+    assert _read(f"{_OPEN_GROUP}The Open Group.\n").expression == "MIT-open-group"
+    found = _read(f"{_OPEN_GROUP}{limit}.\n")
+    assert (found.outcome, found.expression) == (NEAR_MISS, None)
+
+
+@pytest.mark.parametrize(
+    ("said", "outcome"),
+    [
+        ("Ann Smith <ann@x.org> for use in the mod_x project (http://x.org/)", ID),
+        ("the Acme Project\n * for use\n * in the Acme Web Toolkit", ID),
+        ("Acme for use in the X.org one two three four Server", ID),
+        ("Acme for use with the _Acme_ _library_", ID),
+        ("Acme for use in the A framework", ID),
+        ("Acme for use in the project", NEAR_MISS),
+        ("Acme for use in the A package", ID),
+        ("Acme for use in the A kernel", ID),
+        ("Acme for use in the one two three four five six seven project", NEAR_MISS),
+        ("Acme for use in the home. The project", NEAR_MISS),
+        ("Acme for use in the home; the project", NEAR_MISS),
+        ("Acme for use in the Acme projects", NEAR_MISS),
+        ("Acme for use in the first 30 days of a project", NEAR_MISS),
+        ("Acme for use in the academic use of a project", NEAR_MISS),
+        ("Acme for use in the Acme project within 30 days", NEAR_MISS),
+        ("Acme for use in the Acme project for academic use", NEAR_MISS),
+        ("Acme for use in the home", NEAR_MISS),
+        ("Acme for use in schools", NEAR_MISS),
+    ],
+)
+def test_the_product_that_an_acknowledgement_names(
+    detector: LicenseDetector, said: str, outcome: str
+) -> None:
+    del detector
+    whole, holder = BSD4.decode(), "developed by Acme Inc."
+    assert holder in whole
+    assert _read(whole.replace(holder, f"developed by {said}.")).outcome == outcome
+
+
+def test_a_holder_named_by_a_word_of_use(detector: LicenseDetector) -> None:
+    text = _text_of(detector, "BSD-3-Clause")
+    assert " the copyright holder nor " in text
+    for name, outcome in (
+        ("Browser Use", ID),
+        ("browser-use", NEAR_MISS),
+        ("academic use", NEAR_MISS),
+        ("INTERNAL PURPOSES", NEAR_MISS),
+    ):
+        named = text.replace(" the copyright holder nor ", f" {name} nor ")
+        assert _read(named).outcome == outcome

@@ -19,6 +19,7 @@ from unittest.mock import Mock, create_autospec
 
 import pytest
 from licenseid import Detection, LicenseDetector
+from licenseid.comparetypes import TextRun
 
 from pitloom.extract._license_statement import (
     ID,
@@ -185,3 +186,25 @@ def read_rows(
     if found is None:
         raise AssertionError("no statement")
     return found
+
+
+def text_run(licence: str = "", file: str = "", **fields: object) -> TextRun:
+    """A difference among the terms, unless *fields* say otherwise."""
+    kind = "replaced" if licence and file else "missing" if licence else "added"
+    found: dict[str, object] = {
+        "kind": kind,
+        "place": "inside",
+        "start": 0,
+        "end": len(file),
+        "file_text": file,
+        "file_words": file.lower() or None,
+        "license_text": licence or None,
+        "copyright": False,
+        "accepted": None,
+        "open": None,
+    }
+    return cast("TextRun", {**found, **fields})
+
+
+def filled_run(licence: str, file: str, **fields: object) -> TextRun:
+    return text_run(licence, file, kind="filled", place="variable", **fields)

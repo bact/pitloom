@@ -3,22 +3,22 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Hugging Face Hub I/O and licence resolution helpers.
+"""Hugging Face Hub I/O helpers.
 
 Downloads and parses raw data from a Hugging Face Hub repository
-(``config.json``, the model card, ``model_info()``, and licence files) and
-resolves the model's SPDX license identifier. The files are downloaded by
+(``config.json``, the model card and ``model_info()``). The files are downloaded by
 :class:`~pitloom.extract.remote._hub_files.HubFiles` (each capped by its kind:
 a JSON file at :data:`~pitloom.extract.remote._hub_files.HUB_JSON_CAP`, the
-card at :data:`~pitloom.enrich.readme.MODEL_CARD_CAP`, a licence file at
-:data:`~pitloom.extract._license_detect.LICENSE_FILE_CAP`; each redirect
+card at :data:`~pitloom.enrich.readme.MODEL_CARD_CAP`; each redirect
 checked, removed after the read) and read within the same caps;
 ``model_info()`` (which also lists the repository's files) is a
 ``huggingface_hub`` API request, given a timeout.
 With the Hub refused (``HubFiles.asks_hub`` false), nothing is asked of it:
 the model keeps its id and URL only.
 
-See also: :mod:`pitloom.extract.remote.huggingface` (public facade) and
+See also: :mod:`pitloom.extract.remote.huggingface` (public facade),
+:mod:`pitloom.extract.remote._hub_licence` (the card's licence, and the licence
+files) and
 :mod:`pitloom.extract.remote.huggingface_field` (field-extraction helpers that
 turn this module's raw data into :class:`~pitloom.core.ai_metadata.AiModelMetadata`
 fields).
@@ -27,14 +27,11 @@ fields).
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import replace
-from typing import Any, NamedTuple
+from collections.abc import Mapping
+from typing import Any
 
 from pitloom.core import claim as cm
 from pitloom.core import run_settings
-from pitloom.core.claim_entry import claims_entry, record_claim
-from pitloom.core.dataset_metadata import FurtherLicences
 from pitloom.core.hub_repo_id import hub_repo_key
 from pitloom.core.internal_error import reraise_internal
 from pitloom.enrich.readme import (
@@ -43,9 +40,6 @@ from pitloom.enrich.readme import (
     read_card,
     say_unread_card_tags,
 )
-from pitloom.extract._license_detect import LICENSE_FILE_CAP, read_license_file
-from pitloom.extract._license_entries import file_origin, matched_claim
-from pitloom.extract.card_licence import CARD_LICENSE_POINTER, card_licences
 from pitloom.extract.remote._hub_api import (
     hub_named_id,
     is_gated,
@@ -57,13 +51,13 @@ from pitloom.extract.remote._hub_api import (
     said_downgrade,
     say_hub_failure,
 )
-from pitloom.extract.remote._hub_claims import HubRepo, card_claim
 from pitloom.extract.remote._hub_config import load_hub_config
 from pitloom.extract.remote._hub_files import (
     FileKind,
     HubFiles,
     hub_offline,
 )
+from pitloom.extract.remote._hub_licence import licence_file_names
 from pitloom.extract.remote._hub_outcomes import FAILURE_KEY
 from pitloom.logging_config import field_loss_suffix
 from pitloom.messages import emit
@@ -73,23 +67,6 @@ from pitloom.messages.network import (
 from pitloom.messages.url_moves import HUB_ID_CASE, HUB_ID_MOVED
 
 log = logging.getLogger(__name__)
-
-# A card YAML licence that is a placeholder (``other``, ``custom``, ...) falls
-# back to license-file detection (:func:`is_vague_license_value`).
-# Filenames (case-sensitive, root of repo) considered licence candidates.
-# Listed in priority order: no extension first, then common suffixes.
-_HF_LICENSE_FILENAMES: tuple[str, ...] = (
-    "LICENSE",
-    "LICENCE",
-    "COPYING",
-    "NOTICE",
-    "LICENSE.txt",
-    "LICENSE.md",
-    "LICENCE.txt",
-    "LICENCE.md",
-    "COPYING.txt",
-    "COPYING.md",
-)
 
 #: The card fields a model card that cannot be read leaves unset.
 _CARD_FIELDS_SKIPPED = field_loss_suffix(
@@ -191,10 +168,12 @@ def _load_model_info(model_id: str, *, as_id: bool = False) -> dict[str, Any]:
       repository has no Safetensors metadata.
     * ``gguf_total`` - the same from the GGUF metadata (``gguf.total``),
       kept only when there is no Safetensors metadata.
-    * ``license_files`` - the licence file names the repository holds
-      (:data:`_HF_LICENSE_FILENAMES`), in priority order, read from the
-      file list ``model_info()`` sends with the same ``sha``; absent when the
-      response has no file list, ``[]`` when it lists none of them.
+    * ``license_files`` - the names of the licence files at the top of the
+      repository
+      (:func:`~pitloom.extract.remote._hub_licence.licence_file_names`), in the
+      order they are read, from the file list ``model_info()`` sends with the
+      same ``sha``; absent when the response has no file list, ``[]`` when it
+      lists none of them.
 
     When the request fails, said as one ``WARNING:`` naming what is not
     recorded (:func:`~pitloom.extract.remote._hub_api.say_hub_failure`):
@@ -237,7 +216,7 @@ def _load_model_info(model_id: str, *, as_id: bool = False) -> dict[str, Any]:
             result["tags"] = list(info.tags)
         siblings = getattr(info, "siblings", None)
         if siblings is not None:
-            result["license_files"] = _license_files_in(
+            result["license_files"] = licence_file_names(
                 str(sibling.rfilename) for sibling in siblings
             )
         result.update(_stated_total(info))
@@ -278,72 +257,6 @@ def _stated_total(info: Any) -> dict[str, Any]:
     if isinstance(gguf, Mapping) and "total" in gguf:
         return {"gguf_total": gguf["total"]}
     return {}
-
-
-def _license_files_in(files: Iterable[str]) -> list[str]:
-    """Return the subset of :data:`_HF_LICENSE_FILENAMES` that *files* holds,
-    in priority order."""
-    existing = set(files)
-    return [name for name in _HF_LICENSE_FILENAMES if name in existing]
-
-
-def _detect_license_from_hf_files(
-    hub: HubFiles,
-    model_id: str,
-    revision: str | None = None,
-    *,
-    license_files: Sequence[str] | None,
-) -> tuple[str | None, str | None]:
-    """Try to detect an SPDX license ID from licence files in a HF repository.
-
-    Downloads each of *license_files* (the names ``model_info()`` showed the
-    repository holds, in priority order; ``None`` when it showed no file
-    list) and runs
-    :func:`~pitloom.extract._license_text_match.read_license_text`
-    on the content, stopping at a file that holds the texts of several
-    licences (no licence, and a later file names only one of them). That
-    file, or one that is only a notice, which gives no licence (nothing is
-    stated here), is said
-    (:func:`~pitloom.extract._license_text_match.say_reading`).
-
-    Returns ``(spdx_id, file name)`` when a match is found above the
-    default threshold, or ``(None, None)`` otherwise (at once, asking
-    nothing, with the Hub refused: :attr:`HubFiles.asks_hub`, or with no
-    file to read). Each file is
-    downloaded and read within
-    :data:`~pitloom.extract._license_detect.LICENSE_FILE_CAP`, as every
-    licence file Pitloom reads is. Requires the ``licenseid`` package and
-    its database (``licenseid update --source packaged``).
-    """
-    if not hub.asks_hub or not license_files:
-        return None, None
-    # pylint: disable-next=import-outside-toplevel
-    from pitloom.extract._license_text_match import (
-        read_license_text,
-        say_reading,
-    )
-
-    kind = FileKind(LICENSE_FILE_CAP, "license file not read")
-    for filename in license_files:
-        local_path = hub.read(model_id, filename, revision=revision, kind=kind)
-        if local_path is None:
-            continue
-        shown = f"{model_id}/{filename}"
-        raw = read_license_file(local_path, shown=shown)
-        if raw is None:
-            continue
-        text = raw.decode("utf-8", errors="replace").strip()
-        if not text:
-            continue
-
-        reading = read_license_text(text)
-        say_reading(reading, text, shown)
-        if reading.several_texts:
-            break
-        if reading.expression:
-            return reading.expression, filename
-
-    return None, None
 
 
 def _say_hub_named(typed: str, named: str) -> None:
@@ -412,63 +325,3 @@ def _fetch_all_hf_data(
         "card_data": card_data,
         "hub_info": hub_info,
     }
-
-
-class HubLicence(NamedTuple):
-    """The licence of a Hub model."""
-
-    text: str | None
-    #: The licences the card lists after *text*.
-    further: FurtherLicences | None = None
-    #: The card's value that names no licence (``other``), as written, for
-    #: ``extra_data["hf.license_raw"]``.
-    vague: str | None = None
-    #: Whether a licence text of the card held a lone surrogate.
-    lone: bool = False
-
-
-def _resolve_license(
-    hub: HubFiles,
-    hf_data: dict[str, Any],
-    model_id: str,
-    provenance: dict[str, str],
-    repo: HubRepo,
-) -> HubLicence:
-    """The licence of the model *model_id*: those its card names
-    (:func:`~pitloom.extract.card_licence.card_licences`). With none, or a
-    vague value, the one its licence files hold; ``unknown`` that they cannot
-    improve is returned as stated (a ``NOASSERTION``). Its claim, in
-    *provenance*, is of the card or of the licence file of *repo*, the text
-    matched being the repository's own.
-    """
-    card_data: dict[str, Any] = hf_data.get("card_data") or {}
-    hub_info: dict[str, Any] = hf_data.get("hub_info") or {}
-    raw_revision = hub_info.get("sha")
-    revision = str(raw_revision) if raw_revision else None
-    stated = card_licences(card_data, repo_page_url(model_id))
-    from_card = card_claim(cm.LICENSE_FIELD, CARD_LICENSE_POINTER, repo)
-    if stated.other:
-        provenance[cm.LICENSE_FIELD] = claims_entry(
-            *(
-                replace(card_claim(cm.LICENSE_FIELD, at, repo), value=text)
-                for text, at in stated.stated
-            )
-        )
-    elif stated.texts:
-        record_claim(provenance, from_card)
-    if stated.texts:
-        return HubLicence(stated.texts[0], stated.further, stated.vague, stated.lone)
-
-    detected_id, file = _detect_license_from_hf_files(
-        hub, model_id, revision=revision, license_files=hub_info.get("license_files")
-    )
-    if detected_id and file:
-        matched = matched_claim(file_origin(file, repo.url))
-        record_claim(provenance, replace(matched, rule=repo.rule))
-        return HubLicence(detected_id, vague=stated.vague)
-    if stated.vague and stated.vague.lower() == "unknown":
-        # Nothing detected: the card itself says it does not know, which is a
-        # statement (``NOASSERTION``), unlike ``other``/``custom``.
-        record_claim(provenance, from_card)
-        return HubLicence(stated.vague, vague=stated.vague)
-    return HubLicence(None, vague=stated.vague)

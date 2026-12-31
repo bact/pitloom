@@ -64,10 +64,15 @@ and this project adheres to
 - A notice, a tie or several texts in `license.text` or a `License` header have one
   line; a file's own text has its file's line, no `license-expression-*` warning ([#1043])
 - A local model has a concluded licence when its file and the licence files of its
-  folder agree, or one alone states it; two that differ leave none ([#000])
-- `--license-variant` applies to a local model too ([#000])
+  folder agree, or one alone states it; two that differ leave none ([#1046])
+- `--license-variant` applies to a local model too ([#1046])
 - A merge drops the licence Pitloom concluded for a model when another document
-  declares one that differs, or concludes none, with a warning ([#000])
+  declares one that differs, or concludes none, with a warning ([#1046])
+- A Hugging Face Hub model's card is compared with the licence files of its
+  repository by the same rules, `--license-variant` too, and has a concluded licence;
+  `NOTICE` is not read ([#1047])
+- `read_huggingface().license` is the card's value alone, `other` too; the text of the
+  licence files is in `.licence_files` ([#1047])
 
 ### Fixed
 
@@ -144,6 +149,14 @@ and this project adheres to
 - "Or later" is no longer lost where the metadata names a GNU licence in full (`GNU
   General Public License, version 3 or later`) beside its text; in words that are not
   read, no licence is concluded, not that version only ([#000])
+- A licence text with a limit for a holder's name (`academic use`, `not for resale`) is
+  a near miss, also at the very end of the text ([#000])
+- A file `magika` fails on is named in a warning (five, then a count) when its
+  content type comes from the extension ([#1045])
+- A `magika` that is installed but cannot start no longer stops the run or drops
+  every file under `auto`: types come from extensions, with a warning ([#1045])
+- `--content-type-detector magika` without a working `magika` also stops
+  `loom wheel` and `loom env` before they type an authors file ([#1045])
 
 ## [0.26.0] - 2026-12-30
 
@@ -1064,7 +1077,10 @@ and this project adheres to
 [#1040]: https://github.com/bact/pitloom/pull/1040
 [#1041]: https://github.com/bact/pitloom/pull/1041
 [#1042]: https://github.com/bact/pitloom/pull/1042
+[#1045]: https://github.com/bact/pitloom/pull/1045
 [#1043]: https://github.com/bact/pitloom/pull/1043
+[#1046]: https://github.com/bact/pitloom/pull/1046
+[#1047]: https://github.com/bact/pitloom/pull/1047
 [#000]: https://github.com/bact/pitloom/pull/000
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014

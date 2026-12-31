@@ -266,8 +266,9 @@ CASES: Final[dict[str, Case]] = {
     ),
     "project-license": ("its `text` and `file` tables are read too", _tables),
     "licence-files": (
-        "read in a project directory, an sdist, a wheel and a local model's "
-        "folder; also with more in the name (`LICENSE.txt`, `LICENSE-MIT`): see "
+        "read in a project directory, an sdist, a wheel, a local model's folder "
+        "and a Hub model's repository; also with more in the name "
+        "(`LICENSE.txt`, `LICENSE-MIT`): see "
         "[its names](licence-files.md#names-of-licence-files). A file that "
         "holds the texts of several licences gives none",
         _licence_files,

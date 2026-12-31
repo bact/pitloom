@@ -117,10 +117,6 @@ _MODEL_NO_DEPENDENCIES = (
     "for a model file (no files or dependencies here for a content-type "
     "method to steer)"
 )
-_HF_NO_CONCLUSION = (
-    "for a Hugging Face model (its licence is recorded as declared, and none is "
-    "concluded)"
-)
 _FRAGMENT_NO_CONCLUSION = (
     "for an enrichment fragment (it declares licences, and concludes none)"
 )
@@ -281,7 +277,6 @@ _ROWS: dict[str, dict[str, str]] = {
         **_MODEL_FILE_ROW,
         **_NO_GATE_ROW,
         "enrich": _HF_NO_LOCAL_ENRICH,
-        "license_variant": _HF_NO_CONCLUSION,
         "provenance_scan": _HF_NO_SCAN,
         "id_registry": _HF_NO_REGISTRY,
         "use_lockfile": _NO_LOCKFILE,

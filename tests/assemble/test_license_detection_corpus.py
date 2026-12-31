@@ -16,7 +16,6 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from unittest.mock import create_autospec
 
 import pytest
 
@@ -35,11 +34,10 @@ from pitloom.extract._license_text_match import (
     read_license_text,
 )
 from pitloom.extract.project.sdist import read_sdist
-from pitloom.extract.remote._hub_files import HubFiles
-from pitloom.extract.remote._hub_outcomes import FileOutcomes
-from pitloom.extract.remote.huggingface_fetch import _detect_license_from_hf_files
 from tests._claim_entries import file_entry
 from tests._licence_search import first_file_licence
+from tests._license_graph import license_targets
+from tests.assemble._licence_notes_models import _hub_graph
 from tests.fixtures.real_world import (
     REAL_WORLD_ROOT,
     load_expected,
@@ -377,19 +375,15 @@ def test_a_project_concludes_no_licence_beside_a_file_of_several_texts(
 
 @pytest.mark.platform  # licence files written and read back
 @pytest.mark.parametrize("several", _SEVERAL_FILES, ids=_SEVERAL_IDS)
-def test_a_hub_repository_gives_no_licence_from_a_file_after_several_texts(
+def test_a_hub_file_of_several_texts_leaves_none_concluded(
     tmp_path: Path, several: str
 ) -> None:
-    files = _several_then_mit(several)
-    for name, fixture in files.items():
-        (tmp_path / name).write_bytes((_CORPUS / fixture).read_bytes())
-    hub = create_autospec(HubFiles, instance=True)
-    hub.outcomes = FileOutcomes()
-    hub.asks_hub = True
-    hub.read.side_effect = lambda _model, name, **_kw: tmp_path / name
-    found = _detect_license_from_hf_files(hub, "o/m", license_files=list(files))
-    assert found == (None, None)
-    assert hub.read.call_count == 1
+    """The file after it is read, as in a project, and declared."""
+    names = _several_then_mit(several)
+    files = {name: (_CORPUS / fixture).read_bytes() for name, fixture in names.items()}
+    graph = _hub_graph(tmp_path, {}, files)
+    assert license_targets(graph, ("hasDeclaredLicense",)) == ["MIT"]
+    assert license_targets(graph, ("hasConcludedLicense",)) == []
 
 
 _TEXT_FIELD = file_entry("pyproject.toml", "project.license.text")

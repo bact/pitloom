@@ -49,19 +49,16 @@ from functools import lru_cache
 from typing import Any, Final
 
 from pitloom.core.content_type_config import ContentTypeOverride
+from pitloom.core.content_type_failures import ContentTypeFailures
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.masked_cut import MASKED_AHEAD, masked_start
 from pitloom.core.model_format_recognition import BY_SIGNATURE
 from pitloom.core.optional_libraries import MAGIKA, import_failed, not_installed
-from pitloom.core.quote_source import quote_source
 from pitloom.extract._usage_parse import decode_text, python_encoding
 from pitloom.logging_config import one_line
 from pitloom.messages import emit
 from pitloom.messages.files import warn_file_unreadable
-from pitloom.messages.models import (
-    LIBRARY_UNUSABLE,
-    LIBRARY_UNUSABLE_CONTENT_LINE,
-)
+from pitloom.messages.libraries import LIBRARY_UNUSABLE, LIBRARY_UNUSABLE_CONTENT_LINE
 
 log = logging.getLogger(__name__)
 
@@ -310,22 +307,23 @@ def _get_magika() -> Any:
     ``Magika()`` loads an ONNX inference session -- expensive enough that
     re-creating it per file (once per call to :func:`guess_content_type`)
     would multiply the ~5ms/file cost this feature is gated on. Returns
-    the exception the import raised when ``magika`` cannot be imported,
-    cached the same way so the failed import isn't retried on every call
-    either.
+    the exception raised when ``magika`` cannot be imported or cannot start
+    (its model file is gone), cached the same way so the failure isn't
+    retried on every call either.
     """
     try:
         # pylint: disable-next=import-outside-toplevel
         from magika import Magika
+
+        return Magika()
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:  # a broken install raises more than ImportError
         reraise_internal(exc)
         return exc
-    return Magika()
 
 
 def _warn_unusable_magika(exc: BaseException) -> None:
-    """Say once a process that an installed ``magika`` failed to import
+    """Say once a process that an installed ``magika`` failed to import or start
     (``library-unusable``), content types falling back to the extension; a
     ``magika`` that is not installed is absent data, quiet."""
     if not not_installed(MAGIKA, exc):
@@ -376,22 +374,57 @@ def _opens_binary_model(data: bytes, filename: str) -> bool:
     return found is not None and found.rule == BY_SIGNATURE
 
 
+def _type_by_magika(magika: Any, data: bytes, filename: str) -> tuple[str, str] | None:
+    """What :func:`guess_content_type` returns for *data* by the ``Magika``
+    instance *magika*, ``None`` when its answer is inconclusive."""
+    output = magika.identify_bytes(data).output
+    if not output.mime_type or output.label in _MAGIKA_INCONCLUSIVE_LABELS:
+        return None
+    if output.is_text and _opens_binary_model(data, filename):
+        return BINARY_TYPE, FORMAT_SIGNATURE_METHOD
+    return output.mime_type, "magika"
+
+
+def _detect_by_magika(
+    data: bytes, filename: str, failures: ContentTypeFailures, named: str
+) -> tuple[str, str] | None:
+    """:func:`_type_by_magika`, ``None`` too when ``magika`` cannot be used
+    or raises on *data*, which *failures* gets as *named*."""
+    magika_instance = _get_magika()
+    if isinstance(magika_instance, BaseException):
+        _warn_unusable_magika(magika_instance)
+        return None
+    try:
+        return _type_by_magika(magika_instance, data, filename)
+    # pylint: disable-next=broad-exception-caught
+    except Exception as exc:
+        reraise_internal(exc)
+        failures.add(named, exc)
+        return None
+
+
 def guess_content_type(
-    data: bytes, filename: str, method: str = "auto"
+    data: bytes,
+    filename: str,
+    method: str = "auto",
+    failures: ContentTypeFailures | None = None,
+    named: str | None = None,
 ) -> tuple[str | None, str | None]:
     """Detect a real IANA media type for *data*, independent of any tag.
 
     *method* is ``"auto"`` (default), ``"magika"``, or ``"extension"``.
     Unless *method* is ``"extension"``, tries ``magika`` (byte-content-based
     ML detection) first, falling back to a stdlib ``mimetypes``
-    filename-extension guess when ``magika`` isn't installed or its
-    result is inconclusive -- ``"auto"`` and ``"magika"`` behave
+    filename-extension guess when ``magika`` isn't installed, raises on
+    *data*, or its result is inconclusive -- ``"auto"`` and ``"magika"`` behave
     identically here; the difference between them is enforced by
     :func:`require_magika_available`, called separately, once, before
     any file is scanned. ``"extension"`` skips ``magika`` entirely.
     A text type ``magika`` gives a binary model, whose format it may not know
     (Safetensors, GGUF), is not taken: the model's signature makes it
     :data:`BINARY_TYPE`.
+    A file ``magika`` raises on is added to *failures* as *named* (else
+    *filename*), for the caller to say; without *failures* it is said here.
     Returns ``(mime_type, method)`` where ``method`` is ``"magika"``,
     :data:`FORMAT_SIGNATURE_METHOD` or ``"extension_guess"``, or
     ``(None, None)`` when neither resolves.
@@ -400,26 +433,12 @@ def guess_content_type(
     ``SPDX-FileType``/``software_primaryPurpose``.
     """
     if method != "extension":
-        magika_instance = _get_magika()
-        if isinstance(magika_instance, BaseException):
-            _warn_unusable_magika(magika_instance)
-        else:
-            try:
-                result = magika_instance.identify_bytes(data)
-                label: str = result.output.label
-                magika_mime_type: str = result.output.mime_type
-                if magika_mime_type and label not in _MAGIKA_INCONCLUSIVE_LABELS:
-                    if result.output.is_text and _opens_binary_model(data, filename):
-                        return BINARY_TYPE, FORMAT_SIGNATURE_METHOD
-                    return magika_mime_type, "magika"
-            # pylint: disable-next=broad-exception-caught
-            except Exception as exc:
-                reraise_internal(exc)
-                log.debug(
-                    "magika content-type detection failed for %s: %s",
-                    quote_source(filename),
-                    exc,
-                )
+        found = ContentTypeFailures() if failures is None else failures
+        detected = _detect_by_magika(data, filename, found, named or filename)
+        if failures is None:
+            found.say()
+        if detected is not None:
+            return detected
 
     guessed_mime_type, _encoding = mimetypes.guess_type(filename)
     if guessed_mime_type:

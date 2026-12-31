@@ -17,6 +17,7 @@ import).
 from __future__ import annotations
 
 import importlib
+import json
 import logging
 import sys
 from pathlib import Path
@@ -25,6 +26,7 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_project_sbom
+from pitloom.extract._file_headers import _get_magika
 from pitloom.logging_config import CODE_ATTR
 from tests._loom_child import coded_lines, run_loom
 from tests._wheel_models import safetensors_bytes
@@ -131,6 +133,93 @@ def test_auto_content_types_keep_the_files_and_warn_once(tmp_path: Path) -> None
     assert list(coded_lines(done.stderr).values()) == [_CODE]
     sbom = (tmp_path / "o.json").read_text(encoding="utf-8")
     assert '"text/x-python"' in sbom
+
+
+_FILES = ["demo/__init__.py", "demo/b.py", "demo/m.safetensors"]
+#: What ``Magika`` does wrong, and the line that says it.
+_MAGIKA_FAILS = {
+    "on-content": (
+        b"def identify_bytes(self, data): raise RuntimeError('bad session')",
+        "required library failed on file content: magika: bad session; content "
+        f"types from file extensions: {', '.join(_FILES)}",
+    ),
+    "at-start": (
+        b"def __init__(self): raise OSError('model file gone')",
+        "required library failed to import: magika: model file gone; content "
+        "types from file extensions; reinstall pitloom[content-type]",
+    ),
+}
+
+
+@pytest.fixture(name="magika_line", params=list(_MAGIKA_FAILS))
+def fixture_magika_line(tmp_path: Path, request: pytest.FixtureRequest) -> str:
+    """The line a scan of ``proj``, which asks for content types, says with
+    the failing ``magika`` of ``site``."""
+    project = _project(tmp_path / "proj")
+    (project / "demo" / "b.py").write_bytes(b"x = 1\n")
+    with (project / "pyproject.toml").open("ab") as config:
+        config.write(b"[tool.pitloom.content-type]\nenabled = true\n")
+    method, line = _MAGIKA_FAILS[request.param]
+    (tmp_path / "site" / "magika").mkdir(parents=True)
+    (tmp_path / "site" / "magika" / "__init__.py").write_bytes(
+        b"class Magika:\n    " + method + b"\n"
+    )
+    return line
+
+
+def _demo_files(sbom: bytes) -> dict[str, str | None]:
+    """The content type of each file of ``demo`` in *sbom*."""
+    return {
+        element["name"]: element.get("contentType")
+        for element in json.loads(sbom)["@graph"]
+        if element["type"] == "software_File" and element["name"] in _FILES
+    }
+
+
+_TYPES = dict(zip(_FILES, ["text/x-python", "text/x-python", None], strict=True))
+
+
+def test_the_command_line_keeps_the_files_magika_fails_on(
+    tmp_path: Path, magika_line: str
+) -> None:
+    args = ["project", "proj", "-o", "o.json"]
+    done = run_loom(args, tmp_path, path=[tmp_path / "site"])
+    assert done.returncode == 0, done.stderr
+    assert coded_lines(done.stderr) == {f"WARNING: {magika_line} [{_CODE}]": _CODE}
+    assert _demo_files((tmp_path / "o.json").read_bytes()) == _TYPES
+
+
+@pytest.mark.parametrize("surface", ["hook", "library"])
+def test_a_build_and_the_library_keep_the_files_magika_fails_on(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    surface: str,
+    magika_line: str,
+) -> None:
+    project = tmp_path / "proj"
+    monkeypatch.syspath_prepend(str(tmp_path / "site"))
+    for name in [n for n in sys.modules if n.partition(".")[0] == "magika"]:
+        monkeypatch.delitem(sys.modules, name)
+    _get_magika.cache_clear()
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        if surface == "hook":
+            hook = make_hook(str(project), {})
+            build_data: dict[str, Any] = {}
+            hook.initialize("standard", build_data)
+            staged = staged_sbom(build_data)
+            assert staged is not None
+            sbom = staged.read_bytes()
+            hook.finalize("standard", build_data, "")
+        else:
+            out = tmp_path / "o.json"
+            generate_project_sbom(project, output_path=out, offline=True)
+            sbom = out.read_bytes()
+    _get_magika.cache_clear()
+    sys.modules.pop("magika")
+    said = [r.getMessage() for r in caplog.records if hasattr(r, CODE_ATTR)]
+    assert said == [magika_line]
+    assert _demo_files(sbom) == _TYPES
 
 
 @pytest.fixture(name="broken_safetensors")

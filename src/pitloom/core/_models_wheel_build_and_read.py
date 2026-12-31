@@ -70,7 +70,7 @@ from pitloom.messages.build import (
     BuildFailedError,
     timeout_line,
 )
-from pitloom.messages.models import LIBRARY_MISSING, LIBRARY_MISSING_WARNING_LINE
+from pitloom.messages.libraries import LIBRARY_MISSING, LIBRARY_MISSING_WARNING_LINE
 from pitloom.messages.wheels import MEMBER_OUTSIDE, warn_archive_member
 
 log = logging.getLogger(__name__)

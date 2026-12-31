@@ -67,7 +67,7 @@ A licence is *declared* when a source states it, and *concluded* when it is the
 one that Pitloom settles on ([more](licence-decision-rules.md#declared-and-concluded)).
 In the SBOM the first is a `hasDeclaredLicense` relationship, the second a
 `hasConcludedLicense`. Pitloom concludes one for a project, its dependencies
-and a local model: for a Hub model, a dataset or a source file the licence is
+and a model: for a dataset or a source file the licence is
 declared.
 
 Words used on this page:

@@ -23,7 +23,6 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
-from unittest.mock import create_autospec
 
 import pytest
 from licenseid import LicenseDetector
@@ -33,11 +32,9 @@ from pitloom.assemble import generate_project_sbom
 from pitloom.core.creation import CreationMetadata
 from pitloom.extract import _license_text_match
 from pitloom.extract._license_text_match import detect_license_from_text
-from pitloom.extract.remote._hub_files import HubFiles
-from pitloom.extract.remote._hub_outcomes import FileOutcomes
-from pitloom.extract.remote.huggingface_fetch import _detect_license_from_hf_files
 from tests._code_records import coded
-from tests._license_graph import dependency_graph
+from tests._license_graph import dependency_graph, license_targets
+from tests.assemble._licence_notes_models import _hub_graph
 from tests.extract.conftest import make_hook
 
 pytestmark = pytest.mark.platform
@@ -412,22 +409,14 @@ def test_a_hub_licence_file_that_is_only_a_notice_is_said(
 ) -> None:
     """Nothing is stated on the Hub: the notice gives no licence, one coded
     ``INFO:`` names it in its repository, and the next file is read."""
-    notice, mit = tmp_path / "LICENSE", tmp_path / "COPYING"
-    notice.write_bytes(_APACHE_NOTICE.encode("utf-8"))
-    mit.write_bytes((_CORPUS / "RapidFuzz-3.14.5-LICENSE").read_bytes())
-    hub = create_autospec(HubFiles, instance=True)
-    hub.outcomes = FileOutcomes()
-    hub.asks_hub = True
-    hub.read.side_effect = [notice, mit]
+    files = {
+        "LICENSE": _APACHE_NOTICE.encode("utf-8") + b"Three more words.\n",
+        "COPYING": (_CORPUS / "RapidFuzz-3.14.5-LICENSE").read_bytes(),
+    }
     with caplog.at_level(logging.INFO, logger="pitloom"):
-        found, _ = _detect_license_from_hf_files(
-            hub, "org/model", license_files=["LICENSE", "COPYING"]
-        )
-    assert found == "MIT"
-    assert [(c, m) for c, m in coded(caplog) if c == _NOTICE_CODE] == [
-        (
-            _NOTICE_CODE,
-            "FILE=org/model/LICENSE: only a notice or fragment of Apache-2.0; "
-            "not concluded without a stated licence that agrees",
-        )
-    ]
+        graph = _hub_graph(tmp_path, {}, files)
+    assert license_targets(graph, ("hasDeclaredLicense",)) == ["MIT"]
+    (line,) = [m for c, m in coded(caplog) if c == _NOTICE_CODE]
+    assert line.startswith(
+        "FILE=acme/model/LICENSE: only a notice or fragment of Apache-2.0; "
+    )

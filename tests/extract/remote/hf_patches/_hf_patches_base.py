@@ -137,7 +137,9 @@ def _patch_hf_calls(
     datasets: Mapping[str, HubDataset] | None = None,
 ) -> Generator[None, None, None]:
     """Patch all HF I/O helpers; *datasets* is what the Hub serves for each
-    dataset repository (see :func:`_patch_hub_datasets`)."""
+    dataset repository (see :func:`_patch_hub_datasets`). No licence file is
+    asked for unless *hub_info* names one (``license_files``), which
+    :func:`patch_hub_fetch` serves."""
 
     def _json_side_effect(
         hub: Any, model_id: str, filename: str, revision: str | None = None
@@ -170,9 +172,6 @@ def _patch_hf_calls(
                     "created_at": "2023-09-20T13:03:50+00:00",
                 }
             ),
-            # Prevent real network calls for licence file detection in tests.
-            # Override per-test via an extra patch when file detection is under test.
-            _detect_license_from_hf_files=MagicMock(return_value=(None, None)),
         ),
     ):
         yield

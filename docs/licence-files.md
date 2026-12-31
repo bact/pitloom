@@ -122,7 +122,12 @@ A word added, left out or changed counts. These do not:
 - what the licence lets each author fill in or leave out (the copyright lines,
   the holder's name in the third clause of a BSD text, a title). A word of limit in
   a copyright line or a holder's name counts (`for students only`, `not for sale`),
-  but not one that is part of a name with capitals (`Agent Paid Ltd`);
+  but not one that is part of a name with capitals in a copyright line (`Agent Paid
+  Ltd`). In a holder's name, a word of use, purpose or time counts too, in small
+  letters or in capitals (`academic use`, `INTERNAL PURPOSES`; not `Browser
+  Use`, but in an HTML file, nor the `for use in the` or `for use with the` before a
+  product that ends in `framework`, `kernel`, `library`, `package`, `project`,
+  `server` or `toolkit`);
 - the address of the Free Software Foundation, old or new, a link, whatever it
   says, and years added.
 
@@ -133,13 +138,14 @@ A word added, left out or changed counts. These do not:
   clause just before "END OF TERMS AND CONDITIONS";
 - a term in other words where a name may stand (`Neither the name of Acme
   (Germans excluded) nor`, `Evaluation use 30 days` in a copyright line) is not
-  found, nor is a number left out;
+  found, nor is `Academic Use` with capitals in a holder's name, a limit in the name
+  of a product (`for use in the evaluation server`), nor a number left out;
 - a text in `pyproject.toml` or in a wheel's `METADATA` of over 400,000 characters,
   runs of spaces counted as one, is not compared;
 - a text that LicenseID ranks alike for two licences is a
   [tie](message-codes-licences.md#license-ambiguoustie), which a stated licence
   settles, unless a word of that licence is changed; with none stated the text is
-  not checked, nor are a Hub model's licence files.
+  not checked.
 
 If the terms are changed, the licence is another one. The author states it with a
 [`LicenseRef-` id](https://spdx.github.io/spdx-spec/v3.0.1/annexes/spdx-license-expressions/)
@@ -161,9 +167,10 @@ A near miss may also have the licence's own terms:
 
 - a word misspelt, `any` for `those` in Apache-2.0, or `program` for `software` in MIT;
 - a holder's name where the licence's text has no place for one (another's for the
-  Python Software Foundation's in `PSF-2.0`) or at its very end
-  (`BSD-2-Clause-Views`), or one that holds a word of limit (`Only Connect Ltd`,
-  `No Starch Press`);
+  Python Software Foundation's in `PSF-2.0`) or, with an older LicenseID, at its very
+  end (`BSD-2-Clause-Views`), or one that holds a word of limit (`Only Connect Ltd`,
+  `No Starch Press`) or, in small letters or in capitals, of use, purpose or time
+  (`browser-use`, `BROWSER USE`, `Acme for use in NetBSD`);
 - a comment sign that is a word (`dnl`) before each line;
 - a licence of under 40 words (`Fair`) with any other line, such as a copyright line.
 
@@ -266,4 +273,4 @@ nothing is read from:
 An SPDX id with its variant in the notice (`GPL-2.0-or-later`) is read whatever
 stands beside it, as in any licence file.
 A notice of another work that stands alone above the text cannot be told from the
-package's own. A Hub model's licence text is not read for a notice above it.
+package's own.

@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The licences of a model: those that it states itself (its file's metadata,
-or its card), and those of the licence files of its folder.
+or its card), and those of the licence files of its folder or, for a Hugging
+Face Hub model, of its repository.
 
 - One licence stated, or none: the rules of a project's licence
   (:func:`~pitloom.extract._license_root.read_root_licences`).
@@ -25,6 +26,7 @@ from __future__ import annotations
 import logging
 import re
 from collections.abc import Sequence
+from dataclasses import replace
 from typing import Final
 
 from pitloom.assemble.spdx3._license_package_claims import (
@@ -112,6 +114,15 @@ def own_licences(model: AiModelMetadata) -> RootLicences:
     return RootLicences(stated, record=model_licence_record(model, _own_claims(model)))
 
 
+def _placeholder(model: AiModelMetadata) -> tuple[str, cm.Claim] | None:
+    """What the source of the *model*'s own licence states, with its claim, when
+    it names no licence (``other``)."""
+    if not (model.license or "").strip():
+        return None
+    text, claim = _own_claims(model)[0]
+    return (text, claim) if names_no_licence_value(text) else None
+
+
 def _from_one(
     model: AiModelMetadata, files: LicenceFilesRead, convention: Convention
 ) -> RootLicences:
@@ -121,12 +132,13 @@ def _from_one(
     value = model.license if (model.license or "").strip() else None
     if value is not None and _is_apart(value, files):
         return _beside_several(model, files)
-    if value is None or not (files.stated and names_no_licence_value(value)):
+    placeholder = _placeholder(model) if files.stated else None
+    if placeholder is None:
         return _by_the_rules(model, value, files, convention)
     found = _by_the_rules(model, None, files, convention)
     if not found.declared:
         return _by_the_rules(model, value, files, convention)
-    passed = [stated_read(*_own_claims(model)[0])]
+    passed = [stated_read(*placeholder)]
     instead = licence_claim_value(found.declared[0].value) or ""
     say_passed_over(passed, instead, model.resolve_name()[0])
     outcomes = licence_outcomes(passed, (), NOTHING_HELD, None)
@@ -292,6 +304,23 @@ def _beside_several(model: AiModelMetadata, files: LicenceFilesRead) -> RootLice
     return own._replace(outcomes=licence_outcomes((), reads, held, files.tried))
 
 
+def _of_revision(found: RootLicences, files: LicenceFilesRead) -> RootLicences:
+    """*found*, the claim of each licence declared by one of *files* with the
+    rule that chose the revision they are of, if one did."""
+    if files.rule is None:
+        return found
+    sources = {one.source for one in files.stated}
+
+    def marked(one: RootLicence) -> RootLicence:
+        claims = licence_claims(one.entry, cm.LICENSE_FIELD)
+        if claims[0].source not in sources:
+            return one
+        claim = replace(claims[0], rule=files.rule)
+        return one._replace(entry=claims_entry(claim, *claims[1:]))
+
+    return found._replace(declared=tuple(map(marked, found.declared)))
+
+
 def _by_source(
     model: AiModelMetadata, files: LicenceFilesRead, convention: Convention
 ) -> RootLicences:
@@ -315,6 +344,4 @@ def model_licences(
         # no source and no script to name: declared with no claim
         texts = (model.license, *_further(model))
         return RootLicences(tuple(RootLicence(text, "") for text in texts))
-    if "hf.model_id" in model.extra_data:
-        return own_licences(model)  # its licence files are not compared yet
-    return _by_source(model, files, convention)
+    return _of_revision(_by_source(model, files, convention), files)

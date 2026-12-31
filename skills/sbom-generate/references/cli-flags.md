@@ -65,8 +65,7 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   need to pass it explicitly.
 - `--license-variant {none,only,or-later}` -- the variant concluded for a
   GNU-style licence nothing states one for (`GPL-2.0`: `GPL-2.0-only` by
-  default; `none` keeps `GPL-2.0`); config key `license-variant`. No effect on
-  a Hugging Face model, whose licence is declared only. Only when
+  default; `none` keeps `GPL-2.0`); config key `license-variant`. Only when
   the user says which they want: it is their judgement, not yours.
 - `--read-dependency-license-files` / `--no-read-dependency-license-files` --
   also read an installed dependency's licence files beside the SPDX licence

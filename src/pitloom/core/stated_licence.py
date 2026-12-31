@@ -59,10 +59,12 @@ class LicenceFilesTried(NamedTuple):
 
 class LicenceFilesRead(NamedTuple):
     """The licence files of a model's folder: what each one read *stated*, and
-    every one *tried*."""
+    every one *tried*; the *rule* that chose the revision they are of, if one
+    did (a Hub repository's ``default-branch``)."""
 
     stated: tuple[StatedLicence, ...] = ()
     tried: LicenceFilesTried = LicenceFilesTried()
+    rule: str | None = None
 
 
 def joined_tried(*groups: LicenceFilesTried | None) -> LicenceFilesTried | None:

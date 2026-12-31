@@ -209,13 +209,12 @@ values pages.
   every licence that the metadata states, and for a dependency (said with -v
   only).
 - **SBOM effect**: weaker: what the SBOM says is less sure.
-- **Pitloom did**: Read no licence from the file and, on the Hugging Face Hub,
-  no licence file after it. When the file holds the text or notice of every
-  licence that the metadata states, it agrees with the metadata, and its other
-  texts are taken for those of bundled code; else none is concluded. A line that
-  says so concluded none beside the stated licence either. Declared a text of
-  the metadata as a custom licence. Said once per file, text and outcome per
-  process.
+- **Pitloom did**: Read no licence from the file. When the file holds the text
+  or notice of every licence that the metadata states, it agrees with the
+  metadata, and its other texts are taken for those of bundled code; else none
+  is concluded. A line that says so concluded none beside the stated licence
+  either. Declared a text of the metadata as a custom licence. Said once per
+  file, text and outcome per process.
 - **Tell the user**: Tell the user, for a WARNING, which licences the file holds
   and that none is concluded: if the package or model is under several, its
   author states them in its metadata as an SPDX license expression
