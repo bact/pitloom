@@ -154,13 +154,13 @@ the table of prefixes.
   `license-ambiguous/custom-text`, `license-ambiguous/family`,
   `license-ambiguous/near-miss`, `license-ambiguous/notice`,
   `license-ambiguous/several-texts`, `license-ambiguous/tie`,
-  `license-db-missing`, `license-db-unusable`, `license-lfs-pointer`,
-  `license-record-invalid`, `license-relationship-invalid`
+  `license-lfs-pointer`, `license-record-invalid`,
+  `license-relationship-invalid`
 - [Licence conflicts](message-codes-licence-conflicts.md): `license-conflict`,
   `license-conflict/license-file`
 - [Licence expressions](message-codes-licence-expressions.md):
-  `license-expression-invalid`, `license-expression-invalid/resolved`,
-  `license-expression-malformed`
+  `license-db-missing`, `license-db-unusable`, `license-expression-invalid`,
+  `license-expression-invalid/resolved`, `license-expression-malformed`
 - [SBOM fragments](message-codes-fragments.md): `datetime-missing`,
   `fragment-digest-invalid`, `fragment-invalid`,
   `fragment-invalid/claim-string`, `fragment-invalid/provenance`,

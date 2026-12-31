@@ -58,7 +58,7 @@ A dependency's files have these lines with `-v` only.
 | holds only `UNKNOWN` or `NOASSERTION` | `FILE=LICENSE: licence file holds the placeholder 'UNKNOWN'; NOASSERTION unless another source states a licence` | `NOASSERTION`, if nothing states a licence |
 | holds a text no known licence has (a company's own terms), and nothing else names a licence | [`license-ambiguous/custom-text`](message-codes-licences.md#license-ambiguouscustom-text) | the text, as a custom licence `LicenseRef-loom-text-...`; none is concluded |
 | holds such a text, in a licence file, beside another file that is read, and no metadata states a licence | the same code: `..., and none concluded beside Apache-2.0` | nothing: the package's licence may be either |
-| names licences in its own words (`Licensed under either of ...`), is no licence's text, and is under 100 characters or beside a licence that is declared | `FILE=LICENSE: licence file names licences but holds the text of none; none read from it`, for a project with `, and none concluded` when none is | nothing |
+| names licences in its own words (`Licensed under either of ...`, on one line or more), is no licence's text, and is under 100 characters or beside a licence that is declared | `FILE=LICENSE: licence file names licences but holds the text of none; none read from it`, for a project with `, and none concluded` when none is | nothing |
 | holds other such text beside a licence that the metadata states, is under 100 characters, or holds copyright lines only | `FILE=LICENSE: licence file names no licence; none read from it` | nothing |
 | is no plain UTF-8 text: a PDF, an RTF, an archive, UTF-16 | `FILE=EULA.rtf: licence file is not plain UTF-8 text; no licence read from it` | nothing |
 | is a Git LFS pointer, in a directory, an sdist or an installed dependency | [`license-lfs-pointer`](message-codes-licences.md#license-lfs-pointer), a `WARNING:` for a directory's | nothing |
@@ -147,7 +147,8 @@ file may still be read as `MIT`.
 The text of `license = {file = "..."}` or `license = {text = "..."}`, or of a
 `License` header, is still declared when it is a near miss: as a custom licence
 `LicenseRef-loom-text-...`, never as the licence it is closest to, and none is
-concluded. The line of a text that no file holds names the field:
+concluded. The line of a text that no file holds names the field (so does that of a
+notice beside other words, a tie or several texts in it):
 
 ```text
 WARNING: FILE=pyproject.toml: license: closest to MIT, whose whole text was not found in it; declared as LicenseRef-loom-text-ea9a7195ab5a3c56, none concluded [license-ambiguous/near-miss]
@@ -205,18 +206,25 @@ two texts much like it of which one is changed (BSD-3-Clause beside BSD-2-Clause
 it can be taken for [a changed text](#a-changed-licence-text), and none is
 concluded.
 
-A changed text of a licence stated is a near miss of it beside other texts too: an
-added `not` in the MIT text above the ISC text leaves a stated `MIT`
-with none concluded. A changed text of a licence that is not stated is taken for
-that of bundled code, also when it is much like the one stated: a changed
-`BSD-2-Clause` text is none of `BSD-3-Clause`. It is taken for the one stated unless
-another of the few that LicenseID ranks first is clearly closer: it differs in under
-half as many words. A changed text is not found below five or more copies of a text
-much like it, and is taken for that of a like licence when what it adds is that
-licence's own term.
+A changed text of a licence stated is a near miss of it beside other texts too,
+unless the file is a near miss of another already: an added `not` in the MIT text
+above the ISC text leaves a stated `MIT` with none concluded. A changed text of a
+licence that is not stated is taken for that of bundled code, also when it is much
+like the one stated: a changed `BSD-2-Clause` text is none of `BSD-3-Clause`. It is
+taken for the one stated unless another of the few that LicenseID ranks first is
+clearly closer: it differs in under half as many words. A changed text may not be
+found beside four or more copies of a text much like it, and is taken for that of a
+like licence when what it adds is that licence's own term.
+
+A file that offers licences (`dual-licensed under MIT OR ISC`) and holds their texts is
+read so too, with no licence stated: when a text offered has a word changed, the file is
+a near miss of that licence, and none is concluded. Only what LicenseID reads as an offer
+is one: after `under the MIT license or the ISC license` the texts are read as in any
+other file.
 
 The time this takes is bounded. Each comparison counts the characters of the text:
-4,000,000 for one file and 5,000,000 for the files of a package. Past that, no
+4,000,000 for one file and 5,000,000 for the files of a package (an offer's texts
+count for the file alone). Past that, no
 licence is concluded, and a `WARNING:`
 ([`over-cap`](message-codes-files.md#over-cap)) names the file and the licence it
 was not compared with. No package of the 457 most downloaded that were tried comes

@@ -137,7 +137,9 @@ WARNING: LICENSE='MIT OR': malformed SPDX license expression (parse failed: Unex
 WARNING: LICENSE='MIT OR Foo': not a valid SPDX license expression (operand not resolved: Foo); recorded as licence text [license-expression-invalid]
 ```
 
-Fix the source value to get a `LicenseExpression`.
+Fix the source value to get a `LicenseExpression`. Of a licence file whose
+only text is such a value, the `INFO:` line of that file says it instead (a
+dependency's with `-v` only).
 
 A single-line value LicenseID (`resolve`) reads as one licence (`Apache2`,
 `MIT License`, `GPLv2+`, a `License ::` classifier's name), or as several

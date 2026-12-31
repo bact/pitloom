@@ -51,12 +51,11 @@ from pitloom.extract._license_rules import (
 from pitloom.extract._license_texts_held import KEPT_ANSWERS, whole_texts
 from pitloom.extract._license_variant import open_name
 from pitloom.extract._licenseid_relay import relay_licenseid_warnings, say_guesses
-from pitloom.messages.licences import (
+from pitloom.messages.licence_expressions import (
     say_license_db_missing,
-    say_license_notice,
-    say_license_several_texts,
     warn_license_db_unusable,
 )
+from pitloom.messages.licences import say_license_notice, say_license_several_texts
 
 _logger = logging.getLogger(__name__)
 

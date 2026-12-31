@@ -23,12 +23,11 @@ from licenseid import Detection, LicenseDetector
 from pitloom.extract._license_statement import (
     ID,
     READ,
-    RULED_THRESHOLDS,
     LicenseStatement,
-    ReadingThresholds,
     StatementSource,
     read_statement,
 )
+from pitloom.extract._license_thresholds import RULED_THRESHOLDS, ReadingThresholds
 
 #: A text long enough to be matched, of no licence.
 TEXT = "the text of a licence file\n" * 8

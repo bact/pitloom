@@ -83,7 +83,7 @@ Words used on this page:
   text of a licence file against its database, which
   `licenseid update --source packaged` builds, with no network. Without the
   database such a file gives no licence, with one line
-  ([`license-db-missing`](message-codes-licences.md#license-db-missing)).
+  ([`license-db-missing`](message-codes-licence-expressions.md#license-db-missing)).
 
 Some files can name several licences in one field. Whether all of them apply
 (`AND`) or one may be chosen (`OR`) is for the file's format to say, and

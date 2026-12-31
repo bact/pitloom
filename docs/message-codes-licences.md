@@ -24,11 +24,9 @@ values pages.
 | [`license-ambiguous/custom-text`](#license-ambiguouscustom-text) | INFO | A licence file holds a text of its own, no licence LicenseID knows (a company's terms). It is the licence when license.file names it or nothing else states one: no metadata, no other file, not the PyPI record of a dependency. | 0.26.0 |
 | [`license-ambiguous/family`](#license-ambiguousfamily) | INFO | One source of a project's or a dataset's licence names only a family of licences (BSD License, the trove classifier's name) and another names a licence of it (BSD-3-Clause), by LicenseID's families: setup.py and setup.cfg, the declared metadata and an installed .dist-info or .egg-info, an sdist's PKG-INFO and its pyproject.toml, or two references of a model to one dataset. | 0.26.0 |
 | [`license-ambiguous/near-miss`](#license-ambiguousnear-miss) | WARNING, INFO | The text of a licence file, or one that the metadata holds (license.text, a wheel's METADATA), is closest to a listed licence, but is not its text: LicenseID does not find it whole, or finds it with other words, of which the line names the first. A term may be changed; or only a name is filled in or a word misspelt; or the file is another version, holds other licences too, or is a list of notices. The line names that licence, also when the package states it. A WARNING when the package then has no concluded licence, an INFO when it has one all the same, and for a dependency (said with -v only). | 0.26.0 |
-| [`license-ambiguous/notice`](#license-ambiguousnotice) | INFO | A licence file holds only a notice or a fragment of the licence LicenseID ranks first (under 0.8 of that licence's text): a header that points to the licence (the Apache 2.0 notice) or a sentence of it, beside other words (the whole notice, or a part of it that names the licence, declares it when a project's or a dependency's file holds nothing more but copyright lines). Such a file names that licence only when the package states it or a licence with the same text; here it states none, or another. | 0.25.2 |
-| [`license-ambiguous/several-texts`](#license-ambiguousseveral-texts) | WARNING, INFO | A licence file holds the whole texts of several licences (the project's own, then a bundled library's), or a notice of the licence LicenseID ranks first beside the whole text of another (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text). Its closest match is only one of them, and the texts do not say whether they combine with AND or OR. A WARNING when the package or model then has no concluded licence, an INFO when it has one all the same or the file holds the text or notice of every licence that the metadata states, and for a dependency (said with -v only). | 0.25.2 |
-| [`license-ambiguous/tie`](#license-ambiguoustie) | INFO | The text of a licence file matches several licences equally well, and no licence that the package states tells which. | 0.26.0 |
-| [`license-db-missing`](#license-db-missing) | WARNING, INFO | LicenseID's licence database is not built at the path it looks in (~/.local/share/licenseid/licenses.db). Matching a licence text to an SPDX id needs it; reading a declared expression does not. INFO when the package states a licence (only the licence-file second opinion is lost), WARNING when it states none or states a licence text, which only the database can read. | 0.25.0 |
-| [`license-db-unusable`](#license-db-unusable) | WARNING | LicenseID's licence database cannot be used: it is empty, invalid or unreadable, an older LicenseID built it (build vN outdated), a newer one built it and this one cannot read it (build vN newer), or LicenseID finds no home directory to look in (HOME, or USERPROFILE on Windows, set to nothing, or no home for the account). The detail is LicenseID's; its 'pass db_path to LicenseDetector' is for a program that calls LicenseID, not for loom. | 0.25.0 |
+| [`license-ambiguous/notice`](#license-ambiguousnotice) | INFO | A licence file, or a text that the metadata holds, is only a notice or a fragment of the licence LicenseID ranks first (under 0.8 of that licence's text): a header that points to the licence (the Apache 2.0 notice) or a sentence of it, beside other words (the whole notice, or a part of it that names the licence, declares it when a project's or a dependency's file holds nothing more but copyright lines). Such a file names that licence only when the package states it or a licence with the same text; here it states none, or another. | 0.25.2 |
+| [`license-ambiguous/several-texts`](#license-ambiguousseveral-texts) | WARNING, INFO | A licence file, or a text that the metadata holds, has the whole texts of several licences (the project's own, then a bundled library's), or a notice of the licence LicenseID ranks first beside the whole text of another (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text). Its closest match is only one of them, and the texts do not say whether they combine with AND or OR. A WARNING when the package or model then has no concluded licence, an INFO when it has one all the same or the file holds the text or notice of every licence that the metadata states, and for a dependency (said with -v only). | 0.25.2 |
+| [`license-ambiguous/tie`](#license-ambiguoustie) | INFO | The text of a licence file, or one that the metadata holds, matches several licences equally well, and no licence that the package states tells which. | 0.26.0 |
 | [`license-lfs-pointer`](#license-lfs-pointer) | WARNING, INFO | A licence file at the root of the project (LICENSE, CITATION.cff) is a Git LFS pointer, so its text is not in the checkout: a WARNING. Or an sdist, or an installed dependency (said with -v only), was shipped with one: an INFO, which ends at "no licence read from it". | 0.26.0 |
 | [`license-record-invalid`](#license-record-invalid) | WARNING | The sources of a package state different licences, and the conflict record of them breaks a rule of a record: the claim a library caller gives as the provenance entry of a licence is of a party that may not state it (licence-slot-wrong), or has no Kind (kind-missing), say. No file Pitloom reads gives such a record. | 0.26.0 |
 | [`license-relationship-invalid`](#license-relationship-invalid) | ERROR, WARNING | After a fragment merge, a hasDeclaredLicense or hasConcludedLicense relationship has an end of the wrong type: it starts at something that is no package, file or snippet, or goes to something that is no AnyLicenseInfo or subclass (a LicenseExpression, an expandedlicensing licence or a named individual such as NoAssertionLicense). A SimpleLicensingText is not one: a licence text is reached through a LicenseExpression of one LicenseRef- that its customIdToUri maps to the text. One WARNING names each wrong end, then the ERROR ends the run. | 0.24.0 |
@@ -162,19 +160,21 @@ values pages.
 ### `license-ambiguous/notice`
 
 - **Level**: INFO.
-- **Means**: A licence file holds only a notice or a fragment of the licence
-  LicenseID ranks first (under 0.8 of that licence's text): a header that points
-  to the licence (the Apache 2.0 notice) or a sentence of it, beside other words
-  (the whole notice, or a part of it that names the licence, declares it when a
-  project's or a dependency's file holds nothing more but copyright lines). Such
-  a file names that licence only when the package states it or a licence with
-  the same text; here it states none, or another.
+- **Means**: A licence file, or a text that the metadata holds, is only a notice
+  or a fragment of the licence LicenseID ranks first (under 0.8 of that
+  licence's text): a header that points to the licence (the Apache 2.0 notice)
+  or a sentence of it, beside other words (the whole notice, or a part of it
+  that names the licence, declares it when a project's or a dependency's file
+  holds nothing more but copyright lines). Such a file names that licence only
+  when the package states it or a licence with the same text; here it states
+  none, or another.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Concluded no licence from the file; read the next licence
   file. A line that says so concluded none beside the stated licence either: the
   notice names another. Where a project or a dependency declares another
   licence, its conflict record lists the one the notice names as passed over.
-  Said once per file, text and outcome per process.
+  Declared a text of the metadata as a custom licence. Said once per file, text
+  and outcome per process.
 - **Nothing to do**: Nothing to do: a notice points to a licence and is not its
   text, so the SBOM concludes none from it. If the package or model is under
   that licence, its author states it in its metadata as an SPDX license
@@ -186,28 +186,33 @@ values pages.
   ```text
   INFO: FILE=<file>: only a notice or fragment of <expression>; not concluded without a stated licence that agrees [license-ambiguous/notice]
   INFO: FILE=<file>: only a notice or fragment of <nearest>; not concluded, and none concluded beside <expression> [license-ambiguous/notice]
+  INFO: FILE=<file>: <field>: only a notice or fragment of <nearest>; declared as <expression>, none concluded [license-ambiguous/notice]
+  INFO: FILE=<file>: <field>: only a notice or fragment of <nearest>; declared as <expression> [license-ambiguous/notice]
+  INFO: PACKAGE=<package>: <field>: only a notice or fragment of <nearest>; declared as <expression>, none concluded [license-ambiguous/notice]
   ```
 
-- **Since**: 0.25.2; line 2: 0.26.0
+- **Since**: 0.25.2; line 2: 0.26.0; lines 3-5: 0.26.1
 
 ### `license-ambiguous/several-texts`
 
 - **Level**: WARNING, INFO.
-- **Means**: A licence file holds the whole texts of several licences (the
-  project's own, then a bundled library's), or a notice of the licence LicenseID
-  ranks first beside the whole text of another (python-dateutil's Apache 2.0
-  notice, then the BSD-3-Clause text). Its closest match is only one of them,
-  and the texts do not say whether they combine with AND or OR. A WARNING when
-  the package or model then has no concluded licence, an INFO when it has one
-  all the same or the file holds the text or notice of every licence that the
-  metadata states, and for a dependency (said with -v only).
+- **Means**: A licence file, or a text that the metadata holds, has the whole
+  texts of several licences (the project's own, then a bundled library's), or a
+  notice of the licence LicenseID ranks first beside the whole text of another
+  (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text). Its closest
+  match is only one of them, and the texts do not say whether they combine with
+  AND or OR. A WARNING when the package or model then has no concluded licence,
+  an INFO when it has one all the same or the file holds the text or notice of
+  every licence that the metadata states, and for a dependency (said with -v
+  only).
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Read no licence from the file and, on the Hugging Face Hub,
   no licence file after it. When the file holds the text or notice of every
   licence that the metadata states, it agrees with the metadata, and its other
   texts are taken for those of bundled code; else none is concluded. A line that
-  says so concluded none beside the stated licence either. Said once per file,
-  text and outcome per process.
+  says so concluded none beside the stated licence either. Declared a text of
+  the metadata as a custom licence. Said once per file, text and outcome per
+  process.
 - **Tell the user**: Tell the user, for a WARNING, which licences the file holds
   and that none is concluded: if the package or model is under several, its
   author states them in its metadata as an SPDX license expression
@@ -221,19 +226,24 @@ values pages.
   WARNING: FILE=<file>: holds several licences (<licences>); none concluded from it, nor beside <expression> [license-ambiguous/several-texts]
   INFO: FILE=<file>: holds several licences (<licences>); none concluded from it [license-ambiguous/several-texts]
   INFO: FILE=<file>: holds several licences (<licences>); none concluded from it, nor beside <expression> [license-ambiguous/several-texts]
+  WARNING: FILE=<file>: <field>: holds several licences (<licences>); declared as <expression>, none concluded [license-ambiguous/several-texts]
+  INFO: FILE=<file>: <field>: holds several licences (<licences>); declared as <expression> [license-ambiguous/several-texts]
+  INFO: PACKAGE=<package>: <field>: holds several licences (<licences>); declared as <expression>, none concluded [license-ambiguous/several-texts]
   ```
 
-- **Since**: 0.25.2; lines 1-2, 4: 0.26.0
+- **Since**: 0.25.2; lines 1-2, 4: 0.26.0; lines 5-7: 0.26.1
 
 ### `license-ambiguous/tie`
 
 - **Level**: INFO.
-- **Means**: The text of a licence file matches several licences equally well,
-  and no licence that the package states tells which.
+- **Means**: The text of a licence file, or one that the metadata holds, matches
+  several licences equally well, and no licence that the package states tells
+  which.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Read no licence from the file. When the line says so,
   concluded none either: the file may be of another licence than the one named.
-  Said once per file, text and outcome per process.
+  Declared a text of the metadata as a custom licence. Said once per file, text
+  and outcome per process.
 - **Nothing to do**: Nothing to do. If the package is under one of them, the
   author states the licence in project.license as an SPDX license expression,
   and generates again.
@@ -242,65 +252,12 @@ values pages.
   ```text
   INFO: FILE=<file>: matches several licences alike (<licences>); none read from it [license-ambiguous/tie]
   INFO: FILE=<file>: matches several licences alike (<licences>); none read from it, and none concluded beside <expression> [license-ambiguous/tie]
+  INFO: FILE=<file>: <field>: matches several licences alike (<licences>); declared as <expression>, none concluded [license-ambiguous/tie]
+  INFO: FILE=<file>: <field>: matches several licences alike (<licences>); declared as <expression> [license-ambiguous/tie]
+  INFO: PACKAGE=<package>: <field>: matches several licences alike (<licences>); declared as <expression>, none concluded [license-ambiguous/tie]
   ```
 
-### `license-db-missing`
-
-- **Level**: WARNING, INFO.
-- **Means**: LicenseID's licence database is not built at the path it looks in
-  (~/.local/share/licenseid/licenses.db). Matching a licence text to an SPDX id
-  needs it; reading a declared expression does not. INFO when the package states
-  a licence (only the licence-file second opinion is lost), WARNING when it
-  states none or states a licence text, which only the database can read.
-- **SBOM effect**: thinner: the SBOM says less than reading the input would.
-- **Pitloom did**: Skipped licence text detection: a licence file or text is
-  recorded as text, not matched to an SPDX id. A stated licence is recorded as
-  stated. Said once per process at each level; every later lookup looks for the
-  database again.
-- **Tell the user**: that licence texts were not matched to SPDX ids because
-  LicenseID's database is not built. They build it once with 'licenseid update
-  --source packaged' (offline: the licence list packaged with LicenseID) and
-  generate again; loom has no --db option. Do not run the command for them; ask
-  first, and with nobody to ask, report it only.
-- **Lines**:
-
-  ```text
-  INFO: licenseid database not found: '<path>'; licence text detection skipped; run 'licenseid update --source packaged' [license-db-missing]
-  WARNING: licenseid database not found: '<path>'; licence text detection skipped; run 'licenseid update --source packaged' [license-db-missing]
-  ```
-
-### `license-db-unusable`
-
-- **Level**: WARNING.
-- **Means**: LicenseID's licence database cannot be used: it is empty, invalid
-  or unreadable, an older LicenseID built it (build vN outdated), a newer one
-  built it and this one cannot read it (build vN newer), or LicenseID finds no
-  home directory to look in (HOME, or USERPROFILE on Windows, set to nothing, or
-  no home for the account). The detail is LicenseID's; its 'pass db_path to
-  LicenseDetector' is for a program that calls LicenseID, not for loom.
-- **SBOM effect**: thinner: the SBOM says less than reading the input would.
-- **Pitloom did**: Skipped licence text detection: a licence file or text is
-  recorded as text, not matched to an SPDX id. Said once per process; every
-  later lookup tries the database again.
-- **Tell the user**: that licence texts were not matched to SPDX ids, with
-  LicenseID's reason as the line gives it. With no home directory, they set HOME
-  (USERPROFILE on Windows) to the account's home directory; loom has no --db
-  option. An empty database, or an outdated one (after upgrading licenseid),
-  they rebuild with 'licenseid update --source packaged'; a newer one with
-  'licenseid update --source packaged --force', or they upgrade licenseid. An
-  unreadable one: 'unable to open' or 'Permission denied' is a file permission
-  they fix, and 'is locked' is another program using it, so they try again
-  later. One that is invalid, 'not a database' or 'malformed' is damaged or
-  another program's file: no update repairs it, so they delete it, or move it
-  away, and run 'licenseid update --source packaged'. An update that fails does
-  not show the file is damaged: relay its line. Never delete the file yourself.
-  Do not run commands or change the environment for them; ask first, and with
-  nobody to ask, report it only.
-- **Lines**:
-
-  ```text
-  WARNING: licenseid database cannot be used: <failure>; licence text detection skipped [license-db-unusable]
-  ```
+- **Since**: 0.26.0; lines 3-5: 0.26.1
 
 ### `license-lfs-pointer`
 
@@ -386,6 +343,13 @@ there is usually nothing to do.
 
   ```text
   INFO: FILE=<file>: licence file holds <license>, no SPDX licence; declared as written
+  ```
+
+- A package whose metadata states LGPL-3.0 ships both texts, as the LGPL 3.0 is
+  an addition to the GPL 3.0: the second file is no other licence.
+
+  ```text
+  INFO: FILE=<file>: licence file holds the GPL-3.0 text that the LGPL-3.0 text of '<other-path>' adds to; not declared
   ```
 
 - A licence file that holds only UNKNOWN or NOASSERTION.

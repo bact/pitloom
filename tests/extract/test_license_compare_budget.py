@@ -19,6 +19,7 @@ import pytest
 
 from pitloom.extract import _license_root_changed as changed
 from pitloom.extract import _license_text_match
+from pitloom.extract._license_closest import RIVALS
 from pitloom.extract._license_root_read import RootLicence, RootRead
 from pitloom.extract._license_statement import (
     MATCHED,
@@ -251,7 +252,7 @@ def test_a_part_not_found_again_keeps_its_words(detector: Any) -> None:
 def test_what_tells_the_closest_licence_is_counted(detector: Any) -> None:
     """The text is compared with each licence ranked for it: past the budget none is."""
     text = "a text of some length, " * 20
-    rivals = [row(f"LicenseRef-{n}", texts=[]) for n in range(changed.RIVALS + 3)]
+    rivals = [row(f"LicenseRef-{n}", texts=[]) for n in range(RIVALS + 3)]
     detector.texts.return_value = []
     detector.detect.return_value = rivals
     detector.compare.return_value = {
@@ -261,8 +262,8 @@ def test_what_tells_the_closest_licence_is_counted(detector: Any) -> None:
     }
     statement = LicenseStatement("L", MATCHED, NO_MATCH, path="L")
     read = RootRead(statement, RootLicence(text, ""), "L", text, None)
-    needed = (2 + changed.RIVALS) * len(text)
-    for limit, count in ((needed - 1, 1), (needed, 2 + changed.RIVALS)):
+    needed = (3 + RIVALS) * len(text)
+    for limit, count in ((needed - 1, 1), (needed, 2 + RIVALS)):
         detector.compare.reset_mock()
         cap = Cap(limit, "character", "x")
         with pytest.MonkeyPatch.context() as patch:

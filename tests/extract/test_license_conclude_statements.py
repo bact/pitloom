@@ -60,10 +60,10 @@ from pitloom.extract._license_statement import (
     LicenseStatement,
     Method,
     Outcome,
-    ReadingThresholds,
     StatementSource,
     read_statement,
 )
+from pitloom.extract._license_thresholds import ReadingThresholds
 from tests.extract.license_statement_rows import (
     APACHE_NOTICE,
     APACHE_WHOLE,
