@@ -35,6 +35,8 @@ _GPL2 = (_TEXTS / "pylint-4.1.1-LICENSE").read_text(encoding="utf-8")
 _APACHE = (_TEXTS / "types-setuptools-84.2.0.20261122-LICENSE").read_text(
     encoding="utf-8"
 )
+_LINE = "one line to give the program s name and an idea of what it does copyright c"
+_DOES = ("header only library", "count days", "for use in servers", "sell tickets")
 _VERSION_WORDS = "affero any but general gnu lesser library not".split()
 _LATER = "or at your option any later version"
 
@@ -66,10 +68,27 @@ def _run(licence: str, file: str, **fields: object) -> TextRun:
         (_run("", "but no other version applies"), False),
         (_run("", "it has no other versions"), False),
         (_run("", "xgpl only it is"), True),
+        (_run("", "personal license only"), True),
+        (_run("", "evaluation version only"), True),
+        (_run("", "it is under the license only"), False),
+        # what a tool does, in the line for it, or beside the notice
+        *((_run(_LINE, f"foo {does}"), False) for does in _DOES),
+        (_run(_LINE, "foo for academic use only"), True),
+        (_run(_LINE, "foo for research purposes only"), True),
+        (_run(_LINE, "foo for noncommercial work"), True),
+        (_run(_LINE, "foo only for members"), True),
+        (_run(_LINE, "foo is not for sale"), True),
+        (_run(_LINE, "foo must not be used at work"), True),
+        (_run("", "it uses zlib you must have python 3"), False),
+        (_run("", "you must not copy it"), True),
+        (_run("", "you shall not copy it"), True),
+        (_run("", "in no event shall acme be liable"), False),
+        (_run("", "no commercial work"), True),
+        (_run("", "authors bob price"), False),
         *((_run("", f"it is version 2 {word} only"), False) for word in _VERSION_WORDS),
         (_run("it may not", "you may not for"), False),
         (_run("", "version 2 only for research purposes"), True),
-        (_run("", "acme gives no license to it"), True),
+        (_run("", "you may not license it"), True),
         # no limit, or another's word
         (_run("an idea", "a brief idea"), False),
         (_run("", "acme limited"), False),
@@ -147,6 +166,31 @@ def test_a_limit_as_its_own_sentence(detector: LicenseDetector) -> None:
     for text in (notice.replace(said, "\nThis is a notice.\n"), f"{_GPL2}{said}"):
         licence = "GPL-2.0-only" if text.startswith(_GPL2) else "Apache-2.0"
         assert not word_check(detector, text, licence).is_changed
+
+
+def _twice(text: str, words: str) -> str:
+    return f"{text}\n\nCopyright 2020 Foo Authors\n\n{words}\n"
+
+
+def test_the_notice_given_for_each_holder(detector: LicenseDetector) -> None:
+    """Of the licence itself: words added in one of them count."""
+    start = _APACHE.index("Licensed under the Apache License, Version 2.0")
+    notice = _APACHE[start : _APACHE.index("limitations under the License.") + 30]
+    text = _APACHE[: start + len(notice)]
+    assert not word_check(detector, _twice(text, notice), "Apache-2.0").is_changed
+    limited = notice.replace("limitations", "limitations, for academic use only,")
+    assert limited != notice
+    twice = _twice(text.replace(notice, limited), notice)
+    found = word_check(detector, twice, "Apache-2.0")
+    assert found.is_changed and found.file is not None and "academic" in found.file
+
+
+def test_another_licence_given_twice_is_not_the_licence(
+    detector: LicenseDetector,
+) -> None:
+    terms = _APACHE[: _APACHE.index("APPENDIX: How to apply")]
+    text = f"{terms}\n---\n\n{MIT_TEXT.decode()}\n---\n\n{MIT_TEXT.decode()}"
+    assert word_check(detector, text, "Apache-2.0").is_changed
 
 
 def test_another_licence_in_place_of_the_appendix(detector: LicenseDetector) -> None:

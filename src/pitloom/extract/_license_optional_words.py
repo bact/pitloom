@@ -1,0 +1,94 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""What a text adds in a part that a licence may leave out, as its ``how to apply``:
+which differences are in it, and which of their words only repeat the licence.
+
+See also: :mod:`pitloom.extract._license_changed_words` (the verdict on one
+difference).
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Sequence
+from typing import Final
+
+from licenseid.comparetypes import TextRun
+
+__all__ = ["with_appendix", "without_repeated"]
+
+_WORD: Final = re.compile(r"[^\W_]+")
+#: So many words in a row, found twice, are one passage given twice.
+_PASSAGE: Final = 12
+
+
+def with_appendix(runs: Sequence[TextRun], end: int | None) -> list[TextRun]:
+    """*runs*, with what is added after the terms but before *end*, where the licence
+    found in the text ends, as part of its optional ``how to apply``."""
+
+    def is_within(run: TextRun) -> bool:
+        if run["place"] != "after" or end is None or run["end"] is None:
+            return False
+        return run["end"] < end
+
+    return [{**run, "place": "optional"} if is_within(run) else run for run in runs]
+
+
+def without_repeated(runs: Sequence[TextRun], text: str) -> list[TextRun]:
+    """*runs*, the differences of *text*, those of an optional part without the words of
+    a passage that the text has elsewhere too, where words of the licence are: its
+    notice, or the whole of it, given once for each holder."""
+    words = list(_WORD.finditer(text))
+    said = [word[0].casefold() for word in words]
+    owner = _owners([word.start() for word in words], runs)
+    places: dict[tuple[str, ...], list[int]] = {}
+    for place in range(len(said) - _PASSAGE + 1):
+        places.setdefault(tuple(said[place : place + _PASSAGE]), []).append(place)
+    repeated = [False] * len(said)
+    for found in places.values():
+        # one with half its words added at each place is of another text given twice
+        shared = [owner[p : p + _PASSAGE].count(None) for p in found]
+        if len(found) > 1 and max(shared) * 2 > _PASSAGE:
+            for place in found:
+                repeated[place : place + _PASSAGE] = [True] * _PASSAGE
+    kept: dict[int, list[int]] = {}
+    for place, number in enumerate(owner):
+        if number is not None and not repeated[place]:
+            kept.setdefault(number, []).append(place)
+    cut = {n for n, again in zip(owner, repeated, strict=True) if again}
+    return [
+        _cut_to(run, [words[place] for place in kept.get(number, ())])
+        if number in cut and run["place"] == "optional"
+        else run
+        for number, run in enumerate(runs)
+    ]
+
+
+def _cut_to(run: TextRun, words: Sequence[re.Match[str]]) -> TextRun:
+    """*run* with *words* of it only, from the first of them to the last."""
+    said = " ".join(word[0].casefold() for word in words)
+    if not words:
+        return {**run, "file_words": said}
+    return {
+        **run,
+        "file_words": said,
+        "start": words[0].start(),
+        "end": words[-1].end(),
+    }
+
+
+def _owners(starts: Sequence[int], runs: Sequence[TextRun]) -> list[int | None]:
+    """The number of the one of *runs* that each word, by where it *starts*, is in."""
+    owner: list[int | None] = [None] * len(starts)
+    at = {start: place for place, start in enumerate(starts)}
+    for number, run in enumerate(runs):
+        start, end = run["start"], run["end"]
+        if start is None or end is None:  # an HTML text: no places are known
+            continue
+        for found in range(start, end):
+            if (place := at.get(found)) is not None:
+                owner[place] = number
+    return owner
