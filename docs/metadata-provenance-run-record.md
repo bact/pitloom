@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -244,7 +244,7 @@ GitHub Action) and on every machine:
 | `download_size` | `max-download-bytes` | a size, `536870912 B` |
 | `file_header_read` | `extract-file-header` | `on`, `off` |
 | `id_registry` | `id-registry` | `on`, `off` (no registry was used) |
-| `license_variant` | `license-variant` | `only`, `or-later`, `none`; also for a model, for which no licence is concluded |
+| `license_variant` | `license-variant` | `only`, `or-later`, `none`; also for a model |
 | `local_enrichment` | `enrich` | `on`, `off` |
 | `lock_file_use` | `use-lockfile` | `on`, `off` |
 | `model_usage_scan` | `scan-model-usage` | `on`, `off` |

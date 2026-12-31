@@ -25,7 +25,7 @@ from collections.abc import Callable, Collection, Mapping
 from functools import partial
 from itertools import chain
 from pathlib import Path
-from typing import Final, NamedTuple
+from typing import BinaryIO, Final, NamedTuple, TypeAlias
 
 from pitloom.core.archive_member_names import (
     is_directory_name,
@@ -38,11 +38,18 @@ from pitloom.core.path_confine import (
     OutsideRootError,
 )
 from pitloom.core.path_probe import is_missing_errno
+from pitloom.extract._beside import LeftFolderError
 from pitloom.extract._license_outcomes import Unread, not_opened
-from pitloom.messages.files import warn_file_unreadable
+from pitloom.messages import emit
+from pitloom.messages.files import (
+    FILE_UNREADABLE_OUTSIDE_MODEL,
+    OUTSIDE_MODEL_LINE,
+    warn_file_unreadable,
+)
 
 __all__ = [
     "ArchiveLinks",
+    "Opener",
     "is_zip_link",
     "link_failure",
     "link_failures",
@@ -62,9 +69,25 @@ _LINKS_MAX: Final = 40
 _WINDOWS_LOOP: Final = 1921
 
 
+#: What opens a licence file, or raises the :class:`OSError` that says why not.
+Opener: TypeAlias = Callable[[Path], BinaryIO]
+
+
 def say_unread(failure: OSError, shown: str, key: str) -> Unread:
     """Why the licence file *shown* was not read, which *failure* stopped: said
-    in its one ``WARNING:`` (``file-unreadable``), once per *key*, its path."""
+    in its one ``WARNING:`` (``file-unreadable``, or
+    ``file-unreadable/outside-model`` for a link out of a model's folder), once
+    per *key*, its path."""
+    if isinstance(failure, LeftFolderError):
+        emit(
+            log,
+            FILE_UNREADABLE_OUTSIDE_MODEL,
+            logging.WARNING,
+            line=OUTSIDE_MODEL_LINE,
+            once=f"outside-model:{key}",
+            file=shown,
+        )
+        return not_opened(failure)
     warn_file_unreadable(
         log,
         failure,

@@ -58,10 +58,7 @@ from pitloom.extract._usage_parse import decode_text, python_encoding
 from pitloom.logging_config import one_line
 from pitloom.messages import emit
 from pitloom.messages.files import warn_file_unreadable
-from pitloom.messages.models import (
-    LIBRARY_UNUSABLE,
-    LIBRARY_UNUSABLE_CONTENT_LINE,
-)
+from pitloom.messages.libraries import LIBRARY_UNUSABLE, LIBRARY_UNUSABLE_CONTENT_LINE
 
 log = logging.getLogger(__name__)
 

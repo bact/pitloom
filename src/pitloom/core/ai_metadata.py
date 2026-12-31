@@ -43,6 +43,7 @@ from pitloom.core.model_member import MemberFile
 from pitloom.core.model_name_cap import MAX_MODEL_NAME_CHARS, cap_model_name
 from pitloom.core.model_name_entry import cut_name_entry, file_name_entry
 from pitloom.core.model_usage import ModelUsage
+from pitloom.core.stated_licence import LicenceFilesRead
 from pitloom.core.untrusted_text import FILE_SYSTEM_PATH
 
 if TYPE_CHECKING:
@@ -192,6 +193,9 @@ class AiModelMetadata:
     further_licenses: FurtherLicences | None = None
     # What a model card states beside them, where it differs: declared as well
     beside_licences: BesideLicences | None = None
+    # The licence files that are the model's own; None: none was looked for.
+    # Set only by pitloom.extract._model_licence_files
+    licence_files: LicenceFilesRead | None = None
     # Producer names as read, source order; maps to SPDX 3: originatedBy
     originators: list[str] = field(default_factory=list)
     # Who ships the model as read (a hub repository owner); maps to SPDX 3:

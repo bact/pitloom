@@ -22,9 +22,6 @@ values pages.
 | [`lfs-pointer`](#lfs-pointer) | ERROR, WARNING | A file is a Git LFS pointer: a small text file standing in for content the checkout does not have (made or cloned without Git LFS). | 0.22.0 |
 | [`lfs-pointer-malformed`](#lfs-pointer-malformed) | ERROR, WARNING | A file starts with the Git LFS pointer line but is not a valid pointer: damaged, cut short, or 1 KiB or larger. | 0.22.0 |
 | [`lfs-pointer/shipped`](#lfs-pointershipped) | WARNING | A built wheel or sdist holds Git LFS pointer files where the content belongs: it was built from a checkout without the LFS content. | 0.22.0 |
-| [`library-missing`](#library-missing) | ERROR, WARNING | A library Pitloom needs for a step is not installed: an optional extra for a model reader, the Hugging Face Hub, SPDX 3 validation, --allow-build or magika content types. | 0.22.0 |
-| [`library-unusable`](#library-unusable) | ERROR, WARNING | A library Pitloom needs for a step is installed but fails to import: a broken or partial install, a library it needs in turn missing, a build for another Python or platform, or magika failing to start or on a file. The API line (since 0.25.0) is poetry-core, which Pitloom depends on, installed at a release that moved a function Pitloom calls. | 0.23.0 |
-| [`library-unusable/hatchling`](#library-unusablehatchling) | ERROR | The Hatchling that runs the build hook cannot embed an SBOM: its release predates the build_data sbom_files support PEP 770 embedding needs, or its version cannot be read (no package metadata: a broken install). | 0.25.0 |
 | [`model-ambiguous`](#model-ambiguous) | ERROR, INFO | A directory named for an AI model SBOM holds several AI model files (or model directories, such as a Core ML .mlpackage), and none was named: one SBOM describes one model. | 0.23.4 |
 | [`model-ambiguous/over-cap`](#model-ambiguousover-cap) | ERROR | A directory named for an AI model SBOM holds more files whose names could be AI models than its cap, and no file was named: which of them are models is not known, and one SBOM describes one model. | 0.23.4 |
 | [`model-unreadable`](#model-unreadable) | WARNING | A file whose header is a model format's could not be read: its reader failed (a truncated or corrupt file, a format version the reader does not know), or the file declares more than it can hold; or the model file a Core ML .mlpackage names is not one Pitloom reads (absent, a link, a Git LFS pointer, not among the package's listed files, or no Core ML specification). | 0.22.0 |
@@ -101,99 +98,6 @@ values pages.
   WARNING: FILE=<file>: Git LFS pointer shipped<count>; the build did not pull LFS content [lfs-pointer/shipped]
   ```
 
-### `library-missing`
-
-- **Level**: ERROR, WARNING. As an ERROR, the command stops for that input and
-  writes nothing for it (exit 1).
-- **Means**: A library Pitloom needs for a step is not installed: an optional
-  extra for a model reader, the Hugging Face Hub, SPDX 3 validation,
-  --allow-build or magika content types.
-- **SBOM effect**: thinner: the SBOM says less than reading the input would.
-- **Pitloom did**: For a model file, listed the model by its file, format and
-  hashes only (a format-only entry, named after its file), without its metadata,
-  but for what the Hugging Face config and tokenizer files beside it on disk
-  state (nothing of them for a GGUF or NumPy file, nor for a file a trainer
-  saves its state in, such as optimizer.pt); loom enrich reads none of them. For
-  any other step, did not run it: no SBOM of a Hugging Face model, no
-  validation; --allow-build (its warning line, after Build: ) found the files
-  without a build, as the file discovery line after it says. Installed nothing.
-- **Tell the user**: which models or which step went without the library and
-  which extra installs it, as the line names it (pitloom[ai] installs every
-  model reader and the Hugging Face Hub client). They install it where Pitloom
-  runs (with uvx or pipx, in the --from or --spec requirement) and run again; a
-  model reader then runs on each such file, so only for files they trust. Do not
-  install anything or run again for them; ask first, and with nobody to ask,
-  report it only.
-- **Printed after**: `Build: <text>` (--allow-build: the build and its temporary
-  directories), on its WARNING lines; the prefix is not part of the line.
-- **Lines**:
-
-  ```text
-  WARNING: FORMAT=<format> FILE=<file>: required library not installed; install <requirement> [library-missing]
-  ERROR: required library not installed: <module>; install <requirement> [library-missing]
-  WARNING: required library not installed: <module>; install <requirement> [library-missing]
-  ```
-
-- **Since**: 0.22.0; line 3: 0.25.0
-
-### `library-unusable`
-
-- **Level**: ERROR, WARNING. As an ERROR, the command stops for that input and
-  writes nothing for it (exit 1).
-- **Means**: A library Pitloom needs for a step is installed but fails to
-  import: a broken or partial install, a library it needs in turn missing, a
-  build for another Python or platform, or magika failing to start or on a file.
-  The API line (since 0.25.0) is poetry-core, which Pitloom depends on,
-  installed at a release that moved a function Pitloom calls.
-- **SBOM effect**: thinner: the SBOM says less than reading the input would.
-- **Pitloom did**: For a model file, listed the model by its file, format and
-  hashes only (a format-only entry, named after its file), without its metadata.
-  For any other step, did not run it: no SBOM of a Hugging Face model, no
-  validation, no SBOM with magika content types (method magika); with method
-  auto, every file's content type from its extension, said once per process; a
-  file magika failed on, with either method, has the type of its extension, or
-  none. Without poetry-core's API, read no [tool.poetry] dependency table, said
-  once per process. Installed nothing.
-- **Tell the user**: which models or which step went without the library, what
-  the import reported and which extra reinstalls it, as the line names it. They
-  reinstall it where Pitloom runs (with uvx or pipx, in the --from or --spec
-  requirement) and run again; a model reader then runs on each such file, so
-  only for files they trust. Do not install anything or run again for them; ask
-  first, and with nobody to ask, report it only.
-- **Lines**:
-
-  ```text
-  WARNING: FORMAT=<format> FILE=<file>: required library failed to import: <error>; reinstall <requirement> [library-unusable]
-  ERROR: required library failed to import: <module>: <error>; reinstall <requirement> [library-unusable]
-  WARNING: required library failed to import: <module>: <error>; content types from file extensions; reinstall <requirement> [library-unusable]
-  WARNING: required library API not found: poetry-core: <error>; Poetry dependency tables not read; reinstall Pitloom [library-unusable]
-  WARNING: required library failed on file content: <module>: <error>; content types from file extensions: <files> [library-unusable]
-  ```
-
-- **Since**: 0.23.0; line 4: 0.25.0; line 5: 0.26.1
-
-### `library-unusable/hatchling`
-
-- **Level**: ERROR. As an ERROR, the command stops for that input and writes
-  nothing for it (exit 1).
-- **Means**: The Hatchling that runs the build hook cannot embed an SBOM: its
-  release predates the build_data sbom_files support PEP 770 embedding needs, or
-  its version cannot be read (no package metadata: a broken install).
-- **SBOM effect**: not-written: no SBOM is written for the input.
-- **Pitloom did**: Wrote nothing: the build hook fails the build before it makes
-  an SBOM.
-- **Tell the user**: which Hatchling the build runs with and which release it
-  needs, as the line says. They raise the floor in the project's [build-system]
-  requires (hatchling>=, the release named) or reinstall Hatchling, and build
-  again. Do not edit the project or install anything for them; ask first, and
-  with nobody to ask, report it only.
-- **Lines**:
-
-  ```text
-  ERROR: Hatchling <version> cannot embed an SBOM (PEP 770 needs <minimum-version> or later); upgrade Hatchling [library-unusable/hatchling]
-  ERROR: Hatchling version unknown (no package metadata found); PEP 770 needs <minimum-version> or later, reinstall Hatchling [library-unusable/hatchling]
-  ```
-
 ### `model-ambiguous`
 
 - **Level**: ERROR, INFO. As an ERROR, the command stops for that input and
@@ -206,8 +110,9 @@ values pages.
   directory found names it, in sorted order, before the error.
 - **Tell the user**: which model files the directory holds, as the INFO lines
   name them. They name the one they want (its path, or for a Git URL the link to
-  the file's page) and generate again, once per model. Do not pick a file and
-  generate for them; ask first, and with nobody to ask, report it only.
+  the file's page) and generate again, once per model. No licence file is read
+  then. Do not pick a file and generate for them; ask first, and with nobody to
+  ask, report it only.
 - **Lines**:
 
   ```text

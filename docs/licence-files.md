@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-25
-Last-Modified: 2026-12-30
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -58,11 +58,14 @@ A dependency's files have these lines with `-v` only.
 | holds only `UNKNOWN` or `NOASSERTION` | `FILE=LICENSE: licence file holds the placeholder 'UNKNOWN'; NOASSERTION unless another source states a licence` | `NOASSERTION`, if nothing states a licence |
 | holds a text no known licence has (a company's own terms), and nothing else names a licence | [`license-ambiguous/custom-text`](message-codes-licences.md#license-ambiguouscustom-text) | the text, as a custom licence `LicenseRef-loom-text-...`; none is concluded |
 | holds such a text, in a licence file, beside another file that is read, and no metadata states a licence | the same code: `..., and none concluded beside Apache-2.0` | nothing: the package's licence may be either |
+| of an AI model: holds any text that is no known licence's, however short, beside a licence that the model, its card or another file states; not one that holds nothing but copyright lines (each starting with `Copyright`) and `All rights reserved.`, the model's own text, or the name of the licence stated (`BSD License`) | the same code, a `WARNING:` when nothing else leaves the conclusion open: `..., and none concluded beside MIT` | nothing: the licence stated is declared, none concluded |
 | names licences in its own words (`Licensed under either of ...`, on one line or more), is no licence's text, and is under 100 characters or beside a licence that is declared | `FILE=LICENSE: licence file names licences but holds the text of none; none read from it`, for a project with `, and none concluded` when none is | nothing |
 | holds other such text beside a licence that the metadata states, is under 100 characters, or holds copyright lines only | `FILE=LICENSE: licence file names no licence; none read from it` | nothing |
 | is no plain UTF-8 text: a PDF, an RTF, an archive, UTF-16 | `FILE=EULA.rtf: licence file is not plain UTF-8 text; no licence read from it` | nothing |
 | is a Git LFS pointer, in a directory, an sdist or an installed dependency | [`license-lfs-pointer`](message-codes-licences.md#license-lfs-pointer), a `WARNING:` for a directory's | nothing |
 | cannot be read, or is a link (symbolic, or hard in an archive) that leads to nothing, or in an sdist or a wheel to nothing in the archive, or is a file of a dependency imported from a ZIP archive | [`file-unreadable`](message-codes-files.md#file-unreadable), a `WARNING:` | nothing |
+| of a directory given as one AI model, is a link out of that directory, also to a file of the project around it | [`file-unreadable/outside-model`](message-codes-files.md#file-unreadableoutside-model), a `WARNING:`. In the SBOM of the project the link is read | nothing |
+| lies beside an AI model that is named as a file (`loom model m.gguf`), or that is a directory itself (`.mlpackage`, `.mlmodelc`, a SavedModel, an Orbax checkpoint) | `FILE=LICENSE: licence file beside the model named, not read; it is when the directory is named and holds one model` | nothing |
 | is blank | none | nothing |
 
 Each file of the project from which nothing is declared, but a blank one, also has
@@ -142,7 +145,7 @@ A word added, left out or changed counts. These do not:
 - a text that LicenseID ranks alike for two licences is a
   [tie](message-codes-licences.md#license-ambiguoustie), which a stated licence
   settles, unless a word of that licence is changed; with none stated the text is
-  not checked, nor are a Hub model's licence files.
+  not checked.
 
 If the terms are changed, the licence is another one. The author states it with a
 [`LicenseRef-` id](https://spdx.github.io/spdx-spec/v3.0.1/annexes/spdx-license-expressions/)
@@ -270,4 +273,4 @@ nothing is read from:
 An SPDX id with its variant in the notice (`GPL-2.0-or-later`) is read whatever
 stands beside it, as in any licence file.
 A notice of another work that stands alone above the text cannot be told from the
-package's own. A Hub model's licence text is not read for a notice above it.
+package's own.

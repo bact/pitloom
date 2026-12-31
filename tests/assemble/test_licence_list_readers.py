@@ -16,7 +16,6 @@ import json
 import logging
 from collections.abc import Callable
 from pathlib import Path
-from unittest.mock import create_autospec
 
 import pytest
 
@@ -28,10 +27,8 @@ from pitloom.extract._license_resolve import resolve_value
 from pitloom.extract.dataset.card import read_dataset_card
 from pitloom.extract.dataset.croissant import read_croissant
 from pitloom.extract.project import read_project
-from pitloom.extract.remote import huggingface_fetch
 from pitloom.extract.remote._hub_claims import HubRepo
-from pitloom.extract.remote._hub_files import HubFiles
-from pitloom.extract.remote._hub_outcomes import FileOutcomes
+from pitloom.extract.remote._hub_licence import card_licence
 from tests._installed_dependency import install, library_graph, package_id
 from tests._root_licence import APACHE_TEXT, MIT_TEXT, ROUTES, Sources, said
 
@@ -92,19 +89,10 @@ def _dataset_card(tmp_path: Path) -> list[str]:
     return _dataset(read_dataset_card(tmp_path))
 
 
-def _hub(tmp_path: Path, card: dict[str, object], files: list[str]) -> list[str]:
-    """The licence of a Hub model whose card and licence files are these."""
-    for name in files:
-        (tmp_path / name).write_bytes(_FILES[name])
-    hub = create_autospec(HubFiles, instance=True)
-    hub.outcomes = FileOutcomes()
-    hub.asks_hub = True
-    hub.read.side_effect = lambda _model, name, **_kwargs: tmp_path / name
-    data = {"card_data": card, "hub_info": {"license_files": files}}
-    # pylint: disable-next=protected-access
-    licence, further, *_ = huggingface_fetch._resolve_license(
-        hub, data, "a/b", {}, HubRepo("https://huggingface.co/a/b")
-    )
+def _hub(card: dict[str, object]) -> list[str]:
+    """The licences the card of a Hub model states."""
+    repo = HubRepo("https://huggingface.co/a/b")
+    licence, further, *_ = card_licence(card, "a/b", {}, repo)
     return [licence, *(further.texts if further else ())] if licence else []
 
 
@@ -154,12 +142,11 @@ _READERS: dict[str, Callable[[Path], list[str]]] = {
     "trove-classifiers": _classifiers,
     "licence-files": _root_files,
     "dependency-licence-files": _dependency_files,
-    "huggingface-licence-files": lambda tmp: _hub(tmp, {}, list(_FILES)),
     "citation-cff": lambda _: _member(
         "CITATION.cff", "license:\n  - Apache-2.0\n  - MIT\n"
     ),
     "spdx-license-identifier": _tags,
-    "huggingface-model-card": lambda tmp: _hub(tmp, {"license": [*_TWO]}, []),
+    "huggingface-model-card": lambda _: _hub({"license": [*_TWO]}),
     "huggingface-dataset-card": _dataset_card,
     "croissant": _croissant,
     "slash-in-one-value": _slash,

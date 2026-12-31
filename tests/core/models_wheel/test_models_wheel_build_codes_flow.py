@@ -48,7 +48,7 @@ from pitloom.messages.build import (
     BUILD_TIMEOUT,
     unsafe_line,
 )
-from pitloom.messages.models import LIBRARY_MISSING
+from pitloom.messages.libraries import LIBRARY_MISSING
 from tests._git_say_repos import printed
 from tests._pid import wait_pid_gone
 from tests.build_and_read_shared import (

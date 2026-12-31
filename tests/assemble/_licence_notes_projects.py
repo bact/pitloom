@@ -19,7 +19,11 @@ from typing import Final
 
 import pytest
 
-from pitloom.assemble import generate_project_sbom, generate_wheel_sbom
+from pitloom.assemble import (
+    generate_model_sbom,
+    generate_project_sbom,
+    generate_wheel_sbom,
+)
 from tests._installed_dependency import (
     BSD,
     MIT,
@@ -41,6 +45,7 @@ from tests._root_licence import (
     write_project,
     write_wheel,
 )
+from tests.extract.ai_model.gguf_builders import gguf_file
 
 #: A row's kind -> its note, as pinned, and what shows that it is so.
 Case = tuple[str, Callable[[Path], None]]
@@ -111,6 +116,12 @@ def _tables(tmp: Path) -> None:
 
 
 def _licence_files(tmp: Path) -> None:
+    model = tmp / "model"
+    model.mkdir(parents=True)
+    (model / "m.gguf").write_bytes(gguf_file(0, 0))
+    (model / "LICENSE-MIT").write_bytes(MIT_TEXT)
+    graph = graph_of_sbom(generate_model_sbom(model))
+    assert license_targets(graph, ("hasDeclaredLicense",)) == ["MIT"]
     for name in ("LICENSE.txt", "LICENCE.rst", "COPYING.md", "COPYRIGHT"):
         files = Sources("", "", {name: MIT_TEXT})
         assert _said(tmp / name, files).declared == ["MIT"], name
@@ -255,8 +266,9 @@ CASES: Final[dict[str, Case]] = {
     ),
     "project-license": ("its `text` and `file` tables are read too", _tables),
     "licence-files": (
-        "read in a project directory, an sdist and a wheel; also with "
-        "more in the name (`LICENSE.txt`, `LICENSE-MIT`): see "
+        "read in a project directory, an sdist, a wheel, a local model's folder "
+        "and a Hub model's repository; also with more in the name "
+        "(`LICENSE.txt`, `LICENSE-MIT`): see "
         "[its names](licence-files.md#names-of-licence-files). A file that "
         "holds the texts of several licences gives none",
         _licence_files,

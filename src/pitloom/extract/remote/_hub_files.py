@@ -39,6 +39,7 @@ failure leaves that file out with one catalogued ``WARNING:``.
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -329,9 +330,14 @@ def local_reason(exc: BaseException) -> object:
     return exc
 
 
+#: Characters of a file name that Windows allows in none.
+_NOT_ON_WINDOWS: Final = re.compile(r'[<>:"|?*\x01-\x1f]')
+
+
 def _local_name(filename: str) -> str:
     """The name *filename* (a path in the repository) is saved as: its last
-    part, which must be a plain name on every platform.
+    part, which must be a plain name on every platform, each character that
+    Windows allows in none (``:``, ``<``) written as ``_``.
 
     Raises:
         InternalError: That part is empty, ``.`` or ``..``, or holds a
@@ -340,7 +346,7 @@ def _local_name(filename: str) -> str:
     name = PurePosixPath(filename).name
     if name in ("", ".", "..") or PureWindowsPath(name).name != name:
         raise InternalError(f"not a file name to save: {quote_source(filename)}")
-    return name
+    return _NOT_ON_WINDOWS.sub("_", name)
 
 
 class HubFiles:

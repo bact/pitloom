@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -102,8 +102,8 @@ Available on `project`/`generate`/`model`/`enrich`/`wheel`/`embed-wheel`/`env`
 - `--license-variant {none,only,or-later}` -- the variant to conclude for a
   GNU-style licence when nothing states one: for a stated `GPL-2.0`, `only`
   (the default) concludes `GPL-2.0-only`, `or-later` `GPL-2.0-or-later`, and
-  `none` keeps `GPL-2.0`. For the main package and each dependency; a declared
-  licence never changes, and a stated variant wins. See [Licence decision
+  `none` keeps `GPL-2.0`. For the main package, each dependency and each model;
+  a declared licence never changes, and a stated variant wins. See [Licence decision
   rules](licence-decision-rules.md#the-variant-nothing-states).
 - `--read-dependency-license-files` / `--no-read-dependency-license-files` --
   read an installed dependency's own licence files also when its metadata

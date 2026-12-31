@@ -23,6 +23,7 @@ from pitloom.core.claim import SourceOutcome, SourceRef
 from pitloom.core.lfs_pointer import is_pointer_text
 
 __all__ = [
+    "LicenceFilesRead",
     "LicenceFilesTried",
     "StatedLicence",
     "joined_licences",
@@ -54,6 +55,16 @@ class LicenceFilesTried(NamedTuple):
     outcomes: tuple[SourceOutcome, ...] = ()
     past: tuple[SourceOutcome, ...] = ()
     listed: int = 0
+
+
+class LicenceFilesRead(NamedTuple):
+    """The licence files of a model's folder: what each one read *stated*, and
+    every one *tried*; the *rule* that chose the revision they are of, if one
+    did (a Hub repository's ``default-branch``)."""
+
+    stated: tuple[StatedLicence, ...] = ()
+    tried: LicenceFilesTried = LicenceFilesTried()
+    rule: str | None = None
 
 
 def joined_tried(*groups: LicenceFilesTried | None) -> LicenceFilesTried | None:

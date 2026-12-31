@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-30
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -110,7 +110,7 @@ family among them, is no conflict.
 `GPL-2.0` and the other bare ids of the GPL, LGPL, AGPL and GFDL do not say
 whether a later version may be used. When nothing stated does, the setting
 `license-variant` (`--license-variant`, library `license_variant=`) decides
-what is concluded, for the project and for each dependency:
+what is concluded, for the project, each dependency and each local model:
 
 | `license-variant` | Declared | Concluded | `Rule` |
 | --- | --- | --- | --- |
@@ -138,9 +138,6 @@ packages (`loom env`) can have more than one for `GPL-2.0`; each package's
 ```text
 INFO: licenseid: input: variant not stated: GPL-2.0; using GPL-2.0-or-later
 ```
-
-It does not act on a model: a Hub model's licence is declared only, and a GPL
-text there is declared as LicenseID reads it (`GPL-2.0-only`).
 
 ### A licence field and classifiers
 
@@ -266,11 +263,54 @@ library found bundled in a wheel have no concluded licence. The two lines on a
 stated value (`metadata-conflict`, `metadata-no-effect/no-license-named`) and
 the one on a file that differs (`license-conflict/license-file`) begin with `PACKAGE=<name>` for a dependency.
 
+## What Pitloom concludes for a model
+
+The rules of a project hold for a model file, a model folder and a model in a
+project. What the model file states is one statement, and each licence file of
+the model's own folder is another
+([which folder](licence-decision-examples.md#sources-per-subject)):
+
+- one of them alone, or all that agree: concluded. A variant that nothing
+  states is that of `license-variant`;
+- two that differ: each is declared, none is concluded, with a `conflict` and
+  one `WARNING:` for each file or card that differs from the model file. So it
+  is for a card that differs, read with `--enrich`, whatever the files state;
+- a name that is no SPDX id (`llama3`, `gemma`, `proprietary`), beside a licence
+  file of another licence: they differ, and each is declared, the name as
+  written. The name of the file's licence agrees with it: its id or its name in
+  the SPDX licence list, with or without the version, also with words that name
+  no licence (`Apache License 2.0`, `MIT (see LICENSE)`), a few other names in use
+  (`ASL 2.0`, `Expat`) and the URL of its page. Any other word, in any script, is
+  more than the name, and differs (`MIT non-commercial`), as does `MIT, other
+  terms`. Of several names (`MIT and Acme Licence`, `MIT or Acme Licence`) each
+  must be that of a file. A value that names none (`Dual`, `see LICENSE`, a link
+  to a file of the licence file's name) is passed over, with one `INFO:`; words
+  beside a link are read as any others. `GNU General Public License, version 3 or
+  later` differs from the text of the GPL, which does not say *or later*; in short
+  (`GPL version 3 or later`) it is read, and concluded. A value of 200 characters
+  or more is no name, and differs;
+- a list of licences that does not say how they combine (a card with
+  `[mit, apache-2.0]`): each is declared, none is concluded. That is no
+  difference, so there is no `conflict` and no line, unless a licence file
+  states one that is not in the list;
+- a licence file with a text that is no known licence's (the terms of Llama, an
+  OpenRAIL) beside a licence that the model, its card or another file states:
+  that licence is declared, as written when it is no SPDX id (`llama3`), and none
+  is concluded, with one `WARNING:` for each such file
+  ([`license-ambiguous/custom-text`](message-codes-licences.md#license-ambiguouscustom-text)),
+  or one `INFO:` where a difference or a list leaves the licence open already.
+  A project's licence is concluded beside such a text. When nothing else states a
+  licence, the text is declared;
+- a placeholder (`other`, `unknown`) gives way to the licence that the files
+  declare, with one `INFO:`.
+
+A Hugging Face Hub model's card and the licence files at the top of its
+repository are compared by the same rules, always.
+
 ## How a licence file is read
 
-For a Hub model, Pitloom reads a licence file in this order. A project's or a
-dependency's own file is read by steps 1 to 3 alone, without regard to
-what is stated elsewhere, and its entry has no `Rule`: the rule is that of the
+Pitloom reads a licence file by steps 1 to 3 alone, without regard to what is
+stated elsewhere, and its entry has no `Rule`: the rule is that of the
 [conclusion](#what-pitloom-concludes-for-a-project).
 
 1. **The whole file is one line that looks like an SPDX id or
@@ -284,18 +324,18 @@ what is stated elsewhere, and its entry has no `Rule`: the rule is that of the
    silently, a dual-licence sentence (`dual licensed under MIT or
    Apache-2.0`) with a `WARNING:`.
 2. **The text is too short to be a licence** (under 100 characters): no
-   licence, and the next file is read.
+   licence.
 3. **LicenseID ranks the licences the text matches.** A file with an
    `SPDX-License-Identifier:` tag gets the tag's match only: the tag's id
    decides, and the text beside it is not read (an `MIT` tag beside the
    BSD-3-Clause text gives `MIT`). Only the matches ranked first count, and
    only when their score is at least 0.85. A
    licence ranked below the first never wins, even when it is stated: the
-   verbatim MIT text stays `MIT` beside a stated `FSL-1.1-MIT`. For a project or
-   a dependency, LicenseID must also find the whole text of a licence that is
+   verbatim MIT text stays `MIT` beside a stated `FSL-1.1-MIT`. LicenseID must
+   also find the whole text of a licence that is
    more than a notice, and [its words must be the
    licence's](licence-files.md#a-changed-licence-text), but for matters of form.
-4. **The rules below decide** among the matches ranked first.
+4. For the conclusion, **the rules below decide** among the matches ranked first.
 
 A match is a **fragment** when the file holds less than 0.8 of that
 licence's text, and LicenseID does not find the licence's text whole in
@@ -330,17 +370,16 @@ How the text of a licence file decides its licence, the first that fits:
 
 ### No licence
 
-These give no licence from the file. The last column is for a Hub model:
-every licence file of a project or a dependency is read.
+These give no licence from the file. Every other licence file is still read.
 
-| Case | Said | Next licence file read |
-| --- | --- | --- |
-| The file holds the whole texts of several licences (numpy's `LICENSE.txt`: BSD-3-Clause, BSD-3-Clause-Open-MPI and GPL-3.0), stated or not | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts) | no: a later file would name one licence of several |
-| A notice of the licence ranked first beside the whole text of another licence (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text), stated or not; when the other text ranks first, the rules above decide as for that text (BSD-3-Clause: `single-text`; GPL 2.0: `variant-default`), and its score can fall under the gate (the notice before the MIT text: 0.845, no licence) | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts) | no |
-| A notice or fragment, and nothing stated agrees with it; for a project or a dependency, one that is [not the whole file](licence-decision-examples.md#worked-examples) (none stated, another stated, or a name read as no id) | [`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice) | yes |
-| Two texts ranked first alike (a tie), and nothing stated picks one, or the file is only a fragment of the one stated (for a Hub model, the two-sentence Apache 2.0 grant ties `Apache-2.0` and `FSL-1.1-ALv2`) | as below | yes |
-| The score ranked first is below 0.85, or (a project, a dependency) the licence's whole text is not found or has a word changed; [none is concluded](licence-files.md#a-changed-licence-text), stated or not | [`license-ambiguous/near-miss`](message-codes-licences.md#license-ambiguousnear-miss), or as below | yes |
-| The text is under 100 characters | as below | yes |
+| Case | Said |
+| --- | --- |
+| The file holds the whole texts of several licences (numpy's `LICENSE.txt`: BSD-3-Clause, BSD-3-Clause-Open-MPI and GPL-3.0), stated or not | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts) |
+| A notice of the licence ranked first beside the whole text of another licence (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text), stated or not; when the other text ranks first, the rules above decide as for that text (BSD-3-Clause: `single-text`; GPL 2.0: `variant-default`), and its score can fall under the gate (the notice before the MIT text: 0.845, no licence) | [`license-ambiguous/several-texts`](message-codes-licences.md#license-ambiguousseveral-texts) |
+| A notice or fragment, and nothing stated agrees with it; one that is [not the whole file](licence-decision-examples.md#worked-examples) (none stated, another stated, or a name read as no id) | [`license-ambiguous/notice`](message-codes-licences.md#license-ambiguousnotice) |
+| Two texts ranked first alike (a tie), and nothing stated picks one, or the file is only a fragment of the one stated | as below |
+| The score ranked first is below 0.85, or the licence's whole text is not found or has a word changed; [none is concluded](licence-files.md#a-changed-licence-text), stated or not | [`license-ambiguous/near-miss`](message-codes-licences.md#license-ambiguousnear-miss), or as below |
+| The text is under 100 characters | as below |
 
 Each `INFO:` line is said once per file, text and outcome per process
 ([what is said of each file](licence-files.md#what-is-said-of-each-file)). A file that

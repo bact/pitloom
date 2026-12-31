@@ -14,8 +14,9 @@ is declared, and which is concluded).
 A licence is *declared* when a source states it, and *concluded* when it is the
 one that Pitloom settles on ([more](licence-decision-rules.md#declared-and-concluded)).
 In the SBOM the first is a `hasDeclaredLicense` relationship, the second a
-`hasConcludedLicense`. Pitloom concludes one for a project and its dependencies
-only: for a model, a dataset or a source file the licence is declared.
+`hasConcludedLicense`. Pitloom concludes one for a project, its dependencies
+and a model: for a dataset or a source file the licence is
+declared.
 
 Words used on this page:
 
@@ -61,9 +62,8 @@ is the day they were read.
 | pyproject.toml | `project.license` | one text; use an SPDX license expression for several | Its `text` and `file` tables are read too. | *Text string that is a valid SPDX license expression ...* | [pyproject.toml specification](https://packaging.python.org/en/latest/specifications/pyproject-toml/#license), 2026-12-24 |
 | pyproject.toml | `tool.poetry.license` | one text; use an SPDX license expression for several | - | *The license of the package.* | [Poetry: the pyproject.toml file](https://python-poetry.org/docs/pyproject/#license-1), 2026-12-24 |
 | setup.cfg, setup.py | `license` | one text; use an SPDX license expression for several | - | *A string specifying the license of the package.* | [Setuptools: keywords](https://setuptools.pypa.io/en/latest/references/keywords.html#keyword-license), 2026-12-24 |
-| Licence files of the project | `LICENSE`, `LICENCE`, `COPYING`, `COPYRIGHT` | each declared; one concluded only if they agree (Pitloom's rule, not the format's) | Read in a project directory, an sdist and a wheel; also with more in the name (`LICENSE.txt`, `LICENSE-MIT`): see [its names](licence-files.md#names-of-licence-files). A file that holds the texts of several licences gives none. | There is no official specification: each file is a statement of its own. | none |
+| Licence files of a project or a model | `LICENSE`, `LICENCE`, `COPYING`, `COPYRIGHT` | each declared; one concluded only if they agree (Pitloom's rule, not the format's) | Read in a project directory, an sdist, a wheel, a local model's folder and a Hub model's repository; also with more in the name (`LICENSE.txt`, `LICENSE-MIT`): see [its names](licence-files.md#names-of-licence-files). A file that holds the texts of several licences gives none. | There is no official specification: each file is a statement of its own. | none |
 | Licence files of a dependency | `License-File` | each declared; one concluded only if they agree (Pitloom's rule, not the format's) | Read when its metadata gives no SPDX licence or expression, or one of several classifiers names only a [family](metadata-provenance-licences.md#families-of-licences) (`BSD License`) or is `Other/Proprietary License`, and always with [`read-dependency-license-files`](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency); without the header, files named as those of a project; a `NOTICE` and the licences of bundled code are left out. | *Each entry is a string representation of the path of a license-related file.* It does not say how several combine. | [Core metadata specifications 2.6](https://packaging.python.org/en/latest/specifications/core-metadata/#license-file-multiple-use), 2026-12-24 |
-| Licence files of a Hugging Face model | `LICENSE`, `LICENCE`, `COPYING`, `NOTICE`, `LICENSE.txt`, `LICENSE.md`, `LICENCE.txt`, `LICENCE.md`, `COPYING.txt`, `COPYING.md` | the first only (Pitloom's rule, not the format's) | Read on the Hub, not in a local folder, when the model card names no licence; the first file, in this order, whose licence is recognised. A file that holds the texts of several licences ends the search with none. | There is no official specification: each file is a statement of its own. | none |
 | CITATION.cff | `license` | a choice (`OR`) | Write each as an SPDX id: an expression is read only as an item of a list, and licences with commas outside a list are not read. | *When there are multiple licenses, it is assumed their relationship is OR, not AND.* | [Citation File Format 1.2.0](https://github.com/citation-file-format/citation-file-format/blob/1.2.0/schema-guide.md#license), 2026-12-24 |
 | codemeta.json | `license` | one text, a list is not read (Pitloom's rule, not the format's) | Write an SPDX id, or an address: a licence's known address, or one whose last part is the id. An expression, licences with commas, and an object or a list as `license` are not read. | *A license document that applies to this content, typically indicated by URL.* It does not say how several combine. | [Schema.org license, the term CodeMeta 3.0 uses](https://schema.org/license), 2026-12-24 |
 | SPDX tags in a file's header | `SPDX-License-Identifier` | the first only (Pitloom's rule, not the format's) | The first tag of each file, for that file. | *Multiple licenses can be represented using an SPDX license expression ...* It does not say how several tags combine. | [SPDX short identifiers in source files 2.3.1](https://spdx.github.io/spdx-spec/v2.3.1/using-SPDX-short-identifiers-in-source-files/), 2026-12-24 |
@@ -96,4 +96,4 @@ A licence stated only here is not recorded as one.
 
 Nor does Pitloom read a project's `LICENSES/` folder, or a licence in a model's
 `config.json`: it takes a model's from the model file, the model card or the
-licence files of its repository on the Hub.
+licence files of its folder or its repository on the Hub.

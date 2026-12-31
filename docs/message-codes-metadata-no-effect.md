@@ -23,7 +23,7 @@ values pages.
 | [`metadata-no-effect`](#metadata-no-effect) | WARNING | A project declares something its build backend does not read: a [tool.poetry] table or keys Poetry ignores because [project] declares the same, [tool.poetry] keys under another build backend, or pip option lines (-r, --index-url) in a requirements file setuptools reads for tool.setuptools.dynamic. | 0.25.0 |
 | [`metadata-no-effect/caller-license`](#metadata-no-effectcaller-license) | WARNING | A script that uses Pitloom as a library read a project's metadata and set another license_name on it, but kept the provenance of the licence Pitloom had read: that of several License :: classifiers, of a licence file, or of a value that names no licence (Dual). The line names the script, its value, the file the provenance is of, and the licence used. | 0.26.0 |
 | [`metadata-no-effect/empty`](#metadata-no-effectempty) | INFO | pyproject.toml states project.license, or its project.license.text, as an empty or blank text, which states nothing, and an installed .dist-info or .egg-info beside the project states a licence. | 0.26.0 |
-| [`metadata-no-effect/no-license-named`](#metadata-no-effectno-license-named) | INFO | The project, or a dependency's metadata, states a licence that is no SPDX licence and no family of licences (Dual, see LICENSE), and another statement of it, such as its LICENSE file or its License :: classifiers, declares one or several. The line names the file that states the value (PACKAGE= for a dependency), the value, and what is declared. | 0.26.0 |
+| [`metadata-no-effect/no-license-named`](#metadata-no-effectno-license-named) | INFO | The project, or a dependency's metadata, states a licence that is no SPDX licence and no family of licences (Dual, see LICENSE), and another statement of it, such as its LICENSE file or its License :: classifiers, declares one or several; or a model file states a placeholder (other, unknown) and a licence file of its directory a licence. The line names the file that states the value (PACKAGE= for a dependency), the value, and what is declared. | 0.26.0 |
 | [`metadata-no-effect/placeholder`](#metadata-no-effectplaceholder) | INFO | The project states its licence only as a placeholder, UNKNOWN or NOASSERTION (any case), the words legacy setuptools and SPDX write for a licence not given, in setup.py, setup.cfg, pyproject.toml, [tool.poetry], an sdist's PKG-INFO or a .dist-info or .egg-info beside the project, no other source states one, and a licence file at the project root (COPYING, a CITATION.cff, a codemeta.json) or an sdist's pyproject.toml states a licence. The line names the file that states the placeholder and the one that states the licence, or the licence file's own words (LicenseRef-) that are declared. | 0.26.0 |
 
 ### `metadata-no-effect`
@@ -96,8 +96,9 @@ values pages.
 - **Means**: The project, or a dependency's metadata, states a licence that is
   no SPDX licence and no family of licences (Dual, see LICENSE), and another
   statement of it, such as its LICENSE file or its License :: classifiers,
-  declares one or several. The line names the file that states the value
-  (PACKAGE= for a dependency), the value, and what is declared.
+  declares one or several; or a model file states a placeholder (other, unknown)
+  and a licence file of its directory a licence. The line names the file that
+  states the value (PACKAGE= for a dependency), the value, and what is declared.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Left the value out of the declared licences; what is
   concluded, if anything, comes from the statements that name a licence. With

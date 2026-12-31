@@ -50,11 +50,12 @@ each `<name>` (the values pages say what each is), after at most one prefix from
 the table of prefixes.
 
 - [AI models](messages-models.md): `lfs-pointer`, `lfs-pointer-malformed`,
-  `lfs-pointer/shipped`, `library-missing`, `library-unusable`,
-  `library-unusable/hatchling`, `model-ambiguous`, `model-ambiguous/over-cap`,
+  `lfs-pointer/shipped`, `model-ambiguous`, `model-ambiguous/over-cap`,
   `model-unreadable`, `model-wrong-format`, `reader-unsafe`,
   `reader-unsafe/remote`, `usage-unparseable`, `usage-unparseable/mention`,
   `usage-unusable`
+- [Libraries](messages-libraries.md): `library-missing`, `library-unusable`,
+  `library-unusable/hatchling`
 - [Model fields](messages-model-fields.md): `hyperparameter-conflict`,
   `model-field-conflict`, `model-field-conflict/base-model-path`,
   `model-field-conflict/base-model-spelling`,
@@ -180,7 +181,7 @@ the table of prefixes.
   `license-lfs-pointer`, `license-record-invalid`,
   `license-relationship-invalid`
 - [Licence conflicts](messages-licence-conflicts.md): `license-conflict`,
-  `license-conflict/license-file`
+  `license-conflict/fragment`, `license-conflict/license-file`
 - [Licence expressions](messages-licence-expressions.md): `license-db-missing`,
   `license-db-unusable`, `license-expression-invalid`,
   `license-expression-invalid/resolved`, `license-expression-malformed`

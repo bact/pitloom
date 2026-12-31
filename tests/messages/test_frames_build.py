@@ -74,7 +74,7 @@ from pitloom.messages.build import (
 )
 from pitloom.messages.config import CLOCK_LINE, DATETIME_UNPINNED
 from pitloom.messages.files import OVER_CAP
-from pitloom.messages.models import LIBRARY_MISSING
+from pitloom.messages.libraries import LIBRARY_MISSING
 from pitloom.messages.url_moves import URL_DOWNGRADED, URL_MOVED
 from tests._message_drift import SAMPLES, source_modules
 from tests.messages.test_frames_codes import (

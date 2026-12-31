@@ -80,7 +80,7 @@ see [changed-licence-words-plan.md](changed-licence-words-plan.md).
   `setup.py` and `setup.cfg` both state requirements left; step 6's output change (#715) and sweep (#724), 6.3
   (a Git address's commit and ref) built; step 7 writers typed, same
   output (#709, #719), output change 7.2a to 7.2e built (#846, #864, #910),
-  then 7.3a and 7.3b; 7.3c and 7.3d left, and 7.2f and 7.2g after 0.26.0
+  then 7.3a and 7.3b; 7.3c and 7.3d left; 7.2f and 7.2g built after 0.26.0
   ([output-plan.md](provenance-taxonomy/wiring-step-7/output-plan.md)); step 8 typed records
   8.1a (#725) and 8.1b (#731), Q15 for the project's version (#732), the
   candidate's role from its claim (#775), the rest left; step 9's
@@ -213,12 +213,6 @@ Not built in 0.21.0 (decided 2026-10-23):
   non-recursively; fastText, GGUF, HDF5, ONNX and PyTorch are listed
   unread; the commit and URL are in the SBOM, above). See
   [model-sbom-from-git.md](../implementation/model-sbom-from-git.md).
-- [ ] **A model folder's own licence files give no licence**
-  (slice 7.2f, whose wheel part is built; for 0.26.1). See
-  [output-plan-reading.md](provenance-taxonomy/wiring-step-7/output-plan-reading.md#72f-a-wheel-and-a-model-folder-about-400).
-- [ ] **A Hub model's licence files are not read beside its card** (slice
-  7.2g; after 0.26.0, decided 2026-12-25). See
-  [output-plan-reading.md](provenance-taxonomy/wiring-step-7/output-plan-reading.md#72g-a-hub-models-licence-files-about-350).
 - [ ] **Metadata-only AI model readers**: bounded pure-Python header readers
   replacing library reads, parity-tested; HDF5 last. TensorFlow Lite (#764)
   and Core ML (#765) are read this way from the start. See

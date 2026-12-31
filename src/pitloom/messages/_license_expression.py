@@ -291,13 +291,12 @@ LICENSE_SEVERAL_TEXTS: Final = Message(
     "when the package or model then has no concluded licence, an INFO when it "
     "has one all the same or the file holds the text or notice of every licence "
     "that the metadata states, and for a dependency (said with -v only).",
-    did="Read no licence from the file and, on the Hugging Face Hub, no licence "
-    "file after it. When the file holds the text or notice of every licence that "
-    "the metadata states, it agrees with the metadata, and its other texts are "
-    "taken for those of bundled code; else none is concluded. A line that says so "
-    "concluded none beside the stated licence either. Declared a text of the "
-    "metadata as a custom licence. Said once per file, text and "
-    "outcome per process.",
+    did="Read no licence from the file. When the file holds the text or notice of "
+    "every licence that the metadata states, it agrees with the metadata, and its "
+    "other texts are taken for those of bundled code; else none is concluded. "
+    "A line that says so concluded none beside the stated licence either. "
+    "Declared a text of the metadata as a custom licence. "
+    "Said once per file, text and outcome per process.",
     effect="weaker",
     actor="user",
     advice="Tell the user, for a WARNING, which licences the file holds and that "

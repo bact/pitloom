@@ -17,7 +17,7 @@ from pathlib import Path
 from pitloom.core.optional_libraries import MAGIKA
 from pitloom.logging_config import once_path
 from pitloom.messages import emit, failure_text, names_text
-from pitloom.messages.models import LIBRARY_UNUSABLE, LIBRARY_UNUSABLE_FILES_LINE
+from pitloom.messages.libraries import LIBRARY_UNUSABLE, LIBRARY_UNUSABLE_FILES_LINE
 
 log = logging.getLogger(__name__)
 

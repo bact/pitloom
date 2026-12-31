@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-12-30
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -168,9 +168,8 @@ A model file can state a licence (a GGUF's `general.license`, a Safetensors'
 `modelspec.license`) and the model card beside it, read with `--enrich` or `loom
 enrich`, another. Each is then a `hasDeclaredLicense` of the model, with its own
 claim, and one `conflict/1` record of `license` lists them all as `coexisting`,
-with the `grade` of each pair that Pitloom can compare. It has no
-`no_conclusion`: Pitloom concludes no licence of a model. One `WARNING:` names
-the card and the file
+with the `grade` of each pair that Pitloom can compare and `no_conclusion:
+differs`: none is concluded. One `WARNING:` names the card and the file
 ([`license-conflict/license-file`](message-codes-licence-conflicts.md#license-conflictlicense-file)).
 
 The two do not differ when they are spellings of one licence (`CreativeML Open
@@ -178,12 +177,20 @@ RAIL-M` and `creativeml-openrail-m`), when the file states the card's
 `license_name` without its link, when one names the
 family of the other or a term of it (`MIT` beside `MIT OR Apache-2.0`), or when
 one is a placeholder (`unknown`, `other`): the model file's stands alone, or the
-card's when the file has the placeholder. A merge changes nothing that the
-base document states: with a `loom enrich` fragment the placeholder stays declared
+card's when the file has the placeholder. A merge keeps each licence that
+the base document declares: with a `loom enrich` fragment the placeholder stays declared
 too, and the package's comment does not say that the card lists several licences.
 `--enrich` has neither limit. A licence that a library caller gives
-is never compared with a card. On the Hub, Pitloom reads the card and not the
-licence in the header of a model file.
+is never compared with a card. A merge that joins a licence a model's SBOM
+concludes with one of a fragment that differs, or whose text or element is in no
+document merged, drops the conclusion, with one `WARNING:`
+([`license-conflict/fragment`](message-codes-licence-conflicts.md#license-conflictfragment));
+so does a merge with an SBOM of the model whose provenance says why it concludes
+none (a licence file with a changed text);
+a conflict record is written only where the fragment has one, that is where the
+model file itself states its licence. On the Hub, Pitloom compares the card with
+the licence files of the repository, and does not read the licence in the header of
+a model file.
 
 ## Families of licences
 
@@ -288,8 +295,7 @@ whenever a lookup is needed (a `LICENSE` file, a long text, or no declared
 licence). A warning of LicenseID itself is
 said once, after `licenseid: ` (`WARNING: licenseid: database: build v14
 newer: current v13`; `INFO:` for `variant not
-stated`, with the variant [concluded](licence-decision-rules.md#the-variant-nothing-states)
-or, for a Hub model, declared). `too few words for text`
+stated`, with the variant [concluded](licence-decision-rules.md#the-variant-nothing-states)). `too few words for text`
 (a text too short to match has no licence) is `DEBUG` only.
 
 Some fields hold an SPDX expression only. A value there that is not one
