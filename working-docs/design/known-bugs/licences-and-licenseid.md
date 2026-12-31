@@ -284,3 +284,12 @@ entries are in
 - [ ] **In a merge a placeholder stands beside a licence (low).** A model's `other` or
   `N/A` of one document is declared beside the `MIT` of another, with one more
   `WARNING:` for the id `License-1`. For 0.26.2. *Found 2026-12-31, review.*
+- [ ] **Words that name no licence beside a link to any `LICENSE` pass (S).**
+  `Not open: https://acme.example/LICENSE`, `Custom license: <link>`, or a limit
+  inside the path of the link, as a model's licence beside an MIT file: `MIT` is
+  concluded. Only the file name of the link is compared. *Found 2026-12-31, review.*
+- [ ] **A link followed by `!` or `:`, or in backticks, is taken for another (low).**
+  In a model's licence value: none is concluded. *Found 2026-12-31, review.*
+- [ ] **A card's `-or-later` beside the plain text of the GPL differs in a merge
+  (low).** One run concludes it, a merge concludes none.
+  *Found 2026-12-31, review.*
