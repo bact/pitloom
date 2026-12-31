@@ -36,6 +36,8 @@ _LICENSE = "x-1/LICENSE"
 _HEADERS = b"Metadata-Version: 2.1\nName: x\nVersion: 1\n"
 #: The offsets of a central directory record's fields.
 _FLAGS, _METHOD = 8, 10
+#: The offset of the compression method in a member's own header.
+_LOCAL_METHOD = 8
 
 
 def _zip(method: int = zipfile.ZIP_STORED) -> bytes:
@@ -61,6 +63,15 @@ def _patched(data: bytes, field: int, value: int) -> bytes:
     """*data*, a ZIP, with *value* in *field* of its first directory record."""
     at = data.index(b"PK\x01\x02") + field
     return data[:at] + bytes([value]) + data[at + 1 :]
+
+
+def _method_patched(data: bytes, value: int) -> bytes:
+    """*data*, a ZIP, with the compression method *value* in its first
+    directory record and in that member's own header: some Python releases
+    compare the two first."""
+    at = data.index(b"PK\x03\x04") + _LOCAL_METHOD
+    data = data[:at] + bytes([value]) + data[at + 1 :]
+    return _patched(data, _METHOD, value)
 
 
 def _bad_stream(method: int) -> bytes:
@@ -108,7 +119,7 @@ _CASES: dict[str, tuple[str, Callable[[], bytes], str, str]] = {
     ),
     "zip-method": (
         "x.zip",
-        lambda: _patched(_zip(), _METHOD, 99),
+        lambda: _method_patched(_zip(), 99),
         _MEMBER,
         "NotImplementedError",
     ),
