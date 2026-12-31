@@ -50,6 +50,16 @@ def _run(licence: str, file: str, **fields: object) -> TextRun:
         (_run("", "academic use"), True),
         (_run("", "you may not copy it"), True),
         (_run("", "not for resellers"), True),
+        # which version, beside more words
+        (_run("", "only this program is distributed"), False),
+        (_run("", "only by members"), True),
+        (_run("", "members only"), True),
+        (_run("", "free software foundation only"), False),
+        (_run("", "this and no later version this is"), False),
+        (_run("", "general public license only this is"), False),
+        (_run("", "version 2 1 only of it"), False),
+        (_run("", "version 2 only for research purposes"), True),
+        (_run("", "acme gives no license to it"), True),
         # no limit, or another's word
         (_run("an idea", "a brief idea"), False),
         (_run("", "acme limited"), False),

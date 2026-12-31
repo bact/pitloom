@@ -36,6 +36,7 @@ from licenseid.comparetypes import TextRun
 from licenseid.errors import InvalidInputError
 
 from pitloom.core.unkept_params import mask_spaced_beside
+from pitloom.extract._license_version_words import without_versions
 from pitloom.log_masking import masked_text
 
 _logger = logging.getLogger(__name__)
@@ -94,11 +95,6 @@ _NAME_WORDS: Final = frozenset(
 _TERM_WORDS_OPTIONAL: Final = (_TERM_WORDS | _USE_WORDS) - {"except", "unless"}
 #: A term of limit in two words, each of which says nothing alone.
 _NOT_ALLOWED: Final = re.compile(r"\bmay not\b|\bnot for\b")
-#: The words that say which versions a GNU licence has, in its notice: ``version 3 of
-#: the License only``, ``and no later version``.
-_VERSION_WORDS: Final = frozenset(
-    "and any but later license no not of only or the version".split()
-)
 #: How many more words than the licence's a name may have, where the template
 #: does not take it.
 _LONGEST_NAME: Final = 12
@@ -284,9 +280,9 @@ def _limits(run: TextRun) -> set[str]:
 def _limits_added(run: TextRun) -> set[str]:
     """The words of limit that the file adds in a part that the template marks
     optional; none for a copyright notice, nor for which versions may be used."""
-    given = _words(run["file_words"])
-    if run["place"] != "optional" or run["copyright"] or _VERSION_WORDS >= set(given):
+    if run["place"] != "optional" or run["copyright"]:
         return set()
+    given = without_versions(_words(run["file_words"]))
     new = set(given) - set(_words(run["license_text"]))
     denied = {"not"} if _NOT_ALLOWED.search(" ".join(given)) else set()
     return new & (_TERM_WORDS_OPTIONAL | denied)

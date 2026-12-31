@@ -1,0 +1,48 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""The words that say which versions of a GNU licence apply: no term of limit.
+
+See also: :mod:`pitloom.extract._license_changed_words` (the rule on the words that
+a text adds).
+"""
+
+from __future__ import annotations
+
+import itertools
+from collections.abc import Sequence
+from typing import Final
+
+__all__ = ["without_versions"]
+
+#: The words of ``version 3 of the GNU General Public License only`` and of ``and no
+#: later version``; numbers are such words too.
+_WORDS: Final = frozenset(
+    "affero and any but general gnu later lesser library license no not of only or"
+    " public that the version".split()
+)
+
+
+def _is_of_version(word: str) -> bool:
+    return word in _WORDS or word.isdigit()
+
+
+def without_versions(words: Sequence[str]) -> list[str]:
+    """*words*, a difference of a text, without each phrase of versions: one that says
+    ``version``, or ``license`` with ``only``. A phrase of fewer words (``only``) is
+    one beside the words that the text shares with the licence: at the start, with
+    nothing or ``This program`` after it, or right after ``Free Software
+    Foundation``."""
+    parts = [
+        (is_one, list(g)) for is_one, g in itertools.groupby(words, _is_of_version)
+    ]
+    kept: list[str] = []
+    for index, (is_one, part) in enumerate(parts):
+        after = parts[index + 1][1][0] if index + 1 < len(parts) else "this"
+        is_phrase = "version" in part or {"license", "only"} <= set(part)
+        is_beside = kept[-1:] == ["foundation"] or (not index and after == "this")
+        if not is_one or not (is_phrase or is_beside):
+            kept += part
+    return kept
