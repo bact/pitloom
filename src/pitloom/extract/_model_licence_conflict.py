@@ -44,6 +44,7 @@ from pitloom.extract._license_statement import (
 from pitloom.extract._license_texts_held import FILE_CAP, PACKAGE_CAP
 
 __all__ = [
+    "allows_later_alone",
     "differing_licences",
     "leaves_open",
     "licences_agree",
@@ -107,6 +108,16 @@ def licences_agree(left: str, right: str) -> bool:
         and is_name_of(one.written or "", other)
         and not is_variant_unread([one], other.expression or "")
         for one, other in ((first, second), (second, first))
+    )
+
+
+def allows_later_alone(text: str, own: Sequence[str]) -> bool:
+    """Whether *text*, a licence value, allows the later versions of a GNU licence
+    and none of *own*, another source's values, does: with *own* alone, that
+    version *only* would be concluded (``GPL-3.0``)."""
+    stated = [_read_name(one).expression or "" for one in (text, *own)]
+    return "-or-later" in stated[0] and not any(
+        "-or-later" in one for one in stated[1:]
     )
 
 

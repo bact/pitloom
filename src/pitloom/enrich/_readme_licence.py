@@ -36,6 +36,7 @@ from pitloom.enrich.base import EnrichedField
 from pitloom.extract._license import stating_file
 from pitloom.extract._license_ungraded import ungraded_card
 from pitloom.extract._model_licence_conflict import (
+    allows_later_alone,
     differing_licences,
     names_no_licence_value,
 )
@@ -81,8 +82,11 @@ def keeps_own_licence(model: AiModelMetadata) -> bool:
 def _differing(own: Sequence[str], card: CardLicenceText) -> tuple[str, ...]:
     """The licences of *card* that agree with none of *own*: one that its
     ``license_name`` states also by its name with no link, which is what a
-    converter of the model copies into the model file."""
-    found = differing_licences(own, card.texts)
+    converter of the model copies into the model file; and one that allows the
+    later versions where *own* does not say (``GPL-3.0``)."""
+    differ = {*differing_licences(own, card.texts)}
+    later = {text for text in card.texts if allows_later_alone(text, own)}
+    found = tuple(text for text in card.texts if text in differ | later)
     if card.other_name is None or differing_licences(own, (card.other_name,)):
         return found
     of_name = {text for text, at in card.stated if not isinstance(at, str)}

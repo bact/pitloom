@@ -276,7 +276,8 @@ the model's own folder is another
   states is that of `license-variant`;
 - two that differ: each is declared, none is concluded, with a `conflict` and
   one `WARNING:` for each file or card that differs from the model file. So it
-  is for a card that differs, read with `--enrich`, whatever the files state;
+  is for a card that differs, read with `--enrich`, whatever the files state, and
+  for one that allows later versions where the model file has `gpl-3.0`;
 - a name that is no SPDX id (`llama3`, `gemma`, `proprietary`), beside a licence
   file of another licence: they differ, and each is declared, the name as
   written. The name of the file's licence agrees with it: its id or its name in

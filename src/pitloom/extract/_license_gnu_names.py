@@ -65,7 +65,7 @@ _GNU_SPELLINGS: Final = (
         ),
         "",
     ),
-    (re.compile(r"(?i)^((?:[al]?gpl|gfdl)[^()]*?\S) licen[cs]e\s*$"), r"\1"),
+    (re.compile(r"(?i)^((?:[al]?gpl|gfdl)[^()]*?\S)(?<! the) licen[cs]e\s*$"), r"\1"),
     # that file only: one of another name may hold an exception or more terms
     (
         re.compile(

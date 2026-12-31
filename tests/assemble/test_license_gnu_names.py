@@ -168,6 +168,7 @@ def test_what_is_more_or_less_than_a_name(value: str, licence: str | None) -> No
         ("GNU LGPL v3; copyright 2020 onwards Acme", ["LGPL-3.0-only"]),
         ("GNU Lesser Public License v3 or later", ["LGPL-3.0-or-later"]),
         ("GNU LGPL v3+ License", ["LGPL-3.0-or-later"]),
+        ("GNU LGPL v3 or any later version of the license", ["LGPL-3.0-or-later"]),
         ("at least GNU LGPL v3", []),
         ("GNU LGPL (> 2)", []),
         ("GNU LGPL v3 or any subsequent version", []),
