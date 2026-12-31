@@ -6,7 +6,8 @@
 """``[tool.hatch.version]`` read without running code or the project's own
 regular expression.
 
-See also: test_pyproject_dynamic.py (the other sources of a dynamic version),
+See also: test_hatch_version_pattern.py (that expression where a build is
+allowed), test_pyproject_dynamic.py (the other sources of a dynamic version),
 test_pdm_patterns.py (PDM's pattern).
 """
 

@@ -102,8 +102,9 @@ that Hatchling's own pattern matches (`__version__ = "1.2"` or `VERSION =
 file; Pitloom takes the name in `expression` (`__version__` with none) only
 where the file binds it once, outside any block, to a string that is a PEP 440
 version, with no `import *` after it: else there is no version. A
-`pattern` of the project's own is not run: the SBOM then states no version,
-with the same one `WARNING:`. No version is guessed from another file.
+`pattern` of the project's own is applied, as Hatchling applies it, only with
+[`--allow-build`](allow-build.md): without it the SBOM states no version, and
+the `WARNING:` names the flag. No version is guessed from another file.
 
 ### Setup files
 

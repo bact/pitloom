@@ -19,8 +19,8 @@ values pages.
 
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
-| [`dynamic-field-needs-build`](#dynamic-field-needs-build) | WARNING | A [project] field is dynamic and only a build computes it: a PDM version source other than a file or SCM tag (a call into the project's code, a version_format, a version pattern or tag_regex of the project's own, a filter in the repository's own Git settings), an sdist's dynamic fields when the archive holds no PKG-INFO to state them, or a version of an SCM tag (hatch-vcs, uv-dynamic-versioning, setuptools-scm, poetry-dynamic-versioning), an environment variable, a file or attribute that holds no plain one, or a setuptools attribute whose package directory only running the project tells. A version that the build itself refuses, such as one that is not PEP 440, gives the same line. Pitloom runs project code to read metadata only where the line names --allow-build (a PDM version with a version_format, such a pattern or such a filter); otherwise --allow-build builds for the file list only. | 0.25.0 |
-| [`dynamic-field-unusable`](#dynamic-field-unusable) | WARNING | A dynamic [project] field's backend resolver failed: pdm-backend reading the version from a file or SCM tag, or flit-core reading the version and description from the module without importing it. The failure is the resolver's. | 0.25.0 |
+| [`dynamic-field-needs-build`](#dynamic-field-needs-build) | WARNING | A [project] field is dynamic and only a build computes it: a PDM version source other than a file or SCM tag (a call into the project's code, a version_format, a version pattern or tag_regex of the project's own, a filter in the repository's own Git settings), a Hatchling version pattern of the project's own, an sdist's dynamic fields when the archive holds no PKG-INFO to state them, or a version of an SCM tag (hatch-vcs, uv-dynamic-versioning, setuptools-scm, poetry-dynamic-versioning), an environment variable, a file or attribute that holds no plain one, or a setuptools attribute whose package directory only running the project tells. A version that the build itself refuses, such as one that is not PEP 440, gives the same line. Pitloom runs project code to read metadata only where the line names --allow-build (a PDM version with a version_format or such a filter, or such a pattern of either); otherwise --allow-build builds for the file list only. | 0.25.0 |
+| [`dynamic-field-unusable`](#dynamic-field-unusable) | WARNING | A dynamic [project] field's backend resolver failed: pdm-backend reading the version from a file or SCM tag, flit-core reading the version and description from the module without importing it, or Hatchling's version pattern of the project's own, applied as Hatchling does, which finds no version in its file. The failure is the resolver's. | 0.25.0 |
 
 ### `dynamic-field-needs-build`
 
@@ -28,24 +28,25 @@ values pages.
 - **Means**: A [project] field is dynamic and only a build computes it: a PDM
   version source other than a file or SCM tag (a call into the project's code, a
   version_format, a version pattern or tag_regex of the project's own, a filter
-  in the repository's own Git settings), an sdist's dynamic fields when the
-  archive holds no PKG-INFO to state them, or a version of an SCM tag
-  (hatch-vcs, uv-dynamic-versioning, setuptools-scm, poetry-dynamic-versioning),
-  an environment variable, a file or attribute that holds no plain one, or a
-  setuptools attribute whose package directory only running the project tells. A
-  version that the build itself refuses, such as one that is not PEP 440, gives
-  the same line. Pitloom runs project code to read metadata only where the line
-  names --allow-build (a PDM version with a version_format, such a pattern or
-  such a filter); otherwise --allow-build builds for the file list only.
+  in the repository's own Git settings), a Hatchling version pattern of the
+  project's own, an sdist's dynamic fields when the archive holds no PKG-INFO to
+  state them, or a version of an SCM tag (hatch-vcs, uv-dynamic-versioning,
+  setuptools-scm, poetry-dynamic-versioning), an environment variable, a file or
+  attribute that holds no plain one, or a setuptools attribute whose package
+  directory only running the project tells. A version that the build itself
+  refuses, such as one that is not PEP 440, gives the same line. Pitloom runs
+  project code to read metadata only where the line names --allow-build (a PDM
+  version with a version_format or such a filter, or such a pattern of either);
+  otherwise --allow-build builds for the file list only.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Read the project without the value: the SBOM records no
   version (or no such field) for it.
 - **Tell the user**: which field is not recorded and why, as the line says.
   Where the project builds, its wheel or sdist states the value: an SBOM of it
   (loom wheel, an sdist with PKG-INFO) records it. Where the line names
-  --allow-build, a run with it asks the project's code for the version: only for
-  a project they trust. Do not build or run it for them; ask first, and with
-  nobody to ask, report it only.
+  --allow-build, a run with it takes the version as a build does, by the
+  project's own code or pattern: only for a project they trust. Do not build or
+  run it for them; ask first, and with nobody to ask, report it only.
 - **Lines**:
 
   ```text
@@ -55,19 +56,22 @@ values pages.
   WARNING: FILE=<file>: PDM version source <value> is not resolved, as it can take time without end; version not recorded [dynamic-field-needs-build]
   WARNING: FILE=<file>: PDM version source <value> is not resolved without --allow-build, as it can take time without end; version not recorded [dynamic-field-needs-build]
   WARNING: FILE=<file>: PDM version source <value> is not resolved without BuildOptions.allow, as it can take time without end; version not recorded [dynamic-field-needs-build]
+  WARNING: FILE=<file>: Hatchling version source <value> is not resolved without --allow-build; version not recorded [dynamic-field-needs-build]
+  WARNING: FILE=<file>: Hatchling version source <value> is not resolved without BuildOptions.allow; version not recorded [dynamic-field-needs-build]
   WARNING: FILE=<file>: dynamic <metadata-fields> not resolved without PKG-INFO; skipped [dynamic-field-needs-build]
   WARNING: FILE=<file>: dynamic version (<field>) not read without a build; the SBOM states none, the SBOM of a built wheel may [dynamic-field-needs-build]
   ```
 
-- **Since**: 0.25.0; lines 2-3: 0.26.0; lines 4-6, 8: 0.26.1
+- **Since**: 0.25.0; lines 2-3: 0.26.0; lines 4-8, 10: 0.26.1
 
 ### `dynamic-field-unusable`
 
 - **Level**: WARNING.
 - **Means**: A dynamic [project] field's backend resolver failed: pdm-backend
-  reading the version from a file or SCM tag, or flit-core reading the version
-  and description from the module without importing it. The failure is the
-  resolver's.
+  reading the version from a file or SCM tag, flit-core reading the version and
+  description from the module without importing it, or Hatchling's version
+  pattern of the project's own, applied as Hatchling does, which finds no
+  version in its file. The failure is the resolver's.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Read the project without the value: the SBOM records no
   version (Flit: no version and no description) from the resolver.
@@ -80,4 +84,7 @@ values pages.
   ```text
   WARNING: FILE=<file>: PDM dynamic version not resolved; <failure> [dynamic-field-unusable]
   WARNING: FILE=<file>: Flit dynamic metadata not resolved; <failure> [dynamic-field-unusable]
+  WARNING: FILE=<file>: Hatchling dynamic version not resolved; <failure> [dynamic-field-unusable]
   ```
+
+- **Since**: 0.25.0; line 3: 0.26.1

@@ -35,6 +35,8 @@ and this project adheres to
 
 ### Changed
 
+- A PDM `pattern`, `tag_regex` or Mercurial `tag_filter` of the project's own
+  needs `--allow-build`, else no version ([#1014])
 - A licence text with a word of its terms added, left out or changed is a near
   miss: no licence is read from it, none concluded; the line names the words
   ([#1016])
@@ -46,6 +48,8 @@ and this project adheres to
   one of them, else none (`[dependency-pin-conflict/not-locked]`) ([#1024])
 - A Model Provenance Kit scan that compared no weights, its fingerprints not
   installed, is recorded `no-reference`, no longer `no-match` ([#1025])
+- A `tool.hatch.version` `pattern` of the project's own needs `--allow-build`,
+  else no version ([#1028])
 - A Poetry project with no name, or no `[project]` table and a build backend
   that needs a name, is an error (`[project-name-missing]`); not with
   `package-mode = false` ([#1036])
@@ -76,8 +80,6 @@ and this project adheres to
 
 ### Fixed
 
-- A PDM `pattern`, `tag_regex` or Mercurial `tag_filter` of the project's own
-  needs `--allow-build`, else no version ([#1014])
 - A setuptools `attr:` version is read as setuptools reads it: the first
   top-level literal (a tuple or number too), never a docstring, function or
   `try:` ([#1015])
@@ -113,8 +115,7 @@ and this project adheres to
   `setup.py` (description, licence, authors, URLs) are read ([#1028])
 - `setup.cfg` keys such as `home-page` and `author-email`, and
   `license_expression`, are read ([#1028])
-- `tool.hatch.version` is read as Hatchling reads it; a `pattern` of the
-  project's own is not run and gives no version ([#1028])
+- `tool.hatch.version` is read as Hatchling reads it ([#1028])
 - `tool.hatch.version` with `source = "code"` gives a version only where the
   file binds the name once, to a version string ([#1028])
 - An unpacked sdist with no `[project]` table takes from its `PKG-INFO` a
