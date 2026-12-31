@@ -35,7 +35,7 @@ A pure function over the runs, in a new `extract/_license_changed_words.py`:
 | Run | Changed |
 | --- | --- |
 | `added`, `replaced`, `missing`, place `inside` | yes, but for the harmless kinds below |
-| `filled`, taken by the template or not | a word of negation, fee, permission or limit that the licence has not there (`never`, `except`, `only`, `fee`, `commercial`; not the `may not` of a BSD clause, nor `limited`, a company's word); not taken: also more than 12 extra words |
+| `filled`, taken by the template or not | a word of negation, fee, permission or limit that the licence has not there (`never`, `except`, `only`, `fee`, `commercial`; not the `may not` of a BSD clause, nor `limited`, a company's word), or in small letters one of use, purpose or time (`academic use`; not `Browser Use`, nor in a copyright notice); not taken: also more than 12 extra words |
 | `omitted`; place `before`, `after`, `optional`, `variable`, `unknown` | no |
 
 Harmless: the same letters parted otherwise (`dis tribute`); numbers alone

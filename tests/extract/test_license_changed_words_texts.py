@@ -183,7 +183,16 @@ without prior written authorization from """
     "limit", ["non-commercial use only", "not for resale", "academic use"]
 )
 def test_a_limit_for_the_last_name(detector: LicenseDetector, limit: str) -> None:
+    """LicenseID 0.11.2 takes any words there for a name, 0.11.1 none."""
     del detector
     assert _read(f"{_OPEN_GROUP}The Open Group.\n").expression == "MIT-open-group"
     found = _read(f"{_OPEN_GROUP}{limit}.\n")
     assert (found.outcome, found.expression) == (NEAR_MISS, None)
+
+
+def test_a_holder_named_by_a_word_of_use(detector: LicenseDetector) -> None:
+    text = _text_of(detector, "BSD-3-Clause")
+    assert " the copyright holder nor " in text
+    for name, outcome in (("Browser Use", ID), ("academic use", NEAR_MISS)):
+        named = text.replace(" the copyright holder nor ", f" {name} nor ")
+        assert _read(named).outcome == outcome

@@ -37,33 +37,13 @@ from pitloom.extract._license_statement import (
     read_statement,
 )
 from tests.extract.license_statement_rows import TEXT, comparison, detector_of, row
+from tests.extract.license_statement_rows import filled_run as _filled
+from tests.extract.license_statement_rows import text_run as _run
 
 # Files, and the state of one: run on every operating system.
 pytestmark = pytest.mark.platform
 
 _COPYRIGHT = "copyright c year copyright holders"
-
-
-def _run(licence: str = "", file: str = "", **fields: object) -> TextRun:
-    """A difference among the terms, unless *fields* say otherwise."""
-    kind = "replaced" if licence and file else "missing" if licence else "added"
-    found: dict[str, object] = {
-        "kind": kind,
-        "place": "inside",
-        "start": 0,
-        "end": len(file),
-        "file_text": file,
-        "file_words": file.lower() or None,
-        "license_text": licence or None,
-        "copyright": False,
-        "accepted": None,
-        "open": None,
-    }
-    return cast("TextRun", {**found, **fields})
-
-
-def _filled(licence: str, file: str, **fields: object) -> TextRun:
-    return _run(licence, file, kind="filled", place="variable", **fields)
 
 
 @pytest.mark.parametrize(
@@ -188,12 +168,6 @@ def _notice(text: str, **fields: object) -> TextRun:
     ("run", "changed"),
     [
         (_filled("holders", "Acme for a fee", accepted=True), True),
-        (_filled("the holder", "the not for resale", accepted=True), True),
-        *(
-            (_filled("the holder", f"the 3 {word}", accepted=True), True)
-            for word in "use uses purpose purposes within days".split()
-        ),
-        (_filled("holders", "Academic Press", accepted=True), False),
         (_filled("holders use", "Acme use", accepted=True), False),
         # words a template's own text may hold
         (_filled("holders", "Acme Limited may not", accepted=True), False),
@@ -210,7 +184,7 @@ def _notice(text: str, **fields: object) -> TextRun:
         (_filled("software", "materials", accepted=True, open=False), False),
         (_filled("software", "software in object form", accepted=False), True),
         # a copyright notice: a word of a name
-        (_notice("Copyright May 2025 Agent Paid Ltd, Browser Use"), False),
+        (_notice("Copyright May 2025 Agent Paid Ltd"), False),
         (_filled("isc copyright year owner", "2025 Agent Paid", accepted=True), False),
         (_filled("isc copyright year owner", "2025 Ann, not", accepted=True), True),
         # the holder's name in a clause, where ``may not`` stands beside it
@@ -253,14 +227,29 @@ def test_words_where_a_name_may_stand(run: TextRun, changed: bool) -> None:
     "word",
     "charge charges commercial commercially cost except fee fees forbidden must "
     "never no noncommercial nor only paid pay permission permit permitted price "
-    "prohibit prohibited restricted sale sell shall sold unless".split(),
+    "prohibit prohibited resale restricted sale sell shall sold unless".split(),
 )
 def test_each_word_of_limit_counts_where_a_name_may_stand(word: str) -> None:
     assert is_changed_run(_filled("holders", f"Acme {word}", accepted=True))
 
 
+@pytest.mark.parametrize("word", "days purpose purposes use uses within".split())
+@pytest.mark.parametrize("taken", [True, False])
+def test_a_word_of_use_counts_in_small_letters(word: str, taken: bool) -> None:
+    """Not in a holder's name, nor in a copyright notice, where it may be one's."""
+
+    def is_changed(name: str, **fields: object) -> bool:
+        return is_changed_run(_filled("x", name, accepted=taken, open=True, **fields))
+
+    assert is_changed(f"Acme {word}")
+    assert is_changed(f"Acme {word}", file_text=None)
+    assert not is_changed(f"Acme {word.capitalize()}")
+    assert not is_changed(f"ACME {word.upper()} AUTHORS")
+    assert not is_changed_run(_notice(f"Copyright 2025 Acme {word}"))
+
+
 @pytest.mark.parametrize("word", ["Charge", "Commercial", "Cost", "Fee", "Pay"])
-@pytest.mark.parametrize("last", ["Permit", "Price", "Sale", "Sell"])
+@pytest.mark.parametrize("last", ["Permit", "Price", "Resale", "Sale", "Sell"])
 def test_a_word_of_limit_may_be_a_name(word: str, last: str) -> None:
     assert not is_changed_run(_notice(f"Copyright 2025 Ann {word}"))
     assert not is_changed_run(_notice(f"Copyright 2025 Ann {last}"))
