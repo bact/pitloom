@@ -46,11 +46,13 @@ jobs:
         # part of the same diff. paths-ignore itself already skips PRs
         # that touch only docs/working-docs/.github/markdown/metadata
         # files, so a pure CI or internal-notes change never gets here.
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          changed=$(git diff --name-only \
-            "${{ github.event.pull_request.base.sha }}" \
-            "${{ github.event.pull_request.head.sha }}")
-          if echo "${changed}" | grep -qx "CHANGELOG.md"; then
+          # Three dots: only what the PR changes, not what main got meanwhile.
+          changed=$(git diff --name-only "${BASE_SHA}...${HEAD_SHA}")
+          if grep -qx "CHANGELOG.md" <<< "${changed}"; then
             echo "OK: CHANGELOG.md is part of this PR."
           else
             echo "ERROR: this PR changes non-exempt files but doesn't touch CHANGELOG.md." >&2

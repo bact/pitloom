@@ -156,8 +156,10 @@ jobs:
       - name: Verify SBOM embedded in wheel
         id: verify_wheel_sbom
         if: steps.build.outcome == 'success'
+        env:
+          WHEEL_PATH: dist/${{ steps.build.outputs.wheel_name }}
         run: |
-          loom verify-wheel --fail-on-mismatch "dist/${{ steps.build.outputs.wheel_name }}"
+          loom verify-wheel --fail-on-mismatch "${WHEEL_PATH}"
           # Same check as pypi-publish.yml: one SBOM, RECORD-matched, magika
           python scripts/extract_wheel_sbom.py dist "${RUNNER_TEMP}/sbom" --require-magika
         continue-on-error: true
@@ -206,9 +208,10 @@ jobs:
       - name: Generate SBOM
         id: sbom
         if: steps.build.outcome == 'success'
+        env:
+          WHEEL_NAME: ${{ steps.build.outputs.wheel_name }}
         run: |
-          # Get wheel name and create SBOM filename following OpenSSF convention
-          WHEEL_NAME="${{ steps.build.outputs.wheel_name }}"
+          # Create SBOM filename following OpenSSF convention
           SBOM_NAME="${WHEEL_NAME}.spdx3.json"
 
           # Generate SBOM
@@ -253,9 +256,7 @@ jobs:
           SBOM_PATH: ${{ steps.sbom.outputs.sbom_path }}
         run: |
           # Determine which URLs to use based on SPDX version
-          SPDX_VER="${{ env.SPDX_VERSION }}"
-
-          if [[ "$SPDX_VER" == "3.1" ]]; then
+          if [[ "$SPDX_VERSION" == "3.1" ]]; then
             JSON_SCHEMA_URL="${{ env.SPDX_JSON_SCHEMA_URL_3_1 }}"
             OWL_ONTOLOGY_URL="${{ env.SPDX_OWL_ONTOLOGY_URL_3_1 }}"
             JSONLD_CONTEXT_URL="${{ env.SPDX_JSONLD_CONTEXT_URL_3_1 }}"
@@ -267,11 +268,15 @@ jobs:
             JSONLD_CONTEXT_URL="${{ env.SPDX_JSONLD_CONTEXT_URL_3_0_1 }}"
             ANNOTATION_URL="${{ env.SPDX_ANNOTATION_URL_3_0_1 }}"
           fi
+          # For "Create Job Summary"
+          for name in JSON_SCHEMA_URL OWL_ONTOLOGY_URL JSONLD_CONTEXT_URL; do
+            echo "${name}=${!name}" >> "$GITHUB_ENV"
+          done
 
-          echo "::notice title=Validation Starting::Validating SBOM against SPDX ${SPDX_VER} specification"
+          echo "::notice title=Validation Starting::Validating SBOM against SPDX ${SPDX_VERSION} specification"
 
           echo "=== SBOM Validation ==="
-          echo "SPDX Version: ${SPDX_VER}"
+          echo "SPDX Version: ${SPDX_VERSION}"
           echo ""
           echo "Validating with spdx3-validate tool against:"
           echo "  - JSON Schema: ${JSON_SCHEMA_URL}"
@@ -286,7 +291,7 @@ jobs:
           # invalid document. retry_network.py retries only a network
           # failure and exits 75 when every attempt hit one; that is a
           # failure, never a pass.
-          echo "Validating SPDX SBOM (auto-detecting version) for ${SPDX_VER}..."
+          echo "Validating SPDX SBOM (auto-detecting version) for ${SPDX_VERSION}..."
           rc=0
           python scripts/retry_network.py --attempts 3 --delay 10 -- \
             python -c "import sys; from spdx3_validate.main import main; sys.exit(main())" \
@@ -298,7 +303,7 @@ jobs:
           esac
           echo "failure=${failure}" >> "$GITHUB_OUTPUT"
           if [ "${rc}" -eq 0 ]; then
-            echo "::notice title=Validation Success::SBOM successfully validated against SPDX ${SPDX_VER}"
+            echo "::notice title=Validation Success::SBOM successfully validated against SPDX ${SPDX_VERSION}"
           fi
           exit "${rc}"
         continue-on-error: true
@@ -324,13 +329,15 @@ jobs:
           steps.verify_wheel_sbom.outcome == 'success' &&
           steps.validate_wheel_sbom.outcome == 'success' &&
           steps.license.outcome == 'success'
+        env:
+          SBOM_PATH: ${{ steps.sbom.outputs.sbom_path }}
         run: |
           python << 'EOF'
           import json
           import os
           from pathlib import Path
 
-          sbom_path = Path("${{ steps.sbom.outputs.sbom_path }}")
+          sbom_path = Path(os.environ["SBOM_PATH"])
 
           with open(sbom_path, 'r') as f:
               sbom = json.load(f)
@@ -383,51 +390,47 @@ jobs:
           steps.verify_wheel_sbom.outcome == 'success' &&
           steps.validate_wheel_sbom.outcome == 'success' &&
           steps.license.outcome == 'success'
+        env:
+          WHEEL_NAME: ${{ steps.build.outputs.wheel_name }}
+          SBOM_NAME: ${{ steps.sbom.outputs.sbom_name }}
+          SPEC_VERSION: ${{ steps.metadata.outputs.spec_version }}
+          CREATED: ${{ steps.metadata.outputs.created }}
+          CREATORS: ${{ steps.metadata.outputs.creators }}
+          PACKAGE_NAME: ${{ steps.metadata.outputs.package_name }}
+          PACKAGE_VERSION: ${{ steps.metadata.outputs.package_version }}
+          DEP_COUNT: ${{ steps.metadata.outputs.dep_count }}
+          SAMPLE_DEPS: ${{ steps.metadata.outputs.sample_deps }}
         run: |
-          # Determine which URLs were used based on SPDX version
-          SPDX_VER="${{ env.SPDX_VERSION }}"
-
-          if [[ "$SPDX_VER" == "3.1" ]]; then
-            JSON_SCHEMA_URL="${{ env.SPDX_JSON_SCHEMA_URL_3_1 }}"
-            OWL_ONTOLOGY_URL="${{ env.SPDX_OWL_ONTOLOGY_URL_3_1 }}"
-            JSONLD_CONTEXT_URL="${{ env.SPDX_JSONLD_CONTEXT_URL_3_1 }}"
-          else
-            # Default to 3.0.1
-            JSON_SCHEMA_URL="${{ env.SPDX_JSON_SCHEMA_URL_3_0_1 }}"
-            OWL_ONTOLOGY_URL="${{ env.SPDX_OWL_ONTOLOGY_URL_3_0_1 }}"
-            JSONLD_CONTEXT_URL="${{ env.SPDX_JSONLD_CONTEXT_URL_3_0_1 }}"
-          fi
-
           cat >> "$GITHUB_STEP_SUMMARY" << EOF
           ## 🎉 SBOM Generated Successfully - Python ${{ matrix.python-version }}
 
           ### 📦 Build Artifacts
           | Artifact | Name |
           | :--- | :--- |
-          | Wheel | \`${{ steps.build.outputs.wheel_name }}\` |
-          | SBOM | \`${{ steps.sbom.outputs.sbom_name }}\` |
+          | Wheel | \`${WHEEL_NAME}\` |
+          | SBOM | \`${SBOM_NAME}\` |
 
           ### 📋 Creation Metadata
           | Property | Value |
           | :--- | :--- |
-          | SPDX Version | ${{ steps.metadata.outputs.spec_version }} |
-          | Created | ${{ steps.metadata.outputs.created }} |
-          | Creator | ${{ steps.metadata.outputs.creators }} |
+          | SPDX Version | ${SPEC_VERSION} |
+          | Created | ${CREATED} |
+          | Creator | ${CREATORS} |
 
           ### 📊 Package Information
           | Property | Value |
           | :--- | :--- |
-          | Name | ${{ steps.metadata.outputs.package_name }} |
-          | Version | ${{ steps.metadata.outputs.package_version }} |
-          | Dependencies | ${{ steps.metadata.outputs.dep_count }} packages |
+          | Name | ${PACKAGE_NAME} |
+          | Version | ${PACKAGE_VERSION} |
+          | Dependencies | ${DEP_COUNT} packages |
 
           ### 🔗 Sample Dependencies
-          ${{ steps.metadata.outputs.sample_deps }}
+          ${SAMPLE_DEPS}
 
           ### ✅ Validation Status
           | Check | Status | Resource |
           | :--- | :--- | :--- |
-          | SPDX Version | ✅ Passed | ${SPDX_VER} |
+          | SPDX Version | ✅ Passed | ${SPDX_VERSION} |
           | JSON Schema | ✅ Validated | [Schema](${JSON_SCHEMA_URL}) |
           | SHACL | ✅ Validated | [Ontology](${OWL_ONTOLOGY_URL}) |
           | JSON-LD Context | ✅ Validated | [Context](${JSONLD_CONTEXT_URL}) |
