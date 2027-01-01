@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-12-31
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -197,8 +197,8 @@ and [a few more](cli-flags.md) as `INFO:` lines, so each becomes a
 ## Loom ID registry in CI
 
 Declare a registry with the `id-registry` input (or `[tool.pitloom]
-id-registry`); the action then harvests newly minted ids back into it, in the
-runner's checkout only. To commit it back without relaxing a publish job's
+id-registry`); in project mode the action then harvests newly minted ids back into
+it, in the runner's checkout only. To commit it back without relaxing a publish job's
 permissions, see [Loom ID registry: In CI](id-registry.md#in-ci). A registry
 committed under an earlier Pitloom release (format version 3 or 2) fails the
 step with an `ERROR:` and is left as it is; regenerate it with `loom id
@@ -218,7 +218,7 @@ Inputs (all optional):
 | `project-path` | `.` | Directory to scan for a Python project; without `embed-wheel`, also a [Git](git-urls.md) or [PyPI](pypi-urls.md) URL. Ignored when `model` is set, unless `embed-wheel` is too. |
 | `embed-wheel` | *(empty)* | Path or glob pattern of built wheel(s) to embed the SBOM into (PEP 770), e.g. `dist/*.whl`. |
 | `model` | *(empty)* | Local model file path, Hugging Face URL/model ID, or a [Git URL](git-urls.md) of a model. Switches to model mode, unless `embed-wheel` is set. |
-| `output` | *(empty)* | SBOM output file path. Empty lets `loom` apply its own default naming for the resolved mode: project mode uses `<name>-<version>.spdx3.json` (falling back to `<name>.spdx3.json`, then `sbom.spdx3.json`, unless `[tool.pitloom] sbom-basename` overrides it); model mode names the file after the model's own filename or Hugging Face repo ID; embed-wheel mode reuses the name it embeds into the wheel. |
+| `output` | *(empty)* | SBOM output file path. Empty lets `loom` apply its own default naming for the resolved mode: project mode uses `<name>-<version>.spdx3.json` (falling back to `<name>.spdx3.json`, then `sbom.spdx3.json`, unless `[tool.pitloom] sbom-basename` overrides it); model mode names the file after the model's own filename or Hugging Face repo ID; embed-wheel mode reuses the name it embeds into the wheel. Not used, with a `::warning::`, when `embed-wheel` matches several wheels. |
 | `extras` | *(empty)* | Comma-separated pip extras to install alongside Pitloom, e.g. `ai` (all AI model formats, including Hugging Face Hub support). |
 | `pretty` | `false` | Pretty-print the SBOM output. |
 | `enrich` | *(empty)* | `true`/`false` to force README/model-card enrichment on or off; empty defers to the project's `[tool.pitloom] enrich` config (off by default). |
@@ -230,7 +230,7 @@ Inputs (all optional):
 | `max-model-extract-bytes` | *(empty)* | With `embed-wheel` **and `project-path: ""`**, read an AI model file inside the wheel only up to this many bytes (four times it for the wheel); a larger one is listed without metadata. Empty defers to `[tool.pitloom] max-model-extract-bytes` in `config` (512 MiB by default); a positive integer, anything else is an error. With the default `project-path: .` the action passes `--project-dir` and the models are read from the project, so Pitloom warns that it has no effect, as it does outside `embed-wheel` mode. |
 | `config` | *(empty)* | Path to a TOML file whose `[tool.pitloom]` table replaces the project's own (`loom --config`); a relative `id-registry` in it resolves against the file's directory. Empty uses the project's own; model mode reads no config otherwise. See [Where settings come from](configuration.md#where-settings-come-from). |
 | `id-registry` | *(empty)* | Loom ID registry file path (`loom --id-registry`); relative to the runner's working directory. Empty defers to the `config` input file's `id-registry`, else the project's own `[tool.pitloom] id-registry`, else no registry is used -- nothing is auto-discovered. A declared file that's missing, unreadable or invalid fails the step. |
-| `update-id-registry` | *(empty)* | `true`/`false` to force harvesting newly-minted ids back into a *declared* registry on or off; empty defers to `[tool.pitloom] update-id-registry` (on by default). No effect when no registry is declared (`true` is then a `WARNING:`), and never creates one. |
+| `update-id-registry` | *(empty)* | `true`/`false` to force harvesting newly-minted ids back into a *declared* registry on or off; empty defers to `[tool.pitloom] update-id-registry` (on by default). Only project mode harvests: with `model` or `embed-wheel`, a value given here is a `WARNING:`. No effect when no registry is declared (`true` is then a `WARNING:`), and never creates one. |
 | `offline` | *(empty)* | `true`/`false` to force network access (PyPI/Hugging Face lookups) off or on; empty defers to `[tool.pitloom] offline` (off by default). On a runner that cannot reach PyPI, `true` saves the [wait for an answer](dependency-sources.md#limits-of-pypi-lookups) (about 40 seconds at most). |
 | `use-lockfile` | *(empty)* | `true`/`false` to force the lock/pin file cascade off or on; empty defers to `[tool.pitloom] use-lockfile` (on by default). Only applies in project mode -- a no-op in model/embed-wheel mode, since neither reads a lock file. See [Dependency sources and precedence](dependency-sources.md). |
 | `trust-model-files` | `false` | **SECURITY:** `"true"` reads AI model files with every format reader, including the [formats gated in wheels](ai-model-scan-limits.md#formats-gated-in-wheels), whose readers can crash or hang on a hostile file; by default such a model is listed without its own metadata. It applies to the wheel with `embed-wheel` **and `project-path: ""`**, and to a repository's models when `project-path` or `model` is a Git URL. Only for files you trust: a hostile model file can crash or hang the step or exhaust memory. No `[tool.pitloom]` equivalent. Pitloom warns, once, where it has no effect: a local project or model file, or `embed-wheel` with a `project-path` (the models are read from the project, not the wheel). |
@@ -248,9 +248,9 @@ Inputs (all optional):
 | `artifact-name` | `sbom` | Artifact name used when `upload-artifact` is `true`. |
 
 A Git URL's fetch, and a Hugging Face model's metadata files, are capped at
-512 MiB by default. The action has no input for the cap: set
-`max-download-bytes` in the `config` file (see
-[Configuration](configuration.md)).
+512 MiB by default. The action has no input for the cap: pass
+`--max-download-bytes` in `args`, or set `max-download-bytes` in the `config`
+file (see [Configuration](configuration.md)).
 
 Output:
 
@@ -262,10 +262,15 @@ Output:
 
 ```yaml
 name: Build and Publish
-on: [push]
+on:
+  release:
+    types: [published]
 jobs:
   build-and-publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write  # Trusted Publishing to PyPI
     steps:
       - uses: actions/checkout@v7
 
@@ -275,7 +280,9 @@ jobs:
 
       # 1. Build wheel using ANY build backend (Flit, Setuptools, Maturin, etc.)
       - name: Build wheel
-        run: python -m build --wheel
+        run: |
+          python -m pip install build
+          python -m build --wheel
 
       # 2. Generate and embed PEP 770 SBOM into built wheels
       - name: Embed PEP 770 SBOM

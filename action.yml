@@ -15,7 +15,8 @@ inputs:
   project-path:
     description: >-
       Directory to scan for a Python project (containing pyproject.toml,
-      setup.cfg, or setup.py). Ignored when "model" is set.
+      setup.cfg, or setup.py); without embed-wheel, also a Git or PyPI URL.
+      Ignored when "model" is set, unless embed-wheel is too.
     required: false
     default: "."
   embed-wheel:
@@ -27,8 +28,9 @@ inputs:
     default: ""
   model:
     description: >-
-      Path to a local AI model file, or a Hugging Face URL / model ID.
-      When set, runs model mode ("loom model <model>") instead of project mode.
+      Path to a local AI model file, a Hugging Face URL / model ID, or a Git
+      URL of a model. When set, runs model mode ("loom model <model>") instead
+      of project mode, unless embed-wheel is set.
     required: false
     default: ""
   output:
@@ -39,7 +41,8 @@ inputs:
       then sbom.spdx3.json as a last resort, unless overridden by the
       project's [tool.pitloom] sbom-basename); model mode names the file
       after the model's own filename or Hugging Face repo ID; embed-wheel
-      mode reuses the name it embeds into the wheel.
+      mode reuses the name it embeds into the wheel (not used when
+      embed-wheel matches several wheels).
     required: false
     default: ""
   extras:
@@ -258,7 +261,9 @@ inputs:
 
 outputs:
   sbom-path:
-    description: "Path to the generated SBOM file."
+    description: >-
+      Path to the generated SBOM file. Empty when embed-wheel matches several
+      wheels.
     value: ${{ steps.generate.outputs.sbom-path }}
 
 runs:
