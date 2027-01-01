@@ -217,7 +217,7 @@ def test_a_setup_cfg_value_over_a_cap_is_said_once(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """The file has the same values for every read: one line for the metadata, and
-    one for the list."""
+    one for the list, in this run and in the next."""
     half = "a" * (VALUE_CHARACTERS // 2 + 1)
     toml = '[build-system]\nrequires = []\nbuild-backend = "setuptools.build_meta"\n'
     root = _project(tmp_path / "p", toml)
@@ -225,10 +225,15 @@ def test_a_setup_cfg_value_over_a_cap_is_said_once(
         b"[metadata]\nname = demo\nversion = 1\nauthor = A\nurl = %(two)s\n"
         b"two = %(half)s%(half)s\nhalf = " + half.encode() + b"\n"
     )
-    surface(root, tmp_path, monkeypatch)
-    lines = [record.getMessage() for record in caplog.records]
-    said = [line.rpartition("; ")[2] for line in lines if "interpolation cap" in line]
-    assert said == ["[metadata] url held as not stated", "file list not read"]
+    for run in ("first", "next"):
+        (tmp_path / run).mkdir()
+        caplog.clear()
+        surface(root, tmp_path / run, monkeypatch)
+        lines = [record.getMessage() for record in caplog.records]
+        said = [
+            line.rpartition("; ")[2] for line in lines if "interpolation cap" in line
+        ]
+        assert said == ["[metadata] url held as not stated", "file list not read"]
 
 
 def test_a_read_that_uses_no_version_asks_for_none(
@@ -274,6 +279,9 @@ def test_a_dependency_over_a_cap_is_said_in_each_run_that_lists_it(
         _project_library(root, out, monkeypatch)
         (line,) = _said_of_dependencies(caplog)
         assert line.endswith("marker-simplification cap; its marker kept as stated")
+    caplog.clear()
+    read_project(root)  # a run of its own, though it reads the tables twice
+    assert len(_said_of_dependencies(caplog)) == 1
     caplog.clear()
     _embed_batch(root, out, monkeypatch)
     assert not _said_of_dependencies(caplog)

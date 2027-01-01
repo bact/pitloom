@@ -26,6 +26,7 @@ import re
 from pathlib import Path
 from typing import Final
 
+from pitloom.core.discovery_limit import first_in_run
 from pitloom.core.setup_cfg_length import SetupCfgParser
 from pitloom.logging_config import loggable, one_line
 from pitloom.messages.files import Cap, warn_over_cap
@@ -115,7 +116,7 @@ def interpolation_problem(
 
 
 def say_overlong(cfg: SetupCfgParser, where: str) -> None:
-    """Say in one ``over-cap`` ``WARNING:`` per file and cap which values read
+    """Say in one ``over-cap`` ``WARNING:`` per run, file and cap which values read
     from *cfg*, the ``setup.cfg`` *where*, were over it, each in the section it
     was read for: the same key of ``[DEFAULT]`` may be read for another."""
     over: dict[Cap, list[str]] = {}
@@ -127,4 +128,5 @@ def say_overlong(cfg: SetupCfgParser, where: str) -> None:
     for cap, places in over.items():
         more = f" and {len(places) - 1} more" if len(places) > 1 else ""
         outcome = f"{loggable(places[0])}{more} held as not stated"
-        warn_over_cap(log, cap, where, outcome, once=True)
+        if first_in_run(cap, where, outcome):
+            warn_over_cap(log, cap, where, outcome)
