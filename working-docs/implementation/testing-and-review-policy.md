@@ -282,7 +282,9 @@ pytest. [1] The two Linux legs run it all; Windows and macOS run only the
 ## What does not change
 
 - The CI matrix keeps its four legs on every push to a PR and to `main`; the
-  full run on all four is the release gate's cross-platform evidence.
+  full run on all four is the release gate's cross-platform evidence. A red
+  leg stops no other (`fail-fast: false`): in the last 14 failed runs to
+  2027-01-01 it had cut off 27 legs, each close to its own end.
 - No test is dropped, skipped or marked slow to save time. A slow test
   is made faster or moved to a gate, never removed.
 - Every rule in CLAUDE.md's "Testing" section still holds: a regression
