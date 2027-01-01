@@ -51,8 +51,8 @@ from pitloom.messages.wheels import (
 
 log = logging.getLogger(__name__)
 
-#: Largest member read whole: an SBOM of the wheel (its ``RECORD`` has its own,
-#: lower cap).
+#: Largest member read whole, and the largest SBOM embedded (the ``RECORD`` has
+#: its own, lower cap).
 EMBEDDED_SBOM_MAX_BYTES: Final = 256 * 1024 * 1024
 #: How many bytes of a member are read at once.
 _PIECE: Final = 64 * 1024
@@ -95,6 +95,20 @@ def find_dist_info_prefix(
     raise refuse_dist_info(wheel_path.name, choice.problem or DIST_INFO_NONE)
 
 
+def embedded_sbom_cap() -> Cap:
+    """The cap of an embedded SBOM: on the read, and on what is embedded, so
+    that Pitloom reads every SBOM it embeds."""
+    return Cap(EMBEDDED_SBOM_MAX_BYTES, "byte", "embedded-SBOM-size")
+
+
+def check_embedded_sbom_size(size: int, archive: str, member: str) -> None:
+    """Refuse *member*, an SBOM of *size* bytes in the wheel *archive* or to be
+    written there, over :func:`embedded_sbom_cap`."""
+    cap = embedded_sbom_cap()
+    if size > cap.limit:
+        raise refuse_archive_over_cap(archive, cap, member=member)
+
+
 def read_wheel_member(zf: zipfile.ZipFile, info: zipfile.ZipInfo) -> bytes:
     """Member *info*'s bytes, at most as many as the wheel's index states; an
     unreadable one, or one the index states over :data:`EMBEDDED_SBOM_MAX_BYTES`,
@@ -103,9 +117,7 @@ def read_wheel_member(zf: zipfile.ZipFile, info: zipfile.ZipInfo) -> bytes:
     Read a piece at a time: :mod:`zipfile` unpacks all of a member it is asked
     for whole, and only then cuts it to that size."""
     archive = os.path.basename(zf.filename or "")
-    cap = Cap(EMBEDDED_SBOM_MAX_BYTES, "byte", "embedded-SBOM-size")
-    if info.file_size > cap.limit:
-        raise refuse_archive_over_cap(archive, cap)
+    check_embedded_sbom_size(info.file_size, archive, info.orig_filename)
     with refuse_unreadable(archive, info.orig_filename), zf.open(info) as member:
         return b"".join(iter(lambda: member.read(_PIECE), b""))
 

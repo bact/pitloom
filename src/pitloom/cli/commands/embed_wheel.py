@@ -66,8 +66,6 @@ from pitloom.core.given_file import read_given_bytes
 from pitloom.embed import EmbedFileCache, checked_embed_basename
 from pitloom.logging_config import print_error
 from pitloom.messages import (
-    CodedFileNotFoundError,
-    CodedValueError,
     emit,
     say_summary,
 )
@@ -155,14 +153,11 @@ def _given_sbom_is_valid(args: argparse.Namespace) -> bool:
     """Whether ``--sbom`` passes ``--validate`` before anything is written
     (``True`` when either is absent).
 
-    A file that is not read (unreadable, over the cap) or a format with no
-    validator is left to the embed and the post-embed check, which report it."""
+    A format with no validator is left to the post-embed check, which reports
+    it. A file that is not read raises, as in the embed."""
     if not args.validate or args.sbom is None:
         return True
-    try:
-        data = read_given_bytes(args.sbom, kind="SBOM file", use=SBOM_USE)
-    except (CodedFileNotFoundError, CodedValueError):
-        return True
+    data = read_given_bytes(args.sbom, kind="SBOM file", use=SBOM_USE)
     if detect_sbom_format(data) not in VALIDATED_FORMATS:
         return True
     if _import_spdx3_validate() is None:  # prints the install hint

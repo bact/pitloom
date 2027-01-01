@@ -202,12 +202,24 @@ NAME_LINE: Final = Line(
 DOWNLOAD_LINE: Final = Line(
     level="ERROR", template=f"FILE=%(file)s: {REASON}; not downloaded"
 )
-#: A wheel or sdist whose member names, a tar's headers, or a wheel's ``RECORD``
-#: or embedded SBOM, are over a cap.
+#: A wheel or sdist whose member names, a tar's headers, or a wheel's ``RECORD``,
+#: are over a cap.
 ARCHIVE_LINE: Final = Line(
     level="ERROR",
     template=f"ARCHIVE=%(archive)s: {REASON}; archive refused",
     since="0.26.1",
+)
+#: A wheel one member of which, an embedded SBOM, is over a cap.
+ARCHIVE_ENTRY_LINE: Final = Line(
+    level="ERROR",
+    template=f"ARCHIVE=%(archive)s ENTRY=%(member)s: {REASON}; archive refused",
+    since="0.26.2",
+)
+#: The SBOM the build hook made, over the cap of an embedded one: the build fails.
+STAGED_SBOM_LINE: Final = Line(
+    level="ERROR",
+    template=f"FILE=%(file)s: {REASON}; not embedded",
+    since="0.26.2",
 )
 #: A Git URL's checkout over the ``max-download-bytes`` cap.
 CLONE_LINE: Final = Line(
@@ -238,6 +250,8 @@ OVER_CAP: Final = Message(
         *warning_twins((NAME_LINE,)),
         DOWNLOAD_LINE,
         ARCHIVE_LINE,
+        ARCHIVE_ENTRY_LINE,
+        STAGED_SBOM_LINE,
         CLONE_LINE,
         GIT_OUTPUT_LINE,
         # Said again when a run re-reads its ID registry file to save.

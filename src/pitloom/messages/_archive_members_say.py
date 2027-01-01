@@ -55,7 +55,12 @@ from pitloom.messages._archive_members import (
 )
 from pitloom.messages._emit import CodedValueError, emit
 from pitloom.messages._frames import BUILD_FRAME, Frame
-from pitloom.messages._over_cap import ARCHIVE_LINE, OVER_CAP, Cap
+from pitloom.messages._over_cap import (
+    ARCHIVE_ENTRY_LINE,
+    ARCHIVE_LINE,
+    OVER_CAP,
+    Cap,
+)
 from pitloom.messages._types import Line, Message
 from pitloom.messages._wheels_say import WheelRefused
 
@@ -192,13 +197,18 @@ def warn_more_members(
     )
 
 
-def refuse_archive_over_cap(archive: Archive, cap: Cap) -> CodedValueError:
-    """The names or headers of *archive*, or a member, are over *cap*
+def refuse_archive_over_cap(
+    archive: Archive, cap: Cap, *, member: str | None = None
+) -> CodedValueError:
+    """The names or headers of *archive*, or its *member*, are over *cap*
     (``over-cap``): a :class:`~pitloom.messages.wheels.WheelRefused` for a wheel,
     which its name tells."""
     wheel = os.fspath(archive).lower().endswith(".whl")
     refused = WheelRefused if wheel else CodedValueError
-    return refused(OVER_CAP, line=ARCHIVE_LINE, archive=archive, **cap.reason_values())
+    values: dict[str, Any] = {"archive": archive, **cap.reason_values()}
+    if member is None:
+        return refused(OVER_CAP, line=ARCHIVE_LINE, **values)
+    return refused(OVER_CAP, line=ARCHIVE_ENTRY_LINE, member=member, **values)
 
 
 def warn_shared_paths(
