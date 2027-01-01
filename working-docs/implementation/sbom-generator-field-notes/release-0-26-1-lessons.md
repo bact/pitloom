@@ -110,12 +110,32 @@ cannot tell a limit from a guess.
 
 ## 6. Safety has a price in time, and it is uneven
 
-Against 0.26.0 the everyday commands took up to 6% longer. Large packages paid more:
-a wheel of numpy 37%, of django 12%, the sdist of matplotlib 11%, other large ones 2
-to 7%. New in this release are the reading of a wheel's own licence files and a second
-process for reading with a time limit; their shares were not measured apart.
+Against 0.26.0, on Linux and one machine, seconds:
 
-Do: give the worst case by name beside the usual one.
+| Command | Input | 0.26.0 | 0.26.1 |
+| - | - | -: | -: |
+| `loom --version` | | 0.58 | 0.61 |
+| `loom project` | click | 0.76 | 1.50 |
+| | attrs | 0.82 | 1.52 |
+| | pluggy | 0.91 | 1.63 |
+| `loom wheel` | numpy | 1.59 | 2.22 |
+| | django | 3.59 | 4.03 |
+| sdist | django | 5.99 | 6.57 |
+| | matplotlib | 4.20 | 4.40 |
+| `loom model` | one file | 0.66 | 0.69 |
+| `loom env` | | 2.53 | 2.64 |
+
+Memory grew by 5% at most. `loom project` pays about 0.7 s whatever the size of the
+project: the files are listed in a second process, which can be stopped, and that
+process loads all of Pitloom first. So the smallest projects pay the most in
+proportion. The wheel of numpy pays 40% for its licence files; most other wheels and
+sdists 4 to 10%.
+
+An earlier trial of the release had given "up to 6%" for the everyday commands; only the
+last one showed the 0.7 s.
+
+Do: give the worst case by name beside the usual one, and measure each kind of input,
+the smallest too.
 
 ## 7. A test that depends on the order of the others
 
