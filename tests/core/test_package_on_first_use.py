@@ -6,24 +6,35 @@
 """A process that Pitloom starts for one function imports only what that
 function needs, and code in it that uses the public API still finds it.
 
-See also: test_own_process.py (the process itself).
+See also: test_own_process.py (the process itself), test_any_module_first.py
+(each module imported first).
 """
 
 from __future__ import annotations
 
 import importlib
+import importlib.util
 import pkgutil
 import sys
 import threading
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 from types import ModuleType
 from typing import Any
 
 import pytest
 
-from pitloom.core import _discovery_child, _discovery_run
-from pitloom.core._package_on_first_use import PACKAGES, run_on_first_use
+from pitloom.core import (
+    _discovery_child,
+    _discovery_run,
+    _package_on_first_use,
+    own_process,
+)
+from pitloom.core._package_on_first_use import (
+    PACKAGES,
+    run_on_first_use,
+    run_packages_on_first_use,
+)
 from pitloom.core._project_code import ProjectCode
 from pitloom.core.own_process import call_in_own_process
 
@@ -169,16 +180,86 @@ def test_code_that_uses_the_package_finds_what_it_always_did(code: str) -> None:
     assert light and light == _call("runs", code=code, runs_project_code=True)
 
 
+def test_a_package_imported_as_the_interpreter_starts_stays(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """By a ``.pth`` file or ``sitecustomize``: no second one is put in place,
+    nor is its ``__init__`` run again for a name it does not have."""
+    source = str(Path(own_process.__file__).parents[2])
+    early = f"import sys\nsys.path.insert(0, {source!r})\nimport pitloom\n"
+    early += "sys.was = pitloom\n"
+    boot = own_process._BOOT  # pylint: disable=protected-access
+    monkeypatch.setattr(own_process, "_BOOT", early + boot)
+    code = "import sys, pitloom; say(pitloom is sys.was); say(pitloom.nothing)"
+    said = _call("runs", code=code)
+    assert said == ["True", said[1]] and said[1].startswith("AttributeError: ")
+    code = "import pitloom; say('__getattr__' in vars(pitloom))"
+    assert _call("runs", code=code) == ["False"]
+
+
+@pytest.fixture(name="light")
+def _light(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[ModuleType]:
+    """A package with one below it and one below that, made the
+    :data:`PACKAGES`; the first is in place as ``_BOOT`` puts it."""
+    monkeypatch.syspath_prepend(tmp_path)
+    monkeypatch.setattr(_package_on_first_use, "PACKAGES", _LIGHT)
+    below = tmp_path
+    for name in _LIGHT:
+        below /= name.rpartition(".")[2]
+        below.mkdir()
+        text = f"import light_gate\nlight_gate.ran.append({name!r})\nname = 1\n"
+        (below / "__init__.py").write_text(text, encoding="utf-8")
+        (below / "module.py").write_text("value = 2\n", encoding="utf-8")
+    gate = ModuleType("light_gate")
+    vars(gate)["ran"] = []
+    monkeypatch.setitem(sys.modules, "light_gate", gate)
+    spec = importlib.util.find_spec(_LIGHT[0])
+    assert spec is not None
+    package = importlib.util.module_from_spec(spec)
+    sys.modules[_LIGHT[0]] = package
+    yield package
+    for name in [name for name in sys.modules if name.partition(".")[0] == _LIGHT[0]]:
+        del sys.modules[name]
+
+
+_LIGHT = ("light_top", "light_top.mid", "light_top.mid.low")
+
+
+def test_each_package_runs_when_a_name_of_its_own_is_asked(light: ModuleType) -> None:
+    ran = vars(sys.modules["light_gate"])["ran"]
+    run_packages_on_first_use()
+    mid, low = (sys.modules[name] for name in _LIGHT[1:])
+    assert (light.mid, mid.low) == (mid, low)
+    assert low.module.value == 2
+    assert not ran
+    assert low.name == 1
+    assert ran == [_LIGHT[2]]
+    with pytest.raises(AttributeError, match="'light_top' has no attribute 'nothing'"):
+        _ = light.nothing
+    assert (light.name, ran) == (1, [_LIGHT[2], _LIGHT[0]])
+
+
+def test_a_package_imported_before_is_left_and_one_not_there_ends_it(
+    light: ModuleType, tmp_path: Path
+) -> None:
+    mid = importlib.import_module(_LIGHT[1])
+    (tmp_path / "light_top/mid/low/__init__.py").unlink()
+    (tmp_path / "light_top/mid/low/module.py").unlink()
+    (tmp_path / "light_top/mid/low").rmdir()
+    importlib.invalidate_caches()
+    run_packages_on_first_use()
+    assert sys.modules[_LIGHT[1]] is mid is light.mid
+    assert "__getattr__" not in vars(mid)
+    assert _LIGHT[2] not in sys.modules
+
+
 def _package(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, init: str) -> ModuleType:
     """A package in place, its ``__init__`` the text *init*, not run."""
-    # pylint: disable-next=import-outside-toplevel
-    from importlib.util import module_from_spec, spec_from_file_location
-
     file = tmp_path / "__init__.py"
     file.write_text(init, encoding="utf-8")
-    spec = spec_from_file_location("light_pkg", file)
+    spec = importlib.util.spec_from_file_location("light_pkg", file)
     assert spec is not None
-    package = module_from_spec(spec)
+    package = importlib.util.module_from_spec(spec)
     monkeypatch.setitem(sys.modules, "light_pkg", package)
     monkeypatch.setitem(sys.modules, "light_gate", ModuleType("light_gate"))
     run_on_first_use(package)

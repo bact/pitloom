@@ -27,7 +27,6 @@ from pitloom._embed_build_sbom import (
     build_sbom_from_project_and_wheel,
 )
 from pitloom._embed_given_sbom import read_embedded_sbom
-from pitloom.assemble.spdx3.document import build as assemble_spdx3
 from pitloom.core.build_options import (
     EXTERNAL_SBOM_REASON,
     NO_PROJECT_DIR_REASON,
@@ -453,7 +452,11 @@ def _build_sbom_standalone_wheel(
         phantom_dependencies=find_phantom_dependencies(files),
         **wheel_document_identity(wheel_metadata, wheel_path),
     )
-    exporter = assemble_spdx3(
+    # Here: pitloom.assemble imports pitloom.embed, which imports this module.
+    # pylint: disable-next=import-outside-toplevel,cyclic-import
+    from pitloom.assemble.spdx3 import document
+
+    exporter = document.build(
         doc,
         merkle_root=merkle_root_of_files(files),
         sbom_type=spdx3.software_SbomType.analyzed,

@@ -59,8 +59,7 @@ class Asked(TypedDict):
 
     #: ``sys.path``, which what starts this process sets first.
     path: list[str]
-    #: Whether the project's code runs: what starts this process has then
-    #: imported the package whole.
+    #: Whether the project's code runs: the package is then imported whole.
     runs_project_code: bool
     #: ``module:function``; it takes *argument* and returns a JSON value.
     function: str
@@ -117,9 +116,10 @@ def answer(asked: Asked) -> Answer:
     )
 
 
-def main(asked: Asked) -> None:
-    """Answer *asked*, once."""
-    if not asked["runs_project_code"]:
+def main(asked: Asked, *, light: bool) -> None:
+    """Answer *asked*, once; *light*: the package is in place without its
+    ``__init__`` run."""
+    if light:
         run_packages_on_first_use()
     out = os.dup(1)
     os.dup2(2, 1)

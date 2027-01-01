@@ -69,18 +69,20 @@ __all__ = [
 log = logging.getLogger(__name__)
 
 #: Reads what is asked with the import path of the asking process, before
-#: anything is imported from it. Unless the project's code runs there, the
-#: package is put in place first without its ``__init__`` run
+#: anything is imported from it. Unless the project's code runs there, or the
+#: package was imported as the interpreter started (a ``.pth`` file), it is put
+#: in place first without its ``__init__`` run
 #: (:mod:`pitloom.core._package_on_first_use`).
 _BOOT: Final = """\
 import importlib.util, json, sys
 asked = json.loads(sys.stdin.buffer.readline())
 sys.path[:] = asked["path"]
-if not asked["runs_project_code"]:
+light = not asked["runs_project_code"] and "pitloom" not in sys.modules
+if light:
     spec = importlib.util.find_spec("pitloom")
     sys.modules["pitloom"] = importlib.util.module_from_spec(spec)
 from pitloom.core._own_process_child import main
-main(asked)
+main(asked, light=light)
 """
 
 #: The most bytes of an answer: some millions of files.
