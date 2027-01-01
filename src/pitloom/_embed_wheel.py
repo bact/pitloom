@@ -234,6 +234,22 @@ def _plan_embed(
     )
 
 
+def _copy_member(
+    original_zf: zipfile.ZipFile,
+    new_zf: zipfile.ZipFile,
+    info: zipfile.ZipInfo,
+    name: str,
+) -> None:
+    """Copy the member *info* of *original_zf*, the wheel *name*, to *new_zf*."""
+    with refuse_unreadable(name, info.orig_filename):
+        source = original_zf.open(info, "r")
+    # A copy: opening a member to write resets the sizes and the CRC of its
+    # entry, which the reader of *source* checks.
+    entry = copy.copy(info)
+    with source, new_zf.open(entry, "w") as dst:
+        shutil.copyfileobj(RefusingReader(source, name, info.orig_filename), dst)
+
+
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def _rewrite_wheel_archive(
     wheel_path: Path,
@@ -270,16 +286,7 @@ def _rewrite_wheel_archive(
                     continue
                 if info.filename in stale_arcnames:
                     continue
-                with refuse_unreadable(name, info.orig_filename):
-                    source = original_zf.open(info, "r")
-                # A copy: opening a member to write resets the sizes and the CRC
-                # of its entry, which the reader of *source* checks.
-                entry = copy.copy(info)
-                with source, new_zf.open(entry, "w") as dst:
-                    shutil.copyfileobj(
-                        RefusingReader(source, name, info.orig_filename),
-                        dst,
-                    )
+                _copy_member(original_zf, new_zf, info, name)
 
             sbom_info = zipfile.ZipInfo(sbom_arcname, date_time=timestamp)
             sbom_info.compress_type = zipfile.ZIP_DEFLATED

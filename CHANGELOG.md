@@ -108,7 +108,7 @@ and this project adheres to
 - A licence file that names a licence "with Commons Clause", without its text, is not
   read as that licence ([#1064])
 - The default SBOM file name has the project name as its wheel does: `My-Project` 1.0
-  gives `my_project-1.0.spdx3.json` ([#0000])
+  gives `my_project-1.0.spdx3.json` ([#1065])
 
 ### Fixed
 
@@ -1170,7 +1170,7 @@ and this project adheres to
 [#1051]: https://github.com/bact/pitloom/pull/1051
 [#1052]: https://github.com/bact/pitloom/pull/1052
 [#1064]: https://github.com/bact/pitloom/pull/1064
-[#0000]: https://github.com/bact/pitloom/pull/0000
+[#1065]: https://github.com/bact/pitloom/pull/1065
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063
 [#1053]: https://github.com/bact/pitloom/pull/1053
