@@ -193,6 +193,8 @@ and this project adheres to
 - `SIGTERM` during the fetch or reading of a Git URL removes the checkout
   ([#1056])
 - GitHub Action: annotations keep a line with a carriage return whole ([#1056])
+- `embed-wheel --project-dir` warns of no Poetry dependency of the project: the
+  SBOM has those of the wheel ([#1056])
 
 ## [0.26.0] - 2026-12-30
 

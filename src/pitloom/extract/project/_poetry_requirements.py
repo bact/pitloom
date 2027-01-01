@@ -38,6 +38,7 @@ import logging
 from collections.abc import Callable, Iterable
 from typing import Any, Final, NamedTuple
 
+from pitloom.core.discovery_limit import first_in_run
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.pep508 import parse_requirement
 from pitloom.core.requirements import (
@@ -154,18 +155,19 @@ def poetry_requirement(
     unsimplified: list[str] = []
     found = _converted(name, constraint, reasons, unsimplified)
     if found is not None and unsimplified and not quiet:
-        warn_over_cap(
-            log,
-            SIMPLIFIED_MARKER_CAP,
-            name,
-            "its marker kept as stated",
-            once=True,
-        )
+        _say_over_cap(SIMPLIFIED_MARKER_CAP, name, "its marker kept as stated")
     if skipped is None:
         say_skipped_tables(name, reasons, listed=False, quiet=quiet)
     else:
         skipped += reasons
     return found
+
+
+def _say_over_cap(cap: Cap, name: str, outcome: str) -> None:
+    """Say that a constraint or marker of the dependency *name* is over *cap*, and
+    the *outcome*: once in a run, as the name alone does not tell the project."""
+    if first_in_run(cap, name, outcome):
+        warn_over_cap(log, cap, name, outcome)
 
 
 def say_skipped_tables(

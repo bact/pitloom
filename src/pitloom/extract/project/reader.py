@@ -214,9 +214,10 @@ def read_project(
             project's own (``pattern``, ``tag_regex``, a Mercurial
             ``tag_filter``), is then resolved, never of a Git URL's
             clone. ``None`` (default): not, by a caller with no option for it.
-        version_used: ``False`` for a caller that takes no version from this
-            read (``embed-wheel``: it is the wheel's): PDM is not asked for a
-            dynamic one, and no line tells of it.
+        version_used: ``False`` for a caller that takes no version or
+            dependency from this read (``embed-wheel``: they are the wheel's): PDM
+            is not asked for a dynamic version, and no line tells of it or of a
+            Poetry dependency.
 
     Returns:
         A 3-tuple of:

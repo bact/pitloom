@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-30
-Last-Modified: 2026-12-30
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -22,7 +22,21 @@ earlier, cooperative limit), [evidence-levels.md](../design/evidence-levels.md),
   it, a new thread has its own. Each step asks what is left (`spending()`) and
   only its own time counts, so a download between two steps costs nothing.
   `embed-wheel` over several wheels gives each the whole limit again
-  (`renew_run()`) unless one used it up: all read the same project.
+  (`renew_run()`) unless one used it up: all read the same project. In the
+  library, `embed_wheel_sbom()` is one run, and the calls that share an
+  `EmbedFileCache` go on with the same one (`one_run(shared)`), so the command
+  and the library say the same.
+- **What a run reads twice.** A project is read more than once (`use-lockfile`,
+  a config or registry read, each wheel of a batch), and some reads are quiet.
+  A step that may be lost (its time, the end of its process) keeps its outcome
+  for the run (`kept_in_run()`), loss included, and the first read that is not
+  quiet says it: one line, true of every read. A read that discards the
+  metadata, or takes no version (`version_used=False`), starts no such step for
+  the version, so nothing it lost goes unsaid. A line about a thing that its
+  words do not tell from another project's (a dependency) is said once in a run
+  (`first_in_run()`), not once in the process.
+  `tests/core/test_limits_in_second_reads.py` loses each step at each call, on
+  each surface.
 - `core/own_process.py` calls one function in a new interpreter
   (`core/bounded_run.py` starts and kills the process group or the Windows
   job): JSON in, JSON out, log records said by the asking process.

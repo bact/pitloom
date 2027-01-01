@@ -130,6 +130,7 @@ def resolve_project_dir_and_config(
             include_installed_metadata=False,
             include_license_files=False,
             quiet=True,
+            version_used=False,
             require_name=False,
         )
     except FileNotFoundError as exc:

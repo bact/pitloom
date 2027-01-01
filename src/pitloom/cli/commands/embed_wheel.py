@@ -62,7 +62,6 @@ from pitloom.core.build_options import (
     NO_PROJECT_DIR_REASON,
     BuildOptions,
 )
-from pitloom.core.discovery_limit import renew_run
 from pitloom.embed import EmbedFileCache, checked_embed_basename
 from pitloom.logging_config import print_error
 from pitloom.messages import emit, say_summary
@@ -273,7 +272,6 @@ def _run_embed_wheel_command(args: argparse.Namespace) -> int:
         if len(unique_wheels) > 1:
             check_batch_sbom(batch, args.sbom)
         for wheel_path in unique_wheels:
-            renew_run()
             output_path = args.output if len(unique_wheels) == 1 else None
             embedded = try_embed_one_wheel(wheel_path, output_path, batch, args)
             if embedded is None:
