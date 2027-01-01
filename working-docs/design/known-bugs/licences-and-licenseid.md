@@ -328,15 +328,14 @@ entries are in
   (low).** `Foo includes libbar, used with permission of Bar Inc.` in that of a GNU
   licence, `Commercial support is available.` in that of Apache-2.0: a word counts
   there, not a phrase. In the line that says what the program does a phrase does
-  (`only for Linux`, `for non-commercial organisations`; in an HTML file a word), and a
+  (`only for Linux`, `for non-commercial organisations`), and a
   limit in other words is not seen (`commercial use requires a paid licence`, `do not
   resell`, `version 2 only if you are a student`). A holder whose name starts with such
   a word (`Cost Plus Inc`) is a near miss. None in 9,443 real texts. *Found 2026-12-31, review.*
-- [ ] **In an HTML licence file, words added in a part that may be left out are read by
-  other rules (low).** LicenseID gives no places there: an added limit counts by its
-  phrase, in any part, one in other words is not found (`You must pay.`); and a notice
-  given for two holders (LGPL-2.1), a holder `Acme Commercial Software Ltd`, or `a tool
-  for use in web servers` is a near miss. *Found 2026-12-31, review.*
+- [ ] **In an HTML licence file, a holder's name with a word of limit or use is a near
+  miss (low).** LicenseID gives no places there, so `Acme Commercial Software Ltd` or
+  `Browser Use` is not told as a name. Only what is added in a part that may be left out
+  is read from the plain text. *Found 2026-12-31, review.*
 - [ ] **A GPL-2.0 text whose notice is given for two holders is a near miss (low).**
   LicenseID takes the second notice into the address of the Free Software Foundation, a
   filled variable, not an optional part. *Found 2026-12-31, review.*

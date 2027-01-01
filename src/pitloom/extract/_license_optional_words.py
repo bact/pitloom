@@ -51,30 +51,13 @@ _LIMITS_USE: Final = re.compile(
     r"|\bforbidden\b|\bprohibited\b|\bnever (?:to )?be\b",
     re.IGNORECASE,
 )
-#: With those of :data:`_LIMITS_USE`, the phrases that tell a limit wherever they stand.
-_LIMITS_ANYWHERE: Final = re.compile(
-    r"\b(?:academic|educational|evaluation|internal|personal|private|research|study)"
-    r"(?: \w+)? (?:use|uses|purposes?)\b|\bonly (?:\w+ ){1,3}(?:can|may)\b"
-)
-
-
-def _is_limit_of_no_place(run: TextRun) -> bool:
-    """Whether *run* is a limit added to an HTML text, for which LicenseID tells no
-    place and calls all that is added "after"."""
-    if run["kind"] != "added" or run["place"] != "after" or run["start"] is not None:
-        return False
-    said = run["file_words"] or ""
-    return bool(_LIMITS_USE.search(said) or _LIMITS_ANYWHERE.search(said))
 
 
 def with_appendix(runs: Sequence[TextRun], end: int | None) -> list[TextRun]:
     """*runs*, with what is added after the terms but before *end*, where the licence
-    found in the text ends, as part of its optional ``how to apply``; and a limit
-    added to an HTML text (:func:`_is_limit_of_no_place`)."""
+    found in the text ends, as part of its optional ``how to apply``."""
 
     def is_within(run: TextRun) -> bool:
-        if _is_limit_of_no_place(run):
-            return True
         if run["place"] != "after" or end is None or run["end"] is None:
             return False
         return run["end"] < end

@@ -19,31 +19,29 @@ where a name may stand (``Neither the name of Acme (Germans excluded) nor``,
 ``Academic Use``).
 
 See also: :mod:`pitloom.extract._license_statement` (the reading that asks) and
-:mod:`pitloom.extract._license_texts_held` (the answers kept).
+:mod:`pitloom.extract._license_texts_held` (the answers kept)
+and :mod:`pitloom.extract._license_shown_words` (whether its words may be shown).
 """
 
 from __future__ import annotations
 
-import collections
-import itertools
 import logging
 import re
-from collections.abc import Iterator
 from typing import Final, NamedTuple
 
 from licenseid import LicenseDetector
 from licenseid.comparetypes import TextRun
 from licenseid.errors import InvalidInputError
 
-from pitloom.core.unkept_params import mask_spaced_beside
 from pitloom.extract._license_holder_name import without_holder_name
+from pitloom.extract._license_html_text import plain_text
 from pitloom.extract._license_optional_words import (
     with_appendix,
     without_harmless,
     without_links,
 )
+from pitloom.extract._license_shown_words import holds_secret
 from pitloom.extract._license_version_words import without_versions
-from pitloom.log_masking import masked_text
 
 _logger = logging.getLogger(__name__)
 
@@ -126,22 +124,6 @@ _LINK_WORDS: Final = re.compile(
 )
 _LINK_MARKS: Final = "<>()[].,"
 _LAYOUT: Final = re.compile(r"\s{2,}")
-#: What starts a line of a comment.
-_COMMENT_SIGNS: Final = " \t#/*;%!>|-'\".\\"
-#: The marks before the first letter or digit of a line.
-_MARKS: Final = re.compile(r"\A[\W_]+")
-_HAS_LETTER: Final = re.compile(r"[^\W_]")
-#: What ends a line of a comment, a table or a list of strings, or goes on with
-#: it on the next.
-_LINE_ENDS: Final = ("*/", "-->", "*)", "\\n", '" +')
-_LINE_END_MARKS: Final = " \t|*#\\\"'`,;"
-#: The longest tag that ends a line: ``<br />``.
-_LONGEST_TAG: Final = 6
-#: How many such signs may follow each other: ``<br>*/``.
-_MOST_ENDS: Final = 3
-#: How many characters a text may have for its words to be shown: more than the
-#: longest GNU licence with a ``#`` before each line. A longer one costs time to search.
-_LONGEST_SHOWN: Final = 50_000
 #: How many characters are shown on each side of a word of limit.
 _SHOWN_BESIDE: Final = 20
 
@@ -319,91 +301,6 @@ def _size(run: TextRun) -> int:
     return max(len(_words(run["license_text"])), len(_words(run["file_words"])))
 
 
-def _without_mark(line: str) -> str:
-    """*line* without the marks before its first letter or digit."""
-    return _MARKS.sub("", line, count=1)
-
-
-def _without_words_of_marks(line: str) -> str:
-    """*line* without the words at its start that hold no letter or digit
-    (a roff comment sign); a mark of the text (the ``=`` before a value) stays."""
-    words = line.split()
-    kept = itertools.dropwhile(lambda word: not _HAS_LETTER.search(word), words)
-    return " ".join(kept)
-
-
-def _without_end(line: str) -> str:
-    """*line* without the signs and short tags that end it, and without a last
-    word that holds no letter or digit."""
-    for _ in range(_MOST_ENDS):
-        line = line.rstrip(_LINE_END_MARKS)
-        for sign in _LINE_ENDS:
-            line = line.removesuffix(sign)
-        tag = line.rfind("<") if line.endswith(">") else -1
-        if tag >= 0 and len(line) - tag <= _LONGEST_TAG:
-            line = line[:tag]
-    line = line.rstrip(_LINE_END_MARKS)
-    rest, *last = line.rsplit(None, 1) or [""]
-    return rest if last and not _HAS_LETTER.search(last[0]) else line
-
-
-def _without_end_marks(line: str) -> str:
-    """:func:`_without_end` of *line*, without any mark after its last letter or
-    digit."""
-    line = _without_end(line)
-    return _without_mark(line[::-1])[::-1]
-
-
-def _without_shared_word(lines: list[str]) -> list[str]:
-    """*lines* without the word that most of them start with (``REM``,
-    ``dnl``); as they are when there is none."""
-    first = collections.Counter(line.split(None, 1)[0] for line in lines)
-    word, count = first.most_common(1)[0] if first else ("", 0)
-    if count * 2 <= len(lines):
-        return lines
-    return [
-        line[len(word) :] if line.split(None, 1)[0] == word else line for line in lines
-    ]
-
-
-def _forms(text: str) -> Iterator[str]:
-    """*text* as it is, then on one line in each way that its lines may be
-    joined: without what starts each (the signs of a comment, any marks, a word
-    that most lines share), with what ends it or without, with a space between
-    two or none."""
-    yield text
-    lines = [line for given in text.splitlines() if (line := given.strip())]
-    yield from _joined(lines)
-    for without in (_without_end, _without_end_marks):
-        yield from _joined([line for end in lines if (line := without(end))])
-
-
-def _joined(lines: list[str]) -> Iterator[str]:
-    """*lines* on one line, in each way of :func:`_forms`."""
-    unshared = _without_shared_word(lines)
-    ways = (
-        [line.lstrip(_COMMENT_SIGNS) for line in lines],
-        [_without_mark(line) for line in unshared],
-        [_without_words_of_marks(line) for line in unshared],
-    )
-    for way, by in itertools.product(ways, (" ", "")):
-        yield " ".join(by.join(way).split())
-
-
-def _holds_secret(text: str) -> bool:
-    """Whether what looks like a credential is masked anywhere in *text*, in one
-    of its :func:`_forms`, or the text is too long to tell. The two halves of
-    one may stand in two differences, or its name outside them, so none of the
-    words can be shown. No guarantee: one parted in an odd way (inside a line, in
-    two odd places) is not found."""
-    if len(text) > _LONGEST_SHOWN:
-        return True
-    # with a line break: a text of one line is masked as a log line, which leaves
-    # a URL with a space before its password
-    forms = dict.fromkeys(f"{form}\n" for form in _forms(text))
-    return any(mask_spaced_beside(masked_text(form)) != form for form in forms)
-
-
 def _written(text: str, run: TextRun) -> str | None:
     """The words of *text* that *run* is, as written, on one line, the first and
     the last whole, with no mark at either end. Of words where a name may stand, or
@@ -412,7 +309,7 @@ def _written(text: str, run: TextRun) -> str | None:
     start, end = run["start"], run["end"]
     if not run["file_words"]:
         return None
-    if start is None or end is None or _holds_secret(text):
+    if start is None or end is None or holds_secret(text):
         return ""
     limits = "|".join(sorted(_limits_of(run)))
     word = re.compile(rf"\b(?:{limits})\b", re.IGNORECASE)
@@ -444,6 +341,38 @@ def _uncompared(problem: str, licence: str) -> WordCheck:
     return WordCheck(problem=problem)
 
 
+def _counted(runs: list[TextRun], text: str) -> list[TextRun]:
+    """Those of *runs*, the differences of *text*, that count."""
+    counted = list(filter(is_changed_run, runs))
+    if any(run["place"] == "optional" for run in counted):
+        counted = list(filter(is_changed_run, without_harmless(runs, text)))
+    return counted
+
+
+def _counted_of_page(
+    detector: LicenseDetector, page: str, licence: str, counted: list[TextRun]
+) -> list[TextRun]:
+    """*counted*, the differences of the HTML *page* that count, or, when none stands
+    in the terms, those of an optional part of its plain text. LicenseID tells no place
+    of a page's words, and calls what is added in such a part "after" the licence."""
+    if any(run["place"] != "optional" for run in counted):
+        return counted
+    text = plain_text(page)
+    try:
+        found = detector.compare(text, licence)
+    except InvalidInputError:
+        return counted
+    if found["runs"] is None or found["end"] is None:
+        return counted
+    limits = _counted(with_appendix(found["runs"], found["end"]), text)
+    # their places are those of the plain text, not of the page
+    return [
+        {**run, "start": None, "end": None}
+        for run in limits
+        if run["place"] == "optional"
+    ]
+
+
 def word_check(detector: LicenseDetector, text: str, licence: str) -> WordCheck:
     """Compare *text* with the List text of *licence*, an id LicenseID matched
     it with. Raises what LicenseID raises but for an expression, which has no
@@ -459,12 +388,11 @@ def word_check(detector: LicenseDetector, text: str, licence: str) -> WordCheck:
     runs = found["runs"]
     if runs is None:
         return _uncompared(str(found["status"]), licence)
-    runs = with_appendix(runs, found["end"])
-    counted = list(filter(is_changed_run, runs))
-    if any(run["place"] == "optional" for run in counted):
-        counted = list(filter(is_changed_run, without_harmless(runs, text)))
-    changed = counted[0] if counted else None
     start, end = found["start"], found["end"]
+    counted = _counted(with_appendix(runs, end), text)
+    if end is None and "<" in text:
+        counted = _counted_of_page(detector, text, licence, counted)
+    changed = counted[0] if counted else None
     # the places of a text laid out anew are not those of the one given
     place = None
     if text == given and start is not None and end is not None:

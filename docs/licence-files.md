@@ -204,16 +204,12 @@ A word added, left out or changed counts. These do not:
   `library`, `package`, `project`, `server` or `toolkit`). In a part that may be left
   out (the `how to apply` after the terms of Apache-2.0 or a GNU licence), only a word
   of limit, use or purpose that is added counts (`for non-commercial use only`,
-  another licence's text). Not counted there are `no`, `must`, `except`, `price`,
-  `shall` and `unless`, which harmless sentences have; words that say which versions may be used (`version 3
-  only`, `GPLv2 only`; but `you may not use any later version` counts); the line of a
-  GNU notice that says what the program does (`a tool for use in web servers`, but not
-  `for academic use only`); and the licence's own notice given once more. In an HTML
-  file, or one that LicenseID takes for HTML by a tag in it, the place of a word is not
-  known: what is added counts wherever it stands when it is a phrase of limit (`for
-  academic use`, `only members may`, `you may not sell it`), not a word alone. Words
-  given for others of the licence count there as in any part, in the line that says what
-  the program does and in the licence's notice given once more too;
+  another licence's text), in an HTML file too. Not counted there are `no`, `must`,
+  `except`, `price`, `shall` and `unless`, which harmless sentences have; words that
+  say which versions may be used (`version 3 only`, `GPLv2 only`; but `you may not use
+  any later version` counts); the line of a GNU notice that says what the program does
+  (`a tool for use in web servers`, but not `for academic use only`); and the licence's
+  own notice given once more;
 - the address of the Free Software Foundation, old or new, a link, whatever it
   says (with a scheme, `www.` or a path; not `commercial.acme.example` alone), and
   years added; in a part that may be left out, an e-mail address too.
@@ -262,8 +258,9 @@ A near miss may also have the licence's own terms:
   NetBSD`);
 - a comment sign that is a word (`dnl`) before each line;
 - a word of limit, use or purpose in a harmless sentence of a `how to apply`
-  (`Includes code of Bar, used with permission.` in the notice of a GNU licence), or in
-  a holder's name there in an HTML file (`Acme Commercial Software Ltd`);
+  (`Includes code of Bar, used with permission.` in the notice of a GNU licence);
+- in an HTML file, or one with a closing tag of HTML (`<h1>Foo</h1>`), a holder's name
+  with a word of limit, use or purpose (`Acme Commercial Software Ltd`, `Browser Use`);
 - a licence of under 40 words (`Fair`) with any other line, such as a copyright line.
 
 Or the file holds another version, another licence too, or a list of notices. Pitloom

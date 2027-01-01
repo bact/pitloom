@@ -6,7 +6,8 @@
 """A word of limit that a licence file adds in a part which the licence lets be left
 out: the ``how to apply`` after the terms of a GNU licence or of Apache-2.0.
 
-See also: test_license_changed_words.py (the other bounds of the rule).
+See also: test_license_changed_words.py (the other bounds of the rule) and
+test_license_html_text.py (a licence file in HTML).
 """
 
 from __future__ import annotations
@@ -428,43 +429,3 @@ def test_a_run_of_no_known_place_is_as_it_was() -> None:
     """LicenseID gives none for a text in HTML."""
     run = _run("", "never", start=None, end=None)
     assert without_harmless([run], "never use it") == [run]
-
-
-_TAG = "<h1>Foo</h1>\n\n{}"
-_PAGE = "<html><body><pre>{}</pre></body></html>"
-
-
-@pytest.mark.parametrize("page", [_TAG, _PAGE], ids=["tag", "page"])
-@pytest.mark.parametrize(
-    ("licence", "words", "is_changed"),
-    [
-        ("GPL-3.0-only", "for non-commercial use only", True),
-        ("GPL-3.0-only", "Only people of Acme may use it.", True),
-        ("Apache-2.0", "for academic use only", True),
-        ("Apache-2.0", "For research purposes.", True),
-        ("Apache-2.0", "You may not sell it.", True),
-        ("Apache-2.0", "", False),
-        ("Apache-2.0", "Commercial support is available.", False),
-        ("Apache-2.0", "For personal and commercial projects.", False),
-    ],
-)
-def test_a_limit_added_in_an_html_file(
-    detector: LicenseDetector, page: str, licence: str, words: str, is_changed: bool
-) -> None:
-    """LicenseID tells no place of it: the whole phrase is looked for, not a word."""
-    text = {**_GNU, "Apache-2.0": _APACHE}[licence]
-    place = text.lower().rindex("warrant")  # in the ``how to apply``
-    text = f"{text[:place]}{words} {text[place:]}"
-    text = text.replace("<", "&lt;").replace(">", "&gt;")
-    assert word_check(detector, page.format(text), licence).is_changed is is_changed
-
-
-@pytest.mark.parametrize(
-    "fields",
-    [{"place": "before"}, {"kind": "replaced"}, {"start": 0, "end": 5}],
-    ids=["before", "replaced", "placed"],
-)
-def test_what_is_not_added_with_no_place_stays(fields: dict[str, object]) -> None:
-    given = {"kind": "added", "place": "after", "start": None, "end": None, **fields}
-    run = _run("", "academic use only", **given)
-    assert with_appendix([run], None) == [run]
