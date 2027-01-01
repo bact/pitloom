@@ -110,12 +110,12 @@ def run_timed(
             env=dict(env),
             cwd=cwd,
         )
-        sinks = Sink(sys.maxsize), Sink(sys.maxsize)
-        readers = [
-            threading.Thread(target=_read, args=(sink, stream), daemon=True)
-            for sink, stream in zip(sinks, (proc.stdout, proc.stderr), strict=True)
-        ]
         try:
+            sinks = Sink(sys.maxsize), Sink(sys.maxsize)
+            readers = [
+                threading.Thread(target=_read, args=(sink, stream), daemon=True)
+                for sink, stream in zip(sinks, (proc.stdout, proc.stderr), strict=True)
+            ]
             for reader in readers:
                 reader.start()
             status = proc.wait(LIMIT_SECONDS)

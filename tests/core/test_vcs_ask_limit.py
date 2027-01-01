@@ -17,7 +17,7 @@ from typing import Any, NoReturn
 
 import pytest
 
-from pitloom.core import _models_wheel_poetry, vcs_ask
+from pitloom.core import _models_wheel_poetry, discovery_limit, vcs_ask
 from pitloom.core._project_code import ProjectCode
 from pitloom.core.discovery_limit import (
     DiscoveryTimeoutError,
@@ -110,7 +110,7 @@ def test_the_process_of_its_own_says_that_git_did_not_answer(
         _pdm_version_process, "call_in_own_process", lambda *_a, **_k: answered
     )
     with pytest.raises(vcs_ask.RepositoryUnansweredError):
-        _pdm_version_process.resolved_in_own_process(
+        _pdm_version_process.resolved_once(
             logging.getLogger("pitloom"),
             project,
             "scm",
@@ -190,7 +190,7 @@ def test_a_timeout_of_the_project_s_own_code_is_not_git_s(
     """Where the project's code runs, a program it starts may time out: the
     resolution failed, and the version is read from elsewhere."""
     monkeypatch.setattr(pdm, "resolved", _times_out)
-    monkeypatch.setattr(pdm, "resolved_in_own_process", _times_out)
+    monkeypatch.setattr(pdm, "resolved_once", _times_out)
     data = {"tool": {"pdm": {"version": {"source": "scm"}}}}
     with caplog.at_level(logging.WARNING):
         found = pdm.resolve_pdm_dynamic_version(
@@ -257,3 +257,50 @@ def test_what_another_caller_of_pdm_backend_gets_is_unchanged(
         # pylint: disable-next=protected-access
         scm._subprocess_call(["git", "rev-parse", "HEAD"])
     assert caught.value is error
+
+
+def test_a_timeout_in_the_resolution_s_own_code_is_a_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def times_out(*_args: object) -> NoReturn:
+        raise subprocess.TimeoutExpired("project-tool", 1)
+
+    monkeypatch.setattr(pdm, "resolved", times_out)
+    asked = {
+        "project_dir": str(tmp_path),
+        "source": "scm",
+        "settings": {},
+        "code": ProjectCode.UNUSED.value,
+    }
+    answer = _pdm_version_process.resolve_asked(asked)
+    assert list(answer) == ["failed"]
+
+
+@pytest.mark.parametrize("slow", [1, 2], ids=["first-read", "second-read"])
+def test_git_s_limit_is_said_once_whichever_read_meets_it(
+    slow: int,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    calls: list[object] = []
+
+    def answers(*_args: object) -> tuple[str, dict[str, object]]:
+        calls.append(None)
+        if len(calls) == slow:
+            raise vcs_ask.RepositoryTimeoutError("git", 1, pitloom_code="over-cap")
+        return "1.2", {}
+
+    monkeypatch.setattr(pdm, "resolved", answers)
+    data = {"tool": {"pdm": {"version": {"source": "scm"}}}}
+    with discovery_limit.one_run():
+        found = [
+            pdm.resolve_pdm_dynamic_version(
+                tmp_path, data, ["version"], quiet=quiet, allow_build=False
+            )
+            for quiet in (False, True)
+        ]
+    # The first read's answer is the run's: a later one is not asked.
+    assert len(calls) == 1
+    assert found[0] == found[1]
+    assert len(_said(caplog)) == int(slow == 1)

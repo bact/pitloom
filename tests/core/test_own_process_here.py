@@ -268,7 +268,7 @@ def _raises(error: Exception) -> Any:
 
 
 def _resolved(root: Path, code: str) -> tuple[str, dict[str, Any]]:
-    return _pdm_version_process.resolved_in_own_process(
+    return _pdm_version_process.resolved_once(
         logging.getLogger("pitloom.test"),
         root,
         "file",

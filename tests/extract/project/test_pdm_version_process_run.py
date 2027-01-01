@@ -19,7 +19,7 @@ import pytest
 from pitloom.core import discovery_limit
 from pitloom.core._project_code import ProjectCode
 from pitloom.core.own_process import TooLongError
-from pitloom.extract.project import _pdm_version_process
+from pitloom.extract.project import _pdm_version_process, pdm
 
 _LOG = logging.getLogger("pitloom.tests.pdm")
 
@@ -45,7 +45,7 @@ def test_one_resolution_in_a_run(
 
     def resolve(silent: bool) -> str:
         try:
-            return _pdm_version_process.resolved_in_own_process(
+            return _pdm_version_process.resolved_once(
                 _LOG,
                 tmp_path,
                 "file",
@@ -62,3 +62,33 @@ def test_one_resolution_in_a_run(
     assert found == ["stopped" if stopped else "1.2"] * 2
     assert len(calls) == 1
     assert len(caplog.records) == int(stopped)
+
+
+@pytest.mark.parametrize("own_process", [False, True], ids=["here", "own"])
+def test_a_failure_is_the_answer_of_the_whole_run(
+    own_process: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[object] = []
+
+    def fails(*args: object, **_options: object) -> Any:
+        calls.append(args)
+        if len(calls) == 1:
+            raise OSError("once")
+        return ("1.2", {})
+
+    monkeypatch.setattr(_pdm_version_process, "call_in_own_process", fails)
+    monkeypatch.setattr(pdm, "resolved", fails)
+    with discovery_limit.one_run():
+        for quiet in (True, False):
+            with pytest.raises(OSError, match="once"):
+                _pdm_version_process.resolved_once(
+                    _LOG,
+                    tmp_path,
+                    "file",
+                    {},
+                    ProjectCode.UNUSED,
+                    own_process=own_process,
+                    over_limit="version not recorded",
+                    quiet=quiet,
+                )
+    assert len(calls) == 1
