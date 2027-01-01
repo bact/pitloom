@@ -26,6 +26,7 @@ limit.
 import logging
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 import pytest
@@ -308,8 +309,12 @@ def test_allow_build_cleanup_called_even_on_per_file_read_error(
             _cleanup,
         )
 
-    def _raise_on_open(self: Path, *args: object) -> None:
-        raise OSError("boom")
+    real_open = Path.open
+
+    def _raise_on_open(self: Path, *args: Any, **kwargs: Any) -> Any:
+        if self == real_file:
+            raise OSError("boom")
+        return real_open(self, *args, **kwargs)
 
     monkeypatch.setattr(BUILD_AND_READ, _fake_build_and_read)
     monkeypatch.setattr(Path, "open", _raise_on_open)
