@@ -285,7 +285,7 @@ SAME_NAME_LINE: Final = Line(
     level="WARNING",
     template=f"{_MEMBER}: an SBOM of the same name in another format or "
     "spelling; kept beside the new one",
-    since="0.26.0",
+    since="0.26.1",
 )
 REPLACED_LINE: Final = Line(
     level="WARNING",
