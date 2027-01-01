@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-17
-Last-Modified: 2026-11-24
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -12,6 +12,11 @@ See also: [roadmap.md](../design/roadmap.md) (feature-oriented plan).
 
 **Status (2026-09-17):** shipped on `main` via PR
 [#220](https://github.com/bact/pitloom/pull/220).
+
+Since then a pull request runs only the `platform` tests on Windows and macOS,
+and builds on Linux only, unless it has the label `test-all-os`; a push to
+`main` runs everything
+([agents-md-rationale.md](agents-md-rationale.md#tests-platform-and-ci)).
 
 ## What was built
 

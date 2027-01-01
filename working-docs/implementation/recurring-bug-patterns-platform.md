@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-20
-Last-Modified: 2026-12-31
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -250,6 +250,11 @@ that file passed the size limit; nothing was reworded in the move.
   empties it. A workflow that reads a PR label needs the `labeled` trigger in
   every workflow gating on it, and a per-run concurrency group for unrelated
   labels (#467).
+- **Run a changed test on the oldest and the newest Python before a push.**
+  From 3.14, `ZipFile.writestr("x", ...)` dates a member written by name from
+  `SOURCE_DATE_EPOCH`, so a test that sets it before 1980 fails with
+  `struct.error` on 3.14 only: write through `zipfile.ZipInfo(name)`. Seen in
+  #294 and again in #1056.
 - **A POSIX-only fixture name or URL fails on one Windows leg.** `a@b:c` is not a
   file name there, and `file://D:\x` is not a URL (#317): skip with the reason,
   keep the behaviour covered on POSIX.

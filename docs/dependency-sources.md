@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-04
-Last-Modified: 2026-12-31
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -54,9 +54,7 @@ Every route describing a project lists its own extras: a directory (`loom
 project`), an sdist, a wheel, the Hatchling build hook and the GitHub
 Action; `loom env` describes an environment, not a project, and lists
 none. The sources are `[project.optional-dependencies]`, Poetry's
-`[tool.poetry.extras]` and setuptools' `extras_require`. A Poetry
-`version`, `python` or `platform` constraint with more than 1,024 `!=` terms is
-left out, with an `over-cap` `WARNING:`, and the dependency kept. Each requirement
+`[tool.poetry.extras]` and setuptools' `extras_require`. Each requirement
 is tagged `; extra == "x"`, as a built wheel writes it, which gives the
 `hasOptionalDependency` edge and its `extras:` comment. An extra's requirement on the project
 itself (`demo[dev]` in `all`) is replaced by the requirements of the extras
@@ -84,7 +82,10 @@ constraint (`^1.0` is `>=1.0,<2.0`), `extras` (`name[a,b]`), a `git` or
 `url` source (`name @ git+https://...@rev`) and its `markers`, `python` and
 `platform` keys as one marker. Where two or more of those keys combine,
 poetry-core simplifies the joined marker and Pitloom keeps each term: the
-same environments match. A `path` dependency is skipped with a `WARNING:`
+same environments match. A `version`, `python` or `platform` constraint with
+more than 1,024 `!=` terms is left out, with an `over-cap` `WARNING:`, and the
+dependency kept; a marker too large to simplify is kept as stated, with the
+same code. A `path` dependency is skipped with a `WARNING:`
 (a local path is not portable); in the list form, only that table.
 
 `[tool.poetry]` fills what `[project]` leaves out only when the
@@ -389,9 +390,9 @@ SBOM states it as written`. The value of a `code` or `model_key` parameter is
 written as `***`, with an `INFO:` (see [What is
 masked](url-credentials.md#what-is-masked)).
 
-Every string of the SBOM is read, but prose (a README, a description or a
-licence text) for an access token such as `ghp_...` alone. What is found, the fields read, the other
-surfaces (library, build hook, Action, `embed-wheel --sbom`), the ID registry
+Every string of the SBOM is read. Prose (a README, a description or a licence
+text) is read only for an access token such as `ghp_...`. What is found, the
+fields read, the other surfaces (library, build hook, Action, `embed-wheel --sbom`), the ID registry
 and what is not detected are in [Credentials in URLs](url-credentials.md).
 
 Pitloom's own log lines also mask a credential they print (`https://***:***@host`,

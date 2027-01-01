@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-12-30
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -12,24 +12,41 @@ Use this when you want a one-off SBOM from a terminal, a Makefile target, or
 any shell script. The console script is installed as `loom` and `pitloom`;
 they run the same tool.
 
-See also: [Command line flags](cli-flags.md) for the shared flags,
-[SBOM from a Git URL](git-urls.md) for `loom project <url>` and
-`loom model <url>`,
-[SBOM from a PyPI URL](pypi-urls.md) for `loom wheel <url>`,
-`loom project <url>` and `loom generate <url>` on a PyPI project page,
-[Wheel SBOMs and PEP 770 embedding](wheel-sbom.md),
-[SBOM fragments](fragments.md) and [Loom ID registry](id-registry.md), which
-hold the `embed-wheel`, `verify-wheel`, `validate-wheel`, `merge`, `fragment`
-and `id` subcommands.
+See also: [Command line flags](cli-flags.md) for every shared flag, and
+[Messages and codes](messages.md) for the lines `loom` prints.
 
 ## Quick guide
 
 ```bash
 pip install pitloom
-loom project .     # SBOM for the Python project in the current dir
+licenseid update --source packaged   # once: to recognise LICENSE files, no network
+loom project .                       # SBOM of the Python project in the current dir
 ```
 
-`loom -h` lists the subcommands; `loom <command> -h` lists its options.
+The SBOM is written to the current directory, and its name is printed:
+`PITLOOM_SBOM_OUTPUT_PATH=<name>-<version>.spdx3.json`. `loom -h` lists the
+subcommands; `loom <command> -h` lists its options.
+
+### Which command to run
+
+| You have | Run | Read next |
+| --- | --- | --- |
+| A Python project directory, or an sdist | `loom project .` | [Generate an SBOM](#generate-an-sbom) |
+| A built wheel | `loom wheel <file>.whl` | [Wheel SBOMs](wheel-sbom.md) |
+| Built wheels that should carry their SBOM | `loom embed-wheel dist/*.whl --project-dir .` | [Embed an SBOM](wheel-sbom.md#embed-an-sbom-embed-wheel) |
+| An installed environment | `loom env` | [Generate an SBOM](#generate-an-sbom) |
+| An AI model file, or a Hugging Face model ID | `loom model <file-or-id>` (install `"pitloom[ai]"`) | [AI model formats](ai-model-formats.md) |
+| The URL of a Git repository | `loom project <url>`, or `loom model <url>` for a model in it | [SBOM from a Git URL](git-urls.md) |
+| The URL of a PyPI project page | `loom wheel <url>`, or `loom project <url>` for the sdist | [SBOM from a PyPI URL](pypi-urls.md) |
+| Any of these, kind not known | `loom generate <target> -o sbom.spdx3.json` | [Generate an SBOM](#generate-an-sbom) |
+| An SBOM to check | `loom fragment validate <file>` (install `"pitloom[validate]"`) | [Validate an SPDX 3 document](fragments-validate.md) |
+| SBOM fragments to join | `loom merge <directory>` | [SBOM fragments](fragments.md) |
+| Ids that should stay the same between SBOMs | `loom id generate <paths> -o <file>` | [Loom ID registry](id-registry.md) |
+
+To keep settings with a project, write them in `pyproject.toml`
+([Configuration](configuration.md)). To make an SBOM at every build or in CI,
+use the [Hatchling build hook](hatchling-build-hook.md) or the
+[GitHub Action](github-action.md).
 
 ## Installation
 
@@ -54,16 +71,13 @@ loom project https://gitlab.com/group/project   # a Git URL: see below
 ```
 
 A target that is the `http` or `https` URL of a Git repository, or of one of its
-web pages (a branch, tag or commit and a folder may be named), is fetched
-shallowly into a temporary directory and read as a project; `loom generate` takes
-the same URL. `loom project` reads only a project: a folder with AI model files
-and no project is refused with a hint to use `loom model <url>` or `loom
-generate <url>` ([below](#generate-an-sbom)). The repository is untrusted: its own `[tool.pitloom]` is ignored
-(`--config FILE` applies) and its own build-time code is not run. `--offline` is an
-error for it. Every redirect or change of the URL is an `INFO:` naming both URLs; a
-redirect from `https` to `http`, or a URL refused or not followed, is a `WARNING:` or `ERROR:`. See
-[SBOM from a Git URL](git-urls.md) for the URL forms, the platforms checked and
-the messages.
+web pages (a branch, tag or commit and a folder may be named), is fetched into a
+temporary directory and read as a project; `loom generate` takes the same URL.
+The repository is untrusted: its own `[tool.pitloom]` is ignored (`--config
+FILE` applies) and its own build-time code is not run. `--offline` is an error
+for it. A folder with AI model files and no project is refused with a hint to
+use `loom model <url>` or `loom generate <url>`. See [SBOM from a Git
+URL](git-urls.md) for the URL forms, the platforms checked and the messages.
 
 > **Limitation:** the per-file inventory (file list and hashes) is
 > backend-aware and accurate for Flit-core, PDM-backend, Poetry, Hatchling,
@@ -97,20 +111,19 @@ one PyPI declares, and reads it as a local wheel:
 loom wheel https://pypi.org/project/demo/1.0/ -o sbom.spdx3.json    # that release's wheel
 loom project https://pypi.org/project/demo/1.0/                     # that release's sdist
 loom generate https://pypi.org/project/demo/ -o sbom.spdx3.json     # latest release, wheel
-loom wheel https://pypi.org/project/huge/1.0/ --max-download-bytes 2147483648
 ```
 
 `loom wheel` and `loom generate` read the wheel (an Analyzed SBOM, which
-depends on where it is built); `loom project` reads the sdist (a Source SBOM).
+depends on where it is run); `loom project` reads the sdist (a Source SBOM).
 No command falls back to the other kind. The file is untrusted: nothing in it
 is run, its own `[tool.pitloom]` is ignored (`--config FILE` applies),
 `--offline` is an error and `--embed` is refused. See [SBOM from a PyPI
 URL](pypi-urls.md).
 
-To embed SBOMs in wheels, check them, or recompute a package hash, see
-[Wheel SBOMs and PEP 770 embedding](wheel-sbom.md).
-
-Generate a **Deployed SBOM** of the [active environment](metadata-provenance-dependencies.md#a-package-of-an-environment), by starting its Python; an `INFO:` line names it (under `uvx` or `pipx`, activate yours first). Past 120 seconds of listing it, no SBOM is written:
+Generate a **Deployed SBOM** of the [active
+environment](metadata-provenance-dependencies.md#a-package-of-an-environment),
+by starting its Python; an `INFO:` line names it (under `uvx` or `pipx`,
+activate yours first). Past 120 seconds of listing it, no SBOM is written:
 
 ```bash
 loom env -o env.spdx3.json
@@ -148,21 +161,14 @@ loom model https://github.com/owner/repo/blob/main/models/m.keras
 loom generate https://gitlab.com/group/project/-/tree/main/models -o model.spdx3.json
 ```
 
-The repository is fetched shallowly into a temporary directory; the SBOM is
-written to `-o` or the current directory, never into it. `--offline` is an
-error. fastText, GGUF, HDF5, ONNX and PyTorch `.pt`/`.pth` files are listed with
-name, format, hash and what the [files beside it](ai-model-formats-companion-files.md)
-state (nothing of them for GGUF), with one `INFO:`: their readers open the file with
-a C/C++ library (fastText, HDF5, ONNX), parse a pickle (PyTorch) or run a loop a
-crafted file can make very slow or very large (GGUF). Keras, Safetensors, NumPy,
-CRFsuite and PT2 files are read in full; TensorFlow Lite and Core ML `.mlmodel`
-files are memory-mapped and their weights are not parsed. Clone the
-repository and run `loom
-model <file>` on a file you trust to read the others. The same formats are
-gated in a project from a Git URL (`loom project <url>`, or `loom generate` on
-a folder with a project): each model file in its build file list is listed by
-the same rule, with one `INFO:` per SBOM; `loom project <dir>` on the clone
-reads them in full. A Git LFS pointer is an error. See [SBOM from a Git URL](git-urls.md#model-files).
+The SBOM is written to `-o` or the current directory. Keras, Safetensors, NumPy,
+CRFsuite, PT2, TensorFlow Lite and Core ML `.mlmodel` files are read as local
+ones are. fastText, GGUF, HDF5, ONNX and PyTorch `.pt`/`.pth` files are listed
+with name, format, hash and what the [files beside
+it](ai-model-formats-companion-files.md) state (nothing of them for GGUF), with
+one `INFO:`, unless `--trust-model-files` is given, for a repository you trust.
+The same holds for the models of a project read from a Git URL. `--offline` and a
+Git LFS pointer are errors. See [SBOM from a Git URL](git-urls.md#model-files).
 
 A model whose read fails (truncated, a bound exceeded, a missing extra) is
 still written as a format-only entry, with one `WARNING:` and exit 0, as a
@@ -191,7 +197,8 @@ token, is an `ERROR:` with no SBOM and exit 1 (`input-not-found/hub`; set
 `HF_TOKEN` or run `hf auth login` for a private model), and so is an ID that
 reads as a path (`acme/model.gguf`, or its first part a directory here) when the
 Hub gives no usable answer (offline, a timeout, an error status): give the
-model's URL. Another ID only loses what was not read, with a `WARNING:`. A URL of a one-part id, or a page of one (`https://hf.co/gpt2`,
+model's URL. Another ID only loses what was not read, with a `WARNING:`. A URL
+of a one-part id, or a page of one (`https://hf.co/gpt2`,
 `https://hf.co/gpt2/tree/main`), names no owner: the Hub moved such models
 under one, so it is refused before any request (`hf-url-invalid`), as is a Hub
 URL with a `.` or `..` path part. See [Hugging Face Hub
@@ -201,7 +208,7 @@ A Hugging Face **Space**, **dataset** or **kernel** is a Git repository, not a
 model: give its URL to `loom project` ([SBOM from a Git URL](git-urls.md)), or
 to `loom model` to read a model file it holds.
 
-Or let `generate` detect the target type:
+Or let `generate` detect the kind of target:
 
 ```bash
 loom generate . -o sbom.spdx3.json                           # project directory -> Source SBOM
@@ -210,10 +217,9 @@ loom generate path/to/models/ -o model.spdx3.json            # folder, no projec
 loom generate env -o env.spdx3.json                          # installed venv    -> Deployed SBOM
 ```
 
-`generate` requires `-o`/`--output`: it dispatches across several target
-types with no single natural default filename, unlike `project`/`wheel`/
-`model`/`env`. Pass `-o`, or use the target-specific command; without it,
-`-o/--output is required: a detected target has no default file name; ... [option-missing]`.
+`generate` requires `-o`/`--output`: without it, the run stops with
+`-o/--output is required: a detected target has no default file name; ... [option-missing]`
+(exit 1).
 
 #### setuptools projects (`setup.py` and `setup.cfg`)
 
@@ -266,8 +272,8 @@ Only a directory is read this way; an sdist or wheel is merged already. With
 Fill AI-model metadata gaps (licence, datasets, base model) from a local
 `README.md`/`MODEL_CARD.md`'s YAML frontmatter (read up to 1 MiB: [Size and
 count caps](ai-model-scan-limits-caps.md#size-and-count-caps)). Off by default: opt
-in with `--enrich` on `loom model`/`project`/`generate`, or run it standalone
-to produce a mergeable fragment. The card adds:
+in with `--enrich` on `loom model`/`project`/`generate` or `embed-wheel
+--project-dir`, or run it standalone to produce a mergeable fragment. The card adds:
 
 - its licence. Where the model file states another, both are declared, with a
   [conflict record](metadata-provenance-licences.md#a-model-file-and-its-card)
@@ -338,7 +344,7 @@ loom id import existing-sbom.spdx3.json -o loom-id-registry.json
 `id import` roots a new registry at `--project-dir` (default: the current
 directory), the directory the SBOM's file names are relative to; run from above
 the project without it, a later run of the project finds no file ids. `id
-generate` also takes `--namespace IRI`, `-e NAME[:TYPE]` (a file, model
+generate` also takes `--namespace IRI`, `-e`/`--entity NAME[:TYPE]` (a file, model
 or dataset that exists below `--project-dir` is stored by its path with its
 content hash, else by name; a package is `NAME@VERSION`, one release) and
 `--max-dataset-hash-bytes BYTES` (the most
@@ -350,9 +356,6 @@ command, left as it is: to keep its ids, delete it and run `loom id import`
 on the last SBOM made with it (`loom id generate` alone mints new ids). Format, flags and log lines:
 [Loom ID registry](id-registry.md); keys: [keys and content
 gates](id-registry-keys.md).
-
-Full reference, including the `--id-registry` precedence and automatic harvest
-of new ids (`--update-id-registry`): [Loom ID registry](id-registry.md).
 
 ## Useful flags
 
@@ -426,13 +429,17 @@ value with a non-printable character (tab, NBSP, ZWJ) prints quoted,
 ASCII-escaped. A catalogued stderr line ends in a stable `[code]`: see
 [Messages and codes](messages.md).
 
+Exit status: 0 when the command did its work (a `WARNING:` does not change it),
+1 on an `ERROR:`, 2 when the command line itself is refused (an unknown flag, a
+missing argument, most bad values), 130 on Ctrl-C.
+
 ### Default output file names
 
 Without `-o`, an SBOM is written to the current directory:
 
 | Command | File name |
 | --- | --- |
-| `project` (also a Git or PyPI URL) | `<name>-<version>.spdx3.json`; `<name>.spdx3.json` when the project has no version; `sbom.spdx3.json` when it has no name or version, or the result is not a safe file name (`con`). A character no file name may hold (a path separator, `:`, `"<>\|?*`, a control character, whitespace) becomes `_`. `[tool.pitloom] sbom-basename` replaces the base name. |
+| `project` (also a Git or PyPI URL) | `<name>-<version>.spdx3.json`; `<name>.spdx3.json` when the project has no version; `sbom.spdx3.json` when it has no name (most such projects are an [error](message-codes-metadata.md#project-name-missing) instead), or the result is not a safe file name (`con`). A character no file name may hold (a path separator, `:`, `"<>\|?*`, a control character, whitespace) becomes `_`. `[tool.pitloom] sbom-basename` replaces the base name. |
 | `wheel` (also a PyPI URL) | `<wheel file name>.spdx3.json`, e.g. `demo-1.0-py3-none-any.whl.spdx3.json`; with `--embed`, no file unless `-o` is given |
 | `model` | `<model file name>.spdx3.json`; for a Hugging Face model, the last segment of its ID plus `.spdx3.json` |
 | `enrich` | `<model file name>.enrich.spdx3.json` |
@@ -484,17 +491,8 @@ Moved to [Command line flags](cli-flags.md#metadata-provenance).
 
 ## See also
 
-- [Command line flags](cli-flags.md) -- the shared flags, the flags of the
-  other subcommands, and the creator and provenance flags.
-- [Wheel SBOMs and PEP 770 embedding](wheel-sbom.md) -- `embed-wheel`,
-  `verify-wheel`, `validate-wheel`, the package hash.
 - [Building a project to discover its file list](allow-build.md) -- the
   `--allow-build`/`--no-build-isolation`/`--build-timeout` reference.
 - [Dependency sources and precedence](dependency-sources.md) -- how lock
   files feed Source SBOM dependencies.
-- [SBOM fragments](fragments.md) and [Loom ID registry](id-registry.md).
 - [Python API](python-api.md) -- the same targets from Python code.
-- [Hatchling build hook](hatchling-build-hook.md) and [GitHub
-  Action](github-action.md) -- generate SBOMs at build time or in CI.
-- [AI model formats](ai-model-formats.md) -- every format `loom model`
-  supports, with install extras.

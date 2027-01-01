@@ -1,6 +1,6 @@
 ---
 Created: 2026-02-06
-Last-Modified: 2026-11-05
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -62,7 +62,6 @@ SPDX 3.0 compliant SBOMs in JSON-LD format.
 3. **SPDX 3 exporter** (`src/pitloom/export/spdx3_json.py`)
    - JSON-LD output using official bindings and SHACLObjectSet
    - Clean API for building SPDX documents and adding elements
-   - Graceful component ingestion via `spdx3.JSONLDDeserializer`
 
 4. **SBOM generator** (`src/pitloom/assemble/`)
    - `generate_project_sbom()` / `generate()` orchestrates the full pipeline
@@ -100,9 +99,7 @@ SPDX 3.0 compliant SBOMs in JSON-LD format.
      `--verbose` reporting (`cli/verbose.py`), the `id` subcommand
      (`cli/id.py`), and each subcommand's own `_run_<verb>_command()` +
      `add_parser()` (`cli/commands/*.py`, one module per subcommand) all
-     live under `cli/` -- see
-     [cli-test-coverage-roadmap.md](cli-test-coverage-roadmap.md)
-     for the per-module breakdown
+     live under `cli/` -- see [file-map.md](file-map.md)
    - User-friendly argparse-based CLI with input-centric subcommands
      (`project`, `wheel`, `model`, `env`, `merge`, `enrich`, `fragment`,
      `embed-wheel`, `verify-wheel`, `validate-wheel`, `id`)
@@ -113,11 +110,13 @@ SPDX 3.0 compliant SBOMs in JSON-LD format.
      (Source, Build, Analyzed, Deployed, Runtime per CISA April 2023 guide)
      and SPDX 3.0.1
    - `loom project` scans unbuilt source directories, `.tar.gz`/`.zip` sdist
-     archives or Git repository URLs (Source SBOM; see
-     [remote-git-ingestion.md](remote-git-ingestion.md))
-   - `loom wheel` scans built `.whl` archives (Analyzed SBOM)
-   - `loom model` scans local model files or Hugging Face repositories with
-     explicit `--offline` support (Analyzed AIBOM)
+     archives, Git repository URLs or PyPI URLs (Source SBOM; see
+     [remote-git-ingestion.md](remote-git-ingestion.md),
+     [pypi-url-targets.md](pypi-url-targets.md))
+   - `loom wheel` scans built `.whl` archives, local or at a PyPI URL (Analyzed
+     SBOM)
+   - `loom model` scans local model files and folders, Git URLs or Hugging
+     Face repositories, with explicit `--offline` support (Analyzed AIBOM)
    - `loom env` scans the active installed environment (Deployed SBOM)
    - `loom merge` stitches dynamic execution fragments (Runtime SBOM)
    - Python API harmonised 1:1 (`pitloom.generate()`,
@@ -134,13 +133,12 @@ SPDX 3.0 compliant SBOMs in JSON-LD format.
 7. **Metadata provenance tracking**
    (`src/pitloom/assemble/spdx3/provenance.py`,
    `src/pitloom/extract/project/pyproject.py`, `src/pitloom/loom.py`)
-   - Tracks source of each metadata field
-   - Records extraction method (static, dynamic, or inferred)
-   - Supports dynamic introspection via `loom.py` inspection
-   - Recorded as SPDX 3 Core `Annotation` elements
-     (structured, machine-readable JSON),
-     with the original SPDX 3 `comment` attribute kept for back-compat,
-     controlled by `[tool.pitloom.provenance]`
+   - Each value has a claim: its source, who states it, how it is known, what
+     Pitloom did, and why a value is missing
+     ([summary.md](../design/provenance-taxonomy/summary.md))
+   - Written as SPDX 3 Core `Annotation` elements (JSON) and as lines of the
+     element's `comment`: both by default, or one, by `format` of
+     `[tool.pitloom.provenance]`
    - See [working-docs/implementation/provenance/metadata-provenance.md](provenance/metadata-provenance.md)
      and [annotation-provenance.md](provenance/annotation-provenance.md)
 
@@ -150,7 +148,7 @@ SPDX 3.0 compliant SBOMs in JSON-LD format.
    - Seamlessly ingested into project SBOMs using
      `[tool.pitloom.fragment]` config
 
-### ✅ Testing (comprehensive coverage - all passing)
+### ✅ Testing
 
 1. **Model & provenance tests**
    - SPDX ID generation
@@ -172,8 +170,8 @@ SPDX 3.0 compliant SBOMs in JSON-LD format.
 
 ### ✅ Quality assurance
 
-- **Linting**: pylint 10.00/10, flake8 clean, ruff clean
-- **Type checking**: mypy -- no issues across all source files
+- **Linting**: pylint, flake8 and ruff, in CI
+- **Type checking**: mypy (strict), pyright and pyrefly, in CI
 - **Type hints**: Comprehensive type annotations throughout
 - **Documentation**: Inline docstrings for all public APIs
 

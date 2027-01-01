@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-18
-Last-Modified: 2026-11-05
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -34,12 +34,15 @@ the lowest harness complexity:
   Safetensors, etc. all share the same "arbitrary binary file the user
   points `loom model` at" threat model); GGUF was picked over the
   others because it required no fuzz-harness-side work to reach the
-  interesting code (`GGUFReader` takes a bare file path, no wrapping
+  interesting code (a bare file path, no wrapping
   container format to construct first, unlike e.g. Safetensors' header
-  framing or a wheel's ZIP structure).
+  framing or a wheel's ZIP structure). It first read through the `gguf`
+  package's `GGUFReader`; the header is now read by Pitloom's own
+  `pitloom.extract.ai_model.formats.gguf_header`. CI seeds it with the GGUF
+  fixtures and the files `fuzz/gguf_seeds.py` writes.
 - **CRFsuite header and labels**
   (`pitloom.extract.ai_model.formats.crfsuite.read_crfsuite`) -- added
-  with CRFsuite support because, unlike GGUF, the parser is Pitloom's own
+  with CRFsuite support because, unlike GGUF at the time, the parser is Pitloom's own
   code (stdlib `struct`, no third-party reader), so every offset and
   length check in it is Pitloom's to get right; CRFsuite itself checks
   almost none and segfaults on bad offsets. In memory, no temp file;

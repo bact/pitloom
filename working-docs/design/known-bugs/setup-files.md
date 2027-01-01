@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-30
-Last-Modified: 2026-12-31
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -43,7 +43,9 @@ gaps), and the
 - [ ] **A `pyproject.toml` `package-dir` hides `src` for `setup.cfg`'s `attr:`
   (S, low).** With the version in `setup.cfg`, a `package-dir` of its own in
   `pyproject.toml` and an undeclared `src/`, setuptools reads under `src`;
-  Pitloom does not. *Found 2026-12-30, from the code.*
+  Pitloom does not. *Found 2026-12-30, from the code.* With `package-dir =
+  {other = "lib"}` the version under `src` is read; no other shape was tried.
+  *Rechecked 2027-01-01, run.*
 - [ ] **An imported `attr:` module is read through a folder that a module hides
   (S, low).** On the import path, `pk.py` beside a `pk/` with no `__init__.py`
   makes the build fail for `pk.ver`; Pitloom reads `pk/ver.py`.
@@ -62,6 +64,9 @@ gaps), and the
   imported. Neither is a distribution of the environment. *Found 2026-12-31.*
 
 ## Fixed
+
+Fixed for the release in progress, with the PR. Those of a release that is out are
+in [roadmap-completed-bugs.md](../../implementation/roadmap-completed-bugs.md).
 
 - [x] **A `setup()` call that never runs gave the name and version (S-M).**
   Fixed by #1028: a function nothing names is left out; where several calls may

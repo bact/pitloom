@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-12-03
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -125,6 +125,14 @@ decorator](python-api-tracking.md) page.
 ::: pitloom.core.creation.VALID_CREATOR_TYPES
 
 ::: pitloom.core.creation.resolve_source_date_epoch
+
+## Settings
+
+::: pitloom.core.config.PitloomConfig
+
+::: pitloom.core.credential_policy.CredentialPolicy
+
+::: pitloom.core.provenance_scan_options.ProvenanceScanOptions
 
 ## Provenance configuration
 

@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-13
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -16,10 +16,9 @@ Kept as research history.
 **Status:** draft, parked for later review.
 This file exists so a human or an AI agent can pick the work
 back up later without re-deriving the research.
-**Decided 2026-11-05:** provenance annotations are off by default and a flag
-turns them on (deferred, no release set; see the "Provenance and
-source-metadata flags" item in [roadmap.md](roadmap.md)). Today they are on
-by default.
+Provenance annotations are on by default: the decision of 2026-11-05 to turn
+them off was withdrawn on 2026-12-09
+([provenance-off-by-default.md](provenance-off-by-default.md)).
 
 See [working-docs/implementation/provenance/](../implementation/provenance/)
 for the shipped provenance mechanism this vocabulary describes

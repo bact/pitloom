@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-31
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -34,11 +34,6 @@ tag; see the severity scale in the index. The fixed entries are in
   `loom fragment validate` and `loom validate-wheel`; `_libraries_quiet`
   (`cli/commands/_spdx3_validation.py`) covers the schema and shapes only.
   *Found 2026-12-25, a review.*
-- [ ] **AI model usage hint names CLI flags in library messages (S).**
-  `_USAGE_HINT` (`extract/scanner.py`) says `pass --scan-model-usage` from
-  `generate_project_sbom()` and the hook too; the setting text differs per
-  producer. Word it per surface through one helper.
-
 ### Found in review rounds, not yet prioritised
 
 - [ ] **`loom fragment validate` says nothing of a claim string whose asserter
@@ -59,9 +54,6 @@ tag; see the severity scale in the index. The fixed entries are in
   forged entry, which sanitising now blocks; ruling it out means tracking which
   side of each fold supplied the entry.
   *Found 2026-10-29, Opus review of the provenance code against evidence-levels.md.*
-- [ ] **The `--allow-build` `Build:` warning is uncoded (S).** It needs the
-  frames PR (catalogue 4).
-  *Found 2026-10-30, from #404 (model stub, catalogue 1a).*
 - [ ] **A card frontmatter that is valid YAML but no mapping is silent (S).**
   `---\n- a\n---` states none of the keys read, so nothing is said; a reader
   cannot tell it from a card without frontmatter. Kept quiet in 2b (H9).
@@ -69,12 +61,13 @@ tag; see the severity scale in the index. The fixed entries are in
 - [ ] **Wheel-member, listed requirements file and registry-unstorable-name
   lines use the unreadable family's wording for another cause (S).**
   *Found 2026-10-30, from #408 (unreadable files, catalogue 2a; 2b and later).*
-- [ ] **A symbolic-link loop counts as absent (S).** `is_missing_errno`
-  takes `ELOOP` as missing: a looping Croissant path raises the uncoded
-  `Cannot read Croissant source ...: [Errno 40] ...`, a looping card
-  directory stays quiet, while `docs/messages.md` says only an absent file
-  carries no code. For PR 3 (`input-not-found`).
-  *Found 2026-11-05, review of #444.*
+- [ ] **A symbolic-link loop counts as absent (S).** `is_missing_errno` takes
+  `ELOOP` as missing: a looping Croissant path raises the uncoded `Cannot read
+  Croissant source ...: [Errno 40] ...`, a looping card directory stays quiet,
+  while `docs/messages.md` says only an absent file carries no code. For PR 3
+  (`input-not-found`). *Found 2026-11-05, review of #444.* A looping Croissant
+  path now says `input-not-found`, as a missing one. *Rechecked 2027-01-01,
+  run; the card directory was not.*
 - [ ] **An empty name raises `ValueError` in two helpers (S).**
   `warn_lone_surrogates(file='')` and `read_card(..., name='')` raise, so a
   warning would become a failure that a catch-all swallows. No caller passes
@@ -115,13 +108,6 @@ tag; see the severity scale in the index. The fixed entries are in
   the later in RFC 8785 key order, so it depends on the character: the
   control's entry for U+202E, the literal's for a C0 control. Needs two
   such keys in one model; say the fold (a coded line) or keep both.
-  *Found 2026-12-02, review of #609.*
-- [ ] **A unification annotation keeps display controls raw (S).**
-  `build_unification_annotation` (`assemble/spdx3/provenance.py`) writes its
-  statement with `canonical_json` alone, where the `fields`, enrichment and
-  conflict statements are display-escaped. A fragment path with U+202E
-  reaches a reader as is. Escape the strings that are not an `spdxId`
-  (`unified` holds ids).
   *Found 2026-12-02, review of #609.*
 - [ ] **`drop_comment_provenance` does not look a field up as the comment
   shows it (S, latent).** `_drop_annotation_field`

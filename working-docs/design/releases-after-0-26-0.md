@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-26
-Last-Modified: 2026-12-31
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -24,10 +24,12 @@ paper are run again (2026-12-30).
 
 0.26.1 has every known security point that is small (2026-12-31); the larger
 ones, which need a design, are in 0.26.2. Core ML and OpenVINO are for 0.26.3
-(2026-12-31). Which other item goes to 0.26.3 is a proposal. See also: [roadmap.md](roadmap.md). An item with a link is
-described there.
+(2026-12-31). Which other item goes to 0.26.3 is a proposal. See also:
+[roadmap.md](roadmap.md). An item with a link is described there.
 
 ## 0.26.0: security
+
+Released 2026-12-30. Kept as the record of what was ruled; every item is done.
 
 - [x] A password in a dependency's URL is written into the SBOM, with no
   warning. *Done 2026-12-28 (#962).*
@@ -45,19 +47,21 @@ described there.
   *Done 2026-12-30 (#1006).*
 - [x] The fastText layout walk has no cap on the dictionary's entry count, so
   a hostile file is slow:
-  [ai-models-readers-and-metadata.md](known-bugs/ai-models-readers-and-metadata.md).
+  [roadmap-completed-bugs.md](../implementation/roadmap-completed-bugs.md).
   *Done 2026-12-28 (#974).*
 - [x] A long method-call chain in a script makes the usage scan slow:
-  [extraction-and-fragments.md](known-bugs/extraction-and-fragments.md).
+  [roadmap-completed-bugs.md](../implementation/roadmap-completed-bugs.md).
   *Done 2026-12-28 (#974).*
 - [x] `setup.py` and `setup.cfg` parsing may crash on a deep chain on
   Python 3.10:
-  [extraction-and-fragments.md](known-bugs/extraction-and-fragments.md).
+  [roadmap-completed-bugs.md](../implementation/roadmap-completed-bugs.md).
   *Done 2026-12-28 (#974), but for setuptools' own read of an `attr:` module.*
 - [x] A small tar can link to one licence text many times, and each is matched
   again (below, 0.26.2). *Done 2026-12-28 (#974).*
 
 ## 0.26.1: provenance and security
+
+Built, but for the last item. What a user sees of it: `CHANGELOG.md`.
 
 - [x] Licence files that gave no licence: a wheel's, a model folder's and a Hub
   model's (7.2f, 7.2g). *Done 2026-12-31 (#1042, #1046,
@@ -73,11 +77,12 @@ described there.
   [changed-licence-words-plan.md](changed-licence-words-plan.md).
 - [x] An installed package whose `METADATA` names another package:
   [installed-folder-of-two-names.md](../implementation/installed-folder-of-two-names.md).
-- [ ] The known bugs marked `0.26.1`: [known-bugs.md](known-bugs.md).
-- [ ] Security: a model name or a label shortened in the middle of a URL's
+- [x] The known bugs marked `0.26.1`: [known-bugs.md](known-bugs.md), ticked there
+  with their pull requests. *None left open, 2027-01-01.*
+- [x] Security: a model name or a label shortened in the middle of a URL's
   password is not masked:
-  [ai-models-readers-and-metadata.md](known-bugs/ai-models-readers-and-metadata.md);
-  and any point of 0.26.0 above still open.
+  [ai-models-readers-and-metadata-fixed.md](known-bugs/ai-models-readers-and-metadata-fixed.md).
+  *Done 2026-12-31 (#1040).*
 - [x] Security: a credential warning quotes the value by the place where it was
   found. *Done 2026-12-30 (#1023).*
 - [x] Speed: `loom env` asks for pipdeptree's installed version once for each run,
@@ -98,6 +103,15 @@ described there.
 - [x] An access token is told of in every string of an SBOM:
   [credential-leak-fixes-pr3-detector.md](../implementation/credential-leak-fixes-pr3-detector.md#access-tokens-in-every-string-0261).
   *Built 2026-12-31 (#1054).*
+- [x] A licence file that was not read, or that is outside the project, leaves a
+  warning and has no silent effect on the licence. *Done (#1053, #1058).*
+- [x] Archives and installed metadata that are damaged are said. *Done (#1054,
+  #1055).*
+- [x] One time limit for listing a project's files, and for each program that
+  Pitloom asks:
+  [file-discovery-time-limit.md](../implementation/file-discovery-time-limit.md).
+  *Done (#1056, #1057).*
+- [ ] LicenseID 0.11.3 required, then the release.
 
 ## 0.26.2: performance, optimisation, resources
 
@@ -144,6 +158,10 @@ described there.
 - [ ] The licence of a text no licence matches: declared, not concluded, on every
   route (owner, 2026-12-31). `MIT` followed by a line that limits its use is
   concluded `MIT` today.
+- [ ] Licences (2027-01-01): a Creative Commons licence named without its version,
+  the other licence and metadata entries marked `0.26.2`
+  ([known-bugs.md](known-bugs.md)), named add-on clauses and the PSF-2.0 text with
+  another holder's name ([roadmap.md](roadmap.md#after-0252)).
 - [ ] `mask_split_tokens` takes about 15 s for 1 MB of token prefixes that
   each end in a tab. The time is linear.
 - [ ] On Python 3.10 a package can lose its list of installed files with no

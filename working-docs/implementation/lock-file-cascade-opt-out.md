@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-11-06
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -90,11 +90,14 @@ with an explicit flag still available to cover the CLI-override case.
 
 Every no-op case -- an explicit `--use-lockfile`/`--no-use-lockfile`
 given for a target the setting doesn't apply to -- logs a `WARNING:`
-identifying itself and explaining that the override was ignored, per the
-"no silent deviations" rule: the sdist-archive case above
-(`resolve_project_with_lockfile()`), `generate()`'s env/wheel/model-file/
+(`option-no-effect`) explaining that the override was ignored, per the
+"no silent deviations" rule: an sdist archive
+(`generate_project_sbom()`), `generate()`'s env/wheel/model-file/
 Hugging-Face targets, and `enrich_model()` when called without
-`project_target`/`--project-dir`.
+`project_target`/`--project-dir`. The layer that holds the user's value
+warns, through `pitloom.core.inert_options`;
+`resolve_project_with_lockfile()` itself does not
+([config-sources.md](config-sources.md)).
 
 The Hatchling build hook is a deliberate no-op for this setting, the
 same way it already is for `[tool.pitloom] pretty`: lock/pin files are
