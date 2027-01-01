@@ -90,8 +90,10 @@ and this project adheres to
   the first 10 are counted in one line ([#1054])
 - Archive members past the first 10 with one problem are counted in one line
   ([#1054])
-- A wheel or an sdist with member names, or a tar with headers, far beyond any real
-  one's is refused (`[over-cap]`) ([#1054])
+- A wheel or an sdist with members, a size or names, or a tar with headers, far
+  beyond any real one's is refused (`[over-cap]`) ([#1054], [#1055])
+- A tar sdist that breaks off, or has a damaged header, gets a warning that files
+  may be missing (`[sdist-unreadable/no-end]`) ([#1055])
 
 ### Fixed
 
@@ -186,6 +188,10 @@ and this project adheres to
   ([#1051])
 - A tar sdist whose headers do not fit its content, or give every file one path or
   size, is refused (`[sdist-unreadable]`) ([#1054])
+- A named pipe as the `METADATA`, `RECORD` or `SOURCES.txt` of an installed package no
+  longer blocks the run; it is said as one that cannot be opened ([#1055])
+- A bzip2 or LZMA member of a wheel, `.zip` sdist or model file is read a piece at a time
+  within the caps, on every Python ([#1055])
 
 ## [0.26.0] - 2026-12-30
 
@@ -1116,6 +1122,7 @@ and this project adheres to
 [#1052]: https://github.com/bact/pitloom/pull/1052
 [#1053]: https://github.com/bact/pitloom/pull/1053
 [#1054]: https://github.com/bact/pitloom/pull/1054
+[#1055]: https://github.com/bact/pitloom/pull/1055
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#1029]: https://github.com/bact/pitloom/pull/1029

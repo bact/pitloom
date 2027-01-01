@@ -93,6 +93,7 @@ CAP_UNITS: Final = frozenset(
         "label",
         "level",
         "marker",
+        "member",
         "opcode",
         "part",
         "second",

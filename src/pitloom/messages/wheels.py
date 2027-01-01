@@ -51,10 +51,12 @@ from pitloom.messages._archive_members_say import (
 from pitloom.messages._fields_wheels import SHOWN_NAMES, exception_label
 from pitloom.messages._sdists import (
     SDIST_MEMBER_LINE,
+    SDIST_NO_END,
+    SDIST_NO_END_LINE,
     SDIST_UNOPENABLE_LINE,
     SDIST_UNREADABLE,
 )
-from pitloom.messages._sdists_say import refuse_unreadable_sdist
+from pitloom.messages._sdists_say import refuse_unreadable_sdist, warn_sdist_no_end
 from pitloom.messages._wheels import (
     ALLOW_SIGNED_NAMES,
     DIST_INFO_AMBIGUOUS,
@@ -158,6 +160,8 @@ __all__ = [
     "SDIST_MEMBER_LINE",
     "SDIST_NAME_CONFLICT",
     "SDIST_NAME_LINE",
+    "SDIST_NO_END",
+    "SDIST_NO_END_LINE",
     "SDIST_UNOPENABLE_LINE",
     "SDIST_UNREADABLE",
     "SEVERAL_MATCH_LINE",
@@ -197,5 +201,6 @@ __all__ = [
     "warn_more_members",
     "warn_dist_info",
     "warn_metadata_missing",
+    "warn_sdist_no_end",
     "warn_shared_paths",
 ]

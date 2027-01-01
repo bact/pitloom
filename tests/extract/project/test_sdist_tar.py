@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pytest
 
+from pitloom.core import archive_member_names
 from pitloom.core.archive_member_names import MAX_NAME_CHARS
 from pitloom.extract.project import _sdist_tar
 from pitloom.extract.project._sdist_scan import scan_archive
@@ -31,6 +32,7 @@ from pitloom.extract.project._sdist_tar import (
     MAX_STEP_READS,
     CheckedTarFile,
 )
+from pitloom.messages import CodedValueError
 from tests._git_http_server import git
 
 pytestmark = pytest.mark.platform
@@ -352,3 +354,48 @@ def test_a_listing_that_does_not_move_on_is_refused(
         monkeypatch.setattr(tarfile.TarFile, "next", back)
         with pytest.raises(tarfile.ReadError, match="ends before"):
             archive.next()
+
+
+@pytest.mark.parametrize(
+    ("tail", "said"),
+    [
+        (b"\0" * 2 * _BLOCK, 0),
+        (b"\0" * _BLOCK, 0),
+        (b"", 1),
+        (_file("b")[:100], 1),
+        (_file("b")[:148] + b"9" + _file("b")[149:], 1),
+    ],
+    ids=["two-blocks", "one-block", "cut", "cut-header", "bad-checksum"],
+)
+def test_a_list_that_breaks_off_is_said_once(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, tail: bytes, said: int
+) -> None:
+    path = tmp_path / "x-1.tar.gz"
+    path.write_bytes(gzip.compress(_PKG_INFO + _file("a") + tail, mtime=0))
+    scan_archive(path, root_only=True)  # for --verbose, beside a full one
+    assert not caplog.records
+    names = [file.physical_path for file in scan_archive(path).files]
+    assert names == ["PKG-INFO", "a"]
+    assert [record.getMessage() for record in caplog.records] == [
+        "ARCHIVE='x-1.tar.gz': no end-of-archive mark after the last member "
+        "read; members after it, if any, not listed"
+    ] * said
+
+
+def test_holes_count_as_unpacked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """They take no room in the tar, and are hashed as zeros."""
+    path = _sdist(tmp_path, _sparse("1000000,1", 1_000_001))
+    monkeypatch.setattr(archive_member_names, "MAX_UNPACKED_BYTES", 1_000_000)
+    with pytest.raises(CodedValueError, match="1000000-byte archive-unpacked-size"):
+        scan_archive(path)
+
+
+def test_the_size_of_a_member_counts_before_it_is_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = _sdist(tmp_path, _file("a", b"a" * 5000))
+    monkeypatch.setattr(archive_member_names, "MAX_UNPACKED_BYTES", 5000)
+    with pytest.raises(CodedValueError, match="5000-byte archive-unpacked-size"):
+        scan_archive(path)

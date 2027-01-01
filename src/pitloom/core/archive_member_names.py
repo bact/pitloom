@@ -47,9 +47,14 @@ T = TypeVar("T")
 #: Most characters of a member's name: Linux's own limit on a path, the
 #: largest of any system.
 MAX_NAME_CHARS: Final = 4096
+#: Most members of an archive, its directories and links too, and most bytes
+#: they unpack to: three and four times the most found on PyPI (62,778 of the
+#: sdist of ``homeassistant``, 2.08 GB of a wheel of ``tensorflow``).
+MAX_MEMBERS: Final = 200_000
+MAX_UNPACKED_BYTES: Final = 8 * 1024**3
 #: Most directories the names of an archive need, and most characters of
-#: their names in all: at least ten times the most of 801 wheels and 88
-#: sdists of PyPI (10,673 and 892,600, both of ``msgraph-sdk``).
+#: their names in all: at least five times the most found on PyPI (17,310 and
+#: 1,995,008, both of ``msgraph-beta-sdk``).
 MAX_DIRECTORIES: Final = 110_000
 MAX_DIRECTORY_CHARS: Final = 10_000_000
 
@@ -112,6 +117,36 @@ def checked_name(raw: str, archive_name: str) -> str:
         cap = Cap(MAX_NAME_CHARS, "character", "archive-member-name")
         raise refuse_archive_over_cap(archive_name, cap)
     return raw
+
+
+def check_size(members: int, unpacked: int, archive_name: str) -> None:
+    """Refuse an archive of *members* members that unpack to *unpacked* bytes,
+    or that has as many so far, past a cap.
+
+    Raises:
+        pitloom.messages.CodedValueError: It is over :data:`MAX_MEMBERS` or
+            :data:`MAX_UNPACKED_BYTES` (``over-cap``).
+    """
+    if members > MAX_MEMBERS:
+        cap = Cap(MAX_MEMBERS, "member", "archive-members")
+        raise refuse_archive_over_cap(archive_name, cap)
+    if unpacked > MAX_UNPACKED_BYTES:
+        cap = Cap(MAX_UNPACKED_BYTES, "byte", "archive-unpacked-size")
+        raise refuse_archive_over_cap(archive_name, cap)
+
+
+def zip_infos(zf: zipfile.ZipFile, archive_name: str) -> list[zipfile.ZipInfo]:
+    """The entries of a ZIP (wheel or ``.zip`` sdist), whose sizes are those
+    its index states: no more of a member is read
+    (:class:`~pitloom.core.bounded_zip.BoundedZipFile`).
+
+    Raises:
+        pitloom.messages.CodedValueError: They are over a cap
+            (:func:`check_size`).
+    """
+    infos = zf.infolist()
+    check_size(len(infos), sum(info.file_size for info in infos), archive_name)
+    return infos
 
 
 def checked_directories(names: Iterable[str], archive_name: str) -> set[str]:
@@ -312,6 +347,12 @@ def zip_file_members(
     on_duplicate: Callable[[str, str], Exception] | None = None,
 ) -> list[tuple[str, zipfile.ZipInfo]]:
     """:func:`file_members` for a ZIP (wheel or ``.zip`` sdist). Names come
-    from ``orig_filename``, so the result does not depend on the OS."""
-    entries = ((info.orig_filename, info.file_size, info) for info in zf.infolist())
+    from ``orig_filename``, so the result does not depend on the OS.
+
+    Raises:
+        pitloom.messages.CodedValueError: It is over a cap (``over-cap``:
+            :func:`zip_infos`, :func:`archive_members`).
+    """
+    infos = zip_infos(zf, archive_name)
+    entries = ((info.orig_filename, info.file_size, info) for info in infos)
     return file_members(entries, archive_name, logger, frame, on_duplicate=on_duplicate)

@@ -87,8 +87,9 @@ class Pointers:
         #: By the id of a place, held so that no other takes it.
         self._texts: dict[int, tuple[At, str]] = {}
 
-    def text(self, place: At) -> str:
-        """The pointer of *place*, its start when it is long."""
+    def text(self, place: At | None) -> str:
+        """The pointer of *place*, its start when it is long; ``""`` for
+        ``None``, the top."""
         steps: list[At] = []
         at: At | None = place
         while at is not None and id(at) not in self._texts:

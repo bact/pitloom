@@ -143,6 +143,7 @@ pitloom/
 │       │   ├── ai_metadata.py  # AiModelMetadata; re-exports AiModelFormat
 │       │   ├── beside_licences.py  # The licences a model card states beside the file's
 │       │   ├── archive_member_names.py # zip_file_members()/archive_members(): member -> install location
+│       │   ├── bounded_zip.py # BoundedZipFile: a ZIP to read, each member unpacked a piece at a time
 │       │   ├── build_options.py  # BuildOptions: --allow-build flags, validation, no-effect warnings
 │       │   ├── build_signals.py  # TerminationGuard: SIGTERM/SIGHUP cleanup of a build-and-read
 │       │   ├── canonical_json.py  # The one serialisation of JSON text embedded in an SBOM string

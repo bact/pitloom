@@ -80,14 +80,27 @@ distribution paths for every reader:
 - **Caps on the names** (`over-cap`, one `ERROR:` for wheels and sdists): the
   SBOM lists every parent directory by its whole name, so its size follows
   the number of directories and the characters of their names, not the
-  archive's size. Largest of 801 wheels and 88 sdists of PyPI: a name of 324 characters, 10,673
-  directories, 892,600 characters of directory names (all `msgraph-sdk`).
+  archive's size. Largest found on PyPI: a name of 324 characters
+  (`msgraph-sdk`), 17,310 directories, 1,995,008 characters of directory names (`msgraph-beta-sdk`).
   Caps: 4,096, 110,000 and 10,000,000.
+- **Caps on the members and on what they unpack to** (`over-cap`): the time and
+  the memory follow the number of files, and the time what they unpack to, not
+  the archive's size. Most found among the largest of about 190 packages of
+  PyPI: 62,778 members (the sdist of `homeassistant`; its wheel 59,915, the
+  sdist of `ansible` 58,215), 336 MB unpacked of an sdist (`ansible`), 2.08 GB
+  of a wheel (`tensorflow`). Caps: 200,000 members of any kind, 8 GiB.
+  A ZIP states both in its index, and no more of a member is read than that, a
+  piece at a time (`core/bounded_zip.py`: `zipfile` does not do so for a bzip2,
+  LZMA or Zstandard member on every Python); a tar is counted member by member
+  as it is listed, its headers and holes included, so the listing stops at the
+  cap: up to about 20 seconds. An embed counts the wheel it would write.
 - **Caps on a tar's headers** (`over-cap`, `extract/project/_sdist_tar.py`): a
   sparse member of more than 1,300 parts, 256 MiB of holes in all, 128 blocks
   or 128 KiB of headers before one member, 64 entries or 8,192 characters for
-  every member. The four forms `tar -S` writes hold 1,300 parts within the header
-  caps. Of 77,452 members of 88 sdists of
+  every member. A tar that does not end in a block of zeros is read up to
+  there and said (`sdist-unreadable/no-end`): `tarfile` stops there without an
+  error, at a cut or a damaged header alike; all 88 sdists have the block.
+  The four forms `tar -S` writes hold 1,300 parts within the header caps. Of 77,452 members of 88 sdists of
   PyPI none is sparse, no member takes over 4 blocks, and no header is for
   every member. A header that gives every member one path, link or size is
   refused as `sdist-unreadable`: no tool writes one; `git archive`'s comment,

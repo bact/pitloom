@@ -26,7 +26,8 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import IO, Final, NamedTuple
 
-from pitloom.core.archive_member_names import file_members
+from pitloom.core.archive_member_names import file_members, zip_infos
+from pitloom.core.bounded_zip import BoundedZipFile
 from pitloom.core.file_hash import DigestHasher, FileDigests, digest_fields
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.lfs_pointer import say_license_pointer
@@ -61,7 +62,11 @@ from pitloom.messages.files import (
     licence_cap_outcome,
     warn_archive_member_over_cap,
 )
-from pitloom.messages.wheels import refuse_unreadable_sdist, warn_shared_paths
+from pitloom.messages.wheels import (
+    refuse_unreadable_sdist,
+    warn_sdist_no_end,
+    warn_shared_paths,
+)
 
 log = logging.getLogger(__name__)
 
@@ -407,9 +412,11 @@ def _linked_licences(
 
 
 def _tar_entries(
-    tf: tarfile.TarFile, logger: logging.Logger | None, archive_name: str
+    tf: CheckedTarFile, logger: logging.Logger | None, archive_name: str
 ) -> Iterator[_Entry]:
     files = ((m.name, m.size, m) for m in tf.getmembers() if m.isfile())
+    if logger is not None and not tf.has_end:
+        warn_sdist_no_end(logger, archive_name)
     for name, member in file_members(files, archive_name, logger, dot_prefix_ok=True):
         yield name, functools.partial(tf.extractfile, member)
 
@@ -417,7 +424,7 @@ def _tar_entries(
 def _zip_entries(
     zf: zipfile.ZipFile, logger: logging.Logger | None, archive_name: str
 ) -> Iterator[_Entry]:
-    infos = (info for info in zf.infolist() if not is_zip_link(info))
+    infos = [i for i in zip_infos(zf, archive_name) if not is_zip_link(i)]
     files = ((info.orig_filename, info.file_size, info) for info in infos)
     for name, info in file_members(files, archive_name, logger):
         yield name, functools.partial(zf.open, info)
@@ -434,13 +441,12 @@ def _opened(
         pitloom.messages.CodedOSError: The system refuses to open or read it
             (``file-unreadable``).
         pitloom.messages.CodedValueError: It is damaged, or of another format
-            (``sdist-unreadable``), or its member names are over a cap
-            (``over-cap``).
+            (``sdist-unreadable``), or it is over a cap (``over-cap``).
     """
-    archive: zipfile.ZipFile | tarfile.TarFile
+    archive: zipfile.ZipFile | CheckedTarFile
     with _refused(sdist_path):
         if sdist_path.name.lower().endswith(".zip"):
-            archive = zipfile.ZipFile(sdist_path, "r")
+            archive = BoundedZipFile(sdist_path, "r")
         else:
             archive = CheckedTarFile.open(sdist_path, "r:*")
     with archive:

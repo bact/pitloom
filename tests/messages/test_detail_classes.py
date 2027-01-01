@@ -73,14 +73,15 @@ CASE_MODULES = (
 #: The model readers' package: a raise there is detail by where it is.
 _READERS = "src/pitloom/extract/ai_model/"
 _READER_DISPATCH = "src/pitloom/extract/ai_model/reader.py"
-#: Names that are no class of Pitloom's: ``argparse``'s, ``tarfile``'s, and a factory
-#: parameter (``archive_members(on_duplicate=...)``).
+#: Names that are no class of Pitloom's: ``argparse``'s, ``tarfile``'s,
+#: ``zipfile``'s, and a factory parameter (``archive_members(on_duplicate=...)``).
 NOT_CLASSES = frozenset(
     {
         "argparse.ArgumentError",
         "argparse.ArgumentTypeError",
         "on_duplicate",
         "tarfile.ReadError",
+        "zipfile.BadZipFile",
     }
 )
 _SHOWN = 40

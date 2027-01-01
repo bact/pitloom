@@ -309,6 +309,8 @@ _LONGER = [
         ),
         ("AKIAABCDEFGHIJKLMNOP: b", ["/comment/v"]),
         ("AKIAABCDEFGHIJKLMNOP", ["/comment/v"]),
+        (_ADDRESS, ["/comment/v"]),
+        (f"{_ADDRESS}: b", ["/comment/v"]),
     ],
 )
 def test_a_segment_no_claim_states_is_told_of_once(
@@ -414,3 +416,57 @@ def test_a_token_its_licence_text_does_not_tell_of_is_told_of_in_the_name(
     assert "/name" in [found.pointer for found in find_graph_credentials(graph)]
     with pytest.raises(ValueError, match="the SBOM is refused"):
         check_graph_credentials(graph, CredentialPolicy(refuse=True))
+
+
+_ESCAPED = "".join(f"\\u{ord(char):04x}" for char in _TOKEN)
+
+
+@pytest.mark.parametrize(
+    ("element", "pointer"),
+    [
+        ({_TOKEN: 1}, "/"),
+        ({"x": [{"y": {f"a {_TOKEN}": 1}}]}, "/x/0/y"),
+        ({"x": [{_TOKEN: 1}, {_TOKEN: 2}]}, "/x/0"),
+        ({"statement": f'{{"a": "{_ESCAPED}"}}'}, "/statement"),
+        ({"statement": f'{{"a": "{_ESCAPED}", "b": "{_TOKEN}"}}'}, "/statement"),
+    ],
+    ids=["key", "key-within", "key-of-two", "escaped", "escaped-and-not"],
+)
+def test_a_token_in_a_key_or_escaped_is_told_of_once(
+    caplog: pytest.LogCaptureFixture, element: dict[str, Any], pointer: str
+) -> None:
+    graph = [{"spdxId": "urn:0", "type": "x", "name": "n", **element}]
+    assert [found.pointer for found in find_graph_credentials(graph)] == [pointer]
+    (record,) = _said(caplog, element)
+    assert record.getMessage().startswith("URL=ghp_***: holds a credential ")
+
+
+@pytest.mark.parametrize(
+    ("weak", "every_string"),
+    [("https://h.org/x?code=abc", False), ("a", False), ("a", True)],
+    ids=["weak", "no", "given"],
+)
+def test_an_escaped_token_is_refused_beside_a_weak_value(
+    weak: str, every_string: bool
+) -> None:
+    graph = [{"spdxId": "urn:0", "statement": f'{{"u":"{weak}","a":"{_ESCAPED}"}}'}]
+    policy = CredentialPolicy(refuse=True)
+    with pytest.raises(ValueError, match="the SBOM is refused"):
+        check_graph_credentials(graph, policy, every_string=every_string)
+
+
+def test_only_the_escapes_of_a_statement_are_undone() -> None:
+    """In other text a backslash is one: a path, an expression."""
+    graph = [{"spdxId": "urn:0", "x": _ESCAPED, "description": _ESCAPED}]
+    assert not find_graph_credentials(graph)
+
+
+@pytest.mark.parametrize("every_string", [False, True], ids=["own", "given"])
+@pytest.mark.parametrize("place", ["h.org/x", "github.com/o/r"])
+def test_what_is_told_of_beside_a_weak_value_is_the_token(
+    place: str, every_string: bool
+) -> None:
+    text = f'{{"u":"ssh://git@{place}?code=abc","a":"{_ESCAPED}"}}'
+    graph = [{"spdxId": "urn:0", "statement": text}]
+    (found,) = find_graph_credentials(graph, every_string=every_string)
+    assert not found.finding.weak

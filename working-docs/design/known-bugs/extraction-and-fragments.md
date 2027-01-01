@@ -329,13 +329,12 @@ the one list.
   taken at `METADATA`'s, in silence (low).** `other-1.0.dist-info` with
   `Version: 2.0`: pip and PyPA's `installer` install such a wheel, uv refuses it.
   *Found 2026-12-30, work on [installed-folder-of-two-names.md](../../implementation/installed-folder-of-two-names.md).*
-- [ ] **A FIFO as the `METADATA` of an installed package the project needs blocks
-  the run (low).** The read in `importlib.metadata` waits for a writer.
-  *Found 2026-12-30, review of the installed folders of two names.*
-- [ ] **A damaged tar sdist can give a short file list, silently (S).** Python's
-  `tarfile` ends its list without an error at a cut on a header boundary, and
-  at a member header with a bad checksum: exit 0, no line, and the SBOM lacks
-  the later files. *Found 2026-12-30, a review.*
+- [ ] **A FIFO as the `entry_points.txt` of a package in Pitloom's own environment
+  blocks every run (low).** `rdflib` lists the entry points of all of them when
+  it is imported. *Found 2026-12-31, work on archive limits.*
+- [ ] **On Python 3.10 an unreadable `SOURCES.txt` beside an `installed-files.txt`
+  costs a package its list of files, with no line (low).** Python 3.10 reads the
+  first alone. *Found 2026-12-31, review of the archive sizes.*
 
 ## Fixed
 

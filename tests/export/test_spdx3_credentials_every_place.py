@@ -56,10 +56,13 @@ def _conflict(**data: Any) -> dict[str, str]:
     return {"type": "Annotation", "statement": statement}
 
 
-def _statement(text: str, key: str) -> dict[str, str]:
-    field = {"version": [{"source": "a", key: text}]}
+def _keyed(field: dict[str, Any]) -> dict[str, str]:
     statement = json.dumps({"schema": SCHEMA_BASE + "fields/1", "field": field})
     return {"type": "Annotation", "statement": statement}
+
+
+def _statement(text: str, key: str) -> dict[str, str]:
+    return _keyed({"version": [{"source": "a", key: text}]})
 
 
 _PLACES: dict[str, Callable[[str], dict[str, Any]]] = {
@@ -71,6 +74,8 @@ _PLACES: dict[str, Callable[[str], dict[str, Any]]] = {
     "provenance-old": lambda text: {"comment": f"Metadata provenance: version: {text}"},
     "note": lambda text: _statement(text, "note"),
     "value": lambda text: _statement(text, "value"),
+    "key": lambda text: _keyed({text: 1}),
+    "key-within": lambda text: _keyed({"version": [{"source": "a", text: "1"}]}),
     "other-statement": lambda text: {"type": "Annotation", "statement": text},
     "licence-text": lambda text: {**_LICENCE, "name": "n", _TEXT: text},
     "licence-name": lambda text: {**_LICENCE, "name": text, _TEXT: f"y\n{text}"},
