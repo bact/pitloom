@@ -379,7 +379,8 @@ SBOM_NAME_CONFLICT: Final = Message(
     code="sbom-name-conflict",
     condition="conflict",
     lines=(NAME_CLASH_LINE,),
-    summary="The build hook's SBOM file name is also, ignoring letter case (and, for the default name, the separators -, _ and .), "
+    summary="The build hook's SBOM file name is also, ignoring letter case (and, "
+    "for the default name, the separators -, _ and .), "
     "the name of an SBOM Hatchling already places under .dist-info/sboms/ "
     "(an sbom-files entry, often a 'loom project' output of the same "
     "default name): one would overwrite the other, on a case-insensitive "
