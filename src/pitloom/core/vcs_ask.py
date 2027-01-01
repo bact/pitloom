@@ -39,7 +39,11 @@ from pathlib import Path
 from typing import Any, Final, cast
 
 from pitloom.core.clone_mark import in_remote_clone
-from pitloom.core.discovery_limit import NOT_READ, FileListNotReadError
+from pitloom.core.discovery_limit import (
+    NOT_READ,
+    FileListNotReadError,
+    first_in_run,
+)
 from pitloom.core.program_lookup import path_lookup
 from pitloom.core.timed_run import run_timed, time_cap
 from pitloom.logging_config import once_path
@@ -129,16 +133,11 @@ _MSYS2_GIT: Final = (
 
 
 def say_unanswered(folder: Path, outcome: str) -> None:
-    """The one ``WARNING:`` that Git or Mercurial, asked about the repository
-    of *folder*, ran past the time limit, so that *outcome*."""
-    warn_over_cap(
-        log,
-        time_cap("version-control-query"),
-        str(folder),
-        outcome,
-        once=True,
-        key=f"{outcome}\n{once_path(str(folder))}",
-    )
+    """The one ``WARNING:`` of a run that Git or Mercurial, asked about the
+    repository of *folder*, ran past the time limit, so that *outcome*."""
+    if first_in_run(say_unanswered, once_path(str(folder)), outcome):
+        cap = time_cap("version-control-query")
+        warn_over_cap(log, cap, str(folder), outcome)
 
 
 def quiet_environ(count: str = "") -> dict[str, str]:

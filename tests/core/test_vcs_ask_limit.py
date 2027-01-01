@@ -73,11 +73,11 @@ def test_no_version_is_guessed_where_git_does_not_answer(
     quiet: bool,
 ) -> None:
     monkeypatch.setattr(vcs_ask, "run_timed", _times_out)
-    with caplog.at_level(logging.WARNING):
+    with caplog.at_level(logging.WARNING), discovery_limit.one_run():
         metadata, _config = read_pyproject(project / "pyproject.toml", quiet=quiet)
         read_pyproject(project / "pyproject.toml", quiet=quiet)
     assert metadata.version is None
-    said = _said(caplog)  # once, however often it is read; not when quiet
+    said = _said(caplog)  # once in a run, however often it reads; not when quiet
     assert [s.endswith("; version not recorded") for s in said] == [True] * (not quiet)
 
 

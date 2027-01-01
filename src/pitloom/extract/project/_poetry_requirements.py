@@ -171,7 +171,7 @@ def poetry_requirement(
     found = _converted(name, constraint, reasons, unsimplified)
     if found is not None and not quiet:
         for key in over:
-            warn_over_cap(log, CONSTRAINT_CAP, name, _LEFT_OUT[key], once=True)
+            _say_over_cap(CONSTRAINT_CAP, name, _LEFT_OUT[key])
     if found is not None and unsimplified and not quiet:
         _say_over_cap(SIMPLIFIED_MARKER_CAP, name, "its marker kept as stated")
     if skipped is None:
