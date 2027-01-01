@@ -15,12 +15,18 @@ from __future__ import annotations
 import io
 import logging
 from pathlib import Path
-from typing import Final
+from typing import Final, NoReturn
 
 from pitloom._toml_io import load_toml_bytes
-from pitloom.core.discovery_limit import first_in_run
+from pitloom.core.discovery_limit import NOT_READ, FileListNotReadError, first_in_run
 from pitloom.messages import CodedValueError, code_of
-from pitloom.messages.files import METADATA_USE, OVER_CAP, SOURCE_LINE, Cap
+from pitloom.messages.files import (
+    METADATA_USE,
+    OVER_CAP,
+    SOURCE_LINE,
+    Cap,
+    warn_over_cap,
+)
 from pitloom.messages.metadata import relay_coded_warning
 
 __all__ = [
@@ -29,7 +35,9 @@ __all__ = [
     "read_project_file",
     "read_project_text",
     "read_project_toml",
+    "refuse_file_list",
     "say_over_cap",
+    "within_cap",
 ]
 
 log = logging.getLogger(__name__)
@@ -55,6 +63,12 @@ def read_project_file(path: Path, *, use: str = METADATA_USE) -> bytes:
     """
     with path.open("rb") as handle:
         raw = handle.read(PROJECT_FILE_MAX_BYTES + 1)
+    return within_cap(raw, path, use=use)
+
+
+def within_cap(raw: bytes, path: Path, *, use: str = METADATA_USE) -> bytes:
+    """*raw*, read from the project file *path*, unless it is over the cap:
+    raises as :func:`read_project_file`."""
     if len(raw) > PROJECT_FILE_MAX_BYTES:
         raise CodedValueError(
             OVER_CAP,
@@ -91,3 +105,16 @@ def say_over_cap(exc: BaseException) -> bool:
     if first_in_run(say_over_cap, str(exc)):
         relay_coded_warning(log, exc, quiet=False)
     return True
+
+
+def refuse_file_list(path: Path) -> NoReturn:
+    """Raise where the project file *path*, over its cap, says
+    which files the project has, after an ``over-cap`` ``WARNING:``: a
+    list by another rule would pass for the project's.
+
+    Raises:
+        pitloom.core.discovery_limit.FileListNotReadError: Always.
+    """
+    cap = project_file_cap()
+    warn_over_cap(log, cap, str(path), NOT_READ)
+    raise FileListNotReadError(cap.note, pitloom_code=OVER_CAP.code) from None

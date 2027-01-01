@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any, Final, Literal
 
 from pitloom.core.discovery_limit import NOT_READ, FileListNotReadError
-from pitloom.core.project_file import project_file_cap, read_project_text
+from pitloom.core.project_file import read_project_text, refuse_file_list
 from pitloom.messages import CodedValueError
 from pitloom.messages.files import DISCOVERY_USE, OVER_CAP, Cap, warn_over_cap
 
@@ -307,9 +307,7 @@ def refuse_overlong_values(log: logging.Logger, path: Path) -> None:
     except (OSError, UnicodeDecodeError):
         return  # setuptools says it
     except CodedValueError:  # over its cap
-        whole = project_file_cap()
-        warn_over_cap(log, whole, str(path), NOT_READ)
-        raise FileListNotReadError(whole.note, pitloom_code=OVER_CAP.code) from None
+        refuse_file_list(path)
     if (cap := long_space_cap(text)) is not None:
         warn_over_cap(log, cap, str(path), NOT_READ)
         raise FileListNotReadError(cap.note, pitloom_code=OVER_CAP.code)

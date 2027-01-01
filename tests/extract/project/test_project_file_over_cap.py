@@ -16,16 +16,20 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
 from pitloom.core import _models_wheel as models_wheel
+from pitloom.core import _models_wheel_dispatch as dispatch
 from pitloom.core import project_file
 from pitloom.core.config import read_pitloom_config
 from pitloom.core.config_cascade import load_config_file
 from pitloom.core.discovery_limit import FileListNotReadError, one_run
 from pitloom.core.setup_cfg_length import refuse_overlong_values
+from pitloom.extract.lock import pdm, uv
 from pitloom.extract.project import _package_dir, read_project
+from pitloom.extract.project._pyproject_license import unread_license_file
 from pitloom.extract.project.setuptools import read_pyproject_toml
 from pitloom.extract.project.setuptools_cfg import read_setup_cfg
 from pitloom.messages import code_of
@@ -47,6 +51,21 @@ _DYNAMIC = "[project]\nname = 'demo'\ndynamic = ['version', 'dependencies']\n"
 _CFG = "[metadata]\nname = demo\nversion = 1.0\n"
 _PY = "from setuptools import setup\nsetup(name='demo', version='2.0')\n"
 _PKG_INFO = "Metadata-Version: 2.1\nName: demo\nVersion: 9.9\n"
+
+#: Of each backend what it requires, its module and how it lists ``other``.
+_LISTS = {
+    "flit": ("flit_core", "flit_core.buildapi", "[tool.flit.module]\nname='other'\n"),
+    "hatchling": (
+        "hatchling",
+        "hatchling.build",
+        "[tool.hatch.build.targets.wheel]\npackages=['other']\n",
+    ),
+    "setuptools": (
+        "setuptools",
+        "setuptools.build_meta",
+        "[tool.setuptools]\npackages=['other']\n",
+    ),
+}
 
 _Write = Callable[..., Path]
 
@@ -156,6 +175,55 @@ def test_no_file_list_is_read_past_such_a_setup_cfg(
     assert _codes(caplog) == ["over-cap"]
     write({"setup.cfg": _CFG})
     refuse_overlong_values(models_wheel.log, project / "setup.cfg")
+
+
+@pytest.mark.parametrize("backend", sorted(_LISTS))
+def test_no_file_list_is_read_past_such_a_pyproject(
+    write: _Write, caplog: pytest.LogCaptureFixture, backend: str
+) -> None:
+    """The caller gives the metadata, so nothing stopped at the file before."""
+    requires, module, table = _LISTS[backend]
+    text = (
+        f"[build-system]\nrequires = ['{requires}']\nbuild-backend = '{module}'\n"
+        f"{_STATIC}description = 'd'\n{table}"
+    )
+    project = write({"pyproject.toml": text + _FILL, "setup.py": _PY})
+    (project / "other").mkdir()
+    (project / "other" / "__init__.py").write_bytes(b"")
+    with pytest.raises(FileListNotReadError, match="byte limit 400"):
+        dispatch._discover_included_files(project)  # pylint: disable=protected-access
+    assert [record.getMessage().split("; ")[-1] for record in caplog.records] == [
+        "file list not read"
+    ]
+    write({"pyproject.toml": text})
+    # pylint: disable-next=protected-access
+    files, cleanup = dispatch._discover_included_files(project)
+    cleanup()
+    assert [file.distribution_path for file in files] == ["other/__init__.py"]
+
+
+@pytest.mark.parametrize("module", [uv, pdm])
+def test_a_lock_is_read_without_it(
+    write: _Write, caplog: pytest.LogCaptureFixture, module: ModuleType
+) -> None:
+    # pylint: disable=protected-access
+    read = module._expected_project_name if module is uv else module._declared_extras
+    text = _STATIC + "[project.optional-dependencies]\nx = []\n"
+    project = write({"pyproject.toml": text + _FILL})
+    assert not read(project)
+    assert _codes(caplog) == ["over-cap"]
+    write({"pyproject.toml": text})
+    assert read(project) == ("demo" if module is uv else {"x"})
+
+
+def test_its_licence_file_is_then_not_looked_for(write: _Write) -> None:
+    text = "[project]\nname = 'demo'\nlicense = {file = 'T'}\n"
+    pointer = "version https://git-lfs.github.com/spec/v1\noid sha256:"
+    pointer += "0" * 64 + "\nsize 9\n"
+    project = write({"pyproject.toml": text + _FILL, "T": pointer})
+    assert unread_license_file(project) is None
+    write({"pyproject.toml": text})
+    assert unread_license_file(project) is not None
 
 
 def test_it_is_said_once_in_a_run(

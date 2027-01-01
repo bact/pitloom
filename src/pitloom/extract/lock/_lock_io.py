@@ -25,6 +25,7 @@ from pitloom.core.given_file import FETCH_MAX_BYTES
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.json_encoding import parser_limit
 from pitloom.core.path_probe import is_missing_errno
+from pitloom.core.project_file import within_cap
 from pitloom.logging_config import once_path, one_line
 from pitloom.messages import code_of, relay_extra
 from pitloom.messages.files import Cap, warn_file_unreadable, warn_over_cap
@@ -184,3 +185,10 @@ def load_lock_json(lock_path: Path) -> dict[str, Any] | None:
     """:func:`load_lock_toml` for JSON (``Pipfile.lock``); a top level that
     is not an object is rejected with a ``WARNING:``."""
     return _load_lock(lock_path, json.loads)
+
+
+def load_pyproject_beside(project_dir: Path) -> dict[str, Any] | None:
+    """:func:`load_lock_toml` for the ``pyproject.toml`` of *project_dir*,
+    which a lock is read with, under the cap of a project file."""
+    path = project_dir / "pyproject.toml"
+    return _load_lock(path, lambda raw: load_toml_bytes(within_cap(raw, path)))

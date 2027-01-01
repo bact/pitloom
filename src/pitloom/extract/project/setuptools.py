@@ -73,7 +73,7 @@ from pitloom.extract.project.setuptools_py import (
     read_setup_py,
     read_setup_py_options,
 )
-from pitloom.messages import CodedFileNotFoundError, code_of
+from pitloom.messages import CodedFileNotFoundError, CodedValueError, code_of
 from pitloom.messages.files import FILE_UNREADABLE, NAME_LINE, OVER_CAP
 from pitloom.messages.metadata import (
     PROJECT_NAME_MISSING,
@@ -124,14 +124,28 @@ def read_pyproject_toml(project_dir: Path) -> dict[str, object] | None:
     resolvability) should call this once and pass the result to
     :func:`detect_build_backend` rather than each re-parsing the file.
     """
+    try:
+        return parse_pyproject_toml(project_dir)
+    except CodedValueError as exc:
+        say_over_cap(exc)
+        return None
+
+
+def parse_pyproject_toml(project_dir: Path) -> dict[str, object] | None:
+    """:func:`read_pyproject_toml`, one over its cap raised.
+
+    Raises:
+        pitloom.messages.CodedValueError: It is over its cap (``over-cap``).
+    """
     pyproject_path = project_dir / "pyproject.toml"
     try:
         return read_project_toml(pyproject_path)
+    except CodedValueError:
+        raise
     # Any ValueError: TOMLDecodeError, bytes that are not UTF-8, an integer over
     # Python's digit limit; a RecursionError: nesting too deep to parse.
     except (OSError, ValueError, RecursionError) as exc:
         reraise_internal(exc)
-        say_over_cap(exc)
         log.debug("Failed to parse %s: %s", quote_source(pyproject_path), exc)
         return None
 
