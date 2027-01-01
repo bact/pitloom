@@ -390,7 +390,8 @@ def _linked_licences(
 ) -> tuple[dict[str, list[str]], dict[str, Unread]]:
     """The members of *archive* that are read for those of *names*, its licence
     sources, that are among its *links*, each with those links (none for a
-    directory); and those that lead to no member, said, with why
+    directory); and those that lead to no member, said, with why: outside, where the
+    link leaves the project directory
     (:func:`~pitloom.extract._license_link.say_unread`)."""
     found: dict[str, list[str]] = {}
     failed: dict[str, Unread] = {}
@@ -399,7 +400,8 @@ def _linked_licences(
             continue
         try:
             with _refused(archive, name):
-                member = links.follow(name, files)
+                top = name.partition("/")[0]
+                member = links._replace(top=top).follow(name, files)
         except (UnreadLinkError, OutsideRootError) as failure:
             shown = member_file(name.split("/", 1)[1], Path(archive).name)
             is_open = holds_the_licence(name)

@@ -321,3 +321,17 @@ entries are in
 - [ ] **A card's `-or-later` beside the plain text of the GPL differs in a merge
   (low).** One run concludes it, a merge concludes none.
   *Found 2026-12-31, review.*
+- [ ] **A link of an sdist through a file to a place outside is told as dead (low).**
+  `LICENSE -> ../f/../x`, `f` a file beside `demo-1.0/`: none is concluded, as for a
+  dead link. *Found 2027-01-01, review.*
+- [ ] **A licence file outside that is not there leaves the licence open (low).**
+  `LICENSE -> ../gone` of a project, a dependency or a model folder is a dead link,
+  and `license = {file = "../gone"}` stops a directory's run, while a link out of an
+  sdist's directory or of a wheel to no member is outside and has no effect. For one
+  rule, a dead link must be followed by hand on Windows: `os.path.realpath` follows
+  one link to a missing file there. *Found 2027-01-01, review.*
+- [ ] **Corners of a licence file outside (low).** One that the system refuses
+  (`LICENSE -> ../un` of mode 000), an archive link of over 1,024 characters or to a
+  Windows drive (`C:/x`), and a directory or a pipe that `license.file` names outside
+  leave the licence open; and a file outside takes one of the 32 places of the files
+  cap. *Found 2027-01-01, review.*

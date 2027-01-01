@@ -239,8 +239,9 @@ from what its installed copy states:
 - Of the files it lists, those at the top count. With none there, or when each
   of them only points elsewhere (a line or two that name no other licence),
   those in a `LICENSES` folder count. Files in any other folder are taken for
-  another component's. A file at the top that cannot be read may be the
-  licence, so no folder is looked at in its place, and [none is
+  another component's. A file at the top that cannot be read, unless it is
+  [outside](licence-files.md#a-licence-file-that-is-not-read), may be the licence, so
+  no folder is looked at in its place, and [none is
   concluded](licence-files.md#a-licence-file-that-is-not-read).
 - A file that speaks of others (`NOTICE`, `AUTHORS`, `CONTRIBUTORS`, `CREDITS`,
   `ACKNOWLEDGEMENTS`, `THANKS`, `README`, `CHANGES`, `CHANGELOG`,
@@ -309,7 +310,7 @@ the model's own folder is another
   licence, the text is declared;
 - a licence file, or a card, that is there and
   [was not read](licence-files.md#a-licence-file-that-is-not-read): what is stated is
-  declared, and none is concluded;
+  declared, and none is concluded; a licence file outside the folder has no effect;
 - a placeholder (`other`, `unknown`) gives way to the licence that the files
   declare, with one `INFO:`.
 

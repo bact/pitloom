@@ -473,5 +473,5 @@ provenance: Pitloom does not say the package has none (`NONE`). A licence
 file that exists but cannot be read (a dangling link too), is over the 1 MiB cap, or resolves
 outside the project directory (a symlink out of it) or, for a dependency,
 outside its `.dist-info` (a `RECORD` entry with `..`), is skipped with a
-`WARNING:` naming it. Such a file can also [leave no licence
+`WARNING:` naming it. Such a file, unless it is outside, can [leave no licence
 concluded](licence-files.md#a-licence-file-that-is-not-read).
