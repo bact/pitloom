@@ -274,7 +274,8 @@ def _rewrite_wheel_archive(
                     source = original_zf.open(info, "r")
                 # A copy: opening a member to write resets the sizes and the CRC
                 # of its entry, which the reader of *source* checks.
-                with source, new_zf.open(copy.copy(info), "w") as dst:
+                entry = copy.copy(info)
+                with source, new_zf.open(entry, "w") as dst:
                     shutil.copyfileobj(
                         RefusingReader(source, name, info.orig_filename),
                         dst,
