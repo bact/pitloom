@@ -212,17 +212,17 @@ and this project adheres to
 - `embed-wheel --project-dir` warns of no Poetry dependency of the project: the
   SBOM has those of the wheel ([#1056])
 - GitHub Action: pip's install output and the Python check's reason are written
-  to the log as they are ([#000])
-- GitHub Action: long annotations are written faster ([#000])
+  to the log as they are ([#1057])
+- GitHub Action: long annotations are written faster ([#1057])
 - Git and Mercurial asked about a local repository stop after 120 seconds, with a
-  warning; no version or file list is taken from elsewhere ([#000])
+  warning; no version or file list is taken from elsewhere ([#1057])
 - `loom env` writes no SBOM when listing the environment takes over 120 seconds
-  ([#000])
-- A remote source's time and output limits hold in more cases ([#000])
+  ([#1057])
+- A remote source's time and output limits hold in more cases ([#1057])
 - A `setup.cfg` with very long runs of white space is not parsed, with a line
-  naming the cap; where it gives the metadata, the run fails ([#000])
+  naming the cap; where it gives the metadata, the run fails ([#1057])
 - A Poetry constraint with over 1,024 `!=` terms is left out, with a warning; the
-  dependency is kept ([#000])
+  dependency is kept ([#1057])
 
 ## [0.26.0] - 2026-12-30
 
@@ -1155,7 +1155,7 @@ and this project adheres to
 [#1054]: https://github.com/bact/pitloom/pull/1054
 [#1055]: https://github.com/bact/pitloom/pull/1055
 [#1056]: https://github.com/bact/pitloom/pull/1056
-[#000]: https://github.com/bact/pitloom/pull/000
+[#1057]: https://github.com/bact/pitloom/pull/1057
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#1029]: https://github.com/bact/pitloom/pull/1029

@@ -325,11 +325,11 @@ release ships.
 ### Fixed, Found in review rounds, not yet prioritised
 
 - [x] **The Action's annotation escape could be slow on bash 3.2 (S).** Fixed by
-  #000: `sed` escapes `%` in the pipeline. `scripts/action/url-credentials.sh`
+  #1057: `sed` escapes `%` in the pipeline. `scripts/action/url-credentials.sh`
   escapes only the workflow author's own values, in the shell.
 
 - [x] **A PDM version from version control that gets no answer is asked twice
-  (S).** Fixed by #000: what the first resolution gave is kept for the run.
+  (S).** Fixed by #1057: what the first resolution gave is kept for the run.
   *Found 2026-12-31, review.*
 
 - [x] **Code run while the files are listed writes to stdout (S).** Fixed by
