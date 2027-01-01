@@ -1,0 +1,190 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2027-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""A ``pyproject.toml`` or ``setup.cfg`` over the cap of a project file: an
+error where the metadata comes from it, else a ``WARNING:`` and the read goes
+on without it.
+
+See also: test_setup_py_over_cap.py (``setup.py``) and
+tests/core/test_project_file.py (the cap).
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable
+from pathlib import Path
+
+import pytest
+
+from pitloom.core import _models_wheel as models_wheel
+from pitloom.core import project_file
+from pitloom.core.config import read_pitloom_config
+from pitloom.core.config_cascade import load_config_file
+from pitloom.core.discovery_limit import FileListNotReadError, one_run
+from pitloom.core.setup_cfg_length import refuse_overlong_values
+from pitloom.extract.project import _package_dir, read_project
+from pitloom.extract.project.setuptools import read_pyproject_toml
+from pitloom.extract.project.setuptools_cfg import read_setup_cfg
+from pitloom.messages import code_of
+from tests.extract.conftest import make_hook, staged_sbom
+
+pytestmark = pytest.mark.platform
+
+_CAP = 400
+_FILL = "# " + "x" * _CAP + "\n"
+_SETUPTOOLS = (
+    "[build-system]\nrequires = ['setuptools']\n"
+    "build-backend = 'setuptools.build_meta'\n"
+)
+_HATCHLING = (
+    "[build-system]\nrequires = ['hatchling']\nbuild-backend = 'hatchling.build'\n"
+)
+_STATIC = "[project]\nname = 'demo'\nversion = '3.0'\n"
+_DYNAMIC = "[project]\nname = 'demo'\ndynamic = ['version', 'dependencies']\n"
+_CFG = "[metadata]\nname = demo\nversion = 1.0\n"
+_PY = "from setuptools import setup\nsetup(name='demo', version='2.0')\n"
+_PKG_INFO = "Metadata-Version: 2.1\nName: demo\nVersion: 9.9\n"
+
+_Write = Callable[..., Path]
+
+
+@pytest.fixture(name="write")
+def _write(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> _Write:
+    """Write the project *files* under the cap :data:`_CAP`."""
+    monkeypatch.setattr(project_file, "PROJECT_FILE_MAX_BYTES", _CAP)
+
+    def write(files: dict[str, str]) -> Path:
+        (tmp_path / "demo").mkdir(exist_ok=True)
+        (tmp_path / "demo" / "__init__.py").write_bytes(b"")
+        for name, text in files.items():
+            (tmp_path / name).write_bytes(text.encode())
+        return tmp_path
+
+    return write
+
+
+def _codes(caplog: pytest.LogCaptureFixture) -> list[str]:
+    return [getattr(record, "pitloom_code", "") for record in caplog.records]
+
+
+@pytest.mark.parametrize(
+    ("files", "named"),
+    [
+        ({"pyproject.toml": _SETUPTOOLS + _STATIC + _FILL}, "pyproject.toml"),
+        ({"pyproject.toml": _HATCHLING + _STATIC + _FILL}, "pyproject.toml"),
+        (
+            {"pyproject.toml": _SETUPTOOLS + _FILL, "setup.cfg": _CFG},
+            "pyproject.toml",
+        ),
+        ({"setup.cfg": _CFG + _FILL}, "setup.cfg"),
+        ({"setup.cfg": _CFG + _FILL, "setup.py": _PY}, "setup.cfg"),
+        ({"pyproject.toml": _SETUPTOOLS, "setup.cfg": _CFG + _FILL}, "setup.cfg"),
+    ],
+    ids=["toml", "hatch", "toml-beside-cfg", "cfg", "cfg-beside-py", "cfg-fallback"],
+)
+def test_it_is_an_error_where_the_metadata_comes_from_it(
+    write: _Write, files: dict[str, str], named: str
+) -> None:
+    with pytest.raises(ValueError, match="project-file cap") as caught:
+        read_project(write(files))
+    assert code_of(caught.value) == "over-cap"
+    assert named in str(caught.value)
+
+
+@pytest.mark.parametrize("read", [read_pitloom_config, load_config_file])
+def test_it_is_an_error_where_the_settings_come_from_it(
+    write: _Write, read: Callable[[Path], object]
+) -> None:
+    project = write({"pyproject.toml": "[tool.pitloom]\n" + _FILL})
+    with pytest.raises(ValueError, match="project-file cap") as caught:
+        read(project / "pyproject.toml")
+    assert code_of(caught.value) == "over-cap"
+
+
+@pytest.mark.parametrize(
+    ("beside", "version", "within"),
+    [
+        ({"setup.py": _PY}, "2.0", "2.0"),
+        ({"PKG-INFO": _PKG_INFO}, "9.9", "1.0"),
+        ({}, None, "1.0"),
+    ],
+    ids=["setup-py", "pkg-info", "none"],
+)
+def test_a_version_another_file_gives_for_setup_cfg_is_said(
+    write: _Write,
+    caplog: pytest.LogCaptureFixture,
+    beside: dict[str, str],
+    version: str | None,
+    within: str,
+) -> None:
+    toml = {"pyproject.toml": _SETUPTOOLS + _DYNAMIC}
+    cfg = "[metadata]\nversion = 1.0\n"
+    project = write({**toml, **beside, "setup.cfg": cfg + _FILL})
+    assert read_project(project)[0].version == version
+    assert _codes(caplog) == ["over-cap"]
+    assert caplog.records[0].levelno == logging.WARNING
+    caplog.clear()
+    write({"setup.cfg": cfg})
+    assert read_project(project)[0].version == within
+    assert "over-cap" not in _codes(caplog)
+
+
+def test_the_folders_of_setup_cfg_are_then_not_known(
+    write: _Write, caplog: pytest.LogCaptureFixture
+) -> None:
+    # pylint: disable=protected-access
+    project = write({"setup.cfg": _CFG + _FILL, "pyproject.toml": _STATIC + _FILL})
+    assert _package_dir._read_cfg(project) is None
+    assert _package_dir._read_pyproject(project) == {}
+    assert read_pyproject_toml(project) is None
+    assert _codes(caplog) == ["over-cap"] * 3
+    write({"setup.cfg": _CFG, "pyproject.toml": _STATIC})
+    assert _package_dir._read_cfg(project) is not None
+    assert _package_dir._read_pyproject(project) == read_pyproject_toml(project) != {}
+
+
+def test_no_file_list_is_read_past_such_a_setup_cfg(
+    write: _Write, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The list another rule gives would pass for the project's."""
+    project = write({"setup.cfg": _CFG + _FILL})
+    with pytest.raises(FileListNotReadError, match="byte limit 400"):
+        refuse_overlong_values(models_wheel.log, project / "setup.cfg")
+    assert _codes(caplog) == ["over-cap"]
+    write({"setup.cfg": _CFG})
+    refuse_overlong_values(models_wheel.log, project / "setup.cfg")
+
+
+def test_it_is_said_once_in_a_run(
+    write: _Write, caplog: pytest.LogCaptureFixture
+) -> None:
+    project = write({"pyproject.toml": _FILL})
+    with one_run():
+        assert read_pyproject_toml(project) is read_pyproject_toml(project) is None
+    assert _codes(caplog) == ["over-cap"]
+
+
+@pytest.mark.parametrize("end", ["\n", "\r\n", "\r"], ids=["lf", "crlf", "cr"])
+def test_the_line_ends_of_setup_cfg_are_read_as_text(write: _Write, end: str) -> None:
+    project = write({"setup.cfg": (_CFG + "description = a\n  b\n").replace("\n", end)})
+    metadata, _ = read_setup_cfg(project)
+    assert (metadata.version, metadata.description) == ("1.0", "a\nb")
+
+
+def test_a_hook_build_reads_it_whatever_its_size(
+    write: _Write, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Hatchling has read the file before the hook runs: a build that works
+    without the hook works with it, settings included."""
+    settings = "[tool.pitloom]\nsbom-basename = 'chosen'\n"
+    project = write({"pyproject.toml": _HATCHLING + _STATIC + settings + _FILL})
+    hook = make_hook(str(project), {})
+    build_data: dict[str, object] = {}
+    hook.initialize("standard", build_data)
+    staged = staged_sbom(build_data)
+    assert staged is not None and staged.name.startswith("chosen")
+    hook.finalize("standard", build_data, "")
+    assert "over-cap" not in _codes(caplog)

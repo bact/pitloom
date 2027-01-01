@@ -29,7 +29,9 @@ from pathlib import Path
 from typing import Any, Final, Literal
 
 from pitloom.core.discovery_limit import NOT_READ, FileListNotReadError
-from pitloom.messages.files import OVER_CAP, Cap, warn_over_cap
+from pitloom.core.project_file import project_file_cap, read_project_text
+from pitloom.messages import CodedValueError
+from pitloom.messages.files import DISCOVERY_USE, OVER_CAP, Cap, warn_over_cap
 
 __all__ = [
     "FILE_CHARACTERS",
@@ -295,15 +297,19 @@ def refuse_overlong_values(log: logging.Logger, path: Path) -> None:
     makes the value of every option of every section, and holds them all.
 
     Raises:
-        pitloom.core.discovery_limit.FileListNotReadError: The text or a
-            value is over a cap, as an ``over-cap`` ``WARNING:`` said.
+        pitloom.core.discovery_limit.FileListNotReadError: The file, its
+            text or a value is over a cap, as an ``over-cap`` ``WARNING:`` said.
     """
     cfg = SetupCfgParser()
     cfg.optionxform = str  # type: ignore[assignment,method-assign]  # as it does
     try:
-        text = path.read_text(encoding="utf-8")
+        text = read_project_text(path, use=DISCOVERY_USE)
     except (OSError, UnicodeDecodeError):
         return  # setuptools says it
+    except CodedValueError:  # over its cap
+        whole = project_file_cap()
+        warn_over_cap(log, whole, str(path), NOT_READ)
+        raise FileListNotReadError(whole.note, pitloom_code=OVER_CAP.code) from None
     if (cap := long_space_cap(text)) is not None:
         warn_over_cap(log, cap, str(path), NOT_READ)
         raise FileListNotReadError(cap.note, pitloom_code=OVER_CAP.code)

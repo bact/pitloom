@@ -50,7 +50,7 @@ An sdist archive's own config is read as its unpacked directory's is: the
 `[tool.pitloom]` of the `pyproject.toml` at the archive's root, else the
 `[tool:pitloom]` of its root `setup.cfg`. An invalid one fails the run,
 as a directory's does; so does one that cannot be read (`not valid TOML; ...`,
-`TOML not parsed; ...`, not UTF-8, or over 1 MiB -- a limit for archive members only). The error
+`TOML not parsed; ...`, not UTF-8, or [over 1 MiB](#large-project-files)). The error
 names the archive and member, e.g. `FILE=dist/demo-1.0.0.tar.gz:pyproject.toml:
 ...`; `--config` replaces it without
 reading it. Some keys cannot apply to an archive and are ignored without a
@@ -99,6 +99,19 @@ current directory, on every command -- unlike a target's own
 See [Options with no effect](cli.md#options-with-no-effect) for which
 flags a target given for the wrong kind warns about instead of silently
 doing nothing.
+
+### Large project files
+
+A `pyproject.toml`, `setup.cfg` or `setup.py` over 1 MiB is not read
+([`over-cap`](message-codes-files.md#over-cap)), on disk or in an sdist
+archive, nor is a `--config` file:
+
+- where the project's metadata or settings come from that file, it is an error;
+- where the file only adds to them, or helps to list the project's files, it is
+  a `WARNING:`, and the run goes on without what the file says.
+
+The Hatchling build hook reads `pyproject.toml` whatever its size, as Hatchling
+has read it by then.
 
 ## `[tool.pitloom]`
 

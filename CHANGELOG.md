@@ -24,8 +24,8 @@ and this project adheres to
 
 ### Changed
 
-- A `setup.py` over 1 MiB is not read (`[over-cap]`): an error where it alone can name
-  the project, else a `WARNING:` ([#1074])
+- A `pyproject.toml`, `setup.cfg` or `setup.py` over 1 MiB is not read (`[over-cap]`): an
+  error where the metadata comes from it, else a `WARNING:` ([#1074], [#0000])
 
 ### Fixed
 
@@ -1192,6 +1192,7 @@ and this project adheres to
 [#1074]: https://github.com/bact/pitloom/pull/1074
 [#1073]: https://github.com/bact/pitloom/pull/1073
 [#1067]: https://github.com/bact/pitloom/pull/1067
+[#0000]: https://github.com/bact/pitloom/pull/0000
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063
 [#1053]: https://github.com/bact/pitloom/pull/1053

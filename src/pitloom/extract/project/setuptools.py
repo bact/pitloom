@@ -38,11 +38,10 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from pitloom._toml_io import load_toml_file
 from pitloom.core.config import PitloomConfig
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.project import ProjectMetadata
-from pitloom.core.project_file import say_over_cap
+from pitloom.core.project_file import read_project_toml, say_over_cap
 from pitloom.core.quote_source import quote_source
 from pitloom.extract.project._pkg_info import pkg_info_version
 from pitloom.extract.project._setup_cfg_directives import (
@@ -117,7 +116,8 @@ _KNOWN_BACKEND_ALIASES = {
 
 
 def read_pyproject_toml(project_dir: Path) -> dict[str, object] | None:
-    """Parse *project_dir*'s ``pyproject.toml``, or ``None`` if missing/invalid.
+    """Parse *project_dir*'s ``pyproject.toml``, or ``None`` if missing/invalid,
+    which only one over its cap is a ``WARNING:`` for.
 
     Callers that need more than one fact out of ``pyproject.toml`` (e.g.
     both the declared build backend and setuptools' own static-config
@@ -126,11 +126,12 @@ def read_pyproject_toml(project_dir: Path) -> dict[str, object] | None:
     """
     pyproject_path = project_dir / "pyproject.toml"
     try:
-        return load_toml_file(pyproject_path)
+        return read_project_toml(pyproject_path)
     # Any ValueError: TOMLDecodeError, bytes that are not UTF-8, an integer over
     # Python's digit limit; a RecursionError: nesting too deep to parse.
     except (OSError, ValueError, RecursionError) as exc:
         reraise_internal(exc)
+        say_over_cap(exc)
         log.debug("Failed to parse %s: %s", quote_source(pyproject_path), exc)
         return None
 
