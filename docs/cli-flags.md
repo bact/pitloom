@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-30
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -152,7 +152,8 @@ Available on `project`/`generate`/`model`/`enrich`/`wheel`/`embed-wheel`/`env`
   other value exits 2, even where it has no effect.
 - `--refuse-url-credentials` (also on `merge`, `id generate` and `id import`)
   -- write no SBOM (exit 1) when a URL field value holds a credential; by
-  default the SBOM is written with one `WARNING:` per value. Same as
+  default the SBOM is written with one `WARNING:` per value (file names past the first 10 are counted in one line).
+  Same as
   `url-credentials = "refuse"` in `[tool.pitloom]`; recommended in CI.
   `--accept-url-credential FINGERPRINT` (repeatable, also on `merge`) accepts
   one such value: such a value is not refused, and is warned of more quietly. See

@@ -325,12 +325,13 @@ values pages.
   WARNING: FILE=<file>: all <number> metadata key(s) left out to fit the <limit>-byte <cap> cap [over-cap]
   ERROR: FILE=<file>: larger than the <limit>-<unit> <cap> cap <use>; not read [over-cap]
   ERROR: FILE=<file>: larger than the <limit>-<unit> <cap> cap; not downloaded [over-cap]
+  ERROR: ARCHIVE='<archive>': larger than the <limit>-<unit> <cap> cap; archive refused [over-cap]
   ERROR: the repository is larger than the <limit>-<unit> <cap> cap; git <command> was stopped [over-cap]
   ERROR: git <command> produced more than <size> [over-cap]
   WARNING: FILE=<file>: larger than the <limit>-<unit> <cap> cap <use>; not read [over-cap]
   ```
 
-- **Since**: 0.22.0; lines 3, 6-9, 14: 0.25.0; lines 4-5: 0.26.1
+- **Since**: 0.22.0; lines 3, 6-9, 15: 0.25.0; lines 4-5, 12: 0.26.1
 
 ### `over-cap/dataset-hash-size`
 

@@ -27,6 +27,8 @@ import stat
 from collections.abc import Callable
 from pathlib import Path, PurePath
 
+from pitloom.core.internal_error import reraise_internal
+
 __all__ = [
     "NAME_MAX_BYTES",
     "STAT_MISSING_ERRNOS",
@@ -34,6 +36,7 @@ __all__ = [
     "entry_is",
     "is_missing_errno",
     "is_regular_file",
+    "is_special_file",
     "names_too_long_component",
     "stat_if_present",
 ]
@@ -128,3 +131,15 @@ def is_regular_file(path: Path) -> bool:
     :func:`stat_if_present`); ``False`` for a missing or non-regular path."""
     result = stat_if_present(path)
     return result is not None and stat.S_ISREG(result.st_mode)
+
+
+def is_special_file(path: str | os.PathLike[str]) -> bool:
+    """Whether *path* is neither a regular file nor a directory: a FIFO, a
+    socket or a device, whose open or read may never end. ``False`` for a
+    missing path, or one the system refuses to look at."""
+    try:
+        mode = os.stat(path).st_mode
+    except (OSError, ValueError) as exc:  # ValueError: a NUL in it
+        reraise_internal(exc)
+        return False
+    return not (stat.S_ISREG(mode) or stat.S_ISDIR(mode))

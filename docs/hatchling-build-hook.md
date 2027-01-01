@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-11-28
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -176,7 +176,7 @@ silent); harvest ids with `loom project` instead.
 
 A URL field of the SBOM that holds a credential does not fail the build by
 default: the SBOM is written as it is, with one `WARNING:` per value that ends
-with how to refuse it:
+with how to refuse it (file names past the first 10 are counted in one line):
 
 ```text
 WARNING: URL=https://example.org/?token=***: holds a credential (https://spdx.org/spdxdocs/demo-3d1e...#Package-1 /software_downloadLocation, sha256:3f62f6937a192ae3); the SBOM states it as written; remove it from the source, or refuse such values with [tool.pitloom] url-credentials = "refuse" [credentials-unsafe/written]

@@ -36,6 +36,7 @@ from packaging.utils import NormalizedName, canonicalize_name
 from packaging.version import Version
 
 from pitloom.core.archive_member_names import zip_file_members
+from pitloom.core.bounded_zip import BoundedZipFile
 from pitloom.core.given_path import TypedPath
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_probe import is_directory_error, is_missing_errno
@@ -198,7 +199,9 @@ def wheel_members(
     shorter name that may be another member's.
 
     Raises:
-        WheelRefused: Two members have the same name, or a name holds a NUL.
+        WheelRefused: Two members have the same name, a name holds a NUL, or
+            the members, their size or their names are over a cap
+            (``over-cap``).
     """
     for info in zf.infolist():
         if "\0" in info.orig_filename:
@@ -234,7 +237,7 @@ def open_wheel_zip(path: Path, *, name: Path | str | None = None) -> zipfile.Zip
     given = Path(path if name is None else name)
     require_wheel_path(given)
     try:
-        return zipfile.ZipFile(path, "r")
+        return BoundedZipFile(path, "r")
     except OSError as exc:
         if is_missing_errno(exc) or is_directory_error(exc, path):
             raise input_not_found("wheel file", given) from None

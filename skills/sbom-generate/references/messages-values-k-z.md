@@ -49,6 +49,7 @@ prefix uses.
 | `<missing-extras>` | the extras a self-reference names that the project does not declare, sorted, comma-separated, each on one line, a URL's credentials masked, cut to 120 characters (`...` after it when cut), in quotes, escaped when it holds a control character |
 | `'<model>'` | a model by the name it is shown under: one with no file (a Hugging Face model, a library caller's model), or the file name a Python file mentions, in quotes, a URL's credentials masked, cut to 500 characters with `...` before the closing quote, escaped when it holds a control character |
 | `<module>` | the Python module Pitloom imports for the step (`h5py`) |
+| `<more>` | how many more archive members or file names have the same problem |
 | `<name>` | the input as Pitloom names it (a path, a field, a dataset, the start of a requirement), a `setup()` keyword or a name a file declares; in quotes, escaped, when it holds a control character |
 | `<namespace>` | a document namespace IRI, as an ID registry file or an SBOM states it, a URL's credentials masked; in quotes, escaped, when it holds a control character |
 | `<why>` | why a text cannot be a document namespace: `must not contain '#'`, `is not an absolute IRI (a scheme is needed, as in https://example.org/ns)`, `has a character an IRI cannot hold`, `holds user information, a secret query value or an access token, or a query nested or encoded too deeply to read` |
