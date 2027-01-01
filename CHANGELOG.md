@@ -29,7 +29,7 @@ and this project adheres to
 - A word of limit added in an optional part of a licence's text (the `how to apply`), or
   another licence's text there, leaves none concluded ([#1077])
 - `loom project` starts up to 0.6 s sooner: the process that lists the files imports
-  only what it needs ([#000])
+  only what it needs ([#1079])
 
 ### Fixed
 
