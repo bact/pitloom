@@ -341,7 +341,9 @@ entries are in
   licence, `Commercial support is available.` in that of Apache-2.0: a word counts
   there, not a phrase. In the line that says what the program does a phrase does
   (`only for Linux`, `for non-commercial organisations`; in an HTML file a word), and a
-  limit in other words is not seen (`commercial use requires a paid licence`). None in 9,443 real texts. *Found 2026-12-31, review.*
+  limit in other words is not seen (`commercial use requires a paid licence`, `do not
+  resell`, `version 2 only if you are a student`). A holder whose name starts with such
+  a word (`Cost Plus Inc`) is a near miss. None in 9,443 real texts. *Found 2026-12-31, review.*
 - [ ] **In an HTML licence file, words added in the `how to apply` are read by other
   rules (low).** `For academic use only.` in a paragraph of its own is not found; a
   notice given for two holders (LGPL-2.1), or `a tool for use in web servers`, is a near

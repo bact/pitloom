@@ -24,7 +24,14 @@ __all__ = ["with_appendix", "without_harmless", "without_links"]
 _WORD: Final = re.compile(r"[^\W_]+")
 #: So many words in a row, found twice, are one passage given twice.
 _PASSAGE: Final = 12
-_LINK: Final = re.compile(r"\b(?:https?|ftp)://[^\s<>()\[\]\"']+", re.IGNORECASE)
+#: What may be a link: characters in a row, without the brackets or quotes about it.
+_TOKEN: Final = re.compile(r"[^\s<>()\[\]\"']+")
+#: A link: with a scheme, an e-mail address (``git@host:...`` too), or with none
+#: (``www.acme.example``, ``acme.example/use``; not ``and/or``, nor ``2.0/only``).
+_LINK: Final = re.compile(
+    r"(?:https?|ftp)://|mailto:|www\.|[\w.+-]+@[\w-]|(?:[\w-]+\.)+[a-z]{2,}[:/][^\s]",
+    re.IGNORECASE,
+)
 #: What the notice of a GNU licence goes on with after its copyright lines.
 _NOTICE: Final = re.compile(r"\bis free software[:;,]?\s+you can redistribute\b")
 _COPYRIGHT: Final = re.compile(r"\bcopyright\b|\(c\)|\xa9", re.IGNORECASE)
@@ -123,7 +130,7 @@ def without_harmless(runs: Sequence[TextRun], text: str) -> list[TextRun]:
                 for place in found:
                     repeated[place + word] = True
     starts = [word.start() for word in words]
-    links = [link.span() for link in _LINK.finditer(text)]
+    links = [t.span() for t in _TOKEN.finditer(text) if _LINK.match(t[0])]
     for line in _program_lines(text) + links:
         for place in range(*(bisect.bisect_left(starts, at) for at in line)):
             repeated[place] = True
@@ -142,7 +149,9 @@ def without_harmless(runs: Sequence[TextRun], text: str) -> list[TextRun]:
 
 def without_links(text: str) -> str:
     """*text* with a space for each character of its links."""
-    return _LINK.sub(lambda link: " " * len(link[0]), text)
+    return _TOKEN.sub(
+        lambda token: " " * len(token[0]) if _LINK.match(token[0]) else token[0], text
+    )
 
 
 def _cut_to(run: TextRun, words: Sequence[re.Match[str]]) -> TextRun:
