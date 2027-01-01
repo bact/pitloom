@@ -1,6 +1,6 @@
 ---
 # Created: 2026-07-05
-# Last-Modified: 2026-12-25
+# Last-Modified: 2027-01-01
 # SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
@@ -23,7 +23,7 @@ description: >-
   credential"/"holds a credential". Checking: sbom-validate.
 license: Apache-2.0
 compatibility: >-
-  Requires a shell, Python 3.10+ and pitloom >= 0.26.0 (pip, uvx
+  Requires a shell, Python 3.10+ and pitloom >= 0.26.1 (pip, uvx
   or pipx). AI model targets need pitloom[ai] (or a
   format extra such as pitloom[gguf]); --allow-build needs pitloom[build];
   --content-type needs pitloom[content-type]. Needs network access to
@@ -43,8 +43,8 @@ Triggers on natural-language requests (see the description) or explicitly
 with `/sbom-generate [target]` (`/pitloom:sbom-generate` via the Claude Code
 plugin; `$sbom-generate` in Codex). `target` is optional: a project
 directory, sdist/wheel path, local model file or folder, Hugging Face model
-ID, `http(s)` Git URL or PyPI project URL (default: the current directory). For more recipes
-(multiple creators, a capped real build), read `references/examples.md`.
+ID, `http(s)` Git URL or PyPI project URL (default: the current directory). For more
+recipes, read `references/examples.md`.
 
 ## Hard rules
 
@@ -64,9 +64,9 @@ ID, `http(s)` Git URL or PyPI project URL (default: the current directory). For 
 
 ## Requirements
 
-- Python >= 3.10 and **pitloom >= 0.26.0**:
-  `pip install "pitloom>=0.26.0"`, or run ephemeral via `uvx`/`pipx`. Extras
-  take the floor after the extra: `"pitloom[ai]>=0.26.0"`.
+- Python >= 3.10 and **pitloom >= 0.26.1**:
+  `pip install "pitloom>=0.26.1"`, or run ephemeral via `uvx`/`pipx`. Extras
+  take the floor after the extra: `"pitloom[ai]>=0.26.1"`.
 - AI model targets, and any project or wheel that ships model files, need
   the `ai` extra (`pitloom[ai]`) or a format-specific one
   (`pitloom[gguf]`, `pitloom[huggingface_hub]`, ...; see
@@ -93,14 +93,14 @@ POSIX shell; on Windows use `python` or `py` for `python3` and PowerShell
 equivalents (PowerShell 5.1 has no `&&`: one command per line):
 
 ```bash
-uvx --from "pitloom>=0.26.0" loom generate <target> -o sbom.spdx3.json
-pipx run --spec "pitloom>=0.26.0" loom generate <target> -o sbom.spdx3.json
+uvx --from "pitloom>=0.26.1" loom generate <target> -o sbom.spdx3.json
+pipx run --spec "pitloom>=0.26.1" loom generate <target> -o sbom.spdx3.json
 ```
 
 Install normally only if neither `uv` nor `pipx` is available:
 
 ```bash
-pip install "pitloom>=0.26.0"
+pip install "pitloom>=0.26.1"
 loom generate <target> -o sbom.spdx3.json
 ```
 
@@ -213,7 +213,7 @@ user"), explain it for their wheel, and ask before adding
 command to re-run). No signature file: embed without asking.
 
 A wheel Pitloom cannot read or place is refused (an `ERROR:` ending `; wheel
-refused` and a `[code]`, nothing written); one `wheel`/`generate` cannot
+refused` or `; archive refused` and a `[code]`; nothing written); one `wheel`/`generate` cannot
 identify (no single own `.dist-info`, no `METADATA`) only warns (`identity
 unknown`). Report either and read `references/known-limitations-wheels.md`
 ("Refused wheels and unknown identity").

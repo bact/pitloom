@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-05
-Last-Modified: 2026-11-05
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -69,8 +69,9 @@ other two.
   internal/dev one), so a real version lets `claude plugin list`/`details`
   show something meaningful instead of a raw git commit SHA, and lets
   `claude plugin tag` cut a matching `pitloom--v<version>` release tag.
-  Bump it whenever `skills/` or `plugin.json` changes in a user-visible
-  way.
+  It always equals Pitloom's own version
+  (`scripts/check_version_consistency.py`, run by `version-consistency.yml`),
+  so it moves with a Pitloom release, not on its own.
 - `.claude-plugin/marketplace.json`'s single plugin entry uses
   `"source": "./"`, the standard self-hosting pattern when the plugin
   lives in the same repository as the marketplace that lists it. The

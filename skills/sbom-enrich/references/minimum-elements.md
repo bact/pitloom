@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-12
-Last-Modified: 2026-12-25
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -121,7 +121,7 @@ checked with `loom model`/`loom project` and `sbomcheck -c fsct3` on
 | COMP-004 | Unique Identifier | `software_packageUrl`, `software_contentIdentifier` or a packageUrl/cpe/swid/swhid/gitoid `externalIdentifier` | fills (a PURL on every dependency, a main package with a known version and a hashed model file, a `swhid` on the main element from a Git URL; a dataset needs an http(s) download URL) | yes |
 | COMP-005 | Cryptographic Hash | `verifiedUsing` | see CISA's hash row | no |
 | COMP-006 | Relationship (per component, with completeness) | -- | Pitloom writes no `completeness` | no |
-| COMP-007 | License | `hasConcludedLicense` only (not `NoAssertionLicense`) | the main package's when one of its sources (metadata, `LICENSE`, `CITATION.cff`, `codemeta.json`) declares an SPDX licence, none disagrees and no licence file is unclear (`license-ambiguous/...`) or unread (`over-cap`, `license-lfs-pointer`, `file-unreadable`, `license-unreadable`; one outside the project has no effect); two that disagree are both declared and none is concluded (fix the source, or conclude one by fragment); a licence text is read only with the LicenseID database (`licenseid update --source packaged`); a dependency's by the same rule, from its installed metadata, else its installed licence files, else PyPI: `missing` for one that states none, only text that names no SPDX licence (`BSD`), or two that differ (a `conflict` annotation on it): show the user both and conclude the one they pick by fragment, never one of your own choice; a model's by the same rule, from the model file or the Hub card and the licence files of its folder or Hub repository; a dataset's is declared only, so `missing`: the user can conclude one by fragment | yes |
+| COMP-007 | License | `hasConcludedLicense` only (not `NoAssertionLicense`) | the main package's when one of its sources (metadata, `LICENSE`, `CITATION.cff`, `codemeta.json`) declares an SPDX licence, none disagrees and no licence file is unclear (`license-ambiguous/...`; a file of several texts that holds every licence stated does not stop it) or unread (`over-cap`, `license-lfs-pointer`, `file-unreadable`, `license-unreadable`; one outside the project has no effect); two that disagree are both declared and none is concluded (fix the source, or conclude one by fragment); a licence text is read only with the LicenseID database (`licenseid update --source packaged`); a dependency's by the same rule, from its installed metadata, else its installed licence files, else PyPI: `missing` for one that states none, only text that names no SPDX licence (`BSD`), or two that differ (a `conflict` annotation on it): show the user both and conclude the one they pick by fragment, never one of your own choice; a model's by the same rule, from the model file or the Hub card and the licence files of its folder or Hub repository; a dataset's is declared only, so `missing`: the user can conclude one by fragment | yes |
 | COMP-008 | Copyright Notice | `software_copyrightText` (`NOASSERTION` counts as missing) | the main package when its licence files carry copyright lines (else `NOASSERTION`); a dependency when its installed copy's licence files do; a model or dataset none | yes |
 
 ## CISA 2026 (current baseline; 10 metadata + 7 component fields + 6 practices)
@@ -209,5 +209,5 @@ outcomes, and what to do per `missing` rule: `minimum-elements-workflow.md`
 ("Cross-check with the checker"). It is optional and never replaces the
 mandatory `sbom-validate` pass
 (<https://github.com/bact/pitloom/blob/main/skills/sbom-validate/SKILL.md>;
-minimal fallback: `pip install "pitloom[validate]>=0.26.0"` then
+minimal fallback: `pip install "pitloom[validate]>=0.26.1"` then
 `loom fragment validate <file>`).

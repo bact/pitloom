@@ -68,9 +68,10 @@ To run a part by hand: `pytest tests/ -m "not network" --shard 2/4`.
 
 ## Measurements
 
-Wall-clock is the slowest leg of `test.yml`, the Windows one. CI times
-vary about +/-25 % between identical runs (main's Ubuntu 3.14 pytest step:
-97-160 s), so a single run cannot show a pytest change below that.
+Wall-clock is the slowest leg of `test.yml`, then the Windows one (every leg
+ran every test). CI times vary about +/-25 % between identical runs (main's
+Ubuntu 3.14 pytest step: 97-160 s), so a single run cannot show a pytest change
+below that.
 
 | Change | Measured | Where |
 |---|---|---|
@@ -124,5 +125,7 @@ wall is about a quarter with 4 workers):
 - Step times per job: `gh run view <id> --json jobs`.
 - Per-test times: `gh run download <id> --pattern 'pytest-junit-*'`, then
   sum `testcase/@time` by file or category; compare legs on the tests
-  they share (Windows skips about 240 more).
+  they share, from a run with every test on each system (a pull request with the
+  label `test-all-os`; without it, Windows and macOS run only the `platform`
+  tests).
 - Order dependence: rerun the suite with `-n 2`, `-n 4`, `-n 8`.

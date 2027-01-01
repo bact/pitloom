@@ -18,9 +18,11 @@ and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Full release notes: <https://github.com/bact/pitloom/releases>
-- Commit history: <https://github.com/bact/pitloom/compare/v0.26.0...HEAD>
+- Commit history: <https://github.com/bact/pitloom/compare/v0.26.1...HEAD>
 
 ## [Unreleased]
+
+## [0.26.1] - 2027-01-01
 
 ### Added
 
@@ -57,8 +59,9 @@ and this project adheres to
   `unknown` as before ([#1036])
 - A file that is no sdist, given as a project, is `[input-not-found]`, no longer
   `[project-not-found]`, on the command line and in the library ([#1036])
-- A wheel's own licence files are read for its licence, as a project's are: one of
-  another licence than `METADATA` states leaves none concluded ([#1042])
+- A wheel's own licence files are read for its licence, as a project's are: one
+  beside a `METADATA` that states none can give it; one of another licence than it
+  states leaves none concluded ([#1042])
 - A licence file with the text or notice of every licence the metadata states, and
   those of bundled code, no longer stops the conclusion, in a project folder too ([#1042])
 - The GPL-3.0 text beside that of LGPL-3.0 no longer stops the conclusion of a
@@ -67,9 +70,10 @@ and this project adheres to
   lines; a changed text after an offer of licences is a near miss ([#1043])
 - A notice, a tie or several texts in `license.text` or a `License` header have one
   line; a file's own text has its file's line, no `license-expression-*` warning ([#1043])
-- A local model has a concluded licence when its file and the licence files of its
-  folder agree, or one alone states it; two that differ leave none ([#1046])
-- `--license-variant` applies to a local model too ([#1046])
+- A model folder, given by name, has a concluded licence when its model file and its
+  licence files agree, or one alone states it; two that differ leave none ([#1046])
+- `--license-variant` applies to a local model too; `generate_model_sbom()` has the
+  parameters `license_variant` and `licence_folder` ([#1046])
 - A merge drops the licence Pitloom concluded for a model when another document
   declares one that differs, or concludes none, with a warning ([#1046])
 - A Hugging Face Hub model's card is compared with the licence files of its
@@ -109,6 +113,10 @@ and this project adheres to
   read as that licence ([#1064])
 - The default SBOM file name has the project name as its wheel does: `My-Project` 1.0
   gives `my_project-1.0.spdx3.json` ([#1065])
+- Under the old spelling of that name, a new embed removes only an SBOM it would
+  replace; another tool's stays, with a warning, and `verify-wheel` asks which one
+  to check ([#1065])
+- The agent skills need Pitloom 0.26.1 or later ([#1067])
 
 ### Fixed
 
@@ -185,8 +193,8 @@ and this project adheres to
   every file under `auto`: types come from extensions, with a warning ([#1045])
 - `--content-type-detector magika` without a working `magika` also stops
   `loom wheel` and `loom env` before they type an authors file ([#1045])
-- A licence text with a limit for a holder's name (`academic use`, `not for resale`) is
-  a near miss, also at the very end of the text ([#1048])
+- A licence text with a limit in place of a holder's name (`academic use`, `not for
+  resale`) is a near miss, also at the very end of the text ([#1048])
 - "Or later" is no longer lost where the metadata names a GNU licence in full (`GNU
   General Public License, version 3 or later`) beside its text; in words that are not
   read, no licence is concluded, not that version only ([#1050])
@@ -1171,6 +1179,7 @@ and this project adheres to
 [#1052]: https://github.com/bact/pitloom/pull/1052
 [#1064]: https://github.com/bact/pitloom/pull/1064
 [#1065]: https://github.com/bact/pitloom/pull/1065
+[#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063
 [#1053]: https://github.com/bact/pitloom/pull/1053
@@ -2576,7 +2585,8 @@ Released from `maint-0.21`, on 0.21.1; no other change of 0.22.0 is in it.
 
 ---
 
-[Unreleased]: https://github.com/bact/pitloom/compare/v0.26.0...HEAD
+[Unreleased]: https://github.com/bact/pitloom/compare/v0.26.1...HEAD
+[0.26.1]: https://github.com/bact/pitloom/compare/v0.26.0...v0.26.1
 [0.26.0]: https://github.com/bact/pitloom/compare/v0.25.2...v0.26.0
 [0.25.2]: https://github.com/bact/pitloom/compare/v0.25.1...v0.25.2
 [0.25.1]: https://github.com/bact/pitloom/compare/v0.25.0...v0.25.1
