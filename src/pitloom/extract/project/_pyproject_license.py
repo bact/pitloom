@@ -92,7 +92,7 @@ def confine_license_file(
         "license",
         file,
         quiet=quiet,
-        licence_open=holds_the_licence(name),
+        is_licence=holds_the_licence(name),
     )
     if kept is not data:
         return kept, _outside_file(name)
@@ -177,7 +177,7 @@ def _outside_file(name: str) -> LicenceFilesTried:
         outcome = SourceOutcome(
             source=source, outcome=OUTSIDE.outcome, reason=OUTSIDE.reason
         )
-        return LicenceFilesTried(outcomes=(outcome,), is_open=holds_the_licence(name))
+        return LicenceFilesTried(outcomes=(outcome,))
     # no label: where it stands among the project's files is theirs to say
     return tried_files((), {posixpath.normpath(path.as_posix()): OUTSIDE})._replace(
         labels=()

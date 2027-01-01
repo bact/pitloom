@@ -107,7 +107,9 @@ A licence file that was not read (over a cap, a Git LFS pointer, a link that lea
 nowhere, no permission, a `LICENSE` that is a PDF or UTF-16) leaves none concluded, also beside a stated
 licence: a `WARNING:` that says `so Pitloom concludes no licence` and why
 (`[over-cap]`, `[license-lfs-pointer]`, `[file-unreadable]`, `[license-unreadable]`).
-So does an AI model's card that was not read. Say so, and never tell the user that
+So does an AI model's card that was not read. A licence file outside the project,
+archive, package or model folder (`[file-unreadable/outside-project]`, `.../outside-model`)
+has no effect on the licence: only its `WARNING:`. Say so, and never tell the user that
 the stated licence was confirmed.
 None is a failure; relay the advice. A stated value that names only a family of licences (`BSD License`)
 is no conflict with a licence of it (`BSD-3-Clause`), which the SBOM concludes.

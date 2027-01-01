@@ -84,6 +84,8 @@ and this project adheres to
   30 s each; those left are named (`[over-cap]`) ([#1053])
 - A licence file is read up to 1 MiB, before 256 KiB; a text of over 400,000 characters
   or 50,000 words is matched with no licence, and none is concluded ([#1053])
+- A licence file outside the project, its archive or the model's folder (`../LICENSE`,
+  a link out) is not read and has no effect on the licence, with a warning ([#0000])
 
 ### Fixed
 
@@ -1104,6 +1106,7 @@ and this project adheres to
 [#1050]: https://github.com/bact/pitloom/pull/1050
 [#1051]: https://github.com/bact/pitloom/pull/1051
 [#1052]: https://github.com/bact/pitloom/pull/1052
+[#0000]: https://github.com/bact/pitloom/pull/0000
 [#1053]: https://github.com/bact/pitloom/pull/1053
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014

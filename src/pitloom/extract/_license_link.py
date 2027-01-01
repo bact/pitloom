@@ -43,7 +43,6 @@ from pitloom.extract._license_outcomes import Unread, not_opened
 from pitloom.messages import emit
 from pitloom.messages.files import (
     FILE_UNREADABLE_OUTSIDE_MODEL,
-    OUTSIDE_MODEL_LICENSE_LINE,
     OUTSIDE_MODEL_LINE,
     warn_file_unreadable,
 )
@@ -81,13 +80,13 @@ def say_unread(
     in its one ``WARNING:`` (``file-unreadable``, or
     ``file-unreadable/outside-model`` for a link out of a model's folder), once
     per *key*, its path; *licence_open*: with what it does to the licence of the
-    package or model."""
+    package or model, which is nothing where the file is outside."""
     if isinstance(failure, LeftFolderError):
         emit(
             log,
             FILE_UNREADABLE_OUTSIDE_MODEL,
             logging.WARNING,
-            line=OUTSIDE_MODEL_LICENSE_LINE if licence_open else OUTSIDE_MODEL_LINE,
+            line=OUTSIDE_MODEL_LINE,
             once=f"outside-model:{key}",
             file=shown,
         )

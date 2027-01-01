@@ -59,7 +59,7 @@ from pitloom.extract._license_file_name import (
     pick_license_names,
 )
 from pitloom.extract._license_link import link_failure, link_failures, say_unread
-from pitloom.extract._license_outcomes import PastCap, Unread, tried_files
+from pitloom.extract._license_outcomes import OUTSIDE, PastCap, Unread, tried_files
 from pitloom.extract._license_relation import statement_family
 from pitloom.extract._license_root_outcomes import file_outcome
 from pitloom.extract._license_root_read import read_alone
@@ -415,8 +415,8 @@ def _opening(
     beside_stated: bool,
 ) -> list[str]:
     """The files of a dependency's own licence that were not read and leave it open,
-    of those *unread* (as listed) and past the cap: with one at the *top*; or in the
-    ``LICENSES`` *folder*, when nothing at the top is the licence
+    of those *unread* (as listed; none outside) and past the cap: with one at the
+    *top*; or in the ``LICENSES`` *folder*, when nothing at the top is the licence
     (:func:`_own_licences`)."""
     own = [
         name for name in unread if is_of_the_package(name) and holds_the_licence(name)
@@ -487,7 +487,8 @@ def dist_licences(
     top = [read(name) for name in names.top]
     folder = [read(name) for name in names.folder]
     own, leading = _own_licences(top, folder, is_stated)
-    opening = _opening(names, list(map(_listed_as, unread)), top, folder, is_stated)
+    blocking = [_listed_as(file) for file, why in unread.items() if why != OUTSIDE]
+    opening = _opening(names, blocking, top, folder, is_stated)
     say_shipped_pointers(unread, {str(files.get(name)) for name in opening})
     return DistLicences(
         own,

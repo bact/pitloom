@@ -120,16 +120,19 @@ def test_a_licence_file_of_a_folder(
 
 
 @pytest.mark.skipif(not CAN_SYMLINK, reason="no symlink privilege")
-@pytest.mark.parametrize("target", ["../LICENSE", "gone"])
+@pytest.mark.parametrize(("target", "is_open"), [("../LICENSE", False), ("gone", True)])
 def test_a_link_that_is_not_followed(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture, target: str
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, target: str, is_open: bool
 ) -> None:
+    """A dead link leaves the licence open; one out of the folder has no effect."""
     (tmp_path / "LICENSE").write_bytes(MIT_TEXT)
     folder = _folder(tmp_path, "MIT", {})
     os.symlink(Path(target), folder / "LICENSE")  # Windows follows no "/"
     with caplog.at_level(logging.INFO, logger="pitloom"):
-        assert _licences(generate_model_sbom(folder)) == (["MIT"], [])
-    assert [level for level, _ in _said(caplog)] == [logging.WARNING]
+        sbom = generate_model_sbom(folder)
+    assert _licences(sbom) == (["MIT"], [] if is_open else ["MIT"])
+    assert [level for level, _ in _said(caplog)] == [logging.WARNING] * is_open
+    assert len([one for one in _outcomes(sbom) if "LICENSE" in one]) == 1
 
 
 @contextmanager

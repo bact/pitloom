@@ -309,7 +309,7 @@ the model's own folder is another
   licence, the text is declared;
 - a licence file, or a card, that is there and
   [was not read](licence-files.md#a-licence-file-that-is-not-read): what is stated is
-  declared, and none is concluded;
+  declared, and none is concluded; a licence file outside the folder has no effect;
 - a placeholder (`other`, `unknown`) gives way to the licence that the files
   declare, with one `INFO:`.
 

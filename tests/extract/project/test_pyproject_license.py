@@ -416,8 +416,8 @@ def test_a_license_file_outside_the_project_is_not_read(
     assert metadata.license_name == (None if outside else "Inside terms")
     assert caplog.messages == (
         [
-            f"FILE={name}: could not read the licence file;"
-            " outside the project directory; so Pitloom concludes no licence"
+            f"FILE={name}: could not read for license files;"
+            " outside the project directory"
         ]
         if outside
         else []
