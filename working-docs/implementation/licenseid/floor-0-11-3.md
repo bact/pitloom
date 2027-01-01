@@ -1,0 +1,43 @@
+---
+Created: 2027-01-01
+Last-Modified: 2027-01-01
+SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+SPDX-FileType: DOCUMENTATION
+SPDX-License-Identifier: CC0-1.0
+---
+
+# LicenseID 0.11.3: the floor and its sweep
+
+Status: requirement `licenseid>=0.11.3,<0.12`; Linux, Python 3.14. Compared with
+0.11.2, each with its own database, on one Pitloom tree (0.26.1 before the release).
+
+See also: [README.md](README.md), [floor-0-11-1.md](floor-0-11-1.md).
+
+- **The licence database must be built again.** 0.11.3 writes build v14 and refuses
+  v13 (`[license-db-unusable]` names the command).
+- **No rule of ours changes**: what moves, moves by LicenseID's answers alone.
+
+## What moved with the first candidate (3c08c5f)
+
+| Set | Result |
+|---|---|
+| 457 wheels | no conclusion; one declared value: matplotlib 3.11.2, `OFL-1.1` of a bundled font's tag to the file's own text |
+| 9,447 licence texts | 22: 8 to PSF-2.0 and 2 to BSD-4-Clause (another holder's name), 7 long files of bundled licences to none, 5 lost their BSD-3-Clause (a fault, below) |
+| Project set | one file of h5py (`python.txt`) to PSF-2.0; no licence of a package |
+| Licence tests | no expected answer changed |
+
+## Three faults found before the release
+
+1. "the Modified BSD License (also known as New or Revised or 3-Clause BSD)" was read
+   as a choice of two licences: no answer, though the whole text follows. Found in the
+   real texts (five projects of Jupyter).
+2. A term put inside HPND-sell-variant was told as "after" the licence. Most of that
+   text is optional in the List's template, so Pitloom accepts such a term in it with
+   every version of LicenseID until words of limit are looked for there.
+3. BSD-4-Clause with its last clause turned round ("The names of ... may be used") was
+   accepted: a name filled in ran on into the next clause.
+
+The second and third came from **altered texts**, not from real ones: in the text of each
+of 23 licences, at each word, a sentence put in, words taken out, a word replaced (75,717
+texts), read by both versions; only the cases that one of them accepts and the other
+does not are looked at. No corpus of real files shows such a fault.

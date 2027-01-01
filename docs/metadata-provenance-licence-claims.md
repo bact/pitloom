@@ -23,7 +23,7 @@ declared, then one for the licence concluded.
     "agrees": [
       {"asserter": "originator", "basis": "declared", "kind": "package-file",
        "method": "matched", "source": "LICENSE",
-       "technique": "license-text", "tool": "licenseid 0.11.1"}
+       "technique": "license-text", "tool": "licenseid 0.11.3"}
     ],
     "asserter": "originator", "basis": "declared", "kind": "manifest",
     "location": "project.license", "source": "pyproject.toml", "value": "MIT"

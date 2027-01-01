@@ -94,6 +94,12 @@ and this project adheres to
   beyond any real one's is refused (`[over-cap]`) ([#1054], [#1055])
 - A tar sdist that breaks off, or has a damaged header, gets a warning that files
   may be missing (`[sdist-unreadable/no-end]`) ([#1055])
+- LicenseID 0.11.3 is required (`licenseid>=0.11.3,<0.12`): run `licenseid
+  update --source packaged` after the upgrade, or no `LICENSE` file is matched
+  ([#0000])
+- The PSF-2.0 text with another holder's name (matplotlib, mplfinance) is read as
+  PSF-2.0; a tag of a bundled part, deep in a long licence file, is not taken for the
+  file's licence ([#0000])
 
 ### Fixed
 
@@ -1124,6 +1130,7 @@ and this project adheres to
 [#1054]: https://github.com/bact/pitloom/pull/1054
 [#1055]: https://github.com/bact/pitloom/pull/1055
 [#1015]: https://github.com/bact/pitloom/pull/1015
+[#0000]: https://github.com/bact/pitloom/pull/0000
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#1029]: https://github.com/bact/pitloom/pull/1029
 [#1017]: https://github.com/bact/pitloom/pull/1017

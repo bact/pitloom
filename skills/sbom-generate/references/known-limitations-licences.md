@@ -16,7 +16,7 @@ which holds the rule for each case: say so plainly, do not paper over it).
 
 Prepare the database before the first run of a session that reads licences:
 `licenseid update --source packaged` (without an install, `uvx --from
-"licenseid>=0.11.1,<0.12" licenseid update --source packaged`). It uses the copy
+"licenseid>=0.11.3,<0.12" licenseid update --source packaged`). It uses the copy
 in the `licenseid` wheel: no network. On a missing database it creates it
 (`Update complete.`, then a `... STATUS=updated PATH=<path>` line); on a
 current one it prints `Database is already at version <v>. Skipping update.`
@@ -70,10 +70,10 @@ fails the same way. `db_path` is for a Python caller, no `loom` option: tell the
 user to run it with a home directory set. A declared licence is still read.
 
 `WARNING: licenseid: <subject>: <condition>...` is a warning of LicenseID
-itself, relayed once per run. `WARNING: licenseid: database: build v14 newer:
-current v13`: a newer LicenseID built the database and this one can still
+itself, relayed once per run. `WARNING: licenseid: database: build v15 newer:
+current v14`: a newer LicenseID built the database and this one can still
 read it; detection runs. Report the line. A database of an older build
-(one that 0.10.x or older wrote) is refused instead (`build v7 outdated`, `[license-db-unusable]`):
+(one that 0.11.2 or older wrote) is refused instead (`build v13 outdated`, `[license-db-unusable]`):
 the preflight command rebuilds it. `INFO: licenseid: input: variant not stated: GPL-2.0; using
 GPL-2.0-only` says that a licence text (GPL, LGPL or AGPL) states no `-only` or
 `-or-later`, and which variant is concluded (`--license-variant` chooses; no

@@ -230,10 +230,8 @@ WARNING: FILE=pyproject.toml: license: closest to MIT, whose whole text was not 
 A near miss may also have the licence's own terms:
 
 - a word misspelt, `any` for `those` in Apache-2.0, or `program` for `software` in MIT;
-- a holder's name where the licence's text has no place for one (another's for the
-  Python Software Foundation's in `PSF-2.0`) or, with an older LicenseID, at its very
-  end (`BSD-2-Clause-Views`), or one that holds a word of limit (`Only Connect Ltd`,
-  `No Starch Press`) or, in small letters or in capitals, of use, purpose or time
+- a holder's name where the licence's text has no place for one, or one that holds a
+  word of limit (`Only Connect Ltd`, `No Starch Press`) or, in small letters or in capitals, of use, purpose or time
   (`browser-use`, `BROWSER USE`, `Acme for use in NetBSD`);
 - a comment sign that is a word (`dnl`) before each line;
 - a licence of under 40 words (`Fair`) with any other line, such as a copyright line.
