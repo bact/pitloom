@@ -115,6 +115,41 @@ def test_hint_adds_or_changes_the_key(
     assert _hints(caplog) == [f"ID registry: to use this registry, {tail}"]
 
 
+@pytest.mark.parametrize(
+    ("settings", "tail"),
+    [
+        ("", "pyproject-add"),
+        ("[tool.pitloom]\nid-registry = 'old.json'\n", "pyproject-change"),
+        ("[tool.pitloom]\nid-registry = 'new.json'\n", None),
+    ],
+    ids=["add", "change", "declared"],
+)
+def test_the_settings_of_a_project_with_no_name_are_read(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    settings: str,
+    tail: str | None,
+) -> None:
+    """Beside a ``setup()`` that states none."""
+    build = "[build-system]\nrequires = ['setuptools']\n"
+    (tmp_path / "pyproject.toml").write_text(build + settings, encoding="utf-8")
+    (tmp_path / "setup.py").write_text(
+        _UNREAD["setup-py-without-a-name"][1], encoding="utf-8"
+    )
+    monkeypatch.chdir(tmp_path)
+
+    args = _build_parser().parse_args(["id", "generate", "setup.py", "-o", "new.json"])
+    with caplog.at_level("INFO"):
+        assert _run_id_command(args) == 0
+
+    hint = [] if tail is None else [f"to use this registry, {_CASES[tail][2]}"]
+    assert [text.removeprefix("ID registry: ") for text in _hints(caplog)] == hint
+    assert "option-no-effect" not in [
+        vars(r).get("pitloom_code") for r in caplog.records
+    ]
+
+
 #: How each command names the project, and what of its settings is then said not
 #: to be read.
 _NAMED = {
