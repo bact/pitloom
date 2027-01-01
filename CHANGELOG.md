@@ -27,6 +27,11 @@ and this project adheres to
 - A word of limit added in an optional part of a licence's text (the `how to apply`), or
   another licence's text there, leaves none concluded ([#000])
 
+### Fixed
+
+- Validation of several files or wheels in one run: a finding no longer describes
+  an unnamed element, such as a `CreationInfo`, of another one ([#1073])
+
 ## [0.26.1] - 2027-01-01
 
 ### Added
@@ -1185,6 +1190,7 @@ and this project adheres to
 [#000]: https://github.com/bact/pitloom/pull/000
 [#1064]: https://github.com/bact/pitloom/pull/1064
 [#1065]: https://github.com/bact/pitloom/pull/1065
+[#1073]: https://github.com/bact/pitloom/pull/1073
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063
