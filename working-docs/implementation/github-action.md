@@ -116,8 +116,8 @@ a `::notice::`/`::warning::`/`::error::` GitHub Actions workflow command
 just plain log text. The convention forbids an untagged line; one that
 comes after a tagged line is annotated at that line's level rather than
 silently dropped (argparse's usage block comes before any, so it is
-skipped). `set +e` brackets the `loom` invocation so a failing run still gets its `ERROR:`
-line annotated before the step's exit code is re-checked and propagated
+skipped). `set +e` brackets the `loom` invocation so a failing run still gets
+its `ERROR:` line annotated before the step's exit code is re-checked and propagated
 explicitly. The raw echo of `loom`'s output is fenced with `::stop-commands::`
 (random token) so a `::` line in it is logged, not run as a workflow command;
 stdout is redirected to stderr for the rest of the step because the runner

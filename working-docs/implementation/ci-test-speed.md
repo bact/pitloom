@@ -32,8 +32,9 @@ Windows temp-drive change and the junit upload permanent.
 ## Measurements
 
 Wall-clock is the slowest leg of `test.yml`, then the Windows one (every leg
-ran every test). CI times vary about +/-25 % between identical runs (main's Ubuntu 3.14 pytest step:
-97-160 s), so a single run cannot show a pytest change below that.
+ran every test). CI times vary about +/-25 % between identical runs (main's
+Ubuntu 3.14 pytest step: 97-160 s), so a single run cannot show a pytest change
+below that.
 
 | Change | Measured | Where |
 |---|---|---|

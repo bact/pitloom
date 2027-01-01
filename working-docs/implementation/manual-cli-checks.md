@@ -25,7 +25,8 @@ never the repo tree, for generated output.
 The full run takes minutes; pytest already runs a slice of it in CI
 (`tests/scripts/test_manual_cli_checks.py`: `M/completeness`, check 1,
 `B7`, the `M/project/debug/*` cells and the offline `M/*/target/*` ones). No
-CI workflow runs the other checks, so a change that breaks one goes unseen until someone runs them.
+CI workflow runs the other checks, so a change that breaks one goes unseen
+until someone runs them.
 The runner makes `PYTHONPATH` absolute for its child processes
 (`_harness.child_env()`); pytest gives no such help (see
 [testing-and-review-policy.md](testing-and-review-policy.md#local-parallelism)).
