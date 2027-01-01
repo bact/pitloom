@@ -81,6 +81,19 @@ def test_no_version_is_guessed_where_git_does_not_answer(
     assert [s.endswith("; version not recorded") for s in said] == [True] * (not quiet)
 
 
+def test_each_folder_and_outcome_of_a_run_has_a_line(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    told = [(tmp_path / name, what) for name in "ab" for what in ("one", "two")]
+    with discovery_limit.one_run():
+        for folder, outcome in told * 2:
+            vcs_ask.say_unanswered(folder, outcome)
+    said = [(str(folder), outcome) for folder, outcome in told]
+    assert len(caplog.messages) == len(said)
+    for line, (shown, outcome) in zip(caplog.messages, said, strict=True):
+        assert shown in line and line.endswith(f"; {outcome}")
+
+
 @pytest.mark.parametrize("source", ["scm", "file"])
 def test_a_discovery_past_its_limit_guesses_no_scm_version(
     project: Path, monkeypatch: pytest.MonkeyPatch, source: str
@@ -159,7 +172,8 @@ def test_no_tracked_file_is_listed_where_git_does_not_answer(
 def test_pdm_backend_gets_the_answers_of_its_own_call(
     project: Path, monkeypatch: pytest.MonkeyPatch, said: int
 ) -> None:
-    """Without the user's variables for Git, but those naming a program."""
+    """Without the user's variables for Git, but those naming a program, and in
+    the language that pdm-backend reads."""
     given: dict[str, Any] = {}
 
     def run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[bytes]:
@@ -169,6 +183,7 @@ def test_pdm_backend_gets_the_answers_of_its_own_call(
     monkeypatch.setattr(vcs_ask, "run_timed", run)
     monkeypatch.setenv("GIT_DIR", "elsewhere")
     monkeypatch.setenv("GIT_SSH", "ssh")
+    monkeypatch.setenv("LC_ALL", "fr_FR.UTF-8")
     if said:
         monkeypatch.delenv("PYTHONPATH", raising=False)
     else:
@@ -178,6 +193,7 @@ def test_pdm_backend_gets_the_answers_of_its_own_call(
     assert answer == (said, "out", "\udcff")
     env = given["env"]
     assert "GIT_DIR" not in env and env["GIT_SSH"] == "ssh" and env["A"] == "1"
+    assert (env["LC_ALL"], env["LANG"], env["HGPLAIN"]) == ("C", "", "1")
     assert env.get("PYTHONPATH") == (None if said else "")
     assert given["check"] is False
 

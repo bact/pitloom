@@ -50,6 +50,9 @@ def _cfg(spaces: int) -> str:
         (_HEAD + f"c{chr(9) * 1024}d = 1\n" * 256, False),
         (_HEAD + f"c{chr(9) * 1024}d = 1\n" * 257, True),
         (_HEAD + f"c{' ' * 1023}d = 1\n" * 3000, True),
+        # The shortest that counts, 64.
+        (_HEAD + f"c{' ' * 64}d\n" * 256**2, False),
+        (_HEAD + f"c{' ' * 64}d\n" * (256**2 + 1), True),
         ("\n" * 100_000, False),
     ],
     ids=[
@@ -59,6 +62,8 @@ def _cfg(spaces: int) -> str:
         "summed",
         "summed-over",
         "many",
+        "shortest",
+        "shortest-over",
         "line-ends",
     ],
 )

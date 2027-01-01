@@ -51,6 +51,11 @@ def _platforms(count: int) -> str:
             "a==1.0",
             ["platform marker"],
         ),
+        (
+            {"version": _excluding(1025), "python": _excluding(1025)},
+            "a",
+            ["version constraint", "python marker"],
+        ),
         # A git source's version is not read.
         (
             {"git": "https://example.org/a", "version": _excluding(4097)},
@@ -58,7 +63,7 @@ def _platforms(count: int) -> str:
             [],
         ),
     ],
-    ids=["string", "table", "python", "platform", "git"],
+    ids=["string", "table", "python", "platform", "both", "git"],
 )
 def test_over_the_cap(
     caplog: pytest.LogCaptureFixture,
@@ -73,6 +78,14 @@ def test_over_the_cap(
     assert [r.getMessage() for r in caplog.records] == [
         f"{_CAP}{what} left out" for what in said
     ]
+
+
+def test_a_dependency_that_is_skipped_has_nothing_left_out(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    given = {"path": "../a", "python": _excluding(1025)}
+    assert poetry_requirement("a", given) is None
+    assert len(caplog.messages) == 1 and "left out" not in caplog.text
 
 
 def test_at_the_cap_and_quiet(caplog: pytest.LogCaptureFixture) -> None:

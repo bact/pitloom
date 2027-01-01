@@ -12,7 +12,9 @@ import os
 import subprocess
 import sys
 import textwrap
+import threading
 import time
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -76,6 +78,51 @@ def test_what_a_program_leaves_behind_does_not_keep_the_run(
     done = run_timed(_leaves_a_child(""), env=os.environ)
     assert done.stdout.strip() == b"said"
     assert time.monotonic() - started < 10
+
+
+def test_both_outputs_are_waited_for_within_one_time(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Not each for the whole of it, where both are held open."""
+    clock = [100.0]
+    waited: list[float | None] = []
+
+    class Held(threading.Thread):
+        """A reader that takes all the time it is given."""
+
+        def join(self, timeout: float | None = None) -> None:
+            waited.append(timeout)
+            clock[0] += timeout or 0.0
+            super().join(30)
+
+    monkeypatch.setattr(timed_run, "threading", SimpleNamespace(Thread=Held))
+    monkeypatch.setattr(timed_run, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(timed_run, "_AFTER_SECONDS", 4.0)
+    run_timed(_python(""), env=os.environ)
+    assert waited == [4.0, 0.0]
+
+
+def test_ctrl_c_kills_the_program(monkeypatch: pytest.MonkeyPatch) -> None:
+    started: list[subprocess.Popen[bytes]] = []
+
+    class Interrupted(subprocess.Popen):  # type: ignore[type-arg]
+        """A program whose first wait gets the Ctrl-C."""
+
+        def wait(self, timeout: float | None = None) -> int:
+            """Raise once, then wait."""
+            if self not in started:
+                started.append(self)
+                raise KeyboardInterrupt
+            return super().wait(timeout)
+
+    fake = SimpleNamespace(**{**vars(subprocess), "Popen": Interrupted})
+    monkeypatch.setattr(timed_run, "subprocess", fake)
+    with pytest.raises(KeyboardInterrupt):
+        run_timed(_python("import time; time.sleep(20)"), env=os.environ)
+    try:
+        assert started[0].wait(30) != 0
+    finally:
+        started[0].kill()
 
 
 def test_on_windows_the_tree_is_killed(monkeypatch: pytest.MonkeyPatch) -> None:

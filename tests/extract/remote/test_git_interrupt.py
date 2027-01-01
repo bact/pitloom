@@ -26,7 +26,7 @@ import pytest
 
 from pitloom.core._bounded_read import Sink
 from pitloom.core.process_kill import POSIX, kill_tree
-from pitloom.extract.remote import _git_run
+from pitloom.extract.remote import _git_dirs, _git_run
 from pitloom.extract.remote._git_run import GitRunner, _capture, _drain
 from tests._pid import wait_pid_gone
 from tests._stand_in_git import fake_git
@@ -150,6 +150,20 @@ def test_the_reader_closes_the_pipe_at_its_end() -> None:
     _drain(stream, keep)
     assert keep.data() == b"fatal: no\n"
     assert stream.closed
+
+
+def test_a_command_is_noted_while_it_runs(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A signal that removes the checkout stops it first."""
+    running = _git_dirs._RUNNING  # pylint: disable=protected-access
+    noted: list[bool] = []
+
+    def awaited(proc: subprocess.Popen[bytes], *_args: object) -> int:
+        noted.append(proc in running)
+        return proc.wait(30)
+
+    monkeypatch.setattr(_git_run, "_await", awaited)
+    assert _capture([sys.executable, "-c", ""], 60)[0] == 0
+    assert noted == [True] and not running
 
 
 def test_a_command_that_closed_its_output_is_still_timed() -> None:
