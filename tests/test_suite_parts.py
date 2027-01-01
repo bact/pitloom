@@ -109,7 +109,12 @@ def _run(folder: Path, shard: str, workers: str) -> dict[str, Any]:
     done = subprocess.run(
         [*command, *options],
         cwd=folder,
-        env={**os.environ, "PYTHONPATH": paths, "GITHUB_RUN_ATTEMPT": "2"},
+        env={
+            **os.environ,
+            "PYTHONPATH": paths,
+            "GITHUB_RUN_ATTEMPT": "2",
+            "SUITE_COMMIT": "c0",
+        },
         capture_output=True,
         check=False,
         timeout=_TIMEOUT,
@@ -130,6 +135,7 @@ def test_the_parts_together_run_each_test_once(tmp_path: Path, workers: str) -> 
     for part, record in enumerate(records, 1):
         assert (record["shard"], record["shards"]) == (part, 3)
         assert (record["attempt"], record["agreed"]) == ("2", True)
+        assert (record["commit"], record["exit"]) == ("c0", 1)
         assert record["collected"] == collected
         assert 0 < len(record["ran"]) < len(collected)
     ran = collections.Counter(name for record in records for name in record["ran"])

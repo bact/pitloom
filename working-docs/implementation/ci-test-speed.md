@@ -48,11 +48,15 @@ tests and runs the files of its own part.
   `All tests ran and passed` fails unless the jobs of a leg collected the same
   tests and ran each exactly once; also on a missing record, no tests, or a
   failed, cancelled or skipped job.
-- **Re-run all jobs, not only the failed ones.** The proof wants one attempt.
+- **Re-running only the failed jobs is enough.** Of each part the newest attempt
+  counts; the parts must be of one commit (on a pull request, of one merge into
+  the base), and the last job prints which part is from which attempt. GitHub
+  does not document that the artefacts of an earlier attempt stay after such a
+  re-run; if one is gone, the last job is red and says to re-run all jobs.
 - **Coverage** of the Linux 3.14 parts is combined, then held to the floor of
   `pyproject.toml` and sent to Codecov once.
 - **New times**, when the parts drift apart: download the `pytest-junit-*`
-  files of one Linux 3.14 run, then
+  files of one Linux 3.14 run (the newest attempt of each part), then
   `python scripts/ci/suite_parts.py times FILE...`.
 
 - **Changed tests first:** on a pull request the job `Changed tests on ...` runs

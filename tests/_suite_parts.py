@@ -128,7 +128,7 @@ class ShardPlugin:
             self.ran.append(report.nodeid)
 
     @pytest.hookimpl(trylast=True)
-    def pytest_sessionfinish(self) -> None:
+    def pytest_sessionfinish(self, exitstatus: int) -> None:
         """Write the record, from the one process that has all reports."""
         if self.record is None or self.worker_output is not None:
             return
@@ -137,6 +137,8 @@ class ShardPlugin:
             "shard": self.number,
             "shards": self.count,
             "attempt": os.environ.get("GITHUB_RUN_ATTEMPT", ""),
+            "commit": os.environ.get("SUITE_COMMIT", ""),
+            "exit": int(exitstatus),
             "agreed": all(sorted(ids) == first for ids in self.collected),
             "collected": first,
             "ran": sorted(self.ran),

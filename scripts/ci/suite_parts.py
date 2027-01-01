@@ -7,7 +7,8 @@
 ``matrix`` prints the jobs of ``.github/workflows/test.yml`` as
 ``$GITHUB_OUTPUT`` lines, ``changed`` the test files a pull request changes,
 for the job that runs them first, ``check`` compares what each job recorded,
-and ``times`` writes ``suite-times.json`` anew from a job's test times.
+``coverage`` prints the data files to combine, and ``times`` writes
+``suite-times.json`` anew from a job's test times.
 
 :data:`LEGS` is the one place that sets the number of parts. GitHub runs at
 most 5 macOS jobs of an account at once (and 20 or 40 jobs in all, by plan),
@@ -17,7 +18,8 @@ Usage::
 
     python scripts/ci/suite_parts.py matrix
     python scripts/ci/suite_parts.py changed
-    python scripts/ci/suite_parts.py check DIRECTORY [--attempt N] [--no-linux]
+    python scripts/ci/suite_parts.py check DIRECTORY [--commit SHA] [--no-linux]
+    python scripts/ci/suite_parts.py coverage DIRECTORY
     python scripts/ci/suite_parts.py times pytest-junit.xml...
 
 See also: tests/_suite_parts.py (which files a part gets, and the record).
@@ -150,37 +152,64 @@ def _read(path: Path) -> dict[str, Any] | None:
     return record if isinstance(record, dict) else None
 
 
+def _newest(directory: Path, leg: Leg, shard: int) -> tuple[int, Path] | None:
+    """The attempt and file of the last record of one part. Jobs that a re-run
+    leaves out keep the record of an earlier attempt."""
+    start = f"shard-{leg.name}-{shard}-a"
+    found = [
+        (int(attempt), path)
+        for path in directory.glob(f"{start}*.json.gz")
+        if (attempt := path.name[len(start) : -len(".json.gz")]).isdecimal()
+    ]
+    return max(found, default=None)
+
+
 def _shard_problems(
-    record: dict[str, Any] | None, leg: Leg, shard: int, attempt: str | None
+    record: dict[str, Any], leg: Leg, shard: int, attempt: int, commit: str | None
 ) -> list[str]:
     """What is wrong with the record of one part, by itself."""
-    if record is None:
-        return ["no readable record"]
     found = []
     if (record["shard"], record["shards"]) != (shard, leg.shards):
         found.append(f"the record is of part {record['shard']}/{record['shards']}")
+    if record["attempt"] != str(attempt):
+        found.append(f"the record is of attempt {record['attempt'] or '?'}")
+    if commit is not None and record["commit"] != commit:
+        found.append(f"ran on commit {record['commit'] or '?'}, not {commit}")
+    if record["exit"]:
+        found.append(f"pytest ended with {record['exit']}")
     if not record["agreed"]:
         found.append("its workers collected different tests")
     if not record["collected"]:
         found.append("no test collected")
-    if attempt is not None and record["attempt"] != attempt:
-        found.append(
-            f"from attempt {record['attempt'] or '?'}, not {attempt}; "
-            "re-run all jobs, not only the failed ones"
-        )
     return found
 
 
-def leg_problems(leg: Leg, directory: Path, attempt: str | None) -> list[str]:
+def _attempts(records: Sequence[dict[str, Any]]) -> str:
+    """Which parts come from which attempt."""
+    parts: dict[str, list[str]] = collections.defaultdict(list)
+    for record in records:
+        parts[record["attempt"]].append(str(record["shard"]))
+    return "; ".join(
+        f"attempt {attempt}: {', '.join(parts[attempt])}"
+        for attempt in sorted(parts, key=int)
+    )
+
+
+def leg_problems(leg: Leg, directory: Path, commit: str | None) -> list[str]:
     """Why the parts of *leg* are not the whole suite, each test once."""
     problems = []
     records = []
     for shard in range(1, leg.shards + 1):
-        record = _read(directory / f"shard-{leg.name}-{shard}.json.gz")
-        found = _shard_problems(record, leg, shard, attempt)
-        problems += [f"{leg.name}, part {shard}: {problem}" for problem in found]
-        if record is not None:
+        newest = _newest(directory, leg, shard)
+        record = _read(newest[1]) if newest else None
+        if newest is None or record is None:
+            # Never an older attempt's in place of one that cannot be read.
+            found = ["no readable record; re-run all jobs"]
+        else:
+            found = _shard_problems(record, leg, shard, newest[0], commit)
             records.append(record)
+        where = f", attempt {newest[0]}" if newest else ""
+        problems += [f"{leg.name}, part {shard}{where}: {text}" for text in found]
     if problems:
         return problems
     collected = set(records[0]["collected"])
@@ -203,17 +232,35 @@ def leg_problems(leg: Leg, directory: Path, attempt: str | None) -> list[str]:
         )
     if not problems:
         print(
-            f"{leg.name}: {len(collected)} tests, each run once in {leg.shards} parts"
+            f"{leg.name}: {len(collected)} tests, each run once in {leg.shards} "
+            f"parts ({_attempts(records)})"
         )
     return problems
 
 
-def check(directory: Path, chosen: Sequence[Leg], attempt: str | None) -> int:
+def check(directory: Path, chosen: Sequence[Leg], commit: str | None) -> int:
     """0 when every test of each system ran exactly once, else 1."""
-    problems = [p for leg in chosen for p in leg_problems(leg, directory, attempt)]
+    problems = [p for leg in chosen for p in leg_problems(leg, directory, commit)]
     for problem in problems:
         print(f"ERROR: {problem}", file=sys.stderr)
     return int(bool(problems) or not chosen)
+
+
+def newest_coverage(directory: Path) -> list[Path]:
+    """The coverage data of the last attempt of each part, as
+    ``coverage-part-<part>-a<attempt>/.coverage``.
+
+    Raises:
+        SystemExit: A part has none."""
+    parts: dict[int, tuple[int, Path]] = {}
+    for path in directory.glob("coverage-part-*-a*/.coverage"):
+        part, _, attempt = path.parent.name[len("coverage-part-") :].partition("-a")
+        entry = (int(attempt), path)
+        parts[int(part)] = max(entry, parts.get(int(part), entry))
+    expected = {n for leg in LEGS if leg.coverage for n in range(1, leg.shards + 1)}
+    if parts.keys() != expected:
+        sys.exit(f"ERROR: coverage of parts {sorted(parts)} of {sorted(expected)}")
+    return [parts[part][1] for part in sorted(parts)]
 
 
 def _file_of(classname: str) -> str | None:
@@ -253,8 +300,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     commands.add_parser("changed")
     checking = commands.add_parser("check")
     checking.add_argument("directory", type=Path)
-    checking.add_argument("--attempt")
+    checking.add_argument("--commit")
     checking.add_argument("--no-linux", action="store_true")
+    covering = commands.add_parser("coverage")
+    covering.add_argument("directory", type=Path)
     timing = commands.add_parser("times")
     timing.add_argument("reports", type=Path, nargs="+")
     args = parser.parse_args(argv)
@@ -270,7 +319,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"INFO: {name}: left to the full run", file=sys.stderr)
         return 0
     if args.command == "check":
-        return check(args.directory, legs(linux=not args.no_linux), args.attempt)
+        return check(args.directory, legs(linux=not args.no_linux), args.commit)
+    if args.command == "coverage":
+        print("\n".join(map(str, newest_coverage(args.directory))))
+        return 0
     text = json.dumps(times_of(args.reports), indent=0)
     TIMES.write_text(f"{text}\n", encoding="utf-8", newline="\n")
     return 0

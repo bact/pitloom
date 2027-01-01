@@ -42,17 +42,19 @@ mod = _load()
 LEG = mod.Leg("linux", "3.14", 2)
 
 
-def _write(folder: Path, part: int, **changes: Any) -> Path:
+def _write(folder: Path, part: int, newest: int = 1, **changes: Any) -> Path:
     record = {
         "shard": part,
         "shards": 2,
-        "attempt": "1",
+        "attempt": str(newest),
+        "commit": "c0",
+        "exit": 0,
         "agreed": True,
         "collected": _TESTS,
         "ran": _TESTS[:2] if part == 1 else _TESTS[2:],
         **changes,
     }
-    path = folder / f"shard-linux-py3.14-{part}.json.gz"
+    path = folder / f"shard-linux-py3.14-{part}-a{newest}.json.gz"
     with gzip.open(path, "wt", encoding="utf-8") as file:
         json.dump(record, file)
     return path
@@ -63,9 +65,12 @@ def test_parts_that_make_the_suite_pass(
 ) -> None:
     _write(tmp_path, 1)
     _write(tmp_path, 2)
-    assert mod.check(tmp_path, [LEG], "1") == 0
+    assert mod.check(tmp_path, [LEG], "c0") == 0
     done = capsys.readouterr()
-    assert done.out == "linux-py3.14: 4 tests, each run once in 2 parts\n"
+    assert (
+        done.out
+        == "linux-py3.14: 4 tests, each run once in 2 parts (attempt 1: 1, 2)\n"
+    )
     assert done.err == ""
 
 
@@ -81,8 +86,9 @@ def test_parts_that_make_the_suite_pass(
         ({"collected": [*_TESTS, "t/c.py::x"]}, "collected other tests than part 1"),
         ({"collected": [], "ran": []}, "no test collected"),
         ({"agreed": False}, "its workers collected different tests"),
-        ({"attempt": "2"}, "from attempt 2, not 1; re-run all jobs"),
-        ({"attempt": ""}, "from attempt ?, not 1"),
+        ({"commit": "c1"}, "ran on commit c1, not c0"),
+        ({"commit": ""}, "ran on commit ?, not c0"),
+        ({"exit": 1}, "attempt 1: pytest ended with 1"),
         ({"shards": 3}, "the record is of part 2/3"),
         ({"shard": 1}, "the record is of part 1/2"),
     ],
@@ -96,17 +102,83 @@ def test_a_part_that_is_not_right_fails(
 ) -> None:
     _write(tmp_path, 1)
     _write(tmp_path, 2, **changes)
-    assert mod.check(tmp_path, [LEG], "1") == 1
+    assert mod.check(tmp_path, [LEG], "c0") == 1
     err = capsys.readouterr().err
     assert said in err
     assert err.startswith("ERROR: linux-py3.14")
 
 
+def test_parts_of_several_attempts_pass(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The last one of each part counts, in number (10 after 9), and what the
+    earlier ones were is no matter."""
+    _write(tmp_path, 1)
+    _write(tmp_path, 2, exit=1, ran=_TESTS[2:3])
+    _write(tmp_path, 2, 9, exit=1)
+    _write(tmp_path, 2, 10)
+    assert mod.check(tmp_path, [LEG], "c0") == 0
+    done = capsys.readouterr()
+    assert done.out.endswith("in 2 parts (attempt 1: 1; attempt 10: 2)\n")
+    assert done.err == ""
+
+
+@pytest.mark.parametrize(
+    ("changes", "said"),
+    [
+        ({"exit": 1}, "part 2, attempt 2: pytest ended with 1"),
+        ({"commit": "c1"}, "part 2, attempt 2: ran on commit c1, not c0"),
+        ({"attempt": "1"}, "part 2, attempt 2: the record is of attempt 1"),
+        ({"ran": _TESTS[:2]}, "2 test(s) run more than once"),
+        (None, "part 2, attempt 2: no readable record"),
+    ],
+    ids=["failed", "commit", "misnamed", "wrong-tests", "unreadable"],
+)
+def test_an_earlier_pass_does_not_hide_the_last_attempt(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    changes: dict[str, Any] | None,
+    said: str,
+) -> None:
+    _write(tmp_path, 1)
+    _write(tmp_path, 2)
+    assert mod.check(tmp_path, [LEG], "c0") == 0
+    path = _write(tmp_path, 2, 2, **(changes or {}))
+    if changes is None:
+        path.write_bytes(b"")
+    assert mod.check(tmp_path, [LEG], "c0") == 1
+    assert said in capsys.readouterr().err
+
+
+def test_the_earlier_part_of_another_commit_fails(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _write(tmp_path, 1, commit="c1")
+    _write(tmp_path, 2, 2)
+    assert mod.check(tmp_path, [LEG], "c0") == 1
+    assert "part 1, attempt 1: ran on commit c1" in capsys.readouterr().err
+
+
+def test_the_coverage_of_the_last_attempt_is_combined(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(mod, "LEGS", [LEG._replace(coverage=True), LEG])
+    for name in ("1-a1", "2-a9", "2-a10"):
+        (tmp_path / f"coverage-part-{name}").mkdir()
+        (tmp_path / f"coverage-part-{name}" / ".coverage").touch()
+    assert mod.main(["coverage", str(tmp_path)]) == 0
+    printed = [Path(line).parent.name for line in capsys.readouterr().out.splitlines()]
+    assert printed == ["coverage-part-1-a1", "coverage-part-2-a10"]
+    (tmp_path / "coverage-part-1-a1" / ".coverage").unlink()
+    with pytest.raises(SystemExit, match=r"coverage of parts \[2\] of \[1, 2\]"):
+        mod.main(["coverage", str(tmp_path)])
+
+
 def test_an_empty_suite_is_no_pass(tmp_path: Path) -> None:
     for shard in (1, 2):
         _write(tmp_path, shard, collected=[], ran=[])
-    assert mod.check(tmp_path, [LEG], "1") == 1
-    assert mod.check(tmp_path, [], "1") == 1
+    assert mod.check(tmp_path, [LEG], "c0") == 1
+    assert mod.check(tmp_path, [], "c0") == 1
 
 
 @pytest.mark.parametrize("content", [None, b"", b"no gzip", "cut", "list"])
@@ -125,8 +197,9 @@ def test_a_record_missing_or_broken_fails(
     else:
         assert isinstance(content, bytes)
         path.write_bytes(content)
-    assert mod.check(tmp_path, [LEG], "1") == 1
-    assert "part 2: no readable record" in capsys.readouterr().err
+    assert mod.check(tmp_path, [LEG], "c0") == 1
+    where = "part 2" if content is None else "part 2, attempt 1"
+    assert f"{where}: no readable record" in capsys.readouterr().err
 
 
 def test_a_test_name_starts_no_line_of_the_log(
@@ -136,7 +209,7 @@ def test_a_test_name_starts_no_line_of_the_log(
     _write(tmp_path, 1)
     names = [f"t/c.py::x[\n::error::{n}]" for n in range(12)]
     _write(tmp_path, 2, ran=[*_TESTS[2:], *names])
-    assert mod.check(tmp_path, [LEG], "1") == 1
+    assert mod.check(tmp_path, [LEG], "c0") == 1
     lines = capsys.readouterr().err.splitlines()
     assert not [line for line in lines if line.startswith("::")]
     assert lines[-1] == "  and 2 more"
@@ -185,17 +258,27 @@ def test_the_last_job_waits_for_all_others_and_reads_each_result() -> None:
         assert f"{name}=" in results and f"needs.{name}.result" in results
 
 
-def test_the_workflow_and_the_check_name_the_record_alike() -> None:
-    step = next(s for s in _jobs()["test"]["steps"] if s.get("name") == "Run tests")
+def test_the_workflow_and_the_check_name_the_record_alike(tmp_path: Path) -> None:
+    """The file of a part, and an artefact of its own for each attempt."""
+    steps = _jobs()["test"]["steps"]
+    step = next(s for s in steps if s.get("name") == "Run tests")
     name = step["env"]["RECORD"]
     leg = mod.LEGS[0]
     for key, value in (
-        ("os", leg.system),
-        ("python-version", leg.python),
-        ("shard", "1"),
+        ("matrix.os", leg.system),
+        ("matrix.python-version", leg.python),
+        ("matrix.shard", "1"),
+        ("github.run_attempt", "3"),
     ):
-        name = name.replace("${{ matrix." + key + " }}", value)
-    assert name == f"shard-{leg.name}-1.json.gz"
+        name = name.replace("${{ " + key + " }}", value)
+    (tmp_path / name).touch()
+    # pylint: disable-next=protected-access
+    assert mod._newest(tmp_path, leg, 1) == (3, tmp_path / name)
+    uploads = [s["with"] for s in steps if "upload-artifact" in s.get("uses", "")]
+    assert len(uploads) == 3
+    for upload in uploads:
+        assert upload["name"].endswith("}}-a${{ github.run_attempt }}")
+        assert "overwrite" not in upload
 
 
 @pytest.fixture(name="times")
