@@ -162,7 +162,8 @@ The rule is the same for a project directory, the Hatchling hook, an sdist, a wh
 is an `INFO:` with `-v`) and an AI model. It is about the files that count as
 [licence files](#names-of-licence-files), not `NOTICE` or `AUTHORS`. Where files alone
 state a licence, no metadata, such a file always leaves none concluded in a project or
-a package. The text of bundled code in a file of this kind is not told apart from the
+a package, and so does one with a phrase that restricts beside a `LICENSE` of the stated
+licence's text and those of bundled code. The text of bundled code in a file of this kind is not told apart from the
 package's own. A licence that a library caller concludes stands.
 
 ## A licence file that is not read
