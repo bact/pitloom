@@ -26,6 +26,8 @@ and this project adheres to
 
 - A `setup.py` over 1 MiB is not read (`[over-cap]`): an error where it alone can name
   the project, else a `WARNING:` ([#1074])
+- `loom project` starts up to 0.6 s sooner: the process that lists the files imports
+  only what it needs ([#000])
 
 ### Fixed
 

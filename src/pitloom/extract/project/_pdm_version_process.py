@@ -104,6 +104,7 @@ def _asked(
                 allowed.seconds,
                 path=import_path_without(project_dir, code=code),
                 stderr_as_is=code.runs,
+                public_api=code.runs,
             )
         except NotStartedError:
             if not code.runs:

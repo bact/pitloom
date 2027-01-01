@@ -69,14 +69,19 @@ __all__ = [
 log = logging.getLogger(__name__)
 
 #: Reads what is asked with the import path of the asking process, before
-#: anything is imported from it.
-_BOOT: Final = (
-    "import json,sys;"
-    "a=json.loads(sys.stdin.buffer.readline());"
-    "sys.path[:]=a['path'];"
-    "from pitloom.core._own_process_child import main;"
-    "main(a)"
-)
+#: anything is imported from it. Unless the public API is asked for, the package
+#: is put in place first without its ``__init__`` run
+#: (:mod:`pitloom.core._package_on_first_use`).
+_BOOT: Final = """\
+import importlib.util, json, sys
+asked = json.loads(sys.stdin.buffer.readline())
+sys.path[:] = asked["path"]
+if not asked["public_api"]:
+    spec = importlib.util.find_spec("pitloom")
+    sys.modules["pitloom"] = importlib.util.module_from_spec(spec)
+from pitloom.core._own_process_child import main
+main(asked)
+"""
 
 #: The most bytes of an answer: some millions of files.
 _MAX_ANSWER_BYTES: Final = 1 << 30
@@ -112,6 +117,7 @@ def call_in_own_process(
     path: list[str],
     stderr_as_is: bool = False,
     own_temp: bool = True,
+    public_api: bool = False,
 ) -> Any:
     """What *function* (``module:function``, importable with *path*) returns
     for *argument*, both JSON, called in a process of its own for at most
@@ -122,6 +128,9 @@ def call_in_own_process(
     it runs here; else it is the interpreter's own or a library's, logged at
     ``DEBUG``.
     *own_temp*: it has a temporary directory of its own, removed with it.
+    *public_api*: the whole package is imported first, as any program does
+    that imports Pitloom: for a process that runs the project's code, which may
+    use it. Else only what *function* needs is.
     *seconds* may be ``math.inf``.
 
     Raises:
@@ -134,6 +143,7 @@ def call_in_own_process(
         raise TooLongError(stopped=True)
     # The directory that holds Pitloom last, however it is on the path here.
     asked = Asked(
+        public_api=public_api,
         path=[
             *(entry for entry in path if isinstance(entry, str)),
             str(Path(__file__).resolve().parents[2]),

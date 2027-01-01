@@ -116,6 +116,7 @@ def list_files(
                 stderr_as_is=listing.code.runs,
                 # A build hook may list files it wrote to a temporary directory.
                 own_temp=not listing.code.runs,
+                public_api=listing.code.runs,
             )
         except NotStartedError as exc:
             not_started = exc
