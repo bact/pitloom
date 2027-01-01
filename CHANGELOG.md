@@ -95,7 +95,7 @@ and this project adheres to
 - A tar sdist that breaks off, or has a damaged header, gets a warning that files
   may be missing (`[sdist-unreadable/no-end]`) ([#1055])
 - A licence file outside the project, its archive or the model's folder (`../LICENSE`,
-  a link out) is not read and has no effect on the licence, with a warning ([#0000])
+  a link out) is not read and has no effect on the licence, with a warning ([#1058])
 
 ### Fixed
 
@@ -1122,7 +1122,7 @@ and this project adheres to
 [#1050]: https://github.com/bact/pitloom/pull/1050
 [#1051]: https://github.com/bact/pitloom/pull/1051
 [#1052]: https://github.com/bact/pitloom/pull/1052
-[#0000]: https://github.com/bact/pitloom/pull/0000
+[#1058]: https://github.com/bact/pitloom/pull/1058
 [#1053]: https://github.com/bact/pitloom/pull/1053
 [#1054]: https://github.com/bact/pitloom/pull/1054
 [#1055]: https://github.com/bact/pitloom/pull/1055
