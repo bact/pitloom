@@ -51,6 +51,8 @@ _TAG = "SPDX-License-Identifier: "
         ("a creative-commons clause", False),
         ("the commons has a clause", False),
         ("MIT + CommonsClause", True),
+        ("Commons <!-- x --> Clause", True),
+        ("<b>Creative</b> <b>Commons</b> clause, creative&nbsp;commons clause", False),
         ("Commons&nbsp;Clause, Commons&#160;Clause", True),
         ('<b>Commons</b> <b class="c">Clause</b>', True),
         ("commons clauses", False),
@@ -122,8 +124,10 @@ _CLASSIFIER = "License :: OSI Approved :: MIT License"
         ("Ask Ann\nfor the terms", False),
         ("Commons Clause", False),
         ("MIT License\nsee LICENSE", True),
+        ("See the LICENSE file\nfor details.", True),
+        ("MIT License\nfor students only", False),
     ],
-    ids="clause limit unknown clause-alone name".split(),
+    ids="clause limit unknown clause-alone name file students".split(),
 )
 def test_a_licence_text_in_the_metadata(
     tmp_path: Path, route: str, has_file: bool, value: str, is_concluded: bool
@@ -137,7 +141,7 @@ def test_a_licence_text_in_the_metadata(
         {"LICENSE": MIT_TEXT} if has_file else {},
     )
     found = said(ROUTES[route](tmp_path, sources))
-    if has_file and route not in ("directory", "hook"):
+    if route not in ("directory", "hook") and has_file:
         is_concluded = False
     assert found.concluded == (["MIT"] if is_concluded else [])
     assert (value.strip() in found.declared) is not is_concluded
@@ -145,6 +149,13 @@ def test_a_licence_text_in_the_metadata(
 
 def test_a_long_text_takes_no_longer() -> None:
     start = time.monotonic()
-    for unit in ("commons ", "commons-", "commons<b ", "commons<b>", "&nbsp;"):
+    for unit in (
+        "commons ",
+        "commons-",
+        "commons<b ",
+        "commons<b>",
+        "&nbsp;",
+        "creative ",
+    ):
         names_commons_clause(f"commons{unit * 100_000}")
     assert time.monotonic() - start < 10

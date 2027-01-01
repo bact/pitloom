@@ -28,12 +28,30 @@ from pitloom.extract._license_value_names import is_whole_name, states_another_l
 from pitloom.extract._license_words import names_licence_of
 from pitloom.extract._license_words_beside import tells_licence_beside
 
-__all__ = ["is_none_of", "names_another_licence", "says_more"]
+__all__ = [
+    "is_none_of",
+    "is_of_lines",
+    "names_another_licence",
+    "names_of_files",
+    "says_more",
+]
 
 _ID: Final = re.compile(r"[A-Za-z0-9.+-]+")
 #: The end of the field of a classifier.
 _CLASSIFIER: Final = re.compile(r"classifiers?$", re.IGNORECASE)
+_FILE_NAME: Final = re.compile(r"[\w-]+(?:\.[\w-]+)*")
 _LINK_END: Final = re.compile(r"/([^\s/()<>\[\]\"']+?)[.,;]?(?=[\s()<>\[\]\"']|$)")
+
+
+def is_of_lines(text: str) -> bool:
+    """Whether *text*, a value, is read as a licence file in words of its own is: one of
+    several lines, or with the Commons Clause."""
+    return "\n" in text.strip() or names_commons_clause(text)
+
+
+def names_of_files(text: str) -> list[str]:
+    """The names of a licence file that *text* has (``see LICENSE.txt``)."""
+    return [one for one in _FILE_NAME.findall(text) if is_licence_file_name(one)]
 
 
 def says_more(
@@ -56,9 +74,9 @@ def says_more(
     found = {str(s.expression) for s in named}
     if not found or len(found) > FEW:
         return False
-    if "\n" in text or names_commons_clause(text):
+    if is_of_lines(text):
         return not statement.is_file_text and not tells_licence_beside(
-            text, sorted(found), ()
+            text, sorted(found), names_of_files(text)
         )
     is_name = is_whole_name(text) or with_creative_commons_ids(text) != text
     if not (is_name or any(names_licence_of(text, one) for one in named)):

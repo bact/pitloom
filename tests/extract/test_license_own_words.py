@@ -376,6 +376,58 @@ def _model_graph(
     return graph_of_sbom(generate_model_sbom(folder))
 
 
+_APACHE = "License :: OSI Approved :: Apache Software License"
+
+
+@pytest.mark.parametrize("route", ROUTES)
+@pytest.mark.parametrize(
+    ("value", "classifier", "text", "is_concluded"),
+    [
+        ("", _APACHE, "See LICENSE.", True),
+        ("", _APACHE, "Licensed under the Apache License 2.0.", True),
+        ("Apache", "", "See LICENSE.", True),
+        ("", _APACHE, "For students only, see LICENSE.", False),
+        ("Dual", "", "See LICENSE.", False),
+        ("", "", "See LICENSE.", False),
+    ],
+    ids="family names value limit dual none".split(),
+)
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_a_name_of_no_one_licence_tells_of_the_file(
+    tmp_path: Path,
+    route: str,
+    value: str,
+    classifier: str,
+    text: str,
+    is_concluded: bool,
+) -> None:
+    """Metadata with less than an id says which licence the file is: it is no file
+    alone, whatever the other file says."""
+    table = f'license = {{text = "{value}"}}\n' if value else ""
+    table += f'classifiers = ["{classifier}"]\n' if classifier else ""
+    headers = f"License: {value}\n" if value else ""
+    headers += f"Classifier: {classifier}\n" if classifier else ""
+    files = {"LICENSE": APACHE_TEXT, "COPYING": text.encode()}
+    found = said(ROUTES[route](tmp_path, Sources(table, headers, files)))
+    assert bool(found.concluded) is is_concluded
+
+
+@pytest.mark.parametrize(
+    ("value", "is_concluded"),
+    [
+        ("This is MIT software.\nMade by Ann Example.", True),
+        ("See the LICENSE file\nfor details.", True),
+        ("MIT License\nfor students only", False),
+    ],
+)
+def test_a_value_of_several_lines_of_a_model(
+    tmp_path: Path, value: str, is_concluded: bool
+) -> None:
+    graph = _model_graph(tmp_path / "m", value, {"LICENSE": MIT_TEXT})
+    (subject,) = [one["spdxId"] for one in graph if one["type"] == "ai_AIPackage"]
+    assert bool(said(graph, subject).concluded) is is_concluded
+
+
 def test_a_listed_licence_file_needs_no_licence_file_s_name(tmp_path: Path) -> None:
     files = {"LICENSE": MIT_TEXT, "pay.txt": _PAY}
     for listed, concluded in (("", ["MIT"]), ("License-File: pay.txt\n", [])):

@@ -116,7 +116,7 @@ The conclusion stands only when the file does all three:
    for`, `do not use` or `cannot use` (copy, sell, share, ...), `not permitted`
    (allowed, granted, covered, ...), `prohibited`, `forbidden`, `non-commercial`,
    `no commercial`, `research only`, `for academic use` (internal, personal, private,
-   ...), `for testing purposes only`, `only used`, `used solely`, `limited to` or
+   ...), `for testing purposes only`, `for students only`, `only used`, `used solely`, `limited to` or
    `restricted to` (not `not limited to`), `only for`, `only with`, `only if`, `not to
    be sold`, `commercial use requires`, `no sale`, `resale`, `rental`,
    `without the consent` (agreement, permission, ...) `of`, `additional terms` (but not `without any
@@ -167,7 +167,7 @@ The rule is the same for a project directory, the Hatchling hook, an sdist, a wh
 `loom embed-wheel`, a dependency (whose licence may be of its PyPI record; its line
 is an `INFO:` with `-v`) and an AI model. It is about the files that count as
 [licence files](#names-of-licence-files), not `NOTICE` or `AUTHORS`. Where files alone
-state a licence, no metadata, such a file always leaves none concluded in a project or
+state a licence, and no metadata tells of it, such a file always leaves none concluded in a project or
 a package. The text of bundled code in a file of this kind is not told apart from the
 package's own. A licence that a library caller concludes stands.
 

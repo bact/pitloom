@@ -23,18 +23,18 @@ from pitloom.extract._license_html_text import parseable
 
 __all__ = ["matches_but_clause", "names_commons_clause"]
 
-#: The name, over the end of a line of a comment or a tag of HTML too; not a clause of
-#: Creative Commons.
+#: What may stand between two words of the name: the end of a line of a comment, a tag
+#: or a comment of HTML.
+_BETWEEN: Final = r"(?:</?[a-z][^<>]{0,40}>|<!--[^<>]{0,40}-->|&#?\w{2,6};|[\W_]){0,20}"
+#: The name, and with *creative* a clause of Creative Commons, which is another.
 _CLAUSE: Final = re.compile(
-    r"(?<!\bcreative[\s_-])\bcommons"
-    r"(?:</?[a-z][^<>]{0,40}>|&#?\w{2,6};|[\W_]){0,20}clause\b",
-    re.IGNORECASE,
+    rf"(?P<creative>\bcreative{_BETWEEN})?\bcommons{_BETWEEN}clause\b", re.IGNORECASE
 )
 
 
 def names_commons_clause(text: str) -> bool:
     """Whether *text* names the Commons Clause, as its own text does."""
-    return _CLAUSE.search(text) is not None
+    return any(found["creative"] is None for found in _CLAUSE.finditer(text))
 
 
 def matches_but_clause(

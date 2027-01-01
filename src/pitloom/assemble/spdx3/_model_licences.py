@@ -68,6 +68,7 @@ from pitloom.extract._license_root_files import (
 from pitloom.extract._license_root_outcomes import licence_outcomes
 from pitloom.extract._license_root_read import RootRead, read_alone
 from pitloom.extract._license_statement import StatementSource, read_statement
+from pitloom.extract._license_value_beside import is_of_lines, names_of_files
 from pitloom.extract._license_value_names import (
     names_no_licence_value,
     states_another_licence,
@@ -153,6 +154,8 @@ def _is_apart(value: str, files: LicenceFilesRead) -> bool:
     reads = (read_alone(one, beside_stated=True) for one in files.stated)
     found = [read.licence.value for read in reads if read and read.declares]
     names = [one.source.label.rpartition("/")[2] for one in files.stated]
+    if found and is_of_lines(value):
+        return not tells_licence_beside(value, found, names_of_files(value))
     return states_another_licence(value, found, names)
 
 

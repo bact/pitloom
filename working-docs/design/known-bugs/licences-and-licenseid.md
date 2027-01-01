@@ -266,10 +266,10 @@ entries are in
   Apache one (low).** None is concluded, as for any two files that differ; the
   `WARNING:` names one file. *Found 2026-12-31, review.*
 - [ ] **A value that names another licence, not listed, is passed over (S).** `Acme
-  License` or `Proprietary, see https://acme.com/LICENSE` as the `license` of a project, beside an MIT file: `MIT` is concluded, with an `INFO:`. A
-  model's differs. *Found 2026-12-31.*
-- [ ] **`MIT License` and a copyright line as the `license` text, beside an MIT file,
-  differs in an sdist or a wheel (low).** None concluded there; a project directory
+  License` or `Proprietary, see https://acme.com/LICENSE` as the `license` of a project,
+  beside an MIT file: `MIT` is concluded, with an `INFO:`. A model's differs. *Found 2026-12-31.*
+- [ ] **`MIT License` and a copyright line, or `See the LICENSE file` over two lines, as the
+  `license` text beside an MIT file differs in an sdist or a wheel (low).** None concluded there; a project directory
   concludes `MIT`. *Found 2027-01-01, review.*
 - [ ] **A file of just the texts that the metadata states can be a near miss (S).**
   simplejson 4.3.0 (`MIT OR AFL-2.1`): both texts are whole, but the file is called

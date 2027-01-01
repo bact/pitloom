@@ -40,6 +40,7 @@ _RESTRICTING: Final = re.compile(
     r"|without (?:\w+ ){0,4}(?:agreement|approval|consent|permission)"
     r"|(?<!without )(?<!without any )(?:additional|extra|further|other|special)"
     r" (?:use )?(?:conditions|restrictions|terms)"
+    r"|for (?:\w+ ){1,3}only"
     r"|resell|resale|rental|proprietary|confidential"
     r"|commercial licen[cs]e"
     r")\b"
