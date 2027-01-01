@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-30
-Last-Modified: 2026-12-30
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -20,9 +20,10 @@ Work of 2026-12-29 and 2026-12-30, with LicenseID 0.11.1 and SPDX License List
 
 - **0.26.0**: released, with #982 (a licence file counts only when the licence's
   whole text is found in it);
-- **the word check**: the branch `licence-text-compare`, planned for 0.26.1, not
-  merged when this was written. It has no PR number yet; its plan and its two
-  lists of files (`changed-licence-words-*.md`) are on that branch.
+- **the word check**: #1016, for 0.26.1, not merged when this was written. Its plan
+  and its two lists of files are
+  [changed-licence-words-plan.md](../changed-licence-words-plan.md) and the pages
+  beside it. What came after: [release-0-26-1-lessons.md](release-0-26-1-lessons.md).
 
 **Checked today** means run on 2026-12-30 with `loom project` on a made-up project.
 
