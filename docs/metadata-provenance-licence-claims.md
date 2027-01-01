@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-25
-Last-Modified: 2026-12-31
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -121,18 +121,20 @@ Source: LICENSE-FONTS | Kind: pointer | Outcome: refused | Reason: lfs-pointer |
 
 An AI model, a dataset and a source file have the same entry, `license`, on
 their own element, with the [same keys](metadata-provenance-licences.md#how-a-licence-value-is-recorded): a claim
-for each licence declared. Pitloom concludes none for them.
+for each licence declared. A model has one more for the licence concluded, when
+[Pitloom concludes one](licence-decision-rules.md#what-pitloom-concludes-for-a-model),
+with its `rule`, as a package has. None is concluded for a dataset or a source file.
 
 | Source | Claim |
 | --- | --- |
 | A model file's own key | `Source: m.safetensors \| Kind: artifact-content \| Location: #/__metadata__/license` |
 | A model card, on the Hub or beside the file (`--enrich`) | `Source: README.md \| Kind: card \| Location: #/license`, and on the Hub the repository's page as `Container`; `Location` is a list for an `other` that `license_name` names |
-| A Hub model's licence file | `Source: LICENSE \| Kind: package-file \| Container: <the page> \| Method: matched \| Technique: license-text` |
+| A licence file of a model | `Source: LICENSE \| Kind: package-file \| Method: matched \| Technique: license-text`, and on the Hub the repository's page as `Container` |
 | A dataset card or a Croissant file | `Kind: card`; `Location` is the key read, a list where `license_name` or `license_link` was read too |
 | `license_declared=` of the [`loom` SDK](python-api-tracking.md) | `Source: train.py \| Kind: caller \| Location: license_declared \| Note: function fit` |
 | A source file's own tag | `Source: src/demo/a.py \| Kind: artifact-content \| Location: SPDX-License-Identifier` |
 
-Each has `Asserter: originator` and `Basis: declared`. A licence a library
+Each of these has `Asserter: originator` and `Basis: declared`. A licence a library
 caller gives with no claim is the caller's, as for a package (`Location:
 license`, `Asserter: sbom-author`); its source is the calling script.
 A claim the caller gives with a value goes to the licence of that value, one

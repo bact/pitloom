@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-31
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -18,8 +18,8 @@ Reading project, environment, lock-file and installed-package metadata;
 dependency versions and direct references; fragments and `loom merge`; the
 model-usage scan (`extract/scanner.py`). Entries
 are ranked by priority tier, then by size tag; see the severity scale in the
-index. Open entries come first; fixed entries stay in the last section for
-history, the latest in
+index. Open entries come first; those fixed for the release
+in progress are in
 [extraction-and-fragments-fixed.md](extraction-and-fragments-fixed.md).
 
 Follow-ups from the extras and authors work (#300): see
@@ -71,10 +71,12 @@ the one list.
 ### P3: after 0.20.0
 
 - [ ] **`loom merge` of a `loom enrich` fragment and a model SBOM writes
-  invalid SPDX (M).** Found in the option D black-box round, not caused by
-  it: merged elements get `creationInfo: ""` and a CreationInfo with no
-  `@id`, so `loom fragment validate` fails, with or without annotations.
-  Related to, but not the same as, the `_:CreationInfo0` entry above.
+  invalid SPDX (M).** Found in the option D black-box round, not caused by it:
+  merged elements get `creationInfo: ""` and a CreationInfo with no `@id`, so
+  `loom fragment validate` fails, with or without annotations. Related to, but
+  not the same as, the `_:CreationInfo0` entry above. Not seen again with a
+  Safetensors model and its card: the merged file is valid. Open until the
+  change that fixed it is known. *Rechecked 2027-01-01, run.*
 - [ ] **Installed-dependency `METADATA` is read unlike a wheel's (S).**
   `deps_installed.get_pkg_metadata` reads text through `importlib.metadata`
   (newlines translated): a CRLF `METADATA` gives a licence text without CR,
@@ -129,6 +131,10 @@ the one list.
 
 ### Found in review rounds, not yet prioritised
 
+- [ ] **A version number of over 640 digits is treated in two ways (S).** One in
+  `[project]` is an `ERROR:`; one in `setup.cfg`, `[tool.poetry]` or a wheel's
+  `METADATA` is kept as stated: with no line on it for `setup.cfg`, and for Poetry with a
+  file discovery that fails on it. *Left of #354; run 2027-01-01 for both.*
 - [ ] **packaging before 26.3 drops a valid extras entry whose marker value
   holds `"` (S).** `flatten_optional_dependencies` re-parses `str(req)` to
   join the `extra == "x"` marker; packaging 25.0-26.2 writes the value
@@ -338,104 +344,10 @@ the one list.
 
 ## Fixed
 
-Kept for history, with the PR. A fixed entry moves to
-[roadmap-completed.md](../../implementation/roadmap-completed.md) once its
-release ships.
+None for the release in progress. Those of a release that is out are in
+[roadmap-completed-bugs.md](../../implementation/roadmap-completed-bugs.md).
 
 ### Fixed, P0: in 0.21.0
 
-- [x] **A fragment value may lose to an extracted one (S-M, own PR).**
-  Confirmed 2026-10-23 and fixed: a fragment's value replaces one Pitloom
-  generated from the file's format (technique `label-summary` or
-  `format-implied`: the `description`, `ai_domain` and
-  `ai_informationAboutApplication` of a model), with one `INFO:` and the
-  provenance of that property dropped. A value read from the file still wins a
-  conflict, as every other field. Built in `_fragments_generated.py`; see
-  [docs/fragments.md](../../../docs/fragments.md).
-- [x] **A respelt copy of a curated value warns (S, found in the 2026-10-23
-  review of #349; fixed in #352).** Fragment A replaces
-  a generated value; a later fragment A' was A in other JSON spacing and earned
-  `WARNING: Merge: conflicting`, while a respelling of the *generated* value
-  was silent. The field merge now reads two texts that are the same JSON as one
-  value, for a text property merged field by field (`_fragments_equal.py`;
-  list items, comments and model names still compare as text: the same JSON
-  pair folds as a scalar and stays two list items).
-- [x] **A losing fragment's "generated" claim outlives its value (S, found
-  in the 2026-10-23 review of #349; fixed in #596).** Fragment A restates the
-  generated `description` and carries its own Annotation claiming it
-  generated; fragment B gives "curated" and wins. The output held
-  "curated" with A's Annotation (or its comment line) saying it was generated.
-  A fragment that restates a generated value which another fragment's value
-  replaces, before or after, now loses its provenance of that property as the
-  base does: the entry of its comment line and of its `fields` Annotations of
-  the model (one left with no field is removed). A fragment whose own value is
-  the one kept, or whose restated value nothing replaces, keeps its claim.
-  `GeneratedValues` notes the restating fragments, `ModelNames.finish` drops
-  per fold. Still open: a fragment whose different value loses keeps its
-  own claim, see "A fragment's 'generated' claim for its own losing value
-  outlives it" under [P2](#p2-0210-and-later).
-
-### Fixed, P2: 0.21.0 and later
-
-- [x] **`loom env` stated Pitloom's own copy of a package's metadata for
-  another environment (M).** Fixed in #951: the active one is read, with one
-  `INFO:`.
-- [x] **A direct-URL dependency is looked up on PyPI by name (S-M).**
-  `foo @ git+...` picked up the licence, supplier and hash of whatever
-  PyPI project shares its name, possibly a different package. Fixed by
-  #405: a package any declared string names by URL
-  (`core.pep508.is_direct_reference`) is neither prefetched nor enriched
-  from PyPI.
-- [x] **`loom merge <dir>` writes no `SpdxDocument`, so no `profileConformance`
-  (S).** Fixed by #284. Merging two full SBOMs that share one namespace (project
-  dir + wheel) fails with a duplicate `File-2` id.
-- [x] **A very long version number crashes lock-file reading (S).**
-  Fixed in #354: `pitloom.core.pep440` refuses a
-  version number over 640 digits before `int()` (any interpreter limit,
-  `packaging` 25 and 26) for every version, specifier and requirement
-  parse; a lock entry, pin or requirement holding one is unusable as any
-  invalid one, the project's own `version`/`requires-python` an `ERROR:`.
-  `packaging` 25 also failed building a specifier set, 26 printing one of
-  several clauses.
-  Open: the cap is not applied to a `setup.cfg` `version`, a Poetry
-  `version` and a wheel `METADATA` `Version`: none is checked for an
-  over-long number (not probed).
-- [x] **`setup.cfg` `%` fails the whole run (S).** `description = 50% faster`
-  gives `ERROR: SBOM generation failed: '%' must be followed by ...`. setuptools
-  84's own `setup.py --description` fails the same way. Decided: keep failing,
-  with one `ERROR:` naming the file, section and key and the `%%` fix.
-  Precondition met (2026-10-04): pbr 7.0.3 reads `setup.cfg` with
-  `configparser.ConfigParser` (interpolating; never Raw in any release checked)
-  and fails on `50% faster` too; `%%` works. Fixed in #355
-  (`setup_cfg_interpolation.py`): `... setup.cfg:
-  '<path>' [metadata] description: '%' must be followed by ...; setuptools
-  fails on it too; write a literal '%' as '%%'`. An undefined `%(key)s` and a
-  reference loop fail the same way (setuptools 84.0.0 fails on both); a
-  `[DEFAULT]` value is named under `[DEFAULT]`; `$` is not special. A test
-  asks setuptools' own `read_configuration` for the same verdict and value.
-  Open: setuptools also fails on a `%` in any section Pitloom does not
-  read (`[flake8]`, `[tool:pytest]`); Pitloom's own read passes it, file
-  discovery warns and the SBOM has no file list. A `pyproject.toml`
-  `dynamic` field filled from such a `setup.cfg` is a `WARNING:`, not an
-  error, though the build fails.
-- [x] **Merge keeps one licence element per namespace (doc).** Fixed by
-  #284: equal licences unify across a merge. Two
-  `Apache-2.0 AND MIT` elements after a fragment merge are valid under the
-  never-name-match policy; say so in `license-typing.md`.
-
-### Fixed, Found in review rounds, not yet prioritised
-
-- [x] **A merge failed with `reference-not-found` once an element took a later
-  id (S; 0.25.2 too).** Fixed by #876: `_MergeIndex` keeps every id dropped in
-  the merge, so a root, a fragment's map and an overlay follow it.
-  *Found 2026-12-01, round-2 review of #596.*
-- [x] **Two fragments' Annotations of one spdxId merge by fragment order
-  (S).** Fixed by #834 and #835: two that say different things both stay
-  (`_fragments_annotations.py`), and a field of one they share goes only when
-  each fragment that names it there restated the replaced value
-  (`ModelNames._stated`).
-  *Found 2026-12-01, round-2 review of #596.*
-- [x] **Usage scan: `raise ValueError(...) from load(P)` gives no edge (S).**
-  Fixed by #600: only the raised exception's call (`Raise.exc`) is a
-  mention; its `from` cause is read like any other call.
-  *Found 2026-11-03, review of the 0.22.1 release.*
+In
+[roadmap-completed-bugs.md](../../implementation/roadmap-completed-bugs.md#extraction-fragments-and-merge).

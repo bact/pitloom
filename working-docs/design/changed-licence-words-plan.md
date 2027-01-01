@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-29
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -11,7 +11,7 @@ SPDX-License-Identifier: CC0-1.0
 See also: [altered-licence-texts.md](altered-licence-texts.md) (the study: rule D,
 the sets, why).
 
-Status: built on the branch `licence-text-compare`, for 0.26.1. The owner's
+Status: built for 0.26.1 (#1016; a Hub model's files with #1047). The owner's
 ruling of 2026-12-30, of "strict, but ignoring differences in form", "strict" and
 "warn only": the first; the change of some SBOMs is approved with it. A Hub model's
 files go with slice 7.2g (decided the same day). Only check 1 of the study:

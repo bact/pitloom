@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-31
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -103,9 +103,10 @@ sets it.
   `CITATION.cff`, are ignored without a word, as before.
 - `[tool.poetry]` with classifiers and no `license` declares nothing, and an
   sdist's archived `[tool.poetry]` is not compared with its `PKG-INFO`.
-- The second source that agrees (`LICENSE` beside `MIT`) is named in no
-  entry until 7.3a (`Agrees`); a file that is a near miss or a tie blocks the
-  conclusion silently until 7.2e.
+- Built since: the second source that agrees (`LICENSE` beside `MIT`) is named
+  in the entry (`Agrees`, 7.3a), and what each licence file gave is said (7.2e)
+  and recorded (7.3c,
+  [licence-source-outcomes.md](../design/provenance-taxonomy/wiring-step-7/licence-source-outcomes.md)).
 - A caller's declared licence is a claim, which holds no
   `Deprecated-License-Id` note; the conclusion's `variant-default` says the
   variant was a guess.

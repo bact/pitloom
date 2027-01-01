@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-30
-Last-Modified: 2026-12-30
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -8,7 +8,9 @@ SPDX-License-Identifier: CC0-1.0
 
 # Roadmap -- completed items
 
-See also: [roadmap.md](../design/roadmap.md) (open items).
+See also: [roadmap.md](../design/roadmap.md) (open items),
+[roadmap-completed-bugs.md](roadmap-completed-bugs.md) (known bugs fixed up to
+0.26.0, one line each).
 
 What was built and how, with the design choices that are worth not
 re-deciding. Not listed: release preparation, post-release verification, CI

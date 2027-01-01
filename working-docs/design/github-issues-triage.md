@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-23
-Last-Modified: 2026-11-27
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -35,9 +35,9 @@ old row.
 | [#66] `transformers` | Open | Hub configs read (#71); a `from_pretrained()` use in code is not read (`--scan-model-usage` matches file names, `extract/scanner.py`) | Backlog: ML framework and `transformers` use |
 | [#68] ML framework detection | Open | Not built; only a Hub card's `library_name` is read | Backlog: ML framework and `transformers` use |
 | [#77] G7 SBOM for AI | Open | Fields (#306, #309), checker-based G7 tests (#309), the `sbom-enrich` gap analysis are built; generation does not report missing elements | 1.0 headline; Backlog: SARIF output |
-| [#79] model-provenance-kit | Research | Already named in [scitt-integration.md](scitt-integration.md) | Long-term: SCITT |
+| [#79] model-provenance-kit | Open | `--provenance-scan` runs the kit, since 0.26.0 (`docs/model-provenance-kit.md`); reading a report made elsewhere is not built | Long-term: SCITT |
 | [#81] CSVW round trip | Open, needs decision | Not built | To design: CSVW round trip |
-| [#97] Provenance as `Annotation` | Closable | #102 (0.13.0); `format` `annotation`/`comment`/`both`, default `both`; a probe with `detail = "full"` gave an `Annotation` with schema `https://pitloom.dev/provenance/fields/1` beside the comment | - |
+| [#97] Provenance as `Annotation` | Closable | #102 (0.13.0); `format` `annotation`/`comment`/`both`, default `both`; a probe with `detail = "full"` gave an `Annotation` with schema `https://pitloom.dev/provenance/fields/1` (since 0.26.0 `https://bact.github.io/pitloom/provenance/fields/1`) beside the comment | - |
 | [#103] Extension vs content | Open | Content type by magika (#138); model format from the header; no warning when a file's extension disagrees with its content | Open follow-ups: AI model scanning |
 | [#110] Provenance profile | Open | Provenance is an `Annotation` with Pitloom's JSON schema, not an SPDX 3 extension | To design: Provenance vocabulary |
 | [#122] Owners per surface | Not planned | A process decision, no code | - |

@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-08
-Last-Modified: 2026-12-03
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -8,7 +8,9 @@ SPDX-License-Identifier: CC0-1.0
 
 # Handoff to LicenseID: what Pitloom needs upstream
 
-Status: open; no ask below is answered upstream yet. A prompt to give a
+Status: partly answered upstream: LicenseID 0.11.1's `resolve()` reads a listed
+name (`MIT License`) and a listed licence URL (C12, C18); `Apache Software
+License` and `apache-2.0,mit` still give nothing (run 2027-01-01). A prompt to give a
 session working in the LicenseID repository (Pitloom never edits it),
 written 2026-10-08 after the #294 reviews against LicenseID 0.4.3. The
 version and the tables below describe 0.4.3; Pitloom has since adopted LicenseID

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-19
-Last-Modified: 2026-12-09
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -21,7 +21,7 @@ bullets are reversed: there is a default conclusion for a variant
 nothing states, by a named rule (`variant-default`) and a setting with
 `only` (the default), `or-later` and `none` (D1); and a dependency's
 licence is concluded by default, by the same rules as the main
-package's (D5).
+package's (D5). Status: both are built, in 0.26.0.
 
 ## 1. Decision (user, 2026-11-19): option G, for now
 

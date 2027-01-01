@@ -1,12 +1,16 @@
 ---
 Created: 2026-02-22
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # SBOM enrichment and AI SBOMs
+
+Status: the local model-card pass (`enrich = true`, `loom enrich`) and the Skill
+are built; no external source below has an `enrich` pass. The Hub is read as a
+model source, PyPI for a dependency's licence, authors and hash.
 
 This document outlines strategies for enriching SBOMs with additional metadata,
 focusing on AI model and dataset information in Pitloom.
@@ -24,11 +28,11 @@ Pitloom maps extracted model metadata to SPDX 3 native AI profile fields on
 | `type_of_model` | `ai_typeOfModel` |
 | `hyperparameters` | `ai_hyperparameter` (list of `DictionaryEntry`) |
 | `inputs` / `outputs` | `ai_informationAboutApplication` (JSON string) |
-| `format_info.format_version` | not yet mapped -- candidate: `comment` or custom `ExternalRef` |
+| `format_info.model_format`, `format_info.format_version` | `comment`, a line each |
 | `format_info.framework` | not yet mapped -- candidate: `ai_informationAboutApplication` or `comment` |
 | `format_info.framework_version` | not yet mapped -- candidate: `comment` or `ExternalRef` |
 | `properties`, `raw_metadata` | no SPDX field; preserved verbatim in the artifact-metadata `Annotation` when `preserve-source-metadata` allows |
-| `provenance` | `comment` |
+| `provenance` | `comment` and the provenance `Annotation` |
 
 `ai_AIPackage` elements are linked to the main Python package via an SPDX
 `contains` relationship.

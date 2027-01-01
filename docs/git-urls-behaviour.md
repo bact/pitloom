@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -94,7 +94,8 @@ every message the Git route prints.
   ([`url-moved/downgrade`](message-codes-url-moves.md#url-moveddowngrade)):
   the clone could be changed on the way.
 - `git` has 10 minutes for all its calls together and 8 MiB of output (and of
-  error text) per call. Ctrl-C stops `git` and what it started. `git` runs
+  error text) per call. Ctrl-C, or SIGTERM sent to `loom`, stops `git`
+  and what it started and removes the temporary directory. `git` runs
   with only the http(s) transports, git-lfs off (a repository's LFS settings
   could name another host; LFS files are not downloaded) and without
   `GIT_DIR`-style variables of the calling environment, nor those that run

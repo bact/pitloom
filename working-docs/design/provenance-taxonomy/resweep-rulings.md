@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-28
-Last-Modified: 2026-12-05
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -15,7 +15,8 @@ See also: [README.md](README.md) (the claim model),
 [renames-and-migration.md](renames-and-migration.md),
 [findings-to-fix-first.md](findings-to-fix-first.md).
 
-**Status:** rulings, written 2026-11-28. None is built. The pages
+**Status:** rulings, written 2026-11-28; the claim model they shaped is built in
+0.26.0 ([README.md](README.md)). The pages
 they change were rewritten to them the same day: each row names the
 page that holds the ruling now.
 

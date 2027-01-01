@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-12-31
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -65,11 +65,10 @@ either side, is no conflict, and a real installed licence replaces a
 installed licence is a stated licence like the static one: when the static
 metadata states none, it is the declared licence.
 
-The files are read on `loom project` or `generate_project_sbom()` on a
-directory or an sdist, in the Hatchling build hook, and by `embed-wheel
---project-dir`. A licence file that gives no licence is covered in
-[No licence](licence-decision-rules.md#no-licence). An SBOM from `loom
-wheel` has only the wheel's own metadata, one statement.
+The files are read on every route: a project directory, an sdist, the
+Hatchling build hook and a wheel, whose licence files are those of its
+`.dist-info`. A licence file that gives no licence is covered in
+[No licence](licence-decision-rules.md#no-licence).
 
 ### The conflict record
 
@@ -356,18 +355,10 @@ These keys are kept at the default `detail = "minimal"`.
 
 ### Licence rules
 
-How a licence file's text decides its licence, in brief; [Licence decision rules](licence-decision-rules.md#the-rules)
-defines each one:
-
-| Rule | In brief |
-| --- | --- |
-| [`stated-in-file`](licence-decision-rules.md#the-rules) | A file states an SPDX id or expression. |
-| [`single-text`](licence-decision-rules.md#the-rules) | One whole licence text no other id shares. |
-| [`variant-default`](licence-decision-rules.md#the-rules) | One whole text two ids share, LicenseID's default. |
-| [`text-variant`](licence-decision-rules.md#the-rules) | The variant the text itself states. |
-| [`stated-twin`](licence-decision-rules.md#the-rules) | One whole text two ids share, the stated one. |
-| [`stated-agrees`](licence-decision-rules.md#the-rules) | A notice or fragment of the stated licence. |
-| [`stated-tie`](licence-decision-rules.md#the-rules) | Two texts ranked first, the stated one. |
+The `Rule` of a licence concluded says why it is that one: see
+[What Pitloom concludes](licence-decision-rules.md#what-pitloom-concludes-for-a-project).
+How the text of a licence file decides its licence is in
+[The rules](licence-decision-rules.md#the-rules).
 
 A dependency's licence is looked up in order: installed
 `License-Expression`/`License`, installed `License ::` classifiers, then the
@@ -376,23 +367,12 @@ that states a licence wins, and the `NoAssertionLicense` individual is
 recorded, with the first source's claim, only if none does. `NONE`
 ends the lookup.
 
-When the installed metadata names no SPDX licence (absent,
-`NOASSERTION`/`UNKNOWN`, or text such as the classifier name `Apache
-Software License`, which names no version), the dependency's installed
-licence files are read: those its `License-File` headers list, each under
-`.dist-info/licenses/` or else at the `.dist-info` root, or, with no
-header, the licence files at the `.dist-info` root by name. They are
-read beside several `License ::` classifiers too, when one of them names only
-a family of licences (`BSD License`): a file's licence is then declared beside
-each of them, and whatever the metadata names with
-[`read-dependency-license-files`](configuration.md#toolpitloom) on. The rule that reads them is the one for a project's
-own licence files: each file LicenseID identifies declares its licence
-(claim `source: <RECORD entry>`, `method: matched`), and one
-licence is concluded unless they, or the metadata, disagree, one is a [near
-miss](licence-files.md#a-changed-licence-text) or one [was not
-read](licence-files.md#a-licence-file-that-is-not-read)
-([what Pitloom concludes for a
-dependency](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency)).
+When its installed licence files are read, and what is concluded from them, is in
+[What Pitloom concludes for a
+dependency](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency);
+which files, in [Sources per
+subject](licence-decision-examples.md#sources-per-subject). Each file that LicenseID
+identifies declares its licence (claim `source: <RECORD entry>`, `method: matched`).
 When no file is identified, the metadata's value stands alone. With no
 LicenseID database the files give no licence, said once
 (`license-db-missing`): `INFO:` when the metadata states a licence by name,
@@ -439,7 +419,7 @@ or a dependency's installed copy read for a project SBOM), its PyPI JSON API
 record -- is `hasDeclaredLicense`. So is a licence a library caller gives,
 whatever its provenance claim says. The licence Pitloom or a library caller
 (`license_concluded=`) concludes for the main package, and the one Pitloom
-concludes for a dependency, are `hasConcludedLicense`.
+concludes for a dependency or an AI model, are `hasConcludedLicense`.
 
 ## How the copyright text is found
 

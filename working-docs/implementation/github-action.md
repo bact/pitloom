@@ -249,7 +249,7 @@ runs confirmed the Windows and macOS legs.
   wrong thing.
 - Third-party actions are pinned by full commit SHA, with the resolved
   version as a trailing comment (`actions/checkout@<sha> # v7.0.1`,
-  `actions/setup-python@<sha> # v7.0.0`), not by a mutable major-version
+  `actions/setup-python@<sha> # v7.1.0`), not by a mutable major-version
   tag.
 - Hardening still open: hash-pinned transitive dependencies, an isolated venv
   option, lint `scripts/` in CI, `args` edge cases.
