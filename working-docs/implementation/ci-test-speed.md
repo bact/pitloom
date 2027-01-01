@@ -29,6 +29,42 @@ Windows temp-drive change and the junit upload permanent.
   `TMP`/`TEMP` on `RUNNER_TEMP` (`D:`, the checkout's drive) instead of
   `C:\Users\RUNNER~1\AppData\Local\Temp`.
 
+## The suite in parts
+
+Built 2027-01-01. By then the suite held 61,000 tests and a leg took 42 to 57
+minutes. Each leg of `test.yml` is now several jobs; every job collects all
+tests and runs the files of its own part.
+
+- **How many:** `LEGS` in `scripts/ci/suite_parts.py`, the one place. Linux and
+  Windows have 4 parts, macOS 3: GitHub runs at most 5 macOS jobs of an account
+  at once, and 20 (Free) or 40 (Pro) jobs in all, so more would make pull
+  requests wait for each other.
+- **Which files:** longest first, each to the part with the least to do, by
+  `scripts/ci/suite-times.json` (`tests/_suite_parts.py`). A file that is not
+  listed counts by its number of tests. Calculated from the test times of two
+  days: parts of 12 to 16 minutes, and at most 2.5 minutes between two parts of
+  one leg.
+- **The proof:** each job records what it collected and what it ran. The job
+  `All tests ran and passed` fails unless the jobs of a leg collected the same
+  tests and ran each exactly once; also on a missing record, no tests, or a
+  failed, cancelled or skipped job.
+- **Re-running only the failed jobs is enough.** Of each part the newest attempt
+  counts; the parts must be of one commit (on a pull request, of one merge into
+  the base), and the last job prints which part is from which attempt. GitHub
+  does not document that the artefacts of an earlier attempt stay after such a
+  re-run. They did when one part of a green run was re-run (PR #1072): it took
+  10 minutes, with the same counts and coverage. If one is gone, the last job is
+  red and says to re-run all jobs.
+- **A run that a newer one replaces** ends as cancelled, its last job too: with
+  `always()` that job ran and left a failed check on the commit.
+- **Coverage** of the Linux 3.14 parts is combined, then held to the floor of
+  `pyproject.toml` and sent to Codecov once.
+- **New times**, when the parts drift apart: download the `pytest-junit-*`
+  files of one Linux 3.14 run (the newest attempt of each part), then
+  `python scripts/ci/suite_parts.py times FILE...`.
+
+To run a part by hand: `pytest tests/ -m "not network" --shard 2/4`.
+
 ## Measurements
 
 Wall-clock is the slowest leg of `test.yml`, then the Windows one (every leg
