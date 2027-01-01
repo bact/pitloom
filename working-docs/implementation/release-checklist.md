@@ -16,7 +16,7 @@ the release-cutting process itself, run once per version bump.
 
 CI already covers most of this list on the release PR -- check the green
 run before repeating it locally. Job-name map (`gh pr checks` shows job
-names, not workflow names): pytest = `Test on Python ...`; mypy, pyright and
+names, not workflow names): pytest = `All tests ran and passed`; mypy, pyright and
 pyrefly = `Type checking (mypy, pyright, pyrefly)`; ruff and flake8 = `Ruff
 (Lint & Format)`; pylint = `Pylint`; plugin validation = `claude plugin
 validate`; version fields = `Check version fields agree`; `python -m build --wheel` + PEP 770
@@ -169,7 +169,9 @@ wheel directly:
 - [ ] Run a throwaway workflow with `uses: bact/pitloom@<new-tag>`
       (and, for the SHA-pin path, `@<tag's commit SHA>`) against a small
       project: it must install exactly `<version>` and emit no
-      warning annotation beyond the expected Python-selection one. See
+      warning annotation beyond the expected Python-selection one. Wait about
+      five minutes after the upload: a job started sooner may not find the
+      version yet (`No matching distribution found`); then run that job again. See
       [github-action.md](github-action.md).
 
 ## 4. GitHub Release
