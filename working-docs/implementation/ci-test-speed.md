@@ -65,8 +65,10 @@ tests and runs the files of its own part.
 - **Coverage** of the Linux 3.14 parts is combined, then held to the floor of
   `pyproject.toml` and sent to Codecov once.
 - **New times**, when the parts drift apart: download the `pytest-junit-*`
-  files of one Linux 3.14 run (the newest attempt of each part), then
-  `python scripts/ci/suite_parts.py times FILE...`.
+  files of three or more Linux 3.14 runs (the newest attempt of each part), then
+  `python scripts/ci/suite_parts.py times FILE...`, which takes the median of
+  each file. One run is not enough: its parts are on machines of different
+  speed, and the same part took 8.7 and 14.2 minutes in two runs.
 
 - **Changed tests first:** on a pull request the job `Changed tests on ...` runs
   the changed `test_*.py` files on each system, up to 600 test-seconds, the

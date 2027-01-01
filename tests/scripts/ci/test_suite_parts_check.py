@@ -381,3 +381,15 @@ def test_times_are_added_up_by_file(
     assert mod.main(["times", str(report)]) == 0
     written = json.loads((tmp_path / "times.json").read_bytes())
     assert written == {"": 1.5, "test_changelog.py": 7}
+
+
+def test_times_of_several_runs_are_the_median(tmp_path: Path) -> None:
+    """The parts of three runs: of each file the middle run counts, also where
+    the slow machine had another part. Two tests share the time of a file."""
+    reports = []
+    for run, (long, short) in enumerate([(40, 1), (20, 4), (10, 2)]):
+        for name, seconds in (("test_changelog", long), ("test_suite_parts", short)):
+            case = f'<testcase classname="tests.{name}" name="x" time="{seconds / 2}"/>'
+            reports.append(tmp_path / f"{run}-{name}.xml")
+            reports[-1].write_text(f"<testsuites>{case * 2}</testsuites>", "utf-8")
+    assert mod.times_of(reports) == {"": 1.0, "test_changelog.py": 20}

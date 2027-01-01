@@ -8,7 +8,7 @@
 ``$GITHUB_OUTPUT`` lines, ``changed`` the test files a pull request changes,
 for the job that runs them first, ``check`` compares what each job recorded,
 ``coverage`` prints the data files to combine, and ``times`` writes
-``suite-times.json`` anew from a job's test times.
+``suite-times.json`` anew from the junit files of runs.
 
 :data:`LEGS` is the one place that sets the number of parts. GitHub runs at
 most 5 macOS jobs of an account at once (and 20 or 40 jobs in all, by plan),
@@ -32,6 +32,7 @@ import collections
 import gzip
 import json
 import re
+import statistics
 import subprocess  # nosec B404
 import sys
 import xml.etree.ElementTree as ET  # nosec B405
@@ -276,19 +277,23 @@ def _file_of(classname: str) -> str | None:
 
 def times_of(reports: Iterable[Path]) -> dict[str, float]:
     """The content of ``suite-times.json`` for the junit files *reports*, the
-    parts of one run on one system. ``""``: the mean time of a test in the files
-    that are not listed."""
-    times: dict[str, list[float]] = collections.defaultdict(list)
+    parts of one or more runs on one system: of each file the median of the
+    runs, as the machines of a run differ in speed. ``""``: the mean time of a
+    test in the files that are not listed."""
+    runs: dict[str, list[list[float]]] = collections.defaultdict(list)
     for report in reports:
+        times: dict[str, list[float]] = collections.defaultdict(list)
         for case in ET.parse(report).getroot().iter("testcase"):  # nosec B314
             name = _file_of(case.get("classname", ""))
             if name is not None:
                 times[name].append(float(case.get("time", "0")))
-    listed = {n: round(sum(s)) for n, s in times.items() if sum(s) >= LISTED_SECONDS}
-    others = [
-        s for name, seconds in times.items() if name not in listed for s in seconds
-    ]
-    mean = round(sum(others) / max(len(others), 1), 3)
+        for name, seconds in times.items():
+            runs[name].append(seconds)
+    of_file = {n: statistics.median(map(sum, each)) for n, each in runs.items()}
+    listed = {n: round(s) for n, s in of_file.items() if s >= LISTED_SECONDS}
+    others = [name for name in runs if name not in listed]
+    tests = sum(len(runs[name][-1]) for name in others)
+    mean = round(sum(of_file[name] for name in others) / max(tests, 1), 3)
     return {"": mean, **dict(sorted(listed.items()))}
 
 
