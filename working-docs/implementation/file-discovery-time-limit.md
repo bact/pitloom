@@ -135,12 +135,7 @@ longest honest listing measured is its 101 s for 200,000 files: hence 120 s, whi
 a project of some 230,000 files under Poetry would pass, on a slower machine
 fewer. The other four are far below it.
 
-## What the asking process matches or simplifies itself
-
-Requirement markers, version specifiers and constraints of `[project]` and
-Poetry (capped), `content-type` override patterns, fixed globs for `.egg-info`,
-requirements and licence files, and the markers of lock files. A PDM version
-`pattern` or `tag_regex` is not run without `--allow-build`.
+## What the process costs
 
 The process adds about 0.9 s to a run, nearly all `import pitloom`; with an
 empty package `__init__` it is under 0.2 s.
