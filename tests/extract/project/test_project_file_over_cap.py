@@ -27,7 +27,7 @@ from pitloom.core.config import read_pitloom_config
 from pitloom.core.config_cascade import load_config_file
 from pitloom.core.discovery_limit import FileListNotReadError, one_run
 from pitloom.core.setup_cfg_length import refuse_overlong_values
-from pitloom.extract.lock import pdm, uv
+from pitloom.extract.lock import _lock_io, pdm, uv
 from pitloom.extract.project import _package_dir, read_project
 from pitloom.extract.project._pyproject_license import unread_license_file
 from pitloom.extract.project.setuptools import read_pyproject_toml
@@ -121,6 +121,7 @@ def test_it_is_an_error_where_the_settings_come_from_it(
     with pytest.raises(ValueError, match="project-file cap") as caught:
         read(project / "pyproject.toml")
     assert code_of(caught.value) == "over-cap"
+    assert "for the configuration; not read" in str(caught.value)
 
 
 @pytest.mark.parametrize(
@@ -226,13 +227,102 @@ def test_its_licence_file_is_then_not_looked_for(write: _Write) -> None:
     assert unread_license_file(project) is not None
 
 
-def test_it_is_said_once_in_a_run(
-    write: _Write, caplog: pytest.LogCaptureFixture
+def _read_cfg(project: Path) -> None:
+    # pylint: disable-next=protected-access
+    assert _package_dir._read_cfg(project) is None
+
+
+def _list_files(project: Path) -> None:
+    with pytest.raises(FileListNotReadError):
+        dispatch._pyproject_of_listing(project)  # pylint: disable=protected-access
+
+
+@pytest.mark.parametrize(
+    "read",
+    [
+        lambda project: (
+            read_pyproject_toml(project) or _lock_io.load_pyproject_beside(project)
+        ),
+        _read_cfg,
+        _list_files,
+    ],
+    ids=["toml-and-lock", "cfg", "file-list"],
+)
+def test_it_is_said_once_in_a_run_for_each_project(
+    write: _Write,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+    read: Callable[[Path], object],
 ) -> None:
+    """One project, however its path is written, is one; another is another."""
+    spaces = "[metadata]\nname = a" + " " * 17_000 + "b\n"
     project = write({"pyproject.toml": _FILL})
+    monkeypatch.setattr(project_file, "PROJECT_FILE_MAX_BYTES", 20_000)
+    other = project / "other"
+    other.mkdir()
+    for folder in (project, other):
+        (folder / "pyproject.toml").write_bytes(b"#" * 20_001)
+        (folder / "setup.cfg").write_bytes(spaces.encode())
+    monkeypatch.chdir(project)
     with one_run():
-        assert read_pyproject_toml(project) is read_pyproject_toml(project) is None
-    assert _codes(caplog) == ["over-cap"]
+        for path in (project, Path(), project, other, Path("other")):
+            read(path)
+    assert _codes(caplog) == ["over-cap"] * 2
+
+
+def test_a_lock_file_over_its_own_cap_is_said_once_in_a_run(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(_lock_io, "FETCH_MAX_BYTES", 400)
+    for name in ("uv.lock", "pdm.lock"):
+        (tmp_path / name).write_bytes(_FILL.encode())
+    monkeypatch.chdir(tmp_path)
+    with one_run():
+        for path in (tmp_path / "uv.lock", Path("uv.lock"), tmp_path / "pdm.lock"):
+            assert _lock_io.load_lock_toml(path) is None
+    assert _codes(caplog) == ["over-cap"] * 2
+
+
+def test_a_lock_asks_for_no_more_of_it_than_tells_it_is_over(
+    write: _Write, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[int] = []
+
+    def read(path: Path, *, most: int) -> bytes:
+        asked.append(most)
+        return path.read_bytes()
+
+    project = write({"pyproject.toml": _STATIC})
+    monkeypatch.setattr(_lock_io, "read_lock_bytes", read)
+    assert _lock_io.load_pyproject_beside(project) is not None
+    assert asked == [_CAP]
+
+
+@pytest.mark.parametrize("quiet", [False, True])
+@pytest.mark.parametrize(
+    "files",
+    [
+        {"setup.cfg": _CFG, "setup.py": _PY + _FILL},
+        {
+            "pyproject.toml": _SETUPTOOLS + _DYNAMIC,
+            "setup.cfg": f"[metadata]\nversion = 1{' ' * 17_000}.0\n",
+        },
+    ],
+    ids=["setup-py", "white-space"],
+)
+def test_it_is_said_where_another_file_names_the_project(
+    write: _Write,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+    files: dict[str, str],
+    quiet: bool,
+) -> None:
+    project = write(files)
+    if "pyproject.toml" in files:
+        monkeypatch.setattr(project_file, "PROJECT_FILE_MAX_BYTES", 20_000)
+    with one_run():
+        assert read_project(project, quiet=quiet)[0].name == "demo"
+    assert _codes(caplog).count("over-cap") == 1
 
 
 @pytest.mark.parametrize("end", ["\n", "\r\n", "\r"], ids=["lf", "crlf", "cr"])

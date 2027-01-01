@@ -50,6 +50,7 @@ from pitloom.extract.project._setup_literal import setup_literal
 from pitloom.extract.project._unresolved_version import table_at
 from pitloom.extract.project.setup_calls import setup_calls
 from pitloom.extract.python_parse import parse_source
+from pitloom.logging_config import once_path
 from pitloom.messages.files import COMPANION_NOT_READ, warn_over_cap
 from pitloom.messages.targets import is_input_file
 
@@ -140,7 +141,7 @@ def _from_setup_py(project_dir: Path) -> _Keywords:
         )
     except (OSError, SyntaxError, ValueError, RecursionError, MemoryError) as exc:
         reraise_internal(exc)
-        say_over_cap(exc)
+        say_over_cap(exc, path)
         return _ALL_UNKNOWN
 
 
@@ -296,11 +297,12 @@ def setup_files_package_dirs(
 def _read_pyproject(project_dir: Path) -> Mapping[str, Any]:
     """*project_dir*'s ``pyproject.toml``, empty with none that can be
     read."""
+    path = project_dir / "pyproject.toml"
     try:
-        return read_project_toml(project_dir / "pyproject.toml")
+        return read_project_toml(path)
     except (OSError, ValueError, RecursionError) as exc:
         reraise_internal(exc)
-        say_over_cap(exc)
+        say_over_cap(exc, path)
         return {}
 
 
@@ -313,13 +315,13 @@ def _read_cfg(project_dir: Path) -> configparser.ConfigParser | None:
         if is_input_file(path):
             text = read_project_text(path)
             if (cap := long_space_cap(text)) is not None:
-                if first_in_run(cap, str(path), COMPANION_NOT_READ):
+                if first_in_run(cap, once_path(path), COMPANION_NOT_READ):
                     warn_over_cap(_log, cap, str(path), COMPANION_NOT_READ)
                 return None
             cfg.read_string(text)
     except (OSError, ValueError, configparser.Error) as exc:
         reraise_internal(exc)
-        say_over_cap(exc)
+        say_over_cap(exc, path)
         return None
     return cfg
 

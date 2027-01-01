@@ -26,11 +26,15 @@ and this project adheres to
 
 - A `pyproject.toml`, `setup.cfg` or `setup.py` over 1 MiB is not read (`[over-cap]`): an
   error where the metadata comes from it, else a `WARNING:` ([#1074], [#0000])
+- A `setup.cfg` over its white-space cap gets the `WARNING:` also where another file
+  gives the version or the name ([#0000])
 
 ### Fixed
 
 - Validation of several files or wheels in one run: a finding no longer describes
   an unnamed element, such as a `CreationInfo`, of another one ([#1073])
+- `loom id generate -o` and `id import -o` no longer advise adding `id-registry` to a
+  configuration that could not be read ([#0000])
 
 ## [0.26.1] - 2027-01-01
 

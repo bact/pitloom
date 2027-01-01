@@ -23,6 +23,7 @@ import pytest
 
 from pitloom.cli.id import _run_id_command
 from pitloom.cli.parser import _build_parser
+from pitloom.core import project_file
 
 _PYPROJECT = '[project]\nname = "demo"\nversion = "0.1.0"\n'
 _SETUP_CFG = "[metadata]\nname = demo\nversion = 0.1.0\n"
@@ -53,6 +54,19 @@ _CASES = {
         "setup.cfg",
         _SETUP_CFG + "\n[tool:pitloom]\nid-registry = old.json\n",
         "change id-registry in [tool:pitloom] in setup.cfg to: id-registry = new.json",
+    ),
+}
+
+
+#: Of a project whose settings are not read: its file, its contents and whether
+#: there is a file that could hold them.
+_UNREAD = {
+    "malformed": ("pyproject.toml", "not [ valid", True),
+    "over-cap": ("setup.cfg", _SETUP_CFG + "# x\n" * 100, True),
+    "setup-py-without-a-name": (
+        "setup.py",
+        "import setuptools\nsetuptools.setup()\n",
+        False,
     ),
 }
 
@@ -99,3 +113,31 @@ def test_hint_adds_or_changes_the_key(
         assert _run_id(tmp_path, command) == 0
 
     assert _hints(caplog) == [f"ID registry: to use this registry, {tail}"]
+
+
+@pytest.mark.parametrize("command", ["generate", "import"])
+@pytest.mark.parametrize(
+    ("config", "contents", "has_settings"), _UNREAD.values(), ids=list(_UNREAD)
+)
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_no_hint_points_at_settings_that_were_not_read(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    command: str,
+    config: str,
+    contents: str,
+    has_settings: bool,
+) -> None:
+    """They may have the key already, or be in another file."""
+    monkeypatch.setattr(project_file, "PROJECT_FILE_MAX_BYTES", 300)
+    (tmp_path / "src").mkdir()
+    (tmp_path / config).write_text(contents, encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+
+    with caplog.at_level("INFO"):
+        assert _run_id(tmp_path, command) == 0
+
+    add = _CASES["pyproject-add"][2]
+    hint = f"ID registry: to use this registry, {add}"
+    assert _hints(caplog) == ([] if has_settings else [hint])

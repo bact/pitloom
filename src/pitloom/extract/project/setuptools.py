@@ -127,7 +127,7 @@ def read_pyproject_toml(project_dir: Path) -> dict[str, object] | None:
     try:
         return parse_pyproject_toml(project_dir)
     except CodedValueError as exc:
-        say_over_cap(exc)
+        say_over_cap(exc, project_dir / "pyproject.toml")
         return None
 
 
@@ -265,7 +265,7 @@ def _read_py_options(project_dir: Path, *, name: str, quiet: bool) -> SetupOptio
         reraise_internal(exc)
         if not name and code_of(exc) in (FILE_UNREADABLE.code, OVER_CAP.code):
             raise
-        if not say_over_cap(exc):
+        if not say_over_cap(exc, project_dir / "setup.py"):
             relay_coded_warning(log, exc, quiet=quiet)
         return unread_extras()
 

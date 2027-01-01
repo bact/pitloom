@@ -19,6 +19,7 @@ from typing import Final, NoReturn
 
 from pitloom._toml_io import load_toml_bytes
 from pitloom.core.discovery_limit import NOT_READ, FileListNotReadError, first_in_run
+from pitloom.logging_config import once_path
 from pitloom.messages import CodedValueError, code_of
 from pitloom.messages.files import (
     METADATA_USE,
@@ -94,27 +95,29 @@ def read_project_toml(path: Path, *, use: str = METADATA_USE) -> dict[str, objec
     return load_toml_bytes(read_project_file(path, use=use))
 
 
-def say_over_cap(exc: BaseException) -> bool:
-    """Whether *exc* is an ``over-cap`` error, of :func:`read_project_file` or
-    of what such a file holds, then said as a ``WARNING:``, once for a file and
-    use in a run. For a read that goes on without the file: another source may
-    then give a field a different value, so it is said also where other
-    failures are not."""
+def say_over_cap(exc: BaseException, path: Path, *, use: str = METADATA_USE) -> bool:
+    """Whether *exc*, of reading *path* *use*, is an ``over-cap`` error, of
+    :func:`read_project_file` or of what such a file holds, then said as a
+    ``WARNING:``, once in a run for a use of a file, however its path is
+    written. For a read that goes on without the file: another source may then
+    give a field a different value, so it is said also where other failures
+    are not."""
     if code_of(exc) != OVER_CAP.code:
         return False
-    if first_in_run(say_over_cap, str(exc)):
+    if first_in_run(say_over_cap, once_path(path), use):
         relay_coded_warning(log, exc, quiet=False)
     return True
 
 
 def refuse_file_list(path: Path) -> NoReturn:
     """Raise where the project file *path*, over its cap, says
-    which files the project has, after an ``over-cap`` ``WARNING:``: a
-    list by another rule would pass for the project's.
+    which files the project has, after an ``over-cap`` ``WARNING:``, once for
+    a file in a run: a list by another rule would pass for the project's.
 
     Raises:
         pitloom.core.discovery_limit.FileListNotReadError: Always.
     """
     cap = project_file_cap()
-    warn_over_cap(log, cap, str(path), NOT_READ)
+    if first_in_run(refuse_file_list, once_path(path)):
+        warn_over_cap(log, cap, str(path), NOT_READ)
     raise FileListNotReadError(cap.note, pitloom_code=OVER_CAP.code) from None

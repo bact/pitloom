@@ -50,10 +50,10 @@ An sdist archive's own config is read as its unpacked directory's is: the
 `[tool.pitloom]` of the `pyproject.toml` at the archive's root, else the
 `[tool:pitloom]` of its root `setup.cfg`. An invalid one fails the run,
 as a directory's does; so does one that cannot be read (`not valid TOML; ...`,
-`TOML not parsed; ...`, not UTF-8, or [over 1 MiB](#large-project-files)). The error
-names the archive and member, e.g. `FILE=dist/demo-1.0.0.tar.gz:pyproject.toml:
-...`; `--config` replaces it without
-reading it. Some keys cannot apply to an archive and are ignored without a
+`TOML not parsed; ...`, not UTF-8, or [over 1 MiB](#large-project-files)). The
+error names the archive and member, e.g.
+`FILE=dist/demo-1.0.0.tar.gz:pyproject.toml: ...`; `--config` replaces it
+without reading it. Some keys cannot apply to an archive and are ignored without a
 warning:
 
 - `id-registry` (it could only name a file inside the archive) and
@@ -109,6 +109,9 @@ archive, nor is a `--config` file:
 - where the project's metadata or settings come from that file, it is an error;
 - where the file only adds to them, or helps to list the project's files, it is
   a `WARNING:`, and the run goes on without what the file says.
+
+With `--allow-build` too, it is an error, before the build, where only that file
+names the project.
 
 The Hatchling build hook reads `pyproject.toml` whatever its size, as Hatchling
 has read it by then.
@@ -188,8 +191,8 @@ makes the value of every key, the file list is not read when any is past a cap.
 A `setup.cfg` is not parsed at all when the squared lengths of its runs of 64 or
 more white-space characters within a line add up to more than 16,384 squared
 (one run of 16,385, or 257 runs of 1,024), with an `over-cap`
-line. Where it gives the project's metadata, the run fails with an `over-cap`
-`ERROR:`.
+line: an `ERROR:` where it gives the project's metadata, else a `WARNING:`, as
+for a [large project file](#large-project-files).
 
 **No key, on purpose:** running the Model Provenance Kit
 (`--provenance-scan`, [Model Provenance Kit](model-provenance-kit.md)) loads
