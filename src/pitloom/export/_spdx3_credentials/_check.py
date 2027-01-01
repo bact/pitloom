@@ -198,9 +198,9 @@ def _named(item: GraphFinding) -> tuple[str, str, str]:
     masked = shown if item.shown == item.value else shown_address(item.value)
     start = raw_start(item.value, masked)
     return (
-        shown_or_hidden(shown, start),
-        shown_or_hidden(item.element, start),
-        shown_or_hidden(item.pointer, start),
+        shown_or_hidden(shown, start, item.value),
+        shown_or_hidden(item.element, start, item.value),
+        shown_or_hidden(item.pointer, start, item.value),
     )
 
 

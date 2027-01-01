@@ -32,6 +32,7 @@ from pitloom.core.provenance import (
 )
 from pitloom.core.shown_address import shown_address
 from pitloom.core.unkept_params import shown_masked
+from pitloom.core.unshown import UNSHOWN
 from pitloom.export._spdx3_credentials._fields import (
     CLAIM_COMMENT_PREFIX,
     ENTRY_SEPARATOR,
@@ -55,7 +56,12 @@ from pitloom.export._spdx3_credentials._fields import (
     is_text_name,
     without_tokens,
 )
-from pitloom.export._spdx3_credentials._hit import bare_token, quoted, read_hit
+from pitloom.export._spdx3_credentials._hit import (
+    bare_token,
+    quoted,
+    read_hit,
+    shows_token,
+)
 from pitloom.export._spdx3_credentials._places import At, Pointers, json_nodes
 from pitloom.export._spdx3_credentials._statements import (
     Value,
@@ -332,7 +338,7 @@ def element_name(element: dict[str, Any]) -> str:
     shown = shown_masked(text)
     # Only where a value is masked may a password stand after the host.
     shown = shown_address(text) if "***" in shown else shown
-    return cut_masked(shown, NAME_CHARACTERS)
+    return UNSHOWN if shows_token(shown, text) else cut_masked(shown, NAME_CHARACTERS)
 
 
 def _value_hit(
