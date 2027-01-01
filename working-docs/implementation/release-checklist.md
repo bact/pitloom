@@ -169,7 +169,9 @@ wheel directly:
 - [ ] Run a throwaway workflow with `uses: bact/pitloom@<new-tag>`
       (and, for the SHA-pin path, `@<tag's commit SHA>`) against a small
       project: it must install exactly `<version>` and emit no
-      warning annotation beyond the expected Python-selection one. See
+      warning annotation beyond the expected Python-selection one. Wait about
+      five minutes after the upload: a job started sooner may not find the
+      version yet (`No matching distribution found`); then run that job again. See
       [github-action.md](github-action.md).
 
 ## 4. GitHub Release

@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-06
-Last-Modified: 2026-12-30
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -35,6 +35,40 @@ embed-wheel" section) -- the manual method documented per-release below
 still applies to a published PyPI wheel specifically (download + run
 against the real artefact), but the same location/schema logic no longer
 needs to be reasoned about by hand.
+
+## Verification of v0.26.1 (2027-01-01)
+
+Same method as v0.26.0 below, the same day as the release, against
+`https://pypi.org/pypi/pitloom/0.26.1/json` (wheel uploaded 2027-01-01
+17:00:06 UTC, sdist 17:00:10 UTC, neither yanked). The GitHub Release (not a
+draft) was published at 16:56:35 UTC; the tag `v0.26.1` points at `d55391073`
+(the merge of #1067, whose tree equals that pull request's tested head,
+`6e318f3e9`).
+
+| File | Bytes | SHA-256 |
+| - | -: | - |
+| `pitloom-0.26.1-py3-none-any.whl` | 3,390,174 | `436a51b59d9dedcd940cd388a3140f518781530f327819ff825a43260c6c4a78` |
+| `pitloom-0.26.1.tar.gz` | 15,965,320 | `f7dc507b6e5ac23fdb9d91b007df5c9999da7c62cdb9e2e0b0b38539d959cd55` |
+| `pitloom-0.26.1.spdx3.json` (Release asset) | 4,119,138 | `2731806af33926428f2bb67e766f7004ae70ef1854b846a782f448cc2f8bd42f` |
+
+### Result
+
+- Wheel and sdist match the digests that PyPI's JSON API publishes, and are the
+  same bytes as the Release assets; the SBOM asset is the one in the wheel.
+- `loom verify-wheel` and `loom validate-wheel` pass on the downloaded wheel.
+- `RECORD`: 1,055 entries, 0 mismatched; the SBOM lists 1,072 files, 1,049 file
+  hashes recomputed from the extracted bytes, 0 wrong.
+- Main package: `pkg:pypi/pitloom@0.26.1`; licence `Apache-2.0`; CreationInfo
+  `created` `2027-01-01T16:57:10Z`.
+- Sigstore bundles and the GitHub build attestation verify for the wheel, the sdist
+  and the SBOM (`pypi-publish.yml@refs/tags/v0.26.1`).
+- A clean-venv `pip install pitloom==0.26.1` takes LicenseID 0.11.3; `loom project` on
+  a minimal project exits 0 and writes a valid SBOM, `my_demo-1.0.spdx3.json` for
+  the project `My-Demo`.
+- The Action at `v0.26.1` and at the full SHA (run 53169964845), on Linux, macOS
+  and Windows: all six jobs install 0.26.1 and write the SBOM. One of them was
+  run a second time: started about a minute after the upload, its pip did not find
+  0.26.1 yet.
 
 ## Verification of v0.26.0 (2026-12-30)
 
