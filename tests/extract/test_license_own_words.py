@@ -182,6 +182,8 @@ def test_words_that_restrict_nothing(text: str) -> None:
         (f"Under {_BY_NC} 4.0 International.", ["CC-BY-NC-4.0"], [], True),
         (f"Under {_BY_NC} 4.0, for research only.", ["CC-BY-NC-4.0"], [], False),
         (f"Under {_BY_NC} 4.0 or MIT.", ["MIT"], [], False),
+        ("PolyForm Noncommercial.", ["PolyForm-Noncommercial-1.0.0"], [], True),
+        ("PolyForm Noncommercial, or MIT.", ["MIT"], [], False),
     ],
 )
 def test_what_tells_the_licence_stated_beside_it(
