@@ -24,7 +24,7 @@ description: >-
   off here.
 license: Apache-2.0
 compatibility: >-
-  Requires a shell, Python 3.10+ and pitloom >= 0.26.0 (pip, uvx or pipx);
+  Requires a shell, Python 3.10+ and pitloom >= 0.26.1 (pip, uvx or pipx);
   a local AI model file needs pitloom[ai] and the post-merge check needs
   pitloom[validate]. Needs an existing Pitloom SBOM (sbom-generate) and file
   write access to the project. Needs network access to install pitloom;
@@ -57,10 +57,10 @@ plugin; `$sbom-enrich` in Codex). For a worked example, read
 
 ## Requirements
 
-Python >= 3.10 and **pitloom >= 0.26.0**:
-`pip install "pitloom>=0.26.0"`;
-an AI model file needs `"pitloom[ai]>=0.26.0"`,
-the post-merge check `"pitloom[validate]>=0.26.0"`.
+Python >= 3.10 and **pitloom >= 0.26.1**:
+`pip install "pitloom>=0.26.1"`;
+an AI model file needs `"pitloom[ai]>=0.26.1"`,
+the post-merge check `"pitloom[validate]>=0.26.1"`.
 Ephemeral runs: `sbom-generate`'s "Run without installing anything persistent".
 Snippets are POSIX shell: on Windows use `python`/`py` for `python3` and
 PowerShell equivalents (5.1 has no `&&`).

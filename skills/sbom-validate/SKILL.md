@@ -23,7 +23,7 @@ description: >-
   FSCT, CISA 2026, G7 AI or BSI completeness (sbom-enrich).
 license: Apache-2.0
 compatibility: >-
-  Requires a shell, Python 3.10+ and pitloom >= 0.26.0 with the validate
+  Requires a shell, Python 3.10+ and pitloom >= 0.26.1 with the validate
   extra (pitloom[validate], which brings spdx3-validate) via pip, uvx or
   pipx, or spdx3-validate alone. Needs network access to install them, and to
   spdx.org for each validation. Not usable where packages cannot be
@@ -89,9 +89,9 @@ to validate. For copy-paste recipes, read `references/examples.md`.
 
 ## Requirements
 
-Python >= 3.10 and **pitloom >= 0.26.0**, the `loom`/`pitloom` entry point or the
+Python >= 3.10 and **pitloom >= 0.26.1**, the `loom`/`pitloom` entry point or the
 standalone `spdx3-validate` CLI. `loom fragment validate` and `validate-wheel`
-need the `validate` extra (`pip install "pitloom[validate]>=0.26.0"`): without
+need the `validate` extra (`pip install "pitloom[validate]>=0.26.1"`): without
 it, `ERROR: ... required library not installed ... [library-missing]`, exit 1,
 says nothing about the SBOM.
 
@@ -102,11 +102,11 @@ and PowerShell equivalents (PowerShell 5.1 has no `&&`: run the commands
 one per line).
 
 ```bash
-pip install "pitloom[validate]>=0.26.0"  # if not already installed
+pip install "pitloom[validate]>=0.26.1"  # if not already installed
 loom fragment validate <sbom-file>
 ```
 
-Without a persistent install: `uvx --from "pitloom[validate]>=0.26.0"
+Without a persistent install: `uvx --from "pitloom[validate]>=0.26.1"
 loom fragment validate <sbom-file>`.
 
 Exit code `0` means valid: stdout has one `FILE=<path> STATUS=valid` line

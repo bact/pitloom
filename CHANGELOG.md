@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2027-01-01
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -18,9 +18,11 @@ and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Full release notes: <https://github.com/bact/pitloom/releases>
-- Commit history: <https://github.com/bact/pitloom/compare/v0.26.0...HEAD>
+- Commit history: <https://github.com/bact/pitloom/compare/v0.26.1...HEAD>
 
 ## [Unreleased]
+
+## [0.26.1] - 2027-01-02
 
 ### Added
 
@@ -111,8 +113,10 @@ and this project adheres to
   read as that licence ([#1064])
 - The default SBOM file name has the project name as its wheel does: `My-Project` 1.0
   gives `my_project-1.0.spdx3.json` ([#1065])
-- A new embed keeps another tool's SBOM under the old spelling of that name, with a
-  warning; `verify-wheel` then asks which one to check ([#1065])
+- Under the old spelling of that name, a new embed removes only an SBOM it would
+  replace; another tool's stays, with a warning, and `verify-wheel` asks which one
+  to check ([#1065])
+- The agent skills need Pitloom 0.26.1 or later ([#1067])
 
 ### Fixed
 
@@ -1175,6 +1179,7 @@ and this project adheres to
 [#1052]: https://github.com/bact/pitloom/pull/1052
 [#1064]: https://github.com/bact/pitloom/pull/1064
 [#1065]: https://github.com/bact/pitloom/pull/1065
+[#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063
 [#1053]: https://github.com/bact/pitloom/pull/1053
@@ -2580,7 +2585,8 @@ Released from `maint-0.21`, on 0.21.1; no other change of 0.22.0 is in it.
 
 ---
 
-[Unreleased]: https://github.com/bact/pitloom/compare/v0.26.0...HEAD
+[Unreleased]: https://github.com/bact/pitloom/compare/v0.26.1...HEAD
+[0.26.1]: https://github.com/bact/pitloom/compare/v0.26.0...v0.26.1
 [0.26.0]: https://github.com/bact/pitloom/compare/v0.25.2...v0.26.0
 [0.25.2]: https://github.com/bact/pitloom/compare/v0.25.1...v0.25.2
 [0.25.1]: https://github.com/bact/pitloom/compare/v0.25.0...v0.25.1

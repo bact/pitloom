@@ -102,7 +102,7 @@ CONCLUSION_REFUSED_LINE: Final = Line(
     level="WARNING",
     template="Merge: ELEMENT=%(spdx_id)s: licence concluded by Pitloom dropped, as "
     "another document concludes none and says why; dropped %(dropped)s",
-    since="0.26.2",
+    since="0.26.1",
 )
 
 LICENSE_FRAGMENT_CONFLICT: Final = Message(
