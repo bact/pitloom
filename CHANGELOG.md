@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2027-01-02
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -22,7 +22,7 @@ and this project adheres to
 
 ## [Unreleased]
 
-## [0.26.1] - 2027-01-02
+## [0.26.1] - 2027-01-01
 
 ### Added
 
