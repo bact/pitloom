@@ -17,7 +17,7 @@ See also: [README.md](README.md), [floor-0-11-1.md](floor-0-11-1.md).
   v13 (`[license-db-unusable]` names the command).
 - **No rule of ours changes**: what moves, moves by LicenseID's answers alone.
 
-## What moved, 0.11.2 to 685e086 (the last candidate)
+## What moved, 0.11.2 to the last candidate (685e086, a1c8144)
 
 | Set | Result |
 |---|---|
@@ -42,12 +42,11 @@ as inside the name of BSD-3-Clause with 0.11.2 too.
    every version of LicenseID until words of limit are looked for there.
 3. BSD-4-Clause with its last clause turned round ("The names of ... may be used") was
    accepted: a name filled in ran on into the next clause.
-
 4. The fix of 2 in the second candidate (27d1b45) lost real HPND texts that leave out an
    optional sentence (the licence of Scintilla): the holder's name after the gap was
    "added", and now "inside". Found in one real text, then by building each licence of
    the List without each of its optional parts (1,475 texts; only HPND). The fix of 2
-   was taken back, so 2 stays.
+   was taken back, so 2 stays as it was.
 
 The second and third came from **altered texts**, not from real ones: in the text of each
 of 23 licences, at each word, a sentence put in, words taken out, a word replaced (75,717

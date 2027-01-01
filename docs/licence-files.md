@@ -240,8 +240,9 @@ A near miss may also have the licence's own terms:
 
 - a word misspelt, `any` for `those` in Apache-2.0, or `program` for `software` in MIT;
 - a holder's name where the licence's text has no place for one, or one that holds a
-  word of limit (`Only Connect Ltd`, `No Starch Press`) or, in small letters or in capitals, of use, purpose or time
-  (`browser-use`, `BROWSER USE`, `Acme for use in NetBSD`);
+  word of limit (`Only Connect Ltd`, `No Starch Press`) or, in small letters or in
+  capitals, of use, purpose or time (`browser-use`, `BROWSER USE`, `Acme for use in
+  NetBSD`);
 - a comment sign that is a word (`dnl`) before each line;
 - a licence of under 40 words (`Fair`) with any other line, such as a copyright line.
 
