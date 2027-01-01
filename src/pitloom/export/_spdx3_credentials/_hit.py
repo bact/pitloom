@@ -73,19 +73,25 @@ _WRITTEN_MASK_RE: Final = re.compile(
 _WORD_END_RE: Final = re.compile(r"""[\s"'`<>]+""")
 
 
+def _readings(value: str) -> dict[str, None]:
+    """*value* as written, and with every display escape written back."""
+    return dict.fromkeys((value, unescape_display_controls_any(value)))
+
+
 def holds_masks_alone(value: str) -> bool:
     """Whether each credential the detector finds in *value* is a mask
     Pitloom wrote (``***:***@``, ``token=***``), as in an SBOM merged again:
     none is left without them, the text after one that white space ends
     being no value. A credential the masker misses is still one, which a
     comparison of *value* with its mask would not show; so is one in the name
-    of a parameter, which stays."""
+    of a parameter, which stays. An access token is looked for first, in *value*
+    as :func:`read_hit` reads it: the detector drops its line breaks."""
     plain = _WRITTEN_MASK_RE.sub(
         lambda m: (m["name"] or "") + ("" if m["text"] is None else "&"), value
     )
-    return plain != value and not holds_url_credentials(
-        plain, account=True, embedded=True
-    )
+    if plain == value or any(map(bare_token, _readings(value))):
+        return False
+    return not holds_url_credentials(plain, account=True, embedded=True)
 
 
 def url_words(text: str) -> list[str]:
@@ -192,7 +198,7 @@ def read_hit(value: str, reading: Reading) -> tuple[str, Finding] | None:
     if _MARK_RE.search(value) is None and TOKEN_RE.search(value) is None:
         return None
     weak = None
-    for read in dict.fromkeys((value, unescape_display_controls_any(value))):
+    for read in _readings(value):
         found = _first_hit(read, reading)
         if found is not None and not found[1].weak:
             return found
