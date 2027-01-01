@@ -23,6 +23,7 @@ from pitloom.core.field_origin import FieldOrigin
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.placeholder_words import is_placeholder_word
 from pitloom.core.project import ProjectMetadata
+from pitloom.core.project_file import read_project_file
 from pitloom.extract.project._field_agreement import shown_value
 from pitloom.extract.project._pkg_info import pkg_info_version
 from pitloom.extract.project._setup_keyword_values import (
@@ -286,7 +287,8 @@ def read_setup_py_options(
 
     Raises:
         FileNotFoundError: no ``setup.py``.
-        ValueError: ``setup.py`` cannot be read (``file-unreadable``) or
+        ValueError: ``setup.py`` cannot be read (``file-unreadable``), is
+            over its cap (``over-cap``) or cannot be
             parsed (``metadata-malformed``); a
             :class:`~pitloom.messages.CodedValueError`.
     """
@@ -295,12 +297,14 @@ def read_setup_py_options(
     if not is_input_file(setup_py_path):
         raise input_not_found("setup.py", setup_py_path)
     try:
-        # Bytes: the parser honours a BOM and a PEP 263 coding line.
-        tree = parse_source(setup_py_path.read_bytes(), "setup.py")
+        raw = read_project_file(setup_py_path)
     except FileNotFoundError:  # gone since the check
         raise input_not_found("setup.py", setup_py_path) from None
     except OSError as exc:
         raise file_unreadable_error(exc, file=setup_py_path, use=METADATA_USE) from None
+    try:
+        # Bytes: the parser honours a BOM and a PEP 263 coding line.
+        tree = parse_source(raw, "setup.py")
     # ValueError: a null byte before Python 3.12; RecursionError and
     # MemoryError: a too deeply nested expression.
     except (SyntaxError, ValueError, RecursionError, MemoryError) as exc:

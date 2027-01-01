@@ -34,6 +34,7 @@ from pitloom.core.lfs_pointer import say_license_pointer
 from pitloom.core.path_confine import OutsideRootError, UnreadLinkError
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.project import ProjectFile
+from pitloom.core.project_file import PROJECT_FILE_MAX_BYTES
 from pitloom.core.wheel_dist_info import (
     MEMBER_READ_ERRORS,
     HeaderBlockOverCap,
@@ -77,9 +78,9 @@ PYPROJECT = "pyproject.toml"
 SETUP_CFG = "setup.cfg"
 ROOT_MEMBERS = (PKG_INFO, PYPROJECT, SETUP_CFG)
 
-#: Largest ``pyproject.toml``/``setup.cfg`` member read into memory. Real
-#: ones are a few KiB; a larger one is a read failure, as invalid TOML is.
-CONFIG_MEMBER_MAX_BYTES = 1024 * 1024
+#: Largest ``pyproject.toml``/``setup.cfg`` member read into memory, as on
+#: disk; a larger one is a read failure, as invalid TOML is.
+CONFIG_MEMBER_MAX_BYTES = PROJECT_FILE_MAX_BYTES
 
 #: :data:`CONFIG_MEMBER_MAX_BYTES`, as the reader names it.
 CONFIG_MEMBER_CAP = Cap(CONFIG_MEMBER_MAX_BYTES, "byte", "config-member")
