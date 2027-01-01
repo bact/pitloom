@@ -25,7 +25,7 @@ Pitloom embeds the SBOM at
 
 ```toml
 [build-system]
-requires = ["hatchling>=1.29.0", "pitloom>=0.26.0"]
+requires = ["hatchling>=1.29.0", "pitloom>=0.26.1"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.hooks.pitloom]

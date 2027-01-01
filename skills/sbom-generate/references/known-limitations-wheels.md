@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-26
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -55,7 +55,9 @@ embedded SBOM only, so a damaged or encrypted other member does not fail them:
 no check of the payload), two members of one name (or of one install name,
 `a/M` and `a\M`: `same install name as later entry '<later>'`) or a NUL in a name
 (`wheel-invalid`): one `ERROR:`, exit 1, nothing written (in a batch the other
-wheels run). It ends `; wheel refused` and the code, and reads (each command
+wheels run). A wheel with members, names or a size far beyond any real one's ends
+`; archive refused [over-cap]`: report it, never repack or split the wheel. The
+others end `; wheel refused` and the code, and read (each command
 puts its own name before `ARCHIVE=`)
 `ERROR: loom wheel: ARCHIVE='demo-1.0-py3-none-any.whl' ENTRY='demo/a.py':
 duplicate member name; wheel refused [wheel-invalid]`.
