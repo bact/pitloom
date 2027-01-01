@@ -57,6 +57,11 @@ tests and runs the files of its own part.
   red and says to re-run all jobs.
 - **A run that a newer one replaces** ends as cancelled, its last job too: with
   `always()` that job ran and left a failed check on the commit.
+- **Read the run, not only the name; a skipped check is not a pass.** An
+  unrelated label starts a run whose jobs are all skipped, which GitHub counts as
+  passed. Its last job has another name: `Not run for this label`, or the
+  expression as written, as GitHub does not evaluate the name of a skipped job
+  (actions/runner#1215). The other jobs keep theirs.
 - **Coverage** of the Linux 3.14 parts is combined, then held to the floor of
   `pyproject.toml` and sent to Codecov once.
 - **New times**, when the parts drift apart: download the `pytest-junit-*`

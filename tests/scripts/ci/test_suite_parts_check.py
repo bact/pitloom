@@ -262,6 +262,16 @@ def test_the_last_job_waits_for_all_others_and_reads_each_result() -> None:
         assert f"{name}=" in results and f"needs.{name}.result" in results
 
 
+def test_a_skipped_last_job_has_another_name() -> None:
+    """GitHub counts a skipped check as passed. The name is the full one in the
+    very case the job runs in."""
+    last = _jobs()["complete"]
+    ran = last["if"].removeprefix("${{ !cancelled() && ").removesuffix(" }}")
+    assert last["name"] == (
+        "${{ " + ran + " && 'All tests ran and passed' || 'Not run for this label' }}"
+    )
+
+
 def test_the_workflow_and_the_check_name_the_record_alike(tmp_path: Path) -> None:
     """The file of a part, and an artefact of its own for each attempt."""
     steps = _jobs()["test"]["steps"]

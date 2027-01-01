@@ -306,7 +306,12 @@ jobs:
   # ran exactly once on each system. Not always(): a run that a newer one
   # cancels would leave a failed check beside the newer one's.
   complete:
-    name: All tests ran and passed
+    # Skipped for an unrelated label, which GitHub counts as passed: that check
+    # must not have this name. GitHub may show the expression as it is written.
+    name: >-
+      ${{ (github.event.action != 'labeled'
+      || github.event.label.name == 'test-all-os')
+      && 'All tests ran and passed' || 'Not run for this label' }}
     needs: [decide, labels, plan, test, coverage]
     if: >-
       ${{ !cancelled() && (github.event.action != 'labeled'
