@@ -89,6 +89,7 @@ def test_parts_that_make_the_suite_pass(
         ({"commit": "c1"}, "ran on commit c1, not c0"),
         ({"commit": ""}, "ran on commit ?, not c0"),
         ({"exit": 1}, "attempt 1: pytest ended with 1"),
+        ({"exit": 3}, "attempt 1: pytest ended with 3"),
         ({"shards": 3}, "the record is of part 2/3"),
         ({"shard": 1}, "the record is of part 1/2"),
     ],

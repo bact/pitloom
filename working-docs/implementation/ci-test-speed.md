@@ -62,6 +62,9 @@ tests and runs the files of its own part.
   passed. Its last job has another name: `Not run for this label`, or the
   expression as written, as GitHub does not evaluate the name of a skipped job
   (actions/runner#1215). The other jobs keep theirs.
+- **A green `All tests ran and passed` is of the tests the run was asked for.** On
+  a pull request without the label `test-all-os` those are, on Windows and macOS,
+  the `platform` tests only; the printed counts show it.
 - **Coverage** of the Linux 3.14 parts is combined, then held to the floor of
   `pyproject.toml` and sent to Codecov once.
 - **New times**, when the parts drift apart: download the `pytest-junit-*`

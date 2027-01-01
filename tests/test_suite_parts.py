@@ -17,11 +17,13 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
+from unittest import mock
 
 import pytest
 
-from tests._suite_parts import parse_shard, part_of, recorded_times
+from tests._suite_parts import ShardPlugin, parse_shard, part_of, recorded_times
 
 _REPO = Path(__file__).resolve().parents[1]
 _TIMEOUT = 300
@@ -140,3 +142,24 @@ def test_the_parts_together_run_each_test_once(tmp_path: Path, workers: str) -> 
         assert 0 < len(record["ran"]) < len(collected)
     ran = collections.Counter(name for record in records for name in record["ran"])
     assert ran == collections.Counter(collected)
+
+
+@pytest.mark.parametrize(
+    ("second", "agreed"), [(["a", "b"], True), (["b", "a"], True), (["a", "c"], False)]
+)
+def test_the_record_says_whether_the_workers_agree(
+    tmp_path: Path, second: list[str], agreed: bool
+) -> None:
+    """On the tests they collected, in whatever order."""
+    record = tmp_path / "record.json.gz"
+    options = {"--shard": "1/2", "--shard-record": str(record)}
+    config = mock.create_autospec(pytest.Config, instance=True)
+    config.getoption.side_effect = options.get
+    config.workeroutput = None
+    plugin = ShardPlugin(config)
+    for tests in (["a", "b"], second):
+        node = SimpleNamespace(workeroutput={"shard_collected": tests})
+        plugin.pytest_testnodedown(node)
+    plugin.pytest_sessionfinish(0)
+    with gzip.open(record, "rt", encoding="utf-8") as file:
+        assert json.load(file)["agreed"] is agreed
