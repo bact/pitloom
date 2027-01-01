@@ -13,6 +13,7 @@ embed).
 from __future__ import annotations
 
 import logging
+import re
 import unicodedata
 
 from packaging.utils import InvalidName, canonicalize_name
@@ -214,6 +215,13 @@ def default_sbom_basename(name: str | None, version: str | None) -> str:
     return base if is_plain_file_name(f"{base}{SPDX3_JSONLD_EXTENSION}") else "sbom"
 
 
+def sbom_name_key(name: str) -> str:
+    """What the SBOM file *name* has in common with each other spelling of it:
+    letter case and the separators ``-``, ``_`` and ``.`` do not count, as they
+    do not in a project name."""
+    return re.sub(r"[-_.]+", "-", name.casefold())
+
+
 __all__ = [
     "CONFIG_BASENAME_PLACE",
     "bare_sbom_base",
@@ -224,5 +232,6 @@ __all__ = [
     "is_plain_file_name",
     "sbom_base_name",
     "sbom_file_name",
+    "sbom_name_key",
     "warn_not_bare",
 ]

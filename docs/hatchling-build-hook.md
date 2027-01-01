@@ -127,12 +127,13 @@ build hook: build variant 'editable' skipped; its wheel does not hold the
 project's files [hook-no-effect]`.
 
 A `[tool.hatch.build.targets.wheel]` `sbom-files` entry with the same file
-name as the hook's SBOM, ignoring case (typically `loom project`'s default
-`<name>-<version>.spdx3.json`), is an `ERROR:`, as the wheel would hold the
-name twice, or two names that Windows and macOS extract onto one file, and
-the build fails: set `[tool.pitloom] sbom-basename` to another name, or drop
-the entry. The line reads `ERROR: Pitloom build hook: FILE=<file>: also the
-name, ignoring case, of sbom-files entry '<path>'; set another sbom-basename
+name as the hook's SBOM, ignoring case, is an `ERROR:`, as the wheel would hold
+the name twice, or two names that Windows and macOS extract onto one file, and
+the build fails. So is one that spells the default name in another way
+(`My-Project-1.0.spdx3.json` beside `my_project-1.0.spdx3.json`), which would
+give the project two SBOMs. Set `[tool.pitloom] sbom-basename` to another name,
+or drop the entry. The line reads `ERROR: Pitloom build hook: FILE=<file>: also
+the name, ignoring case, of sbom-files entry '<path>'; set another sbom-basename
 in [tool.pitloom] or drop the entry [sbom-name-conflict]` (see [Message
 codes: Embedded SBOMs](message-codes-wheel-sboms.md#sbom-name-conflict)).
 

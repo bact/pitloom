@@ -339,8 +339,9 @@ stated elsewhere, and its entry has no `Rule`: the rule is that of the
 3. **LicenseID ranks the licences the text matches.** A file with an
    `SPDX-License-Identifier:` tag gets the tag's match only: the tag's id
    decides, and the text beside it is not read (an `MIT` tag beside the
-   BSD-3-Clause text gives `MIT`). Only the matches ranked first count, and
-   only when their score is at least 0.85. A
+   BSD-3-Clause text gives `MIT`). In a file of over 7,500 words, a first tag
+   after the first 200 is that of a bundled part, and is not used. Only the
+   matches ranked first count, and only when their score is at least 0.85. A
    licence ranked below the first never wins, even when it is stated: the
    verbatim MIT text stays `MIT` beside a stated `FSL-1.1-MIT`. LicenseID must
    also find the whole text of a licence that is
@@ -372,7 +373,7 @@ How the text of a licence file decides its licence, the first that fits:
 | # | Rule | When | Gives |
 | --- | --- | --- | --- |
 | 1 | `stated-in-file` | A licence file is one line that looks like an SPDX id or expression, or a `CITATION.cff`/`codemeta.json` `license` field is one id, or in `codemeta.json` an address of a licence. | That id or expression, as written; a value that names no licence is licence text (a `WARNING:` when it looks like an expression). |
-| 2 | `single-text` | One whole licence text ranked first, a text no other List id shares; or an `SPDX-License-Identifier:` tag in the file, whatever text is beside it. | That licence, stated or not: an `MIT` tag beside the Apache 2.0 notice gives `MIT`. |
+| 2 | `single-text` | One whole licence text ranked first, a text no other List id shares; or an `SPDX-License-Identifier:` tag in the file, whatever text is beside it (not one deep in a long file, step 3 above). | That licence, stated or not: an `MIT` tag beside the Apache 2.0 notice gives `MIT`. |
 | 3 | `variant-default` | One whole text two ids share (`GPL-2.0-only`, `GPL-2.0-or-later`), nothing stated names either, and the text states no variant. | LicenseID's default, the one it ranks first (`GPL-2.0-only` for the GPL 2.0 text, with LicenseID's `variant not stated` note). |
 | 4 | `text-variant` | The file states the variant ([a notice above a text](licence-files.md#a-notice-above-a-gnu-text)): "or (at your option) any later version", or "only"; or the file is a notice alone and the stated licence names the other variant; or an `SPDX-License-Identifier:` tag names an `-only` or `-or-later` id. | That variant, whatever the stated licence says: an LGPL 2.1 "or later" notice gives `LGPL-2.1-or-later` beside a stated `LGPL-2.1-only`, so the two licences differ visibly. |
 | 5 | `stated-twin` | One whole text two ids share, the text states no variant, and the stated licence names one of the two. | The stated one: the GPL 2.0 text with `GPL-2.0-or-later` stated gives `GPL-2.0-or-later`. |

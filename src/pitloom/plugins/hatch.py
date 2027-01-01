@@ -31,7 +31,7 @@ from pitloom._sbom_io import coded_write, write_text_lf
 from pitloom.assemble.spdx3.document import build as assemble_spdx3
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.config import PitloomConfig, read_pitloom_config
-from pitloom.core.file_names import sbom_file_name
+from pitloom.core.file_names import sbom_file_name, sbom_name_key
 from pitloom.core.inert_options import HOOK, settle_configured
 from pitloom.core.run_route import run_settings_of
 from pitloom.core.temp_dirs import check_frame, remove_temp_dir
@@ -302,7 +302,7 @@ class PitloomBuildHook(PitloomBuildHookBase):
             if used
             else f"{default_hook_sbom_basename(self.metadata)}{SPDX3_JSONLD_EXTENSION}"
         )
-        self._check_name_is_free(sbom_filename, build_data)
+        self._check_name_is_free(sbom_filename, build_data, chosen=bool(used))
 
         registry = resolve_registry(
             None,
@@ -367,13 +367,16 @@ class PitloomBuildHook(PitloomBuildHookBase):
         )
 
     def _check_name_is_free(
-        self, sbom_filename: str, build_data: dict[str, Any]
+        self, sbom_filename: str, build_data: dict[str, Any], *, chosen: bool
     ) -> None:
         """Raise unless no SBOM Hatchling will place under ``.dist-info/sboms/``
-        is already named *sbom_filename*, ignoring case (the entries of
-        ``sbom-files`` and of other hooks): two would be one archive name
-        twice, and a case-insensitive extraction (Windows, macOS) writes one
-        over the other.
+        is already named *sbom_filename* (the entries of ``sbom-files`` and of
+        other hooks), ignoring case: two would be one archive name twice, and
+        a case-insensitive extraction (Windows, macOS) writes one over the
+        other. A default name, not *chosen* in the configuration, is also
+        looked for in its other spellings
+        (:func:`~pitloom.core.file_names.sbom_name_key`): two SBOMs of one
+        project.
 
         Raises:
             pitloom.messages.CodedValueError: (a ``ValueError``)
@@ -385,10 +388,9 @@ class PitloomBuildHook(PitloomBuildHookBase):
             *cast(WheelBuilderConfig, self.build_config).sbom_files,
             *build_data.get("sbom_files", []),
         ]
-        wanted = sbom_filename.casefold()
-        clash = next(
-            (p for p in placed if os.path.basename(p).casefold() == wanted), None
-        )
+        key = str.casefold if chosen else sbom_name_key
+        wanted = key(sbom_filename)
+        clash = next((p for p in placed if key(os.path.basename(p)) == wanted), None)
         if clash is not None:
             raise sbom_name_conflict(sbom_filename, clash)
 

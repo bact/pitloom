@@ -257,3 +257,20 @@ def test_an_sbom_under_the_name_as_written_is_replaced(
         assert old not in zf.read("stale_pkg-1.0.0.dist-info/RECORD").decode("utf-8")
     with WheelFile.open(wheel) as wf:
         wf.validate_record()
+
+
+@pytest.mark.parametrize(
+    "old", ["Stale-Pkg-1.0.0.spdx3.json", "stale.pkg-1.0.0.cdx.json"]
+)
+def test_another_tools_sbom_under_the_name_as_written_stays_and_is_said(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, old: str
+) -> None:
+    member = f"stale_pkg-1.0.0.dist-info/sboms/{old}"
+    wheel = _make_dummy_wheel(tmp_path, "stale_pkg", "1.0.0")
+    with zipfile.ZipFile(wheel, "a") as zf:
+        zf.writestr(member, b"{}")
+    embed_sbom_in_wheel(wheel, _NEW, identity=("Stale-Pkg", "1.0.0"))
+    with zipfile.ZipFile(wheel) as zf:
+        assert zf.read(member) == b"{}"
+    (said,) = caplog.messages
+    assert f"ENTRY='{member}': an SBOM of the same name in another" in said
