@@ -117,6 +117,7 @@ and other files:
 | `README.md` with `license: apache-2.0`, and `--enrich` | `MIT` and `Apache-2.0` | none, as above |
 | `sub/LICENSE`, the Apache 2.0 text | `MIT` | `MIT`: the file is not read |
 | `LICENSE`, a Git LFS pointer | `MIT` | none, with a `WARNING:` that says why it was not read |
+| `LICENSE`, a link out of the folder | `MIT` | `MIT`: the file has no effect, and a `WARNING:` says it was not read |
 
 With no `modelspec.license`, a `LICENSE` with the MIT text gives `MIT`, declared
 and concluded, and one in words of its own is declared as that text, with none

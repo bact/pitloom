@@ -64,6 +64,13 @@ def not_opened(exc: OSError) -> Unread:
     return Unread(cm.OUTCOME_FAILED, cm.REASON_FILE_UNREADABLE)
 
 
+def _leaves_open(name: str, why: Unread) -> bool:
+    """Whether the file *name*, not read for *why*, leaves the licence of its package
+    or model open: it is a licence file, and not one outside, which is no part of it
+    and has no effect."""
+    return why != OUTSIDE and holds_the_licence(name)
+
+
 def over_cap(cap: Cap) -> Unread:
     """The refusal of a licence file over *cap*, one of the fixed limits of
     the run record's ``license_file_limit``; ``Note`` names the one."""
@@ -109,13 +116,13 @@ def tried_files(
     *unread* and the refusal of each *past* the cap on their count, which get
     one record between them
     (:func:`~pitloom.extract._license_root_outcomes.licence_outcomes`). One not
-    read that is a licence file leaves the licence open."""
+    read may leave the licence open (:func:`_leaves_open`)."""
     order = tuple(dict.fromkeys([*labels, *unread]))
     outcomes = tuple(
         _outcome(label, unread[label], container) for label in order if label in unread
     )
     if past is None:
-        is_open = any(map(holds_the_licence, unread))
+        is_open = any(_leaves_open(name, why) for name, why in unread.items())
         return LicenceFilesTried(order, outcomes, is_open=is_open)
     refused = over_cap(past.cap)
     return LicenceFilesTried(
