@@ -358,7 +358,17 @@ These keys are kept at the default `detail = "minimal"`.
 The `Rule` of a licence concluded says why it is that one: see
 [What Pitloom concludes](licence-decision-rules.md#what-pitloom-concludes-for-a-project).
 How the text of a licence file decides its licence is in
-[The rules](licence-decision-rules.md#the-rules).
+[The rules](licence-decision-rules.md#the-rules); in brief:
+
+| Rule | In brief |
+| --- | --- |
+| [`stated-in-file`](licence-decision-rules.md#the-rules) | A file states an SPDX id or expression. |
+| [`single-text`](licence-decision-rules.md#the-rules) | One whole licence text no other id shares. |
+| [`variant-default`](licence-decision-rules.md#the-rules) | One whole text two ids share, LicenseID's default. |
+| [`text-variant`](licence-decision-rules.md#the-rules) | The variant the text itself states. |
+| [`stated-twin`](licence-decision-rules.md#the-rules) | One whole text two ids share, the stated one. |
+| [`stated-agrees`](licence-decision-rules.md#the-rules) | A notice or fragment of the stated licence. |
+| [`stated-tie`](licence-decision-rules.md#the-rules) | Two texts ranked first, the stated one. |
 
 A dependency's licence is looked up in order: installed
 `License-Expression`/`License`, installed `License ::` classifiers, then the
