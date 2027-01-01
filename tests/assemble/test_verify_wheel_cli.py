@@ -223,7 +223,7 @@ def test_verify_wheel_permission_error_reported_per_wheel(
         raise PermissionError(errno.EACCES, "Permission denied", str(wheel_path))
 
     monkeypatch.setattr(
-        "pitloom._wheel_sbom_location.zipfile.ZipFile", _raise_permission_error
+        "pitloom.core.wheel_dist_info.BoundedZipFile", _raise_permission_error
     )
     monkeypatch.setattr(sys, "argv", ["loom", "verify-wheel", str(wheel_path)])
     assert __main__.main() == 1

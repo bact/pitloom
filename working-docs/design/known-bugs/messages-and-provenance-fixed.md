@@ -223,3 +223,5 @@ release ships.
   Fixed by #1051: the detector and the masker drop it
   (`core/url_masking/_spaces.py`); the SBOM states the value as written.
   *Found 2026-12-26, second review of the requirement credentials.*
+- [x] **An access token in a name or a description was not told of (S).** Fixed in
+  0.26.1 (#1054). *Found 2026-12-31, review.*

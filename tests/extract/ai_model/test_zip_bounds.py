@@ -27,6 +27,7 @@ from typing import Any
 import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat
+from pitloom.core.bounded_zip import BoundedZipFile
 from pitloom.core.project import ProjectFile
 from pitloom.extract.ai_model import archive_member, read_ai_model
 from pitloom.extract.ai_model.archive_member import (
@@ -227,12 +228,12 @@ def test_a_hostile_count_is_refused_without_building_a_zipinfo(
     path.write_bytes(zip64_fixed(CAP + 2))
     built: list[object] = []
 
-    class _Spy(zipfile.ZipFile):  # pylint: disable=too-few-public-methods
+    class _Spy(BoundedZipFile):  # pylint: disable=too-few-public-methods
         def __init__(self, *args: Any, **kwargs: Any) -> None:
             built.append(args)
             super().__init__(*args, **kwargs)
 
-    monkeypatch.setattr(zipfile, "ZipFile", _Spy)
+    monkeypatch.setattr(archive_member, "BoundedZipFile", _Spy)
     with pytest.raises(ModelLimitExceeded):
         open_model_zip(path).__enter__()
     assert not built
@@ -268,11 +269,10 @@ def test_a_reader_parses_the_handle_that_was_checked(
     fmt, name, build = _READER_FILES[case]
     path = tmp_path / name
     build(path)
-    np = pytest.importorskip("numpy")
+    pytest.importorskip("numpy")
     checked: list[Any] = []
     parsed: list[Any] = []
     real_check = archive_member.check_zip_bounds
-    real_zip, real_load = zipfile.ZipFile, np.load
 
     def check(fh: Any) -> None:
         checked.append(fh)
@@ -280,15 +280,10 @@ def test_a_reader_parses_the_handle_that_was_checked(
 
     def zip_file(source: Any, *args: Any, **kwargs: Any) -> zipfile.ZipFile:
         parsed.append(source)
-        return real_zip(source, *args, **kwargs)
-
-    def load(source: Any, *args: Any, **kwargs: Any) -> Any:
-        parsed.append(source)
-        return real_load(source, *args, **kwargs)
+        return BoundedZipFile(source, *args, **kwargs)
 
     monkeypatch.setattr(archive_member, "check_zip_bounds", check)
-    monkeypatch.setattr(zipfile, "ZipFile", zip_file)
-    monkeypatch.setattr(np, "load", load)
+    monkeypatch.setattr(archive_member, "BoundedZipFile", zip_file)
     with contextlib.suppress(Exception):  # the reader may not like the content
         read_ai_model(path, model_format=fmt)
     # pylint: disable-next=unbalanced-tuple-unpacking
