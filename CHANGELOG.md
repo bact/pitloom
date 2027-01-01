@@ -99,9 +99,13 @@ and this project adheres to
 - LicenseID 0.11.3 is required (`licenseid>=0.11.3,<0.12`): run `licenseid
   update --source packaged` after the upgrade, or no `LICENSE` file is matched
   ([#0000])
-- The PSF-2.0 text with another holder's name (matplotlib, mplfinance) is read as
-  PSF-2.0; a tag of a bundled part, deep in a long licence file, is not taken for the
-  file's licence ([#0000])
+- The PSF-2.0 text with another holder's name (older matplotlib) is read as PSF-2.0
+  ([#0000])
+- A tag of a bundled part, deep in a long licence file, is not taken for the file's
+  licence ([#0000])
+- "Licensed under the Apache License, Version 2.0 or the MIT license" alone in a
+  licence file is read as that choice; a licence named with the Commons Clause there
+  gives none ([#0000])
 
 ### Fixed
 

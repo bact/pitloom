@@ -32,6 +32,16 @@ same paragraph as the holder's name, is part of the name's run: Pitloom's words 
 find it ("You may not change it."), a sentence without one ("Ask us first.") is not seen,
 as inside the name of BSD-3-Clause with 0.11.2 too.
 
+Not in the sets, seen with made-up files:
+
+- A licence file of 100 characters or more that holds only a plain choice ("licensed
+  under the Apache License, Version 2.0 or the MIT license") is read as that choice;
+  each of seven conditions put after it leaves none concluded.
+- "licensed under the MIT License with Commons Clause" is no longer MIT. The clause
+  added to the whole text of a licence still is not seen.
+- A tag decides nothing where the file has over 7,500 words and its first tag comes
+  after 200 (a tag of a bundled part).
+
 ## Faults found before the release
 
 1. "the Modified BSD License (also known as New or Revised or 3-Clause BSD)" was read
