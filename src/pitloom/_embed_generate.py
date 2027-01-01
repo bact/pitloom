@@ -128,6 +128,7 @@ def _resolve_embed_registry(
             include_installed_metadata=False,
             include_license_files=False,
             quiet=True,
+            version_used=False,
             require_name=False,
         )
     return resolve_registry(
@@ -372,6 +373,7 @@ def _generate_embed_sbom_json(
             include_installed_metadata=False,
             include_license_files=False,
             quiet=True,
+            version_used=False,
             require_name=False,
         )
     else:

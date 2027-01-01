@@ -175,9 +175,10 @@ def prepare_dynamic_version(
             data,
             backend,
             guess=backend != "pdm"
-            or not version_used
-            or not (
-                unanswered or pattern_refused(pyproject_path.parent, data, allow_build)
+            or (
+                version_used
+                and not unanswered
+                and not pattern_refused(pyproject_path.parent, data, allow_build)
             ),
             own_pattern=partial(
                 own_pattern_version,

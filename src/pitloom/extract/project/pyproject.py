@@ -100,6 +100,7 @@ def _read_pyproject_fallback(
     *,
     include_locked_dependencies: bool,
     quiet: bool = False,
+    lists_read: bool = True,
 ) -> tuple[ProjectMetadata, PitloomConfig]:
     """Handle fallback when [project] section is absent or missing a name."""
     poetry_meta = _try_read_poetry(
@@ -107,6 +108,7 @@ def _read_pyproject_fallback(
         pyproject_path.parent,
         include_locked_dependencies=include_locked_dependencies,
         quiet=quiet,
+        lists_read=lists_read,
     )
     if poetry_meta is not None:
         return poetry_meta, pitloom_config
@@ -218,6 +220,7 @@ def read_pyproject(
             pitloom_config,
             include_locked_dependencies=include_locked_dependencies,
             quiet=quiet,
+            lists_read=version_used,
         )
 
     # First: a backend's own reader, which may give the version, matches them too.
@@ -311,6 +314,7 @@ def read_pyproject(
         pyproject_path.parent,
         include_locked_dependencies=include_locked_dependencies,
         quiet=quiet,
+        lists_used=version_used,
     )
     dynamic.add_extras(
         metadata,
@@ -349,6 +353,7 @@ def fill_from_poetry(
     *,
     include_locked_dependencies: bool,
     quiet: bool = False,
+    lists_used: bool = True,
 ) -> PoetryFill:
     """*metadata*, read from ``[project]``, with its gaps filled from
     ``[tool.poetry]`` (``[project]`` fields win): the one gap-fill of the
@@ -359,6 +364,7 @@ def fill_from_poetry(
     for any other, a ``[tool.poetry]`` key that would fill a gap is
     reported with one ``WARNING:`` and only ``poetry.lock`` is applied.
     *include_locked_dependencies* and *quiet* are :func:`_try_read_poetry`'s.
+    Without *lists_used*, no line tells of a dependency: the caller takes none.
     """
     read_fields = poetry_backend_reads(data)
     if not read_fields:
@@ -371,7 +377,7 @@ def fill_from_poetry(
         include_locked_dependencies=include_locked_dependencies,
         quiet=quiet,
         read_fields=read_fields,
-        lists_read=poetry_lists_read(metadata, data),
+        lists_read=lists_used and poetry_lists_read(metadata, data),
     )
     empty = not metadata.dependencies
     from_poetry = defer_to_poetry_lists(metadata, poetry_meta, data)

@@ -26,7 +26,9 @@ from pitloom.core import _discovery_run, discovery_limit
 from pitloom.core._project_code import ProjectCode
 from pitloom.core.discovery_limit import (
     Allowed,
+    Run,
     file_list_limit,
+    first_in_run,
     kept_in_run,
     one_run,
     renew_run,
@@ -82,6 +84,19 @@ def test_the_next_target_has_the_limit_anew_unless_it_was_used_up(
         assert time_allowed().seconds == left and kept_in_run() == {"k": 1}
     renew_run()  # out of a run, nothing
     assert not kept_in_run()
+
+
+def test_a_run_goes_on_in_the_next_call_it_is_given_to() -> None:
+    with file_list_limit(10):
+        shared = Run()
+        with one_run(shared):
+            spent(9)
+            assert first_in_run("k") and not first_in_run("k")
+        with one_run(shared):
+            assert time_allowed().seconds == 1 and not first_in_run("k")
+        with one_run(), one_run(shared):  # the outer run is the one
+            assert time_allowed().seconds == 10 and first_in_run("k")
+    assert first_in_run("k") and first_in_run("k")  # out of a run, always
 
 
 @pytest.mark.parametrize("seconds", [0, -1.0, math.nan])

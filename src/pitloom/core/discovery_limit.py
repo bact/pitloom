@@ -47,9 +47,11 @@ __all__ = [
     "Allowed",
     "DiscoveryTimeoutError",
     "FileListNotReadError",
+    "Run",
     "file_list_limit",
     "file_list_not_read",
     "file_list_seconds",
+    "first_in_run",
     "kept_in_run",
     "one_run",
     "renew_run",
@@ -96,16 +98,17 @@ class DiscoveryTimeoutError(FileListNotReadError):
 
 
 # pylint: disable-next=too-few-public-methods
-class _Run:
+class Run:
     """One run: the seconds *left* of its limit, and what its steps *kept*
-    for a later one."""
+    for a later one. Calls that each are a run share one they are given
+    (:func:`one_run`)."""
 
     def __init__(self) -> None:
         self.left: float = file_list_seconds()
         self.kept: dict[object, Any] = {}
 
 
-_RUN: ContextVar[_Run | None] = ContextVar("pitloom_file_list_run", default=None)
+_RUN: ContextVar[Run | None] = ContextVar("pitloom_file_list_run", default=None)
 
 
 class Allowed(NamedTuple):
@@ -135,13 +138,14 @@ def file_list_limit(seconds: float) -> Iterator[None]:
 
 
 @contextmanager
-def one_run() -> Iterator[None]:
+def one_run(shared: Run | None = None) -> Iterator[None]:
     """Within the block, all steps share one limit; within another such block,
-    that one's. It is per context: a new thread has its own runs."""
+    that one's. It is per context: a new thread has its own runs. *shared*: the
+    run of calls before, for the same project, which the block continues."""
     if _RUN.get() is not None:
         yield
         return
-    token = _RUN.set(_Run())
+    token = _RUN.set(shared or Run())
     try:
         yield
     finally:
@@ -162,6 +166,16 @@ def kept_in_run() -> dict[object, Any]:
     (a new, empty one)."""
     run = _RUN.get()
     return {} if run is None else run.kept
+
+
+def first_in_run(*key: object) -> bool:
+    """Whether this is the first call with *key* in this run, so that a line is
+    said once however often the run reads what it is about, and again in the
+    next run; out of a run, always."""
+    kept, key = kept_in_run(), (first_in_run, *key)
+    first = key not in kept
+    kept[key] = True
+    return first
 
 
 def time_allowed() -> Allowed:
