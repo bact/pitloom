@@ -85,6 +85,8 @@ _CC = "Creative Commons Attribution"
         ),
         ("https://www.apache.org/licenses/", "Apache-2.0"),
         ("https://mit-license.org", "MIT"),
+        ("MIT License, http://www.opensource.org/licenses/mit-license.php", "MIT"),
+        ("http://www.opensource.org/licenses/bsd-license.php", "BSD-3-Clause"),
         ("https://www.gnu.org/licenses/gpl-3.0.en.html", "GPL-3.0-only"),
         ("\uff08MIT\uff09", "MIT"),
         ("Custom Terms", "MIT"),

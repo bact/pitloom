@@ -16,7 +16,6 @@ See also: :mod:`pitloom.extract._license_root_conclude` (projects and packages) 
 
 from __future__ import annotations
 
-import itertools
 import logging
 import re
 from collections.abc import Collection, Sequence
@@ -26,15 +25,12 @@ from pitloom.core import claim as cm
 from pitloom.core.license_text_ref import is_plain_text
 from pitloom.extract._license_file_name import is_licence_file_name
 from pitloom.extract._license_limits import restricts
-from pitloom.extract._license_notice import names_licence, without_copyright_lines
+from pitloom.extract._license_named_in_text import ids_of, names_one_of_licences
+from pitloom.extract._license_notice import without_copyright_lines
 from pitloom.extract._license_root_read import RootRead
 from pitloom.extract._license_statement import NO_MATCH, NOT_READ
-from pitloom.extract._license_text_match import ask_detector
 from pitloom.extract._license_unread import is_licence_file
-from pitloom.extract._license_value_names import (
-    names_no_licence_value,
-    names_one_of,
-)
+from pitloom.extract._license_value_names import names_no_licence_value
 from pitloom.messages import emit
 from pitloom.messages.licences import (
     LICENSE_CUSTOM_TEXT,
@@ -57,12 +53,8 @@ log = logging.getLogger(__name__)
 _DECORATION: Final = " \t#*-_=<>!/"
 _RESERVED: Final = re.compile(r"all rights reserved\W*", re.IGNORECASE)
 
-#: An SPDX id, with its letters, digits, ``-``, ``.`` and ``+``, whole.
-_ID: Final = re.compile(r"[A-Za-z0-9](?:[\w.+-]*[A-Za-z0-9+])?")
 #: The id of a custom licence, not one that is made of a text.
-_CUSTOM: Final = re.compile(r"LicenseRef-(?!loom-)|DocumentRef-")
-#: The operators of an expression, which are no ids.
-_OPERATORS: Final = frozenset("and or with".split())
+_CUSTOM: Final = re.compile(r"LicenseRef-(?!loom-)|DocumentRef-", re.IGNORECASE)
 #: A name or a path of a file, with the full stop of a sentence.
 _PATH: Final = re.compile(r"[\w./-]+")
 _MARK: Final = re.compile(r"[./_-]")
@@ -77,16 +69,6 @@ _FILE_AFTER: Final = re.compile(r"[`'\")\]>]{0,3}\s+file\b", re.IGNORECASE)
 _ABOVE: Final = re.compile(r"^(?:\.{1,2}/)+")
 #: How many characters before a name are read for it.
 _BESIDE: Final = 40
-#: Where a part of a sentence ends, and what stands before the name of a licence in it.
-_PART: Final = re.compile(r"[\n,;:()]|\.(?=\s|$)")
-_BEFORE_NAME: Final = re.compile(
-    r"^.*\b(?:is|are|under)\b(?: the terms of)?|^\W+", re.IGNORECASE
-)
-_DENIES: Final = re.compile(r"\b(?:except|never|no|not|unlike)\b", re.IGNORECASE)
-#: More characters than the part of a sentence that only names a licence has.
-_PART_CHARACTERS: Final = 100
-#: How many parts are asked, for their time (each asks LicenseID).
-_MOST_PARTS: Final = 50
 #: A heading that names no licence.
 _HEADING: Final = re.compile(
     r"(?:the )?(?:copyright|copying|licen[cs]es?)(?: (?:and licen[cs]e|file"
@@ -118,8 +100,6 @@ def is_unrecognised(read: RootRead) -> bool:
         or names_no_licence_value(read.text.strip())
     ):
         return False
-    if read.is_value:  # one word: ``Commercial``
-        return True
     found = read.statement
     is_short = found.outcome == NOT_READ and found.method != cm.MATCHED
     return (
@@ -150,47 +130,12 @@ def _points_to(text: str, paths: Collection[str]) -> bool:
     return False
 
 
-def _named_in_use(text: str, licences: Sequence[str], ids: Collection[str]) -> bool:
-    """Whether a part of a sentence of *text* is a name in use of one of *licences*,
-    as a value may state it (``Released under the BSD license``). Only the parts with
-    the first word of one of the *ids*, or ``GNU``, are asked."""
-    first = {one.partition("-")[0].casefold() for one in ids} | {"gnu"}
-    parts = dict.fromkeys(
-        _BEFORE_NAME.sub("", part).strip()
-        for part in _PART.split(without_copyright_lines(text))
-        if len(part) <= _PART_CHARACTERS
-        and any(word in part.casefold() for word in first)
-        and not _DENIES.search(part)
-    )
-    asked = itertools.islice(filter(None, parts), _MOST_PARTS)
-    return any(names_one_of(part, licences) for part in asked)
-
-
-def _ids(licences: Sequence[str]) -> set[str]:
-    """The ids that the expressions *licences* hold."""
-    words = {one for licence in licences for one in _ID.findall(licence)}
-    return {one for one in words if one.casefold() not in _OPERATORS}
-
-
 def is_custom_licence_text(licences: Sequence[str], files: int) -> bool:
     """Whether a text in words of its own, one of so many *files*, is taken as the
     text of the *licences* stated beside it: the only one, where each id stated is of a
     custom licence (``LicenseRef-Acme``), whose limits are then its own."""
-    ids = _ids(licences)
+    ids = ids_of(licences)
     return files == 1 and bool(ids) and all(map(_CUSTOM.match, ids))
-
-
-def _names_one_of(text: str, licences: Sequence[str]) -> bool:
-    """Whether *text* names one of *licences*, or of the ids of an expression: it is
-    a name of it, or has its id or its name among other words, or a name in use."""
-    ids = _ids(licences)
-    if names_one_of(text, licences) or not ids.isdisjoint(_ID.findall(text)):
-        return True
-    found = ask_detector(
-        lambda detector: any(names_licence(detector, one, text) for one in sorted(ids)),
-        declared=True,
-    )
-    return bool(found) or _named_in_use(text, licences, ids)
 
 
 def tells_licence_beside(
@@ -204,20 +149,20 @@ def tells_licence_beside(
     return (
         is_notice_alone(text)
         or _points_to(text, paths)
-        or _names_one_of(text, licences)
+        or names_one_of_licences(text, licences)
     )
 
 
 def is_own_text(read: RootRead) -> bool:
     """Whether *read* is a licence in words of its own: a file named as a
     licence file, of plain text, matching no known licence, and more than
-    copyright lines."""
+    copyright lines (:func:`is_notice_alone`)."""
     return (
         is_licence_file(read)
         and read.statement.outcome == NO_MATCH
         and is_licence_file_name(str(read.statement.path))
         and is_plain_text(read.text)
-        and bool(without_copyright_lines(read.text).strip())
+        and not is_notice_alone(read.text)
     )
 
 

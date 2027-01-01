@@ -105,7 +105,8 @@ The conclusion stands only when the file does both:
 
 1. it says which licence it is about: it names the one stated, by its id, its name in
    the SPDX licence list or, alone in its part of a sentence, a name in use (`Released
-   under the BSD license`); or it points to the licence file read as that licence
+   under the BSD license`), of no other version and in no sentence that denies
+   (`not`, `no longer`, ...); or it points to the licence file read as that licence
    (`the licenses found in LICENSE.APACHE or LICENSE.MIT`, `see LICENSE`, also with
    its path: `LICENSES/MIT.txt`);
    or it holds copyright lines, a heading and `All rights reserved.` only;
@@ -129,6 +130,7 @@ The conclusion stands only when the file does both:
 | `Copyright (c) 2020 Ann Example` | `MIT` |
 | `This is MIT software.` | `MIT` |
 | `This is not under the MIT license.` | none |
+| `Licensed under the Apache License.` | none |
 | `Pay the author.` | none |
 | `Commercial`, or any other one word | none |
 | `Licensed under the MIT license, for research only.` | none |

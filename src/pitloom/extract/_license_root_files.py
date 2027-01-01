@@ -190,9 +190,11 @@ def with_blocking(
     without = conclude(rest) if unread else None
     if without is None:
         return given
-    # each would leave it alone, and all of them together do not: all are why
-    alone = tuple(r for r in unread if conclude([*rest, r]) is None)
-    blocking = alone or unread
+    blocking = tuple(r for r in unread if conclude([*rest, r]) is None)
+    others = [r for r in unread if r not in blocking]
+    if others and conclude([*rest, *others]) is None:
+        # each of them would leave it alone, and together they do not
+        blocking = unread
     # as stated (``GPL-2.0``), whichever variant would be concluded
     beside = given.stated[0] if len(set(given.stated)) == 1 else without.value
     return given._replace(blocking=blocking, without_them=beside)
@@ -315,8 +317,8 @@ def _say_no_licence(read: RootRead, given: Outcome, once: str) -> None:
         emit(log, LICENSE_UNREADABLE, logging.WARNING, once=once, file=file)
     elif not is_plain_text(read.text):
         say_summary(log, LICENSE_FILE_NOT_TEXT, once=once, file=file)
-    elif beside is not None and leaves_open(read, given):
-        say_own_words(file, once, beside, is_open=True)
+    elif beside is not None:
+        say_own_words(file, once, beside, is_open=leaves_open(read, given))
     elif names_a_licence(read.text) and (
         given.concluded is not None or read.package is not None
     ):
@@ -326,8 +328,6 @@ def _say_no_licence(read: RootRead, given: Outcome, once: str) -> None:
     elif names_a_licence(read.text):
         once += "|names, open"
         say_summary(log, LICENSE_FILE_NAMES_LICENSES_OPEN, once=once, file=file)
-    elif beside is not None:
-        say_own_words(file, once, beside, is_open=False)
     else:
         say_summary(log, LICENSE_FILE_NO_LICENSE, once=once, file=file)
 

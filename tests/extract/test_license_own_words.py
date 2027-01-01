@@ -20,11 +20,16 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_model_sbom
+from pitloom.core import claim as cm
+from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license_limits import restricts
 from pitloom.extract._license_own_words import (
+    is_custom_licence_text,
     is_notice_alone,
+    is_unrecognised,
     tells_licence_beside,
 )
+from pitloom.extract._license_root_read import read_alone
 from pitloom.logging_config import CODE_ATTR, detail_lines
 from tests._installed_dependency import install, library_graph, package_id
 from tests._root_licence import (
@@ -243,31 +248,82 @@ def test_the_licence_stated_beside_a_file_in_its_own_words(
 
 
 _TERMS = b"Acme terms.\nThis software is proprietary. You may not sell it.\n"
+
+
+@pytest.mark.parametrize(
+    ("licences", "files", "expected"),
+    [
+        (["DocumentRef-a:LicenseRef-Acme"], 1, True),
+        (["LicenseRef-Acme", "MIT"], 1, False),
+        (["LicenseRef-Acme"], 0, False),
+        ([], 1, False),
+    ],
+)
+def test_the_text_of_a_custom_licence(
+    licences: list[str], files: int, expected: bool
+) -> None:
+    assert is_custom_licence_text(licences, files) is expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Dual", True),
+        ("Foo OR\nBar", True),
+        # each has a line of its own
+        ("MIT OR Foo", False),
+        ("acme words " * 40_000, False),
+        ("{\\rtf1 Terms of Acme" + " of some more words" * 20 + "}", False),
+        ("UNKNOWN", False),
+    ],
+    ids="word lines broken over-cap rtf placeholder".split(),
+)
+def test_a_file_that_is_no_known_licence(text: str, expected: bool) -> None:
+    source = cm.SourceRef(label="LICENSE")
+    read = read_alone(StatedLicence(text, source, is_file=True), beside_stated=True)
+    assert read is not None
+    assert is_unrecognised(read) is expected
+
+
+_UNDER_MIT = b"Licensed under the MIT license"
+#: Copyright lines only, with more words than a text that is too short to match.
+_HOLDERS = b"# License\n\n%bAll rights reserved.\n" % b"".join(
+    b"Copyright (c) %d Ann Example and Bob Example\n" % year
+    for year in range(2016, 2026)
+)
 _MORE_TERMS = b"More terms of Acme.\nPay the author.\n"
 
 
 @pytest.mark.parametrize("route", [*ROUTES, "dependency", "model"])
 @pytest.mark.parametrize(
-    ("stated", "files", "is_open"),
+    ("stated", "files", "blocking"),
     [
-        ("LicenseRef-Acme", {"LICENSE": _TERMS}, False),
-        ("LicenseRef-A OR LicenseRef-B", {"LICENSE": _TERMS}, False),
-        ("LicenseRef-Acme", {"LICENSE": _TERMS, "LICENSE-B": _MORE_TERMS}, True),
-        ("MIT AND LicenseRef-Acme", {"LICENSE": _TERMS}, True),
-        ("LicenseRef-loom-text-0123456789abcdef", {"LICENSE": _TERMS}, True),
+        ("LicenseRef-Acme", {"LICENSE": _TERMS}, 0),
+        ("licenseref-acme", {"LICENSE": _TERMS}, 0),
+        ("LicenseRef-A OR LicenseRef-B", {"LICENSE": _TERMS}, 0),
+        ("LicenseRef-Acme", {"LICENSE": _TERMS, "COPYING": _HOLDERS}, 0),
+        ("LicenseRef-Acme", {"LICENSE": _TERMS, "LICENSE-B": _MORE_TERMS}, 2),
+        ("MIT AND LicenseRef-Acme", {"LICENSE": _TERMS}, 1),
+        ("LicenseRef-loom-text-0123456789abcdef", {"LICENSE": _TERMS}, 1),
+        # the file that names the licence is not why
+        ("MIT", {"LICENSE": _MORE_TERMS, "LICENSE-B": _UNDER_MIT + b".\n"}, 1),
+        ("MIT", {"LICENSE": _UNDER_MIT + b", for research only.\n"}, 1),
     ],
-    ids="one two-ids two-files listed-too made-of-a-text".split(),
+    ids="one small-letters two-ids holders two-files listed-too made-of-a-text "
+    "beside-a-name name-and-limit".split(),
 )
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
-def test_a_custom_licence_beside_its_own_text(
+def test_which_files_leave_a_licence_open(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
     route: str,
     stated: str,
     files: dict[str, bytes],
-    is_open: bool,
+    blocking: int,
 ) -> None:
+    """One file of a custom licence is its text; and so many *blocking* files are
+    said to leave the licence open."""
     headers = f"License-Expression: {stated}\n"
     subject = None
     with caplog.at_level(logging.INFO, logger="pitloom"), detail_lines(True):
@@ -284,10 +340,10 @@ def test_a_custom_licence_beside_its_own_text(
             sources = Sources(f'license = "{stated}"\n', headers, files)
             graph = ROUTES[route](tmp_path, sources)
     found = said(graph, subject)
-    assert found.declared == [stated]
-    assert found.concluded == ([] if is_open else [stated])
+    assert [one.casefold() for one in found.declared] == [stated.casefold()]
+    assert found.concluded == ([] if blocking else found.declared)
     codes = [getattr(r, CODE_ATTR, "") for r in caplog.records]
-    assert codes.count("license-ambiguous/custom-text") == is_open * len(files)
+    assert codes.count("license-ambiguous/custom-text") == blocking
 
 
 def _model_graph(

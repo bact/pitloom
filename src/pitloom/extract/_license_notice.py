@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from typing import Final
+from typing import Final, NamedTuple
 
 from licenseid import Detection, LicenseDetector
 
@@ -202,18 +202,37 @@ def without_copyright_lines(text: str) -> str:
     return text if len(kept) == len(lines) else "\n".join(kept) + "\n"
 
 
+class ListedName(NamedTuple):
+    """The name of a licence in the licence list, in small letters with no marks:
+    its words up to its version (``apache license``), and the numbers of that
+    (``2 0``; empty for none)."""
+
+    stem: str
+    version: str
+
+
+def listed_name(detector: LicenseDetector, licence_id: str) -> ListedName | None:
+    """The name of *licence_id*; ``None`` for one of one word, or an id that the
+    list does not know."""
+    details = detector.db.get_license_details(licence_id)
+    name = details.get("norm_name") if isinstance(details, dict) else None
+    if not isinstance(name, str):
+        return None
+    stem = _VERSION.split(name, maxsplit=1)[0].strip()
+    if " " not in stem:
+        return None
+    version = re.match(r"(?: |version|v)*(\d+(?: \d+)*)", name[len(stem) :])
+    return ListedName(stem, version[1] if version else "")
+
+
 def names_licence(detector: LicenseDetector, licence_id: str, text: str) -> bool:
     """Whether *text* names the licence *licence_id*: the words of its name
     in the licence list, up to its version (``apache license``, ``gnu
     lesser general public license``), stand in *text* in that order. A
     name of one word, and an id the list does not know, name nothing."""
-    details = detector.db.get_license_details(licence_id)
-    name = details.get("norm_name") if isinstance(details, dict) else None
-    if not isinstance(name, str):
-        return False
-    stem = _VERSION.split(name, maxsplit=1)[0].strip()
+    name = listed_name(detector, licence_id)
     words = " ".join(_WORDS.findall(text.lower()))
-    return " " in stem and f" {stem} " in f" {words} "
+    return name is not None and f" {name.stem} " in f" {words} "
 
 
 def named_among(
@@ -229,9 +248,11 @@ def named_among(
 
 
 __all__ = [
+    "ListedName",
     "is_long_offer",
     "holds_condition",
     "is_plain_notice",
+    "listed_name",
     "named_among",
     "names_licence",
     "without_copyright_lines",

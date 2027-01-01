@@ -140,6 +140,9 @@ _WHOLE_NAMES: Final = {
 _OTHER_PAGES: Final = {
     "https://www.apache.org/licenses/": "Apache-",
     "https://mit-license.org": "MIT",
+    "https://opensource.org/licenses/apache2.0.php": "Apache-2.0",
+    "https://opensource.org/licenses/bsd-license.php": "BSD-",
+    "https://opensource.org/licenses/mit-license.php": "MIT",
 }
 _CREATIVE_COMMONS: Final = "creative commons "
 #: Words of a listed name that a value leaves out, those of the version aside.
