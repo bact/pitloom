@@ -25,6 +25,7 @@ from pathlib import Path
 from pitloom._toml_io import TOMLDecodeError, load_toml_bytes, load_toml_file
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.json_encoding import parser_limit
+from pitloom.core.project_file import read_project_toml
 from pitloom.messages import CodedValueError
 from pitloom.messages.config import CONFIG_MALFORMED, TOML_LIMIT_LINE, TOML_LINE
 from pitloom.messages.files import file_unreadable_error
@@ -34,28 +35,35 @@ __all__ = ["decode_member_text", "load_project_toml", "load_project_toml_bytes"]
 
 
 def load_project_toml(
-    path: str | os.PathLike[str], *, kind: str, use: str
+    path: str | os.PathLike[str], *, kind: str, use: str, whole: bool = False
 ) -> dict[str, object]:
     """*path* parsed as TOML, read for *use* (one of
     :data:`~pitloom.messages.READ_USES`); *kind* (one of
     :data:`~pitloom.messages.INPUT_KINDS`) names it when it is not there.
-    Every line names *path* as given.
+    Every line names *path* as given. *whole*: read it whatever its size, for
+    a caller whose build backend has read the same file already.
 
     Raises:
         FileNotFoundError: *path* is not a regular file (missing, a
             directory, or gone since the check): ``input-not-found``.
         ValueError: the file is not UTF-8 (``file-unreadable/not-utf8``),
-            not valid TOML (``config-malformed``) or cannot be read
-            (``file-unreadable``).
+            not valid TOML (``config-malformed``), cannot be read
+            (``file-unreadable``) or, unless *whole*, is over
+            :data:`~pitloom.core.project_file.PROJECT_FILE_MAX_BYTES`
+            (``over-cap``).
     """
     if not is_input_file(path):
         raise input_not_found(kind, path)
     # Order matters: a TOMLDecodeError and a UnicodeDecodeError are both
     # ValueErrors; a file gone since the check is not "unreadable".
     try:
-        return load_toml_file(Path(path))
+        if whole:
+            return load_toml_file(Path(path))
+        return read_project_toml(Path(path), use=use)
     except FileNotFoundError:
         raise input_not_found(kind, path) from None
+    except CodedValueError:  # over its cap
+        raise
     except TOMLDecodeError as exc:
         raise _malformed(path, exc) from None
     except (UnicodeDecodeError, OSError) as exc:

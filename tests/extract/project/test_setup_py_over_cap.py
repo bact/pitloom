@@ -32,6 +32,8 @@ _SETUP_PY = (
     "from setuptools import setup\n"
     "setup(name='demo', version='2.0', install_requires=['six'],\n"
     "      packages=['demo'], package_dir={'': 'src'}, use_scm_version=True)\n"
+    # longer than each other file here, also with the line ends of Windows
+    f"# {'x' * 200}\n"
 )
 _SETUPTOOLS = (
     "[build-system]\nrequires = ['setuptools']\n"

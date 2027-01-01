@@ -340,7 +340,7 @@ def _setup_py_packaging_kwargs(
     # RecursionError and MemoryError: a too deeply nested expression.
     except (OSError, SyntaxError, ValueError, RecursionError, MemoryError) as exc:
         reraise_internal(exc)
-        say_over_cap(exc)
+        say_over_cap(exc, setup_py_path, use=DISCOVERY_USE)
         return None
     calls = list(iter_setup_calls(tree))
     if not calls:

@@ -24,15 +24,20 @@ and this project adheres to
 
 ### Changed
 
-- A `setup.py` over 1 MiB is not read (`[over-cap]`): an error where it alone can name
-  the project, else a `WARNING:` ([#1074])
+- A `pyproject.toml`, `setup.cfg` or `setup.py` over 1 MiB is not read (`[over-cap]`): an
+  error where the metadata comes from it, else a `WARNING:`, as now for a `setup.cfg`
+  over its white-space cap ([#1074], [#1080])
 - A word of limit added in an optional part of a licence's text (the `how to apply`), or
   another licence's text there, leaves none concluded ([#1077])
+- A large packaged file is read in pieces, not held whole: 124 MB of memory for one
+  of 400 MB, before 505 MB ([#1081])
 
 ### Fixed
 
 - Validation of several files or wheels in one run: a finding no longer describes
   an unnamed element, such as a `CreationInfo`, of another one ([#1073])
+- `loom id generate -o` and `id import -o` no longer advise adding `id-registry` to a
+  configuration that could not be read ([#1080])
 - Library: threads that generate the SBOM of one project, environment, wheel or
   model at the same time no longer get shifted or duplicate ids ([#000])
 - Library: generating SBOMs of several projects in threads no longer fails now
@@ -1202,6 +1207,8 @@ and this project adheres to
 [#1077]: https://github.com/bact/pitloom/pull/1077
 [#1074]: https://github.com/bact/pitloom/pull/1074
 [#1073]: https://github.com/bact/pitloom/pull/1073
+[#1081]: https://github.com/bact/pitloom/pull/1081
+[#1080]: https://github.com/bact/pitloom/pull/1080
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063

@@ -44,7 +44,7 @@ import os
 import stat
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from typing import NamedTuple, TypedDict
+from typing import BinaryIO, NamedTuple, TypedDict
 
 from pitloom.core.lfs_pointer import LfsPointer, PrefixCapture
 from pitloom.core.path_confine import NotRegularFileError, open_nonblocking
@@ -58,6 +58,7 @@ __all__ = [
     "ReadBudgetExceeded",
     "Sha256Read",
     "digest_fields",
+    "digests_from",
     "file_digests",
     "sha256_digest",
     "sha256_digest_and_size",
@@ -177,6 +178,18 @@ class DigestHasher:
             self._size,
             self._prefix.pointer(),
         )
+
+
+def digests_from(head: bytes, handle: BinaryIO) -> FileDigests:
+    """The digests of *head*, a file's first bytes already read from
+    *handle*, and of the rest of it, read here in :data:`CHUNK_BYTES` chunks:
+    for a caller that reads the head for more than its hash."""
+    hasher = DigestHasher()
+    chunk = head
+    while chunk:
+        hasher.update(chunk)
+        chunk = handle.read(CHUNK_BYTES)
+    return hasher.digests()
 
 
 def _read_chunks(
