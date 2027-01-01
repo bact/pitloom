@@ -52,7 +52,11 @@ tests and runs the files of its own part.
   counts; the parts must be of one commit (on a pull request, of one merge into
   the base), and the last job prints which part is from which attempt. GitHub
   does not document that the artefacts of an earlier attempt stay after such a
-  re-run; if one is gone, the last job is red and says to re-run all jobs.
+  re-run. They did when one part of a green run was re-run (PR #1072): it took
+  10 minutes, with the same counts and coverage. If one is gone, the last job is
+  red and says to re-run all jobs.
+- **A run that a newer one replaces** ends as cancelled, its last job too: with
+  `always()` that job ran and left a failed check on the commit.
 - **Coverage** of the Linux 3.14 parts is combined, then held to the floor of
   `pyproject.toml` and sent to Codecov once.
 - **New times**, when the parts drift apart: download the `pytest-junit-*`
