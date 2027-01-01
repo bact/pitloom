@@ -16,12 +16,15 @@ plugin imports lazily (``Cython``, ``dl``), or an entry point a
 clone it does not hold the clone by its full path either; a local project that
 the user put there (``PYTHONPATH``, an editable install) stays.
 
-The cap is checked cooperatively, at each function call of the
+A discovery has a process of its own, which is killed at the time limit
+(:mod:`pitloom.core._discovery_run`); there this cap is off, and the stop
+before a module stays. Where there is no such process, and for a PDM
+version, the cap is checked cooperatively, at each function call of the
 discovering thread (a profile hook of that thread alone, so a call blocked
-in C is not stopped): past :data:`DISCOVERY_SECONDS` it raises
-:class:`_Expired`, which leaves the discovery as
-:class:`~pitloom.core._models_wheel_types.DiscoveryTimeoutError` after one
-``over-cap`` ``WARNING:``; the discovery's caller falls back. Two folder
+in C is not stopped): past the limit it raises :class:`_Expired`, which
+leaves the discovery as
+:class:`~pitloom.core.discovery_limit.DiscoveryTimeoutError` after one
+``over-cap`` ``WARNING:``. Two folder
 links to ``.`` would make a walk endless; a clone drops every folder link
 (:func:`pitloom.extract.remote.git.fetch_git_project`), so the cap is the
 second guard. (An exception raised into the thread from a timer, with
@@ -65,7 +68,6 @@ import gc
 import importlib
 import inspect
 import logging
-import math
 import os
 import subprocess  # nosec B404
 import sys
@@ -81,30 +83,26 @@ from types import CodeType, FrameType, TracebackType
 from typing import Any, Final, NoReturn
 
 from pitloom.core._models_wheel_clone import clone_root
-from pitloom.core._models_wheel_types import (
-    CloneCodeRefusedError,
-    DiscoveryExitError,
-    DiscoveryTimeoutError,
-)
+from pitloom.core._models_wheel_types import CloneCodeRefusedError, DiscoveryExitError
 from pitloom.core._project_code import ProjectCode
 from pitloom.core.clone_mark import in_remote_clone
 from pitloom.core.current_dir import current_dir
+from pitloom.core.discovery_limit import (
+    NOT_READ,
+    DiscoveryTimeoutError,
+    say_over_limit,
+    spent,
+    time_allowed,
+)
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_confine import is_inside
-from pitloom.messages.files import (
-    OVER_CAP,
-    Cap,
-    warn_over_cap,
-)
+from pitloom.messages.files import OVER_CAP
 
 log = logging.getLogger(__name__)
 
-#: Seconds a file discovery may take in a Git URL's clone.
-DISCOVERY_SECONDS = 60.0
-
 
 class _Expired(BaseException):
-    """Raised in the discovering thread when :data:`DISCOVERY_SECONDS` have
+    """Raised in the discovering thread when the time limit has
     passed: a ``BaseException``, so no ``except Exception`` of a backend
     swallows it."""
 
@@ -134,18 +132,28 @@ def discovery_chdir(project_dir: Path, *, code: ProjectCode) -> Iterator[None]:
 
 @contextmanager
 def off_import_path(project_dir: Path) -> Iterator[None]:
-    """``sys.path`` without its relative entries (``''`` and ``'.'``
-    included) and, in a clone, those in that of *project_dir*, restored on exit;
+    """``sys.path`` as :func:`import_path_without` gives it, restored on exit;
     the import system's caches are dropped on entry and on exit."""
     saved = list(sys.path)
-    root = clone_root(project_dir) if in_remote_clone() else None
-    sys.path[:] = [entry for entry in saved if _kept_entry(entry, root)]
+    sys.path[:] = import_path_without(project_dir)
     importlib.invalidate_caches()
     try:
         yield
     finally:
         sys.path[:] = saved
         importlib.invalidate_caches()
+
+
+def import_path_without(
+    project_dir: Path, *, code: ProjectCode = ProjectCode.LEFT_OUT
+) -> list[str]:
+    """``sys.path`` without its relative entries (``''`` and ``'.'``
+    included) and, in a clone, those in that of *project_dir*; its strings as
+    they are if the project's *code* runs."""
+    if code.runs:
+        return [entry for entry in sys.path if isinstance(entry, str)]
+    root = clone_root(project_dir) if in_remote_clone() else None
+    return [os.fspath(entry) for entry in sys.path if _kept_entry(entry, root)]
 
 
 @contextmanager
@@ -187,11 +195,12 @@ def _kept_entry(entry: object, root: PurePath | None) -> bool:
 
 
 def discovery_deadline(
-    project_dir: Path, outcome: str = "file list not read"
+    project_dir: Path, outcome: str = NOT_READ
 ) -> AbstractContextManager[None]:
-    """In a Git URL's clone, a block stopped past :data:`DISCOVERY_SECONDS`
+    """In a Git URL's clone, a block stopped past the time limit
+    (:func:`~pitloom.core.discovery_limit.time_allowed`)
     with one ``over-cap`` ``WARNING:`` naming *project_dir* and the *outcome*, and
-    :class:`~pitloom.core._models_wheel_types.DiscoveryTimeoutError`, or before a
+    :class:`~pitloom.core.discovery_limit.DiscoveryTimeoutError`, or before a
     module of the clone runs, with
     :class:`~pitloom.core._models_wheel_types.CloneCodeRefusedError`
     (:class:`_Deadline`); out of a clone, or while a profiler watches the
@@ -242,7 +251,7 @@ class _Deadline:
     profile hook of this thread (``sys.setprofile``) at each function call:
     past it, :class:`_Expired` is raised in the block, once (the hook is
     then off), and leaves it as
-    :class:`~pitloom.core._models_wheel_types.DiscoveryTimeoutError`. The
+    :class:`~pitloom.core.discovery_limit.DiscoveryTimeoutError`. The
     hook never raises in :meth:`__exit__`, so the block's end is never cut
     short."""
 
@@ -250,7 +259,9 @@ class _Deadline:
         self._project_dir = project_dir
         self._outcome = outcome
         self._root = clone_root(project_dir)
+        self._started = 0.0
         self._until = 0.0
+        self._seconds = 0.0
         #: What a refusal says, once there is one.
         self._refused: str | None = None
         self._expired = False
@@ -259,7 +270,10 @@ class _Deadline:
     def __enter__(self) -> None:
         _add_audit_hook()
         self._outer = getattr(_ACTIVE, "deadline", None)
-        self._until = time.monotonic() + DISCOVERY_SECONDS
+        allowed = time_allowed()
+        self._seconds = allowed.limit
+        self._started = time.monotonic()
+        self._until = self._started + allowed.seconds
         try:
             sys.setprofile(self._check)
             _ACTIVE.deadline = self
@@ -358,7 +372,7 @@ class _Deadline:
         module of the clone.
 
         Raises:
-            pitloom.core._models_wheel_types.DiscoveryTimeoutError: The cap
+            pitloom.core.discovery_limit.DiscoveryTimeoutError: The cap
                 passed.
             pitloom.core._models_wheel_types.CloneCodeRefusedError: A module
                 of the clone was about to run.
@@ -370,6 +384,7 @@ class _Deadline:
             _ACTIVE.deadline = self._outer
         finally:
             sys.setprofile(None)
+        spent(time.monotonic() - self._started)
         if self._refused is not None:
             raise CloneCodeRefusedError(self._refused) from None
         if not self._expired:
@@ -386,14 +401,9 @@ class _Deadline:
                 if exc is not None:
                     exc.__traceback__ = None
                 gc.collect()
-            warn_over_cap(
-                log,
-                Cap(math.ceil(DISCOVERY_SECONDS), "second", "file-discovery", "DIR"),
-                str(self._project_dir),
-                self._outcome,
-            )
+            say_over_limit(log, self._project_dir, self._seconds, self._outcome)
             raise DiscoveryTimeoutError(
-                DISCOVERY_SECONDS, pitloom_code=OVER_CAP.code
+                self._seconds, pitloom_code=OVER_CAP.code
             ) from None
 
 

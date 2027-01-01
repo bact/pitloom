@@ -58,7 +58,7 @@ from pitloom.extract._license_detect import (
     read_license_sources,
 )
 from pitloom.extract._license_file_name import pick_license_names
-from pitloom.extract._license_link import Opener
+from pitloom.extract._license_link import Opener, link_failure
 from pitloom.logging_config import once_path
 from pitloom.messages import say_summary
 from pitloom.messages.licences import LICENSE_FILE_BESIDE_MODEL
@@ -79,15 +79,16 @@ def _open_of_target(path: Path, folder: Path) -> BinaryIO:
     in (:func:`~pitloom.extract._beside.open_regular`).
 
     Raises:
-        LeftFolderError: It is a link out of *folder*.
+        LeftFolderError: It is a link to a file out of *folder*.
+        UnreadLinkError: It is a link to nothing, wherever that would be.
         OSError: It cannot be opened.
     """
-    if not in_remote_clone():
-        return open_regular(path, folder=folder)
     try:
-        return open_inside(path, folder)
+        if in_remote_clone():
+            return open_inside(path, folder)
+        return open_regular(path, folder=folder)
     except OutsideRootError as exc:
-        raise LeftFolderError from exc
+        raise (link_failure(path) or LeftFolderError()) from exc
 
 
 def _read(folder: Path, place: str, opened: Opener) -> LicenceFilesRead:

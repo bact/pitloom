@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-30
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -84,11 +84,10 @@ writes the claim form, conflicts are typed records
 (`.../conflict/1` on the present host, not the 0.25.2 shape of that name),
 every marker is at version 1, and 0.26.0 reads no provenance form of 0.25.2
 or earlier, the credential check included
-([removal.md](wiring-step-9/removal.md#nothing-reads-0252)). Left: a
-conflict record at the other selections of
-[step 8](wiring-step-8/pull-requests.md) (8.4; only `loom merge`'s
-`fragment-conflict` and the several versions of a locked package have one),
-and release 0.26.0. Step table:
+([removal.md](wiring-step-9/removal.md#nothing-reads-0252)). Released in
+0.26.0 (2026-12-30); the last conflict records of
+[step 8](wiring-step-8/tie-sites-as-built.md) (8.4) are built for 0.26.1. What is
+open: [steps-8-and-9-remaining.md](steps-8-and-9-remaining.md). Step table:
 [content-facts.md](wiring-step-2/content-facts.md). Ten rulings of
 2026-11-28 changed the draft; their open points are in
 [resweep-rulings.md](resweep-rulings.md#open-under-these-rulings).

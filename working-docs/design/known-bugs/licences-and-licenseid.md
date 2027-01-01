@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-31
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -32,8 +32,11 @@ entries are in
   `Apache-2.0` with 0.10.1 and now gives no licence in `loom project`, with
   nothing on stderr; Pitloom reads no `exceptions` field. Say it with a
   catalogue message, and record `EXCEPTIONS` beside `TEXTS`. See
-  [licenseid-0-10-2-adoption.md](../licenseid-0-10-2-adoption.md).
-  *Found 2026-12-11, real run with LicenseID 0.10.2.*
+  [licenseid-0-10-2-adoption.md](../licenseid-0-10-2-adoption.md). *Found
+  2026-12-11, real run with LicenseID 0.10.2.* Since then the text is declared
+  as a custom licence text, none concluded, with an `INFO:`
+  (`license-ambiguous/custom-text`) that names no exception. *Rechecked
+  2027-01-01, run.*
 - [ ] **Two `SPDX-License-Identifier` tags, one stated, conclude only the
   stated one (S).** Found in the #287 review, same on `main`: a file
   tagged `MIT` and `Apache-2.0` with `stated="MIT"` concludes `MIT` and
@@ -60,17 +63,13 @@ entries are in
   hands such an object over for a real `pyproject.toml`. The test of
   the case holds only that no entry is written.
   *Found 2026-12-09, #709 review.*
-- [ ] **File licence and README licence disagree silently (S).** Found in
-  the #292 review: with `--enrich`, the README enricher only fills a
-  missing licence (`enrich/readme.py`), so an ONNX file declaring
-  `Apache-2.0` next to a README saying `mit` keeps `Apache-2.0` with no
-  message. #292 made ONNX files carry a licence for the first time, so
-  this can now happen for ONNX as for the other formats. Decide whether a
-  disagreement is a `WARNING:` (see
-  [license-rules.md](../license-rules.md)).
-
 ### Found in review rounds, not yet prioritised
 
+- [ ] **A `license = {file = "LICENSE"}` that holds only an
+  `SPDX-License-Identifier:` line is declared as text (S).** The expression is
+  concluded, but the licence declared is the raw line as a `LicenseRef-`; with no
+  `license` key the expression is declared. *Found 2026-11-09, rest of an entry
+  fixed by #651; run 2027-01-01.*
 - [ ] **A search LicenseID gives up is told as "no licence found" (S).**
   `LicenseDetector.texts()` answers `None` both for a text that holds no licence
   and for one whose search went past LicenseID's limits on votes, windows or cells
@@ -175,14 +174,6 @@ entries are in
   Widening (`-only` stated, `-or-later`
   detected) and a different family stay conflicts, by design.
   *Found 2026-11-27, before/after sweep of the #569 G2 change.*
-- [ ] **An `SPDX-License-Identifier` line in a licence file is read as
-  text (S).** A licence file holding only `SPDX-License-Identifier: MIT OR
-  Apache-2.0` (a dependency's installed licence file, or a project's) is
-  read as the whole line, recorded as a `LicenseRef-loom-text-...` custom
-  text with a `license-expression-invalid` warning. Such a line should be
-  read as its expression, as a source file's own tag is
-  (`build_file_declared_license`). The same before #569.
-  *Found 2026-11-28, review of #569.*
 - [ ] **A hard link in a tar whose target name is there twice reads the last
   copy (low).** Not the one before the link, as an unpacker does.
   *Found 2026-12-26, review of the licence file work.*
@@ -281,6 +272,14 @@ entries are in
   The value names no SPDX licence and is passed over, with an `INFO:`, so its other
   words are lost, in any script (so in `Proprietary, see https://acme.com/LICENSE`,
   as the text of `license`). A model's differs. *Found 2026-12-31.*
+- [ ] **A Creative Commons licence named without its version, or in words, beside
+  the text of another is passed over (S, 0.26.2).** `CC BY`, `CC BY-SA` or
+  `Creative Commons Attribution 4.0` beside the text of CC-BY-NC-4.0,
+  CC-BY-4.0 or CC-BY-SA-4.0: the file's licence is declared and concluded, with
+  an `INFO:` (`metadata-no-effect/no-license-named`) and no `WARNING:`. So for
+  the licence a model file states. `CC BY 4.0`, `CC-BY-4.0`, and `CC-BY` beside
+  the MIT text, are said to differ, and none is concluded.
+  *Found 2027-01-01, run for a project and a model folder.*
 - [ ] **Some ways to say "or later" of a GNU licence are not read (S, 0.26.2).** None
   is concluded for `v3 plus`, `gplv3-plus`, `or posterior`, `v3 (GPLv3) or later`,
   `(GPLv3+)`, `GPL, v. 3 or later` or `GNU/GPL v3 or later` beside the text; nor for
@@ -321,3 +320,17 @@ entries are in
 - [ ] **A card's `-or-later` beside the plain text of the GPL differs in a merge
   (low).** One run concludes it, a merge concludes none.
   *Found 2026-12-31, review.*
+- [ ] **A link of an sdist through a file to a place outside is told as dead (low).**
+  `LICENSE -> ../f/../x`, `f` a file beside `demo-1.0/`: none is concluded, as for a
+  dead link. *Found 2027-01-01, review.*
+- [ ] **A licence file outside that is not there leaves the licence open (low).**
+  `LICENSE -> ../gone` of a project, a dependency or a model folder is a dead link,
+  and `license = {file = "../gone"}` stops a directory's run, while a link out of an
+  sdist's directory or of a wheel to no member is outside and has no effect. For one
+  rule, a dead link must be followed by hand on Windows: `os.path.realpath` follows
+  one link to a missing file there. *Found 2027-01-01, review.*
+- [ ] **Corners of a licence file outside (low).** One that the system refuses
+  (`LICENSE -> ../un` of mode 000), an archive link of over 1,024 characters or to a
+  Windows drive (`C:/x`), and a directory or a pipe that `license.file` names outside
+  leave the licence open; and a file outside takes one of the 32 places of the files
+  cap. *Found 2027-01-01, review.*

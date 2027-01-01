@@ -1,12 +1,16 @@
 ---
 Created: 2026-09-10
-Last-Modified: 2026-11-26
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # JAX / Orbax model support
+
+Status: not read. Since 0.26.0 (#755) an Orbax checkpoint directory and a
+`flax_model.msgpack` are recognised and listed by their files and hashes, with
+no fact taken from the content (`no-reader`); the reader below is not built.
 
 See [model-metadata-extraction.md](model-metadata-extraction.md) for the
 full planned-format table this splits out of, and

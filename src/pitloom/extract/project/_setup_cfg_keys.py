@@ -22,11 +22,12 @@ from collections.abc import Collection
 from pathlib import Path
 from typing import Final, NamedTuple
 
+from pitloom.core.setup_cfg_length import SetupCfgParser, value_in_cap
 from pitloom.logging_config import once_path
 from pitloom.messages import Line, emit
 from pitloom.messages.metadata import CFG_FILE_LINE, CFG_PERCENT_LINE, METADATA_INVALID
 
-__all__ = ["CfgOption", "cfg_section_options"]
+__all__ = ["CfgOption", "cfg_section_options", "interpolated_keys"]
 
 log = logging.getLogger(__name__)
 
@@ -80,16 +81,53 @@ def _spelled(cfg: configparser.RawConfigParser, section: str) -> dict[str, str]:
     return {key.replace("-", "_"): key for key in cfg.options(section)}
 
 
-def _refused(option: str, value: str, as_written: bool) -> Line | None:
+def _as_written(option: str, key: str, raw: bool) -> bool:
+    """Whether the *option* that *key* states is read as written."""
+    own = key == option or key in _INTERPOLATED
+    return raw or not own or option in _AS_WRITTEN
+
+
+def _options_read(
+    cfg: configparser.RawConfigParser, section: str, wanted: Collection[str] | None
+) -> list[tuple[str, str]]:
+    """``(option, key)`` for each key of *section* that states an option that
+    is read, and *wanted* (``None``: any)."""
+    if not cfg.has_section(section):
+        return []
+    aliases = _ALIASES if section == "metadata" else {}
+    options = ((aliases.get(n, n), k) for n, k in _spelled(cfg, section).items())
+    return [
+        (option, key)
+        for option, key in options
+        if option in _READ[section] and (wanted is None or option in wanted)
+    ]
+
+
+def interpolated_keys(
+    cfg: configparser.RawConfigParser, section: str, wanted: Collection[str] | None
+) -> frozenset[str]:
+    """The keys of ``[metadata]`` or ``[options]``, *section*, whose value,
+    its references followed, :func:`cfg_section_options` may read."""
+    return frozenset(
+        key
+        for option, key in _options_read(cfg, section, wanted)
+        if not _as_written(option, key, False)
+    )
+
+
+def _refused(option: str, value: str | None, as_written: bool) -> Line | None:
     """The line that says why *value* of *option* is not read, if it is not:
-    one read *as_written* that holds a ``%``, or a licence in a file."""
+    one read *as_written* that holds a ``%``, or a licence in a file; not of
+    ``None``, a value over a cap, which has a line of its own."""
+    if value is None:
+        return None
     if option in _NO_FILE and value.strip().startswith("file:"):
         return CFG_FILE_LINE
     return CFG_PERCENT_LINE if as_written and "%" in value else None
 
 
 def cfg_section_options(
-    cfg: configparser.RawConfigParser,
+    cfg: SetupCfgParser,
     section: str,
     path: Path,
     *,
@@ -101,23 +139,23 @@ def cfg_section_options(
 
     A key in an older spelling, and with *raw* every key, is read as written:
     one with a ``%`` is not read, with one ``WARNING:`` per file and process,
-    and no other key is taken for it. So is a licence that is a ``file:``."""
-    if not cfg.has_section(section):
-        return {}
+    and no other key is taken for it. So is a licence that is a ``file:``. One
+    whose value is over a cap is not read either, which *cfg* keeps
+    (:func:`~pitloom.core.setup_cfg_length.value_in_cap`)."""
     found: dict[str, CfgOption] = {}
     unread: set[str] = set()
-    for name, key in _spelled(cfg, section).items():
-        option = _ALIASES.get(name, name) if section == "metadata" else name
-        if option not in _READ[section] or not (wanted is None or option in wanted):
-            continue
+    for option, key in _options_read(cfg, section, wanted):
         held = found.get(option)
         if option in unread or (held is not None and held.value):
             continue
-        own = key == option or key in _INTERPOLATED
-        as_written = raw or not own or option in _AS_WRITTEN
-        value = cfg.get(section, key, raw=as_written)
+        as_written = _as_written(option, key, raw)
+        value = (
+            cfg.get(section, key, raw=True)
+            if as_written
+            else value_in_cap(cfg, section, key)
+        )
         line = _refused(option, value, as_written)
-        if line is None:
+        if value is not None and line is None:
             found[option] = CfgOption(value, key)
             continue
         found.pop(option, None)
@@ -126,7 +164,9 @@ def cfg_section_options(
     return found
 
 
-def _say_unread(path: Path, section: str, key: str, line: Line) -> None:
+def _say_unread(path: Path, section: str, key: str, line: Line | None) -> None:
+    if line is None:
+        return
     emit(
         log,
         METADATA_INVALID,

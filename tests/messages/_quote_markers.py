@@ -134,7 +134,9 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "imperatively; file list",
         "[tool.flit.external-data] without",
     ),
+    "file-discovery-unsafe": ("no process to match its patterns",),
     "file-discovery-unusable": (
+        "license-files patterns not checked",
         "file discovery failed",
         "failed introspection",
         "auto-discovery is ambiguous",

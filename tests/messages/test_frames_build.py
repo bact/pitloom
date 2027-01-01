@@ -31,6 +31,8 @@ import pytest
 from pitloom.core import build_signals, temp_dirs
 from pitloom.core.build_signals import (
     BUILD_ACTIVITY,
+    FILE_LIST_ACTIVITY,
+    GIT_FETCH_ACTIVITY,
     MODEL_SCAN_ACTIVITY,
     GuardedActivity,
     TerminationGuard,
@@ -44,7 +46,6 @@ from pitloom.messages import (
     BUILD_PREFIX,
     COMMAND_FRAME,
     FRAMES,
-    GIT_FRAME,
     HF_FRAME,
     HOOK_PREFIX,
     HOOK_STEP_FRAME,
@@ -267,12 +268,11 @@ def test_the_temp_dir_helpers_refuse_a_frame_before_doing_anything(
     ("frame", "name"),
     [
         (BUILD_FRAME, "the scan"),  # no line names it
-        (GIT_FRAME, "the build"),  # no interrupted line after it
         (HF_FRAME, "the build"),
         (RELAY_FRAME, "the build"),
         (COMMAND_FRAME, "the build"),
     ],
-    ids=["name", "git", "hf", "relay", "error-only"],
+    ids=["name", "hf", "relay", "error-only"],
 )
 def test_a_guarded_activity_is_refused_when_made(frame: Frame, name: str) -> None:
     with pytest.raises(InternalError):
@@ -285,8 +285,15 @@ _NO_ACTIVITY = build_signals._NO_ACTIVITY
 
 @pytest.mark.parametrize(
     "activity",
-    [BUILD_ACTIVITY, MODEL_SCAN_ACTIVITY, KIT_ACTIVITY, _NO_ACTIVITY],
-    ids=["build", "scan", "kit", "none"],
+    [
+        BUILD_ACTIVITY,
+        FILE_LIST_ACTIVITY,
+        GIT_FETCH_ACTIVITY,
+        MODEL_SCAN_ACTIVITY,
+        KIT_ACTIVITY,
+        _NO_ACTIVITY,
+    ],
+    ids=["build", "files", "git", "scan", "kit", "none"],
 )
 @pytest.mark.parametrize("in_hold", [True, False], ids=["during", "after"])
 def test_the_signal_line_of_each_activity_is_coded_and_trusted(
@@ -311,6 +318,8 @@ def test_every_signal_and_activity_is_a_value_of_the_line(name: str) -> None:
         assert trusted_message(f"WARNING: {text} [interrupted]") is INTERRUPTED
     assert {
         BUILD_ACTIVITY.name,
+        FILE_LIST_ACTIVITY.name,
+        GIT_FETCH_ACTIVITY.name,
         MODEL_SCAN_ACTIVITY.name,
         KIT_ACTIVITY.name,
         _NO_ACTIVITY.name,
@@ -429,7 +438,7 @@ def test_every_code_a_frame_allows_is_said_after_it() -> None:
     line nothing prints."""
     said = _said_after_each_frame()
     checked = [f for f in FRAMES if f.codes is not None and f is not RELAY_FRAME]
-    assert len(checked) == 8
+    assert len(checked) == 9
     for frame in checked:
         assert frozenset(said[frame]) == frame.codes, frame.template
 

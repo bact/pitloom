@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-28
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -15,14 +15,12 @@ on), [provenance-enrichment-vocabulary.md](provenance-enrichment-vocabulary.md),
 Split out of `roadmap.md` (2026-09-28) once this section grew past the
 file-size guidance -- moved verbatim, no content changed.
 
-- [ ] **Revise and publish the provenance/enrichment vocabulary reference**
-  -- draft `docs/vocabulary.md` page reverted out of `docs/` pending a
-  `role`/`method` taxonomy revision; once settled, publish and
-  consolidate every place that documents this vocabulary ad hoc into
-  one canonical source. See
+- [x] **Revise and publish the provenance/enrichment vocabulary reference**
+  -- built in 0.26.0 in another form: the claim model
+  ([provenance-taxonomy/](provenance-taxonomy/README.md)) replaced the
+  vocabulary, and its terms are on the
+  [user page](../../docs/metadata-provenance-terms.md). The old draft:
   [provenance-enrichment-vocabulary.md](provenance-enrichment-vocabulary.md).
-  Also a prerequisite for systematic licence rules:
-  [license-rules.md](license-rules.md).
 - [x] **Generalise multi-source conflict detection beyond licence** --
   `build_conflict_annotation`/`ConflictCandidate` now also fires for
   dependency version, not just licence (superseded: the typed conflict

@@ -213,16 +213,17 @@ def test_a_citation_named_as_the_licence_file_leaves_the_conclusion(
 
 @pytest.mark.skipif(not CAN_SYMLINK, reason="needs a symlink")
 @pytest.mark.parametrize("name", ["LICENSE", "CITATION.cff"])
-def test_a_named_link_out_of_the_project_is_said_once(
+def test_a_named_link_out_of_the_project_has_no_effect(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, name: str
 ) -> None:
     (tmp_path / "OUT").write_bytes(MIT_TEXT)
     project = write_project(tmp_path / "d", _named(name, b"")._replace(files={}))
     (project / name).symlink_to(tmp_path / "OUT")
     graph = graph_of_sbom(generate_project_sbom(project, offline=True))
-    counts = name == "LICENSE"
-    assert said(graph).concluded == ([] if counts else ["MIT"])
-    assert len(_open_lines(caplog)) == counts
+    assert said(graph).concluded == ["MIT"]
+    assert not _open_lines(caplog)
+    for_field = [one for one in caplog.messages if "for project.license.file;" in one]
+    assert len(for_field) == (name == "CITATION.cff")
 
 
 @pytest.mark.parametrize("data", [_POINTER, _BIG], ids=["pointer", "big"])
@@ -304,7 +305,7 @@ def test_a_named_file_from_the_root_of_the_disk(tmp_path: Path, route: str) -> N
     (tmp_path / "OUT").write_bytes(MIT_TEXT)
     sources = _named((tmp_path / "OUT").as_posix(), b"")._replace(files={})
     found = said(ROUTES[route](tmp_path, sources))
-    assert (found.declared, found.concluded) == (["MIT"], [])
+    assert (found.declared, found.concluded) == (["MIT"], ["MIT"])
 
 
 def test_a_pointer_of_a_clone_is_told_how_to_clone(
@@ -454,13 +455,14 @@ def test_a_name_that_goes_up_from_a_link_is_not_shortened(tmp_path: Path) -> Non
     [
         ('license = {file = "docs/T"}', True),
         ('license = {file = "big"}', True),
+        ('license = {file = "../LICENSE"}', False),
         ('license = {file = "read"}', None),
         ('license = {file = "none"}', None),
         ("license = {file = 1}", None),
         ('license = "MIT"', None),
         ("license = [", None),
     ],
-    ids=["pointer", "big", "read", "missing", "number", "text", "no-toml"],
+    ids=["pointer", "big", "outside", "read", "missing", "number", "text", "no-toml"],
 )
 def test_the_named_file_of_a_project_that_is_not_read(
     tmp_path: Path,
@@ -469,10 +471,11 @@ def test_the_named_file_of_a_project_that_is_not_read(
     is_open: bool | None,
 ) -> None:
     files = {"docs/T": _POINTER, "big": _BIG, "read": MIT_TEXT}
-    write_project(tmp_path, Sources(table + "\n", "", files))
-    tried = unread_license_file(tmp_path)
+    (tmp_path / "LICENSE").write_bytes(MIT_TEXT)
+    project = write_project(tmp_path / "d", Sources(table + "\n", "", files))
+    tried = unread_license_file(project)
     assert (None if tried is None else tried.is_open) is is_open
-    assert len(_open_lines(caplog)) == (is_open is not None)
+    assert len(_open_lines(caplog)) == bool(is_open)
 
 
 def test_a_named_file_whose_name_is_none(tmp_path: Path) -> None:

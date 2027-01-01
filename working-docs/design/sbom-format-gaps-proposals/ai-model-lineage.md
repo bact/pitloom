@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-21
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -44,7 +44,7 @@ How a model relates to the models and datasets it came from.
   from that model's parents in `general.base_model.*`
   ([GGUF specification][gguf-source]).
 - **Pitloom today**: `descendantOf` per base model, the relation in the
-  comment `base_model_relation:<relation>`.
+  comment `derivation: <relation>`.
 - **Ledger**: [FG-45][fg45] ([GitHub][fg45-gh]).
 
 SPDX 3.0.1 (Pitloom today):
@@ -56,7 +56,7 @@ SPDX 3.0.1 (Pitloom today):
   "from": "https://example.org/spdx/model-finetuned",
   "relationshipType": "descendantOf",
   "to": ["https://example.org/spdx/model-base"],
-  "comment": "base_model_relation:finetune"
+  "comment": "derivation: finetune"
 }
 ```
 
@@ -85,9 +85,9 @@ Proposed (illustrative; not valid SPDX 3.0.1):
 - **Proposed**: nothing more. Pitloom writes the native types once it
   writes SPDX 3.1.
 - **Pitloom today**: the nearest true 3.0.1 type, `trainedOn` for
-  fine-tuning and pretraining and `testedOn` for validation, with a
-  comment that starts with the precise role and a colon; any other role
-  is `other`.
+  fine-tuning and pretraining and `testedOn` for validation and
+  evaluation, with the comment `dataset role: <role>`; any other role is
+  `other`, with the same comment.
 - **Ledger**: [FG-44][fg44] ([GitHub][fg44-gh]).
 
 SPDX 3.0.1 (Pitloom today):
@@ -99,7 +99,7 @@ SPDX 3.0.1 (Pitloom today):
   "from": "https://example.org/spdx/model",
   "relationshipType": "trainedOn",
   "to": ["https://example.org/spdx/dataset"],
-  "comment": "finetunedOn: SPDX 3.0.1 has no such type; trainedOn is the nearest true one"
+  "comment": "dataset role: finetunedOn"
 }
 ```
 

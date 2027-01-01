@@ -37,6 +37,7 @@ _NOT_QUOTED: frozenset[str] = frozenset(
     {
         "archive-member-conflict",
         "license-lfs-pointer",
+        "file-discovery-unsafe",
         "caller-info-unreadable",
         "claim-invalid",
         "tool-version-unreadable",

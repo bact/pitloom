@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-26
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -17,18 +17,16 @@ resolution, `Apache2` to `Apache-2.0`), which reads the SPDX License List
 packaged with it: Pitloom calls it with `source="packaged"`, so a declared
 value needs no database (#437). Pitloom reads a single-line value
 through it, quiet at `DEBUG:` for form changes and one `INFO:` per decision,
-with `Method`, `Resolution-1`, `Expansion-1` and `Tool` in the provenance (see
-[license-pipeline.md](../implementation/license-pipeline.md)). Not built:
-reading a compound operand by operand (LicenseID gives `operands`; Pitloom
-reads a compound only as one answer), the licence
+with its steps in the provenance (see
+[license-pipeline.md](../implementation/license-pipeline.md)), each operand of a
+compound by its own number since 0.26.0. Not built: the licence
 list version (Q5, in `Resolution["lists"]` but not used), a cross-field
 indicator for a concluded licence (Q4). LicenseID 0.8.4 has `alias_name`,
 `text_title` and `license_url` (this page's `alias` and `listed_url`, plus
 titles); the list is in the note after section 4's table and Pitloom's
 decision per category is in `tests/extract/test_license_resolve.py`
-(`_DECIDED_BY_CATEGORY`). Decided 2026-11-05: provenance annotations are off by
-default and a flag turns them on (deferred); the provenance notes below are
-written when it is on.
+(`_DECIDED_BY_CATEGORY`). Provenance annotations are on by default: the decision
+of 2026-11-05 to turn them off was withdrawn on 2026-12-09.
 
 See also: [license-typing.md](../implementation/license-typing.md) (the one
 classifier and element builder),

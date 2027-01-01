@@ -17,14 +17,20 @@ See also: [README.md](README.md), [floor-0-11-1.md](floor-0-11-1.md).
   v13 (`[license-db-unusable]` names the command).
 - **No rule of ours changes**: what moves, moves by LicenseID's answers alone.
 
-## What moved with the first candidate (3c08c5f)
+## What moved, 0.11.2 to 685e086 (the last candidate)
 
 | Set | Result |
 |---|---|
 | 457 wheels | no conclusion; one declared value: matplotlib 3.11.2, `OFL-1.1` of a bundled font's tag to the file's own text |
-| 9,447 licence texts | 22: 8 to PSF-2.0 and 2 to BSD-4-Clause (another holder's name), 7 long files of bundled licences to none, 5 lost their BSD-3-Clause (a fault, below) |
+| 9,445 licence texts | 17: 7 to PSF-2.0 and 2 to BSD-4-Clause (another holder's name), 8 long files of bundled licences to none |
+| 1,475 texts built from the List, whole and without each optional part | 3 better, none lost |
 | Project set | one file of h5py (`python.txt`) to PSF-2.0; no licence of a package |
 | Licence tests | no expected answer changed |
+
+A sentence slipped in right before the last clause of BSD-4-Clause or PSF-2.0, in the
+same paragraph as the holder's name, is part of the name's run: Pitloom's words of limit
+find it ("You may not change it."), a sentence without one ("Ask us first.") is not seen,
+as inside the name of BSD-3-Clause with 0.11.2 too.
 
 ## Faults found before the release
 
@@ -40,7 +46,8 @@ See also: [README.md](README.md), [floor-0-11-1.md](floor-0-11-1.md).
 4. The fix of 2 in the second candidate (27d1b45) lost real HPND texts that leave out an
    optional sentence (the licence of Scintilla): the holder's name after the gap was
    "added", and now "inside". Found in one real text, then by building each licence of
-   the List without each of its optional parts (1,475 texts; only HPND).
+   the List without each of its optional parts (1,475 texts; only HPND). The fix of 2
+   was taken back, so 2 stays.
 
 The second and third came from **altered texts**, not from real ones: in the text of each
 of 23 licences, at each word, a sentence put in, words taken out, a word replaced (75,717

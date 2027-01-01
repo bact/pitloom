@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-12
-Last-Modified: 2026-12-24
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -137,7 +137,7 @@ detector = "auto"                # "auto" | "magika" | "extension"
   figures put it around 5ms/file, which adds up fast across a large
   project's file count. Same "opt-in until proven" treatment
   `[tool.pitloom] enrich` already has.
-- **`method` defaults `"auto"`.** `"auto"` and `"magika"` behave
+- **`detector` defaults `"auto"`.** `"auto"` and `"magika"` behave
   identically per file (try `magika`, fall back to a filename-extension
   guess on an inconclusive result); the difference is that `"magika"`
   raises a clear error up front, before any file is scanned, if the
@@ -215,19 +215,19 @@ that table. Not currently planned to change.
 | Surface | How to opt in |
 | :------ | :------------ |
 | CLI -- `loom project`/`loom generate` | `--extract-file-header`/`--no-extract-file-header`, `--content-type`/`--no-content-type`, `--content-type-detector {auto,magika,extension}` (each defers to config when omitted) |
-| CLI -- `loom embed-wheel --project-dir` | the same three flags (each defers to config when omitted); without a project directory (no `--project-dir`, and the current directory is not a project) there are no source files to scan, so none of the three has an effect |
+| CLI -- `loom embed-wheel --project-dir` | the same three flags (each defers to config when omitted); without `--project-dir` there are no source files to scan, so the first two have no effect; the detector still decides whether a dependency's authors file is fetched |
 | Python API -- `generate_project_sbom()`/`generate()` | `extract_file_header=True/False`, `content_type=True/False`, `content_type_detector="auto"/"magika"/"extension"` keywords (`None` defers to config) |
 | Python API -- `embed_wheel_sbom(overrides=ConfigOverrides(...))` | `extract_file_header`, `content_type`, `content_type_detector` fields (`None` defers to config) |
-| Python API -- `generate_wheel_sbom()`/`generate_env_sbom()` | `content_type_detector` only (`None` defers to the *current directory*'s config, since neither target has a project of its own). `extract_file_header`/`content_type` have no parameter: both govern per-`ProjectFile` scanning, which neither target performs |
+| Python API -- `generate_wheel_sbom()`/`generate_env_sbom()` | `content_type_detector` only (`None` defers to `pitloom_config=`, else the default; the current directory's config is never read). `extract_file_header`/`content_type` have no parameter: both govern per-`ProjectFile` scanning, which neither target performs |
 | Hatchling build hook | Inherits the project's `[tool.pitloom]`/`[tool.pitloom.content-type]` automatically -- no separate hook-level key |
-| GitHub Action | `extract-file-header: "true"/"false"`, `content-type: "true"/"false"`, `content-type-method: "auto"/"magika"/"extension"` inputs, mapped to the CLI flags; empty (default) defers to config |
+| GitHub Action | `extract-file-header: "true"/"false"`, `content-type: "true"/"false"`, `content-type-detector: "auto"/"magika"/"extension"` inputs, mapped to the CLI flags; empty (default) defers to config |
 | Content-type overrides | Config-only (`[[tool.pitloom.content-type.override]]`) -- no CLI flag, API parameter, or Action input; see above |
 
 ## Provenance: intrinsic vs. extrinsic
 
 Each entry is a claim, as
 [file-headers-as-built.md](../design/provenance-taxonomy/wiring-step-9/file-headers-as-built.md)
-lists them (the file's licence entry keeps the older form until step 7).
+lists them; the file's licence entry is a claim too, with its value.
 
 Everything read verbatim from a file's own header is *intrinsic*: the
 originator's statement, `declared`, at the tag that states it.

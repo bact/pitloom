@@ -32,9 +32,11 @@ from pitloom.core.config_cascade import resolve_fetch_policy, with_fetch_policy
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.current_dir import absolute_path
+from pitloom.core.discovery_limit import one_run
 from pitloom.core.git_state import GitState
 from pitloom.core.given_path import GivenPath, given_spelling
 from pitloom.core.inert_options import GIT_MODEL, forward_options, settle_configured
+from pitloom.core.invocation import run_within
 from pitloom.core.no_effect import warn_no_effect
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import ProvenanceConfig
@@ -93,6 +95,7 @@ def _git_model_sbom(
     )
 
 
+@run_within(one_run)
 @checked_bools
 # pylint: disable-next=too-many-arguments,too-many-locals
 def generate_git_sbom(
@@ -267,6 +270,7 @@ def generate_git_sbom(
             )
 
 
+@run_within(one_run)
 @checked_bools
 # pylint: disable-next=too-many-arguments,too-many-locals
 def generate_git_project_sbom(

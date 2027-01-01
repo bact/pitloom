@@ -62,6 +62,7 @@ from pitloom.core.installed_folders import (
 from pitloom.core.installed_packages import installed_distribution, is_other_name
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_probe import is_special_file
+from pitloom.core.timed_run import LIMIT_SECONDS, run_timed
 from pitloom.extract.installed_headers import (
     HeaderProblem,
     given_name,
@@ -69,6 +70,7 @@ from pitloom.extract.installed_headers import (
     stated_name,
 )
 from pitloom.messages.dependencies import (
+    environment_timed_out,
     warn_package_name_unusable,
     warn_package_version_unusable,
 )
@@ -90,17 +92,19 @@ _PRINT_PATH: Final = "import json, sys; print(json.dumps([p for p in sys.path if
 def search_path(python: str) -> list[str]:
     """Where the interpreter *python* looks for installed packages: its own
     ``sys.path`` without the current directory, which ``pipdeptree`` leaves
-    out (4.2.23; 4.2.3 looks there too). ``[]`` when it cannot say."""
+    out (4.2.23; 4.2.3 looks there too). ``[]`` when it cannot say.
+
+    Raises:
+        pitloom.messages.CodedRuntimeError: It did not answer within the time
+            limit (``environment-unreadable``): what the listing leaves out
+            would not be known, and nothing would say so.
+    """
     try:
         with empty_dir() as cwd:
-            done = subprocess.run(  # nosec B603
-                [python, "-c", _PRINT_PATH],
-                capture_output=True,
-                check=True,
-                cwd=cwd,
-                env=child_environ(),
-            )
+            done = run_timed([python, "-c", _PRINT_PATH], cwd=cwd, env=child_environ())
         found = json.loads(done.stdout)
+    except subprocess.TimeoutExpired as exc:
+        raise environment_timed_out(python, LIMIT_SECONDS) from exc
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         reraise_internal(exc)
         log.debug("no search path of %s: %s", python, type(exc).__name__)

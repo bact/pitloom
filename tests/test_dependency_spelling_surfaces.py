@@ -174,7 +174,7 @@ def test_installed_distribution_shows_the_canonical_name(
         tree.append({"package": package, "dependencies": []})
     monkeypatch.syspath_prepend(str(site))
     pipdeptree = subprocess.CompletedProcess([], 0, json.dumps(tree).encode(), b"")
-    monkeypatch.setattr(subprocess, "run", lambda *_a, **_k: pipdeptree)
+    monkeypatch.setattr("pitloom.extract.env.run_timed", lambda *_a, **_k: pipdeptree)
 
     sbom = generate_env_sbom(creation_metadata=CREATED, offline=True)
 

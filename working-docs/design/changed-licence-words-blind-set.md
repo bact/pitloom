@@ -1,12 +1,14 @@
 ---
 Created: 2026-12-30
-Last-Modified: 2026-12-30
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Changed licence words: the rule on files it has not seen
+
+Status: a measurement; the rule it tested is built for 0.26.1 (#1016).
 
 See also: [changed-licence-words-plan.md](changed-licence-words-plan.md) (the
 rule, a prototype; step 3 is this page),

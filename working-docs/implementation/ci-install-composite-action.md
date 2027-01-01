@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-18
-Last-Modified: 2026-10-21
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -23,8 +23,8 @@ action's callers run under), [wheel-sbom-verification.md](wheel-sbom-verificatio
   wrapping the pip-install bootstrap every CI workflow needs (Hatchling
   version pin, extra packages, dependency groups, the local package
   itself, editable or not, working around Pitloom's self-referential
-  `[build-system] requires = [..., "pitloom"]`). Used by 10 of Pitloom's
-  17 `.github/workflows/*.yml` files -- see the roadmap's "CI workflow
+  `[build-system] requires = [..., "pitloom"]`). Used by 11 of Pitloom's
+  19 workflow files in `.github/workflows/` (2027-01-01) -- see the roadmap's "CI workflow
   step duplication" item.
 - `loom verify-wheel`/`loom validate-wheel` calls added or consolidated
   in `build.yml`, `hatch-integration.yml`, and `pypi-publish.yml`,
@@ -190,6 +190,7 @@ trusting the diff.
 - `.github/actions/install-pitloom/action.yml`,
   `.github/actions/setup-python/action.yml`
 - `.github/workflows/{build,hatch-integration,pypi-publish,test,lint,
-  typecheck,pip-audit,docs,fuzz,action-selftest,actionlint}.yml`
+  typecheck,pip-audit,docs,fuzz,action-selftest,live-tests}.yml`; the
+  validator is in `actionlint.yml`
 - `working-docs/design/roadmap.md`: "CI workflow step duplication" item,
   marked done.

@@ -1,12 +1,17 @@
 ---
 Created: 2026-04-14
-Last-Modified: 2026-11-06
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Metadata sources -- design notes
+
+Status: research of 2026-04 with a priority list. Built: the static sources and
+the in-tree `.egg-info`/`.dist-info`. Not built: PEP 517
+`prepare_metadata_for_build_wheel` and the installed `.dist-info` of
+`site-packages`.
 
 This document records research into how other SBOM and SCA tools handle
 Python package metadata extraction, and derives design guidance for
@@ -86,13 +91,14 @@ Syft's cataloger split maps cleanly onto pitloom's two paths:
 
 | Pitloom path | Syft analogue | Primary metadata source |
 | :--- | :--- | :--- |
-| Hatchling build hook | installed-package cataloger | `.dist-info/METADATA` (inside wheel) |
+| Hatchling build hook | installed-package cataloger | Hatchling's resolved metadata (`self.metadata`) |
+| Built wheel (`loom wheel`) | installed-package cataloger | `.dist-info/METADATA` (inside wheel) |
 | CLI (`loom <project_dir>`) | source-file cataloger | `pyproject.toml` -> `setup.cfg` -> `setup.py` |
 | Git URL (`loom project <url>`) | remote repository cataloger | Shallow `git` checkout (`pitloom.extract.remote.git`) -> `read_project()` (see [remote-git-ingestion.md](../implementation/remote-git-ingestion.md)) |
 
-The CLI should additionally consider checking for an existing `.dist-info` or
-`.egg-info` directory (from an editable install) as a high-fidelity supplement
-before falling back to raw source parsing.
+An existing in-tree `.dist-info` or `.egg-info` directory (from an editable
+install) supplements the static sources (built, see
+[the priority section](#recommended-metadata-source-priority-for-pitloom)).
 
 ---
 

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-31
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -91,8 +91,8 @@ Available on `project`/`generate`/`model`/`enrich`/`wheel`/`embed-wheel`/`env`
   registry](id-registry.md).
 - `--update-id-registry` / `--no-update-id-registry` -- after generating,
   write newly minted ids back into the declared registry (on by default;
-  `--update-id-registry` with no registry declared is a `WARNING:`). `model` (and `generate` on a model), `enrich`,
-  `embed-wheel` and `wheel --embed` never update a registry and warn that
+  `--update-id-registry` with no registry declared is a `WARNING:`). `model`
+  (and `generate` on a model), `enrich`, `embed-wheel` and `wheel --embed` never update a registry and warn that
   the flag has no effect.
 - `--describe-relationship` / `--no-describe-relationship` -- include (or
   suppress) human-readable text on SPDX relationships.
@@ -152,14 +152,22 @@ Available on `project`/`generate`/`model`/`enrich`/`wheel`/`embed-wheel`/`env`
   other value exits 2, even where it has no effect.
 - `--refuse-url-credentials` (also on `merge`, `id generate` and `id import`)
   -- write no SBOM (exit 1) when a URL field value holds a credential; by
-  default the SBOM is written with one `WARNING:` per value (file names past the first 10 are counted in one line).
-  Same as
+  default the SBOM is written with one `WARNING:` per value (file names past the
+  first 10 are counted in one line). Same as
   `url-credentials = "refuse"` in `[tool.pitloom]`; recommended in CI.
   `--accept-url-credential FINGERPRINT` (repeatable, also on `merge`) accepts
   one such value: such a value is not refused, and is warned of more quietly. See
   [Credentials in URLs](url-credentials.md).
+- `--enrich` / `--no-enrich` -- see [Enrich an SBOM](cli.md#enrich-an-sbom).
+- `--allow-build`, `--no-build-isolation`, `--build-timeout DURATION` -- only on
+  `project`/`generate`/`embed-wheel`: see [Building a project to discover its
+  file list](allow-build.md), an off-by-default, security-relevant opt-in with
+  no `[tool.pitloom]` equivalent.
+- `--provenance-scan` and its two companions -- see [Model Provenance Kit
+  flags](#model-provenance-kit-flags).
 
-`--enrich`/`--no-enrich`: see [Enrich an SBOM](cli.md#enrich-an-sbom).
+### Model Provenance Kit flags
+
 `--provenance-scan` (`project`, `model`, `generate`, `enrich`, `embed-wheel
 --project-dir`): run the Model Provenance Kit (installed separately) on each
 local AI model folder holding `config.json`, one `scan` and one `compare`
@@ -170,21 +178,19 @@ scanned, with a `WARNING:`). A compare runs from the local Hugging Face
 cache only, with `--offline` too, and never downloads the base model; an
 `HF_ENDPOINT` Pitloom refuses blocks it. SECURITY: the kit loads the
 weights, and a scan may contact the Hugging Face Hub for the model's Hub
-metadata. `--provenance-kit-command FILE` names
-the kit's executable (a path with a directory, as `./kit`, or a bare name
-looked up on `PATH`; else `provenancekit` on `PATH`);
-`--provenance-scan-timeout SECONDS` bounds each run (600 by default); both
-warn without `--provenance-scan`. A kit that is not there, is refused or
-cannot be started stops the command (exit 1, nothing written); a run that
-times out, fails or gives no report is a `WARNING:`, recorded as a source
-that failed, and the command goes on; a kit version Pitloom was not tested with is one `WARNING:`, noted on
-each claim. Needs no `--enrich`. No `[tool.pitloom]` equivalent, so no
+metadata.
+
+`--provenance-kit-command FILE` names the kit's executable (a path with a
+directory, as `./kit`, or a bare name looked up on `PATH`; else `provenancekit`
+on `PATH`); `--provenance-scan-timeout SECONDS` bounds each run (600 by
+default); both warn without `--provenance-scan`.
+
+A kit that is not there, is refused or cannot be started stops the command (exit
+1, nothing written); a run that times out, fails or gives no report is a
+`WARNING:`, recorded as a source that failed, and the command goes on; a kit
+version Pitloom was not tested with is one `WARNING:`, noted on each claim. Needs no `--enrich`. No `[tool.pitloom]` equivalent, so no
 config file and no build hook can opt in. See [Model Provenance
 Kit](model-provenance-kit.md).
-`--allow-build`/`--no-build-isolation`/`--build-timeout` (only on `project`/
-`generate`/`embed-wheel`): see [Building a project to discover its file
-list](allow-build.md), an off-by-default, security-relevant opt-in with no
-`[tool.pitloom]` equivalent.
 
 ## Flags of the other subcommands
 

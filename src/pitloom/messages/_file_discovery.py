@@ -6,9 +6,11 @@
 """File discovery, which lists the files a project's wheel would hold from
 its static configuration, without a build: a discoverer that failed
 (``file-discovery-unusable``), a list only a build can give
-(``file-discovery-needs-build``) and two files that map to one wheel path
+(``file-discovery-needs-build``), two files that map to one wheel path
 (``file-discovery-conflict``: a setuptools project's list, and any
-project's files under a model directory). Each is a ``WARNING``; the SBOM is written.
+project's files under a model directory) and a list read with no time limit
+(``file-discovery-unsafe``). Each is a ``WARNING``, but for a reading that
+found no file, an ``INFO``; the SBOM is written.
 
 See also: :mod:`pitloom.messages.file_discovery` (the public names),
 :mod:`pitloom.messages._metadata_say` (:func:`warn_discovery`) and
@@ -64,6 +66,27 @@ INTROSPECTION_LINE: Final = _line(
 PACKAGES_AMBIGUOUS_LINE: Final = _line(
     "setuptools package auto-discovery is ambiguous; %(error)s"
 )
+#: The process that lists the files ended without an answer, or had no memory.
+NOT_READ_LINE: Final = Line(
+    level="WARNING",
+    template="DIR=%(dir)s: file list not read; %(error)s",
+    since="0.26.1",
+)
+#: The process that matches the license-files patterns ended without an answer.
+LICENSE_FILES_LINE: Final = Line(
+    level="WARNING",
+    template="DIR=%(dir)s: license-files patterns not checked; %(error)s",
+    since="0.26.1",
+)
+#: A reading that found none: what a build makes (an extension module) or adds
+#: (a script), or what code in setup.py names, is not in the list. INFO, as a
+#: project may ship no file on purpose.
+NO_FILE_LINE: Final = Line(
+    level="INFO",
+    template="DIR=%(dir)s: no file found by reading the project; "
+    "its build may add some",
+    since="0.26.1",
+)
 
 FILE_DISCOVERY_UNUSABLE: Final = Message(
     code="file-discovery-unusable",
@@ -74,18 +97,32 @@ FILE_DISCOVERY_UNUSABLE: Final = Message(
         FAILED_NO_PROJECT_LINE,
         INTROSPECTION_LINE,
         PACKAGES_AMBIGUOUS_LINE,
+        LICENSE_FILES_LINE,
+        NOT_READ_LINE,
+        NO_FILE_LINE,
     ),
     summary="A build backend's file discoverer failed on the project's static "
     "configuration: its own error (a refusal's cause alone; in a downloaded "
     "repository its type only), static config it could not introspect, or "
     "setuptools finding several top-level packages or modules where it expects "
-    "one. The lines "
-    "after the failure say which fallback followed.",
-    did=_UNSUPPORTED,
+    "one, or no answer on whether each license-files pattern matches a file; or the "
+    "file list was not read, as the process that reads it was ended by the "
+    "system or had no memory left; or reading the project found no file. The "
+    "lines after a failure say which fallback followed.",
+    did=f"{_UNSUPPORTED} A file list that was not read has no fallback: the SBOM "
+    "says that the files are not known. Where reading the project "
+    "found none, the SBOM lists no file of the project's: Pitloom runs no "
+    "setup.py, and does not count what a build makes or adds (an extension "
+    "module, a script, a data file).",
     effect="thinner",
     actor="user",
     advice="Tell the user that the SBOM's file list comes from a fallback, or "
     "lists no package files, and the discoverer's failure, as the line says. "
+    "A file list not read for lack of memory: a run on a machine with more. "
+    "No file found: the SBOM may miss files, as the built wheel can have some; "
+    "never say that it has none. Nothing is missing if the project ships none "
+    "(one of dependencies alone); else its files come from its build or from "
+    "code in setup.py, or its package directory is missing or not selected. "
     "A setuptools project names packages or py_modules explicitly in "
     f"pyproject.toml or setup.cfg. {_ALLOW_BUILD} {_NO_RUN}",
     subject_key="DIR",
@@ -216,8 +253,39 @@ FILE_DISCOVERY_CONFLICT: Final = Message(
     since=_SINCE,
 )
 
+#: The patterns are matched in this process, which nothing can stop.
+NO_LIMIT_LINE: Final = Line(
+    level="WARNING",
+    template="DIR=%(dir)s: no process to match its patterns in, so no time "
+    "limit on them; %(error)s",
+    since="0.26.1",
+)
+
+FILE_DISCOVERY_UNSAFE: Final = Message(
+    code="file-discovery-unsafe",
+    condition="unsafe",
+    lines=(NO_LIMIT_LINE,),
+    summary="Pitloom matches a project's patterns (its file list, its "
+    "licence files, its version pattern) in a process of its own, so that it can "
+    "stop one that takes "
+    "too long. That process did not start (a "
+    "program that holds its own Python and no interpreter to start, or a "
+    "refusal of the system's).",
+    did="Matched them in the process that runs Pitloom, for as long as that "
+    "takes. The files found are the same.",
+    effect="none",
+    actor="user",
+    advice="Tell the user that no time limit held for this project's file "
+    "patterns, and why, as the line says. Only ending Pitloom stops "
+    "a match that does not end. Do not read a project they do not trust this way "
+    f"for them; {ASK_FIRST}",
+    subject_key="DIR",
+    since="0.26.1",
+)
+
 ENTRIES: Final = (
     FILE_DISCOVERY_UNUSABLE,
     FILE_DISCOVERY_NEEDS_BUILD,
     FILE_DISCOVERY_CONFLICT,
+    FILE_DISCOVERY_UNSAFE,
 )

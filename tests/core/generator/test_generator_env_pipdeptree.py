@@ -48,7 +48,7 @@ def _stub(path: Path) -> Any:
     result = subprocess.CompletedProcess(
         args=["pipdeptree"], returncode=0, stdout=path.read_bytes(), stderr=b""
     )
-    return patch("subprocess.run", return_value=result)
+    return patch("pitloom.extract.env.run_timed", return_value=result)
 
 
 def _generate(**kwargs: Any) -> str:

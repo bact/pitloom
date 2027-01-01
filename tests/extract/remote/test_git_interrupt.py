@@ -24,13 +24,25 @@ from typing import IO, NoReturn
 
 import pytest
 
+from pitloom.core._bounded_read import Sink
 from pitloom.core.process_kill import POSIX, kill_tree
-from pitloom.extract.remote import _git_run
+from pitloom.extract.remote import _git_dirs, _git_run
 from pitloom.extract.remote._git_run import GitRunner, _capture, _drain
 from tests._pid import wait_pid_gone
 from tests._stand_in_git import fake_git
 
 pytestmark = pytest.mark.platform
+
+#: A git whose helper left its process group and holds the pipe.
+_HELD_OUTSIDE_THE_GROUP = """\
+import subprocess, sys, time
+helper = subprocess.Popen(
+    [sys.executable, "-c", "import time; time.sleep(60)"], start_new_session=True
+)
+with open(sys.argv[1], "w", encoding="utf-8") as stream:
+    stream.write(str(helper.pid))
+print("out", flush=True)
+"""
 
 #: A command that closes its output and its messages, then runs on.
 _CLOSES_AND_RUNS_ON = [
@@ -90,7 +102,7 @@ def test_ctrl_c_leaves_the_pipe_to_the_thread_that_reads_it(
         if again:
             raise KeyboardInterrupt
 
-    monkeypatch.setattr(_git_run, "_size_watch", interrupted)
+    monkeypatch.setattr(_git_run, "_await", interrupted)
     monkeypatch.setattr(_git_run, "kill_tree", interrupted_kill)
     with pytest.raises(KeyboardInterrupt):
         _capture([sys.executable, "-c", "import time; time.sleep(120)"], 60)
@@ -105,15 +117,19 @@ def test_ctrl_c_while_the_reader_is_awaited_leaves_it_the_pipe(
     3.10-3.12, though it still reads."""
     main = threading.get_ident()
 
+    sent = threading.Event()
+
     class Joined(threading.Thread):
         """A thread whose join gets the Ctrl-C."""
 
         def join(self, timeout: float | None = None) -> None:
             """Have the signal sent once the join has begun."""
-            sender = threading.Timer(
-                0.3, lambda: signal.pthread_kill(main, signal.SIGINT)
-            )
-            sender.start()
+            if holder.reading.is_set() and not sent.is_set():
+                sent.set()
+                sender = threading.Timer(
+                    0.05, lambda: signal.pthread_kill(main, signal.SIGINT)
+                )
+                sender.start()
             super().join(timeout)
 
     fake = SimpleNamespace(Thread=Joined, Timer=threading.Timer, Event=threading.Event)
@@ -130,10 +146,24 @@ def test_ctrl_c_while_the_reader_is_awaited_leaves_it_the_pipe(
 def test_the_reader_closes_the_pipe_at_its_end() -> None:
     """The pipe left to the reader is not left open."""
     stream = io.BytesIO(b"fatal: no\n")
-    keep: list[bytes] = []
+    keep = Sink(100)
     _drain(stream, keep)
-    assert keep == [b"fatal: no\n"]
+    assert keep.data() == b"fatal: no\n"
     assert stream.closed
+
+
+def test_a_command_is_noted_while_it_runs(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A signal that removes the checkout stops it first."""
+    running = _git_dirs._RUNNING  # pylint: disable=protected-access
+    noted: list[bool] = []
+
+    def awaited(proc: subprocess.Popen[bytes], *_args: object) -> int:
+        noted.append(proc in running)
+        return proc.wait(30)
+
+    monkeypatch.setattr(_git_run, "_await", awaited)
+    assert _capture([sys.executable, "-c", ""], 60)[0] == 0
+    assert noted == [True] and not running
 
 
 def test_a_command_that_closed_its_output_is_still_timed() -> None:
@@ -173,6 +203,25 @@ def test_ctrl_c_kills_a_command_that_closed_its_output(
     assert started[0].wait(30) != 0
 
 
+@pytest.mark.skipif(not POSIX, reason="a helper in a session of its own")
+@pytest.mark.parametrize("then", ["", "time.sleep(60)"], ids=["exited", "running"])
+def test_a_helper_outside_the_group_does_not_keep_the_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, then: str
+) -> None:
+    """A kill cannot reach it: the pipe is left to it."""
+    monkeypatch.setattr(_git_run, "REFUSED_KILL_WAIT_SECONDS", 0.5)
+    pid_file = tmp_path / "pid.txt"
+    script = [sys.executable, "-c", _HELD_OUTSIDE_THE_GROUP + then, str(pid_file)]
+    start = time.monotonic()
+    try:
+        status, out, _ = _capture(script, 5)
+        assert (status, out) == (None, None)
+        assert time.monotonic() - start < 60
+    finally:
+        if pid_file.exists():
+            os.kill(int(pid_file.read_text(encoding="utf-8")), signal.SIGKILL)
+
+
 @pytest.mark.skipif(not POSIX, reason="a shell script stands in for git")
 def test_ctrl_c_kills_what_git_started(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -182,9 +231,9 @@ def test_ctrl_c_kills_what_git_started(
     fake_git(tmp_path, monkeypatch, f"sleep 37 & echo $! > {pid_file}; wait")
     reading = threading.Event()
 
-    def drain(stream: IO[bytes], chunks: list[bytes]) -> None:
+    def drain(stream: IO[bytes], err: Sink) -> None:
         reading.set()
-        _drain(stream, chunks)
+        _drain(stream, err)
 
     monkeypatch.setattr(_git_run, "_drain", drain)
 

@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-03
-Last-Modified: 2026-12-31
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -15,65 +15,46 @@ See also: [roadmap.md](roadmap.md),
 canonicalisation questions behind several bugs here). The entries are in the
 parts under [known-bugs/](known-bugs/), listed below.
 
-Bugs found up to #286, each reproduced on `main` unless marked
-otherwise. Features and design work stay in the roadmap. A fixed item
-stays ticked, with its PR, until its release ships, then moves to
-[roadmap-completed.md](../implementation/roadmap-completed.md).
+Each bug was reproduced on `main` unless marked otherwise. Features and design
+work stay in the roadmap. A fixed item stays ticked, with its PR, until its
+release ships, then moves to
+[roadmap-completed-bugs.md](../implementation/roadmap-completed-bugs.md).
 Size: S under half a day, M about a day.
 
-## Planned releases (decided 2026-10-30)
+## Releases
 
-- 0.22.1 (released 2026-11-03, #413-#433): small remaining bug fixes. (The
-  path-in-message fix, #410, landed before the 0.22.0 tag.) Also re-run the
-  0.22.0 release checks that were left to CI (decided 2026-10-30): the full
-  manual CLI checks, the CHANGELOG-against-merged-PRs cross-check, the
-  coverage-snapshot diffs and the `scripts/` lint; fix what they find. Re-run
-  2026-11-02: see
-  [Release checks re-run](known-bugs/process-tooling-and-release-checks.md#release-checks-re-run-2026-11-02).
-- 0.23.0 (released 2026-11-05, #434-#446): the LicenseID 0.7.0 adoption
-  (#437 to #440, the final gate #443), the catalogue plan refresh (#442) and
-  catalogue PRs 2b, 1b and 1c.
-- 0.23.1 (released 2026-11-07, #450-#455): LicenseID 0.7.2's short-text notice
-  at `DEBUG`; its licence titles and aliases read as ids (#455).
-- 0.23.2 (released 2026-11-07, #457-#459): a declared licence name quiet with
-  no LicenseID database (#458); LicenseID 0.7.3's Apache name readings (#459).
-- 0.23.3 (released 2026-11-09, #461): LicenseID 0.8.1 reads a licence URL as
-  its ID and drops a control or format character at either end of a value.
-- 0.23.4 (released 2026-11-09, #462, #464, #465): requires LicenseID 0.8.4, which
-  reads `MIT/Apache-2.0` as `Apache-2.0 OR MIT`.
-- 0.24.0 (released 2026-11-11, #468, #469, #471): PyPI URL targets and the
-  download caps; the catalogue work planned for it moved on.
-- 0.25.0 (not released): the uniform `loom <command>:` frame, catalogue PRs
-  3 to 18 (licence included), sweeps A to C and the consistency rescan
-  (merged). The licence provenance mapping
-  ([licence-resolution-provenance.md](licence-resolution-provenance.md)) and
-  `--report`/SARIF are not scheduled. See
-  [message-catalogue-migration-plan.md](message-catalogue-migration-plan.md).
+Up to 0.26.0 (2026-12-30), all are out: what each built is in
+[roadmap-completed.md](../implementation/roadmap-completed.md). An entry that
+names no release is not scheduled.
+
+- **0.26.1** (being finished): the entries ticked in these pages.
+- **0.26.2**: the open entries that name it; the other items of the release are in
+  [releases-after-0-26-0.md](releases-after-0-26-0.md).
 
 ## Open entries by part and priority
 
 Counts of open entries (a ticked entry is counted under Fixed). Each part
 lists its open entries first, ranked as described under
-[Severity scale](#severity-scale), then its fixed entries.
+[Severity scale](#severity-scale), then those fixed for the release in progress.
 
 | Part | P0 | P1 | P2 | P3 | Found | Leads | Open | Fixed |
 | - | -: | -: | -: | -: | -: | -: | -: | -: |
-| [AI model readers and metadata](known-bugs/ai-models-readers-and-metadata.md) | - | - | - | 33 | 6 | - | 39 | 2 |
-| [AI model readers and metadata, fixed](known-bugs/ai-models-readers-and-metadata-fixed.md) | - | - | - | - | - | - | - | 34 |
-| [Licences and LicenseID](known-bugs/licences-and-licenseid.md) | - | - | 3 | 2 | 49 | - | 54 | - |
-| [Licences and LicenseID, fixed](known-bugs/licences-and-licenseid-fixed.md) | - | - | - | - | - | - | - | 28 |
-| [ID registry and identity](known-bugs/id-registry-and-identity.md) | - | 2 | - | - | 27 | 1 | 30 | 19 |
-| [Messages, catalogue and provenance](known-bugs/messages-and-provenance.md) | - | - | - | 3 | 41 | - | 44 | - |
-| [Messages, catalogue and provenance, fixed](known-bugs/messages-and-provenance-fixed.md) | - | - | - | - | - | - | - | 26 |
-| [Remote sources, Git LFS and datasets](known-bugs/remote-sources-lfs-and-datasets.md) | - | - | - | - | 26 | - | 26 | 14 |
-| [Extraction, fragments and merge](known-bugs/extraction-and-fragments.md) | - | - | 4 | 9 | 32 | - | 45 | 12 |
-| [Setup files and dynamic versions](known-bugs/setup-files.md) | - | - | - | - | 8 | - | 8 | 10 |
+| [AI model readers and metadata](known-bugs/ai-models-readers-and-metadata.md) | - | - | - | 29 | 8 | - | 37 | - |
+| [AI model readers and metadata, fixed](known-bugs/ai-models-readers-and-metadata-fixed.md) | - | - | - | - | - | - | - | 6 |
+| [Licences and LicenseID](known-bugs/licences-and-licenseid.md) | - | - | 3 | 1 | 53 | - | 57 | - |
+| [Licences and LicenseID, fixed](known-bugs/licences-and-licenseid-fixed.md) | - | - | - | - | - | - | - | 4 |
+| [ID registry and identity](known-bugs/id-registry-and-identity.md) | - | 2 | - | - | 26 | 1 | 29 | 1 |
+| [Messages, catalogue and provenance](known-bugs/messages-and-provenance.md) | - | - | - | 2 | 39 | - | 41 | - |
+| [Messages, catalogue and provenance, fixed](known-bugs/messages-and-provenance-fixed.md) | - | - | - | - | - | - | - | 8 |
+| [Remote sources, Git LFS and datasets](known-bugs/remote-sources-lfs-and-datasets.md) | - | - | - | - | 22 | - | 22 | 1 |
+| [Extraction, fragments and merge](known-bugs/extraction-and-fragments.md) | - | - | 4 | 9 | 33 | - | 46 | - |
+| [Setup files and dynamic versions](known-bugs/setup-files.md) | - | - | - | - | 10 | - | 10 | 10 |
 | [Merging SBOMs](known-bugs/fragment-merges.md) | - | - | - | - | 9 | - | 9 | - |
-| [CLI, Action, hook and wheel](known-bugs/surfaces-hook-and-wheel.md) | - | - | - | 6 | 42 | 2 | 50 | 11 |
-| [Process, tooling and release checks](known-bugs/process-tooling-and-release-checks.md) | - | - | - | 2 | 10 | - | 12 | 12 |
-| [Extraction, fragments and merge, fixed](known-bugs/extraction-and-fragments-fixed.md) | - | - | - | - | - | - | - | 12 |
+| [CLI, Action, hook and wheel](known-bugs/surfaces-hook-and-wheel.md) | - | - | - | 6 | 43 | 2 | 51 | 6 |
+| [Process, tooling and release checks](known-bugs/process-tooling-and-release-checks.md) | - | - | - | 2 | 10 | - | 12 | - |
+| [Extraction, fragments and merge, fixed](known-bugs/extraction-and-fragments-fixed.md) | - | - | - | - | - | - | - | 3 |
 | [Lock and pin files](known-bugs/lock-files.md) | - | - | - | - | 10 | - | 10 | - |
-| **Total** | **-** | **2** | **7** | **55** | **260** | **3** | **327** | **180** |
+| **Total** | **-** | **2** | **7** | **49** | **263** | **3** | **324** | **39** |
 
 Open = the `- [ ]` entries plus the Leads, which are plain bullets with no box;
 Fixed = the `- [x]` entries. The P and Found columns count `- [ ]` entries only.
@@ -162,9 +143,9 @@ states effort, not harm, and it orders entries only within a tier:
    (or `doc`); keep it reproduced on `main`, or put it under *Leads to
    verify*. Keep entries in tag order inside the tier.
 4. When it is fixed, tick it (`[x]`), name the PR, and move it to the same
-   tier under **Fixed** in the same part. Do not delete it. It moves to
-   [roadmap-completed.md](../implementation/roadmap-completed.md) when its
-   release ships.
+   tier under **Fixed** in the same part, or in its `-fixed.md` page. When its
+   release ships, it becomes one line in
+   [roadmap-completed-bugs.md](../implementation/roadmap-completed-bugs.md).
 5. Update the counts in the table above, and the part's own scope line if
    the part now covers something new. Keep each part under about 350 lines;
    split a part by topic before it grows past that.

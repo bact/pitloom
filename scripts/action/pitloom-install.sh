@@ -52,7 +52,17 @@ else
   echo "::notice::Installing pitloom==${derived_version}, the version of this action's pinned ref (set pitloom-version to override)"
 fi
 
-if ! python_module pip install "${spec}"; then
+# pip's output is logged, not run: a "::" line in it is no workflow command.
+# Fence, output and what follows share stdout, so they stay in order.
+stop_token="pitloom-pip-${RANDOM}${RANDOM}${RANDOM}"
+echo "::stop-commands::${stop_token}"
+pip_exit=0
+python_module pip install "${spec}" 2>&1 || pip_exit=$?
+# A last line with no line end must not take the closing command.
+echo
+echo "::${stop_token}::"
+
+if [ "${pip_exit}" -ne 0 ]; then
   if [ -n "${derived_version}" ]; then
     echo "::error::Cannot install pitloom==${derived_version} (see pip output above). If it is unreleased, pin a release tag or SHA, or set pitloom-version"
   fi

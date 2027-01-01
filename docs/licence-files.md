@@ -67,7 +67,8 @@ is no plain text or is too long to compare and so leaves its licence open.
 | is a Git LFS pointer, in a directory, an sdist, a wheel or an installed dependency | [`license-lfs-pointer`](message-codes-licences.md#license-lfs-pointer), a `WARNING:`; an `INFO:` for one of a dependency that does not leave its licence open | nothing |
 | is over 1 MiB | [`over-cap`](message-codes-files.md#over-cap), a `WARNING:` | nothing |
 | is over 400,000 characters or 50,000 words | the same code: `...; not compared with any licence` | the text, as a custom licence, when nothing else is stated |
-| cannot be read, or is a link (symbolic, or hard in an archive) that leads to nothing, or in an sdist or a wheel to nothing in the archive, or is a file of a dependency imported from a ZIP archive | [`file-unreadable`](message-codes-files.md#file-unreadable), a `WARNING:` | nothing |
+| cannot be read, or is a link (symbolic, or hard in an archive) that leads to nothing (in an sdist or a wheel, to nothing that would be in its `name-version/` directory or in the wheel), or is a file of a dependency imported from a ZIP archive | [`file-unreadable`](message-codes-files.md#file-unreadable), a `WARNING:` | nothing |
+| is a link out of the project, its archive or the installed package, or a path out that `license = {file = "..."}` names | [`file-unreadable/outside-project`](message-codes-files.md#file-unreadableoutside-project), a `WARNING:`; for such a path in an sdist, none | nothing |
 | of a directory given as one AI model, is a link out of that directory, also to a file of the project around it | [`file-unreadable/outside-model`](message-codes-files.md#file-unreadableoutside-model), a `WARNING:`. In the SBOM of the project the link is read | nothing |
 | lies beside an AI model that is named as a file (`loom model m.gguf`), or that is a directory itself (`.mlpackage`, `.mlmodelc`, a SavedModel, an Orbax checkpoint) | `FILE=LICENSE: licence file beside the model named, not read; it is when the directory is named and holds one model` | nothing |
 | is blank | none | nothing |
@@ -110,7 +111,9 @@ pointer of an sdist is also in the warning on files shipped as pointers:
   compares (`not compared with any licence`). It is then declared as it is written
   where nothing else is stated;
 - it is a Git LFS pointer;
-- it is a link that leads to nothing, or out of the project directory or archive;
+- it is a loop of links, or a link that leads to nothing: on disk wherever that would be
+  (`LICENSE -> ../gone`), in an sdist or a wheel only where that would not be outside
+  (see below);
 - the system refuses it, or the read fails;
 - it is no plain UTF-8 text (a `LICENSE` that is a PDF, UTF-16) and LicenseID finds no
   licence in it. One in Latin-1, or with a stray control character, is read when
@@ -136,6 +139,12 @@ These leave the conclusion as it is:
   count](#names-of-licence-files), such as a `LICENSE.pdf`, but in a wheel that
   lists it;
 - a `CITATION.cff` or `codemeta.json`, which is no licence file;
+- a licence file outside the project directory, the archive, the installed package's
+  `.dist-info` or the model's folder: a link that leads out, or a path such as
+  `license = {file = "../LICENSE"}`. It is not read, one `WARNING:` says so (not for
+  such a path in an sdist), and a licence stated elsewhere is declared and concluded as
+  if the file were not there. In an sdist, a link out of its `name-version/` directory
+  that leads to no file of the archive is outside too, as is one out of a wheel;
 - a licence that a library caller concludes (`license_concluded=`): it stands, for
   the warning tells what Pitloom itself concludes.
 
@@ -147,7 +156,7 @@ as for any other file of a dependency.
 
 For an AI model, in a folder or on the Hugging Face Hub, it holds too, and for its
 model card as well: one that the Hub does not send (HTTP 500), or that is over its cap,
-a dead link or one out of the folder, a Git LFS pointer, in UTF-16 or of malformed
+a dead link or (the card only) one out of the folder, a Git LFS pointer, in UTF-16 or of malformed
 frontmatter (a local card: with `--enrich`). The card has its `WARNING:`, and one `INFO:` tells what follows:
 
 ```text

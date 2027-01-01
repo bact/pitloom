@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-30
-Last-Modified: 2026-12-30
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -23,6 +23,12 @@ gaps), and the
   the search (`include`, `exclude`) tells where the module is; so too for one
   `where` that is not the declared `package-dir`. Pitloom states no version,
   with the usual line. *Found 2026-12-30, compared with setuptools 84.*
+- [ ] **`py_modules` and `packages` of `setup.py` list no file (S-M).** A
+  literal `py_modules=['nodeenv']` (nodeenv 1.12.0) or `packages=["xxhash"]`
+  (xxhash 4.1.0) is named in the `passes ... imperatively` line, but only
+  `pyproject.toml` and `setup.cfg` choose the files: the SBOM lists none, though
+  the published wheels have them. Fix: read the literal ones, as `setup()`'s
+  other keywords are. *Found 2026-12-30, sweep of 196 projects.*
 - [ ] **An extra's requirement over a cap is dropped, on every source (S).**
   An extra of `[project]`, `setup.cfg` or `setup.py` with `a==1.<700 digits>`
   leaves `a` out of the SBOM; the line says "not parsed", not that it is
@@ -37,7 +43,9 @@ gaps), and the
 - [ ] **A `pyproject.toml` `package-dir` hides `src` for `setup.cfg`'s `attr:`
   (S, low).** With the version in `setup.cfg`, a `package-dir` of its own in
   `pyproject.toml` and an undeclared `src/`, setuptools reads under `src`;
-  Pitloom does not. *Found 2026-12-30, from the code.*
+  Pitloom does not. *Found 2026-12-30, from the code.* With `package-dir =
+  {other = "lib"}` the version under `src` is read; no other shape was tried.
+  *Rechecked 2027-01-01, run.*
 - [ ] **An imported `attr:` module is read through a folder that a module hides
   (S, low).** On the import path, `pk.py` beside a `pk/` with no `__init__.py`
   makes the build fail for `pk.ver`; Pitloom reads `pk/ver.py`.
@@ -49,8 +57,16 @@ gaps), and the
   setuptools keeps `url=1` and a blank `description="  "`; Pitloom says so
   and takes `setup.cfg`'s. A `**` unpacking too, whose keys are not known.
   *Found 2026-12-30, compared with setuptools 84.*
+- [ ] **A copy inside setuptools counts as an installed package (S).** With
+  setuptools 84.2.1 and neither `jaraco.text` nor `zipp` installed, a project
+  that depends on them gets the versions 4.0.0 and 3.23.0 of the copies in
+  `setuptools/_vendor`, which is on the import path once setuptools is
+  imported. Neither is a distribution of the environment. *Found 2026-12-31.*
 
 ## Fixed
+
+Fixed for the release in progress, with the PR. Those of a release that is out are
+in [roadmap-completed-bugs.md](../../implementation/roadmap-completed-bugs.md).
 
 - [x] **A `setup()` call that never runs gave the name and version (S-M).**
   Fixed by #1028: a function nothing names is left out; where several calls may

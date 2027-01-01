@@ -57,8 +57,8 @@ LEVEL: [FRAME: ][SUBJECT=value: ]CONDITION[; ACTION] [code]
   its build, its temporary directories and a signal while it runs), `Hugging
   Face source: ` and `PyPI source: ` (the temporary directory of a download),
   `AI model scan: ` (the copy of a model file out of a wheel, a signal while it
-  runs), `PDM file discovery: ` and `Model Provenance Kit: ` (the temporary
-  directory of each, a signal while it runs) and the hook's own warnings,
+  runs), `File discovery: `, `PDM file discovery: ` and `Model Provenance
+  Kit: ` (the temporary directory of each, a signal while it runs) and the hook's own warnings,
   `Pitloom build hook: `.
 - A frame on a `WARNING:` or `INFO:` line is a literal prefix and no part of
   the line: the line is what follows it, and its `SUBJECT=value` and code are

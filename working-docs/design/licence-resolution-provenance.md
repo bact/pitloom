@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -27,8 +27,9 @@ with LicenseID (SPDX License List 3.29.0, packaged).
 
 Update 2026-12-09 (owner): the per-operand piece is no longer a roadmap
 item of its own (T14). Wiring step 7 of the provenance taxonomy takes it
-([licences.md](provenance-taxonomy/wiring-step-7/licences.md)). Neither
-piece is built. What stands, from reading the step 7 pages against this
+([licences.md](provenance-taxonomy/wiring-step-7/licences.md)), and built it in
+0.26.0 ([as built](provenance-taxonomy/wiring-step-7/licence-operand-steps.md)).
+What stood on that day, from reading the step 7 pages against this
 one (2026-12-09; no code was run for it but the two probes named):
 
 - **Superseded by step 7 and the claim model:** where an entry sits
