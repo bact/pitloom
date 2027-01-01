@@ -47,13 +47,13 @@ description = "d"
 """
 
 
-def _call(function: str, *, public_api: bool = False, **argument: Any) -> Any:
+def _call(function: str, *, runs_project_code: bool = False, **argument: Any) -> Any:
     return call_in_own_process(
         f"{_THIS}:{function}",
         argument,
         60.0,
         path=[_ROOT, *(entry for entry in sys.path if entry)],
-        public_api=public_api,
+        runs_project_code=runs_project_code,
     )
 
 
@@ -166,7 +166,7 @@ def runs(argument: Mapping[str, Any]) -> list[str]:
 )
 def test_code_that_uses_the_package_finds_what_it_always_did(code: str) -> None:
     light = _call("runs", code=code)
-    assert light and light == _call("runs", code=code, public_api=True)
+    assert light and light == _call("runs", code=code, runs_project_code=True)
 
 
 def _package(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, init: str) -> ModuleType:

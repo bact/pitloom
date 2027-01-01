@@ -329,7 +329,7 @@ def _asked(**argument: str) -> _own_process_child.Asked:
         surface="cli",
         levels=(logging.INFO, logging.INFO, True),
         seconds=600.0,
-        public_api=True,
+        runs_project_code=True,
     )
 
 
