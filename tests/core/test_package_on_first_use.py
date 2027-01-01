@@ -6,8 +6,8 @@
 """A process that Pitloom starts for one function imports only what that
 function needs, and code in it that uses the public API still finds it.
 
-See also: test_own_process.py (the process itself), test_any_module_first.py
-(each module imported first).
+See also: test_own_process.py (the process itself), tests/test_import_order.py
+(each module imported first there).
 """
 
 from __future__ import annotations

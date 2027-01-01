@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-21
-Last-Modified: 2027-01-01
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -226,18 +226,16 @@ only a project directory's own `pyproject.toml` was reachable.
   `assemble/__init__.py` imports `extract`.~~ Fixed (P11): the parser
   (stdlib-only) moved to `pitloom.core.provenance`; `assemble` re-exports
   it.
-- **Still open: `assemble/__init__.py` <-> `embed`.** The `assemble`
-  facade re-exports `embed_wheel_sbom()` & co., and `embed` needs
-  `assemble.spdx3`. Harmless with the real `pitloom/__init__.py`; fails
-  `import pitloom.embed` with an empty one. Fixing it means dropping
-  those re-exports (a public-API change; one test imports
-  `embed_wheel_sbom` from `pitloom.assemble`), so it was left out of P11.
-  `tests/test_import_order.py` pins it as the one known failure, so the
-  fix must also drop that entry.
+- ~~**`assemble/__init__.py` <-> `embed`**: the `assemble` facade re-exports
+  `embed_wheel_sbom()` & co., and `embed` needs `assemble.spdx3`.~~ Fixed
+  (#1079): `_embed_build_sbom` and `_embed_generate` import `assemble.spdx3`
+  where they use it. The same ended two cycles of `extract`, with `ai_model`
+  and with `enrich`.
 - **How cycles are caught now**: `tests/test_import_order.py` imports
   every `pitloom` module first, with `sys.modules` cleared before each,
-  twice: with the real `pitloom/__init__.py`, and with an empty one
-  (which exposes a cycle hidden by `__init__`'s import order). One
+  twice: with the real `pitloom/__init__.py`, and with no `__init__` of
+  `core/_package_on_first_use.py`'s `PACKAGES` run, as in a process of
+  Pitloom's own (which exposes a cycle hidden by their import order). One
   subprocess per mode/chunk, run in parallel; about 4 s.
 - **`--describe-relationship` warns on `embed-wheel`/`enrich`.** A
   current decision (a wheel-embedded SBOM is always canonical; a
