@@ -335,7 +335,9 @@ entries are in
 - [ ] **In an HTML licence file, a holder's name with a word of limit or use is a near
   miss (low).** LicenseID gives no places there, so `Acme Commercial Software Ltd` or
   `Browser Use` is not told as a name. Only what is added in a part that may be left out
-  is read from the plain text. *Found 2026-12-31, review.*
+  is read from the plain text; not found there are `<for-students-only>`, taken for an
+  element, and words after a quote that no other closes (`<a href="x>`) or in an
+  unclosed `<script>`. *Found 2026-12-31, review.*
 - [ ] **A GPL-2.0 text whose notice is given for two holders is a near miss (low).**
   LicenseID takes the second notice into the address of the Free Software Foundation, a
   filled variable, not an optional part. *Found 2026-12-31, review.*

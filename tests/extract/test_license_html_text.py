@@ -39,6 +39,10 @@ _TEXT = {
 }
 
 
+def test_the_words_of_a_cdata_section() -> None:
+    assert "for students only" in plain_text("<p>a</p><![CDATA[for students only]]>b")
+
+
 @pytest.mark.parametrize(
     ("page", "text"),
     [
@@ -48,6 +52,9 @@ _TEXT = {
         ("a <for students only> b", "a for students only b"),
         ("a <https://acme.example/x> b", "a https://acme.example/x b"),
         ("a<!-- not for sale -->b", "a not for sale b"),
+        ("a<?for students only>b", "a for students only b"),
+        ("a <script async src='use.js'></script>b", "a script async b"),
+        ("a <b title='for use'>b</b>", "a b"),
         ("a < b <c", "a < b <c"),
         ("<p>a</p> <for students only", "a <for students only"),
     ],

@@ -42,8 +42,11 @@ class _Words(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         """A tag parts two paragraphs, or nothing when it stands in a line."""
-        if any(value is None for _, value in attrs) or not _NAME.fullmatch(tag):
+        words = [name for name, value in attrs if value is None]
+        if not _NAME.fullmatch(tag):
             self.parts.append(f" {(self.get_starttag_text() or '')[1:-1]} ")
+        elif words:  # not the value of another: a link, the name of a script
+            self.parts.append(f" {tag} {' '.join(words)} ")
         elif tag == "br":
             self.parts.append("\n")
         elif tag not in _IN_LINE:
@@ -66,6 +69,14 @@ class _Words(HTMLParser):
     def handle_comment(self, data: str) -> None:
         """What no reader of the page sees, but a reader of the file does."""
         self.parts.append(f"\n\n{data}\n\n")
+
+    def handle_pi(self, data: str) -> None:
+        """As :meth:`handle_comment`."""
+        self.handle_comment(data)
+
+    def unknown_decl(self, data: str) -> None:
+        """As :meth:`handle_comment`, for a ``<![CDATA[...]]>``."""
+        self.handle_comment(data)
 
 
 def plain_text(page: str) -> str:
