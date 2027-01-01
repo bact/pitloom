@@ -29,7 +29,12 @@ import pytest
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.core.creation import CreationMetadata
-from pitloom.extract.project import read_project, resolve_project_with_lockfile
+from pitloom.core.path_confine import open_regular_file
+from pitloom.extract.project import (
+    installed,
+    read_project,
+    resolve_project_with_lockfile,
+)
 from tests._conflicts import conflict_sides
 
 _FIXTURES = Path(__file__).parents[2] / "fixtures" / "projects"
@@ -106,20 +111,13 @@ def test_read_project_installed_marker_read_exactly_once() -> None:
     is reused for reconciliation."""
     fixture = _FIXTURES / "installed-metadata-conflict"
     marker_path = next(fixture.glob("*.egg-info/PKG-INFO"))
-    original_read_bytes = Path.read_bytes
-    read_count = 0
-
-    def counting_read_bytes(self: Path) -> bytes:
-        nonlocal read_count
-        if self == marker_path:
-            read_count += 1
-        return original_read_bytes(self)
-
-    with mock.patch.object(Path, "read_bytes", counting_read_bytes):
+    with mock.patch.object(
+        installed, "open_regular_file", wraps=open_regular_file
+    ) as opened:
         metadata, _cfg, _path = read_project(fixture)
 
     assert metadata.field_conflicts
-    assert read_count == 1
+    opened.assert_called_once_with(marker_path)
 
 
 def test_read_project_dynamic_version_gap_fill() -> None:

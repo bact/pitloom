@@ -243,11 +243,11 @@ def _bindings_whose_deserialiser_raises(error: BaseException) -> SimpleNamespace
     "error", [MemoryError(), InternalError("bug")], ids=["memory", "internal"]
 )
 def test_memory_and_internal_errors_propagate_from_the_read(
-    error: BaseException,
+    error: BaseException, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr(_fragments_read, "open_regular_file", _raising(error))
     with pytest.raises(type(error)) as raised:
-        path = SimpleNamespace(read_bytes=_raising(error))
-        read_fragment_bytes(path)  # type: ignore[arg-type]
+        read_fragment_bytes(Path("f.json"))
     assert raised.value is error
 
 

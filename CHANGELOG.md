@@ -29,6 +29,12 @@ and this project adheres to
   over its white-space cap ([#1074], [#1080])
 - A word of limit added in an optional part of a licence's text (the `how to apply`), or
   another licence's text there, leaves none concluded ([#1077])
+- An SBOM fragment over 50 MiB is not read: left out as an unreadable one is, an
+  error in `loom fragment validate` ([#0000])
+- A `PKG-INFO` or `METADATA` over 16 MiB in a project's folder is not read, with a
+  `WARNING:` ([#0000])
+- A Flit module over 1 MiB is not read for the version in the path of its external-data
+  files: a `WARNING:`, and they are left out ([#0000])
 
 ### Fixed
 

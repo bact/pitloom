@@ -36,11 +36,12 @@ from pitloom.cli.commands.utils import (
 from pitloom.cli.kv_output import print_kv
 from pitloom.core.config import FragmentConfig, read_pitloom_config
 from pitloom.core.current_dir import absolute_path, current_dir
+from pitloom.core.given_file import read_given_bytes
 from pitloom.core.given_path import TypedPath
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.path_probe import is_missing_errno
-from pitloom.messages import CodedValueError, emit, say_summary
-from pitloom.messages.files import AGAIN_VALIDATE, SBOM_USE, file_unreadable_error
+from pitloom.messages import CodedFileNotFoundError, CodedValueError, emit, say_summary
+from pitloom.messages.files import AGAIN_VALIDATE, SBOM_USE
 from pitloom.messages.fragments import (
     FRAGMENT_DIGEST_INVALID,
     FRAGMENT_LIST_NONE,
@@ -62,19 +63,16 @@ log = logging.getLogger(__name__)
 
 def _is_json_or_say(path: Path) -> bool:
     """Whether *path* is a file holding a JSON object, else print its one
-    ``ERROR:`` line: ``input-not-found``, ``file-unreadable`` (``/not-utf8``)
-    or ``json-malformed``. The validator words these as its own, and stops
+    ``ERROR:`` line: ``input-not-found``, ``file-unreadable`` (``/not-utf8``),
+    ``over-cap`` or ``json-malformed``. The validator words these as its own, and stops
     at the first file."""
     if not input_file_or_say(path, "SBOM file"):
         return False
     try:
-        raw = path.read_bytes()
+        raw = read_given_bytes(path, kind="SBOM file", use=SBOM_USE)
         refuse_not_utf8(path, raw, AGAIN_VALIDATE)
         data = json.loads(raw)
-    except OSError as exc:
-        report_error_line(file_unreadable_error(exc, file=path, use=SBOM_USE))
-        return False
-    except CodedValueError as exc:
+    except (CodedFileNotFoundError, CodedValueError) as exc:
         report_error_line(exc)
         return False
     except (ValueError, RecursionError) as exc:

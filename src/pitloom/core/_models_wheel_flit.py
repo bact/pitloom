@@ -50,6 +50,9 @@ def _flit_files(project_dir: Path) -> list[IncludedFile]:
 
     # Imported here: pitloom.extract imports this package's modules.
     # pylint: disable-next=import-outside-toplevel
+    from pitloom.extract.project.flit import version_files_inside
+
+    # pylint: disable-next=import-outside-toplevel
     from pitloom.extract.python_parse import with_room_to_parse_files
 
     loaded_cfg = read_flit_config(project_dir / "pyproject.toml")
@@ -57,13 +60,12 @@ def _flit_files(project_dir: Path) -> list[IncludedFile]:
     # always sets it.
     module_name = cast("str", loaded_cfg.module)
     module = Module(module_name, project_dir)
-    source_dir = str(module.source_dir)
 
     files = [
         IncludedFile(
             path=full_path,
             distribution_path=to_posix_distribution_path(
-                os.path.relpath(full_path, source_dir)
+                os.path.relpath(full_path, str(module.source_dir))
             ),
         )
         for full_path in module.iter_files()
@@ -72,7 +74,7 @@ def _flit_files(project_dir: Path) -> list[IncludedFile]:
     if loaded_cfg.data_directory is not None:
         name = loaded_cfg.metadata.get("name") or module_name
         version = loaded_cfg.metadata.get("version")
-        if version is None:
+        if version is None and version_files_inside(module.version_files, project_dir):
             # Dynamic version: AST-only resolution, same as
             # pitloom.extract.project.flit's own approach -- never falls
             # back to importing the module the way flit-core's own

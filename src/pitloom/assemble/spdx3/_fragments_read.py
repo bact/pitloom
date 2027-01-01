@@ -35,12 +35,14 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._display_text_elements import escape_fragment_display_text
 from pitloom.core.claim import SCHEMA_BASE
+from pitloom.core.given_file import document_cap
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.json_encoding import (
     encoded_as_utf8,
     parser_limit,
     proven_encoding,
 )
+from pitloom.core.path_confine import open_regular_file
 from pitloom.core.path_probe import is_missing_errno, is_regular_file
 from pitloom.core.scalar_text import DECIMAL_PROPERTIES, scalar_text
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
@@ -109,19 +111,24 @@ def fragment_files(
 
 
 def read_fragment_bytes(fragment_path: Path) -> bytes:
-    """The bytes of the fragment at *fragment_path*.
+    """The bytes of the fragment at *fragment_path*, a regular file.
 
     Raises:
         pitloom.messages.fragments.FragmentReadError: Stage ``read``: the
             file could not be read (an :class:`OSError`, a path no file can
-            have).
+            have), or is over :func:`~pitloom.core.given_file.document_cap`.
     """
+    cap = document_cap()
     try:
-        return fragment_path.read_bytes()
+        with open_regular_file(fragment_path) as handle:
+            raw = handle.read(cap.limit + 1)
     except (InternalError, MemoryError):
         raise
     except Exception as exc:
         raise FragmentReadError("read", exc) from exc
+    if len(raw) > cap.limit:
+        raise FragmentReadError("read", ValueError(cap.reason))
+    return raw
 
 
 def _json_of(raw: bytes) -> tuple[Any, bool]:
