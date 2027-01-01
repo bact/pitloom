@@ -19,6 +19,7 @@ both cases or a digit beside letters after its prefix, as no run of words has.
 from __future__ import annotations
 
 import re
+from itertools import islice
 from typing import Final
 
 from pitloom.core.url_masking._boundary import word_start
@@ -29,10 +30,16 @@ __all__ = ["mask_split_tokens"]
 
 #: The most places in one token a tab or line break is read at.
 _MOST_SPLITS: Final = 3
-#: The most characters read after a prefix.
-_MOST_BODY: Final = 400
-_SPACES_RE: Final = re.compile(f"{SPACE}+")
-#: A prefix, maybe split, and what may be the rest of the token.
+#: The most characters read after a prefix, and after each of those places.
+_MOST_PART: Final = 400
+#: The fewest characters of a token: a legacy Slack one (``xoxo-``,
+#: ``xoxs-``) of three one-digit groups and one more character.
+_LEAST_TOKEN: Final = 12
+#: The lookahead passes over the other characters faster.
+_SPACES_RE: Final = re.compile(rf"(?=[\t\r\n\\]){SPACE}+")
+_PART: Final = f"[A-Za-z0-9_.-]{{0,{_MOST_PART}}}"
+#: A prefix, maybe split, and what may be the rest of the token, up to the last
+#: place it is read at: no more of a text of many such places is looked at.
 _SPLIT_RE: Final = re.compile(
     f"(?=[{''.join(sorted({prefix[0] for prefix in TOKEN_PREFIXES}))}])"
     + word_start("A-Za-z0-9_-")
@@ -41,7 +48,7 @@ _SPLIT_RE: Final = re.compile(
         f"{SPACE}{{0,2}}".join(re.escape(char) for char in prefix)
         for prefix in TOKEN_PREFIXES
     )
-    + rf")(?:[A-Za-z0-9_.-]|{SPACE}){{1,{_MOST_BODY}}}"
+    + f"){_PART}(?:{SPACE}{{1,{_MOST_PART}}}{_PART}){{0,{_MOST_SPLITS}}}"
 )
 #: The kinds of character of which a token's body holds two.
 _KINDS: Final = (re.compile("[0-9]"), re.compile("[A-Z]"), re.compile("[a-z]"))
@@ -53,13 +60,15 @@ def _split_token(text: str) -> tuple[str, int] | None:
     *text* it ends; ``None`` for none."""
     plain = ""
     done = 0
-    splits = list(_SPACES_RE.finditer(text))[: _MOST_SPLITS + 1]
+    splits = list(islice(_SPACES_RE.finditer(text), _MOST_SPLITS + 1))
     for number, split in enumerate(splits):
         plain += text[done : split.start()]
         done = split.end()
         end = splits[number + 1].start() if number + 1 < len(splits) else len(text)
         if number == _MOST_SPLITS:
             break
+        if len(plain) + end - done < _LEAST_TOKEN:
+            continue
         found = TOKEN_RE.match(plain + text[done:end])
         if found is None or found.end() <= len(plain):
             continue

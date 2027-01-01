@@ -107,6 +107,8 @@ def _slack(kind: str) -> str:
 #: The access tokens of GitHub, GitLab, Slack, Hugging Face, AWS, PyPI,
 #: npm, OpenAI, Anthropic and Google, as (prefix, the body after it as a
 #: regular expression). No bare ``sk-``: too many words start so.
+#: The shortest has 12 characters
+#: (:mod:`pitloom.core.url_masking._split_tokens` passes over less).
 TOKEN_SHAPES: tuple[tuple[str, str], ...] = (
     *((f"gh{kind}_", f"[A-Za-z0-9]{{36}}{_END}") for kind in "porsu"),
     ("github_pat_", f"[A-Za-z0-9]{{22}}_[A-Za-z0-9]{{59}}{_END}"),
