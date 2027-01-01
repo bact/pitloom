@@ -53,3 +53,5 @@ See also:
   a tag beside a text. Not handed over yet.
 - [floor-0-11-1.md](floor-0-11-1.md): the 0.11.1 floor, its sweep, and a wish for
   `compare()`.
+- [floor-0-11-3.md](floor-0-11-3.md): the 0.11.3 floor: what its release candidates
+  changed, and how altered licence texts found faults in them.

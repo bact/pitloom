@@ -427,7 +427,7 @@ silent; each line once per file.
 **Risks.** The name rule is the part that moves most declared licences; if the
 slice grows, it goes alone. New `INFO:` lines on every run.
 
-**Built**, with the review rulings: [licence-file-outcomes.md](licence-file-outcomes.md).
+**Built**, with the review rulings: [licence-file-outcomes.md](../../../implementation/provenance-taxonomy/wiring-step-7/licence-file-outcomes.md).
 
 **Needs:** 7.2b.
 

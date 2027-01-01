@@ -51,7 +51,7 @@ version = "1.0.0"
     (tmp_path / "pyproject.toml").write_text(pyproject_content, encoding="utf-8")
     monkeypatch.chdir(tmp_path)
 
-    sbom_path = tmp_path / "importable-pkg-1.0.0.spdx3.json"
+    sbom_path = tmp_path / "importable_pkg-1.0.0.spdx3.json"
     monkeypatch.setattr(sys, "argv", ["loom", "project", str(tmp_path)])
     assert __main__.main() == 0
     assert sbom_path.exists()

@@ -12,7 +12,7 @@ Shipped provenance-mechanism history and rationale, grouped here since
 they cross-reference each other heavily (shared N1-N6/A1-A2/G1-G4/E1-E2/P1
 taxonomy codes, shared role/method vocabulary). Still-open/future
 provenance questions live at
-[working-docs/design/provenance-enrichment-vocabulary.md](../../design/provenance-enrichment-vocabulary.md)
+[working-docs/archive/provenance-enrichment-vocabulary.md](../../archive/provenance-enrichment-vocabulary.md)
 instead. Licence-specific rules (source classes, roles, conflict model,
 equivalence, provenance keys) and what must be settled before they are made
 systematic:

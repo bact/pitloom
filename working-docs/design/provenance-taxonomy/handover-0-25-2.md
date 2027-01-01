@@ -12,7 +12,7 @@ See also: [asserter-licence.md](asserter-licence.md) (the licence field;
 its "Today's detection path" is the 0.25.2 code),
 [asserter-licence-points.md](asserter-licence-points.md) (the variant
 ruling of 2026-11-19), [README.md](README.md) (the claim model),
-[licence-variant-evidence.md](../licence-variant-evidence.md) (option G),
+[licence-variant-evidence.md](../../implementation/licence-variant-evidence.md) (option G),
 [licenseid-0-10-1-adoption.md](../licenseid-0-10-1-adoption.md) (a row
 beside several texts, by file name), [roadmap.md](../roadmap.md)
 ("After 0.25.2").
@@ -178,7 +178,7 @@ Read from the PDF the repository cites
   `sbom-author` (#570), by default or on request; the BSI TR requires it
   (distribution licences, Table 3).
 - **The variant guess:** 2026-11-19 records `-only` marked as a guess;
-  option G ([licence-variant-evidence.md](../licence-variant-evidence.md))
+  option G ([licence-variant-evidence.md](../../implementation/licence-variant-evidence.md))
   writes the retired id; 2026-12-03 keeps the guess as `variant-default`
   now and adds a setting not to guess later. One rule for a bare text
   with no other statement.
@@ -269,7 +269,7 @@ structure are written into the pages.
 Still open:
 
 - `Expansion-<n>` held the category only: built per operand, 2026-12-25
-  ([licence-operand-steps.md](wiring-step-7/licence-operand-steps.md)).
+  ([licence-operand-steps.md](../../implementation/provenance-taxonomy/wiring-step-7/licence-operand-steps.md)).
 - No string or JSON form for the conflict record, the source outcome and
   the stand-in; so no written key for why nothing is concluded.
 - The six reason class names (`fault`, `limit`, `policy`, `denied`,

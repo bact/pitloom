@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-18
-Last-Modified: 2026-10-08
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -21,10 +21,13 @@ network, no multi-step state):
   By its own contract this never raises for any string input, so the
   harness has no expected-exception allowlist at all: any exception is a bug.
 - `fuzz_gguf_header.py` -- `pitloom.extract.ai_model.gguf.read_gguf`, parsing a
-  GGUF AI model file's binary header with Pitloom's own reader. `read_gguf`
-  raises `ValueError` ("not a valid GGUF file") for a file it cannot read and
-  `ModelLimitExceeded` over a limit -- the harness swallows exactly those two
-  and lets everything else through as a genuine crash signal.
+  GGUF AI model file's binary header with Pitloom's own
+  `pitloom.extract.ai_model.formats.gguf_header`. `read_gguf` intentionally
+  raises `ValueError` for a file that is no well-formed GGUF and
+  `ModelLimitExceeded` for a count beyond the file -- the harness swallows
+  exactly those and lets everything else through as a genuine crash signal. CI
+  seeds it with a copy of `tests/fixtures/aimodels/gguf/` and the files
+  `fuzz/gguf_seeds.py` writes.
 - `fuzz_crfsuite_header.py` --
   `pitloom.extract.ai_model.formats.crfsuite.read_crfsuite`, Pitloom's own
   pure-Python reader of a CRFsuite model's header and labels. Swallows
@@ -34,11 +37,11 @@ network, no multi-step state):
 
 ## Platform note
 
-Atheris requires building against a real LLVM Clang with `libFuzzer`
-support -- it does not build with Apple Clang (macOS) and has no Windows
-wheels. Run this on Linux (matches `.github/workflows/fuzz.yml`, which is
-`ubuntu-latest`-only). This is also why `fuzz` is its own
-[dependency group](../pyproject.toml), not part of `dev`.
+Atheris 3.1.0 has wheels for Linux x86-64 and Python 3.12 to 3.14 only.
+Elsewhere it is built against a real LLVM Clang with `libFuzzer` support -- it
+does not build with Apple Clang (macOS). Run this on Linux (matches
+`.github/workflows/fuzz.yml`, which is `ubuntu-latest`-only). This is also why
+`fuzz` is its own [dependency group](../pyproject.toml), not part of `dev`.
 
 ## Running locally
 
@@ -65,8 +68,8 @@ through Python, no fuzzing involved, for debugging.
 
 `.github/workflows/fuzz.yml` runs every harness for a bounded duration
 on `workflow_dispatch` (manual trigger) -- see that workflow's own
-comments for why this isn't tied to a release-candidate tag. Run it once
-before tagging a release, per
+comments for why this isn't tied to a release-candidate tag. Run it
+before tagging a major release, per
 [release-checklist.md](../working-docs/implementation/release-checklist.md).
 
 ## Adding a new target

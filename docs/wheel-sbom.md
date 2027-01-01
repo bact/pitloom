@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-07
-Last-Modified: 2026-12-31
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -141,7 +141,7 @@ Other flags:
   [`option-invalid`](message-codes-options.md#option-invalid) `ERROR:`, raised
   before the SBOM is generated (exit 1, nothing written); an empty name is
   refused by the option itself (exit 2), not read as the default. The default is
-  `<name>-<version>.spdx3.json` from the wheel's own name/version, with a
+  `<name>-<version>.spdx3.json` from the wheel's own name (`My-Package` is `my_package`) and version, with a
   control character, whitespace, `/`, `\`, `:` or `"<>|?*` becoming `_`; with
   no name or version in `METADATA` (a `Name` of `UNKNOWN`, the placeholder legacy
   setuptools writes, is no name; a `Version` of `UNKNOWN` is no version), or
@@ -246,7 +246,8 @@ there, so an installer extracts it under another member's name:
 `embed-wheel` also refuse a wheel whose own `.dist-info` has a non-conforming
 member name, or no `RECORD`: one written by the embed would list the SBOM alone
 and no other file of the wheel
-([`wheel-unusable`](message-codes-wheels.md#wheel-unusable)).
+([`wheel-unusable`](message-codes-wheels.md#wheel-unusable)). They also refuse one
+whose `RECORD` is over 67108864 bytes (`over-cap`) or is not CSV that Python reads (`wheel-unreadable`).
 
 An archive (a wheel or an sdist) far beyond any real one is refused too, before
 its files are read (a tar sdist is unpacked up to the limit to be measured,

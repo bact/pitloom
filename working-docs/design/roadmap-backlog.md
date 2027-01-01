@@ -107,7 +107,7 @@ unless the linked doc says so.
   [roadmap.md](roadmap.md#after-0252). Issues still open:
   [#154](https://github.com/bact/pitloom/issues/154),
   [#110](https://github.com/bact/pitloom/issues/110). Earlier notes:
-  [provenance-enrichment-vocabulary.md](provenance-enrichment-vocabulary.md).
+  [provenance-enrichment-vocabulary.md](../archive/provenance-enrichment-vocabulary.md).
 - [ ] **Dataset splits**: read Croissant `cr:Split` record sets; record each
   stated split as a `DatasetPackage` under the whole one. See
   [dataset-splits.md](dataset-splits.md).

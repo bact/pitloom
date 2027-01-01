@@ -326,7 +326,7 @@ relationship(s):
 
 The claim of the licence, and how its value was changed, is on the element
 that has the licence (`_license_package_claims.py`; see
-[licence-claim-form-models.md](../design/provenance-taxonomy/wiring-step-7/licence-claim-form-models.md)).
+[licence-claim-form-models.md](provenance-taxonomy/wiring-step-7/licence-claim-form-models.md)).
 
 The caller of `build_file_declared_license()` adds the relationship to the
 exporter.

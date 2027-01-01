@@ -102,7 +102,8 @@ def test_an_unreachable_project_page_is_a_coded_error(
 
 def test_the_default_name_comes_from_the_sdists_metadata() -> None:
     """As a local sdist's: ``<name>-<version>``, ``<name>`` without a
-    version, ``--config`` ``sbom-basename`` first; ``-o`` wins."""
+    version, the name as in a wheel's file name; ``--config`` ``sbom-basename``
+    first; ``-o`` wins."""
     download = PypiDownload(
         path=Path("gone"),
         filename=f"{NAME}-{VERSION}.tar.gz",
@@ -117,11 +118,11 @@ def test_the_default_name_comes_from_the_sdists_metadata() -> None:
     result = PypiSbom(
         sbom="{}", download=download, metadata=ProjectMetadata(name="Demo_X")
     )
-    assert _default_output(result, None, None) == Path("Demo_X.spdx3.json")
+    assert _default_output(result, None, None) == Path("demo_x.spdx3.json")
     versioned = dataclasses.replace(
         result, metadata=ProjectMetadata(name="Demo_X", version="2.0")
     )
-    assert _default_output(versioned, None, None) == Path("Demo_X-2.0.spdx3.json")
+    assert _default_output(versioned, None, None) == Path("demo_x-2.0.spdx3.json")
     named = PitloomConfig(sbom_basename="mine")
     assert _default_output(versioned, named, None) == Path("mine.spdx3.json")
     assert _default_output(versioned, named, Path("o.json")) == Path("o.json")

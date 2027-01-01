@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-11-02
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -15,6 +15,10 @@ measurement and the numbers this note relies on, not repeated),
 candidates" and its Record), [wall-clock-bounds-on-shared-runners.md](wall-clock-bounds-on-shared-runners.md)
 (a macOS failure seen on this PR's own runs),
 [open-research-questions.md](open-research-questions.md).
+
+This note describes #415 as merged. Since then a skip leaves out the two Linux
+legs only, and the newest run of the PR head must be green and for a PR against
+`main`: see "CI trim candidates" in the policy above.
 
 On 2026-10-30 the CI measurement found that the push run after a merge
 repeated a tree a green PR run had already tested (8 of 8 merges checked).

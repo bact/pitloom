@@ -203,6 +203,18 @@ def test_is_plain_file_name(name: str, plain: bool) -> None:
         ("https://u:S3CRET/x", "1.0", "sbom-1.0"),
         ("urn:x:https://u:S3CRET@h", "1.0", "sbom-1.0"),
         ("https://h.example/x", None, "https___h.example_x"),
+        # A valid project name: as the file name of its wheel has it.
+        ("My-Project", "1.0", "my_project-1.0"),
+        ("Zope.-_Interface", "1.0-RC.1", "zope_interface-1.0-RC.1"),
+        ("A", None, "a"),
+        ("CON", None, "sbom"),
+        # No valid one (an end that is no letter or digit, a space, a line
+        # break, not ASCII): only escaped.
+        ("_My-Pkg", None, "_My-Pkg"),
+        ("My-Pkg.", "1", "My-Pkg.-1"),
+        ("My Pkg", None, "My_Pkg"),
+        ("My-Pkg\n", None, "My-Pkg_"),
+        ("Caf\u00e9-X", None, "Caf\u00e9-X"),
     ],
 )
 def test_default_sbom_basename(

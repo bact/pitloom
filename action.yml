@@ -14,8 +14,8 @@ branding:
 inputs:
   project-path:
     description: >-
-      Directory to scan for a Python project (containing pyproject.toml,
-      setup.cfg, or setup.py). Ignored with "model" but no "embed-wheel".
+      Directory of a Python project (pyproject.toml, setup.cfg or setup.py)
+      or, without embed-wheel, a Git or PyPI URL. Not used with "model" alone.
     required: false
     default: "."
   embed-wheel:
@@ -27,19 +27,19 @@ inputs:
     default: ""
   model:
     description: >-
-      Path to a local AI model file, or a Hugging Face URL / model ID.
-      When set, runs model mode ("loom model <model>") instead of project mode.
+      Path to a local AI model file, a Hugging Face URL / model ID or a Git
+      URL. Runs model mode ("loom model <model>"), unless embed-wheel is set.
     required: false
     default: ""
   output:
     description: >-
-      SBOM output file path. Empty (default) lets "loom" apply its own
-      default naming for the resolved mode: project mode uses
-      packagename-version.spdx3.json (falling back to packagename.spdx3.json,
-      then sbom.spdx3.json as a last resort, unless overridden by the
-      project's [tool.pitloom] sbom-basename); model mode names the file
-      after the model's own filename or Hugging Face repo ID; embed-wheel
-      mode reuses the name it embeds into the wheel.
+      SBOM output file path. Empty (default) lets "loom" name the file.
+      Project mode: packagename-version.spdx3.json, the name as in the wheel
+      (My-Project is my_project), else packagename.spdx3.json, else
+      sbom.spdx3.json, unless the project's [tool.pitloom] sbom-basename
+      overrides it. Model mode: after the model's file name or Hugging Face
+      repo ID. Embed-wheel mode: the name embedded into the wheel (not used
+      when embed-wheel matches several wheels).
     required: false
     default: ""
   extras:
@@ -258,7 +258,7 @@ inputs:
 
 outputs:
   sbom-path:
-    description: "Path to the generated SBOM file."
+    description: "SBOM file path; empty when embed-wheel matches several wheels."
     value: ${{ steps.generate.outputs.sbom-path }}
 
 runs:

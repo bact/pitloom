@@ -223,8 +223,8 @@ A word added, left out or changed counts. These do not:
 If the terms are changed, the licence is another one. The author states it with a
 [`LicenseRef-` id](https://spdx.github.io/spdx-spec/v3.0.1/annexes/spdx-license-expressions/)
 of their own (`LicenseRef-Acme`) in `project.license`, and in an
-`SPDX-License-Identifier:` line in the file, which decides alone: without it the
-file may still be read as `MIT`.
+`SPDX-License-Identifier:` line at the top of the file, which decides alone: without it
+the file may still be read as `MIT`.
 
 The text of `license = {file = "..."}` or `license = {text = "..."}`, or of a
 `License` header, is still declared when it is a near miss: as a custom licence
@@ -239,18 +239,17 @@ WARNING: FILE=pyproject.toml: license: closest to MIT, whose whole text was not 
 A near miss may also have the licence's own terms:
 
 - a word misspelt, `any` for `those` in Apache-2.0, or `program` for `software` in MIT;
-- a holder's name where the licence's text has no place for one (another's for the
-  Python Software Foundation's in `PSF-2.0`) or, with an older LicenseID, at its very
-  end (`BSD-2-Clause-Views`), or one that holds a word of limit (`Only Connect Ltd`,
-  `No Starch Press`) or, in small letters or in capitals, of use, purpose or time
-  (`browser-use`, `BROWSER USE`, `Acme for use in NetBSD`);
+- a holder's name where the licence's text has no place for one, or one that holds a
+  word of limit (`Only Connect Ltd`, `No Starch Press`) or, in small letters or in
+  capitals, of use, purpose or time (`browser-use`, `BROWSER USE`, `Acme for use in
+  NetBSD`);
 - a comment sign that is a word (`dnl`) before each line;
 - a licence of under 40 words (`Fair`) with any other line, such as a copyright line.
 
 Or the file holds another version, another licence too, or a list of notices. Pitloom
 does not judge whether the words change a term. When none is changed, an
-`SPDX-License-Identifier:` line with the licence's id makes it read as that
-licence.
+`SPDX-License-Identifier:` line with the licence's id at the top of the file makes it
+read as that licence.
 
 ## A file of several licences
 

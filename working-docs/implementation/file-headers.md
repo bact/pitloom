@@ -226,7 +226,7 @@ that table. Not currently planned to change.
 ## Provenance: intrinsic vs. extrinsic
 
 Each entry is a claim, as
-[file-headers-as-built.md](../design/provenance-taxonomy/wiring-step-9/file-headers-as-built.md)
+[file-headers-as-built.md](provenance-taxonomy/wiring-step-9/file-headers-as-built.md)
 lists them; the file's licence entry is a claim too, with its value.
 
 Everything read verbatim from a file's own header is *intrinsic*: the

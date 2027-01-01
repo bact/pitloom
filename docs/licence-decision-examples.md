@@ -98,12 +98,13 @@ copyright lines:
   INFO: FILE=LICENSE: only a notice or fragment of Apache-2.0; not concluded without a stated licence that agrees [license-ambiguous/notice]
   ```
 
-A project's `LICENSE` holds only a sentence that offers two licences
-("dual-licensed under the Apache License, Version 2.0 and the GNU General
-Public License ..."): `Apache-2.0 OR GPL-2.0-or-later` is declared and
-concluded, when the installed LicenseID reads such a sentence (the lowest
-version Pitloom accepts does not). The same sentence in a README or in a source
-file's header gives the package no licence.
+A project's `LICENSE` holds only a sentence of 100 characters or more that offers two
+licences ("dual-licensed under the Apache License, Version 2.0 and the GNU General
+Public License ... any later version", or "licensed under the Apache License, Version
+2.0 or the MIT license" below a copyright line): `Apache-2.0 OR GPL-2.0-or-later`, or
+`Apache-2.0 OR MIT`, is declared and concluded. With a condition beside it ("for
+academic use only"), or with "the Commons Clause", none is concluded. The same sentence
+in a README or in a source file's header gives the package no licence.
 
 A model folder holds `model.safetensors`, whose `modelspec.license` is `MIT`,
 and other files:

@@ -114,7 +114,7 @@ Code shape:
 - **A context manager whose `__exit__` can be interrupted resets shared state in `__enter__`.**
 - **A version floor asserted in many places drifts unchecked**: keep it at the verified minimum; on change grep every spelling (requirement/example move; history stays).
 - **An undocumented third-party breaking change can be survived without an upper pin**: detect its runtime shape plus a `TYPE_CHECKING` branch.
-- **Linters**: read messages and exit code, not the score, with CI's exact command; compare an error count to HEAD with the same interpreter (`pyrefly --python-interpreter`); a `# type: ignore` that a library's type change flips becomes an `Any` view plus `cast`, checked on the lowest supported version. Build the licence database first (`licenseid update --source packaged`, `licenseid` >= 0.11.1; rebuild after an upgrade), else tests fail on `main`; in another degraded sandbox compare failing test-id sets against a baseline.
+- **Linters**: read messages and exit code, not the score, with CI's exact command; compare an error count to HEAD with the same interpreter (`pyrefly --python-interpreter`); a `# type: ignore` that a library's type change flips becomes an `Any` view plus `cast`, checked on the lowest supported version. Build the licence database first (`licenseid update --source packaged`, `licenseid` >= 0.11.3; rebuild after an upgrade), else tests fail on `main`; in another degraded sandbox compare failing test-id sets against a baseline.
 
 Tests, platform and CI:
 
@@ -171,16 +171,16 @@ Run and fix all errors before committing:
 ruff format examples/ src/ tests/
 ruff check --fix
 pylint examples/ src/ tests/ tests/*/
-mypy
-pyright
-pyrefly check
-bandit -r
-flake8
+mypy examples/ src/ tests/
+pyright examples/ src/ tests/
+pyrefly check examples/ src/ tests/
+bandit -r src/pitloom
+flake8 examples/ src/ tests/
 ```
 
-- pylint needs `tests/*/` too (it does not descend into subfolders without `__init__.py`); pass directories, not single files (a file loses its dotted name: false E0402).
+- pylint needs `tests/*/` (it skips subfolders without `__init__.py`); pass directories, not files (E0402).
 - No ambiguous names (E741). Lines <= 88 (prefer 80).
-- Complexity targets: Returns<=6, Args<=5, Locals<=15, Nesting<=5, Branches<=20, Statements<=80, McCabe<=10, Cognitive<=15. Enforced ceilings (`pyproject.toml`, `.flake8`) are interim ratchets; backlog: `working-docs/design/complexity-and-file-size-roadmap.md`.
+- Complexity targets: Returns<=6, Args<=5, Locals<=15, Nesting<=5, Branches<=20, Statements<=80, McCabe<=10, Cognitive<=15. Enforced ceilings are interim; backlog: `working-docs/design/complexity-and-file-size-roadmap.md`.
 - Pylint suppressions go on the preceding line as `# pylint: disable-next=<msg>`.
 
 ## File headers

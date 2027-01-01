@@ -71,7 +71,7 @@ its earlier looks in
 [examples/](examples/README.md) (the Asserter and Basis matrix on real
 inputs),
 [mappings/](mappings/pitloom-provenance.sssom.tsv) (SSSOM), and what this
-replaces: [provenance-enrichment-vocabulary.md](../provenance-enrichment-vocabulary.md),
+replaces: [provenance-enrichment-vocabulary.md](../../archive/provenance-enrichment-vocabulary.md),
 [role-vocabulary.md](../../implementation/provenance/role-vocabulary.md),
 [evidence-levels.md](../evidence-levels.md),
 [license-rules.md](../license-rules.md) (sections 1, 2, 4; questions 5, 13,
@@ -86,7 +86,7 @@ every marker is at version 1, and 0.26.0 reads no provenance form of 0.25.2
 or earlier, the credential check included
 ([removal.md](wiring-step-9/removal.md#nothing-reads-0252)). Released in
 0.26.0 (2026-12-30); the last conflict records of
-[step 8](wiring-step-8/tie-sites-as-built.md) (8.4) are built for 0.26.1. What is
+[step 8](../../implementation/provenance-taxonomy/wiring-step-8/tie-sites-as-built.md) (8.4) are built for 0.26.1. What is
 open: [steps-8-and-9-remaining.md](steps-8-and-9-remaining.md). Step table:
 [content-facts.md](wiring-step-2/content-facts.md). Ten rulings of
 2026-11-28 changed the draft; their open points are in
