@@ -178,7 +178,8 @@ installed_license_files`),
     read = {str(path): read_dist_info_file(path, dist) for path in files.files}
     unread = {name: text for name, text in read.items() if isinstance(text, Unread)}
     unread.update(files.unread)
-    tried = tried_files(read, unread)
+    # read for a notice: the licence reader says which leave the licence open
+    tried = tried_files(read, unread)._replace(is_open=False)
     texts = ((name, text) for name, text in read.items() if isinstance(text, str))
     found = join_copyright_notices(texts)
     if found is None:

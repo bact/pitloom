@@ -23,7 +23,8 @@ values pages.
 | [`dir-unlistable`](#dir-unlistable) | ERROR, WARNING | A directory could not be listed (no read or search permission): the files under it were not seen. The ERROR line, for a directory named as a 'loom id generate' PATH, prints since 0.25.0; since 0.26.0 also for a project directory, a directory named for its model and the directory given to 'loom merge'. | 0.22.0 |
 | [`file-discovery-conflict`](#file-discovery-conflict) | WARNING | Two different source files of a setuptools project map to the same path in the wheel (overlapping package_dir entries, for instance), so a build would keep only one of them; or two files of any project's list map to one path under a model directory (a force-include onto a file the package holds), a list no build writes. | 0.25.0 |
 | [`file-discovery-needs-build`](#file-discovery-needs-build) | WARNING | The project's wheel file list cannot be read from static configuration; only a build gives it: no static config the backend's discoverer reads, a build-backend no discoverer reads (the line names it as declared), uv_build overrides the heuristic does not read, a setup.py passing file-selection keywords as code, an installed setuptools plugin that adds the files under version control where Git does not list them (no Git, another tool, a source archive), an installed PDM or setuptools plugin that may change the file list, or Flit external-data with a version only importing the module gives. | 0.25.0 |
-| [`file-discovery-unusable`](#file-discovery-unusable) | WARNING | A build backend's file discoverer failed on the project's static configuration: its own error (a refusal's cause alone; in a downloaded repository its type only), static config it could not introspect, or setuptools finding several top-level packages or modules where it expects one. The lines after the failure say which fallback followed. | 0.25.0 |
+| [`file-discovery-unsafe`](#file-discovery-unsafe) | WARNING | Pitloom matches a project's patterns (its file list, its licence files, its version pattern) in a process of its own, so that it can stop one that takes too long. That process did not start (a program that holds its own Python and no interpreter to start, or a refusal of the system's). | 0.26.1 |
+| [`file-discovery-unusable`](#file-discovery-unusable) | WARNING, INFO | A build backend's file discoverer failed on the project's static configuration: its own error (a refusal's cause alone; in a downloaded repository its type only), static config it could not introspect, or setuptools finding several top-level packages or modules where it expects one, or no answer on whether each license-files pattern matches a file; or the file list was not read, as the process that reads it was ended by the system or had no memory left; or reading the project found no file. The lines after a failure say which fallback followed. | 0.25.0 |
 
 ### `dir-unlistable`
 
@@ -124,25 +125,56 @@ values pages.
 
 - **Since**: 0.25.0; lines 10-11: 0.26.0
 
-### `file-discovery-unusable`
+### `file-discovery-unsafe`
 
 - **Level**: WARNING.
+- **Means**: Pitloom matches a project's patterns (its file list, its licence
+  files, its version pattern) in a process of its own, so that it can stop one
+  that takes too long. That process did not start (a program that holds its own
+  Python and no interpreter to start, or a refusal of the system's).
+- **SBOM effect**: none: the SBOM states what the input holds.
+- **Pitloom did**: Matched them in the process that runs Pitloom, for as long as
+  that takes. The files found are the same.
+- **Tell the user**: that no time limit held for this project's file patterns,
+  and why, as the line says. Only ending Pitloom stops a match that does not
+  end. Do not read a project they do not trust this way for them; ask first, and
+  with nobody to ask, report it only.
+- **Lines**:
+
+  ```text
+  WARNING: DIR=<dir>: no process to match its patterns in, so no time limit on them; <error> [file-discovery-unsafe]
+  ```
+
+### `file-discovery-unusable`
+
+- **Level**: WARNING, INFO.
 - **Means**: A build backend's file discoverer failed on the project's static
   configuration: its own error (a refusal's cause alone; in a downloaded
   repository its type only), static config it could not introspect, or
-  setuptools finding several top-level packages or modules where it expects one.
-  The lines after the failure say which fallback followed.
+  setuptools finding several top-level packages or modules where it expects one,
+  or no answer on whether each license-files pattern matches a file; or the file
+  list was not read, as the process that reads it was ended by the system or had
+  no memory left; or reading the project found no file. The lines after a
+  failure say which fallback followed.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: With a fallback, listed the files the Hatchling heuristic
   finds, which may miss or add some; with none (no [project] table), listed no
-  package files.
+  package files. A file list that was not read has no fallback: the SBOM says
+  that the files are not known. Where reading the project found none, the SBOM
+  lists no file of the project's: Pitloom runs no setup.py, and does not count
+  what a build makes or adds (an extension module, a script, a data file).
 - **Tell the user**: that the SBOM's file list comes from a fallback, or lists
-  no package files, and the discoverer's failure, as the line says. A setuptools
-  project names packages or py_modules explicitly in pyproject.toml or
-  setup.cfg. With --allow-build, Pitloom builds the wheel and lists the files
-  the build wrote, which runs the project's build code: only for a project they
-  trust. Do not pass --allow-build or edit the project for them; ask first, and
-  with nobody to ask, report it only.
+  no package files, and the discoverer's failure, as the line says. A file list
+  not read for lack of memory: a run on a machine with more. No file found: the
+  SBOM may miss files, as the built wheel can have some; never say that it has
+  none. Nothing is missing if the project ships none (one of dependencies
+  alone); else its files come from its build or from code in setup.py, or its
+  package directory is missing or not selected. A setuptools project names
+  packages or py_modules explicitly in pyproject.toml or setup.cfg. With
+  --allow-build, Pitloom builds the wheel and lists the files the build wrote,
+  which runs the project's build code: only for a project they trust. Do not
+  pass --allow-build or edit the project for them; ask first, and with nobody to
+  ask, report it only.
 - **Lines**:
 
   ```text
@@ -151,4 +183,9 @@ values pages.
   WARNING: DIR=<dir>: file discovery failed and no [project] table; file discovery unsupported [file-discovery-unusable]
   WARNING: DIR=<dir>: <discoverer> static config failed introspection and no [project] table; file discovery unsupported [file-discovery-unusable]
   WARNING: DIR=<dir>: setuptools package auto-discovery is ambiguous; <error> [file-discovery-unusable]
+  WARNING: DIR=<dir>: license-files patterns not checked; <error> [file-discovery-unusable]
+  WARNING: DIR=<dir>: file list not read; <error> [file-discovery-unusable]
+  INFO: DIR=<dir>: no file found by reading the project; its build may add some [file-discovery-unusable]
   ```
+
+- **Since**: 0.25.0; lines 6-8: 0.26.1

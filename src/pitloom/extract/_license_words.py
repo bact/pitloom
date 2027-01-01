@@ -23,6 +23,7 @@ from collections.abc import Iterable, Iterator
 from itertools import accumulate
 from typing import TYPE_CHECKING, Final, NamedTuple
 
+from pitloom.extract._license_gnu_names import respelled
 from pitloom.extract._license_relation import (
     names_no_licence,
 )
@@ -41,12 +42,12 @@ __all__ = [
     "joins_licences",
     "licence_names",
     "listed_in",
+    "listed_name",
     "names_a_licence",
     "names_licence_of",
     "naming_words",
     "operands_of",
     "plain_words",
-    "respelled",
     "tells_a_licence",
     "told_by_value",
     "told_words",
@@ -66,12 +67,14 @@ _LATER: Final = re.compile(
 _JOINED: Final = re.compile(r"(?i)\b(?:and|or)\b|/")
 #: What parts the licences of one text (``MIT, Zlib``).
 _PART: Final = re.compile(r"(?i)[,;/|]|\b(?:and|or)\b")
-_ADDRESS: Final = re.compile(r"\w+://\S+")
-_WORD: Final = re.compile(r"[A-Za-z0-9]+")
+_ADDRESS: Final = re.compile(r"\b\w+://\S+")
+#: A word, or the part of one, in plain Latin letters and digits, or in any other
+#: script: a name written with no space before a word in Chinese is two.
+_WORD: Final = re.compile(r"[A-Za-z0-9]+|[^\W_A-Za-z0-9]+")
 _WORD_OR_BRACKET: Final = re.compile(r"[()]|[^\s()]+")
 _WORD_OF_A_NAME: Final = re.compile(r"[\w+]+")
 #: The version a word ends with (``GPLv3``, ``Apache2``), or is.
-_VERSION: Final = re.compile(r"(?i:v?\d+)$")
+_VERSION: Final = re.compile(r"(?i:v?(?<!\d)\d+)$")
 _LICENCE_WORDS: Final = frozenset({"licence", "licences", "licenses"})
 #: Words of a licence's name that tell none (:func:`_words`).
 _COMMON_WORDS: Final = frozenset({"license", "the", "version"})
@@ -79,13 +82,6 @@ _COMMON_WORDS: Final = frozenset({"license", "the", "version"})
 _JOINING_WORDS: Final = frozenset({"dual", "either", "licensed", "under"})
 #: The shortest abbreviation told by its capitals alone (``SSPL``).
 _CAPITALS: Final = 3
-#: The GNU names LicenseID does not read, in the order to replace them.
-_GNU_SPELLINGS: Final = (
-    (re.compile(r"(?i)\b(?:gnu\s+)?(?:lesser|library)\s+gpl"), "LGPL"),
-    (re.compile(r"(?i)\b(?:gnu\s+)?affero\s+gpl"), "AGPL"),
-    (re.compile(r"(?i)\bgnu\s+(?=[al]?gpl)"), ""),
-    (re.compile(r"(?i)(?<=gpl)[\s,]+version\s+(?=\d)"), " v"),
-)
 _COPYRIGHT: Final = re.compile(r"(?i)\bcopyright\b|\(c\)|\u00a9")
 _COMPATIBLE: Final = re.compile(r"(?i)(?<![\w.+-])[\w.+-]+[\s-]compatible\b")
 _EXCEPTION: Final = re.compile(r"(?i)\bexceptions?\b")
@@ -197,19 +193,6 @@ def _held_by(statement: LicenseStatement, names: _Names) -> set[str]:
     return held
 
 
-def respelled(statement: LicenseStatement) -> LicenseStatement | None:
-    """*statement*, a value read as no licence, as LicenseID reads it once
-    its GNU names are abbreviations (``GNU Lesser GPL v3`` is ``LGPL v3``);
-    ``None`` when that names no licence either."""
-    text = statement.written or ""
-    for pattern, name in _GNU_SPELLINGS:
-        text = pattern.sub(name, text)
-    if text == statement.written:
-        return None
-    found = read_statement(text.strip(), StatementSource(statement.label))
-    return None if found is None or found.expression is None else found
-
-
 def _own_words(text: str, names: _Names) -> list[set[str]]:
     """The licences *text* names, those of a holder's name after a copyright
     sign (``MIT (c) 2015 Intel``) and of ``GPL compatible`` left out."""
@@ -314,6 +297,13 @@ def licence_names() -> object | None:
     """The names of the SPDX licences, one object as long as they are the same;
     ``None`` with no LicenseID database, which holds them."""
     return ask_detector(_names, declared=True)
+
+
+def listed_name(licence: str) -> str | None:
+    """The name of *licence*, an id, in the SPDX licence list; ``None`` for any
+    other text, or with no LicenseID database."""
+    names = ask_detector(_names, declared=True)
+    return None if names is None else names.listed.get(licence)
 
 
 def words_that_name(statement: LicenseStatement) -> set[str]:

@@ -16,6 +16,7 @@ from __future__ import annotations
 import io as _io
 import json as _json
 import logging
+import sys
 import zipfile as _zipfile
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -314,3 +315,21 @@ def test_read_pytorch_pt2_an_over_long_integer_gives_no_advice_on_python(
     assert len(said) == len(members)
     assert all("an integer of too many digits" in line for line in said)
     assert "set_int_max_str_digits" not in caplog.text
+
+
+@pytest.mark.parametrize("leaf", ["1", r'"\ud800"'], ids=["number", "surrogate"])
+def test_tags_nested_too_deeply_are_kept_as_text(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, leaf: str
+) -> None:
+    """A tag no walk can write costs the tags' list only, not what else the
+    model states."""
+    depth = sys.getrecursionlimit() * 3
+    raw = "[" * depth + leaf + "]" * depth
+    model_file = tmp_path / "model.pt2"
+    members = {"mdl/extra/tags": raw.encode(), "mdl/extra/description": b"Kept"}
+    model_file.write_bytes(_make_pt2_zip(members))
+    meta = read_pytorch_pt2(model_file)
+    assert meta.properties["tags"] == raw and meta.description == "Kept"
+    (record,) = (r for r in caplog.records if "PT2 extra/tags" in r.getMessage())
+    assert record.levelno == logging.WARNING
+    assert "nested too deeply" in record.getMessage()

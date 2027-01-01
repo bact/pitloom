@@ -13,4 +13,4 @@ terms](../../metadata-provenance-terms.md).
 
 A word of `conclusion-rule`: the rule by which a licence was concluded.
 
-The licence text states its variant itself, such as "or any later version".
+The licence file states its variant itself, such as "or any later version".

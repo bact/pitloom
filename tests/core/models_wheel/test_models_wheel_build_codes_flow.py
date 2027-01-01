@@ -48,7 +48,7 @@ from pitloom.messages.build import (
     BUILD_TIMEOUT,
     unsafe_line,
 )
-from pitloom.messages.models import LIBRARY_MISSING
+from pitloom.messages.libraries import LIBRARY_MISSING
 from tests._git_say_repos import printed
 from tests._pid import wait_pid_gone
 from tests.build_and_read_shared import (
@@ -134,7 +134,7 @@ def test_pypa_build_missing_is_a_coded_warning_then_the_fallback_line(
     lines = printed(caplog)
     codes = [line.rsplit(" [", 1)[1].rstrip("]") for line in lines]
     assert codes[0] == "build-code-unsafe" and codes[1] == "library-missing"
-    assert len(codes) == 3 and codes[2] not in {"build-failed", "library-missing"}
+    assert codes[2:] == ["file-discovery-needs-build", "file-discovery-unusable"]
     assert lines[1] == (
         f"WARNING: {_PREFIX}required library not installed: build; "
         "install pitloom[build] [library-missing]"

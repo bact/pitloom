@@ -317,6 +317,7 @@ def _await_end(
     return not out.over
 
 
+# pylint: disable-next=too-many-arguments
 def capture_started(
     proc: subprocess.Popen[bytes],
     seconds: float,
@@ -324,12 +325,14 @@ def capture_started(
     stdout_limit: int,
     stderr_limit: int,
     stderr_keep: StderrKeep = "head",
+    stderr_to: Callable[[IO[bytes]], None] | None = None,
     watch: Callable[[], None] | None = None,
 ) -> Captured:
     """Bound the run of *proc* (as :func:`start` returned it, both outputs
     piped) to *seconds*, reading at most *stdout_limit* bytes of its
     standard output and keeping *stderr_limit* bytes of its standard
-    error: the first ones, or with *stderr_keep* ``tail`` the last ones.
+    error: the first ones, or with *stderr_keep* ``tail`` the last ones; or
+    none, as *stderr_to* reads it to its end instead, in the reader thread.
 
     The process group (on Windows its process tree, then its job) is
     killed when the time passes before its exit, when the output passes
@@ -350,7 +353,9 @@ def capture_started(
     readers = (
         threading.Thread(target=_quietly, args=(out.read, proc.stdout), daemon=True),
         threading.Thread(
-            target=_quietly, args=(errors.drain, proc.stderr), daemon=True
+            target=_quietly,
+            args=(stderr_to or errors.drain, proc.stderr),
+            daemon=True,
         ),
     )
     deadline = monotonic() + seconds

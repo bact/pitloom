@@ -219,7 +219,7 @@ def test_copyright_text_on_every_route(
     sbom = run(tmp_path, monkeypatch, {n: t.encode("utf-8") for n, t in files.items()})
     claims = [(name, within) for name in names.split(", ")] if names else []
     assert _main_copyright(sbom) == (text, claims)
-    over_cap = "LICENSE: larger than the 262144-byte license-detection cap"
+    over_cap = "LICENSE: larger than the 1048576-byte license-detection cap"
     # The hook route logs unconfigured (caplog), the others on stderr.
     logged = capsys.readouterr().err + caplog.text
     assert (over_cap in logged) is (case == "over-cap")
@@ -303,7 +303,9 @@ def test_unreadable_licence_file_is_warned_and_no_assertion(
     err = capsys.readouterr().err.splitlines()
     [warning] = [line for line in err if "LICENSE" in line]
     # Named in the project, the system's description, the code last.
-    assert warning.startswith("WARNING: FILE=LICENSE: could not read for license")
+    assert warning.startswith(
+        "WARNING: FILE=LICENSE: could not read the licence file; "
+    )
     assert warning.endswith(" [file-unreadable]")
     assert str(tmp_path) not in warning
 

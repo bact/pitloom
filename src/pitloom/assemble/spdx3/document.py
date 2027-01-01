@@ -195,11 +195,10 @@ def build(
     into the document id and recorded as the main package's hash, unless a
     file's is only the ``oid`` a Git LFS pointer states. *sbom_type*
     is the ``software_SbomType`` of the ``software_Sbom`` element. *registry*
-    supplies stable ids; *provenance* defaults to
-    :class:`~pitloom.core.provenance.ProvenanceConfig`'s defaults.
+    supplies stable ids; *provenance* defaults to ``ProvenanceConfig()``.
     *content_type_detector* reaches each dependency's originator enrichment.
-    *licence_settings* steers the licence concluded for the main package and
-    for each dependency, and which licence files of a dependency are read.
+    *licence_settings* steers the licences concluded, and which licence files of
+    a dependency are read.
     *identity_info_due*, called before the unknown-identity ``INFO:`` (with a
     *registry*), says whether to log it: a batch does once. ``doc.acquisition`` (a
     downloaded archive) adds its hash and one provenance record on the main package
@@ -434,6 +433,7 @@ def build(
             provenance_config=prov_cfg,
             encoder=encoder,
             enrichment_results_by_model=enrichment,
+            licence_settings=licence_settings,
         ),
     )
     if doc.ai_models:

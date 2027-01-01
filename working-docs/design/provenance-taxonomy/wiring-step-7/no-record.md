@@ -50,7 +50,7 @@ return for the same statements; nothing in `src` calls them yet.
 | 6 | the manifest names no licence | built: classifier `License :: OSI Approved :: BSD License` and no `license` key | none | declared: a `SimpleLicensingText` "BSD License", `Source: pyproject.toml \| Field: project.classifiers` |
 | 6b | the same, beside a licence file | the above and mousebender's `LICENSE` | none | declared: the text; concluded `BSD-3-Clause` (`single-text`); a `conflict/1` Annotation |
 | 7a | not read: a link out of the project | `LICENSE` a symbolic link to a file outside | `WARNING: FILE=LICENSE: could not read for license files; outside the project directory [file-unreadable/outside-project]` | no licence, no record |
-| 7b | not read: over the cap | `LICENSE` of more than 262144 bytes | `WARNING: FILE=LICENSE: larger than the 262144-byte license-detection cap; skipped [over-cap]` | no licence, no record |
+| 7b | not read: over the cap | `LICENSE` of more than 1048576 bytes | `WARNING: FILE=LICENSE: larger than the 1048576-byte license-detection cap; not read, so Pitloom concludes no licence [over-cap]` | no licence, no record |
 | 7c | not read: a Git LFS pointer | `LICENSE` holding a pointer | none (a `DEBUG` line only) | no licence, no record |
 | 7d | not read: a directory named `LICENSE` | - | none | no licence, no record |
 

@@ -50,7 +50,7 @@ Pitloom ships three Skills:
 
 The three Skills refer to each other, so install all three together.
 
-**Requirements.** A shell, Python 3.10 or later and `pitloom` 0.26.0 or later
+**Requirements.** A shell, Python 3.10 or later and `pitloom` 0.26.1 or later
 (pip, `uvx` or `pipx`). The Skills
 follow the development version, whose commands, licence readings and message
 codes can be newer than the last release. Before the first

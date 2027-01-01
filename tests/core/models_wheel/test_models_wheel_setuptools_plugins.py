@@ -15,10 +15,12 @@ import importlib.metadata
 import logging
 import os
 import shutil
+import subprocess
 import sys
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import NoReturn
 
 import pytest
 
@@ -32,7 +34,7 @@ from pitloom.core._models_wheel_setuptools import discover
 from pitloom.core._models_wheel_setuptools_plugins import without_plugins
 from pitloom.core._project_code import ProjectCode
 from pitloom.core.clone_mark import reading_remote_clone
-from pitloom.core.vcs_ask import tracked_files
+from pitloom.core.vcs_ask import RepositoryUnansweredError, tracked_files
 from pitloom.logging_config import CODE_ATTR
 from tests._git_http_server import git
 
@@ -384,3 +386,19 @@ def test_no_git_is_no_answer(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     for program in (str(tmp_path / "not-there"), None):
         monkeypatch.setattr(vcs_ask, "path_lookup", lambda _name, p=program: p)
         assert tracked_files(tmp_path / "project") is None
+
+
+@pytest.mark.usefixtures("ran")
+def test_no_list_where_git_does_not_answer_for_the_tracked_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Not a list without them, and no line that names another remedy."""
+    project = _commit(_fill(tmp_path / "project"))
+
+    def times_out(command: list[str], **_: object) -> NoReturn:
+        raise subprocess.TimeoutExpired(command, 120)
+
+    monkeypatch.setattr(vcs_ask, "run_timed", times_out)
+    with caplog.at_level(logging.WARNING), pytest.raises(RepositoryUnansweredError):
+        discover(project, code=ProjectCode.LEFT_OUT)
+    assert [getattr(r, "pitloom_code", None) for r in caplog.records] == ["over-cap"]

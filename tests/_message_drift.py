@@ -119,6 +119,7 @@ SAMPLES: dict[str, object] = {
     "identity_part": "name",
     "text_encoding": "UTF-16",
     "install_name": "demo/a.py",
+    "more": 5,
     "input": "wheel file",
     "key": "FIELD",
     "later_member": "demo\\a.py",

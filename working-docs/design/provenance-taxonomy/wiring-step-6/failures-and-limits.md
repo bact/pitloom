@@ -66,7 +66,7 @@ read in the code.
 | 12 | a file of the repository is absent (404, 410) | nothing | the fields it would give are absent | nothing (`unavailable`) |
 | 13 | a file times out: one socket operation (30 s) or the whole download (120 s) | `WARNING:` `download-timeout` naming the file and what is not read | the file's fields absent; no trace | `Source: <file> \| Kind: card or repository \| Container: <repository> \| Outcome: failed \| Reason: over-hub-timeout` (30 s) or the reason of the 120-second setting (`hub_file_timeout`, name proposed) |
 | 14 | a file: HTTP error, connection error | `WARNING:` `download-network-failed` | as 13 | `failed`, `download-network-failed`; `access-denied` for 401, 403 |
-| 15 | a file over its cap (card 1 MiB, JSON 16 MiB, licence file 256 KiB, or `--max-download-bytes` when smaller) | `WARNING:` `over-cap` | as 13 | `refused`: a fixed cap, `over-hub-fetch-limit`, the cap in `Note` (Q5); `--max-download-bytes`, the reason of its setting (`download_size`, name proposed) |
+| 15 | a file over its cap (card 1 MiB, JSON 16 MiB, licence file 1 MiB, or `--max-download-bytes` when smaller) | `WARNING:` `over-cap` | as 13 | `refused`: a fixed cap, `over-hub-fetch-limit`, the cap in `Note` (Q5); `--max-download-bytes`, the reason of its setting (`download_size`, name proposed) |
 | 16 | a file: redirect to a host not allowed, too many redirects | `WARNING:` `url-unsafe` | as 13 | a redirect to a host not allowed: `refused`, `address-refused` (Q4; its class not ruled); too many redirects: not ruled |
 | 17 | a file cannot be saved (temporary folder) | `WARNING:` `temp-dir-unusable` | as 13 | `failed`, `file-unreadable` (a local I/O error) |
 | 18 | `config.json` (or the two other JSON files) not JSON, or not an object | `DEBUG` only, nothing on stderr (read) | the fields absent; silent | `failed`, `source-malformed`; a `WARNING:` with a code is code-stage work |
@@ -148,7 +148,7 @@ of its own besides the `timeout=` passed was not checked.
 | `max-download-bytes` (`core/model_extract_limit.py`, default) | 536870912 B | `--max-download-bytes`, `[tool.pitloom] max-download-bytes` | the file is not read | 15 |
 | `HUB_JSON_MAX_BYTES`, `_hub_files.py` | 16777216 B | none | the JSON file is not read | 15 |
 | `MODEL_CARD_MAX_BYTES`, `enrich/readme.py` (model and dataset card) | 1048576 B | none | the card is not read (a download over it is refused) | 15 |
-| `LICENSE_FILE_MAX_BYTES`, `extract/_license_detect.py` | 262144 B | none | the licence file is not read (step 7) | 15 |
+| `LICENSE_FILE_MAX_BYTES`, `extract/_license_detect.py` | 1048576 B | none | the licence file is not read (step 7) | 15 |
 | `MAX_HUB_DATASET_LOOKUPS`, `huggingface_dataset.py` | 20 | none | the rest are not looked up | 21 |
 | `MAX_CARD_DATASETS`, `core/dataset_names.py` | 1000 | none | the rest are dropped | 22 |
 | `MAX_DESCRIPTION_CHARS`, `_card_description.py` | 500 characters | none | the value is cut | 23 |

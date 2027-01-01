@@ -46,6 +46,7 @@ from pitloom.core.claim.outcome_names import (
     REASON_SOURCE_MALFORMED,
 )
 from pitloom.core.core_metadata_text import (
+    OLD_FILE_LISTS,
     REPLACEMENT,
     distribution_metadata_text,
     located,
@@ -60,6 +61,8 @@ from pitloom.core.installed_folders import (
 )
 from pitloom.core.installed_packages import installed_distribution, is_other_name
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.path_probe import is_special_file
+from pitloom.core.timed_run import LIMIT_SECONDS, run_timed
 from pitloom.extract.installed_headers import (
     HeaderProblem,
     given_name,
@@ -67,6 +70,7 @@ from pitloom.extract.installed_headers import (
     stated_name,
 )
 from pitloom.messages.dependencies import (
+    environment_timed_out,
     warn_package_name_unusable,
     warn_package_version_unusable,
 )
@@ -88,17 +92,19 @@ _PRINT_PATH: Final = "import json, sys; print(json.dumps([p for p in sys.path if
 def search_path(python: str) -> list[str]:
     """Where the interpreter *python* looks for installed packages: its own
     ``sys.path`` without the current directory, which ``pipdeptree`` leaves
-    out (4.2.23; 4.2.3 looks there too). ``[]`` when it cannot say."""
+    out (4.2.23; 4.2.3 looks there too). ``[]`` when it cannot say.
+
+    Raises:
+        pitloom.messages.CodedRuntimeError: It did not answer within the time
+            limit (``environment-unreadable``): what the listing leaves out
+            would not be known, and nothing would say so.
+    """
     try:
         with empty_dir() as cwd:
-            done = subprocess.run(  # nosec B603
-                [python, "-c", _PRINT_PATH],
-                capture_output=True,
-                check=True,
-                cwd=cwd,
-                env=child_environ(),
-            )
+            done = run_timed([python, "-c", _PRINT_PATH], cwd=cwd, env=child_environ())
         found = json.loads(done.stdout)
+    except subprocess.TimeoutExpired as exc:
+        raise environment_timed_out(python, LIMIT_SECONDS) from exc
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         reraise_internal(exc)
         log.debug("no search path of %s: %s", python, type(exc).__name__)
@@ -175,19 +181,30 @@ def unread_metadata(name: str) -> tuple[Path, str] | None:
 
 
 def refused_record(name: str) -> Path | None:
-    """The list of installed files (``RECORD``) of the package *name*, where
+    """The list of installed files (``RECORD``, or for one without any
+    text there, one of :data:`~pitloom.core.core_metadata_text.OLD_FILE_LISTS`)
+    of the package *name*, where
     :func:`~pitloom.core.installed_packages.installed_distribution` looks, when
-    the system refuses to open it; ``None`` otherwise."""
+    the system refuses to open it, or it is no regular file; ``None``
+    otherwise."""
     path = _in_use(name)
     if path is None or path.name == folder_name(path):
         return None
-    record = path.with_name("RECORD")
-    try:
-        record.open("rb").close()
-    except FileNotFoundError:
-        return None
-    except OSError:  # a looped link too
-        return record
+    is_listed = False
+    for one in ("RECORD", *OLD_FILE_LISTS):
+        record = path.with_name(one)
+        if is_special_file(record):  # then none of them is read
+            return record
+        try:
+            with record.open("rb") as opened:
+                is_listed = bool(opened.read(1))
+        except FileNotFoundError:
+            continue
+        except OSError:  # a looped link too
+            if not is_listed:
+                return record
+        if one == "RECORD" and is_listed:
+            break  # the others are not looked at
     return None
 
 

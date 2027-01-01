@@ -29,7 +29,7 @@ from pitloom.extract.ai_model.reader_requirements import (
     require_library,
 )
 from pitloom.messages import code_of
-from pitloom.messages.models import LIBRARY_MISSING
+from pitloom.messages.libraries import LIBRARY_MISSING
 from tests._message_drift import raised_as
 
 _FAKE = "pitloom_fake_lib"

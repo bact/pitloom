@@ -86,13 +86,62 @@ does not import the module:
 
 Anything else needs the project's code to run, which Pitloom does not do: a
 computed value, a `package_dir` that `setup.py` computes, or several `where`
-folders. A `package_dir`, `packages` or `where` of `setup.cfg` with
+folders in `pyproject.toml` (of those in `setup.cfg` the first is taken, as
+setuptools does). A `package_dir`, `packages` or `where` of `setup.cfg` with
 interpolation is not read. The SBOM states no version, one `WARNING:` says so
 ([`dynamic-field-needs-build`](message-codes-dynamic-fields.md#dynamic-field-needs-build)),
 and no version is guessed from another file, such as `__about__.py`. The same
-holds for a `file:` version that cannot be read. Installed metadata, and in a
-project with a `pyproject.toml` a `PKG-INFO` beside it (an unpacked sdist),
-still give the version.
+holds for a `file:` version that cannot be read. Installed metadata, and an
+unpacked sdist's `PKG-INFO` beside a `[project]` table, still give the version
+([setup files](#setup-files) with no such table: fewer cases).
+
+### A Hatchling version file
+
+`[tool.hatch.version]` `path` is read as Hatchling reads it: the first line
+that Hatchling's own pattern matches (`__version__ = "1.2"` or `VERSION =
+"1.2"`, at the start of the line). With `source = "code"`, Hatchling runs the
+file; Pitloom takes the name in `expression` (`__version__` with none) only
+where the file binds it once, outside any block, to a string that is a PEP 440
+version, with no `import *` after it: else there is no version. A
+`pattern` of the project's own is applied, as Hatchling applies it, only with
+[`--allow-build`](allow-build.md): without it the SBOM states no version, and
+the `WARNING:` names the flag. No version is guessed from another file.
+
+### Setup files
+
+- The `setup()` calls that count are plain `setup()` and that of a setuptools,
+  distutils, `numpy.distutils` or scikit-build module, in code that may run:
+  not in a function that nothing in `setup.py` names, a `lambda` or an
+  `if False:`. With none, the first call found is read.
+- Where several calls may run (an `if` and its `else`), a keyword counts only
+  when all of them give it alike, however spelled; one call may state the name
+  for all. Of calls that name different projects, those of one are read (the
+  first outside a function, else the first), with a `WARNING:`.
+- A `license_expression` or `license` that `setup.py` computes is not read, and
+  `setup.cfg`'s value of the same key is not taken for it. What else states a
+  licence, such as a classifier, is declared; a licence file that nothing else
+  agrees with is declared, and
+  [none is concluded](licence-decision-rules.md#what-pitloom-concludes-for-a-project).
+- The version of an unpacked sdist is taken from the `PKG-INFO` of the project
+  beside the files where `setup.py` computes it, which the `WARNING:` says, or
+  where setuptools-scm finds it and neither file has one.
+- With no `[project]` table, `setup.cfg` is read with interpolation, as
+  setuptools reads it: `100%%` is `100%`, and a stray `%`, as in `a%20b`, is an
+  `ERROR:` ([`config-malformed`](message-codes-config.md#config-malformed)), as
+  it stops the build too. Read as written are `license_expression`, an older
+  spelling (`home-page`, `author-email`) and all that `[project]` `dynamic`
+  leaves to `setup.cfg`: one with a `%` is not read, with a `WARNING:`. Nor is
+  a licence that is a `file:`, which setuptools refuses.
+- A `file:` version that holds more than a version, such as a comment, gives
+  none. A `file:` description is the first line of the text, as in a wheel.
+
+### Dynamic fields of a setuptools project
+
+A field in `[project] dynamic` with no key in `[tool.setuptools.dynamic]` is
+taken from `setup.cfg` and `setup.py`, as setuptools takes it: the
+description, readme, Python requirement, licence, classifiers, authors,
+keywords and URLs. A `setup.cfg` value with a `%` is not read for them, with a
+`WARNING:` ([`metadata-invalid`](message-codes-metadata.md#metadata-invalid)).
 
 ## Claims
 
@@ -125,7 +174,7 @@ name: Source: pyproject.toml | Kind: manifest | Location: project.name | Asserte
 | `setup.cfg` | `manifest` | the section and option (`metadata.author`) |
 | `setup.py` | `manifest` | the keyword of `setup()` (`author`), with `Method: parsed`, `Technique: call-keyword` |
 | `PKG-INFO` of an sdist, `METADATA` of a wheel, `Container` the archive's canonical name (below) | `core-metadata` | the header (`Summary`, `Project-URL`) |
-| `PKG-INFO` beside the `pyproject.toml` of an unpacked sdist (a dynamic version), no `Container` | `core-metadata` | `Version` |
+| `PKG-INFO` beside the project's files in an unpacked sdist (a version they compute or leave to an SCM), no `Container` | `core-metadata` | `Version` |
 | `PKG-INFO` or `METADATA` of an `.egg-info` or `.dist-info` folder beside a project, `Container` the folder | `core-metadata` | the header |
 | `Hatchling build backend` (the Hatchling build hook), `Tool: hatchling <version>` | `build-backend` | the `[project]` key |
 | a project file named by a version directive or a backend (`pkg/__init__.py`, `VERSION`) | `package-file` | the attribute (`__version__`), none for a whole file |
@@ -288,7 +337,15 @@ number.
 
 The record of a model's [base models](ai-model-formats-base-models.md#conflict-records)
 and [a dependency's version](metadata-provenance-dependencies.md#version-conflicts)
-are `conflict/1` too.
+are `conflict/1` too. So is that of each field of a dataset that two references
+of a model state differently (a file that lists it twice, a file and its card):
+the first value is `selected` by `tie-break`, each other `passed-over`. A list is
+written as a JSON array with `"value_type": "list"`, a size with `"integer"`. Of
+several licences that stand each is `coexisting`. One dataset's records list
+at most 1,000 other values (each licence of a list is one), up to 1,048,576 characters; a `WARNING:` says when
+there were more, and the `note` of the value that stands counts those of its
+field that are not listed. A field with none listed has no record, and nor has
+one the SBOM does not hold (`keywords`, a size it cannot state).
 
 A version stated as `UNKNOWN` (exactly, in upper case; surrounding white
 space is stripped) states none, in

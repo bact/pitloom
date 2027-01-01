@@ -80,18 +80,20 @@ def test_every_project_route_carries_the_same_licences(tmp_path: Path) -> None:
         assert _texts(metadata) == _TEXTS + _FILE_TEXTS, route
         files = [s.source.label for s in metadata.stated_licences if s.is_file]
         assert files == ["LICENSE", "COPYING"], route
-    # A wheel's own metadata; its licence files are not read.
+    # A wheel's own metadata and licence files, no other file of it.
     wheel = read_built_wheel(tmp_path / "wheel", _INFO, _FILES)
-    assert _texts(wheel) == _TEXTS
+    assert _texts(wheel) == [*_TEXTS, MIT.decode(), "Terms"]
     assert _said(routes["directory"])[:3] == [
         ("MIT", "pyproject.toml", "project.license.text"),
         ("Apache Software License", "pyproject.toml", "project.classifiers"),
         ("ISC", "CITATION.cff", "license"),
     ]
-    assert _said(wheel) == [
+    assert _said(wheel)[:2] == [
         ("MIT", "METADATA", "License"),
         ("Apache Software License", "METADATA", "Classifier"),
     ]
+    files = [s.source.label for s in wheel.stated_licences if s.is_file]
+    assert files == ["LICENSE", "COPYING"]
 
 
 def test_a_core_metadata_expression_does_not_hide_the_license(tmp_path: Path) -> None:

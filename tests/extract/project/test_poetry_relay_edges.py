@@ -41,6 +41,8 @@ def test_a_failed_poetry_gap_fill_is_said_once_by_the_quiet_lock_reread(
         '[tool.pitloom]\nuse-lockfile = true\n[tool.poetry]\nversion = "1"\n',
         encoding="utf-8",
     )
+    # names the project, so that it is not refused
+    (root / "setup.cfg").write_text("[metadata]\nname = demo\n", encoding="utf-8")
     (root / "poetry.lock").write_text(_LOCK, encoding="utf-8")
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         metadata, _, _ = resolve_project_with_lockfile(root, None)

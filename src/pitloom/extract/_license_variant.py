@@ -47,6 +47,12 @@ def variant_candidates(expression: str) -> dict[str, tuple[str, ...]]:
     return bare
 
 
+def listed_id(licence_id: str) -> str:
+    """The id that has the List text of *licence_id*: of a bare one (``GPL-2.0``),
+    a variant's."""
+    return next(iter(variant_candidates(licence_id).get(licence_id, ())), licence_id)
+
+
 def bare_id(licence_id: str) -> str | None:
     """The id that names *licence_id* without its variant
     (``GPL-2.0-only`` -> ``GPL-2.0``), when LicenseID reads that id as one
@@ -84,6 +90,7 @@ def value_variant_stated(expression: str) -> bool | None:
 
 __all__ = [
     "bare_id",
+    "listed_id",
     "open_name",
     "value_variant_stated",
     "variant_candidates",

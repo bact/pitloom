@@ -75,9 +75,10 @@ def _checked(
 def test_a_record_of_its_own_masks_no_other_copy(
     refuse: bool, caplog: pytest.LogCaptureFixture
 ) -> None:
-    graph = [_licence(_TEXT), _record("own", "MIT", _TEXT)]
+    prose = _licence(_TEXT, "description")
+    graph = [prose, _record("own", "MIT", _TEXT)]
     (line,) = _checked(graph, Limits(own={"#own"}), caplog, refuse=refuse)
-    assert graph == [_licence(_TEXT), _record("own", "MIT", _SHOWN)]
+    assert graph == [prose, _record("own", "MIT", _SHOWN)]
     assert line.startswith(f"URL={_SHOWN}: ") and _KEPT in line
 
 
@@ -146,7 +147,7 @@ def test_each_record_is_told_by_what_the_sbom_states(
     field's own finding is not told of again."""
     link = _URL.replace("/x", "/field")
     graph = [
-        _licence(_TEXT),
+        _licence(_TEXT, "description"),
         _licence(link, "software_downloadLocation"),
         _record("own", _TEXT, "see https://a:Zq7SECRET2@h.example/gone"),
         _record("more", link),

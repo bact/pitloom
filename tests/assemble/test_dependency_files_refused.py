@@ -12,9 +12,13 @@ test_dependency_licences.py (what its licence files say).
 
 from __future__ import annotations
 
+import contextlib
 import errno
 import json
+import os
 import subprocess
+import threading
+from collections.abc import Iterator
 from contextlib import AbstractContextManager, nullcontext
 from importlib.metadata import PathDistribution
 from pathlib import Path
@@ -25,6 +29,7 @@ import pytest
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.core.core_metadata_text import installed_files
+from pitloom.extract.env_left_out import refused_record
 from tests._installed_dependency import DEP, INFO, LICENSE, demo_project, install
 from tests._unreadable import refused
 from tests._wheel_fixtures import run_cli
@@ -80,7 +85,7 @@ def test_a_refused_place_costs_what_it_holds_and_says_so(
     held: AbstractContextManager[Any] = nullcontext()
     if target is not None:
         held = refused(site / target, monkeypatch)
-    listed = patch("pitloom.extract.env.subprocess.run", _environment)
+    listed = patch("pitloom.extract.env.run_timed", _environment)
     with held, listed if command == "env" else nullcontext():
         done = run_cli(monkeypatch, capsys, *argv, "--offline", "-o", out)
     assert done.status == 0
@@ -93,6 +98,126 @@ def test_a_refused_place_costs_what_it_holds_and_says_so(
     assert said == (
         [] if line is None else [line.replace("%s", str(site / str(target)))]
     )
+
+
+@contextlib.contextmanager
+def _written_to(place: Path) -> Iterator[list[Path]]:
+    """Open the FIFO *place* to write as often as one opens it to read, and
+    write nothing: such a read ends, where it would wait for ever, and is in
+    the list given."""
+    read: list[Path] = []
+    done = threading.Event()
+
+    def write() -> None:
+        while not done.wait(0.01):
+            with contextlib.suppress(OSError):  # none reads it
+                os.close(os.open(place, os.O_WRONLY | os.O_NONBLOCK))
+                read.append(place)
+
+    writer = threading.Thread(target=write)
+    writer.start()
+    try:
+        yield read
+    finally:
+        done.set()
+        writer.join()
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="no FIFO on this OS")
+@pytest.mark.parametrize("command", ["project", "env"])
+@pytest.mark.parametrize(
+    ("name", "before"),
+    [
+        ("METADATA", {}),
+        ("RECORD", {}),
+        ("installed-files.txt", {}),
+        ("SOURCES.txt", {}),
+        ("SOURCES.txt", {"RECORD": ""}),
+        ("SOURCES.txt", {"installed-files.txt": ""}),
+        ("SOURCES.txt", {"installed-files.txt": "METADATA\n"}),
+    ],
+    ids=["metadata", "record", "installed", "sources", "empty-record", "empty", "full"],
+)
+def test_a_fifo_is_not_opened_and_is_said_as_refused(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    name: str,
+    before: dict[str, str],
+    command: str,
+) -> None:
+    site = install(tmp_path / "site", "", {LICENSE: f"{_NOTICE}\n".encode()})
+    place = site / INFO / name
+    if name != "METADATA":
+        (site / INFO / "RECORD").unlink()
+    place.unlink(missing_ok=True)
+    os.mkfifo(place)  # pylint: disable=no-member
+    for other, text in before.items():
+        (site / INFO / other).write_text(text, encoding="utf-8")
+    monkeypatch.syspath_prepend(str(site))
+    argv = [command, *([demo_project(tmp_path)] if command == "project" else [])]
+    listed = patch("pitloom.extract.env.run_timed", _environment)
+    asked = listed if command == "env" else nullcontext()
+    with asked, _written_to(place) as read:
+        out = tmp_path / "out.json"
+        ran = run_cli(monkeypatch, capsys, *argv, "--offline", "-o", out)
+    assert ran.status == 0
+    assert not read
+    said = [one for one in ran.err if one.startswith(f"WARNING: FILE={place}: ")]
+    assert len(said) == 1 and "could not be opened" in said[0]
+
+
+@pytest.mark.parametrize(
+    ("texts", "deny", "said"),
+    [
+        ({"installed-files.txt": "METADATA\n", "SOURCES.txt": "x"}, 1, False),
+        ({"installed-files.txt": "", "SOURCES.txt": "x"}, 1, True),
+        ({"RECORD": "METADATA,,\n", "SOURCES.txt": "x"}, 1, False),
+        (
+            {"RECORD": "METADATA,,\n", "installed-files.txt": "", "SOURCES.txt": "x"},
+            2,
+            False,
+        ),
+        ({"RECORD": "", "SOURCES.txt": "x"}, 1, True),
+        ({"installed-files.txt": "x", "SOURCES.txt": ""}, 0, True),
+        ({"SOURCES.txt": "x"}, None, False),
+    ],
+    ids=[
+        "listed",
+        "none-listed",
+        "record",
+        "record-empty-list",
+        "empty-record",
+        "first",
+        "read",
+    ],
+)
+def test_a_refused_list_is_said_when_none_before_it_has_text(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    texts: dict[str, str],
+    deny: int | None,
+    said: bool,
+) -> None:
+    site = install(tmp_path / "site", "", {})
+    (site / INFO / "RECORD").unlink()
+    for name, text in texts.items():
+        (site / INFO / name).write_text(text, encoding="utf-8")
+    monkeypatch.syspath_prepend(str(site))
+    place = None if deny is None else site / INFO / list(texts)[deny]
+    held = nullcontext() if place is None else refused(place, monkeypatch)
+    with held:
+        assert refused_record(DEP) == (place if said else None)
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="no FIFO on this OS")
+def test_a_fifo_beside_a_record_with_text_is_not_said(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    site = install(tmp_path / "site", "", {})
+    os.mkfifo(site / INFO / "SOURCES.txt")  # pylint: disable=no-member
+    monkeypatch.syspath_prepend(str(site))
+    assert refused_record(DEP) is None
 
 
 def test_a_list_of_files_that_ends_in_an_error_is_partial(

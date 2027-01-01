@@ -4,11 +4,13 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The licences the main package declares and the one Pitloom concludes, on
-each route: a directory, the Hatchling hook, an sdist, ``embed-wheel``.
+each route: a directory, the Hatchling hook, an sdist, ``embed-wheel``,
+a wheel (which holds no ``CITATION.cff`` or ``codemeta.json``).
 
 See also: tests/extract/test_license_root.py (the rules, statement by
 statement) and tests/assemble/test_fragments_concluded.py (a fragment that
-concludes otherwise).
+concludes otherwise). A file with the text of all that is stated:
+test_license_text_of_all_stated.py.
 """
 
 from __future__ import annotations
@@ -37,6 +39,7 @@ from tests._root_licence import (
     ROUTES,
     Said,
     Sources,
+    folded,
     main_package,
     said,
     write_project,
@@ -271,6 +274,9 @@ _STATED: dict[str, tuple[Sources, Said]] = {
     "none": (Sources(), Said([], [], None, [])),
 }
 
+#: The licence sources of a project that its wheel does not hold.
+_NOT_IN_A_WHEEL = ("CITATION.cff", "codemeta.json")
+
 
 @pytest.mark.parametrize("route", ROUTES)
 @pytest.mark.parametrize("case", _STATED)
@@ -278,6 +284,8 @@ def test_what_the_package_declares_and_what_is_concluded(
     tmp_path: Path, case: str, route: str
 ) -> None:
     sources, expected = _STATED[case]
+    if route == "wheel" and any(name in _NOT_IN_A_WHEEL for name in sources.files):
+        pytest.skip("a wheel holds none of the case's files")
     assert said(ROUTES[route](tmp_path, sources)) == expected
 
 
@@ -326,8 +334,8 @@ _TEXTS: dict[str, tuple[Sources, Said]] = {
         Said(["MIT"], ["MIT"], "sole-statement", []),
     ),
     "several-texts": (
-        Sources(*_expression("MIT"), {"LICENSE": _SEVERAL}),
-        Said(["MIT"], [], None, [["Apache-2.0", "MIT"]]),
+        Sources(*_expression("ISC"), {"LICENSE": _SEVERAL}),
+        Said(["ISC"], [], None, [["Apache-2.0", "ISC", "MIT"]]),
     ),
 }
 
@@ -340,18 +348,13 @@ def test_a_licence_text_is_one_statement(tmp_path: Path, case: str, route: str) 
     assert said(ROUTES[route](tmp_path, sources)) == expected
 
 
-def _folded(text: bytes) -> str:
-    """*text* as a ``License`` header holds it."""
-    return "License: " + "\n        ".join(text.decode().split("\n")) + "\n"
-
-
 @pytest.mark.usefixtures("licenseid_db_path")
 @pytest.mark.parametrize("route", ROUTES)
 def test_a_file_table_and_its_file_are_one_source(tmp_path: Path, route: str) -> None:
     """The same text in the ``file`` table's ``License`` header and in the
     file counts once; a second file is another statement."""
     table = 'license = {file = "LICENSE"}\n'
-    sources = Sources(table, _folded(MIT_TEXT), {"LICENSE": MIT_TEXT})
+    sources = Sources(table, folded(MIT_TEXT), {"LICENSE": MIT_TEXT})
     (tmp_path / "one").mkdir()
     (tmp_path / "two").mkdir()
     one = said(ROUTES[route](tmp_path / "one", sources))
@@ -360,7 +363,8 @@ def test_a_file_table_and_its_file_are_one_source(tmp_path: Path, route: str) ->
         files={**sources.files, "codemeta.json": b'{"license":"MIT"}'}
     )
     two = said(ROUTES[route](tmp_path / "two", more))
-    assert two == Said(["MIT"], ["MIT"], "statements-agree", [])
+    rule = "sole-statement" if route == "wheel" else "statements-agree"
+    assert two == Said(["MIT"], ["MIT"], rule, [])
 
 
 def test_a_conflict_names_each_source_as_declared(tmp_path: Path) -> None:
@@ -470,19 +474,6 @@ def test_a_one_line_file_that_names_none_is_said(
     assert "FILE=LICENSE: licence file names no licence; none read from it" in [
         r.getMessage() for r in caplog.records
     ]
-
-
-@pytest.mark.usefixtures("licenseid_db_path")
-@pytest.mark.parametrize("route", ROUTES)
-def test_a_file_table_of_several_texts_is_said(
-    tmp_path: Path, route: str, caplog: pytest.LogCaptureFixture
-) -> None:
-    sources = Sources(
-        'license = {file = "LICENSE"}\n', _folded(_SEVERAL), {"LICENSE": _SEVERAL}
-    )
-    with caplog.at_level(logging.INFO, logger="pitloom"):
-        assert said(ROUTES[route](tmp_path, sources)).concluded == []
-    assert [c for c, _ in coded(caplog)].count("license-ambiguous/several-texts") == 1
 
 
 def test_a_classifier_that_differs_is_said_once(

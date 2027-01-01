@@ -171,13 +171,14 @@ _PYTHON_ROWS: Final = (
 _FILE_ROWS: Final = (
     ListReading(
         kind="licence-files",
-        source="Licence files of the project",
+        source="Licence files of a project or a model",
         field="LICENSE, LICENCE, COPYING, COPYRIGHT",
         reading=UNSTATED,
         applied=SEPARATE,
         ruling="decision 7 of the main package's licence reading",
-        note="read in a project directory and an sdist, not in a wheel; also "
-        "with more in the name (`LICENSE.txt`, `LICENSE-MIT`): see "
+        note="read in a project directory, an sdist, a wheel, a local model's "
+        "folder and a Hub model's repository; also with more in the name "
+        "(`LICENSE.txt`, `LICENSE-MIT`): see "
         "[its names](licence-files.md#names-of-licence-files). A file that "
         "holds the texts of several licences gives none",
         spec=Spec(
@@ -198,7 +199,8 @@ _FILE_ROWS: Final = (
         note="read when its metadata gives no SPDX licence or expression, or "
         "one of several classifiers names only a "
         "[family](metadata-provenance-licences.md#families-of-licences) "
-        "(`BSD License`), and always with [`read-dependency-license-files`]"
+        "(`BSD License`) or is `Other/Proprietary License`, and "
+        "always with [`read-dependency-license-files`]"
         "(licence-decision-rules.md#what-pitloom-concludes-for-a-dependency); "
         "without the header, files named as those of a project; a "
         "`NOTICE` and the licences of bundled code are left out",
@@ -211,26 +213,6 @@ _FILE_ROWS: Final = (
             version="2.6",
         ),
         reader="pitloom.assemble.spdx3._deps_license_files.dist_licences",
-    ),
-    ListReading(
-        kind="huggingface-licence-files",
-        source="Licence files of a Hugging Face model",
-        field="LICENSE, LICENCE, COPYING, NOTICE, LICENSE.txt, LICENSE.md, "
-        "LICENCE.txt, LICENCE.md, COPYING.txt, COPYING.md",
-        reading=UNSTATED,
-        applied=FIRST,
-        ruling=_OPEN,
-        note="read on the Hub, not in a local folder, when the model card "
-        "names no licence; the first file, in this order, whose licence "
-        "is recognised. A file that holds the texts of several licences ends the "
-        "search with none",
-        spec=Spec(
-            title="Licence files",
-            url=None,
-            read=_READ_ON,
-            words=f"{_NO_SPEC}: each file is a statement of its own.",
-        ),
-        reader="pitloom.extract.remote.huggingface_fetch._detect_license_from_hf_files",
     ),
     ListReading(
         kind="citation-cff",

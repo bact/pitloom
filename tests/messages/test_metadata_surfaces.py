@@ -308,7 +308,7 @@ def test_a_relay_through_the_library_carries_the_inner_code(
     relayed ``WARNING:`` keeps ``project-name-missing`` on its record, once."""
     root = _demo(
         tmp_path / "p",
-        pyproject_toml='[tool.poetry]\nversion = "1"\n',
+        pyproject_toml="[tool.poetry]\npackage-mode = false\n",
         poetry_lock='[[package]]\nname = "requests"\nversion = "2.31.0"\n'
         'groups = ["main"]\n[metadata]\nlock-version = "2.1"\n',
     )

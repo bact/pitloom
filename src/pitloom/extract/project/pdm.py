@@ -48,22 +48,31 @@ import os
 import re
 import tempfile
 import uuid
-from contextlib import nullcontext
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any, Final, TypeAlias
 
 from pitloom.core import claim as cm
 from pitloom.core._project_code import ProjectCode, project_code
 from pitloom.core.claim_entry import claims_entry
 from pitloom.core.clone_mark import in_remote_clone
+from pitloom.core.discovery_limit import DiscoveryTimeoutError
 from pitloom.core.field_origin import backend_tool
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.vcs_ask import RepositoryFilterError, ask_for_pdm
+from pitloom.core.stdout_guard import printing_to_stderr
+from pitloom.core.vcs_ask import (
+    RepositoryFilterError,
+    RepositoryTimeoutError,
+    RepositoryUnansweredError,
+    ask_for_pdm,
+    say_unanswered,
+)
+from pitloom.extract.project._pdm_version_process import resolved_once
 from pitloom.extract.project._setup_cfg_directives import (
     listed_file_readable,
     project_file_source,
     read_listed_file,
 )
+from pitloom.extract.project._unresolved_version import table_at
 from pitloom.messages import emit
 from pitloom.messages.dynamic_fields import (
     DYNAMIC_FIELD_NEEDS_BUILD,
@@ -75,9 +84,20 @@ from pitloom.messages.dynamic_fields import (
     PDM_SOURCE_LINE,
 )
 
+if TYPE_CHECKING:
+    from pitloom.messages import Line, Twins
+
+    #: A version source left to a build, and the line that tells of it.
+    UnreadVersions: TypeAlias = list[tuple[str, Line | Twins[Line]]]
+
 log = logging.getLogger(__name__)
 
 _RESOLVABLE_SOURCES = frozenset({"file", "scm"})
+#: What the line of a resolution past the time limit says was done.
+NOT_RECORDED = "version not recorded"
+#: The source returned for a version that Git was asked and no answer came in
+#: time (or, of an ``scm`` one, no time was left): none is taken from elsewhere.
+PDM_UNANSWERED: Final = "no answer from version control"
 #: Those that run code of the project, only where a build is allowed.
 _FORMATTED = "scm with version_format"
 _FILTERED = "scm with a filter in the Git settings"
@@ -193,7 +213,7 @@ def pattern_refused(
 ) -> bool:
     """Whether the version is left unread for a pattern of the project's own
     (:func:`_own_pattern`): no version is then guessed from another file."""
-    version_config = data.get("tool", {}).get("pdm", {}).get("version", {})
+    version_config = table_at(data, "tool", "pdm", "version")
     if not version_config:
         return False
     code = project_code(allowed=allow_build)
@@ -212,8 +232,9 @@ def _version_source(
     environment variable gives the version, which is not formatted."""
     source: str | None = version_config.get("source")
     if not source:
-        path = version_config.get("path", "")
-        source = "file" if path and (project_dir / path).exists() else None
+        path = version_config.get("path")
+        named = isinstance(path, str) and path and (project_dir / path).exists()
+        source = "file" if named else None
     if source == "file" and not _version_file_inside(project_dir, version_config):
         return None
     formatted = source == "scm" and "version_format" in version_config
@@ -264,9 +285,19 @@ def _version_context(builder: Any, project_dir: Path) -> Any:
     )
 
 
-def _say_needs_build(project_dir: Path, source: str, code: ProjectCode) -> None:
-    """Say that the version's *source* is resolved by project code alone, and
-    by which option where one lets it run (*code*)."""
+# pylint: disable-next=too-many-arguments
+def _tell_needs_build(
+    project_dir: Path,
+    source: str,
+    code: ProjectCode,
+    *,
+    quiet: bool,
+    said: set[str] | None,
+    later: UnreadVersions | None,
+) -> None:
+    """Tell that the version's *source* is resolved by project code alone, and
+    by which option where one lets it run (*code*): put in *later* for the
+    caller to say, else said here, as *quiet* and *said* have it."""
     offered = code is ProjectCode.LEFT_OUT and not in_remote_clone()
     if source in _PATTERN_REFUSALS:
         line = PDM_PATTERN_BUILD_LINES if offered else PDM_PATTERN_LINE
@@ -274,6 +305,12 @@ def _say_needs_build(project_dir: Path, source: str, code: ProjectCode) -> None:
         line = PDM_SOURCE_BUILD_LINES
     else:
         line = PDM_SOURCE_LINE
+    if later is not None:
+        later.append((source, line))
+        return
+    _add_version(said)
+    if quiet:
+        return
     emit(
         log,
         DYNAMIC_FIELD_NEEDS_BUILD,
@@ -289,7 +326,7 @@ def _add_version(said: set[str] | None) -> None:
         said.add("version")
 
 
-def _resolved(
+def resolved(
     project_dir: Path, source: str, version_config: dict[str, Any], code: ProjectCode
 ) -> tuple[str, dict[str, Any]]:
     """The version pdm-backend resolves from *source*, a file or an SCM, and
@@ -323,9 +360,9 @@ def _resolved(
         options.pop("write_to", None)
         options.pop("write_template", None)
     with (
-        nullcontext() if code.runs else ask_for_pdm(),
+        printing_to_stderr() if code.runs else ask_for_pdm(),
         exits_fail(),
-        discovery_deadline(project_dir, "version not recorded"),
+        discovery_deadline(project_dir, NOT_RECORDED),
     ):
         # WheelBuilder, not the plain Builder base: Builder never sets
         # its own `target` class attribute (no default at all), and
@@ -348,7 +385,7 @@ def _resolved(
         return str(resolve(context, **options)), options
 
 
-# pylint: disable-next=too-many-return-statements
+# pylint: disable-next=too-many-arguments,too-many-return-statements
 def resolve_pdm_dynamic_version(
     project_dir: Path,
     data: dict[str, Any],
@@ -357,6 +394,8 @@ def resolve_pdm_dynamic_version(
     quiet: bool = False,
     said: set[str] | None = None,
     allow_build: bool | None = None,
+    own_process: bool = False,
+    later: UnreadVersions | None = None,
 ) -> tuple[str | None, str | None]:
     """Resolve PDM's dynamic ``version`` field from ``[tool.pdm.version]``.
 
@@ -365,17 +404,25 @@ def resolve_pdm_dynamic_version(
     present, the declared ``source`` is ``"call"`` or unrecognised, or
     resolution otherwise fails (logged as a ``WARNING:``, never raised --
     the caller falls back to its own generic dynamic-version heuristic).
+    ``(None,`` :data:`PDM_UNANSWERED` ``)`` when the time limit passed instead
+    of an answer about the repository: the caller takes no version from
+    elsewhere.
 
     ``quiet`` suppresses this resolution's own ``WARNING:`` lines (default
     ``False``) -- for a caller re-reading the same file a second time; see
     :func:`pitloom.extract.project.read_project`'s own ``quiet``. *said*
     gets ``"version"`` when such a line tells of it, *quiet* or not.
     *allow_build*: see :func:`pitloom.extract.project.read_project`.
+    *own_process*: pdm-backend reads the file in a process of its own, within
+    the time limit on file discovery, as it matches ``license-files`` patterns.
+    So it does whenever the project's code runs.
+    *later* gets a source left to a build, *quiet* or not, in place of its
+    line and *said*: a source read later may still give the version.
     """
     if "version" not in dynamic_fields:
         return None, None
 
-    version_config = data.get("tool", {}).get("pdm", {}).get("version", {})
+    version_config = table_at(data, "tool", "pdm", "version")
     if not version_config:
         return None, None
 
@@ -384,23 +431,40 @@ def resolve_pdm_dynamic_version(
     if source is None:
         return None, None
     if source not in _RESOLVABLE_SOURCES:
-        _add_version(said)
-        if not quiet:
-            _say_needs_build(project_dir, source, code)
+        _tell_needs_build(
+            project_dir, source, code, quiet=quiet, said=said, later=later
+        )
         return None, None
 
     try:
-        version, options = _resolved(project_dir, source, version_config, code)
+        # What the project's code leaves behind (a thread, an exit handler) ends
+        # with that process, and prints nothing to this one's stdout.
+        version, options = resolved_once(
+            log,
+            project_dir,
+            source,
+            version_config,
+            code,
+            own_process=own_process,
+            over_limit=NOT_RECORDED,
+            quiet=quiet,
+        )
     except RepositoryFilterError:
+        _tell_needs_build(
+            project_dir, _FILTERED, code, quiet=quiet, said=said, later=later
+        )
+        return None, None
+    except (RepositoryTimeoutError, RepositoryUnansweredError):
         _add_version(said)
         if not quiet:
-            _say_needs_build(project_dir, _FILTERED, code)
-        return None, None
+            say_unanswered(project_dir, NOT_RECORDED)
+        return None, PDM_UNANSWERED
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)
         _add_version(said)
-        if not quiet:
+        # One past the time limit was said.
+        if not quiet and not isinstance(exc, DiscoveryTimeoutError):
             emit(
                 log,
                 DYNAMIC_FIELD_UNUSABLE,
@@ -409,7 +473,8 @@ def resolve_pdm_dynamic_version(
                 file=project_dir / "pyproject.toml",
                 failure=exc,
             )
-        return None, None
+        timed_out = isinstance(exc, DiscoveryTimeoutError) and source == "scm"
+        return None, PDM_UNANSWERED if timed_out else None
 
     return version, _pdm_entry(
         project_dir, source, options, backend_tool("pdm-backend")

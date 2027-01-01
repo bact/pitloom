@@ -5,7 +5,8 @@
 
 """The families of the message reference page "Licence expressions"
 (``licence-expressions`` in :data:`~pitloom.messages.TOPIC_TITLES`): their
-entries, their lines and the helpers that say them.
+entries, their lines and the helpers that say them; and those of the LicenseID
+database that reads such a value.
 
 See also: :mod:`pitloom.messages.licences` (the other licence families),
 :mod:`pitloom.messages` (the mechanism) and
@@ -14,6 +15,13 @@ See also: :mod:`pitloom.messages.licences` (the other licence families),
 
 from __future__ import annotations
 
+from pitloom.messages._license_db import (
+    DB_MISSING_INFO_LINE,
+    DB_MISSING_LINE,
+    DB_UNUSABLE_LINE,
+    LICENSE_DB_MISSING,
+    LICENSE_DB_UNUSABLE,
+)
 from pitloom.messages._license_expression import (
     INVALID_FIELD_LINE,
     INVALID_LINE,
@@ -25,9 +33,21 @@ from pitloom.messages._license_expression import (
     RESOLVED_FIELD_LINE,
     RESOLVED_LINE,
 )
-from pitloom.messages._license_say import say_license_resolved, warn_license_refused
+from pitloom.messages._license_say import (
+    say_license_db_missing,
+    say_license_resolved,
+    warn_license_db_unusable,
+    warn_license_refused,
+)
 
 __all__ = [
+    "DB_MISSING_INFO_LINE",
+    "DB_MISSING_LINE",
+    "DB_UNUSABLE_LINE",
+    "LICENSE_DB_MISSING",
+    "LICENSE_DB_UNUSABLE",
+    "say_license_db_missing",
+    "warn_license_db_unusable",
     "INVALID_FIELD_LINE",
     "INVALID_LINE",
     "LICENSE_EXPRESSION_INVALID",

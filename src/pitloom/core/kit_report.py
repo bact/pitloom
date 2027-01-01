@@ -47,6 +47,8 @@ __all__ = [
 #: The kit's PyPI distribution: the name a claim's ``Tool`` states.
 KIT_TOOL: Final = "cisco-ai-provenance-kit"
 
+#: The verification of a candidate whose weights were not compared.
+UNCOMPARED_VERIFICATION: Final = "unverified"
 #: The verification and decision of a confirmed candidate.
 CONFIRMED_VERIFICATION: Final = "weights_agree"
 CONFIRMED_DECISION: Final = "Confirmed Match"
@@ -125,6 +127,15 @@ class KitCandidate:
     def not_matched(self) -> bool:
         """Whether the decision rules the match out (``Not Matched``)."""
         return self.decision == NOT_MATCHED_DECISION
+
+    @property
+    def uncompared(self) -> bool:
+        """Whether the report says no weights were compared for this pair:
+        ``unverified``, with an ``identity_score`` that is ``null``."""
+        return (
+            self.verification == UNCOMPARED_VERIFICATION
+            and self.scores.get("identity_score", "") is None
+        )
 
     @property
     def same_architecture(self) -> bool:

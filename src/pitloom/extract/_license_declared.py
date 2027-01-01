@@ -13,12 +13,14 @@ See also: :mod:`pitloom.extract._license_words` (the words) and
 from __future__ import annotations
 
 import functools
+import re
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from itertools import chain
 from typing import Final
 
 from pitloom.extract._license_apart import Others, without_expression
+from pitloom.extract._license_gnu_names import respelled
 from pitloom.extract._license_many import FEW
 from pitloom.extract._license_relation import (
     DIFFERS,
@@ -35,7 +37,6 @@ from pitloom.extract._license_words import (
     listed_in,
     names_licence_of,
     naming_words,
-    respelled,
     told_by_value,
     told_words,
     versions_of,
@@ -48,6 +49,9 @@ __all__ = [
     "names_another_licence",
     "tells_another_licence",
 ]
+
+#: One id of a licence expression.
+_ID: Final = re.compile(r"[A-Za-z0-9.+-]+")
 
 
 def tells_another_licence(
@@ -194,10 +198,19 @@ class DeclaredLicences:
             return self.tells_another(statement)
         said = str(again.expression)
         if said not in self._named:
-            self._named[said] = not self._expressed.all_differ_from(
-                again
-            ) or self._unread.may_be(again)
+            self._named[said] = not self._expressed.all_differ_from(again) or (
+                self._unread.may_be(again) and not self._state_the_like_of(said)
+            )
         return not self._named[said]
+
+    def _state_the_like_of(self, licence: str) -> bool:
+        """Whether expressions of these state the first licence of *licence*, an
+        expression, in any version, with an exception or not: a name that tells
+        neither beside them (``GNU GPL``) does not say that *licence* is meant
+        when they differ from it."""
+        kind = licence.partition("-")[0]
+        held = _ID.findall(self._expressions)
+        return any(one.partition("-")[0] == kind for one in held)
 
     def are_named_by(self, text: str) -> bool:
         """Whether *text* is the name of one of these (:func:`is_name_of`)."""

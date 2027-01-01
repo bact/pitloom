@@ -21,7 +21,6 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
-from unittest.mock import patch
 
 import pytest
 
@@ -29,21 +28,22 @@ from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.core.internal_error import InternalError
 from pitloom.enrich.readme import MODEL_CARD_MAX_BYTES
 from pitloom.extract._license_detect import LICENSE_FILE_MAX_BYTES
-from pitloom.extract._license_text_match import LicenseTextReading
 from pitloom.extract.remote import _hub_files
 from pitloom.extract.remote._http_fetch import JSON_DEADLINE_SECONDS
+from pitloom.extract.remote._hub_claims import HubRepo
 from pitloom.extract.remote._hub_config import load_hub_config
 from pitloom.extract.remote._hub_files import (
     HUB_JSON_CAP,
     HUB_JSON_MAX_BYTES,
     METADATA_DEADLINE_SECONDS,
+    FileKind,
     HubFiles,
     file_cap,
     hub_files,
 )
+from pitloom.extract.remote._hub_licence import read_licence_files
 from pitloom.extract.remote.huggingface_dataset import _load_dataset_card
 from pitloom.extract.remote.huggingface_fetch import (
-    _detect_license_from_hf_files,
     _load_model_card,
 )
 from pitloom.logging_config import CODE_ATTR
@@ -87,13 +87,9 @@ def _read_model_card(hub: HubFiles) -> object:
 
 
 def _read_licence(hub: HubFiles) -> object:
-    with patch(
-        "pitloom.extract._license_text_match.read_license_text",
-        side_effect=lambda text: LicenseTextReading("MIT" if text else None),
-    ):
-        return _detect_license_from_hf_files(
-            hub, "o/m", revision=_SHA, license_files=["LICENSE"]
-        )[0]
+    repo = HubRepo("https://huggingface.co/o/m")
+    found = read_licence_files(hub, "o/m", ["LICENSE"], repo, _SHA)
+    return "MIT" if found.stated else None
 
 
 def _read_dataset_card(hub: HubFiles) -> object:
@@ -141,7 +137,7 @@ _KINDS = [
         LICENSE_FILE_MAX_BYTES,
         lambda size: b"x" * size,
         "MIT",
-        "license-detection cap; license file not read",
+        "license-detection cap; license file not read, so Pitloom concludes no licence",
     ),
     _Kind(
         "datasets/o/d",
@@ -212,6 +208,18 @@ def test_a_trickling_file_stops_at_the_metadata_deadline(
     assert codes == [DOWNLOAD_TIMEOUT.code]
 
 
+def test_a_kind_of_file_has_a_deadline_of_its_own(
+    fake: FakeHub, caplog: pytest.LogCaptureFixture
+) -> None:
+    cache = serve_in_git(fake, "o/m", "LICENSE", b"", revision=_SHA)
+    fake.hub.routes[cache] = Route(body=b"MIT" + b" " * 20, drip=0.1)
+    kind = FileKind(HUB_JSON_CAP, "license file not read", deadline=0.3)
+    with caplog.at_level(logging.WARNING), hub_files(RemoteFetchPolicy()) as hub:
+        assert hub.read("o/m", "LICENSE", revision=_SHA, kind=kind) is None
+    codes = [getattr(r, CODE_ATTR) for r in caplog.records if hasattr(r, CODE_ATTR)]
+    assert codes == [DOWNLOAD_TIMEOUT.code]
+
+
 @pytest.mark.parametrize(
     ("filename", "saved"),
     [("config.json", "config.json"), ("sub/LICENSE", "LICENSE")],
@@ -245,7 +253,7 @@ def test_a_destination_outside_its_folder_is_a_bug(
     fake: FakeHub, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The destination is checked as well as the name."""
-    monkeypatch.setattr(_hub_files, "_local_name", lambda _name: "../x")
+    monkeypatch.setattr(_hub_files, "local_name", lambda _name: "../x")
     with hub_files(RemoteFetchPolicy()) as hub:
         with pytest.raises(InternalError, match="not a file name to save"):
             hub.fetch("o/m", "config.json", revision=_SHA, cap=HUB_JSON_CAP)

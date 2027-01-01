@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -16,7 +16,7 @@ which holds the rule for each case: say so plainly, do not paper over it).
 
 Prepare the database before the first run of a session that reads licences:
 `licenseid update --source packaged` (without an install, `uvx --from
-"licenseid>=0.11.1,<0.12" licenseid update --source packaged`). It uses the copy
+"licenseid>=0.11.3,<0.12" licenseid update --source packaged`). It uses the copy
 in the `licenseid` wheel: no network. On a missing database it creates it
 (`Update complete.`, then a `... STATUS=updated PATH=<path>` line); on a
 current one it prints `Database is already at version <v>. Skipping update.`
@@ -70,10 +70,10 @@ fails the same way. `db_path` is for a Python caller, no `loom` option: tell the
 user to run it with a home directory set. A declared licence is still read.
 
 `WARNING: licenseid: <subject>: <condition>...` is a warning of LicenseID
-itself, relayed once per run. `WARNING: licenseid: database: build v14 newer:
-current v13`: a newer LicenseID built the database and this one can still
+itself, relayed once per run. `WARNING: licenseid: database: build v15 newer:
+current v14`: a newer LicenseID built the database and this one can still
 read it; detection runs. Report the line. A database of an older build
-(one that 0.10.x or older wrote) is refused instead (`build v7 outdated`, `[license-db-unusable]`):
+(one that 0.11.2 or older wrote) is refused instead (`build v13 outdated`, `[license-db-unusable]`):
 the preflight command rebuilds it. `INFO: licenseid: input: variant not stated: GPL-2.0; using
 GPL-2.0-only` says that a licence text (GPL, LGPL or AGPL) states no `-only` or
 `-or-later`, and which variant is concluded (`--license-variant` chooses; no
@@ -86,9 +86,10 @@ text` (a licence file too short to match) is not shown: nothing to report.
 A `LICENSE` file holding the texts of several licences (the project's, then
 a bundled library's; or a notice that LicenseID ranks first beside another
 licence's whole text, as in python-dateutil's; when the other text ranks
-first, it is read as that text alone) declares no licence and none is
-concluded for the project: no single id is its licence
-(`[license-ambiguous/several-texts]`, a `WARNING:`; an `INFO:` where the caller
+first, it is read as that text alone) declares no licence. The licence that the
+metadata states is concluded when the file holds the text or notice of all it names, with an
+`INFO:`; else none is concluded for the project, with a `WARNING:`
+(`[license-ambiguous/several-texts]`; an `INFO:` too where the caller
 of the library gave the conclusion, and for a dependency). A licence's notice, or a part of it that names
 the licence, that is the whole file but for copyright lines declares that
 licence; its last sentences alone, or a notice with other words in a text of 30
@@ -102,6 +103,14 @@ there is: the user compares the file, you do not judge it. A term added before o
 after the text, or where a name may stand, is mostly missed and the file is
 read as that licence: never tell the user that Pitloom checked the text is
 unchanged.
+A licence file that was not read (over a cap, a Git LFS pointer, a link that leads
+nowhere, no permission, a `LICENSE` that is a PDF or UTF-16) leaves none concluded, also beside a stated
+licence: a `WARNING:` that says `so Pitloom concludes no licence` and why
+(`[over-cap]`, `[license-lfs-pointer]`, `[file-unreadable]`, `[license-unreadable]`).
+So does an AI model's card that was not read. Say so, and never tell the user that
+the stated licence was confirmed. A licence file outside the project, archive, package
+or model folder (`[file-unreadable/outside-project]`, `.../outside-model`) has no effect
+on the licence: only its `WARNING:`.
 None is a failure; relay the advice. A stated value that names only a family of licences (`BSD License`)
 is no conflict with a licence of it (`BSD-3-Clause`), which the SBOM concludes.
 Two licences the project declares that disagree are both in the SBOM with a
@@ -136,7 +145,9 @@ WARNING: LICENSE='MIT OR': malformed SPDX license expression (parse failed: Unex
 WARNING: LICENSE='MIT OR Foo': not a valid SPDX license expression (operand not resolved: Foo); recorded as licence text [license-expression-invalid]
 ```
 
-Fix the source value to get a `LicenseExpression`.
+Fix the source value to get a `LicenseExpression`. Of a licence file whose
+only text is such a value, the `INFO:` line of that file says it instead (a
+dependency's with `-v` only).
 
 A single-line value LicenseID (`resolve`) reads as one licence (`Apache2`,
 `MIT License`, `GPLv2+`, a `License ::` classifier's name), or as several

@@ -49,6 +49,7 @@ from pitloom.extract._license_root_read import (
     LICENCE_ARGUMENTS,
     RootLicence,
     RootRead,
+    leaving_open,
     same_words,
 )
 from pitloom.extract._license_root_sides import (
@@ -393,7 +394,9 @@ def licence_record(found: Statements) -> cm.ConflictRecord | None:
     beside = [side.claim for side in sides]
     conclusion = None
     if concluded is None:
-        conclusion = conclude.conclude([read.statement for read in found.read])
+        conclusion = conclude.conclude(
+            [read.statement for read in leaving_open(found.read)]
+        )
     else:
         beside.append(concluded)
     passed, detected = _passed_over(found, gave_way, beside, conclusion)

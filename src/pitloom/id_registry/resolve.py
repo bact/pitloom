@@ -48,7 +48,14 @@ def registry_base_dir(target: Path) -> Path | None:
     (:func:`resolve_registry`). For every ``resolve_registry()`` call site
     whose *target* might be an sdist (or, in :mod:`pitloom.embed`, any
     single-file ``project_dir``).
+
+    Raises:
+        pitloom.messages.CodedTypeError: *target* is not a path
+            (``option-invalid``).
+        pitloom.messages.CodedValueError: *target* is spelt ``""``
+            (``option-invalid``): never read as the current directory.
     """
+    refuse_empty_path(target, "target")
     return None if os.path.isfile(target) else target
 
 
@@ -177,6 +184,13 @@ def resolve_registry(
 def registry_key_for_path(registry: IdRegistry, path: Path) -> str | None:
     """*path*'s ``software_File`` key in *registry*, as spelt:
     :func:`~pitloom.id_registry.keys.path_key` without the on-disk
-    spelling step. ``None`` outside the root; ``"."`` for the root. Never
-    raises."""
+    spelling step. ``None`` outside the root; ``"."`` for the root.
+
+    Raises:
+        pitloom.messages.CodedTypeError: *path* is not a path
+            (``option-invalid``).
+        pitloom.messages.CodedValueError: *path* is spelt ``""``
+            (``option-invalid``): never read as the current directory.
+    """
+    refuse_empty_path(path, "path")
     return path_key(registry, path)

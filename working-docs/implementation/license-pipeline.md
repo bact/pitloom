@@ -174,7 +174,7 @@ through the directory's rule (`license_from_project_table()`); a
   else the smallest in `str` order -- never the listing order, which made
   the directory pick nondeterministic before.
 - **Size cap** (reader; the directory adapter and the sdist scan): a root
-  file over `LICENSE_FILE_MAX_BYTES` (256 KiB) is skipped, read no further
+  file over `LICENSE_FILE_MAX_BYTES` (1 MiB) is skipped, read no further
   than one byte past the cap, with one `WARNING:` naming it
   (`pitloom.messages.files.warn_over_cap()` with `LICENSE_FILE_CAP`, `once=True`,
   the wording the usage scan shares). Once per file and process:
@@ -326,7 +326,7 @@ relationship(s):
 
 The claim of the licence, and how its value was changed, is on the element
 that has the licence (`_license_package_claims.py`; see
-[licence-claim-form-models.md](../design/provenance-taxonomy/wiring-step-7/licence-claim-form-models.md)).
+[licence-claim-form-models.md](provenance-taxonomy/wiring-step-7/licence-claim-form-models.md)).
 
 The caller of `build_file_declared_license()` adds the relationship to the
 exporter.

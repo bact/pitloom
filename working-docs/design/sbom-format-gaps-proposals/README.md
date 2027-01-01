@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-21
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -25,8 +25,9 @@ and [model-derivation-relationship-types.md](../model-derivation-relationship-ty
 
 [Pitloom](https://github.com/bact/pitloom) is an open-source SBOM generator
 for Python projects (Hatchling, setuptools, Poetry and others) and for
-AI model files (GGUF, ONNX, PyTorch, Safetensors, Keras and others read;
-Core ML, TensorFlow Lite and others recognised), with the model cards and
+AI model files (GGUF, ONNX, PyTorch, Safetensors, Keras, Core ML,
+TensorFlow Lite and others read; TensorFlow SavedModel, Flax, OpenVINO and
+others listed by their files), with the model cards and
 configuration files beside them. It writes SPDX 3.0.1 JSON-LD.
 
 Reading packages, model files and model cards, Pitloom meets facts that

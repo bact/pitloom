@@ -17,7 +17,9 @@ not a guess: a notice, a tie, a near miss, several texts.
 See also: :mod:`pitloom.extract._license_relation` (how two statements
 relate), :mod:`pitloom.extract._license_conclude` (the licence concluded),
 :mod:`pitloom.extract._license_text_match` (helpers this one shares),
-:mod:`pitloom.extract._license_variant` (the forms of an id) and
+:mod:`pitloom.extract._license_thresholds` (the numbers a reading is judged by),
+:mod:`pitloom.extract._license_variant` (the forms of an id),
+:mod:`pitloom.extract._license_variant_above` (a notice above a text) and
 :mod:`pitloom.extract._license_notice` (a notice by its words).
 """
 
@@ -45,7 +47,9 @@ from pitloom.extract._license_notice import (
     named_among,
     without_copyright_lines,
 )
+from pitloom.extract._license_offer import changed_in_offer
 from pitloom.extract._license_resolve import DeclaredResolution
+from pitloom.extract._license_text_length import matching_cap
 from pitloom.extract._license_text_match import (
     _MIN_LICENSE_TEXT_LENGTH,
     _fragment,
@@ -54,12 +58,14 @@ from pitloom.extract._license_text_match import (
     ask_detector,
 )
 from pitloom.extract._license_texts_held import checked_words
+from pitloom.extract._license_thresholds import RULED_THRESHOLDS, ReadingThresholds
 from pitloom.extract._license_variant import (
     bare_id,
     value_variant_stated,
     variant_candidates,
     variant_twins,
 )
+from pitloom.extract._license_variant_above import variant_above
 from pitloom.extract._licenseid_relay import relay_licenseid_warnings
 
 #: How a statement was read.
@@ -90,42 +96,10 @@ NO_MATCH: Final = "no-match"
 #: the database could not be used.
 NOT_READ: Final = "not-read"
 
-#: The score a first-ranked match must meet (D10: the gate is on ``score``).
-SCORE_GATE: Final = 0.85
-#: Rule X (D8a): a notice is the whole file, and declares its id, when the
-#: text without its copyright lines is a fragment ranked first with a
-#: ``similarity`` at or over this and a ``coverage`` under
-#: :data:`NOTICE_COVERAGE`. It admits the licence's own notice and
-#: nothing added: a restriction of three words is under it.
-NOTICE_SIMILARITY: Final = 0.99
-#: The ``coverage`` a whole notice stays under: a truncated licence text
-#: is over it.
-NOTICE_COVERAGE: Final = 0.2
-#: The ``similarity`` from which a match under the gate is a near miss
-#: (D8b), under which it matches nothing. The owner's value, from the sweep.
-NEAR_MISS_SIMILARITY: Final = 0.8
-
 #: LicenseID's methods for what the originator wrote as an id.
 _WRITTEN_METHODS: Final = frozenset({"tag", "field", "id"})
 #: A tag is a statement however short the text around it (D8).
 _TAG_RE: Final = re.compile(r"SPDX-License-Identifier\s*:", re.IGNORECASE)
-
-
-@dataclass(frozen=True)
-class ReadingThresholds:
-    """The numbers a reading is judged by: *gate*, the score a first-ranked
-    match must meet; *notice_similarity* and *notice_coverage*, between
-    which a notice is the whole file (rule X); *near_miss_similarity*,
-    from which a match under the gate is a near miss."""
-
-    gate: float = SCORE_GATE
-    notice_similarity: float = NOTICE_SIMILARITY
-    notice_coverage: float = NOTICE_COVERAGE
-    near_miss_similarity: float = NEAR_MISS_SIMILARITY
-
-
-#: The thresholds as ruled, the default of :func:`read_statement`.
-RULED_THRESHOLDS: Final = ReadingThresholds()
 
 
 class StatementSource(NamedTuple):
@@ -269,6 +243,20 @@ def _one_text(
     )
 
 
+def _with_variant_above(found: LicenseStatement, text: str) -> LicenseStatement:
+    """*found*, the statement of *text*, with the variant a notice above a whole
+    text states (:func:`~pitloom.extract._license_variant_above.variant_above`):
+    LicenseID reads the text alone, which leaves it open."""
+    if (found.method, found.outcome, found.variant_stated) != (MATCHED, ID, False):
+        return found
+    bare = found.expression or ""
+    stated = variant_above(text, bare)
+    if stated is None:
+        return found
+    others = tuple(sorted({*found.same_text, *variant_twins(stated)} - {stated}))
+    return replace(found, expression=stated, variant_stated=True, same_text=others)
+
+
 def _whole_notice(
     detector: LicenseDetector,
     rest: str,
@@ -357,6 +345,30 @@ def _from_results(
     return _one_text(source, lead, check)
 
 
+def _check_of(detector: LicenseDetector, text: str) -> _Check:
+    """What tells whether the words of *text* are those of a match."""
+
+    def check(lead: Detection) -> WordCheck | None:
+        if not has_measured_words(lead):
+            return None
+        return checked_words(detector, text, str(lead["expression"]))
+
+    return check
+
+
+def _is_near_miss(
+    detector: LicenseDetector,
+    part: str,
+    source: StatementSource,
+    thresholds: ReadingThresholds,
+) -> bool:
+    """Whether *part*, the text of one licence, is a near miss when read alone."""
+    with relay_licenseid_warnings(guesses=False):
+        results = detector.detect(part)
+    check = _check_of(detector, part)
+    return _from_results(source, results, (), (thresholds, check)).outcome == NEAR_MISS
+
+
 def _read_text(
     text: str,
     source: StatementSource,
@@ -378,12 +390,20 @@ def _read_text(
         several = _several_licences(detector, text, results, thresholds.gate)
         if not several and is_long_offer(results, text):
             return _near_miss(source, results[0])
+        where = source.path or source.label
 
-        def check(lead: Detection) -> WordCheck | None:
-            if not has_measured_words(lead):
-                return None
-            return checked_words(detector, text, str(lead["expression"]))
+        def is_near_miss(part: str) -> bool:
+            return _is_near_miss(detector, part, source, thresholds)
 
+        changed = (
+            None
+            if several
+            else changed_in_offer(detector, results, text, where, is_near_miss)
+        )
+        if changed is not None:
+            near = _matched(source, results[0], NEAR_MISS)
+            return replace(near, candidates=changed[:1], words=changed[1])
+        check = _check_of(detector, text)
         return _from_results(source, results, several, (thresholds, check))
 
     def whole(detector: LicenseDetector) -> LicenseStatement | None:
@@ -400,7 +420,7 @@ def _read_text(
     if found is None:
         return LicenseStatement(source.label, MATCHED, NOT_READ, path=source.path)
     if found.outcome != NOTICE and not found.fragments:
-        return found
+        return _with_variant_above(found, text)
     return ask_detector(whole, declared=declared) or found
 
 
@@ -420,7 +440,7 @@ def read_statement(
     expression is that, canonical (``GPLv2`` is ``GPL-2.0``, with no variant);
     ``NONE`` is itself. A short value that names no licence (``BSD
     License``) is a statement with no match, when it is no file's text; so
-    is a longer one of one line that matches none.
+    is a longer one of one line that matches none, and one too long to match.
     Any other text is matched (:func:`_from_results`) under *thresholds*.
 
     *beside_stated* changes no reading: another statement names a licence,
@@ -444,8 +464,10 @@ def read_statement(
             variant_stated=value_variant_stated(classified.value),
             resolution=classified.resolution,
         )
-    if len(stripped) < _MIN_LICENSE_TEXT_LENGTH and not _TAG_RE.search(stripped):
-        outcome: Outcome = NO_MATCH if source.path is None else NOT_READ
+    too_long = matching_cap(stripped) is not None
+    is_short = len(stripped) < _MIN_LICENSE_TEXT_LENGTH
+    if too_long or (is_short and not _TAG_RE.search(stripped)):
+        outcome: Outcome = NO_MATCH if too_long != (source.path is None) else NOT_READ
         return LicenseStatement(
             source.label, READ, outcome, path=source.path, written=stripped
         )
@@ -463,18 +485,12 @@ __all__ = [
     "NOTICE",
     "NOT_READ",
     "NO_MATCH",
-    "NEAR_MISS_SIMILARITY",
-    "NOTICE_COVERAGE",
-    "NOTICE_SIMILARITY",
     "READ",
-    "RULED_THRESHOLDS",
-    "SCORE_GATE",
     "SEVERAL_TEXTS",
     "TIE",
     "LicenseStatement",
     "Method",
     "Outcome",
-    "ReadingThresholds",
     "StatementSource",
     "bare_id",
     "read_statement",

@@ -57,7 +57,7 @@ saw it.
   looks there, so a broken one there is not said with it): the
   `sys.path` of the running process differs between `loom` and `python -m
   pitloom`.
-- **Nothing of the current directory runs** (#000; 0.25.2 ran it). `-m` and
+- **Nothing of the current directory runs** (#955; 0.25.2 ran it). `-m` and
   `-c` put the current directory first on `sys.path`, so a `tempfile.py` there
   ran. Each interpreter is started in a new empty directory
   (`core/child_cwd.py`), and pipdeptree's own question to another one inherits
@@ -86,17 +86,17 @@ saw it.
   `WARNING:` says that no details are read there, never Pitloom's own instead. pipdeptree
   is asked to write UTF-8: its stderr is else in the locale's encoding, where a
   Windows path outside ASCII cannot be read back.
-- **Every run says which environment** (#000). One `INFO:` right after pipdeptree
+- **Every run says which environment** (#964). One `INFO:` right after pipdeptree
   answers, or before its failure: `environment-ambiguous` for another one, else a
   summary without a code, as Pitloom's own is what the rule gives and nothing is
   undecided. It does not claim that no other is active: `CONDA_PREFIX` may be, after
   a `VIRTUAL_ENV` that is Pitloom's own.
-- **An active environment that is not there** (#000). Pitloom ends the run with
+- **An active environment that is not there** (#975). Pitloom ends the run with
   `environment-unreadable` before it asks pipdeptree, which would describe
   `CONDA_PREFIX` or its own: not the one the user has active. A directory that is
   there without a Python (a conda one made without it) is still passed over, with
   a `WARNING:`.
-- **A second installed copy** (#000). pipdeptree (4.2.23) lists the first on the
+- **A second installed copy** (#975). pipdeptree (4.2.23) lists the first on the
   search path, of two in one directory the first `os.listdir()` gives, and says
   nothing with `--json` under any `--warn`. Each other copy gets a line
   (`say_other_copies`); it is no source outcome, as nothing failed. An

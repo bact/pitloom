@@ -109,7 +109,9 @@ jobs:
         run: |
           rc=0
           out=$(bash .selftest-action/scripts/action/pitloom-install.sh 2>&1) || rc=$?
-          echo "${out}"
+          # Logged, not run: the output holds the script's workflow commands.
+          stop_token="selftest-${RANDOM}${RANDOM}${RANDOM}"
+          printf '::stop-commands::%s\n%s\n::%s::\n' "${stop_token}" "${out}" "${stop_token}"
           [ "${rc}" -ne 0 ]
           printf '%s\n' "${out}" | grep -F "Installing pitloom==${COPY_VERSION}" > /dev/null
           printf '%s\n' "${out}" | grep -F "Cannot install pitloom==${COPY_VERSION}" > /dev/null

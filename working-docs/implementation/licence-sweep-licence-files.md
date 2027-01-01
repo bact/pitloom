@@ -21,7 +21,8 @@ reading by Pitloom's wheel route.
 
 ## D11: a wheel root, were its licence files read
 
-A wheel's own licence files give it no licence today. Two trials
+Written before slice 7.2f, when a wheel's own licence files gave it no licence
+(they do now). Two trials
 (`_sweep_wheels.py`) say what reading them would move; neither is a
 reading by Pitloom's wheel route.
 

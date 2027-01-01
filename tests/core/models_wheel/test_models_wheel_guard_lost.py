@@ -25,11 +25,9 @@ from typing import Any
 import pytest
 
 from pitloom.core import _models_wheel_guard as guard
-from pitloom.core._models_wheel_types import (
-    CloneCodeRefusedError,
-    DiscoveryTimeoutError,
-)
+from pitloom.core._models_wheel_types import CloneCodeRefusedError
 from pitloom.core.clone_mark import reading_remote_clone
+from pitloom.core.discovery_limit import DiscoveryTimeoutError
 
 pytestmark = pytest.mark.platform
 

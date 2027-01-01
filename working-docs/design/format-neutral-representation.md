@@ -1,12 +1,15 @@
 ---
 Created: 2026-02-21
-Last-Modified: 2026-11-05
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Format-neutral SBOM representation
+
+Status: the document model and its SPDX 3 output are built. No other serialiser
+is; the unchecked items of the [roadmap](#roadmap) below are open.
 
 ## Overview
 
@@ -55,6 +58,7 @@ class DocumentModel:
     creation_metadata: CreationMetadata  # who/what/when generated this document
     project: ProjectMetadata  # from read_pyproject() / read_setuptools()
     ai_models: list[AiModelMetadata]  # from read_ai_model()
+    # and, left out here: phantom dependencies, the acquired file, the Git state
 ```
 
 `DocumentModel` holds everything that *could* appear in any output format.

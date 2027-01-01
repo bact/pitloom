@@ -136,7 +136,7 @@ and two folder links to `.` making every walk endless. Decisions and fixes:
 - **The file list and the project metadata are an attack surface of their
   own**, apart from the model parsers of 3.1 and 3.2. Fix by confinement, not
   trust: an import-path guard, links removed after the checkout, credentials
-  scrubbed, build entries outside the clone dropped, and a 60 s cap.
+  scrubbed, build entries outside the clone dropped, and a time limit.
 - **The cap is cooperative.** It is a profile hook (`sys.setprofile`); it
   cannot stop a call blocked in C, and a library that swallows
   `BaseException` could outlive it. An exception raised into the thread from

@@ -12,7 +12,7 @@ See also: :mod:`pitloom.extract._license_detect` (their reading).
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from pathlib import PurePosixPath
 from typing import Final
 
@@ -83,6 +83,17 @@ _BUNDLED = re.compile(
 )
 
 
+#: What states the licence in a field of its own, beside others: no licence file.
+CITATION_CFF = "CITATION.cff"
+CODEMETA_JSON = "codemeta.json"
+
+
+def holds_the_licence(name: str) -> bool:
+    """Whether *name*, one of the licence sources read for a package, is a licence
+    file: unread, it leaves the licence open."""
+    return name.rsplit("/", 1)[-1] not in (CITATION_CFF, CODEMETA_JSON)
+
+
 def _is_sidecar(name: str) -> bool:
     """Whether *name* is that of a file stating the licence of one other file
     (``logo.png.license``, ``LICENSE.license``), not one named after a licence
@@ -117,9 +128,13 @@ def is_licence_file_name(path: str) -> bool:
 def is_of_the_package(listed: str) -> bool:
     """Whether the name of a file, as the package lists it, lets it be the
     package's own licence, not one of code it bundles nor a file that speaks
-    of others, or of one other file (``logo.png.license``)."""
+    of others, of one other file (``logo.png.license``) or about licences
+    (``LICENSE-HEADER``, ``license_report.md``; a name without a licence word,
+    ``report.txt``, does not say so)."""
     name = listed.rsplit("/", 1)[-1]
     if name.upper().startswith(_SPEAKS_OF_OTHERS) or _is_sidecar(name):
+        return False
+    if _LICENCE_NAME.match(name) and _ABOUT.search(name):
         return False
     return not _BUNDLED.search(listed)
 
@@ -132,29 +147,39 @@ def _by_spelling(names: Iterable[str]) -> dict[str, list[str]]:
     return by_key
 
 
-def pick_license_names(names: Iterable[str]) -> list[str]:
+def pick_license_names(names: Iterable[str], listed: Collection[str] = ()) -> list[str]:
     """The licence-file names among the root-level *names*, one per name
     whatever its case: ``LICENSE``, ``LICENSE.txt`` and their like in
     priority order, then the other licence files' names
     (:func:`is_licence_file_name`: ``LICENSE-APACHE``, ``LICENSE-MIT``,
     ``COPYING.LESSER``), sorted, but for one that is not the package's own
-    (:func:`is_of_the_package`). A nested name is none.
+    (:func:`is_of_the_package`). A nested name is none. One of *listed*, the
+    names the metadata lists as its licence files, needs no licence file's name
+    (``legal.txt``).
 
     When several names differ only in case (a case-sensitive file system or
-    an archive), the candidate's own spelling wins, else the first in plain
-    ``str`` order -- never the listing order."""
+    an archive), one *listed* wins, else the candidate's own spelling, else the
+    first in plain ``str`` order -- never the listing order."""
     by_key = _by_spelling(names)
     picked: list[str] = []
     for candidate in _PLAIN:
         matches = by_key.pop(candidate.lower(), None)
         if matches:
-            picked.append(candidate if candidate in matches else min(matches))
-    others = (min(by_key[key]) for key in sorted(by_key))
-    return picked + [
-        name
-        for name in others
-        if "/" not in name and is_licence_file_name(name) and is_of_the_package(name)
-    ]
+            ours = [name for name in matches if name in listed] or matches
+            picked.append(candidate if candidate in ours else min(ours))
+    for key in sorted(by_key):
+        ours = [name for name in by_key[key] if _is_picked(name, listed)]
+        if ours:
+            picked.append(min(ours, key=lambda name: (name not in listed, name)))
+    return picked
+
+
+def _is_picked(name: str, listed: Collection[str]) -> bool:
+    """Whether *name* is that of a licence file of the package, or one of
+    *listed* (:func:`pick_license_names`)."""
+    if "/" in name or not (name in listed or is_licence_file_name(name)):
+        return False
+    return is_of_the_package(name)
 
 
 def first_license_names(names: Sequence[str], limit: int) -> list[str]:

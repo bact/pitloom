@@ -26,8 +26,10 @@ See also: :mod:`pitloom.messages._sbom_validation_say` (what is said),
 from __future__ import annotations
 
 import errno
+import itertools
 import json
 import logging
+import re
 import traceback
 import warnings
 from collections.abc import Callable, Iterable, Iterator
@@ -81,6 +83,11 @@ _MACHINE_ERRNOS: Final = frozenset(
 #: What a mistake in a program raises; ``rdflib`` and ``jsonschema`` raise them
 #: too, on content they did not expect.
 _MISTAKES: Final = (AttributeError, NameError, TypeError)
+#: The ending :func:`_own_labels` adds to a label: a number no other run in this
+#: process has, then the document's, or ``merged``.
+_ENDING: Final = "-loom-{}-{}"
+_RUN_OF_ENDING: Final = re.compile(r"-loom-(?=([0-9]+)-)")
+_RUNS: Final = itertools.count(1)
 _OWN_PACKAGES: Final = ("pitloom", "spdx3_validate")
 
 
@@ -337,6 +344,50 @@ def _rules(core: Any, version: Any) -> tuple[Any, Any]:
     return validator, shapes
 
 
+def _unused_run(documents: Iterable[Any]) -> int:
+    """A number for :data:`_ENDING` that no text of *documents* has there, so
+    that an added ending can be told from what a document states."""
+    used = {
+        found[1]
+        for document in documents
+        for triple in document.graph
+        for term in triple
+        for found in _RUN_OF_ENDING.finditer(term)
+    }
+    return next(run for run in _RUNS if str(run) not in used)
+
+
+def _own_labels(graph: Any, ending: str) -> Any:
+    """A copy of *graph* with *ending* added to the label of each blank node.
+
+    ``pyshacl`` keeps the text of a blank node by its label and the address of
+    its graph, which Python gives to a later graph again. With labels that no
+    other graph has, a message never describes a node of another document, or of
+    one checked earlier in the process."""
+    # pylint: disable-next=import-outside-toplevel
+    from rdflib import BNode, Graph
+
+    def own(term: Any) -> Any:
+        return BNode(f"{term}{ending}") if isinstance(term, BNode) else term
+
+    copy = Graph(bind_namespaces="none")
+    for prefix, namespace in graph.namespaces():  # a message writes them
+        copy.bind(prefix, namespace)
+    for s, p, o in graph:
+        copy.add((own(s), p, own(o)))
+    return copy
+
+
+def _shape_texts(
+    core: Any, graph: Any, shapes: Any, version: Any, ending: str, alone: bool
+) -> Iterator[str]:
+    """What *shapes* find in *graph*, one document's (*alone*) or the merged one.
+    It is checked as :func:`_own_labels` of *ending*, and each text has the
+    labels *graph* has."""
+    for text in core.check_graph(_own_labels(graph, ending), shapes, version, alone):
+        yield text.replace(ending, "")
+
+
 def _schema_text(error: Any) -> str:
     """The text of a schema finding, as the validator words it."""
     said = error.message if isinstance(error.instance, str) else "Is not valid"
@@ -370,14 +421,19 @@ def validate_documents(
     def judge(source: str, kind: str, check: Callable[[], Iterable[str]]) -> None:
         findings.extend((source, kind, text) for text in _of_document(source, check))
 
-    for document in documents:
+    run = _unused_run(documents)
+    for number, document in enumerate(documents):
         judge(document.source, "schema", partial(schema_texts, document.data))
-        check = partial(core.check_graph, document.graph, shapes, version, True)
+        ending = _ENDING.format(run, number)
+        graph = document.graph
+        check = partial(_shape_texts, core, graph, shapes, version, ending, True)
         judge(document.source, "shacl", check)
     if check_merged and len(documents) > 1 and not findings:
+        # Joined on the labels as stated: documents that share one mean one node.
         merged = documents[0].graph
         for document in documents[1:]:
             merged += document.graph
-        check = partial(core.check_graph, merged, shapes, version, False)
+        ending = _ENDING.format(run, "merged")
+        check = partial(_shape_texts, core, merged, shapes, version, ending, False)
         judge("(merged)", "shacl", check)
     return findings

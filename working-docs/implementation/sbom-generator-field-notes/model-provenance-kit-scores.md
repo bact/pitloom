@@ -115,7 +115,12 @@ captures hold tiers 1 and 3 only. "Fine-tune" is
    (#780) does not catch the second: it reads `has_weight_signals`, which is
    about the scanned model and is `true` in both reports, while every
    reference score is `null`. `Reference` is a key of a claim, so an outcome
-   does not say which database was used either. Open as of 2026-12-30.
+   does not say which database was used either. Since 0.26.1 the second is
+   `no-reference` ([design](../../design/provenance-taxonomy/no-reference.md)).
+   The report alone cannot tell: with the database installed, a scan drops
+   every candidate under its threshold before it keeps the best three, so all
+   three can be uncompared while others were compared (seen with one
+   fingerprint installed: `gemma-2b`, 0.4207, was compared and not listed).
    Do: record what a negative result was searched in, and keep "compared and
    not found" apart from "nothing to compare with".
 

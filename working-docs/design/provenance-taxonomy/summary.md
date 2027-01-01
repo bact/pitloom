@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -90,8 +90,8 @@ after   "version": {"kind": "package-file", "location": "__version__", "method":
 
 ## Status
 
-As of 2026-12-29. Nothing is released; no release before step 9 ends.
-Every area writes the claim form, and every marker is at version 1.
+As of 2027-01-01: released in 0.26.0 (2026-12-30). Every area writes the
+claim form, and every marker is at version 1.
 0.26.0 reads no provenance form of 0.25.2 or earlier, the credential check
 included ([removal.md](wiring-step-9/removal.md#nothing-reads-0252)).
 
@@ -99,8 +99,8 @@ included ([removal.md](wiring-step-9/removal.md#nothing-reads-0252)).
 | --- | --- | --- |
 | Content facts, source outcomes, model readers, project metadata, dependencies, remote routes (2 to 6) | claim form | see each step's page |
 | Licences (7) | claim form; typed conflict record | see [licences.md](wiring-step-7/licences.md) |
-| Conflict, other records (8) | `conflict/1` (new shape) for metadata, dependencies, base models, licences and `loom merge`; `unification/1`, `enrichment/1`, `artifact-metadata/1`; one run-record scope per element | a record at the other ties (8.4) |
-| Final switch (9) | old form removed; ids by kind; markers to 1; schemas and term pages published | release 0.26.0 |
+| Conflict, other records (8) | `conflict/1` (new shape) for metadata, dependencies, base models, licences and `loom merge`; `unification/1`, `enrichment/1`, `artifact-metadata/1`; one run-record scope per element; for 0.26.1, a record at the other ties (8.4) | see [what remains](steps-8-and-9-remaining.md) |
+| Final switch (9) | old form removed; ids by kind; markers to 1; schemas and term pages published; released in 0.26.0 | see [what remains](steps-8-and-9-remaining.md) |
 
 Open, not checked here: the code of the tool-version warning and a check
 before the merge-made id (late rulings 1, 2); where the source-outcome text

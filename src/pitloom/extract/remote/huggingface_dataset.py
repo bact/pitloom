@@ -51,6 +51,7 @@ from pitloom.core.model_originators import originator_names
 from pitloom.core.purl import commit_hash
 from pitloom.core.source_metadata import model_cap
 from pitloom.enrich.readme import MODEL_CARD_MAX_BYTES, CardKind, read_card
+from pitloom.extract._license_outcomes import Unread
 from pitloom.extract.dataset.card import card_tags
 from pitloom.extract.dataset.licence import (
     HUB_CARD,
@@ -161,13 +162,11 @@ def _load_dataset_card(
     )
     if local_path is None:
         return None, {}
-    read = read_card(Path(local_path), HUB_DATASET_CARD, name=dataset_id)
+    unread: list[Unread] = []
+    read = read_card(Path(local_path), HUB_DATASET_CARD, name=dataset_id, unread=unread)
+    hub.outcomes.keep_card(("dataset", dataset_id), unread)
     if read is None:
         return None, {}
-    if read.malformed:
-        hub.outcomes.keep_malformed(
-            ("dataset", dataset_id), cm.SourceRef(label="README.md", kind=cm.KIND_CARD)
-        )
     return read.text, read.frontmatter or {}
 
 

@@ -21,10 +21,12 @@ from typing import Any
 from pitloom.core.internal_error import InternalError
 from pitloom.logging_config import once_path
 from pitloom.messages._emit import emit
+from pitloom.messages._field_tables import NO_LICENCE
 from pitloom.messages._over_cap import (
     BUDGET_NO_FIT_LINE,
     BUDGET_NO_KEY_LINE,
     COMPANION_NOT_READ,
+    COMPARISON_LINE,
     FILE_BUDGET_NO_FIT_LINE,
     FILE_BUDGET_NO_KEY_LINE,
     KEY_LINE,
@@ -36,6 +38,7 @@ from pitloom.messages._over_cap import (
     OVER_CAP_READER_FIELD_LIMIT,
     OVER_CAP_READER_MODEL_LIMIT,
     OVER_CAP_SIZE_NUMBER_LIMIT,
+    PACKAGE_COMPARISON_LINE,
     PACKAGE_KEY_LINE,
     READER_SETTINGS,
     Cap,
@@ -111,6 +114,12 @@ def _cap_line(
     return KEY_LINE, {"key": cap.subject, "name": where}
 
 
+def licence_cap_outcome(is_open: bool) -> str:
+    """What the line of a licence file over the size cap says was done; *is_open*:
+    with what it does to the licence of the package whose SBOM is made."""
+    return f"not read, {NO_LICENCE}" if is_open else "skipped"
+
+
 # One value per part of the line, then how often it is said.
 # pylint: disable-next=too-many-arguments
 def warn_over_cap(
@@ -168,6 +177,21 @@ def warn_over_cap(
     )
 
 
+def warn_over_comparison(
+    log: logging.Logger, cap: Cap, file: str, licence: str, *, package: str | None
+) -> None:
+    """The ``WARNING:`` (``[over-cap]``) that the texts of the licence *file*,
+    of the dependency *package* if any, were not compared with that of *licence*,
+    as it would take more characters than *cap* has."""
+    named: dict[str, Any] = {"file": file, "expression": licence, **cap.reason_values()}
+    line = COMPARISON_LINE
+    if package is not None:
+        line = PACKAGE_COMPARISON_LINE
+        named["package"] = package
+    once = f"over-cap:{cap.purpose}:{package}\n{once_path(file)}"
+    emit(log, OVER_CAP, logging.WARNING, line=line, once=once, **named)
+
+
 def warn_metadata_budget(
     log: logging.Logger, cap: Cap, where: str, keys: int | None
 ) -> None:
@@ -202,7 +226,11 @@ def warn_metadata_budget(
 
 
 def warn_archive_member_over_cap(
-    log: logging.Logger, cap: Cap, archive: str | Path, member: str
+    log: logging.Logger,
+    cap: Cap,
+    archive: str | Path,
+    member: str,
+    outcome: str = "skipped",
 ) -> None:
     """:func:`warn_over_cap` for one *member* of *archive*, ``once``: named
     ``<archive file name>:<member>``, never the archive's directory (a
@@ -213,6 +241,7 @@ def warn_archive_member_over_cap(
         log,
         cap,
         f"{Path(archive).name}:{member}",
+        outcome,
         once=True,
         key=f"{archive}:{member}",
     )

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-26
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -104,7 +104,13 @@ package too, `Kind: artifact-content`: a file the system refuses to read
 (`failed`, `dir-unlistable`), and, once for all of them, the files that the
 project of a Git URL lists from outside its repository (`refused`,
 `outside-project`; the `Source` is `files outside the project`,
-no path). The package then has [no hash](wheel-sbom.md#package-hash).
+no path). A file list that [was not read](allow-build.md#the-time-limit-on-file-discovery)
+within its limit, or whose process was ended, is one more (`failed`,
+`tool-failed`; the `Source` is `file list of the project`, the limit or the end
+in its `Note`): the package then lists no file, which does not say that it has
+none. In each case the package has [no hash](wheel-sbom.md#package-hash). An SBOM
+that `embed-wheel` makes has that last outcome too, beside the wheel's own files
+and the package's hash.
 
 A config or tokenizer file
 [beside a model on disk](ai-model-formats-companion-files.md#when-a-file-gives-nothing)
@@ -141,9 +147,10 @@ Source outcome/1: Source: tiny_savedmodel | Kind: artifact-content | Outcome: fa
 A run of the Model Provenance Kit (`--provenance-scan`, [Model Provenance
 Kit](model-provenance-kit.md)) that gave no claim of the model leaves one
 outcome, its `Source` the model file: `Outcome: inconclusive`, reason
-`no-match`, when the kit ran and its reference set holds no model the
-weights match; `Outcome: failed` when a run gave no report, reason
-`tool-failed` when it did not finish properly (stopped at the time limit,
+`no-reference`, when its scan compared no weights, as it had no reference to
+compare them with (its weight fingerprints are not installed), else `no-match`,
+when it confirmed no match; `Outcome: failed` when a run
+gave no report, reason `tool-failed` when it did not finish properly (stopped at the time limit,
 its output over the cap, exited with an error status, wrote nothing, broke
 off, or was left running after its kill) and `tool-incompatible` when it
 wrote output Pitloom cannot read as a report; its `Note` names each run and
@@ -161,6 +168,7 @@ run and the cause. Real output:
 
 ```text
 Source outcome/1: Source: model.safetensors | Kind: artifact-content | Outcome: inconclusive | Reason: no-match | Reason-Class: inconclusive | Note: cisco-ai-provenance-kit scan
+Source outcome/1: Source: model.safetensors | Kind: artifact-content | Outcome: inconclusive | Reason: no-reference | Reason-Class: inconclusive | Note: cisco-ai-provenance-kit scan
 Source outcome/1: Source: model.safetensors | Kind: artifact-content | Outcome: failed | Reason: tool-failed | Reason-Class: fault | Note: cisco-ai-provenance-kit scan: stopped at the time limit
 Source outcome/1: Source: model.safetensors | Kind: artifact-content | Outcome: refused | Reason: not-cached | Reason-Class: policy | Note: cisco-ai-provenance-kit compare: distilbert/distilgpt2 not in the local Hugging Face cache
 Source outcome/1: Source: model.gguf | Kind: artifact-content | Outcome: refused | Reason: tool-not-applicable | Reason-Class: unable | Note: cisco-ai-provenance-kit scan: the kit reads safetensors and PyTorch weights only, not gguf

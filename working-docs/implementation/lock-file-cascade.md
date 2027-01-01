@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-04
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -49,15 +49,15 @@ ordered cascade -- all six formats now registered in it.
 ## The cascade
 
 ```python
-_LockExtractor = Callable[[Path, str | None], list[str] | None]
-_LockHashExtractor = Callable[[Path, list[str]], dict[str, str] | None]
+_LockExtractor = Callable[[Path, str | None, Said], list[str] | None]
+_LockHashExtractor = Callable[[Path, list[str]], dict[str, LockedHash] | None]
 
 
 class _LockSource(NamedTuple):
     name: str
     extractor: _LockExtractor
     hash_extractor: _LockHashExtractor | None
-    method: str  # provenance `Method:` tag
+    method: str  # how it is read: gives the claim's source kind
     extra_pins: ExtraPinExtractor | None = None  # pins for the project's extras
 
 
@@ -77,13 +77,16 @@ def apply_locked_dependencies(metadata: ProjectMetadata, project_dir: Path) -> N
 ```
 
 Each `_LockSource` pairs a source name, an extractor matching the uniform
-`_LockExtractor` shape (`(project_dir, expected_name) -> list[str] | None`
-of exact-pin PEP 508 strings), and a provenance `Method` tag. Only
+`_LockExtractor` shape (`(project_dir, expected_name, said) -> list[str] |
+None` of exact-pin PEP 508 strings), and how it is read (`method`: a claim's
+`lock-file` or `pin-file` kind). *said* is the memo of one run, so that a
+line is said once; a lock with an extras pass takes it (`_with_memo()`). Only
 `uv.lock`'s own extractor uses *expected_name* (to disambiguate a shared
 workspace lock's multiple local package entries without re-reading
-`pyproject.toml` a second time); `pylock.toml`'s, `poetry.lock`'s, `pdm.lock`'s,
-and `Pipfile.lock`'s extractors keep their simpler, single-`project_dir`
-signature and are wrapped with `_ignore_expected_name()` when registered
+`pyproject.toml` a second time); `pylock.toml`'s and
+`Pipfile.lock`'s extractors keep their simpler, single-`project_dir`
+signature and are wrapped with `_ignore_expected_name()`, `poetry.lock`'s and
+`pdm.lock`'s with `_with_memo()`, when registered
 in `_LOCK_SOURCES` above, rather than widening every format's own
 signature for a need only one of them has. `apply_locked_dependencies()`
 tries each extractor-bearing entry in priority order (highest first) and
@@ -248,10 +251,8 @@ The cascade ranks an earlier result the same way
 provenance string is still the one recorded with it
 (`ProjectMetadata.stated_lock_origin`), else, for a caller that set or
 changed the entry, by the source of its first claim; no entry is no
-earlier result. A caller's text that holds no claim is still parsed for
-its `Source`, until such text is refused
-([removal.md](../design/provenance-taxonomy/wiring-step-9/removal.md),
-14.1c).
+earlier result. A caller's entry that is text, or that names no lock
+source, is refused (`claim-invalid/entry`).
 
 ## Adding a new format to the cascade
 

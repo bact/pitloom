@@ -204,5 +204,5 @@ the 60 s); the third is still a clock test.
 - Whether a 35 s standing cost on three macOS tests should be fixed (the server
   name lookup, if hypothesis 1 holds) before or after the flaky test.
 - Whether `fail-fast: true` should cancel the other legs when the failing test
-  is a time assertion on a leg known to stall. The policy page has not
-  discussed this.
+  is a time assertion on a leg known to stall. Settled on 2027-01-01: it is off
+  in `test.yml`, whatever the failing test.

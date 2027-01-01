@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 Created: 2026-11-15
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-31
 -->
 
 # Credentials: detect, warn or refuse, never rewrite
@@ -275,7 +275,7 @@ Never rewrite persisted data automatically.
   recursion. Add a 1 MiB timing test per scan.
 - The detector reports a JSON path, the masked value and a fingerprint of
   the exact serialised string. It never puts the raw URL in an exception
-  text, `args` or `__cause__` (Hatchling prints a raw traceback).
+  text, `args` or `__cause__` (a library caller's traceback is raw).
 
 ## Override
 

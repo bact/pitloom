@@ -3,9 +3,9 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""A tab, CR or LF where it hides a URL's credential from the masker.
+"""White space where it hides a URL's credential from the masker.
 
-A URL parser deletes these three wherever they stand
+A URL parser deletes a tab, CR or LF wherever they stand
 (:func:`~pitloom.core.url_masking._normalise.normalised`, the detector's
 reading of a value), so ``https:/\\t/u:p@h`` and ``?tok\\nen=T`` hold a
 credential. The masker reads whole messages too, where a line break is the
@@ -13,8 +13,11 @@ text's own: only one in a separator, or in the name of a parameter named
 like a secret or right after its ``=``, is dropped, so a drop hides no
 credential the text shows (``?a\\ntoken=T``).
 
-See also: :mod:`pitloom.core.url_masking._mask` (its caller). Standard
-library only.
+Any other white space in a separator (``https:/ /u:p@h``) is dropped by both
+where the text after it is a URL's: see :func:`without_separator_spaces`.
+
+See also: :mod:`pitloom.core.url_masking._mask` and
+:mod:`pitloom.core.url_masking._normalise` (its callers). Standard library only.
 """
 
 from __future__ import annotations
@@ -24,14 +27,21 @@ from typing import Final
 
 from pitloom.core.url_masking._params import is_secret_name
 
-__all__ = ["SPACE", "without_spaces", "without_url_spaces", "without_value_spaces"]
+__all__ = [
+    "SPACE",
+    "without_separator_spaces",
+    "without_spaces",
+    "without_url_spaces",
+    "without_value_spaces",
+]
 
 #: What follows the backslash of a tab, CR or LF written as an escape
 #: (JSON or ``ascii()``).
 _LETTER = r"(?:[tnr]|u000[9aAdD]|x0[9aAdD])"
 #: A tab, CR or LF, raw or escaped once or more. No run of backslashes is
 #: tried again from its middle, so a search is linear.
-SPACE = rf"(?:[\t\r\n]|(?<!\\)\\+{_LETTER})"
+_ESCAPED = rf"(?<!\\)\\+{_LETTER}"
+SPACE = rf"(?:[\t\r\n]|{_ESCAPED})"
 _SPACE_RE: Final = re.compile(SPACE)
 #: A parameter's name, one in it or not.
 _NAME = r"[?&;#](?P<name>[\w.%+\[\]\\\t\r\n-]*)="
@@ -45,6 +55,59 @@ _PLACE_RE: Final = re.compile(
     rf"|{_NAME}(?:{SPACE})*"
 )
 _VALUE_RE: Final = re.compile(rf"{_NAME}[\t\r\n]+(?=\S)")
+#: A separator with white space in it.
+_SPACED_RE: Final = re.compile(r":(?:\s+[/\\]\s*|\s*[/\\]\s+)[/\\]")
+#: The scheme and the separator of a URL, white space in it or not, and what
+#: may be its user information. The scheme is the last part of its word: an
+#: element's id stands before the one of a name in it (``AIPackage-https:``).
+_SEPARATOR_RE: Final = re.compile(
+    r"(?<![\w+.-])(?:[\w+.-]*(?<![A-Za-z0-9]))?(?P<scheme>[A-Za-z0-9]+)"
+    r"(?P<mark>:(?:\s*[/\\]){2,})"
+    rf"(?:(?P<user>(?:[^/\\@?#]|{_ESCAPED})*)(?=@))?"
+)
+#: The schemes of an address of the web, of a file transfer or of a repository.
+_KNOWN_SCHEME_RE: Final = re.compile(r"https?|s?ftps?|ssh|git|svn|wss?", re.IGNORECASE)
+
+
+def _states_user(user: str, *, known: bool) -> bool:
+    """Whether *user*, what stands between a separator and an ``@``, is a user
+    information: a first word that is a pair with a colon (no host and port of
+    a longer text), or one word right before the ``@``, after a *known* scheme;
+    after another, a pair in one word (``Team: // Ann (@ann)`` holds none).
+    A tab or a line break in it is none, as both readers drop it there."""
+    user = _SPACE_RE.sub("", user)
+    first, *others = user.split() or [""]
+    more = bool(others) or user[-1:].isspace()
+    secret = first.partition(":")[2]
+    if not known:
+        return bool(secret) and not more
+    # Digits, a mark of the text after them or not, are a port.
+    port = not secret.rstrip(",;.)").strip("0123456789")
+    return not port if more else bool(first)
+
+
+def _joined_separator(found: re.Match[str]) -> str:
+    """The start of a URL *found*, no white space in its separator when it
+    states a user (:func:`_states_user`) or, after a known scheme, when what
+    follows can state none (a host and a path or a query); else as written.
+    One letter is a drive, no scheme, as the masker reads it."""
+    if len(found["scheme"]) == 1:
+        return found[0]
+    known = _KNOWN_SCHEME_RE.fullmatch(found["scheme"]) is not None
+    user = found["user"]
+    if not (known if user is None else _states_user(user, known=known)):
+        return found[0]
+    before = found[0][: found.start("mark") - found.start()]
+    return f"{before}{''.join(found['mark'].split())}{user or ''}"
+
+
+def without_separator_spaces(text: str) -> str:
+    """*text* without the white space in the separator of each URL
+    (:func:`_joined_separator`): a client drops no such space, but what
+    follows is a credential all the same. The time is linear in *text*."""
+    if _SPACED_RE.search(text) is None:
+        return text
+    return _SEPARATOR_RE.sub(_joined_separator, text)
 
 
 def _without_name_spaces(found: re.Match[str]) -> str:

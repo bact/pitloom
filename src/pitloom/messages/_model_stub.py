@@ -117,6 +117,14 @@ LIBRARY_UNUSABLE_CONTENT_LINE: Final = Line(
     template="required library failed to import: %(module)s: %(error)s; "
     "content types from file extensions; reinstall %(requirement)s",
 )
+#: magika raising on the content of files, under any detector that runs it:
+#: one line per scan.
+LIBRARY_UNUSABLE_FILES_LINE: Final = Line(
+    level="WARNING",
+    template="required library failed on file content: %(module)s: %(error)s; "
+    "content types from file extensions: %(files)s",
+    since="0.26.1",
+)
 #: poetry-core, a dependency of Pitloom, without the functions Pitloom calls.
 LIBRARY_API_LINE: Final = Line(
     level="WARNING",
@@ -132,10 +140,12 @@ LIBRARY_UNUSABLE: Final = Message(
         LIBRARY_UNUSABLE_ERROR_LINE,
         LIBRARY_UNUSABLE_CONTENT_LINE,
         LIBRARY_API_LINE,
+        LIBRARY_UNUSABLE_FILES_LINE,
     ),
     summary="A library Pitloom needs for a step is installed but fails to "
     "import: a broken or partial install, a library it needs in turn missing, "
-    "or a build for another Python or platform. The API line (since 0.25.0) "
+    "a build for another Python or platform, or magika failing to start or "
+    "on a file. The API line (since 0.25.0) "
     "is poetry-core, which Pitloom depends on, installed at a release that "
     "moved a function Pitloom calls.",
     did="For a model file, listed the model by its file, format and hashes only "
@@ -143,7 +153,8 @@ LIBRARY_UNUSABLE: Final = Message(
     "any other step, did not run it: no SBOM of a Hugging Face model, no "
     "validation, no SBOM with magika content types (method magika); with "
     "method auto, every file's content type from its extension, said once per "
-    "process. Without poetry-core's API, read no [tool.poetry] dependency "
+    "process; a file magika failed on, with either method, has the type of its "
+    "extension, or none. Without poetry-core's API, read no [tool.poetry] dependency "
     "table, said once per process. Installed nothing.",
     effect="thinner",
     actor="user",

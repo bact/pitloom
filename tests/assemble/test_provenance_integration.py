@@ -88,10 +88,8 @@ def test_all_native_construct_types_present() -> None:
     assert "simplelicensing_LicenseExpression" in types
 
 
-def test_a_model_cards_own_license_is_declared_whatever_the_method() -> None:
-    """The model card is the model's own statement: hasDeclaredLicense, even
-    though a detection method read it (only a third-party record is
-    concluded)."""
+def test_a_model_cards_own_license_is_declared_and_concluded() -> None:
+    """The model card is the model's own statement, and its only one."""
     graph, _ = _load_graph(_build_integrated_model())
     ai_pkgs = [e for e in graph if e.get("type") == "ai_AIPackage"]
     assert len(ai_pkgs) == 2, "expected derived + base model packages"
@@ -100,13 +98,18 @@ def test_a_model_cards_own_license_is_declared_whatever_the_method() -> None:
     )
 
     rels = [e for e in graph if e.get("type") == "Relationship"]
-    (declared,) = [
-        r
-        for r in rels
-        if r.get("relationshipType") in ("hasDeclaredLicense", "hasConcludedLicense")
-        and r.get("from") == derived_pkg["spdxId"]
-    ]
+    concluded, declared = sorted(
+        (
+            r
+            for r in rels
+            if r.get("relationshipType", "").endswith("License")
+            and r.get("from") == derived_pkg["spdxId"]
+        ),
+        key=lambda r: str(r["relationshipType"]),
+    )
+    assert concluded["relationshipType"] == "hasConcludedLicense"
     assert declared["relationshipType"] == "hasDeclaredLicense"
+    assert concluded["to"] == declared["to"]
 
     license_id = declared["to"][0]
     license_elems = [

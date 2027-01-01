@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-24
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -228,8 +228,8 @@ model, which `ai_AIPackage` has no property for.
   on-device training inputs and an updatable flag, and
   named entry points (a name, its inputs and outputs, a default), on
   `ai_AIPackage`; it would serve FG-37's signatures too.
-- **Pitloom today**: the properties `states`, `training_inputs`,
-  `is_updatable`, `functions` and `default_function_name` in the
+- **Pitloom today**: the properties `state`, `training_input`,
+  `is_updatable`, `function` and `default_function_name` in the
   artifact-metadata annotation, each with its claim;
   `ai_informationAboutApplication` holds the top level's inputs and
   outputs, else the default function's.

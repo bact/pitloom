@@ -1,18 +1,28 @@
-# released-lines 0.26.0
+# released-lines 0.26.1
 access-denied	ERROR	URL=%(url)s: access denied: %(failure)s; not read
 access-denied	WARNING	URL=%(url)s: access denied: %(failure)s; %(outcome)s
 archive-member-conflict	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: also a directory of other entries; not copied
 archive-member-conflict	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: also a directory of other entries; not listed
 archive-member-conflict	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: overwritten by later entry %(later_member)s; not copied
 archive-member-conflict	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: overwritten by later entry %(later_member)s; not listed
+archive-member-conflict	WARNING	ARCHIVE=%(archive)s: also a directory of other entries: %(more)s more; not copied
+archive-member-conflict	WARNING	ARCHIVE=%(archive)s: also a directory of other entries: %(more)s more; not listed
 archive-member-conflict	WARNING	ARCHIVE=%(archive)s: members share a project path (%(project_paths)s); they would share one ID registry key
+archive-member-conflict	WARNING	ARCHIVE=%(archive)s: overwritten by a later entry: %(more)s more; not copied
+archive-member-conflict	WARNING	ARCHIVE=%(archive)s: overwritten by a later entry: %(more)s more; not listed
 archive-member-invalid	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: directory entry carries data; not copied
 archive-member-invalid	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: directory entry carries data; not listed
 archive-member-invalid	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: non-conforming name; copied as %(install_name)s
 archive-member-invalid	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: non-conforming name; listed as %(install_name)s
+archive-member-invalid	WARNING	ARCHIVE=%(archive)s: directory entry carries data: %(more)s more; not copied
+archive-member-invalid	WARNING	ARCHIVE=%(archive)s: directory entry carries data: %(more)s more; not listed
+archive-member-invalid	WARNING	ARCHIVE=%(archive)s: non-conforming name: %(more)s more; each copied under its install name
+archive-member-invalid	WARNING	ARCHIVE=%(archive)s: non-conforming name: %(more)s more; each listed under its install name
 archive-member-unsafe	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: no safe install location; not copied
 archive-member-unsafe	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: no safe install location; not listed
 archive-member-unsafe	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: resolves outside the extraction directory; not copied
+archive-member-unsafe	WARNING	ARCHIVE=%(archive)s: no safe install location: %(more)s more; not copied
+archive-member-unsafe	WARNING	ARCHIVE=%(archive)s: no safe install location: %(more)s more; not listed
 author-ambiguous	INFO	AUTHOR=%(authors)s: read as one author; it may list several
 author-ambiguous	WARNING	AUTHOR=%(authors)s: split into %(entry_count)s next to an address; a name field is never cut between names
 author-ambiguous	WARNING	AUTHOR_EMAIL=%(authors)s: split into %(entry_count)s on ',' or ';'; an address field cannot tell a list from one name holding a comma
@@ -51,6 +61,9 @@ caller-info-unreadable	WARNING	loom SDK: caller info not determined: %(failure)s
 caller-info-unreadable	WARNING	loom SDK: caller script path not determined: %(failure)s | Field(s) affected (skipped): caller_script_path
 card-malformed	WARNING	FILE=%(file)s: %(card)s frontmatter is not valid YAML; %(failure)s
 card-malformed	WARNING	FILE=%(file)s: %(card)s frontmatter not parsed; %(failure)s
+card-malformed	WARNING	FILE=%(file)s: %(card)s is a Git LFS pointer; not read
+card-malformed	WARNING	FILE=%(file)s: %(card)s is not UTF-8 text; not read
+card-malformed	WARNING	FILE=%(file)s: model card %(field)s is not a text; not read
 card-malformed	WARNING	FILE=%(file)s: model card base_model is neither a text nor a list; no base model read from it
 card-malformed	WARNING	FILE=%(file)s: model card base_model lists %(number)s item(s) that are no text; left out
 card-malformed	WARNING	FILE=%(file)s: model card base_model_relation is not a text; no relation read from it
@@ -107,6 +120,7 @@ credentials-unsafe/refused	ERROR	URL=%(url)s: holds a credential (%(element)s %(
 credentials-unsafe/refused	ERROR	URL=%(url)s: holds a credential (%(element)s %(pointer)s, %(fingerprint)s); remove it from the source, or accept this value with %(option)s %(fingerprint)s
 credentials-unsafe/refused	ERROR	URL=%(url)s: holds a credential (%(element)s %(pointer)s, %(fingerprint)s); remove it from the source, or accept this value with ConfigOverrides.credentials=CredentialPolicy(accepted=["%(fingerprint)s"])
 credentials-unsafe/refused	ERROR	URL=%(url)s: holds a credential (%(element)s %(pointer)s, %(fingerprint)s); remove it from the source, or accept this value with credentials=CredentialPolicy(accepted=["%(fingerprint)s"])
+credentials-unsafe/refused	ERROR	file names that hold a credential: %(more)s more; none accepted
 credentials-unsafe/registry	ERROR	URL=%(url)s: holds user information, a secret query value or an access token, or a query nested or encoded too deeply to read; ID registry file %(path)s is not loaded; remove the entry
 credentials-unsafe/registry	ERROR	URL=%(url)s: holds user information, a secret query value or an access token, or a query nested or encoded too deeply to read; an ID registry key is stored as written, so it is refused
 credentials-unsafe/registry	ERROR	URL=%(url)s: holds user information, a secret query value or an access token, or a query nested or encoded too deeply to read; an ID registry namespace is stored as written, so it is refused
@@ -118,6 +132,7 @@ credentials-unsafe/written	WARNING	URL=%(url)s: holds a credential (%(element)s 
 credentials-unsafe/written	WARNING	URL=%(url)s: holds a credential (%(element)s %(pointer)s, %(fingerprint)s); the SBOM states it as written; remove it from the source, or refuse such values with ConfigOverrides.credentials=CredentialPolicy(refuse=True)
 credentials-unsafe/written	WARNING	URL=%(url)s: holds a credential (%(element)s %(pointer)s, %(fingerprint)s); the SBOM states it as written; remove it from the source, or refuse such values with [tool.pitloom] %(setting)s = "refuse"
 credentials-unsafe/written	WARNING	URL=%(url)s: holds a credential (%(element)s %(pointer)s, %(fingerprint)s); the SBOM states it as written; remove it from the source, or refuse such values with credentials=CredentialPolicy(refuse=True)
+credentials-unsafe/written	WARNING	file names that hold a credential: %(more)s more; the SBOM states each as written
 dataset-conflict	WARNING	FILE=%(file)s DATASET=%(dataset)s FIELD=%(dataset_field)s: references differ; kept the first
 dataset-conflict	WARNING	MODEL=%(model)s DATASET=%(dataset)s FIELD=%(dataset_field)s: references differ; kept the first
 dataset-conflict/spelling	INFO	DATASET=%(dataset)s: %(dataset_spelling)s names it too; kept the first spelling
@@ -139,6 +154,7 @@ dependency-pin-conflict	WARNING	PACKAGE=%(package)s: lock and declared exact pin
 dependency-pin-conflict	WARNING	PACKAGE=%(package)s: locked version does not satisfy the declared constraint after its placeholder pin gave way; kept the locked %(kept)s, dropped the declared %(dropped)s
 dependency-pin-conflict	WARNING	PACKAGE=%(package)s: locked version does not satisfy the declared constraint; kept the locked %(kept)s, dropped the declared %(dropped)s
 dependency-pin-conflict/marker	INFO	PACKAGE=%(package)s: the environment marker of its declared exact pin is false here; kept the locked %(kept)s, dropped the declared %(dropped)s
+dependency-pin-conflict/not-locked	WARNING	PACKAGE=%(package)s: installed version is none of the several the lock holds, %(locked_versions)s; not used, dropped the installed %(dropped)s
 dependency-pin-conflict/placeholder	INFO	FILE=%(file)s PACKAGE=%(package)s: locked pin states no version; dropped the locked %(dropped)s
 dependency-pin-conflict/placeholder	INFO	PACKAGE=%(package)s: declared placeholder pin states no version; dropped the declared %(dropped)s
 dependency-pin-conflict/placeholder	INFO	PACKAGE=%(package)s: declared placeholder pin states no version; kept the declared %(kept)s, dropped the declared %(dropped)s
@@ -165,16 +181,23 @@ download-network-failed/pypi-metadata	WARNING	URL=%(url)s: no answer to %(limit)
 download-timeout	ERROR	URL=%(url)s: no complete answer within %(duration)s; not read
 download-timeout	ERROR	git %(command)s did not finish within %(duration)s; stopped
 download-timeout	WARNING	URL=%(url)s: no complete answer within %(duration)s; %(outcome)s
+dynamic-field-needs-build	WARNING	FILE=%(file)s: Hatchling version source %(value)s is not resolved without --allow-build; version not recorded
+dynamic-field-needs-build	WARNING	FILE=%(file)s: Hatchling version source %(value)s is not resolved without BuildOptions.allow; version not recorded
 dynamic-field-needs-build	WARNING	FILE=%(file)s: PDM version source %(value)s is not resolvable without running project code; version not recorded
+dynamic-field-needs-build	WARNING	FILE=%(file)s: PDM version source %(value)s is not resolved without --allow-build, as it can take time without end; version not recorded
 dynamic-field-needs-build	WARNING	FILE=%(file)s: PDM version source %(value)s is not resolved without --allow-build, as it runs code of the project; version not recorded
+dynamic-field-needs-build	WARNING	FILE=%(file)s: PDM version source %(value)s is not resolved without BuildOptions.allow, as it can take time without end; version not recorded
 dynamic-field-needs-build	WARNING	FILE=%(file)s: PDM version source %(value)s is not resolved without BuildOptions.allow, as it runs code of the project; version not recorded
+dynamic-field-needs-build	WARNING	FILE=%(file)s: PDM version source %(value)s is not resolved, as it can take time without end; version not recorded
 dynamic-field-needs-build	WARNING	FILE=%(file)s: dynamic %(metadata_fields)s not resolved without PKG-INFO; skipped
-dynamic-field-needs-build	WARNING	FILE=%(file)s: dynamic version (%(field)s) not read without a build; the SBOM states none, one of a built wheel does
+dynamic-field-needs-build	WARNING	FILE=%(file)s: dynamic version (%(field)s) not read without a build; the SBOM states none, the SBOM of a built wheel may
 dynamic-field-unusable	WARNING	FILE=%(file)s: Flit dynamic metadata not resolved; %(failure)s
+dynamic-field-unusable	WARNING	FILE=%(file)s: Hatchling dynamic version not resolved; %(failure)s
 dynamic-field-unusable	WARNING	FILE=%(file)s: PDM dynamic version not resolved; %(failure)s
 environment-ambiguous	INFO	FILE=%(file)s: Python of the active environment, not the one Pitloom runs in; the active environment is described
 environment-unreadable	ERROR	DIR=%(dir)s: CONDA_PREFIX names it as the active environment, but %(why)s; no environment described
 environment-unreadable	ERROR	DIR=%(dir)s: VIRTUAL_ENV names it as the active environment, but %(why)s; no environment described
+environment-unreadable	ERROR	FILE=%(file)s: no answer within %(duration)s, the environment-listing limit; no environment described
 environment-unreadable	ERROR	could not run pipdeptree; %(failure)s
 environment-unreadable	ERROR	pipdeptree exited with code %(exit_code)s; last output: %(output)s
 environment-unreadable	ERROR	pipdeptree is not installed in the Python that runs Pitloom; install it there (pip install pipdeptree)
@@ -217,10 +240,14 @@ file-discovery-needs-build	WARNING	DIR=%(dir)s: no static %(discoverer)s config 
 file-discovery-needs-build	WARNING	DIR=%(dir)s: no static %(discoverer)s config resolvable; Hatchling heuristic used, file list may be inaccurate
 file-discovery-needs-build	WARNING	DIR=%(dir)s: no static version for [tool.flit.external-data] without running the module; external-data files left out
 file-discovery-needs-build	WARNING	DIR=%(dir)s: setup.py passes %(kwargs)s imperatively; file list read from static config may be incomplete
+file-discovery-unsafe	WARNING	DIR=%(dir)s: no process to match its patterns in, so no time limit on them; %(error)s
+file-discovery-unusable	INFO	DIR=%(dir)s: no file found by reading the project; its build may add some
 file-discovery-unusable	WARNING	DIR=%(dir)s: %(discoverer)s file discovery failed; %(error)s
 file-discovery-unusable	WARNING	DIR=%(dir)s: %(discoverer)s static config failed introspection and no [project] table; file discovery unsupported
 file-discovery-unusable	WARNING	DIR=%(dir)s: file discovery failed and no [project] table; file discovery unsupported
 file-discovery-unusable	WARNING	DIR=%(dir)s: file discovery failed; Hatchling heuristic used, file list may be inaccurate
+file-discovery-unusable	WARNING	DIR=%(dir)s: file list not read; %(error)s
+file-discovery-unusable	WARNING	DIR=%(dir)s: license-files patterns not checked; %(error)s
 file-discovery-unusable	WARNING	DIR=%(dir)s: setuptools package auto-discovery is ambiguous; %(error)s
 file-unreadable	ERROR	DIR=%(dir)s: could not read %(use)s; %(failure)s
 file-unreadable	ERROR	FILE=%(file)s: could not read %(use)s; %(failure)s
@@ -229,6 +256,7 @@ file-unreadable	WARNING	DIR=%(dir)s: could not read %(use)s; %(failure)s
 file-unreadable	WARNING	FILE=%(file)s: could not read %(use)s; %(failure)s
 file-unreadable	WARNING	FILE=%(file)s: could not read for %(field)s; %(failure)s
 file-unreadable	WARNING	FILE=%(file)s: could not read for file scanning; %(failure)s; the package gets no hash
+file-unreadable	WARNING	FILE=%(file)s: could not read the licence file; %(failure)s; so Pitloom concludes no licence
 file-unreadable	WARNING	FORMAT=%(format)s FILE=%(file)s: could not read header; %(failure)s
 file-unreadable/linked-hub-repo	ERROR	DIR=%(dir)s: in a Hugging Face cache whose repository directory or blobs/ is a link; its cache files not hashed; scan the model by its real path
 file-unreadable/linked-hub-repo	WARNING	DIR=%(dir)s: in a Hugging Face cache whose repository directory or blobs/ is a link; its cache files not hashed; scan the model by its real path
@@ -252,6 +280,7 @@ file-unwritable	ERROR	FILE=%(file)s: could not write %(use)s; %(failure)s
 file-unwritable	WARNING	FILE=%(file)s: could not write %(use)s; %(failure)s
 file-unwritable/mode	WARNING	FILE=%(file)s: file mode not restored; %(failure)s
 fragment-conflict	WARNING	Merge: ELEMENT=%(spdx_id)s: %(property)s differs; kept %(kept)s, dropped %(dropped)s
+fragment-conflict	WARNING	Merge: ELEMENT=%(spdx_id)s: %(property)s does not tell which of %(number)s commits is meant; the swhid of each kept, the first %(kept)s
 fragment-conflict	WARNING	Merge: ELEMENT=%(spdx_id)s: %(property)s key %(entry_key)s differs; kept %(kept)s, dropped %(dropped)s
 fragment-conflict/run-record	INFO	Merge: ELEMENT=%(spdx_id)s: one of %(number)s element(s) in the scopes of run records that differ, or taken out of a scope by an earlier merge; now in no scope, any value a default stood for has an entry of its own
 fragment-conflict/run-record	INFO	Merge: ELEMENT=%(spdx_id)s: one of %(number)s element(s) in the scopes of run records that differ; now in no scope, no entry written for some of their values: their defaults hold words this version does not know
@@ -330,6 +359,7 @@ hyperparameter-conflict	WARNING	FORMAT=%(format)s FILE=%(file)s: hyperparameter 
 index-path-no-effect	WARNING	ID registry: PATH %(path)s is under a skipped directory name (%(name)s); not indexed
 input-not-found	ERROR	%(input)s not found: %(path)s
 input-not-found	ERROR	%(input)s not found: %(path)s is not a directory
+input-not-found	ERROR	%(input)s not found: %(path)s is not a directory or an sdist archive
 input-not-found	ERROR	%(input)s not found: %(path)s is not a file
 input-not-found	ERROR	file %(path)s in the repository at that branch is a symbolic link; links are not followed
 input-not-found	ERROR	no JSON fragment file in %(path)s
@@ -354,7 +384,9 @@ installed-metadata-unusable	WARNING	DIR=%(dir)s: %(entry)s declares name %(name)
 installed-metadata-unusable	WARNING	DIR=%(dir)s: %(entry)s declares no name; ignored
 installed-metadata-unusable	WARNING	DIR=%(dir)s: %(entry)s has no %(file)s; ignored
 installed-metadata-unusable	WARNING	DIR=%(dir)s: %(entry)s is damaged, its name cannot be read; ignored
-installed-metadata-unusable	WARNING	DIR=%(dir)s: the installed metadata of %(package)s declares name %(name)s, not the dependency's; ignored
+installed-metadata-unusable/name	WARNING	DIR=%(dir)s: named for %(in_folder)s, its metadata states %(in_metadata)s; nothing is taken for %(package)s
+installed-metadata-unusable/name	WARNING	DIR=%(dir)s: named for %(in_folder)s, its metadata states %(in_metadata)s; only the version is taken, for %(package)s
+installed-metadata-unusable/name	WARNING	DIR=%(dir)s: named for %(in_folder)s, its metadata states %(in_metadata)s; which of the two is installed is not known
 installed-metadata-unusable/package	WARNING	FILE=%(file)s: list of installed files: %(why)s; the package is kept without its licence files
 installed-metadata-unusable/package	WARNING	FILE=%(file)s: metadata of an installed package: %(why)s; the package is kept without a licence or authors from it
 installed-metadata-unusable/package	WARNING	FILE=%(file)s: metadata of an installed package: %(why)s; the package is kept without a version, licence or authors from it
@@ -383,6 +415,7 @@ library-missing	WARNING	required library not installed: %(module)s; install %(re
 library-unusable	ERROR	required library failed to import: %(module)s: %(error)s; reinstall %(requirement)s
 library-unusable	WARNING	FORMAT=%(format)s FILE=%(file)s: required library failed to import: %(error)s; reinstall %(requirement)s
 library-unusable	WARNING	required library API not found: poetry-core: %(error)s; Poetry dependency tables not read; reinstall Pitloom
+library-unusable	WARNING	required library failed on file content: %(module)s: %(error)s; content types from file extensions: %(files)s
 library-unusable	WARNING	required library failed to import: %(module)s: %(error)s; content types from file extensions; reinstall %(requirement)s
 library-unusable/hatchling	ERROR	Hatchling %(version)s cannot embed an SBOM (PEP 770 needs %(minimum_version)s or later); upgrade Hatchling
 library-unusable/hatchling	ERROR	Hatchling version unknown (no package metadata found); PEP 770 needs %(minimum_version)s or later, reinstall Hatchling
@@ -392,29 +425,48 @@ license-ambiguous	WARNING	CLASSIFIERS=%(classifiers)s: several licence classifie
 license-ambiguous/custom-text	INFO	FILE=%(file)s: no known licence's text; declared as %(expression)s
 license-ambiguous/custom-text	INFO	FILE=%(file)s: no known licence's text; declared as %(expression)s, none concluded
 license-ambiguous/custom-text	INFO	FILE=%(file)s: no known licence's text; none read from it, and none concluded beside %(expression)s
+license-ambiguous/custom-text	WARNING	FILE=%(file)s: no known licence's text; none read from it, and none concluded beside %(expression)s
 license-ambiguous/family	INFO	ARCHIVE=%(archive)s: %(field)s: %(license)s names only a family of licences; used %(expression)s, a licence of it, from another source
 license-ambiguous/family	INFO	DIR=%(dir)s: %(field)s: %(license)s names only a family of licences; used %(expression)s, a licence of it, from another source
 license-ambiguous/family	INFO	FILE=%(file)s DATASET=%(dataset)s FIELD=%(dataset_field)s: %(license)s names only a family of licences; used %(expression)s, a licence of it, from another source
 license-ambiguous/family	INFO	MODEL=%(model)s DATASET=%(dataset)s FIELD=%(dataset_field)s: %(license)s names only a family of licences; used %(expression)s, a licence of it, from another source
+license-ambiguous/near-miss	INFO	FILE=%(file)s: %(field)s: closest to %(nearest)s, but %(word_change)s; declared as %(expression)s
 license-ambiguous/near-miss	INFO	FILE=%(file)s: %(field)s: closest to %(nearest)s, whose whole text was not found in it; declared as %(expression)s
+license-ambiguous/near-miss	INFO	FILE=%(file)s: closest to %(nearest)s, but %(word_change)s; no licence read from it
+license-ambiguous/near-miss	INFO	FILE=%(file)s: closest to %(nearest)s, but %(word_change)s; no licence read from it, and none concluded beside %(expression)s
 license-ambiguous/near-miss	INFO	FILE=%(file)s: closest to %(nearest)s, whose whole text was not found in it; no licence read from it
 license-ambiguous/near-miss	INFO	FILE=%(file)s: closest to %(nearest)s, whose whole text was not found in it; no licence read from it, and none concluded beside %(expression)s
+license-ambiguous/near-miss	INFO	PACKAGE=%(package)s: %(field)s: closest to %(nearest)s, but %(word_change)s; declared as %(expression)s, none concluded
 license-ambiguous/near-miss	INFO	PACKAGE=%(package)s: %(field)s: closest to %(nearest)s, whose whole text was not found in it; declared as %(expression)s, none concluded
+license-ambiguous/near-miss	WARNING	FILE=%(file)s: %(field)s: closest to %(nearest)s, but %(word_change)s; declared as %(expression)s, none concluded
 license-ambiguous/near-miss	WARNING	FILE=%(file)s: %(field)s: closest to %(nearest)s, whose whole text was not found in it; declared as %(expression)s, none concluded
+license-ambiguous/near-miss	WARNING	FILE=%(file)s: closest to %(nearest)s, but %(word_change)s; no licence read from it
+license-ambiguous/near-miss	WARNING	FILE=%(file)s: closest to %(nearest)s, but %(word_change)s; no licence read from it, and none concluded beside %(expression)s
 license-ambiguous/near-miss	WARNING	FILE=%(file)s: closest to %(nearest)s, whose whole text was not found in it; no licence read from it
 license-ambiguous/near-miss	WARNING	FILE=%(file)s: closest to %(nearest)s, whose whole text was not found in it; no licence read from it, and none concluded beside %(expression)s
+license-ambiguous/notice	INFO	FILE=%(file)s: %(field)s: only a notice or fragment of %(nearest)s; declared as %(expression)s
+license-ambiguous/notice	INFO	FILE=%(file)s: %(field)s: only a notice or fragment of %(nearest)s; declared as %(expression)s, none concluded
 license-ambiguous/notice	INFO	FILE=%(file)s: only a notice or fragment of %(expression)s; not concluded without a stated licence that agrees
 license-ambiguous/notice	INFO	FILE=%(file)s: only a notice or fragment of %(nearest)s; not concluded, and none concluded beside %(expression)s
+license-ambiguous/notice	INFO	PACKAGE=%(package)s: %(field)s: only a notice or fragment of %(nearest)s; declared as %(expression)s, none concluded
+license-ambiguous/several-texts	INFO	FILE=%(file)s: %(field)s: holds several licences (%(licences)s); declared as %(expression)s
 license-ambiguous/several-texts	INFO	FILE=%(file)s: holds several licences (%(licences)s); none concluded from it
 license-ambiguous/several-texts	INFO	FILE=%(file)s: holds several licences (%(licences)s); none concluded from it, nor beside %(expression)s
+license-ambiguous/several-texts	INFO	PACKAGE=%(package)s: %(field)s: holds several licences (%(licences)s); declared as %(expression)s, none concluded
+license-ambiguous/several-texts	WARNING	FILE=%(file)s: %(field)s: holds several licences (%(licences)s); declared as %(expression)s, none concluded
 license-ambiguous/several-texts	WARNING	FILE=%(file)s: holds several licences (%(licences)s); none concluded from it
 license-ambiguous/several-texts	WARNING	FILE=%(file)s: holds several licences (%(licences)s); none concluded from it, nor beside %(expression)s
+license-ambiguous/tie	INFO	FILE=%(file)s: %(field)s: matches several licences alike (%(licences)s); declared as %(expression)s
+license-ambiguous/tie	INFO	FILE=%(file)s: %(field)s: matches several licences alike (%(licences)s); declared as %(expression)s, none concluded
 license-ambiguous/tie	INFO	FILE=%(file)s: matches several licences alike (%(licences)s); none read from it
 license-ambiguous/tie	INFO	FILE=%(file)s: matches several licences alike (%(licences)s); none read from it, and none concluded beside %(expression)s
+license-ambiguous/tie	INFO	PACKAGE=%(package)s: %(field)s: matches several licences alike (%(licences)s); declared as %(expression)s, none concluded
 license-conflict	WARNING	FILE=%(file)s: an SPDX license expression and License :: classifiers both state a licence; kept the expression, dropped the classifiers (PEP 639 transitional state)
 license-conflict	WARNING	FILE=%(file)s: the SPDX license expression %(expression)s does not name the licence of the classifiers %(classifiers)s; kept the expression, dropped the classifiers
 license-conflict	WARNING	PACKAGE=%(package)s: an SPDX license expression and License :: classifiers both state a licence; kept the expression, dropped the classifiers (PEP 639 transitional state)
 license-conflict	WARNING	PACKAGE=%(package)s: the SPDX license expression %(expression)s does not name the licence of the classifiers %(classifiers)s; kept the expression, dropped the classifiers
+license-conflict/fragment	WARNING	Merge: ELEMENT=%(spdx_id)s: licence concluded by Pitloom dropped, as another document concludes none and says why; dropped %(dropped)s
+license-conflict/fragment	WARNING	Merge: ELEMENT=%(spdx_id)s: licence concluded by Pitloom dropped, as another document states one that differs; each is declared, none concluded; dropped %(dropped)s
 license-conflict/license-file	WARNING	FILE=%(file)s: %(field)s: the file states %(file_license)s, %(other_path)s states %(license)s; each is declared
 license-conflict/license-file	WARNING	FILE=%(file)s: %(field)s: the file states %(file_license)s, %(source)s states %(license)s; each is declared
 license-conflict/license-file	WARNING	PACKAGE=%(package)s: %(field)s: %(path)s states %(file_license)s, %(other_path)s states %(license)s; each is declared
@@ -429,12 +481,16 @@ license-expression-invalid/resolved	INFO	LICENSE=%(license)s: read as %(expressi
 license-expression-malformed	WARNING	FIELD=%(field)s LICENSE=%(license)s: malformed SPDX license expression (%(license_reason)s); recorded as licence text
 license-expression-malformed	WARNING	LICENSE=%(license)s: malformed SPDX license expression (%(license_reason)s); recorded as licence text
 license-lfs-pointer	INFO	FILE=%(file)s: Git LFS pointer, not the licence text; no licence read from it
+license-lfs-pointer	WARNING	FILE=%(file)s: Git LFS pointer, not the licence text; no licence read from it, so Pitloom concludes no licence
+license-lfs-pointer	WARNING	FILE=%(file)s: Git LFS pointer, not the licence text; no licence read from it, so Pitloom concludes no licence; clone with git lfs, then run on the directory
+license-lfs-pointer	WARNING	FILE=%(file)s: Git LFS pointer, not the licence text; no licence read from it, so Pitloom concludes no licence; run 'git lfs pull' and generate again
 license-lfs-pointer	WARNING	FILE=%(file)s: Git LFS pointer, not the licence text; no licence read from it; clone with git lfs, then run on the directory
 license-lfs-pointer	WARNING	FILE=%(file)s: Git LFS pointer, not the licence text; no licence read from it; run 'git lfs pull' and generate again
 license-record-invalid	WARNING	PACKAGE=%(package)s: conflict record of the licence breaks its rules (%(broken_rules)s); not written
 license-relationship-invalid	ERROR	Fragment merge left a licence relationship of the wrong type; fix the fragment
 license-relationship-invalid	WARNING	RELATIONSHIP=%(name)s: a licence relationship goes to %(target)s, which is not an AnyLicenseInfo; point it at a LicenseExpression
 license-relationship-invalid	WARNING	RELATIONSHIP=%(name)s: a licence relationship starts at %(target)s, which is not a package, file or snippet; start it at one
+license-unreadable	WARNING	FILE=%(file)s: licence file is not plain UTF-8 text; no licence read from it, so Pitloom concludes no licence
 lock-entry-conflict	WARNING	FILE=%(file)s PACKAGE=%(package)s: pinned to several versions; no pins read from it, dropped %(dropped)s
 lock-entry-conflict	WARNING	FILE=%(file)s PACKAGE=%(package)s: pinned to several versions; skipped, dropped %(dropped)s
 lock-entry-conflict	WARNING	PACKAGE=%(package)s: pinned to several versions in the locked dependencies; skipped, dropped %(dropped)s
@@ -495,8 +551,10 @@ metadata-conflict	WARNING	PACKAGE=%(package)s: %(field)s: the metadata states li
 metadata-invalid	ERROR	FILE=%(file)s: %(field)s has a number over %(number)s digits
 metadata-invalid	ERROR	FILE=%(file)s: %(field)s is %(got)s, expected %(expected)s
 metadata-invalid	ERROR	FILE=%(file)s: not valid [project] metadata; %(failure)s
+metadata-invalid	WARNING	FILE=%(file)s: %(field)s cannot be a 'file:' directive; ignored
 metadata-invalid	WARNING	FILE=%(file)s: %(field)s has 'attr', not supported for requirements; ignored
 metadata-invalid	WARNING	FILE=%(file)s: %(field)s has a number over %(number)s digits
+metadata-invalid	WARNING	FILE=%(file)s: %(field)s has a percent sign and is not read; ignored
 metadata-invalid	WARNING	FILE=%(file)s: %(field)s is %(got)s, expected %(expected)s
 metadata-invalid	WARNING	FILE=%(file)s: %(field)s is %(got)s, expected %(expected)s; ignored
 metadata-invalid	WARNING	FILE=%(file)s: %(field)s is not a table with 'file'; ignored
@@ -505,14 +563,18 @@ metadata-invalid	WARNING	FILE=%(file)s: [project] value pyproject-metadata warns
 metadata-invalid	WARNING	FILE=%(file)s: listed by %(field)s, not a file name; skipped
 metadata-invalid	WARNING	FILE=%(file)s: listed by %(field)s, not found; skipped
 metadata-invalid	WARNING	FILE=%(file)s: not valid [project] metadata; %(failure)s
+metadata-invalid	WARNING	FILE=%(file)s: setup() keyword %(name)s differs between the setup() calls; that of %(value)s read
+metadata-invalid	WARNING	FILE=%(file)s: setup() keyword %(name)s differs between the setup() calls; value not read, nor is setup.cfg's used
 metadata-invalid	WARNING	FILE=%(file)s: setup() keyword %(name)s has a value Pitloom does not read (%(value)s); treated as undeclared
 metadata-invalid	WARNING	FILE=%(file)s: setup() keyword %(name)s is blank; treated as undeclared
+metadata-invalid	WARNING	FILE=%(file)s: setup() keyword %(name)s is not a literal; PKG-INFO's %(value)s taken
 metadata-invalid	WARNING	FILE=%(file)s: setup() keyword %(name)s is not a literal; treated as undeclared
+metadata-invalid	WARNING	FILE=%(file)s: setup() keyword %(name)s is not a literal; value not read, nor is setup.cfg's used
 metadata-invalid	WARNING	FILE=%(file)s: setup() keyword %(name)s is not read; treated as undeclared
+metadata-invalid	WARNING	FILE=%(file)s: setup() keyword %(name)s may differ in a ** of another setup() call; value not read, nor is setup.cfg's used
 metadata-invalid/kept	WARNING	FILE=%(file)s: [project] value pyproject-metadata warns about (%(failure)s); kept as written
 metadata-malformed	ERROR	FILE=%(file)s: Python not parsed; %(failure)s
 metadata-malformed	ERROR	FILE=%(file)s: not valid Python; %(failure)s
-metadata-malformed	WARNING	FILE=%(file)s: %(name)s line too deeply nested to parse; skipped for %(field)s
 metadata-malformed	WARNING	FILE=%(file)s: Python not parsed; %(failure)s
 metadata-malformed	WARNING	FILE=%(file)s: not valid Python; %(failure)s
 metadata-no-effect	WARNING	FILE=%(file)s: %(field)s not read: Poetry reads [project] %(metadata_fields)s instead; ignored
@@ -533,7 +595,7 @@ model-ambiguous	INFO	FILE=%(file)s: one of several AI models, a model file
 model-ambiguous/over-cap	ERROR	%(path)s: more than %(limit)s files that could be AI models, none read; name one file
 model-config-conflict	WARNING	FILE=%(file)s: model %(name)s states config values its weights contradict: %(inconsistencies)s; declared values kept
 model-field-conflict	INFO	FORMAT=%(format)s FILE=%(file)s: GGUF key %(entry)s is in the file; the length of array %(name)s is not a property
-model-field-conflict	WARNING	ONNX metadata_props: %(number)s key(s) appear more than once; kept the last value of each: %(name)s
+model-field-conflict	WARNING	ONNX metadata_props: %(number)s key(s) appear more than once; kept the last value of each (a conflict record can list the others): %(name)s
 model-field-conflict/base-model-path	INFO	FORMAT=%(format)s FILE=%(file)s: base model %(base)s (from %(base_source)s) is a local path; %(number)s GGUF entries are the one gguf-py writes from it, so a base model of its own
 model-field-conflict/base-model-path	INFO	FORMAT=%(format)s FILE=%(file)s: base model %(base)s (from %(base_source)s) is a local path; gguf-py writes its GGUF entry from %(kept_base)s too, so a base model of its own
 model-field-conflict/base-model-path	INFO	FORMAT=%(format)s FILE=%(file)s: base model %(base)s (from %(base_source)s) is a local path; no GGUF entry is the one gguf-py writes from it, so a base model of its own
@@ -619,18 +681,23 @@ option-no-effect	WARNING	Options: %(name)s: %(option)s has no effect %(when)s
 option-no-effect	WARNING	Options: DIR=%(dir)s: url-credentials not read: %(failure)s; the warn mode applies; add %(option)s to refuse
 option-no-effect	WARNING	Options: FILE=%(file)s: %(option)s has no [tool.pitloom] table; the defaults apply
 option-no-effect	WARNING	Options: FINGERPRINT=%(fingerprint)s: matches no URL of the SBOM %(element)s
+over-cap	ERROR	ARCHIVE=%(archive)s: larger than the %(limit)s-%(unit)s %(purpose)s cap; archive refused
+over-cap	ERROR	FILE=%(file)s: [metadata] name is larger than the %(limit)s-%(unit)s %(purpose)s cap; not read, so the project has no name
 over-cap	ERROR	FILE=%(file)s: larger than the %(limit)s-%(unit)s %(purpose)s cap %(use)s; not read
 over-cap	ERROR	FILE=%(file)s: larger than the %(limit)s-%(unit)s %(purpose)s cap; not downloaded
 over-cap	ERROR	git %(command)s produced more than %(size)s
 over-cap	ERROR	the repository is larger than the %(limit)s-%(unit)s %(purpose)s cap; git %(command)s was stopped
 over-cap	WARNING	%(key)s=%(name)s: larger than the %(limit)s-%(unit)s %(purpose)s cap; %(outcome)s
+over-cap	WARNING	FILE=%(file)s: [metadata] name is larger than the %(limit)s-%(unit)s %(purpose)s cap; not read, so the project has no name
 over-cap	WARNING	FILE=%(file)s: all %(number)s metadata key(s) left out to fit the %(limit)s-byte %(purpose)s cap
+over-cap	WARNING	FILE=%(file)s: comparing its texts with that of %(expression)s goes over the %(limit)s-%(unit)s %(purpose)s cap; not compared, none concluded
 over-cap	WARNING	FILE=%(file)s: its metadata does not fit the %(limit)s-byte %(purpose)s cap even with no key; artifact-metadata annotation left out
 over-cap	WARNING	FILE=%(file)s: larger than the %(limit)s-%(unit)s %(purpose)s cap %(use)s; not read
 over-cap	WARNING	FORMAT=%(format)s FILE=%(file)s: all %(number)s metadata key(s) left out to fit the %(limit)s-byte %(purpose)s cap
 over-cap	WARNING	FORMAT=%(format)s FILE=%(file)s: its metadata does not fit the %(limit)s-byte %(purpose)s cap even with no key; artifact-metadata annotation left out
 over-cap	WARNING	FORMAT=%(format)s FILE=%(file)s: larger than the %(limit)s-%(unit)s %(purpose)s cap; %(outcome)s
 over-cap	WARNING	PACKAGE=%(package)s %(key)s=%(name)s: larger than the %(limit)s-%(unit)s %(purpose)s cap; %(outcome)s
+over-cap	WARNING	PACKAGE=%(package)s FILE=%(file)s: comparing its texts with that of %(expression)s goes over the %(limit)s-%(unit)s %(purpose)s cap; not compared, none concluded
 over-cap/dataset-hash-size	WARNING	%(key)s=%(name)s: larger than the %(limit)s-byte %(cap_name)s cap; %(outcome)s
 over-cap/model-extract-size	WARNING	FORMAT=%(format)s FILE=%(file)s: larger than the %(limit)s-byte %(cap_name)s cap; %(outcome)s
 over-cap/reader-field-limit	WARNING	FORMAT=%(format)s FILE=%(file)s: larger than the %(limit)s-%(unit)s %(reader_cap)s cap; %(outcome)s
@@ -644,11 +711,15 @@ project-name-missing	ERROR	DIR=%(dir)s: no project name in setup.cfg [metadata] 
 project-name-missing	ERROR	FILE=%(file)s: [metadata] has no project name
 project-name-missing	ERROR	FILE=%(file)s: [project] has no name (PEP 621 requires it)
 project-name-missing	ERROR	FILE=%(file)s: neither [tool.poetry] nor [project] has a project name
+project-name-missing	ERROR	FILE=%(file)s: no project name, which the build backend %(backend)s needs: it has no [project] table and no [tool.poetry] settings
 project-name-missing	ERROR	FILE=%(file)s: no project name: setup(name=...) is not a string literal
+project-name-missing	WARNING	ARCHIVE=%(archive)s: no project name in its METADATA; the SBOM names it 'unknown'
+project-name-missing	WARNING	ARCHIVE=%(archive)s: no project name read from PKG-INFO or the [project] table of pyproject.toml; the SBOM names it 'unknown'
 project-name-missing	WARNING	DIR=%(dir)s: no project name in setup.cfg [metadata] or a literal setup(name=...)
 project-name-missing	WARNING	FILE=%(file)s: [metadata] has no project name
 project-name-missing	WARNING	FILE=%(file)s: [project] has no name (PEP 621 requires it)
 project-name-missing	WARNING	FILE=%(file)s: neither [tool.poetry] nor [project] has a project name
+project-name-missing	WARNING	FILE=%(file)s: no project name, which the build backend %(backend)s needs: it has no [project] table and no [tool.poetry] settings
 project-name-missing	WARNING	FILE=%(file)s: no project name: it has no [project] table and no [tool.poetry] settings
 project-name-missing	WARNING	FILE=%(file)s: no project name: setup(name=...) is not a string literal
 project-not-found	ERROR	%(path)s: no Python project (pyproject.toml, setup.cfg or setup.py)
@@ -863,6 +934,9 @@ sbom-name-conflict	ERROR	FILE=%(file)s: also the name, ignoring case, of sbom-fi
 sbom-name-invalid	WARNING	%(config_key)s: %(got)s is not a bare file name (white space or a trailing .spdx3.json); using %(base_name)s
 sbom-name-invalid	WARNING	%(option)s: %(got)s is not a bare file name (white space or a trailing .spdx3.json); using %(base_name)s
 sbom-wrong-format	ERROR	FILE=%(file)s: named .spdx3.json but not SPDX 3 JSON-LD
+sdist-unreadable	ERROR	ARCHIVE=%(archive)s ENTRY=%(member)s: could not read (%(exception_type)s); sdist refused
+sdist-unreadable	ERROR	ARCHIVE=%(archive)s: could not open as a ZIP or tar archive (%(exception_type)s); sdist refused
+sdist-unreadable/no-end	WARNING	ARCHIVE=%(archive)s: no end-of-archive mark after the last member read; members after it, if any, not listed
 serialization-ambiguous	INFO	FILE=%(file)s: %(number)s other serialisation(s) of this model beside it, not read (%(formats)s); listed as files of its package
 serialization-ambiguous	INFO	FILE=%(file)s: another serialisation of this model, %(files)s, is its directory's model; listed as its own model, as named
 serialization-ambiguous/in-directory	INFO	FILE=%(file)s: a file of the %(format)s model directory %(files)s; listed as its own model, as named, without the directory's other files
@@ -958,7 +1032,7 @@ wheel-sbom-conflict/held	INFO	ARCHIVE=%(archive)s ENTRY=%(member)s: an earlier P
 wheel-sbom-conflict/held	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: a Pitloom SBOM whose name or version cannot be compared with this wheel's; kept
 wheel-sbom-conflict/held	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: a Pitloom SBOM, not a build or analyzed one of this wheel's name and version; kept
 wheel-sbom-conflict/held	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: a file that does not say Pitloom made it; replaced by the new SBOM of the same name
-wheel-sbom-conflict/held	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: an SBOM of the same name in another format or letter case; kept beside the new one
+wheel-sbom-conflict/held	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: an SBOM of the same name in another format or spelling; kept beside the new one
 wheel-sbom-missing	ERROR	ARCHIVE=%(archive)s: no SBOM under .dist-info/sboms/
 wheel-sbom-missing	ERROR	ARCHIVE=%(archive)s: no SBOM under .dist-info/sboms/ named %(sbom_filename)s
 wheel-sbom-unusable	WARNING	ARCHIVE=%(archive)s ENTRY=%(member)s: no validator for the SBOM's format; not validated

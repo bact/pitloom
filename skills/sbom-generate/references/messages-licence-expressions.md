@@ -19,9 +19,69 @@ values pages.
 
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
+| [`license-db-missing`](#license-db-missing) | WARNING, INFO | LicenseID's licence database is not built at the path it looks in (~/.local/share/licenseid/licenses.db). Matching a licence text to an SPDX id needs it; reading a declared expression does not. INFO when the package states a licence (only the licence-file second opinion is lost), WARNING when it states none or states a licence text, which only the database can read. | 0.25.0 |
+| [`license-db-unusable`](#license-db-unusable) | WARNING | LicenseID's licence database cannot be used: it is empty, invalid or unreadable, an older LicenseID built it (build vN outdated), a newer one built it and this one cannot read it (build vN newer), or LicenseID finds no home directory to look in (HOME, or USERPROFILE on Windows, set to nothing, or no home for the account). The detail is LicenseID's; its 'pass db_path to LicenseDetector' is for a program that calls LicenseID, not for loom. | 0.25.0 |
 | [`license-expression-invalid`](#license-expression-invalid) | WARNING | A licence value that looks like an SPDX license expression (an operator or a parenthesis, and a word LicenseID reads as a licence id), or any value in a field that holds an expression only (PEP 639 project.license, Core Metadata License-Expression, a file's SPDX-License-Identifier tag, GGUF general.license, a PyPI record's license_expression), names no licence LicenseID knows: an operand not on the SPDX License List (Acme-Terms, MIT OR Foo, Apache-2.0 WITH Bar, a WITH with no exception after it, read as a name), or, in a field that holds an expression only, a value on more than one line or longer than 200 characters (a licence text). The reason in brackets says which. | 0.25.0 |
 | [`license-expression-invalid/resolved`](#license-expression-invalidresolved) | INFO | A declared licence value is not an SPDX license expression as written, and LicenseID reads one in it beyond a change of form: a re-spelt id (Apache2), a listed licence name (MIT License), a licence URL, a separator (MIT/Apache-2.0), a stated "or later", a deprecated id reached by a re-spelling (GPLv3). The steps in brackets are LicenseID's. A change of form only (case, spacing, a + written as -or-later) is said at DEBUG, with no code. The name of a License :: classifier is not said: its licence is what the classifier means. | 0.25.0 |
 | [`license-expression-malformed`](#license-expression-malformed) | WARNING | A licence value that looks like an SPDX license expression (an operator or a parenthesis, and a word LicenseID reads as a licence id), or any value in a field that holds an expression only (PEP 639 project.license, Core Metadata License-Expression, a file's SPDX-License-Identifier tag, GGUF general.license, a PyPI record's license_expression), has a syntax LicenseID cannot parse: an operator with no operand on one side (MIT OR), a parenthesis without its match. The reason in brackets is LicenseID's. | 0.25.0 |
+
+### `license-db-missing`
+
+- **Level**: WARNING, INFO.
+- **Means**: LicenseID's licence database is not built at the path it looks in
+  (~/.local/share/licenseid/licenses.db). Matching a licence text to an SPDX id
+  needs it; reading a declared expression does not. INFO when the package states
+  a licence (only the licence-file second opinion is lost), WARNING when it
+  states none or states a licence text, which only the database can read.
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
+- **Pitloom did**: Skipped licence text detection: a licence file or text is
+  recorded as text, not matched to an SPDX id. A stated licence is recorded as
+  stated. Said once per process at each level; every later lookup looks for the
+  database again.
+- **Tell the user**: that licence texts were not matched to SPDX ids because
+  LicenseID's database is not built. They build it once with 'licenseid update
+  --source packaged' (offline: the licence list packaged with LicenseID) and
+  generate again; loom has no --db option. Do not run the command for them; ask
+  first, and with nobody to ask, report it only.
+- **Lines**:
+
+  ```text
+  INFO: licenseid database not found: '<path>'; licence text detection skipped; run 'licenseid update --source packaged' [license-db-missing]
+  WARNING: licenseid database not found: '<path>'; licence text detection skipped; run 'licenseid update --source packaged' [license-db-missing]
+  ```
+
+### `license-db-unusable`
+
+- **Level**: WARNING.
+- **Means**: LicenseID's licence database cannot be used: it is empty, invalid
+  or unreadable, an older LicenseID built it (build vN outdated), a newer one
+  built it and this one cannot read it (build vN newer), or LicenseID finds no
+  home directory to look in (HOME, or USERPROFILE on Windows, set to nothing, or
+  no home for the account). The detail is LicenseID's; its 'pass db_path to
+  LicenseDetector' is for a program that calls LicenseID, not for loom.
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
+- **Pitloom did**: Skipped licence text detection: a licence file or text is
+  recorded as text, not matched to an SPDX id. Said once per process; every
+  later lookup tries the database again.
+- **Tell the user**: that licence texts were not matched to SPDX ids, with
+  LicenseID's reason as the line gives it. With no home directory, they set HOME
+  (USERPROFILE on Windows) to the account's home directory; loom has no --db
+  option. An empty database, or an outdated one (after upgrading licenseid),
+  they rebuild with 'licenseid update --source packaged'; a newer one with
+  'licenseid update --source packaged --force', or they upgrade licenseid. An
+  unreadable one: 'unable to open' or 'Permission denied' is a file permission
+  they fix, and 'is locked' is another program using it, so they try again
+  later. One that is invalid, 'not a database' or 'malformed' is damaged or
+  another program's file: no update repairs it, so they delete it, or move it
+  away, and run 'licenseid update --source packaged'. An update that fails does
+  not show the file is damaged: relay its line. Never delete the file yourself.
+  Do not run commands or change the environment for them; ask first, and with
+  nobody to ask, report it only.
+- **Lines**:
+
+  ```text
+  WARNING: licenseid database cannot be used: <failure>; licence text detection skipped [license-db-unusable]
+  ```
 
 ### `license-expression-invalid`
 

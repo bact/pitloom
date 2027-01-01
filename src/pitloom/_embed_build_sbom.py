@@ -46,6 +46,7 @@ from pitloom.core.internal_error import InternalError
 from pitloom.core.models import get_wheel_files, merkle_root_of_files
 from pitloom.core.project import ProjectFile, ProjectMetadata
 from pitloom.core.run_route import run_settings_of
+from pitloom.core.unseen_payload import UnseenPayload, list_noted_in
 from pitloom.core.walk_rules import warn_registry_left_out, without_registry_copies
 from pitloom.enrich import kit_runner, run_enrichers_for_models
 from pitloom.enrich.provenance_kit import KitRunner
@@ -106,6 +107,8 @@ class EmbedFileCache:
         self._resolved_from: tuple[object, ...] | None = None
         # Batch memo, key -> result; see once() and settle().
         self._settled: dict[Hashable, object] = {}
+        #: Whether the project's file list was read, set by :meth:`resolve`.
+        self.unseen = UnseenPayload(files_known=True)
         # The block's guard; None outside the block.
         self._guard: TerminationGuard | None = None
         # Threads sharing one batch get one discovery and one cleanup.
@@ -220,17 +223,19 @@ class EmbedFileCache:
             self._require_block("resolve")
             if self._resolved is None:
                 block = self._guard
-                _, project_files, cleanup = get_wheel_files(
-                    project_dir,
-                    scan_file_headers=pitloom_config.extract_file_header,
-                    detect_content_type=content_type.enabled,
-                    content_type_detector=content_type.detector,
-                    content_type_overrides=content_type.overrides,
-                    skip_merkle_root=True,
-                    build_options=build_options,
-                    exclude_path=exclude_path,
-                    on_left_out=functools.partial(_left_out, self._settled),
-                )
+                self.unseen = UnseenPayload(files_known=True)
+                with list_noted_in(self.unseen):
+                    _, project_files, cleanup = get_wheel_files(
+                        project_dir,
+                        scan_file_headers=pitloom_config.extract_file_header,
+                        detect_content_type=content_type.enabled,
+                        content_type_detector=content_type.detector,
+                        content_type_overrides=content_type.overrides,
+                        skip_merkle_root=True,
+                        build_options=build_options,
+                        exclude_path=exclude_path,
+                        on_left_out=functools.partial(_left_out, self._settled),
+                    )
                 if self._guard is not block:
                     # The block this discovery was started for closed
                     # while it held the lock (an interrupt in __exit__),
@@ -439,7 +444,7 @@ def build_sbom_from_project_and_wheel(
         # side effect of anything downstream mutating this SBOM's own
         # project_metadata.
         project_metadata = wheel_metadata.replace_with_fresh_containers(
-            files=merged_files
+            files=merged_files, unseen_payload=cache.unseen
         )
         _add_project_licences(project_metadata, Path(project_dir))
         if not _adopt_project_authors(

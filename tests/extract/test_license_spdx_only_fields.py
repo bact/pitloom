@@ -162,7 +162,7 @@ _MIT_CLASSIFIER = ["License :: OSI Approved :: MIT License"]
         (lambda v: license_from_project_table({"license": v}, _no_file),
          "project.license"),
         (lambda v: _resolve_hatchling_license(
-            SimpleNamespace(**{**_HATCH, "license_expression": v}), {}),
+            SimpleNamespace(**_HATCH), (v, v), {}),
          "project.license"),
         # Free text, or a placeholder that gives way: quiet
         (lambda v: core_metadata_license_with_source(_msg(License=v), _S), None),
@@ -173,7 +173,7 @@ _MIT_CLASSIFIER = ["License :: OSI Approved :: MIT License"]
         (lambda v: license_from_project_table({"license": {"text": v}}, _no_file),
          None),
         (lambda v: _resolve_hatchling_license(
-            SimpleNamespace(**{**_HATCH, "license": v}), {}), None),
+            SimpleNamespace(**_HATCH), (None, v), {}), None),
     ],
     ids=[
         "license-expression", "pypi-expression", "pep639", "sdist-pyproject",

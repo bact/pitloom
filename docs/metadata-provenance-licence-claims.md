@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-25
-Last-Modified: 2026-12-30
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -23,7 +23,7 @@ declared, then one for the licence concluded.
     "agrees": [
       {"asserter": "originator", "basis": "declared", "kind": "package-file",
        "method": "matched", "source": "LICENSE",
-       "technique": "license-text", "tool": "licenseid 0.11.1"}
+       "technique": "license-text", "tool": "licenseid 0.11.3"}
     ],
     "asserter": "originator", "basis": "declared", "kind": "manifest",
     "location": "project.license", "source": "pyproject.toml", "value": "MIT"
@@ -77,7 +77,7 @@ states `Dual` beside an MIT classifier and has four such files:
 ```text
 Source: pyproject.toml | Kind: manifest | Location: project.license.text | Outcome: inconclusive | Reason: names-no-license | Reason-Class: inconclusive
 Source: LICENSE | Kind: package-file | Outcome: inconclusive | Reason: several-texts | Reason-Class: inconclusive
-Source: COPYING | Kind: package-file | Outcome: refused | Reason: over-license-file-limit | Reason-Class: limit | Note: license detection, byte limit 262144
+Source: COPYING | Kind: package-file | Outcome: refused | Reason: over-license-file-limit | Reason-Class: limit | Note: license detection, byte limit 1048576
 Source: LICENSE-DOCS | Kind: package-file | Outcome: inconclusive | Reason: names-no-license | Reason-Class: inconclusive
 Source: LICENSE-FONTS | Kind: pointer | Outcome: refused | Reason: lfs-pointer | Reason-Class: reference
 ```
@@ -90,12 +90,12 @@ Source: LICENSE-FONTS | Kind: pointer | Outcome: refused | Reason: lfs-pointer |
 | `inconclusive` | `tie-unbroken` | matches several licences alike |
 | `inconclusive` | `no-match` | is no known licence's text, or names licences and holds the text of none |
 | `inconclusive` | `names-no-license` | names no licence; also a stated value passed over |
-| `refused` | `over-license-file-limit` | is over the 262144-byte cap, or past the 32 files read of one package: one record for all of those, under the first that has no record or claim of its own, their number in its `Note` (`license files, file limit 32; 8 of 40 not read for a licence`); none when `license.file` names the only one |
-| `refused` | `outside-project` | is a link to, or is named by `license = {file = "..."}` at, a place outside the project (or the installed package). `Source` is its path with `/` and `..` collapsed; for an absolute path, or one on a drive, the key that names it. In an sdist or a wheel, only a link out of the archive |
+| `refused` | `over-license-file-limit` | is over the 1048576-byte cap; is over 400000 characters or 50000 words, so compared with no licence (`license matching, word limit 50000`); or past the 32 files read of one package: one record for all of those, under the first that has no record or claim of its own, their number in its `Note` (`license files, file limit 32; 8 of 40 not read for a licence`); none when `license.file` names the only one |
+| `refused` | `outside-project` | is a link to, or is named by `license = {file = "..."}` at, a place outside the project (or the installed package, or the directory given as one AI model). `Source` is its path with `/` and `..` collapsed; for an absolute path, or one on a drive, the key that names it. In a wheel, only a link out of the archive; in an sdist, also one out of its `name-version/` directory to no file of the archive |
 | `refused` | `lfs-pointer` | is a Git LFS pointer; its `Kind` is `pointer` |
 | `failed` | `tool-missing` | had to be matched and could not be: the LicenseID database is missing or cannot be used |
 | `failed` | `format-unsupported` | is no plain UTF-8 text (a PDF, an RTF) |
-| `failed` | `file-unreadable` | could not be opened; is a link that leads to nothing (in an sdist or a wheel, to nothing in it); or is a dependency's, imported from a ZIP archive |
+| `failed` | `file-unreadable` | could not be opened; is a link that leads to nothing (in an sdist or a wheel, to nothing that would be in its `name-version/` directory or in the wheel); or is a dependency's, imported from a ZIP archive |
 
 - The record says what the [line of the same file](licence-files.md) says, and
   is written whether the line is shown or not (a dependency's needs `-v`).
@@ -115,25 +115,26 @@ Source: LICENSE-FONTS | Kind: pointer | Outcome: refused | Reason: lfs-pointer |
   top is the licence, is not matched and has none.
 - The licence files of a dependency that states its licence are read only with
   [`--read-dependency-license-files`](cli-flags.md); without it, only
-  one that could not be read for its copyright notices has a record. A wheel's
-  own licence files are not read for a licence, so only one refused has one.
+  one that could not be read for its copyright notices has a record.
 
 ## The licence claims of a model, a dataset or a file
 
 An AI model, a dataset and a source file have the same entry, `license`, on
 their own element, with the [same keys](metadata-provenance-licences.md#how-a-licence-value-is-recorded): a claim
-for each licence declared. Pitloom concludes none for them.
+for each licence declared. A model has one more for the licence concluded, when
+[Pitloom concludes one](licence-decision-rules.md#what-pitloom-concludes-for-a-model),
+with its `rule`, as a package has. None is concluded for a dataset or a source file.
 
 | Source | Claim |
 | --- | --- |
 | A model file's own key | `Source: m.safetensors \| Kind: artifact-content \| Location: #/__metadata__/license` |
-| A model card, on the Hub or beside the file (`--enrich`) | `Source: README.md \| Kind: card \| Location: #/license`, and on the Hub the repository's page as `Container` |
-| A Hub model's licence file | `Source: LICENSE \| Kind: package-file \| Container: <the page> \| Method: matched \| Technique: license-text` |
+| A model card, on the Hub or beside the file (`--enrich`) | `Source: README.md \| Kind: card \| Location: #/license`, and on the Hub the repository's page as `Container`; `Location` is a list for an `other` that `license_name` names |
+| A licence file of a model | `Source: LICENSE \| Kind: package-file \| Method: matched \| Technique: license-text`, and on the Hub the repository's page as `Container` |
 | A dataset card or a Croissant file | `Kind: card`; `Location` is the key read, a list where `license_name` or `license_link` was read too |
 | `license_declared=` of the [`loom` SDK](python-api-tracking.md) | `Source: train.py \| Kind: caller \| Location: license_declared \| Note: function fit` |
 | A source file's own tag | `Source: src/demo/a.py \| Kind: artifact-content \| Location: SPDX-License-Identifier` |
 
-Each has `Asserter: originator` and `Basis: declared`. A licence a library
+Each of these has `Asserter: originator` and `Basis: declared`. A licence a library
 caller gives with no claim is the caller's, as for a package (`Location:
 license`, `Asserter: sbom-author`); its source is the calling script.
 A claim the caller gives with a value goes to the licence of that value, one

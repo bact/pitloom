@@ -26,6 +26,8 @@ from pitloom.core.config import (
     select_project_config,
 )
 from pitloom.core.current_dir import current_dir
+from pitloom.core.discovery_limit import one_run
+from pitloom.core.invocation import run_within
 from pitloom.core.project import (
     ProjectMetadata,
     is_sdist_archive,
@@ -41,6 +43,7 @@ from pitloom.extract.project._installed_copies import (
     record_copies_left_out,
 )
 from pitloom.extract.project._installed_reconcile import reconcile_installed_metadata
+from pitloom.extract.project._project_unnamed import require_project_name
 from pitloom.extract.project._readable import refuse_unreadable_project
 from pitloom.extract.project.installed import (
     _discover_candidate,
@@ -49,13 +52,11 @@ from pitloom.extract.project.installed import (
 from pitloom.extract.project.pyproject import read_pyproject
 from pitloom.extract.project.sdist import read_sdist
 from pitloom.extract.project.setuptools import read_setuptools
-from pitloom.messages import CodedFileNotFoundError, CodedValueError, emit
+from pitloom.messages import CodedFileNotFoundError, emit
 from pitloom.messages.metadata import (
     METADATA_INVALID,
     METADATA_USE,
-    PROJECT_NAME_MISSING,
     PROJECT_NO_NAME_LINE,
-    PYPROJECT_NAME_LINE,
 )
 from pitloom.messages.targets import (
     PROJECT_NOT_FOUND,
@@ -140,29 +141,7 @@ def _fallback_to_setuptools(
     return metadata, pitloom_config, setup_cfg if setup_cfg.exists() else setup_py
 
 
-def _require_project_name(
-    pyproject_path: Path, metadata: ProjectMetadata, *, required: bool
-) -> None:
-    """Refuse a ``[project]`` table with no name (*metadata* has none), called
-    only when no setup.cfg or setup.py can name the project: PEP 621 requires
-    ``name``, and an empty-named package would drop the table's version and
-    dependencies. Not *required* (a config-only read), nothing is checked.
-
-    A file with no ``[project]`` table (``[build-system]`` only) is left to
-    the caller: it names nothing, but is no PEP 621 error.
-
-    Raises:
-        pitloom.messages.CodedValueError: ``project-name-missing``.
-    """
-    if not required or metadata.name:
-        return
-    data = load_project_toml(pyproject_path, kind="pyproject.toml", use=METADATA_USE)
-    if "project" in data:
-        raise CodedValueError(
-            PROJECT_NAME_MISSING, line=PYPROJECT_NAME_LINE, file=pyproject_path
-        )
-
-
+@run_within(one_run)
 # pylint: disable-next=too-many-arguments
 def read_project(
     project_path: Path,
@@ -221,12 +200,14 @@ def read_project(
             (default ``True``). Pass ``False`` when an explicit config
             replaces it: the defaults are returned instead, so a fault in
             the replaced config cannot fail the read.
-        require_name: Whether a ``pyproject.toml`` ``[project]`` table with
-            no name (and no setup.cfg or setup.py to name the project)
-            raises ``project-name-missing`` (default ``True``). Pass
-            ``False`` only from a config-only read that discards the
-            metadata (an ID registry or ``url-credentials`` peek): the
-            name gates the SBOM, not the ``[tool.pitloom]`` config.
+        require_name: Whether a ``pyproject.toml`` with no project name (and
+            no setup.cfg or setup.py to name it) whose build is refused for
+            it raises ``project-name-missing`` (default ``True``): a
+            ``[project]`` table, a Poetry project, a build backend that
+            needs one. Pass ``False`` only from a config-only read that
+            discards the metadata (an ID registry or ``url-credentials``
+            peek): the name gates the SBOM, not the ``[tool.pitloom]``
+            config.
         allow_build: Whether the user allowed a build of the project
             (``--allow-build``, ``BuildOptions.allow``): a PDM version that
             runs code of the project (a ``version_format``, a filter in the
@@ -234,9 +215,10 @@ def read_project(
             project's own (``pattern``, ``tag_regex``, a Mercurial
             ``tag_filter``), is then resolved, never of a Git URL's
             clone. ``None`` (default): not, by a caller with no option for it.
-        version_used: ``False`` for a caller that takes no version from this
-            read (``embed-wheel``: it is the wheel's): PDM is not asked for a
-            dynamic one, and no line tells of it.
+        version_used: ``False`` for a caller that takes no version or
+            dependency from this read (``embed-wheel``: they are the wheel's): PDM
+            is not asked for a dynamic version, and no line tells of it or of a
+            Poetry dependency.
 
     Returns:
         A 3-tuple of:
@@ -256,8 +238,8 @@ def read_project(
             ``project-not-found``).
         pitloom.messages.CodedOSError: The system refuses *project_path*
             (``file-unreadable``, ``dir-unlistable``).
-        ValueError: If config is malformed, or (with *require_name*) a
-            ``[project]`` table has no name
+        ValueError: If config is malformed, or (with *require_name*) the
+            project has no name its build needs
             (:class:`~pitloom.messages.CodedValueError`,
             ``project-name-missing``).
     """
@@ -298,7 +280,7 @@ def read_project(
                 read_config=read_config,
             )
         else:
-            _require_project_name(pyproject_path, metadata, required=require_name)
+            require_project_name(pyproject_path, metadata, required=require_name)
             config_path = pyproject_path
     elif setup_cfg.exists() or setup_py.exists():
         metadata, pitloom_config = read_setuptools(
@@ -383,6 +365,7 @@ def _apply_installed_metadata(
     return merged
 
 
+@run_within(one_run)
 def resolve_project_with_lockfile(
     project_path: Path,
     use_lockfile: bool | None,

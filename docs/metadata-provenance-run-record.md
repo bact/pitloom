@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -97,8 +97,8 @@ schema `https://bact.github.io/pitloom/provenance/run/1`:
   model file ([the caps](ai-model-scan-limits-caps.md)); a
   [source outcome](metadata-provenance-source-outcomes.md) that gives one
   as its reason names the limit reached in its `Note`. So is
-  `license_file_limit`, for the size of a licence file and the number read of
-  one package ([its records](metadata-provenance-licence-claims.md#a-source-that-gave-no-licence)).
+  `license_file_limit`, for the size of a licence file, the number read of
+  one package, the time those of a Hub model may take and the text compared ([its records](metadata-provenance-licence-claims.md#a-source-that-gave-no-licence)).
   A run that reads a
   Hugging Face Hub model adds the Hub route's two: `hub_fetch_limit`
   (`fixed`) and `hub_timeout`, the time one socket operation of each
@@ -244,7 +244,7 @@ GitHub Action) and on every machine:
 | `download_size` | `max-download-bytes` | a size, `536870912 B` |
 | `file_header_read` | `extract-file-header` | `on`, `off` |
 | `id_registry` | `id-registry` | `on`, `off` (no registry was used) |
-| `license_variant` | `license-variant` | `only`, `or-later`, `none`; also for a model, for which no licence is concluded |
+| `license_variant` | `license-variant` | `only`, `or-later`, `none`; also for a model |
 | `local_enrichment` | `enrich` | `on`, `off` |
 | `lock_file_use` | `use-lockfile` | `on`, `off` |
 | `model_usage_scan` | `scan-model-usage` | `on`, `off` |

@@ -66,9 +66,10 @@ def test_the_sbom_is_valid_and_the_same_on_a_second_run(tmp_path: Path) -> None:
     entries = [
         entry
         for statement in _statements(first)
-        for entry in statement.get("field", {}).values()
+        for held in statement.get("field", {}).values()
+        for entry in (held if isinstance(held, list) else [held])
     ]
-    assert {entry["kind"] for entry in entries} >= {"registry", "card"}
+    assert {entry.get("kind") for entry in entries} >= {"registry", "card"}
     assert any("source_outcome" in s for s in _statements(first))
     assert _generate() == first
     out = tmp_path / "hub.spdx3.json"

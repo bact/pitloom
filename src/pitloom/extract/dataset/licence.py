@@ -61,6 +61,7 @@ __all__ = [
     "Lister",
     "apply_dataset_licence",
     "dataset_licence",
+    "named_licence",
     "stated_text",
 ]
 
@@ -141,12 +142,12 @@ def _name_decides(name: str, link: str) -> list[str] | None:
     return None
 
 
-def _named_text(name: object, link: object, where: str) -> tuple[str, list[str]]:
-    """The text of an ``other`` licence, its name then its link, and the
-    fields it came from; ``("", [])`` when the source gives neither."""
+def named_licence(name: str | None, link: str | None) -> tuple[str, list[str]]:
+    """The text of an ``other`` licence of a card, a dataset's or a model's:
+    its *name* then its *link*, and the fields it came from; ``("", [])``
+    when the card gives neither."""
     parts: list[tuple[str, str]] = []
-    for field, value in ((LICENSE_NAME_FIELD, name), (LICENSE_LINK_FIELD, link)):
-        text = stated_text(value, where, field)
+    for field, text in ((LICENSE_NAME_FIELD, name), (LICENSE_LINK_FIELD, link)):
         if text and not _is_weak(text) and text.lower() != _OTHER:
             parts.append((field, text))
     if len(parts) == 2:
@@ -201,7 +202,10 @@ def dataset_licence(
         return None
     fields = [LICENSE_FIELD]
     if text.lower() == _OTHER:
-        text, named = _named_text(name, link, where)
+        text, named = named_licence(
+            stated_text(name, where, LICENSE_NAME_FIELD),
+            stated_text(link, where, LICENSE_LINK_FIELD),
+        )
         if not text:
             return None
         fields += named

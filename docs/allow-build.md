@@ -40,8 +40,7 @@ it executes third-party build-time code from the project being scanned
 - It covers three things: a real build, for a backend Pitloom cannot read or
   whose own discovery failed; the project's code that a supported
   backend runs while Pitloom lists the files (the settings below); and a PDM
-  version that code gives. The last two run in Pitloom's own process and
-  environment.
+  version that code gives. The last two run in Pitloom's own environment.
 - It's off by default and must be passed explicitly every time; like
   `--trust-model-files` and `--allow-signed-wheel`, it has **no**
   `[tool.pitloom]` config-file equivalent. A target project's own
@@ -60,11 +59,12 @@ it executes third-party build-time code from the project being scanned
   see "Timing out a build" below.
 - The build's own stdout/stderr are captured to a log file rather than
   leaking onto Pitloom's own stdout/stderr. Code that runs while the files are
-  listed is not: a PDM project with `run-setuptools = true` prints to stdout,
-  so write its SBOM to a file (`-o FILE`), not to `-o -`. A failed build's last output
-  line is part of its `WARNING:` (`[build-failed]`, a credential in it
-  masked); on failure or timeout, `loom --debug`
-  also shows the end of the build output (up to 8 KiB) at `DEBUG:`. The
+  listed, or a PDM version is read, is not: all it prints (a PDM project's with
+  `run-setuptools = true`) goes to stderr as it comes, so `-o -` still writes
+  the SBOM alone to stdout. A failed build's last output line is part of its
+  `WARNING:` (`[build-failed]`, a credential in it masked); on failure or
+  timeout, `loom --debug` also shows the end of the build output (up to 8 KiB)
+  at `DEBUG:`. The
   build's stdin is closed (`/dev/null`-equivalent), so a backend that
   waits on stdin gets EOF instead of hanging.
 - On any failure (network unavailable, backend not installed, build
@@ -126,12 +126,15 @@ WARNING: FILE=pyproject.toml: the project's own build code is not run without --
   (`[dynamic-field-needs-build]`).
   With the flag `pdm_build.py` is loaded for the version too, as in a build:
   one that sets `PDM_BUILD_SCM_VERSION` decides it.
+- A Hatchling version too: one that `[tool.hatch.version]` finds with a
+  `pattern` other than Hatchling's own is read with `--allow-build` only, as
+  Hatchling reads it, with the same line without it. A pattern that finds no
+  version gives none, and one line says why (`[dynamic-field-unusable]`). It is
+  not read where a `hatch.toml` states the version's table instead.
 - The name and other metadata do not: Pitloom reads them without running
   code, with `--allow-build` too. A version that other code gives is then not
   recorded either: an `attr` that is no literal, Hatchling's `source = "code"`
-  or PDM's `source = "call"` (the same code, no flag in the line). One case
-  is an `ERROR:` (`[metadata-invalid]`, no SBOM): a Hatchling `code` source
-  with no `expression`, whose `__version__ =` line holds no version but a call.
+  or PDM's `source = "call"` (the same code, no flag in the line).
 - Nothing is said of a project with none of these settings, nor of a literal
   `attr` (`__version__ = "1.2"`), which is read.
 - With `--allow-build`, when listing the files with that code fails (and, but
@@ -198,6 +201,73 @@ value in place of each `<name>`:
 
 A `needs-build` line is the one `--allow-build` answers: a real build lists
 the files exactly, or the backend lists them with its installed plugins.
+
+## The time limit on version control
+
+Git or Mercurial, asked about a local repository, may take 120 seconds a query.
+Past that it is stopped, one `over-cap` `WARNING:` names the limit, and nothing
+is taken from another source: where the file list needs the answer it is not
+read, and a PDM version from version control is not recorded. For a file list
+the limit on file discovery below, as long and started earlier, is normally the
+one that is reached and named.
+
+## The time limit on file discovery
+
+Reading a project's file list from its static configuration takes a second or
+two; for 200,000 files, some ten seconds, and with Poetry well over a minute. It
+may take 120 seconds, for a local project and for one from a Git URL. Pitloom reads
+the list in a process of its own and stops that process at the limit:
+
+```text
+WARNING: DIR=<dir>: larger than the 120-second file-discovery cap; file list not read [over-cap]
+```
+
+No other list takes its place. The SBOM is written, `loom` exits 0, and:
+
+- the package has no files and [no hash](wheel-sbom.md#package-hash), and a
+  [source outcome](metadata-provenance-source-outcomes.md) says that its file
+  list was not read;
+- model files, model usage and the headers of source files are not looked for,
+  as the files are not known;
+- an ID registry keeps the entries of the project's files;
+- an embedded SBOM lists the wheel's own files and keeps the package hash,
+  without what the project's source files would add; it has that source outcome
+  too.
+
+A file that a build hook lists from a temporary directory, and removes as the
+process that listed it ends, cannot be read: it gets a `file-unreadable`
+`WARNING:` and the package no hash. A file written under the hook's build
+directory is not removed so.
+
+With `--allow-build`, a real build is tried next and lists the files, within
+`--build-timeout`. A listing that runs the project's own code may take 120
+seconds or `--build-timeout`, whichever is longer.
+
+The `license-files` patterns of `[project]` are matched before the files are
+listed; past the limit they are not checked, and the rest of the metadata is
+read. With PDM, a version read from a file or from version control then has the
+same limit, and is not recorded past it; so it has whenever the project's code
+runs for it. A Hatchling version found with a `pattern` of the project's own has
+that limit too. The 120 seconds are for all these steps
+of one run together: what the first uses up, the next do not have. The wheels
+of one `embed-wheel` have them each, until one used them up. The
+[Hatchling hook](hatchling-build-hook.md) has no such limit: Hatchling itself matches
+the same patterns in the build that runs the hook.
+
+The same happens when the system ends the process, or it has no memory left:
+
+```text
+WARNING: DIR=<dir>: file list not read; <why> [file-discovery-unusable]
+```
+
+Where Pitloom cannot start the process (a frozen program, a system that
+refuses it), it reads the list without a limit and says so. With `--allow-build`, what the
+project's code leaves running or for the exit (a thread, an `atexit` handler) may
+then print to stdout after the SBOM:
+
+```text
+WARNING: DIR=<dir>: no process to match its patterns in, so no time limit on them; <why> [file-discovery-unsafe]
+```
 
 ## What Pitloom says about a build
 

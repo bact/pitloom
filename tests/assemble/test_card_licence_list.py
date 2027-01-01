@@ -71,6 +71,46 @@ def test_a_hub_card(
     _assert_each_is_declared(graph_of_sbom(sbom))
 
 
+def _claims(graph: list[dict[str, Any]]) -> list[tuple[str, object]]:
+    """The value and location of each claim of the licence of the model."""
+    subject = _model(graph)["spdxId"]
+    (held,) = [
+        fields["field"]["license"]
+        for e in graph
+        if e["type"] == "Annotation" and e["subject"] == subject
+        for fields in [json.loads(e["statement"])]
+        if fields["kind"] == "fields" and "license" in fields["field"]
+    ]
+    return [(claim["value"], claim["location"]) for claim in held]
+
+
+_NAMED = "[mit, other]\nlicense_name: Acme\nlicense_link: LICENSE.md"
+_NAMED_CLAIMS = [
+    ("MIT", "#/license"),
+    ("Acme (LICENSE.md)", ["#/license", "#/license_name", "#/license_link"]),
+]
+
+
+@pytest.mark.parametrize("route", ["hub", "local"])
+def test_an_other_is_declared_by_its_name(route: str, tmp_path: Path) -> None:
+    if route == "hub":
+        card = _make_card_data(license=["mit", "other"], license_name="Acme")
+        card["license_link"] = "LICENSE.md"
+        with _patch_hf_calls(card_data=card):
+            sbom = generate_model_sbom("acme/model", creation_metadata=CREATED)
+    else:
+        model = _local(tmp_path / "m", _NAMED)
+        sbom = generate_model_sbom(model, creation_metadata=CREATED, enrich=True)
+    graph = graph_of_sbom(sbom)
+    found = said(graph, _model(graph)["spdxId"])
+    assert (sorted(found.declared), found.concluded) == (
+        ["Acme (LICENSE.md)", "MIT"],
+        [],
+    )
+    assert _claims(graph) == _NAMED_CLAIMS
+    assert _COMMENT in _model(graph)["comment"].splitlines()
+
+
 def test_a_hub_card_with_a_list_of_one() -> None:
     with _patch_hf_calls(card_data=_make_card_data(license=["mit"])):
         graph = graph_of_sbom(
@@ -116,3 +156,85 @@ def test_a_local_card_licence_that_is_no_text_is_said(
     )
     assert said(graph, _model(graph)["spdxId"]).declared == []
     assert "model card license is not a text" in caplog.text
+
+
+def _sbom(route: str, folder: Path, own: bytes | None = None, **card: Any) -> str:
+    """The SBOM of a model on *route* whose card has the keys *card*; a local
+    file states the licence *own*, or none."""
+    if route == "hub":
+        with _patch_hf_calls(card_data=_make_card_data() | card):
+            return generate_model_sbom("acme/model", creation_metadata=CREATED)
+    model = _local(folder / "m", "mit")
+    if own is not None:
+        header = b'{"__metadata__":{"license":"%s"}}' % own
+        model.write_bytes(struct.pack("<Q", len(header)) + header)
+    # JSON is YAML, and writes a lone surrogate as an escape
+    text = f"---\n{json.dumps(card)}\n---\n"
+    (model.parent / "README.md").write_text(text, "utf-8")
+    return generate_model_sbom(model, creation_metadata=CREATED, enrich=True)
+
+
+@pytest.mark.parametrize(
+    ("licences", "name", "declared"),
+    [
+        (["mit", "other"], "Acme \ud800", ["Acme \\ud800", "MIT"]),
+        (["mit", "other"], "Acme \ud83d\ude00", ["Acme \\ud83d\\ude00", "MIT"]),
+        (["mit", "B\ud800", "other"], "Acme", ["Acme", "B\\ud800", "MIT"]),
+        (["mit", "B\ud800", "B\\ud800", "other"], "Acme", ["Acme", "B\\ud800", "MIT"]),
+        (["mit", "B\\ud800", "other"], "B\ud800", ["B\\ud800", "MIT"]),
+    ],
+    ids=["name", "pair", "item", "equal-items", "equal-name"],
+)
+@pytest.mark.parametrize("route", ["hub", "local", "beside"])
+def test_a_lone_surrogate_is_written_as_text(
+    route: str,
+    licences: list[str],
+    name: str,
+    declared: list[str],
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Two texts equal once escaped are one licence, on every route."""
+    own = b"MIT" if route == "beside" else None
+    graph = graph_of_sbom(
+        _sbom(route, tmp_path, own, license=licences, license_name=name)
+    )
+    assert sorted(said(graph, _model(graph)["spdxId"]).declared) == declared
+    assert caplog.text.count("lone surrogates written") == 1
+
+
+@pytest.mark.parametrize("route", ["hub", "local", "beside"])
+def test_two_licences_equal_once_escaped(route: str, tmp_path: Path) -> None:
+    own = b"MIT" if route == "beside" else None
+    listed = ["A\ud800", "A\\ud800"]
+    graph = graph_of_sbom(_sbom(route, tmp_path, own, license=listed))
+    declared = said(graph, _model(graph)["spdxId"]).declared
+    assert sorted(declared) == ["A\\ud800", *(["MIT"] if own else [])]
+
+
+@pytest.mark.parametrize("route", ["hub", "local", "beside"])
+def test_a_password_in_a_link_is_warned_of(
+    route: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The check of the finished document reads the link after the name."""
+    link = "https://bob:FAKEpw12345@acme.example/L"
+    card = {"license": ["mit", "other"], "license_name": "Acme", "license_link": link}
+    own = b"ISC" if route == "beside" else None
+    _sbom(route, tmp_path, own, **card)
+    codes = [str(getattr(one, "pitloom_code", "")) for one in caplog.records]
+    assert any(code.startswith("credentials-unsafe") for code in codes)
+    assert "FAKEpw" not in caplog.text
+
+
+@pytest.mark.parametrize("route", ["hub", "local", "beside"])
+@pytest.mark.parametrize("swap", [False, True], ids=["name", "classifier"])
+def test_a_classifier_and_its_name_have_their_own_claims(
+    route: str, swap: bool, tmp_path: Path
+) -> None:
+    pair = ["BSD License", "License :: OSI Approved :: BSD License"]
+    listed, name = reversed(pair) if swap else pair
+    card = {"license": [listed, "mit", "other"], "license_name": name}
+    own = b"ISC" if route == "beside" else None
+    graph = json.loads(_sbom(route, tmp_path, own, **card))["@graph"]
+    places = [at for _, at in _claims(graph) if isinstance(at, list)]
+    assert places == [["#/license", "#/license_name"]]

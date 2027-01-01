@@ -10,7 +10,8 @@ setuptools directive lists: ``[tool.setuptools.dynamic]``'s
 both: the files' text is joined with ``\\n`` and split into requirements
 as the directive's own file splits them.
 
-Deliberate differences from setuptools, each with a ``WARNING:``:
+Deliberate differences from setuptools, each with a ``WARNING:`` but as
+noted:
 
 * a file it could not read (missing, not a regular file, not UTF-8,
   over :data:`MAX_REQUIREMENTS_FILE_BYTES`) is skipped; setuptools warns
@@ -25,11 +26,14 @@ Deliberate differences from setuptools, each with a ``WARNING:``:
   symlink (:func:`~pitloom.core.path_confine.open_inside`);
 * a pip option line (``-r``, ``-e``, ``--index-url``) is skipped;
   setuptools fails the build on it, so ``-r`` is not followed;
+* a marker in a one-line value of ``setup.cfg`` stays with its requirement
+  (:func:`setup_cfg_requirement_lines`), without a ``WARNING:``; setuptools
+  cuts it off, and fails the build on it;
 * a base requirement that is not PEP 508 is skipped
-  (:func:`pep508_only`), as an extra's is; setuptools fails the build on
-  it. In a Git URL's clone such a line of a listed file is skipped as
-  :data:`NOT_SHOWN`: a downloaded repository's file is not echoed to the
-  terminal.
+  (:func:`pep508_only`), as an extra's is; setuptools fails the build on it.
+  One over a cap, which is not parsed, is kept when it names a package. In a
+  Git URL's clone a skipped line of a listed file is :data:`NOT_SHOWN`: a
+  downloaded repository's file is not echoed to the terminal.
 
 See also: :mod:`pitloom.extract.project._setuptools_dynamic` and
 :mod:`pitloom.extract.project._setuptools_options` (the users).
@@ -38,6 +42,7 @@ See also: :mod:`pitloom.extract.project._setuptools_dynamic` and
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -79,6 +84,19 @@ MAX_REQUIREMENTS_TOTAL_BYTES = 4 * 1024 * 1024
 #: What a skipping ``WARNING:`` shows for a line of a Git URL's clone's
 #: requirements file that is not PEP 508 (itself not PEP 508, so skipped).
 NOT_SHOWN = "<a line of the downloaded repository, not shown>"
+
+#: A requirement of a named package, as far as text over a cap, which is not
+#: parsed, tells: a name, any extras, then nothing, a marker, a URL or a
+#: version, which unlike the value a marker compares has no quotes.
+_NAMED = re.compile(
+    r"\s*[a-z0-9](?:[\w.-]*[a-z0-9])?\s*(?:\[[^\]]*\]\s*)?"
+    r"(?:$|[;@]|(?:\(\s*)?[<>=!~]{1,3}\s*[^\s'\"<>=!~])",
+    re.ASCII | re.IGNORECASE,
+)
+
+#: Most parts a one-line item takes after a ``;``, each of which parses it
+#: again: one is its marker, more only a ``;`` in its URL or in a string.
+_MAX_ITEM_PARTS = 16
 
 #: A listed file: its identity, else (none on this file system, or it
 #: could not be opened) its path as written.
@@ -126,13 +144,32 @@ def _cut_continuation(parts: list[str]) -> None:
         parts[-1] = parts[-1].rstrip()
 
 
+def _split_one_line(value: str) -> list[str]:
+    """*value* split on ``;``, a part that is a marker of the requirement
+    before it (``six; python_version < "3"``) and no requirement itself kept
+    with it. One over a cap, which no parse says is whole, takes one part at
+    most, as a requirement has one marker; any other takes
+    :data:`_MAX_ITEM_PARTS`."""
+    items: list[str] = []
+    room = 0  # how many parts the last item may still take
+    for part in value.split(";"):
+        joined = f"{items[-1]};{part}" if room else ""
+        if room and not _is_kept(part) and _is_kept(joined):
+            items[-1] = joined
+            room = 0 if is_over_cap(joined) else room - 1
+        else:
+            items.append(part)
+            room = _MAX_ITEM_PARTS
+    return items
+
+
 def setup_cfg_requirement_lines(value: str) -> list[str]:
     """A ``setup.cfg`` requirements value, or the text its ``file:``
     directive reads, as setuptools reads it
     (``ConfigHandler._parse_requirements_list``): one item per line when
-    it has a newline, else ``;``-separated (so a one-line file's marker
-    is cut off), ``#`` items left out, then :func:`requirement_lines`."""
-    items = value.splitlines() if "\n" in value else value.split(";")
+    it has a newline, else ``;``-separated, but for a marker, ``#`` items
+    left out, then :func:`requirement_lines`."""
+    items = value.splitlines() if "\n" in value else _split_one_line(value)
     kept = (item.strip() for item in items)
     return requirement_lines("\n".join(i for i in kept if not i.startswith("#")))
 
@@ -179,17 +216,19 @@ def requirements_and_options(
 def pep508_only(requirements: list[str], field: str, quiet: bool) -> list[str]:
     """*requirements* (of *field*) but each that is not PEP 508, skipped
     with a ``WARNING:`` as an extra's is
-    (:func:`~pitloom.core.requirements.flatten_optional_dependencies`): one
-    over a cap with its ``over-cap`` one alone."""
+    (:func:`~pitloom.core.requirements.flatten_optional_dependencies`). One
+    over a cap has its ``over-cap`` one alone, and is kept as declared when it
+    names a package, for that name, as ``[project] dependencies`` is."""
     kept: list[str] = []
     for text in requirements:
         try:
             parse_requirement(text, quiet=quiet)
         except InvalidRequirement:
-            warn_skipped_dependency(
-                field, text, "not-pep-508", quiet=quiet or is_over_cap(text)
-            )
-            continue
+            if not _is_kept(text):
+                warn_skipped_dependency(
+                    field, text, "not-pep-508", quiet=quiet or is_over_cap(text)
+                )
+                continue
         kept.append(text)
     return kept
 
@@ -201,6 +240,12 @@ def _is_pep508(text: str) -> bool:
     except InvalidRequirement:
         return False
     return True
+
+
+def _is_kept(text: str) -> bool:
+    """Whether :func:`pep508_only` keeps *text*: it is PEP 508, or over a cap
+    and names a package (quietly)."""
+    return _is_pep508(text) or (is_over_cap(text) and _NAMED.match(text) is not None)
 
 
 class _Unreadable(Exception):
@@ -265,7 +310,7 @@ class RequirementsFiles:
                 entries=list(dict.fromkeys(options)),
             )
         if in_remote_clone():
-            return [text if _is_pep508(text) else NOT_SHOWN for text in requirements]
+            return [text if _is_kept(text) else NOT_SHOWN for text in requirements]
         return requirements
 
     def warn_skipped(self) -> None:

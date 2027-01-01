@@ -13,6 +13,7 @@ from typing import Any
 
 from pitloom.assemble import (
     generate,
+    licence_folder_of,
     model_file_of,
     refuse_malformed_hf_target,
     target_is_environment_or_wheel,
@@ -150,7 +151,13 @@ def _run_generate_command(args: argparse.Namespace) -> int:
     else:
         # A model file, or the one of a folder: as `loom model` reads it.
         model_path = model_file_of(target)
-        generate_model_from_args(args, model_path, kind=MODEL_FILE, subject=target)
+        generate_model_from_args(
+            args,
+            model_path,
+            kind=MODEL_FILE,
+            subject=target,
+            licence_folder=licence_folder_of(target),
+        )
     _print_sbom_output_path(args.output)
     return 0
 
