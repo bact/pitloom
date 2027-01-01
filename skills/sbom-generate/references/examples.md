@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-05
-Last-Modified: 2026-12-28
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -17,7 +17,9 @@ adapted with minimal edits. Snippets are POSIX shell; on Windows use
 
 Without `-o`, `project` writes `<name>-<version>.spdx3.json`, the name as in
 the project's wheel (`My-Project`: `my_project`;
-`sbom.spdx3.json` for a project with no name), `wheel` and `model` write
+`<name>.spdx3.json` with no version; `sbom.spdx3.json` for a project that may
+have no name, `unknown.spdx3.json` for such an sdist; most projects without a
+name are an `ERROR:`, `[project-name-missing]`), `wheel` and `model` write
 `<file name>.spdx3.json` (e.g. `model.onnx.spdx3.json`), `enrich`
 `<file name>.enrich.spdx3.json`, `env` `deployed-environment.spdx3.json` and
 `merge` `merged.spdx3.json`, all in the current directory; `generate`

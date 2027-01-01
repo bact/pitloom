@@ -49,10 +49,8 @@ always pass `--build-timeout` (`sbom-generate`'s "Choosing `--build-timeout`").
 has: non-Python dependencies of a mixed-ecosystem project get none
 (`sbom-generate`'s "Known limitations"). Say so.
 
-Part of a trio with `sbom-generate` and `sbom-validate` (install all three).
-Also runs explicitly
-with `/sbom-enrich [sbom-file]` (`/pitloom:sbom-enrich` via the Claude Code
-plugin; `$sbom-enrich` in Codex). For a worked example, read
+Install `sbom-generate` and `sbom-validate` too. Also runs with
+`/sbom-enrich [sbom-file]` (`/pitloom:sbom-enrich` via the Claude Code plugin; `$sbom-enrich` in Codex). Worked example: read
 `references/examples.md`.
 
 ## Requirements
@@ -221,7 +219,8 @@ Steps:
     prose (step 6) and supplied by the SBOM author (step 4), and call out any
     unconfirmed licence, override or `conflict/1` record: agent-relayed data,
     not ground truth. Say that a later change to the built files or the
-    version makes the next run fail until re-enriched (below), and name the files you
+    version needs re-enrichment (below): the next run fails or, where a
+    fragment restates a model, silently keeps a stale copy. Name the files you
     added and the config you changed.
 
 ### Troubleshooting: dangling references
@@ -255,7 +254,7 @@ b. **Gap analysis:** per element, report present / missing /
    `NOASSERTION`-or-empty (a licence with no relationship is missing); the
    reference's "covered"/"conditional" calls were checked against one real SBOM.
    Asked only whether it complies: report, offer steps c-g and stop here. A stub `ai_AIPackage` (step 3) counts every G7 model
-   element it lacks as missing: report its stderr cause first. Optional cross-check, when
+   element it lacks as missing: report its stderr cause first. Cross-check, if
    the user asks or agrees (non-interactive: only if `sbomcheck` is already
    installed, else report the command), `-c` one of `ntia`, `fsct3`, `cisa2026`,
    `g7ai`, `bsi`:
