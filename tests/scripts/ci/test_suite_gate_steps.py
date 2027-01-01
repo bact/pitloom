@@ -206,7 +206,7 @@ def test_the_coverage_must_reach_the_floor(
 
 
 def test_no_step_or_job_may_fail_unseen() -> None:
-    """But the choice of the files for ``changed``, which is no gate."""
+    """But the choice of the files for ``changed``, an early sign only."""
     jobs = _WORKFLOW["jobs"]
     steps = [
         (name, part) for name, job in jobs.items() for part in (job, *job["steps"])

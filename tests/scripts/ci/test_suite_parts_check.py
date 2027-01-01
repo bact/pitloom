@@ -249,7 +249,7 @@ def test_few_enough_macos_jobs_at_once() -> None:
 def test_the_last_job_waits_for_all_others_and_reads_each_result() -> None:
     """``decide`` and ``labels`` may fail or be skipped: the tests then run.
     ``always()`` would leave a failed check for a run that a newer one cancels.
-    ``changed`` is an early sign, no gate: ``test`` runs the same files."""
+    ``changed`` is an early sign, not waited for: ``test`` runs the same files."""
     jobs = _jobs()
     jobs.pop("changed")
     last = jobs["complete"]

@@ -127,6 +127,23 @@ def _run(folder: Path, shard: str, workers: str) -> dict[str, Any]:
     return content
 
 
+def test_a_file_that_imports_scripts_can_run_alone(tmp_path: Path) -> None:
+    """As ``pytest FILE`` and the changed tests of a pull request do; from
+    another directory, as ``python -m`` adds the current one to the path."""
+    file = _REPO / "tests" / "scripts" / "ci" / "test_suite_gate_steps.py"
+    config = ["-c", str(_REPO / "pyproject.toml"), "-p", "no:cacheprovider"]
+    command = [sys.executable, "-m", "pytest", *config, "-n", "0", "--collect-only"]
+    done = subprocess.run(
+        [*command, "-q", str(file)],
+        cwd=tmp_path,
+        env={k: v for k, v in os.environ.items() if k != "PYTHONPATH"},
+        capture_output=True,
+        check=False,
+        timeout=_TIMEOUT,
+    )
+    assert done.returncode == 0, done.stdout.decode("utf-8", "replace")
+
+
 @pytest.mark.parametrize("workers", ["0", "2"])
 def test_the_parts_together_run_each_test_once(tmp_path: Path, workers: str) -> None:
     """Whatever its outcome; a test ``-k`` takes out is in no record."""

@@ -103,9 +103,10 @@ jobs:
         continue-on-error: true  # an early sign only
         run: python3 scripts/ci/suite_parts.py changed >> "$GITHUB_OUTPUT"
 
-  # An early sign, never a gate: the test files the pull request changes, on
-  # every system, in a few minutes. `test` runs them too, and `complete` does
-  # not wait for this job.
+  # An early sign: the test files the pull request changes, on every system, in
+  # a few minutes. On Windows and macOS all their tests, not only the `platform`
+  # ones. `complete` does not wait for this job, but a failure here does make the
+  # run, and so the commit, red.
   changed:
     name: Changed tests on Python ${{ matrix.python-version }} (${{ matrix.os }})
     needs: plan
@@ -145,7 +146,7 @@ jobs:
           fi
           read -r -a files <<< "$CHANGED"
           code=0
-          pytest "${files[@]}" -m "not network" --tb=short || code=$?
+          python -m pytest "${files[@]}" -m "not network" --tb=short || code=$?
           # 5: every test of these files is a network test.
           [ "$code" -eq 0 ] || [ "$code" -eq 5 ] || exit "$code"
 

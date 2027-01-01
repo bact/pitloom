@@ -75,7 +75,9 @@ tests and runs the files of its own part.
 
 - **Changed tests first:** on a pull request the job `Changed tests on ...` runs
   the changed `test_*.py` files on each system, up to 600 test-seconds, the
-  shortest first. It is an early sign, never a gate. Of the last 15 failed test
+  shortest first; on Windows and macOS all their tests, not only the `platform`
+  ones. `All tests ran and passed` does not wait for it, but its failure makes the
+  run and the commit red. Of the last 15 failed test
   jobs before 2027-01-01, a changed file held the failing test in 11.
 
 To run a part by hand: `pytest tests/ -m "not network" --shard 2/4`.
