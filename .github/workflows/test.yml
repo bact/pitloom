@@ -116,7 +116,10 @@ jobs:
       matrix: >-
         ${{ fromJSON(needs.decide.outputs.skip == 'true'
         && needs.plan.outputs.no-linux || needs.plan.outputs.all) }}
-      fail-fast: true
+      # Each part reports only at its end, so stopping the others at the first
+      # red one saves little and hides what they would say. A new push cancels
+      # the whole run (`concurrency`).
+      fail-fast: false
 
     defaults:
       run:

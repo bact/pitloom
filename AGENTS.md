@@ -132,7 +132,7 @@ Tests, platform and CI:
 - **OS traps in path tests**: build an absolute path from `tempfile.gettempdir()`; probe the file system before case-variant paths; spy `os.chmod` (assert the mode on POSIX); `write_bytes` when a digest is asserted (`write_text` writes CRLF on Windows); `os.path.isfile`/`isdir` for "never raises" (`Path.exists()` varies by version); a textual "under the project" check falls back to a `(st_dev, st_ino)` ancestor match.
 - **Coverage counts one leg (Linux, Python 3.14)**: a branch only another OS/Python reaches shows as missing; cover each `except` portably.
 - **Python 3.14 reports a temp file closed by `__del__` (`urllib.error.HTTPError`) as unraisable**: `with exc:`, `gc.collect()` in the test. **`os.killpg` on an exited, unreaped group is `ESRCH` (Linux) or `EPERM` (macOS)**: catch both. Wait for a condition, never a fixed sleep.
-- **Run the whole suite before a PR**; **fail-fast CI hides legs**: read the cancelled jobs.
+- **Run the whole suite before a PR**; read every red leg and the cancelled jobs.
 - **CI installs the newest release in a declared range, on another interpreter patch version**: compare the CI log's versions with yours before a push ([detail](working-docs/implementation/recurring-bug-patterns-ci-matrix.md)).
 - **Tool traps**: Actions substitutes `${{ }}` even in `run:` comments (put examples above `env:`); pip's `--no-build-isolation` is invocation-global (no self-referential local install beside other packages); never start a wrapped Markdown code-span line with `<` (an HTML block).
 - **Parallel agents**: fence file ownership in writing, announce a reversed rule, gate after all land, clean stray files.
