@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import logging
 import os
-from collections.abc import Collection, Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from email import message_from_string
 from importlib.metadata import PackageNotFoundError
 from pathlib import Path
@@ -393,36 +393,47 @@ def _with_leading(
 
 
 def _tried(
-    names: OwnNames, files: dict[str, Any], unread: dict[str, Unread]
+    names: OwnNames, files: dict[str, Any], unread: dict[str, Unread], is_open: bool
 ) -> LicenceFilesTried:
     """The files *names* of a dependency, each by its ``RECORD`` entry, that of
-    *files*, with the source outcome of each *unread*."""
+    *files*, with the source outcome of each *unread*; *is_open*: one leaves it open."""
 
     def path_of(name: str) -> str:
         return str(files.get(name, name))
 
     past = names.past and names.past.renamed(path_of)
-    return tried_files(map(path_of, (*names.top, *names.folder)), unread, past=past)
+    tried = tried_files(map(path_of, (*names.top, *names.folder)), unread, past=past)
+    return tried._replace(is_open=is_open)
+
+
+def _read_own(
+    names: OwnNames,
+    read: Callable[[str], StatedLicence | None],
+    unread: dict[str, Unread],
+) -> tuple[list[StatedLicence | None], list[StatedLicence | None]]:
+    """What *read*, which fills *unread*, gives of the files *names* at the top and in
+    the ``LICENSES`` folder; one outside at the top is as if it were not there."""
+    top = [(name, read(name)) for name in names.top]
+    folder = [read(name) for name in names.folder]
+    outside = {_listed_as(file) for file, why in unread.items() if why == OUTSIDE}
+    return [file for name, file in top if name not in outside], folder
 
 
 def _opening(
     names: OwnNames,
-    unread: Collection[str],
+    unread: dict[str, Unread],
     top: Sequence[StatedLicence | None],
     folder: Sequence[StatedLicence | None],
     beside_stated: bool,
 ) -> list[str]:
     """The files of a dependency's own licence that were not read and leave it open,
-    of those *unread* (as listed; none outside) and past the cap: with one at the
-    *top*; or in the ``LICENSES`` *folder*, when nothing at the top is the licence
+    of those *unread* (none outside) and past the cap: with one at the *top*; or in the
+    ``LICENSES`` *folder*, when nothing at the top is the licence
     (:func:`_own_licences`)."""
-    own = [
-        name for name in unread if is_of_the_package(name) and holds_the_licence(name)
-    ]
+    within = [_listed_as(file) for file, why in unread.items() if why != OUTSIDE]
+    own = [one for one in within if is_of_the_package(one) and holds_the_licence(one)]
     past = () if names.past is None else names.past.names
-    lost = [
-        name for name in (*own, *past) if "/" not in name or name.startswith(_REUSE)
-    ]
+    lost = [one for one in (*own, *past) if "/" not in one or one.startswith(_REUSE)]
     if not lost or any("/" not in name for name in lost):
         return lost  # with none lost, no text is read here
     there = [file for file in folder if file is not None]
@@ -481,20 +492,9 @@ def dist_licences(
         next(iter([*map(str, files.values()), *unread])).partition("/")[0],
         dist_name,
     )
-    held = {name: read(name) for name in (*names.top, *names.folder)}
-    # as if it were not there
-    outside = {_listed_as(file) for file, why in unread.items() if why == OUTSIDE}
-    top = [held[name] for name in names.top if name not in outside]
-    folder = [held[name] for name in names.folder if name not in outside]
-    own, leading = _own_licences(top, folder, is_stated)
-    lost = set(map(_listed_as, unread)) - outside
-    opening = _opening(names, lost, top, folder, is_stated)
+    held = _read_own(names, read, unread)
+    own, leading = _own_licences(*held, is_stated)
+    opening = _opening(names, unread, *held, is_stated)
     say_shipped_pointers(unread, {str(files.get(name)) for name in opening})
-    return DistLicences(
-        own,
-        _with_leading(
-            _tried(names, files, unread)._replace(is_open=bool(opening)),
-            leading,
-            is_stated,
-        ),
-    )
+    tried = _tried(names, files, unread, bool(opening))
+    return DistLicences(own, _with_leading(tried, leading, is_stated))
