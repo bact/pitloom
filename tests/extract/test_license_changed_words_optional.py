@@ -170,6 +170,9 @@ def test_the_notice_of_a_gnu_licence(
     ("holder", "outcome"),
     [
         ("Agent Paid Ltd", ID),
+        ("Browser Use", ID),
+        ("Academic Use Only", NEAR_MISS),
+        ("Ann, for academic\n    use", NEAR_MISS),
         ("Agent Paid Ltd, for academic use only", NEAR_MISS),
         ("Agent Ltd, not for sale", NEAR_MISS),
         ("Agent Ltd, paid copies", NEAR_MISS),
@@ -189,9 +192,10 @@ def test_the_holder_in_the_notice_of_a_gnu_licence(
 def test_the_words_shown_are_about_the_limit_not_a_link(
     detector: LicenseDetector, link: str
 ) -> None:
-    far = "the page of the makers of this program that has many more words " * 3
-    added = f"version 2 of the License. See {link} or {far}for non-commercial use only."
-    found = word_check(detector, _with(_GPL2, _VERSIONS, added), "GPL-2.0-only")
+    far = "page of makers with many more words that say hardly anything " * 3
+    added = f"\nSee {link} {far}for non-commercial use only.\n\n"
+    text = _with(_GNU["GPL-3.0-only"], r"(?=\n *Also add information on how)", added)
+    found = word_check(detector, text, "GPL-3.0-only")
     assert found.file is not None
     assert ("non-commercial" in found.file) is link.startswith("https")
 
@@ -276,6 +280,10 @@ def test_a_line_above_a_notice_with_no_copyright_line(
     [
         ("Home page: https://acme.example/commercial-licence", False),
         ("See <https://acme.example/terms/use>.", False),
+        ("See www.acme.example/use or acme.example/commercial-use.", False),
+        ("Report bugs to <use@example.org>, git@example.org:only/foo.git.", False),
+        ("Write to mailto:use@example.org.", False),
+        ("It is for 2.0/commercial work.", True),
         ("See https://acme.example/use for academic use only.", True),
         ("https://acme.example/a (not for sale)", True),
     ],
