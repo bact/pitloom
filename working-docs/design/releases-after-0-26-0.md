@@ -60,7 +60,7 @@ Released 2026-12-30. Kept as the record of what was ruled; every item is done.
 
 ## 0.26.1: provenance and security
 
-Built, but for the last item. What a user sees of it: `CHANGELOG.md`.
+Released 2027-01-01. Kept as the record; what a user sees of it: `CHANGELOG.md`.
 
 - [x] Licence files that gave no licence: a wheel's, a model folder's and a Hub
   model's (7.2f, 7.2g). *Done 2026-12-31 (#1042, #1046,
@@ -110,7 +110,7 @@ Built, but for the last item. What a user sees of it: `CHANGELOG.md`.
   Pitloom asks:
   [file-discovery-time-limit.md](../implementation/file-discovery-time-limit.md).
   *Done (#1056, #1057).*
-- [ ] LicenseID 0.11.3 required, then the release.
+- [x] LicenseID 0.11.3 required, then the release. *Done 2027-01-01 (#1064, #1067).*
 
 ## 0.26.2: performance, optimisation, resources
 

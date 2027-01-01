@@ -25,7 +25,12 @@ and this project adheres to
 ### Changed
 
 - A `setup.py` over 1 MiB is not read (`[over-cap]`): an error where it alone can name
-  the project, else a `WARNING:` ([#0000])
+  the project, else a `WARNING:` ([#1074])
+
+### Fixed
+
+- Validation of several files or wheels in one run: a finding no longer describes
+  an unnamed element, such as a `CreationInfo`, of another one ([#1073])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1184,8 +1189,9 @@ and this project adheres to
 [#1052]: https://github.com/bact/pitloom/pull/1052
 [#1064]: https://github.com/bact/pitloom/pull/1064
 [#1065]: https://github.com/bact/pitloom/pull/1065
+[#1074]: https://github.com/bact/pitloom/pull/1074
+[#1073]: https://github.com/bact/pitloom/pull/1073
 [#1067]: https://github.com/bact/pitloom/pull/1067
-[#0000]: https://github.com/bact/pitloom/pull/0000
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063
 [#1053]: https://github.com/bact/pitloom/pull/1053
