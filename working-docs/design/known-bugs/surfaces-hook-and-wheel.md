@@ -268,9 +268,6 @@ entries come first; fixed entries stay in the last section for history.
   with no console may see one flash. *Found 2026-12-31, read from the code,
   not tried on Windows.*
 
-- [ ] **A PDM version from version control that gets no answer is asked twice
-  (S, 0.26.2, low).** The run waits the time limit twice, with one warning.
-  *Found 2026-12-31, review.*
 - [ ] **A file that a build hook lists from a temporary directory can be
   missing (S, 0.26.2).** With `--allow-build`, a directory removed as the
   listing process ends takes its files with it: each is warned of
@@ -330,6 +327,10 @@ release ships.
 - [x] **The Action's annotation escape could be slow on bash 3.2 (S).** Fixed by
   #000: `sed` escapes `%` in the pipeline. `scripts/action/url-credentials.sh`
   escapes only the workflow author's own values, in the shell.
+
+- [x] **A PDM version from version control that gets no answer is asked twice
+  (S).** Fixed by #000: what the first resolution gave is kept for the run.
+  *Found 2026-12-31, review.*
 
 - [x] **Code run while the files are listed writes to stdout (S).** Fixed by
   #1056: in the process that lists them, in Pitloom's own where that one does not

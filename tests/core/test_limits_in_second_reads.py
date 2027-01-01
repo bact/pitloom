@@ -253,7 +253,7 @@ def test_each_loss_of_a_setup_cfg_over_a_cap_is_said_once(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """The file is the same for every read."""
+    """The file is the same for every read, in this run and in the next."""
     toml = '[build-system]\nrequires = []\nbuild-backend = "setuptools.build_meta"\n'
     if dynamic:
         toml += f'{_PROJECT}dynamic = ["version"]\n'
@@ -261,10 +261,15 @@ def test_each_loss_of_a_setup_cfg_over_a_cap_is_said_once(
     root = _project(tmp_path / "p", toml)
     head = "[metadata]\nname = demo\nversion = 1\nauthor = A\n"
     (root / "setup.cfg").write_bytes(f"{head}{values}".encode())
-    surface(root, tmp_path, monkeypatch)
-    lines = [record.getMessage() for record in caplog.records]
-    said = [line.rpartition("; ")[2] for line in lines if "-character setup" in line]
-    assert sorted(said) == losses
+    for run in ("first", "next"):
+        (tmp_path / run).mkdir()
+        caplog.clear()
+        surface(root, tmp_path / run, monkeypatch)
+        lines = [record.getMessage() for record in caplog.records]
+        said = [
+            line.rpartition("; ")[2] for line in lines if "-character setup" in line
+        ]
+        assert sorted(said) == losses
 
 
 def _install_tracker(site: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -425,6 +430,9 @@ def test_a_dependency_over_a_cap_is_said_in_each_run_that_lists_it(
         said = [line.rpartition("; its ")[2] for line in _said_of_dependencies(caplog)]
         left = ["version constraint left out", "python marker left out"]
         assert said == ["marker kept as stated", *left]
+    caplog.clear()
+    read_project(root)  # a run of its own, though it reads the tables twice
+    assert len(_said_of_dependencies(caplog)) == 3  # each loss once
     caplog.clear()
     _embed_batch(root, out, monkeypatch)
     assert not _said_of_dependencies(caplog)

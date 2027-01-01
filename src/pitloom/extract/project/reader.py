@@ -141,6 +141,7 @@ def _fallback_to_setuptools(
     return metadata, pitloom_config, setup_cfg if setup_cfg.exists() else setup_py
 
 
+@run_within(one_run)
 # pylint: disable-next=too-many-arguments
 def read_project(
     project_path: Path,

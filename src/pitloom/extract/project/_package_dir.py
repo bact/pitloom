@@ -36,6 +36,7 @@ from pathlib import Path
 from typing import Any, Final, NamedTuple
 
 from pitloom._toml_io import load_toml_file
+from pitloom.core.discovery_limit import first_in_run
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.setup_cfg_length import long_space_cap
 from pitloom.extract.project._setup_cfg_values import cfg_list_items
@@ -304,7 +305,8 @@ def _read_cfg(project_dir: Path) -> configparser.ConfigParser | None:
         if is_input_file(path):
             text = path.read_text(encoding="utf-8")
             if (cap := long_space_cap(text)) is not None:
-                warn_over_cap(_log, cap, str(path), COMPANION_NOT_READ, once=True)
+                if first_in_run(cap, str(path), COMPANION_NOT_READ):
+                    warn_over_cap(_log, cap, str(path), COMPANION_NOT_READ)
                 return None
             cfg.read_string(text)
     except (OSError, ValueError, configparser.Error) as exc:

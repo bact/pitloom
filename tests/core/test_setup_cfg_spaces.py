@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from pitloom.core.discovery_limit import FileListNotReadError
+from pitloom.core.discovery_limit import FileListNotReadError, one_run
 from pitloom.core.setup_cfg_length import (
     SPACE_CHARACTERS,
     long_space_cap,
@@ -86,7 +86,7 @@ def test_an_over_cap_file_is_not_parsed(
     ):
         with pytest.raises(ValueError, match=_CAP):
             read()
-    with caplog.at_level(logging.WARNING):
+    with caplog.at_level(logging.WARNING), one_run():
         with pytest.raises(FileListNotReadError):
             refuse_overlong_values(logging.getLogger("pitloom"), path)
         pyproject: dict[str, object] = {"tool": {"setuptools": {}}}
