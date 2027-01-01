@@ -324,7 +324,7 @@ A committed registry from an earlier Pitloom release (format version 3 or 2)
 is an `ERROR:`: regenerate it with `loom id generate` or `loom id import` and
 commit the result. A registry in format version 4, which that command
 writes, can be read only by Pitloom 0.22.0 or later (0.21.x reads version 3,
-0.20.2 and earlier version 2). The snippet below pins one release, 0.26.0, for
+0.20.2 and earlier version 2). The snippet below pins one release, 0.26.1, for
 both the CLI and the action, so both read and write the same format.
 
 ```yaml
@@ -356,7 +356,7 @@ jobs:
           python-version: "3.x"
       # Same release as the action below, which installs its own pinned version.
       # Registry format 4 needs 0.22.0 or later.
-      - run: pip install pitloom==0.26.0
+      - run: pip install pitloom==0.26.1
 
       # Extras-free: keys each model by its file path, with the file's
       # SHA-256, whether or not "ai" extras are installed. Creates
@@ -367,7 +367,7 @@ jobs:
         run: loom id generate --id-registry loom-id-registry.json
 
       # Same release as the CLI above.
-      - uses: bact/pitloom@v0.26.0
+      - uses: bact/pitloom@v0.26.1
         with:
           project-path: .
           # Required: nothing auto-discovers a registry -- declare it.

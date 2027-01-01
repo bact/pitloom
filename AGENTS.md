@@ -171,16 +171,16 @@ Run and fix all errors before committing:
 ruff format examples/ src/ tests/
 ruff check --fix
 pylint examples/ src/ tests/ tests/*/
-mypy
-pyright
-pyrefly check
-bandit -r
-flake8
+mypy examples/ src/ tests/
+pyright examples/ src/ tests/
+pyrefly check examples/ src/ tests/
+bandit -r src/pitloom
+flake8 examples/ src/ tests/
 ```
 
-- pylint needs `tests/*/` too (it does not descend into subfolders without `__init__.py`); pass directories, not single files (a file loses its dotted name: false E0402).
+- pylint needs `tests/*/` (it skips subfolders without `__init__.py`); pass directories, not files (E0402).
 - No ambiguous names (E741). Lines <= 88 (prefer 80).
-- Complexity targets: Returns<=6, Args<=5, Locals<=15, Nesting<=5, Branches<=20, Statements<=80, McCabe<=10, Cognitive<=15. Enforced ceilings (`pyproject.toml`, `.flake8`) are interim ratchets; backlog: `working-docs/design/complexity-and-file-size-roadmap.md`.
+- Complexity targets: Returns<=6, Args<=5, Locals<=15, Nesting<=5, Branches<=20, Statements<=80, McCabe<=10, Cognitive<=15. Enforced ceilings are interim; backlog: `working-docs/design/complexity-and-file-size-roadmap.md`.
 - Pylint suppressions go on the preceding line as `# pylint: disable-next=<msg>`.
 
 ## File headers
