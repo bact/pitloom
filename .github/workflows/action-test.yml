@@ -1,0 +1,37 @@
+name: Action test v0.26.1
+on:
+  push:
+    branches: [action-test-0-26-1]
+permissions: read-all
+jobs:
+  use:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        ref: [tag, sha]
+    runs-on: ${{ matrix.os }}
+    name: ${{ matrix.ref }} on ${{ matrix.os }}
+    steps:
+      - name: Make a small project
+        shell: bash
+        run: |
+          mkdir -p proj/demo
+          printf '"""Demo."""\n' > proj/demo/__init__.py
+          printf '[build-system]\nrequires = ["hatchling"]\nbuild-backend = "hatchling.build"\n[project]\nname = "demo"\nversion = "1.0"\n' > proj/pyproject.toml
+      - if: matrix.ref == 'tag'
+        uses: bact/pitloom@v0.26.1
+        with:
+          project-path: proj
+          output: sbom.json
+      - if: matrix.ref == 'sha'
+        uses: bact/pitloom@d553910732d4ed6294680c039097a1581b318f5b
+        with:
+          project-path: proj
+          output: sbom.json
+      - name: Check
+        shell: bash
+        run: |
+          loom --version
+          loom --version | grep -F "0.26.1"
+          f=$(find . -name sbom.json | head -n 1); test -s "$f"; grep -c '"specVersion":"3.0.1"' "$f"
