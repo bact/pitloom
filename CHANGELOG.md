@@ -226,7 +226,7 @@ and this project adheres to
 - A Poetry constraint with over 1,024 `!=` terms is left out, with a warning; the
   dependency is kept ([#1057])
 - An embed refuses a wheel whose `RECORD` is not CSV Python reads
-  (`[wheel-unreadable]`) or is over 32 MiB (`[over-cap]`), and leaves it as it was
+  (`[wheel-unreadable]`) or is over 64 MiB (`[over-cap]`), and leaves it as it was
   ([#0000])
 
 ## [0.26.0] - 2026-12-30

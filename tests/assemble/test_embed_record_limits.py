@@ -62,8 +62,8 @@ def _record_size(wheel: Path) -> int:
 
 
 def test_the_cap_holds_a_wheel_of_as_many_members_as_one_may_have() -> None:
-    assert _embed_wheel_record.MAX_RECORD_BYTES == 32 * 1024 * 1024
-    assert _embed_wheel_record.MAX_RECORD_BYTES // MAX_MEMBERS == 167
+    assert _embed_wheel_record.MAX_RECORD_BYTES == 64 * 1024 * 1024
+    assert _embed_wheel_record.MAX_RECORD_BYTES // MAX_MEMBERS == 335
 
 
 def test_a_record_over_the_cap_is_refused_before_it_is_read(

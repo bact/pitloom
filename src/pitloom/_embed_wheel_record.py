@@ -25,10 +25,10 @@ from pitloom.messages.config import Parameter, invalid_type, invalid_value
 from pitloom.messages.files import Cap
 from pitloom.messages.wheels import refuse_archive_over_cap, refuse_unreadable_member
 
-#: Upper bound on the bytes of a ``RECORD`` an embed reads or writes: five times
-#: the largest one seen, and room for 167 bytes for each of the
+#: Upper bound on the bytes of a ``RECORD`` an embed reads or writes: ten times
+#: the largest one seen, and room for 335 bytes for each of the
 #: :data:`~pitloom.core.archive_member_names.MAX_MEMBERS` members of a wheel.
-MAX_RECORD_BYTES: Final = 32 * 1024 * 1024
+MAX_RECORD_BYTES: Final = 64 * 1024 * 1024
 
 _ZIP_EPOCH_FLOOR = datetime(1980, 1, 1, tzinfo=timezone.utc)
 # The last whole two-second step of 2107, the latest a ZIP DOS date holds.
