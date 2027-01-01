@@ -50,7 +50,8 @@ def _names_a_file(option: SetupOption) -> bool:
 def _from_setup_files(project_dir: Path, data: dict[str, Any]) -> VersionBeside:
     """The version ``setup.cfg`` or ``setup.py`` states, as setuptools
     merges them; none where ``pyproject.toml`` (*data*) gives another way to
-    it. Quiet: a version not found is said once, by the caller's own line."""
+    it. Quiet, but for a file over its cap: a version not found is said
+    once, by the caller's own line."""
     dynamic = table_at(data, "tool", "setuptools", "dynamic")
     if "version" in dynamic:
         directive = table_at(dynamic, "version")

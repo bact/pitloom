@@ -19,7 +19,8 @@ Each function answers with the folders to look in; **none where the place is
 not known** (a keyword only running the project could tell, a ``setup.cfg``
 value with interpolation, which is not read, a ``setup.py`` or ``setup.cfg``
 that cannot be read), so no module of another place is taken for it. Read
-quietly: each file's own reader says that it cannot be read.
+quietly: each file's own reader says that it cannot be read, but for one over
+a cap, said here too.
 
 See also: :mod:`pitloom.extract.project._static_module` (the lookup).
 """
@@ -38,6 +39,7 @@ from typing import Any, Final, NamedTuple
 from pitloom._toml_io import load_toml_file
 from pitloom.core.discovery_limit import first_in_run
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.project_file import read_project_file, say_over_cap
 from pitloom.core.setup_cfg_length import long_space_cap
 from pitloom.extract.project._setup_cfg_values import cfg_list_items
 from pitloom.extract.project._setup_literal import setup_literal
@@ -122,7 +124,7 @@ def _from_setup_py(project_dir: Path) -> _Keywords:
     try:
         if not is_input_file(path):
             return _Keywords()
-        tree: ast.Module = parse_source(path.read_bytes(), "setup.py")
+        tree: ast.Module = parse_source(read_project_file(path), "setup.py")
         calls = [_call_keywords(call) for call in setup_calls(tree)]
         if not calls:
             return _ALL_UNKNOWN
@@ -134,6 +136,7 @@ def _from_setup_py(project_dir: Path) -> _Keywords:
         )
     except (OSError, SyntaxError, ValueError, RecursionError, MemoryError) as exc:
         reraise_internal(exc)
+        say_over_cap(exc)
         return _ALL_UNKNOWN
 
 

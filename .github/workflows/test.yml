@@ -87,13 +87,68 @@ jobs:
     outputs:
       all: ${{ steps.matrix.outputs.all }}
       no-linux: ${{ steps.matrix.outputs.no-linux }}
+      systems: ${{ steps.matrix.outputs.systems }}
+      changed: ${{ steps.changed.outputs.changed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
+          fetch-depth: 2  # the merge commit and its base
           sparse-checkout: scripts/ci
 
       - id: matrix
         run: python3 scripts/ci/suite_parts.py matrix >> "$GITHUB_OUTPUT"
+
+      - id: changed
+        if: github.event_name == 'pull_request'
+        continue-on-error: true  # an early sign only
+        run: python3 scripts/ci/suite_parts.py changed >> "$GITHUB_OUTPUT"
+
+  # An early sign: the test files the pull request changes, on every system, in
+  # a few minutes. On Windows and macOS all their tests, not only the `platform`
+  # ones. `complete` does not wait for this job, but a failure here does make the
+  # run, and so the commit, red.
+  changed:
+    name: Changed tests on Python ${{ matrix.python-version }} (${{ matrix.os }})
+    needs: plan
+    if: needs.plan.outputs.changed != ''
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      matrix: ${{ fromJSON(needs.plan.outputs.systems) }}
+      fail-fast: false
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: ./.github/actions/setup-python
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        uses: ./.github/actions/install-pitloom
+        with:
+          groups: --group test
+          package-spec: ".[ai,content-type]"
+
+      - name: Build licenseid database
+        run: licenseid update --source packaged
+
+      - name: Run the changed test files
+        env:
+          CHANGED: ${{ needs.plan.outputs.changed }}
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            export TMP="$RUNNER_TEMP" TEMP="$RUNNER_TEMP"
+          fi
+          read -r -a files <<< "$CHANGED"
+          code=0
+          python -m pytest "${files[@]}" -m "not network" --tb=short || code=$?
+          # 5: every test of these files is a network test.
+          [ "$code" -eq 0 ] || [ "$code" -eq 5 ] || exit "$code"
 
   test:
     name: Test on Python ${{ matrix.python-version }} (${{ matrix.os }}), part ${{ matrix.shard }} of ${{ matrix.shards }}
@@ -252,7 +307,12 @@ jobs:
   # ran exactly once on each system. Not always(): a run that a newer one
   # cancels would leave a failed check beside the newer one's.
   complete:
-    name: All tests ran and passed
+    # Skipped for an unrelated label, which GitHub counts as passed: that check
+    # must not have this name. GitHub may show the expression as it is written.
+    name: >-
+      ${{ (github.event.action != 'labeled'
+      || github.event.label.name == 'test-all-os')
+      && 'All tests ran and passed' || 'Not run for this label' }}
     needs: [decide, labels, plan, test, coverage]
     if: >-
       ${{ !cancelled() && (github.event.action != 'labeled'
