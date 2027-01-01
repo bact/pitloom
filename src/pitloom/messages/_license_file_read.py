@@ -297,7 +297,7 @@ LICENSE_CUSTOM_TEXT_BLOCKS_LINE: Final = Line(
 LICENSE_CUSTOM_TEXT_BLOCKS_OPEN_LINE: Final = Line(
     level="WARNING",
     template=LICENSE_CUSTOM_TEXT_BLOCKS_LINE.template,
-    since="0.26.2",
+    since="0.26.1",
 )
 LICENSE_CUSTOM_TEXT: Final = Message(
     code="license-ambiguous/custom-text",
