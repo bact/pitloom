@@ -18,9 +18,11 @@ from licenseid.comparetypes import TextRun
 
 __all__ = ["without_holder_name"]
 
-#: The words of limit that a holder may be named by (``Agent Paid Ltd``).
+#: The words of limit or use that a holder may be named by (``Agent Paid Ltd``,
+#: ``Browser Use``).
 _NAME_WORDS: Final = frozenset(
-    "charge commercial cost fee paid pay permit price resale sale sell".split()
+    "charge commercial cost fee paid pay permit price purpose purposes resale sale "
+    "sell use uses".split()
 )
 
 
