@@ -27,7 +27,8 @@ Up to 0.26.0 (2026-12-30), all are out: what each built is in
 [roadmap-completed.md](../implementation/roadmap-completed.md). An entry that
 names no release is not scheduled.
 
-- **0.26.1** (being finished): the entries ticked in these pages.
+- **0.26.1** (released 2027-01-01): the entries ticked in these pages, until they
+  move.
 - **0.26.2**: the open entries that name it; the other items of the release are in
   [releases-after-0-26-0.md](releases-after-0-26-0.md).
 

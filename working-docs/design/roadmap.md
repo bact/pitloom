@@ -40,12 +40,12 @@ bugs it fixed. User-facing documentation is in `docs/`
 
 | Release | What it takes | State |
 | - | - | - |
-| 0.26.1 | The rest of the provenance work and of security | Built, but for LicenseID 0.11.3 |
 | 0.26.2 | Performance and resources; licence values that are misread | Next |
 | 0.26.3 | Reorganisation; the foundation for more metadata; Core ML and OpenVINO | After it |
 | 1.0 | [G7 coverage and a compatibility policy](#10) | No date |
 
-The items of 0.26.1 to 0.26.3 (owner, 2026-12-29) are in
+0.26.1 was released on 2027-01-01. The items of 0.26.1 to 0.26.3 (owner, 2026-12-29)
+are in
 [releases-after-0-26-0.md](releases-after-0-26-0.md), and only there when nothing
 more is to be said. The procedure is in
 [release-checklist.md](../implementation/release-checklist.md).
@@ -59,7 +59,7 @@ review before each release tag. See
 Planned after 0.25.2 and still open, whatever the release.
 
 - [x] **Provenance taxonomy** (the claim model, wiring steps 2 to 9): built in 0.26.0,
-  the last of step 8 for 0.26.1. On one page:
+  the last of step 8 in 0.26.1. On one page:
   [summary.md](provenance-taxonomy/summary.md).
 - [ ] **What the taxonomy left**: small points of steps 8 and 9, each with its state, in
   [steps-8-and-9-remaining.md](provenance-taxonomy/steps-8-and-9-remaining.md); the

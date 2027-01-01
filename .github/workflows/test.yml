@@ -109,7 +109,10 @@ jobs:
         {"os":"windows-latest","python-version":"3.11"},
         {"os":"macos-latest","python-version":"3.13"},
         {"os":"ubuntu-latest","python-version":"3.14","coverage":true}]}') }}
-      fail-fast: true
+      # Each leg reports only at its end, so stopping the others at the first
+      # red one saves little and hides what they would say. A new push cancels
+      # the whole run (`concurrency`).
+      fail-fast: false
 
     defaults:
       run:
