@@ -55,6 +55,11 @@ tests and runs the files of its own part.
   files of one Linux 3.14 run, then
   `python scripts/ci/suite_parts.py times FILE...`.
 
+- **Changed tests first:** on a pull request the job `Changed tests on ...` runs
+  the changed `test_*.py` files on each system, up to 600 test-seconds, the
+  shortest first. It is an early sign, never a gate. Of the last 15 failed test
+  jobs before 2027-01-01, a changed file held the failing test in 11.
+
 To run a part by hand: `pytest tests/ -m "not network" --shard 2/4`.
 
 ## Measurements

@@ -5,8 +5,9 @@
 """The parts the test suite runs in on CI, and the check that none is missing.
 
 ``matrix`` prints the jobs of ``.github/workflows/test.yml`` as
-``$GITHUB_OUTPUT`` lines, ``check`` compares what each job recorded, and
-``times`` writes ``suite-times.json`` anew from a job's test times.
+``$GITHUB_OUTPUT`` lines, ``changed`` the test files a pull request changes,
+for the job that runs them first, ``check`` compares what each job recorded,
+and ``times`` writes ``suite-times.json`` anew from a job's test times.
 
 :data:`LEGS` is the one place that sets the number of parts. GitHub runs at
 most 5 macOS jobs of an account at once (and 20 or 40 jobs in all, by plan),
@@ -15,6 +16,7 @@ so more parts for macOS make several pull requests wait for each other.
 Usage::
 
     python scripts/ci/suite_parts.py matrix
+    python scripts/ci/suite_parts.py changed
     python scripts/ci/suite_parts.py check DIRECTORY [--attempt N] [--no-linux]
     python scripts/ci/suite_parts.py times pytest-junit.xml...
 
@@ -27,6 +29,8 @@ import argparse
 import collections
 import gzip
 import json
+import re
+import subprocess  # nosec B404
 import sys
 import xml.etree.ElementTree as ET  # nosec B405
 from collections.abc import Iterable, Sequence
@@ -38,6 +42,13 @@ TIMES = Path(__file__).with_name("suite-times.json")
 
 #: A file that takes less is not listed in ``suite-times.json``, in seconds.
 LISTED_SECONDS = 5
+
+#: The most test-seconds the changed files run for (about a quarter of it with
+#: four workers), and what a file without a recorded time counts as.
+CHANGED_SECONDS = 600
+
+#: A test file whose name is safe in a command and in ``$GITHUB_OUTPUT``.
+_TEST_FILE = re.compile(r"tests/(?:[\w.-]+/)*test_[\w.-]+\.py", re.ASCII)
 
 #: How many names of tests a message shows.
 SHOWN = 10
@@ -88,6 +99,36 @@ def jobs(chosen: Iterable[Leg]) -> str:
             ]
         }
     )
+
+
+def changed_files() -> list[str]:
+    """The files the checked-out merge commit of a pull request adds to or
+    changes in its base."""
+    done = subprocess.run(  # nosec B603 B607
+        ["git", "diff", "-z", "--name-only", "--diff-filter=d", "HEAD^1", "HEAD"],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+    )
+    return done.stdout.decode("utf-8", "replace").split("\0")
+
+
+def first_to_run(names: Iterable[str]) -> tuple[list[str], list[str]]:
+    """The test files of *names* that fit in :data:`CHANGED_SECONDS`, the
+    shortest first, and those left to the full run."""
+    times = json.loads(TIMES.read_bytes())
+    chosen: list[str] = []
+    left: list[str] = []
+    spent = 0.0
+    costs = {
+        name: times.get(name.removeprefix("tests/"), LISTED_SECONDS)
+        for name in names
+        if _TEST_FILE.fullmatch(name)
+    }
+    for name in sorted(costs, key=lambda name: (costs[name], name)):
+        spent += costs[name]
+        (chosen if spent <= CHANGED_SECONDS else left).append(name)
+    return chosen, left
 
 
 def _some(names: Iterable[str]) -> str:
@@ -205,10 +246,11 @@ def times_of(reports: Iterable[Path]) -> dict[str, float]:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run one of the three commands."""
+    """Run one of the commands."""
     parser = argparse.ArgumentParser(description="The parts of the test suite on CI.")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("matrix")
+    commands.add_parser("changed")
     checking = commands.add_parser("check")
     checking.add_argument("directory", type=Path)
     checking.add_argument("--attempt")
@@ -219,6 +261,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "matrix":
         print(f"all={jobs(legs())}")
         print(f"no-linux={jobs(legs(linux=False))}")
+        print(f"systems={jobs(leg._replace(shards=1) for leg in LEGS)}")
+        return 0
+    if args.command == "changed":
+        chosen, left = first_to_run(changed_files())
+        print(f"changed={' '.join(chosen)}")
+        for name in left:
+            print(f"INFO: {name}: left to the full run", file=sys.stderr)
         return 0
     if args.command == "check":
         return check(args.directory, legs(linux=not args.no_linux), args.attempt)
