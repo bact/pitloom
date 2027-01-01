@@ -317,8 +317,13 @@ def metadata_read(metadata: ProjectMetadata) -> RootRead | None:
     package = None if carried is None else carried.package
     read = RootRead(statement, licence, shown, text, source, classified, package)
     of_file = replace(statement, is_file_text=_is_file_text(read, metadata))
-    lines = "\n" in text.strip() and _location(source) == "License" and not package
-    return _with_cap(replace(read, statement=of_file, is_of_header=lines))
+    of_header = _is_of_header(read)
+    return _with_cap(replace(read, statement=of_file, is_of_header=of_header))
+
+
+def _is_of_header(read: RootRead) -> bool:
+    is_header = _location(read.source) == "License" and read.package is None
+    return is_header and "\n" in read.text.strip()
 
 
 def _is_file_text(read: RootRead, metadata: ProjectMetadata) -> bool:
