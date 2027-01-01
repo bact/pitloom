@@ -40,6 +40,7 @@ from pitloom.core.field_origin import backend_tool
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
+from pitloom.core.timed_run import LIMIT_SECONDS, run_timed
 from pitloom.log_masking import masked_lines
 from pitloom.messages.dependencies import (
     NO_DEPENDENCY_KEY,
@@ -47,6 +48,7 @@ from pitloom.messages.dependencies import (
     NO_PACKAGE_KEY,
     NOT_A_LIST,
     environment_gone,
+    environment_timed_out,
     pipdeptree_exited,
     pipdeptree_not_installed,
     pipdeptree_not_json,
@@ -271,14 +273,12 @@ def _canonical_order(data: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def _listing(*options: str) -> subprocess.CompletedProcess[bytes]:
     """What ``pipdeptree --json`` prints, given *options*."""
     with empty_dir() as cwd:
-        return subprocess.run(
+        return run_timed(
             [sys.executable, "-m", "pipdeptree", "--json", *options],
-            capture_output=True,
-            check=True,
             cwd=cwd,
             # It writes the interpreter's path in the locale's encoding.
             env={**child_environ(), "PYTHONIOENCODING": "utf-8"},
-        )  # nosec B603
+        )
 
 
 @contextmanager
@@ -292,6 +292,8 @@ def _failures_coded() -> Iterator[None]:
             raise pipdeptree_not_installed() from e
         # The last stderr line names the cause.
         raise pipdeptree_exited(e.returncode, last) from e
+    except subprocess.TimeoutExpired as e:
+        raise environment_timed_out(sys.executable, LIMIT_SECONDS) from e
     except OSError as e:
         raise pipdeptree_not_run(e) from e
 
@@ -378,10 +380,10 @@ def read_environment() -> Environment:
     :mod:`pitloom.extract.env_left_out` to say.
 
     Raises:
-        pitloom.messages.CodedRuntimeError: pipdeptree failed to run, its
-            output is not the expected ``--json`` list, or the directory of
-            the active environment cannot be used
-            (``environment-unreadable``, a :class:`RuntimeError`).
+        pitloom.messages.CodedRuntimeError: pipdeptree failed to run or to
+            finish within the time limit, its output is not the expected
+            ``--json`` list, or the directory of the active environment cannot
+            be used (``environment-unreadable``, a :class:`RuntimeError`).
         pitloom.messages.CodedValueError: The active environment is given by
             a relative path, and the current directory is gone
             (``file-unreadable``).
@@ -390,7 +392,7 @@ def read_environment() -> Environment:
     with _failures_coded():
         try:
             result = _listing()
-        except (subprocess.CalledProcessError, OSError) as e:
+        except (subprocess.SubprocessError, OSError) as e:
             _say_which(active, getattr(e, "stderr", None))
             raise
         python, is_named = _say_which(active, result.stderr)

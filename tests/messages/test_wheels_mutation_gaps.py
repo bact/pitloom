@@ -172,7 +172,7 @@ def test_a_sbom_file_name_clash_ignores_the_case_of_the_staged_name(
     hook = make_hook(str(tmp_path), {})
     with pytest.raises(ValueError) as caught:
         hook._check_name_is_free(  # pylint: disable=protected-access
-            "MINE.spdx3.json", {"sbom_files": ["mine.spdx3.json"]}
+            "MINE.spdx3.json", {"sbom_files": ["mine.spdx3.json"]}, chosen=True
         )
     assert code_of(caught.value) == "sbom-name-conflict"
 

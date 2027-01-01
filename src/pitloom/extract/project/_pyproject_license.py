@@ -92,7 +92,7 @@ def confine_license_file(
         "license",
         file,
         quiet=quiet,
-        licence_open=holds_the_licence(name),
+        is_licence=holds_the_licence(name),
     )
     if kept is not data:
         return kept, _outside_file(name)
@@ -156,10 +156,12 @@ def _is_over_cap(path: Path) -> bool:
         return False
 
 
-def _file_label(path: Path, project_dir: Path) -> str:
+def _file_label(path: Path, project_dir: Path, *, in_archive: bool = False) -> str:
     """The name in an SBOM of *path*, a file the ``license`` table names: below
-    *project_dir*, its ``..`` collapsed, never the path of this machine."""
-    path = _as_written(_on_disk(project_dir / path, project_dir), project_dir)
+    *project_dir*, its ``..`` collapsed, never the path of this machine. One
+    *in_archive* is looked for on no disk: a file there may have its name."""
+    path = project_dir / path
+    path = _as_written(path if in_archive else _on_disk(path, project_dir), project_dir)
     return project_relative_or_fallback(posixpath.normpath(path.as_posix()), path.name)
 
 
@@ -175,7 +177,7 @@ def _outside_file(name: str) -> LicenceFilesTried:
         outcome = SourceOutcome(
             source=source, outcome=OUTSIDE.outcome, reason=OUTSIDE.reason
         )
-        return LicenceFilesTried(outcomes=(outcome,), is_open=holds_the_licence(name))
+        return LicenceFilesTried(outcomes=(outcome,))
     # no label: where it stands among the project's files is theirs to say
     return tried_files((), {posixpath.normpath(path.as_posix()): OUTSIDE})._replace(
         labels=()
@@ -306,7 +308,7 @@ def license_table_file(
     none or it was not read."""
     if not isinstance(text, str) or not isinstance(file, (str, Path)) or not text:
         return None
-    label = _file_label(Path(file), project_dir)
+    label = _file_label(Path(file), project_dir, in_archive=container is not None)
     source = SourceRef(label=label, kind=KIND_PACKAGE_FILE, container=container)
     return StatedLicence(text, source, is_file=True)
 

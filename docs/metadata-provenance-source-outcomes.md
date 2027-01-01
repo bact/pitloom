@@ -104,7 +104,13 @@ package too, `Kind: artifact-content`: a file the system refuses to read
 (`failed`, `dir-unlistable`), and, once for all of them, the files that the
 project of a Git URL lists from outside its repository (`refused`,
 `outside-project`; the `Source` is `files outside the project`,
-no path). The package then has [no hash](wheel-sbom.md#package-hash).
+no path). A file list that [was not read](allow-build.md#the-time-limit-on-file-discovery)
+within its limit, or whose process was ended, is one more (`failed`,
+`tool-failed`; the `Source` is `file list of the project`, the limit or the end
+in its `Note`): the package then lists no file, which does not say that it has
+none. In each case the package has [no hash](wheel-sbom.md#package-hash). An SBOM
+that `embed-wheel` makes has that last outcome too, beside the wheel's own files
+and the package's hash.
 
 A config or tokenizer file
 [beside a model on disk](ai-model-formats-companion-files.md#when-a-file-gives-nothing)

@@ -304,8 +304,12 @@ def _stdout_writers() -> set[str]:
 def test_only_kv_output_prints_to_stdout() -> None:
     """Only :func:`pitloom.cli.kv_output.print_kv` (data lines) and
     :func:`pitloom._sbom_io.write_stdout_lf` (an SBOM for ``-o -``) write
-    stdout; every other ``print()`` goes to ``sys.stderr``."""
+    stdout; every other ``print()`` goes to ``sys.stderr``. The process that
+    lists a project's files answers the one that asked on its own stdout, and
+    ``_flush`` writes out only what was printed before."""
     assert _stdout_writers() == {
         "cli/kv_output.py:print_kv",
         "_sbom_io.py:write_stdout_lf",
+        "core/_own_process_child.py:main",
+        "core/stdout_guard.py:_flush",
     }

@@ -3,7 +3,8 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""An sdist Pitloom cannot read, refused as a whole: ``sdist-unreadable``.
+"""An sdist Pitloom cannot read, refused as a whole (``sdist-unreadable``), or
+read up to where its list breaks off (``sdist-unreadable/no-end``).
 
 See also: :mod:`pitloom.messages._sdists_say` (what raises it),
 :mod:`pitloom.messages._wheels` (the same for a wheel),
@@ -49,4 +50,29 @@ SDIST_UNREADABLE: Final = Message(
     since="0.26.1",
 )
 
-ENTRIES: Final[tuple[Message, ...]] = (SDIST_UNREADABLE,)
+SDIST_NO_END_LINE: Final = Line(
+    level="WARNING",
+    template="ARCHIVE=%(archive)s: no end-of-archive mark after the last "
+    "member read; members after it, if any, not listed",
+)
+
+SDIST_NO_END: Final = Message(
+    code="sdist-unreadable/no-end",
+    condition="unreadable",
+    lines=(SDIST_NO_END_LINE,),
+    summary="What follows the last member that could be read in a tar sdist is "
+    "not the block of zeros a tar ends with: the file is cut short, or the next "
+    "member's header is damaged. A few tools write a complete tar with no such "
+    "block, so it is not refused.",
+    did="Read the members before that place, and none after it: the SBOM is "
+    "written, the command exits 0.",
+    effect="thinner",
+    actor="user",
+    advice="Tell the user the SBOM may lack files of the sdist. They build or "
+    "download the sdist again, or compare it with the digest its publisher "
+    f"states, and run again. Do not repair the archive for them; {ASK_FIRST}",
+    subject_key="ARCHIVE",
+    since="0.26.1",
+)
+
+ENTRIES: Final[tuple[Message, ...]] = (SDIST_UNREADABLE, SDIST_NO_END)

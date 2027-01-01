@@ -1,12 +1,14 @@
 ---
 Created: 2026-09-15
-Last-Modified: 2026-11-26
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Retire the letter-number use-case codename taxonomy
+
+Status: not built. About 55 uses are left in `src/` (2027-01-01).
 
 See also: [roadmap-backlog.md](roadmap-backlog.md) ("Needs systematic rules": "Retire the
 use-case codenames"),

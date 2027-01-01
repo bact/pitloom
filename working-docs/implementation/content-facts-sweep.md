@@ -19,7 +19,7 @@ See also: [wiring-step-2/content-facts.md](../design/provenance-taxonomy/wiring-
 the claim form, and the run of PR 2.3b),
 [project-metadata-sweep.md](project-metadata-sweep.md) (`--project`),
 [remote-routes-sweep.md](remote-routes-sweep.md) (`--remote`),
-[limits-built-proof.md](../design/provenance-taxonomy/wiring-step-3/limits-built-proof.md)
+[limits-built-proof.md](provenance-taxonomy/wiring-step-3/limits-built-proof.md)
 (`--outcome`: the model readers' limits and failures, and its run).
 
 **Status:** built (pull request 2.1 of the plan; `--network`, which reaches
@@ -41,7 +41,7 @@ change (`claim-form`, `claim-form-contained`, `claim-form-stem-name`,
 (`_cs_type_values.py`): a model's type removed or added is `type-not-observed`
 or `type-from-operator`, any other value move `UNEXPLAINED`; it lists each
 value with no entry (`NO_ENTRY=`). Run:
-[pull-requests-built.md](../design/provenance-taxonomy/wiring-step-3/pull-requests-built.md).
+[pull-requests-built.md](provenance-taxonomy/wiring-step-3/pull-requests-built.md).
 
 ## What it is for
 

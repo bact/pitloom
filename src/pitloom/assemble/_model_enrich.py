@@ -41,6 +41,7 @@ from pitloom.core.config_cascade import (
 )
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
+from pitloom.core.discovery_limit import one_run
 from pitloom.core.document import DocumentModel, document_uuid, project_document_fields
 from pitloom.core.given_path import TypedPath
 from pitloom.core.inert_options import (
@@ -49,6 +50,7 @@ from pitloom.core.inert_options import (
     settle_configured,
     settle_inert,
 )
+from pitloom.core.invocation import run_within
 from pitloom.core.models import generate_spdx_id, get_wheel_files
 from pitloom.core.no_effect import warn_no_effect
 from pitloom.core.option_names import option_name
@@ -125,6 +127,7 @@ def project_document(
         yield doc, document_uuid(doc, merkle_root)
 
 
+@run_within(one_run)
 def project_document_id(project_dir: Path) -> str:
     """The ``SpdxDocument`` id a ``loom project`` build of *project_dir*
     gives (without ``--allow-build``), resolved as
@@ -179,6 +182,7 @@ def _settle_options(
         _note_enrich_off(source, config, given["enrich"])
 
 
+@run_within(one_run)
 @checked_bools
 # pylint: disable-next=too-many-arguments,too-many-locals
 def enrich_model(

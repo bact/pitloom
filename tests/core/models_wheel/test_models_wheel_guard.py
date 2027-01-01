@@ -34,10 +34,11 @@ from typing import Any
 import pytest
 
 from pitloom.core import _models_wheel_guard as guard
+from pitloom.core import discovery_limit
 from pitloom.core._models_wheel_hatchling import discover as hatchling_discover
-from pitloom.core._models_wheel_types import DiscoveryTimeoutError
 from pitloom.core._project_code import ProjectCode
 from pitloom.core.clone_mark import reading_remote_clone
+from pitloom.core.discovery_limit import DiscoveryTimeoutError
 from pitloom.core.models import get_wheel_files
 from pitloom.logging_config import CODE_ATTR
 from tests._symlink import CAN_SYMLINK
@@ -199,7 +200,7 @@ def test_an_entry_whose_real_path_cannot_be_read_is_off_the_path(
 def test_a_discovery_past_the_cap_stops_and_says_so(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    monkeypatch.setattr(guard, "DISCOVERY_SECONDS", 0.2)
+    monkeypatch.setattr(discovery_limit, "FILE_LIST_SECONDS", 0.2)
     started = time.monotonic()
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         with reading_remote_clone(str(tmp_path)):
@@ -220,7 +221,7 @@ def test_no_cap_out_of_a_clone_or_under_a_profiler(
 ) -> None:
     """A local project has no cap; nor has a run a profiler watches, whose
     hook stays in place."""
-    monkeypatch.setattr(guard, "DISCOVERY_SECONDS", 0.0)
+    monkeypatch.setattr(discovery_limit, "FILE_LIST_SECONDS", 0.0)
 
     def profiler(_frame: object, _event: str, _arg: object) -> None:
         return None
@@ -240,7 +241,7 @@ def test_a_block_ending_past_the_cap_ends_unstopped(
 ) -> None:
     """No call is made in the block; the cap is past when it ends, and its
     end is not cut short."""
-    monkeypatch.setattr(guard, "DISCOVERY_SECONDS", 0.0)
+    monkeypatch.setattr(discovery_limit, "FILE_LIST_SECONDS", 0.0)
     with reading_remote_clone(str(tmp_path)):
         with guard.discovery_deadline(tmp_path):
             pass
@@ -251,7 +252,7 @@ def test_a_swallowing_handler_does_not_keep_the_cap_from_stopping(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A backend's ``except Exception`` does not catch the stop."""
-    monkeypatch.setattr(guard, "DISCOVERY_SECONDS", 0.05)
+    monkeypatch.setattr(discovery_limit, "FILE_LIST_SECONDS", 0.05)
     swallowed: list[BaseException] = []
     give_up = time.monotonic() + 30  # the clock may tick in 15 ms steps
     with reading_remote_clone(str(tmp_path)):
@@ -329,7 +330,7 @@ def test_each_backend_that_runs_no_code_has_the_cap_too(
     caplog: pytest.LogCaptureFixture,
     backend: str,
 ) -> None:
-    monkeypatch.setattr(guard, "DISCOVERY_SECONDS", 0.0)
+    monkeypatch.setattr(discovery_limit, "FILE_LIST_SECONDS", 0.0)
     # It moves at each call: that of Windows can stand still for a whole listing.
     clock = SimpleNamespace(monotonic=itertools.count().__next__)
     monkeypatch.setattr(guard, "time", clock)
@@ -378,7 +379,7 @@ def test_a_link_loop_in_a_clone_is_stopped_by_the_cap(
 ) -> None:
     """A clone fetched by Pitloom has no folder link left; one read in a
     marked folder of a library caller's own still ends."""
-    monkeypatch.setattr(guard, "DISCOVERY_SECONDS", 1.0)
+    monkeypatch.setattr(discovery_limit, "FILE_LIST_SECONDS", 1.0)
     root = tmp_path / "clone"
     (root / "demo").mkdir(parents=True)
     (root / "demo" / "__init__.py").write_bytes(b"")

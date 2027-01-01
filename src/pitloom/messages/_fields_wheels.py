@@ -257,6 +257,12 @@ WHEEL_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             "<skipped>",
             "how many wheels were skipped",
         ),
+        "more": Field(
+            r"[1-9][0-9]*",
+            number_text,
+            "<more>",
+            "how many more archive members or file names have the same problem",
+        ),
         "warned": Field(
             r"0|[1-9][0-9]*",
             number_text,

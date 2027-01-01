@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-18
-Last-Modified: 2026-12-31
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -84,7 +84,7 @@ model, and most of them are missing.
 ## How much the checker finds
 
 Share of the checked rules that are `present`, per cluster, for Pitloom's test
-models (figures of 2026-10-18, unchanged up to 0.23.0; the ONNX and NumPy
+models (figures of 2026-10-18, the same in 0.26.1; the ONNX and NumPy
 rows of 2026-12-09, after their constant type of model went; the library row of
 2026-12-26, after a dataset's creator became its `originatedBy`; `--`: nothing
 of that kind to check). A tiny test model
@@ -230,11 +230,11 @@ that does not give them. For Pitloom's test SBOMs:
 | Original licence (if it exists) | present for a Hugging Face model, the library-built model and projects |
 | Creator of the SBOM and of each component | missing in every scenario: BSI wants a person or organisation with an email address or URL, and Pitloom's creator is a software agent |
 | Filename, dependencies with completeness, structured property, security.txt URL | missing in every scenario: Pitloom does not write them |
-| Distribution licence, effective licence | missing in every scenario, as each asks for one on every component: Pitloom writes `hasConcludedLicense` for a project's main package, its dependencies and its models, when a licence is declared, none disagrees and no licence file is unread, and none for a dataset. Pitloom writes no effective licence (BSI's `other` relationship with the comment `hasEffectiveLicense`); the checker reads `hasConcludedLicense` for both |
+| Distribution licence, effective licence | missing in every scenario, as each asks for one on every component: Pitloom writes `hasConcludedLicense` for a project's main package, its dependencies and its models, when a licence is declared, none disagrees and no licence file of theirs is unread, and none for a dataset. Pitloom writes no effective licence (BSI's `other` relationship with the comment `hasEffectiveLicense`); the checker reads `hasConcludedLicense` for both |
 
 Where BSI's own tables and the SPDX mapping differ, the checker accepts both
 (see its BSI page). Like the other standards, BSI also judges the datasets
-linked by `trainedOn` and `testedOn`. The coverage figures are 29–40% of the
+linked by `trainedOn` and `testedOn`. The coverage figures are 29% to 40% of the
 checked rules.
 
 ## Parity
@@ -251,7 +251,7 @@ the package was built (`builtTime`), because it runs during a build.
 
 Tiers apply only to AI model file formats and Python build backends. A known gap
 there is listed below with what it needs and a target date. A gap not closed by
-its date stays listed with that date missed. As of 0.23.0 (2026-11-05) all three
+its date stays listed with that date missed. As of 0.26.1 all three
 dates below are missed and the gaps are open.
 
 | Gap | Where | Needs | Target date (missed) |

@@ -97,7 +97,7 @@ def test_a_text_is_hidden_when_masking_leaves_it(
     text: str, value: str, shown: str | None
 ) -> None:
     start = raw_start(value, shown_address(value))
-    assert shown_or_hidden(text, start) == (shown or text)
+    assert shown_or_hidden(text, start, value) == (shown or text)
 
 
 @pytest.mark.parametrize(

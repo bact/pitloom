@@ -10,7 +10,9 @@ SPDX-License-Identifier: CC0-1.0
 
 See also: [roadmap.md](../design/roadmap.md) ("Unexplained CI hang"),
 [recurring-bug-patterns-platform.md](recurring-bug-patterns-platform.md),
-`src/pitloom/core/_models_wheel_guard.py`.
+`src/pitloom/core/_models_wheel_guard.py`. Since then the limit is that of a
+process of its own ([file-discovery-time-limit.md](file-discovery-time-limit.md));
+the guard below holds only where there is no such process.
 
 Evidence levels: **measured** (run and observed), **read** (read from code or
 a log), **guessed** (an inference not checked).
@@ -192,7 +194,7 @@ change for the user to decide.
   then passed on a re-run of the same commit; the diff touched neither. Not
   reproduced on macOS 3.14 (full suite, coverage on, `-n 4`). Cause of the
   first test: a generator `close()` swallowed the guard's stop; fixed in #538
-  (see [ci-hang-link-loop-guard.md](../implementation/ci-hang-link-loop-guard.md)).
+  (see [ci-hang-link-loop-guard.md](ci-hang-link-loop-guard.md)).
   Open: the second test (`..._reach_build_and_read_registered_backend`) is
   unexplained, and the audit-hook persistent stop is deferred (it would also
   cover generator cleanup that calls and generator-only loops). A repeat hang:

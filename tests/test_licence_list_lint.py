@@ -53,6 +53,8 @@ _BESIDE_A_FIELD = re.compile(
 _ALLOWED = {
     ("assemble/spdx3/_dep_name.py", "_gate_marker"): "conditions of a marker",
     ("extract/_license_resolve.py", "_ambiguous"): "one id or its successor",
+    ("extract/project/_poetry_requirements.py", "_is_too_wide"): "parts of a marker",
+    ("extract/project/setup_cfg_interpolation.py", "say_overlong"): _PROSE,
     ("extract/remote/_git_folder.py", "folders_text"): _PROSE,
     ("extract/remote/git_target.py", "_refuse_no_project"): _PROSE,
     ("extract/remote/_pypi_pick.py", "_names"): _PROSE,

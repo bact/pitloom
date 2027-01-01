@@ -15,7 +15,8 @@ hashing/extraction loop stays there, this module owns only the dispatch
 decision.
 
 See also: :mod:`pitloom.core._models_wheel`'s ``get_wheel_files()``, the
-sole caller of :func:`_discover_included_files` below.
+sole caller of :func:`_discover_included_files` below, and
+:mod:`pitloom.core._models_wheel_dispatch_say` (the fallback's lines).
 """
 
 from __future__ import annotations
@@ -23,32 +24,37 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from pathlib import Path
-from typing import Final, NamedTuple
+from typing import NamedTuple
 
 from pitloom.core import _models_wheel_hatchling
+from pitloom.core._discovery_run import Listing, list_files
+from pitloom.core._models_wheel_dispatch_say import (
+    declared_backend,
+    has_project_table,
+    skip_hatchling_fallback,
+    uv_overrides_unseen,
+)
 from pitloom.core._models_wheel_lock import _DISCOVERY_LOCK
 from pitloom.core._models_wheel_types import (
     BackendDiscoverer,
     BuildSettings,
     IncludedFile,
     failures_unsaid,
-    has_resolvable_pyproject_config,
-    has_uv_build_backend_overrides,
     take_discovery_failure,
 )
 from pitloom.core._project_code import ProjectCode
 from pitloom.core.build_signals import PDM_DISCOVERY_ACTIVITY, TerminationGuard
+from pitloom.core.discovery_limit import FileListNotReadError
 from pitloom.core.temp_dirs import registered_temp_dir
+from pitloom.core.unseen_payload import collected_payload
+from pitloom.logging_config import once_path
 from pitloom.messages import BUILD_FRAME, PDM_FRAME, emit
 from pitloom.messages.build import BUILD_CODE_UNSAFE, unsafe_line
 from pitloom.messages.file_discovery import (
     BUILD_FAILED_LINE,
     BUILD_FAILED_NO_PROJECT_LINE,
-    FAILED_HEURISTIC_LINE,
-    FAILED_NO_PROJECT_LINE,
-    INTROSPECTION_LINE,
-    NO_STATIC_HEURISTIC_LINE,
-    NO_STATIC_LINE,
+    FILE_DISCOVERY_UNUSABLE,
+    NO_FILE_LINE,
     NOT_AWARE_LINE,
     NOT_AWARE_NO_PROJECT_LINE,
     UV_OVERRIDES_LINES,
@@ -56,15 +62,6 @@ from pitloom.messages.file_discovery import (
 )
 
 log = logging.getLogger(__name__)
-
-
-#: The display name of each registered backend's discoverer, by backend key.
-_DISCOVERER_NAMES: Final = {
-    "setuptools": "Setuptools",
-    "poetry": "Poetry",
-    "flit": "Flit",
-    "pdm": "PDM",
-}
 
 
 class _RegisteredBackend(NamedTuple):
@@ -86,89 +83,30 @@ class _RegisteredBackend(NamedTuple):
     needs_build_dir: bool
 
 
-def _has_project_table(pyproject_data: dict[str, object] | None) -> bool:
-    """Whether *pyproject_data* declares a ``[project]`` table.
-
-    :func:`_skip_hatchling_fallback` and :func:`_discover_with_no_static_module`
-    both use it to decide whether Hatchling's ``WheelBuilder``, which requires
-    a ``[project]`` table, is worth attempting.
-    """
-    return pyproject_data is not None and "project" in pyproject_data
-
-
-def _skip_hatchling_fallback(
-    backend: str,
-    pyproject_data: dict[str, object] | None,
-    project_dir: Path,
-    *,
-    failed: bool = False,
-) -> bool:
-    """Log the right ``WARNING:`` for a backend discoverer giving up
-    (returning ``None``), and report whether the doomed Hatchling
-    fallback attempt should be skipped entirely (``True``) or still
-    tried (``False``).
-
-    Hatchling's ``WheelBuilder`` requires a ``pyproject.toml``
-    ``[project]`` table -- with none present at all, it is guaranteed to
-    also fail, so the confusing "Hatchling"-branded error for a project
-    that has nothing to do with Hatchling isn't worth it. Distinguishing
-    *why* the backend's own discoverer already gave up -- a
-    ``[tool.<backend>]`` table present (approximate but the best
-    available signal -- every currently-registered backend names its
-    config table after itself) means static config existed but
-    introspection itself failed, not that nothing was declared at all --
-    only changes the warning's wording, not this return value. With *failed*
-    (the discoverer already logged ``file discovery failed``) the wording
-    does not claim the config is absent.
-    """
-    name = _DISCOVERER_NAMES[backend]
-    if _has_project_table(pyproject_data):
-        if failed:
-            warn_discovery(log, FAILED_HEURISTIC_LINE, dir=project_dir)
-        else:
-            warn_discovery(
-                log, NO_STATIC_HEURISTIC_LINE, dir=project_dir, discoverer=name
-            )
-        return False
-
-    if pyproject_data is not None and has_resolvable_pyproject_config(
-        pyproject_data, backend
-    ):
-        warn_discovery(log, INTROSPECTION_LINE, dir=project_dir, discoverer=name)
-    elif failed:
-        warn_discovery(log, FAILED_NO_PROJECT_LINE, dir=project_dir)
-    else:
-        warn_discovery(log, NO_STATIC_LINE, dir=project_dir, discoverer=name)
-    return True
-
-
-def _uv_overrides_unseen(
-    backend: str, pyproject_data: dict[str, object] | None, *, hint: bool
-) -> bool:
-    """Whether the "not backend-aware" fallback ``WARNING:`` below is
-    followed by the ``uv_build`` hint -- true only for the one known,
-    confirmed divergence risk (see
-    :func:`~pitloom.core._models_wheel_types.has_uv_build_backend_overrides`'s
-    docstring), never a general "you might want --allow-build" nudge.
-
-    Suppressed without *hint*: the caller has no such option, or this call
-    site is reached after build-and-read was already tried and failed (see
-    :func:`_discover_with_no_static_module`), so suggesting the user pass
-    a flag they already passed -- and that just failed -- would be
-    self-contradictory, not a genuine hint.
-    """
-    return (
-        hint
-        and backend == "uv_build"
-        and pyproject_data is not None
-        and has_uv_build_backend_overrides(pyproject_data)
-    )
-
-
 def _noop_cleanup() -> None:
     """Cleanup for every discovery path that allocates no temp directory:
     every path but a successful build-and-read or a backend registered
     with ``needs_build_dir`` (PDM)."""
+
+
+def _say_if_none(files: list[IncludedFile], project_dir: Path) -> None:
+    """Say, once per project and as ``INFO:``, that the list of the *files*
+    found by reading *project_dir* is empty, unless a line did for its
+    discoverer, asked after the last
+    :func:`~._models_wheel_types.take_discovery_failure`: that it failed, or
+    left out files that are not in the clone being read."""
+    if files or take_discovery_failure():
+        return
+    unseen = collected_payload()
+    if unseen is None or not unseen.outside:
+        emit(
+            log,
+            FILE_DISCOVERY_UNUSABLE,
+            logging.INFO,
+            line=NO_FILE_LINE,
+            once=f"no-file:{once_path(project_dir)}",
+            dir=project_dir,
+        )
 
 
 def _owned_build_dir() -> tuple[Path, Callable[[], None]]:
@@ -219,16 +157,6 @@ def _try_build_and_read(
     )
 
 
-def _declared(backend: str, pyproject_data: dict[str, object] | None) -> str:
-    """The build backend as ``pyproject.toml`` spells it, for a line;
-    *backend*, its identifier, when none is declared there."""
-    # Deferred, as detect_build_backend() at its call: a circular import.
-    # pylint: disable-next=import-outside-toplevel
-    from pitloom.extract.project.setuptools import declared_build_backend
-
-    return declared_build_backend(pyproject_data or {}) or backend
-
-
 def _discover_with_no_static_module(
     backend: str,
     project_dir: Path,
@@ -248,7 +176,7 @@ def _discover_with_no_static_module(
     logged here either way before falling through)."""
     if build is not None:
         build_result = _try_build_and_read(
-            _declared(backend, pyproject_data),
+            declared_backend(backend, pyproject_data),
             project_dir,
             build=build,
             static_failed=False,
@@ -258,32 +186,42 @@ def _discover_with_no_static_module(
         # _try_build_and_read/build_and_read_wheel() already logged its
         # own specific failure WARNING:; fall through to the generic
         # "not backend-aware" warning.
-    has_project = _has_project_table(pyproject_data)
+    has_project = has_project_table(pyproject_data)
     if build is None:
         line = NOT_AWARE_LINE if has_project else NOT_AWARE_NO_PROJECT_LINE
     else:
         line = BUILD_FAILED_LINE if has_project else BUILD_FAILED_NO_PROJECT_LINE
     # With no [project] table, the Hatchling fallback attempt is guaranteed
-    # to fail (its WheelBuilder requires one), as _skip_hatchling_fallback
+    # to fail (its WheelBuilder requires one), as skip_hatchling_fallback
     # decides for a registered backend: skip it rather than raise a
     # Hatchling-branded error for a project that has nothing to do with it.
-    declared = _declared(backend, pyproject_data)
+    declared = declared_backend(backend, pyproject_data)
     warn_discovery(log, line, dir=project_dir, backend=declared)
-    if _uv_overrides_unseen(backend, pyproject_data, hint=hint and build is None):
+    if uv_overrides_unseen(backend, pyproject_data, hint=hint and build is None):
         warn_discovery(log, UV_OVERRIDES_LINES, dir=project_dir)
     if not has_project:
         return [], _noop_cleanup
     return None
 
 
+def _build_seconds(code: ProjectCode, build: BuildSettings | None) -> int | None:
+    """The time limit of the *build* the user allowed, for a listing that runs
+    the project's *code* as part of it; ``None`` for another."""
+    return build.timeout if build is not None and code.runs else None
+
+
 def _discover_statically(
     registered: _RegisteredBackend,
-    project_dir: Path,
+    listing: Listing,
     pyproject_data: dict[str, object] | None,
-    code: ProjectCode,
 ) -> tuple[list[IncludedFile], Callable[[], None]] | None:
-    """The files *registered*'s discoverer lists and their cleanup, or
-    ``None`` when it gave up."""
+    """The files *registered*'s discoverer lists for *listing* and their
+    cleanup, or ``None`` when it gave up.
+
+    Raises:
+        pitloom.core.discovery_limit.FileListNotReadError: It was stopped at
+            a limit, or its process ended.
+    """
     # A "writer" backend (registered.needs_write_lock, see
     # _RegisteredBackend) process-wide os.chdir()s for the duration of
     # its call and needs _DISCOVERY_LOCK's exclusive write mode -- see
@@ -298,25 +236,25 @@ def _discover_statically(
     build_dir, remove_build_dir = (
         _owned_build_dir() if registered.needs_build_dir else (None, _noop_cleanup)
     )
-    try:
+    given = {} if build_dir is None else {"build_dir": build_dir}
+
+    def in_process() -> list[IncludedFile] | None:
         with lock_ctx:
-            files = (
-                registered.discoverer(
-                    project_dir, pyproject_data=pyproject_data, code=code
-                )
-                if build_dir is None
-                else registered.discoverer(
-                    project_dir,
-                    pyproject_data=pyproject_data,
-                    build_dir=build_dir,
-                    code=code,
-                )
+            return registered.discoverer(
+                listing.project_dir,
+                pyproject_data=pyproject_data,
+                code=listing.code,
+                **given,
             )
+
+    try:
+        files = list_files(listing._replace(build_dir=build_dir), in_process)
     except BaseException:
         # An InternalError, a KeyboardInterrupt: nothing is handed over.
         remove_build_dir()
         raise
     if files is not None:
+        _say_if_none(files, listing.project_dir)
         return files, remove_build_dir
     remove_build_dir()
     return None
@@ -337,9 +275,23 @@ def _discover_with_registered_backend(
     finally deferring to the Hatchling heuristic.
 
     Returns a result to return immediately, or ``None`` to fall through
-    to the Hatchling heuristic."""
+    to the Hatchling heuristic.
+
+    Raises:
+        pitloom.core.discovery_limit.FileListNotReadError: The static
+            module was stopped (a limit, no memory), and no build gave the files: a
+            list by another rule would pass for the project's.
+    """
     take_discovery_failure()
-    found = _discover_statically(registered, project_dir, pyproject_data, code)
+    listing = Listing(backend, project_dir, code, _build_seconds(code, build))
+    not_read: FileListNotReadError | None = None
+    try:
+        found = _discover_statically(registered, listing, pyproject_data)
+    except FileListNotReadError as exc:
+        if build is None:
+            raise
+        # The build the user allowed lists the files the wheel really has.
+        found, not_read = None, exc
     if found is not None:
         return found
     failed = take_discovery_failure()
@@ -354,21 +306,23 @@ def _discover_with_registered_backend(
     # already worked.
     if build is not None:
         build_result = _try_build_and_read(
-            _declared(backend, pyproject_data),
+            declared_backend(backend, pyproject_data),
             project_dir,
             build=build,
             static_failed=True,
         )
         if build_result is not None:
             return build_result
+    if not_read is not None:
+        raise not_read
     if code.runs:
         # The project's code may be what failed: the list without it.
         with failures_unsaid():
-            code = ProjectCode.FAILED
-            found = _discover_statically(registered, project_dir, pyproject_data, code)
+            again = listing._replace(code=ProjectCode.FAILED, build_seconds=None)
+            found = _discover_statically(registered, again, pyproject_data)
         if found is not None:
             return found
-    if _skip_hatchling_fallback(backend, pyproject_data, project_dir, failed=failed):
+    if skip_hatchling_fallback(backend, pyproject_data, project_dir, failed=failed):
         return [], _noop_cleanup
     return None
 
@@ -408,6 +362,10 @@ def _discover_included_files(
     project's own backend runs the project's code while it lists the files.
     No fallback does: neither the same discovery made again when it failed,
     nor the Hatchling heuristic for another backend.
+
+    Raises:
+        pitloom.core.discovery_limit.FileListNotReadError: A listing was
+            stopped, as said: no other list takes its place.
     """
     # pylint: disable-next=import-outside-toplevel
     from pitloom.core._models_wheel_flit import discover as discover_flit
@@ -488,4 +446,10 @@ def _discover_included_files(
         # The heuristic for a project another backend builds, which loads
         # none of Hatchling's hooks.
         code = ProjectCode.UNUSED
-    return _models_wheel_hatchling.discover_in_turn(project_dir, code), _noop_cleanup
+    take_discovery_failure()
+    listing = Listing("hatchling", project_dir, code, _build_seconds(code, build))
+    files = list_files(
+        listing, lambda: _models_wheel_hatchling.discover_in_turn(project_dir, code)
+    )
+    _say_if_none(files or [], project_dir)
+    return files or [], _noop_cleanup

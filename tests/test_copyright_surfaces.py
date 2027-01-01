@@ -303,7 +303,9 @@ def test_unreadable_licence_file_is_warned_and_no_assertion(
     err = capsys.readouterr().err.splitlines()
     [warning] = [line for line in err if "LICENSE" in line]
     # Named in the project, the system's description, the code last.
-    assert warning.startswith("WARNING: FILE=LICENSE: could not read for license")
+    assert warning.startswith(
+        "WARNING: FILE=LICENSE: could not read the licence file; "
+    )
     assert warning.endswith(" [file-unreadable]")
     assert str(tmp_path) not in warning
 

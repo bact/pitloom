@@ -130,10 +130,10 @@ def test_every_member_read_says_a_system_error_coded(
     with zipfile.ZipFile(wheel) as zf:
         info = zf.infolist()[0]
 
-        def fail(*_: object, **__: object) -> bytes:
+        def read(*_: object) -> bytes:
             raise error
 
-        monkeypatch.setattr(zf, "read", fail)
+        monkeypatch.setattr("zipfile.ZipExtFile.read", read)
         with pytest.raises(OSError) as caught:
             read_wheel_member(zf, info)
     assert code_of(caught.value) == code

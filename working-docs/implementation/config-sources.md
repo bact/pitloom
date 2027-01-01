@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-21
-Last-Modified: 2026-11-26
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -49,9 +49,9 @@ only a project directory's own `pyproject.toml` was reachable.
   nothing else.
 - **`INERT` by target kind, not by command**: `core/inert_options.py`
   keys the "options that don't apply" table by target kind (`PROJECT`,
-  `SDIST`, `WHEEL`, `ENV`, `MODEL_FILE`, `HF`, `ENRICH`,
-  `ENRICH_STANDALONE`, `EMBED_PROJECT`, `EMBED_STANDALONE`,
-  `EMBED_SBOM`), not by CLI
+  `SDIST`, `WHEEL`, `ENV`, `GIT`, `GIT_MODEL`, `PYPI_WHEEL`, `PYPI_SDIST`,
+  `MODEL_FILE`, `HF`, `ENRICH`, `ENRICH_STANDALONE`, `EMBED_PROJECT`,
+  `EMBED_STANDALONE`, `EMBED_SBOM`, `HOOK`), not by CLI
   subcommand, so `loom wheel`, `loom generate x.whl` and
   `generate("x.whl")` share one row and one reason. The option is named
   as the surface that runs spells it (`core/option_names.py`): on the
@@ -67,21 +67,21 @@ only a project directory's own `pyproject.toml` was reachable.
   that kind is settled there. An option the callee *does* accept is left
   for the callee's own `settle_inert()` call -- never double-warned, and
   a parameter neither the callee accepts nor `INERT` declares is a
-  wiring bug (`ValueError`), not a silent drop.
+  wiring bug (`InternalError`), not a silent drop.
 - **A whole-batch warning fires once, not once per wheel**:
   `embed-wheel`'s `settle_batch_options()`
   (`cli/commands/_embed_wheel_batch.py`) settles every option before
   the per-wheel loop starts, as `EmbedFileCache.settle()` does for the
   build flags. `_generate_embed_sbom_json()`'s own `_settle_embed_options()`
   uses `EmbedFileCache.once()` too when a cache is given, keyed on the
-  inert set and on the byte cap, so a shared batch warns once for the
-  whole batch, not once per call.
-- **The byte cap normalises once, not per generator**:
+  target kind and the names of the options given, so a shared batch warns
+  once for the whole batch, not once per call.
+- **The byte cap is checked at the entry, not per generator**:
   `max_source_metadata_bytes` used to be normalised independently inside
-  each provenance-resolution call site; it now normalises once inside
-  `apply_overrides()`/`_settle_embed_options()`, so a too-small value
-  warns once regardless of how many downstream calls read the resolved
-  `ProvenanceConfig`.
+  each provenance-resolution call site. `apply_overrides()` and
+  `_settle_embed_options()` now check it
+  (`require_max_source_metadata_bytes()`): a value that is neither 0 nor at
+  least 8 is an error (`option-invalid`), not a warning.
 - **`load_config_file()` fails loudly**: unlike a target's own
   (optional) config, a file the user named with `--config` is a source
   that claimed to carry settings -- missing, a directory, non-UTF-8,
@@ -219,8 +219,8 @@ only a project directory's own `pyproject.toml` was reachable.
 - ~~**A second import cycle**: `import pitloom._loom_active_run` as the
   first Pitloom import fails (it imports `pitloom.loom`, which imports it
   back).~~ Fixed (P11): `_loom_active_run` only needed
-  `loom._LOOM_PROVENANCE_CONFIG`, which now lives in `_loom_active_run`
-  itself.
+  `loom._LOOM_PROVENANCE_CONFIG`, which was moved into `_loom_active_run`
+  (and has since been removed).
 - ~~**A third, found by the same live test**: `extract.lock.cascade`
   imports `parse_provenance_value` from `assemble.spdx3`, and
   `assemble/__init__.py` imports `extract`.~~ Fixed (P11): the parser

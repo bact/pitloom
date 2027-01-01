@@ -8,9 +8,9 @@ SPDX-License-Identifier: CC0-1.0
 
 # Wiring step 3: the open questions of the model readers' limits and failures (row 3.4, #728)
 
-See also: [limits-built.md](limits-built.md) (what was measured and
+See also: [limits-built.md](../../../implementation/provenance-taxonomy/wiring-step-3/limits-built.md) (what was measured and
 built; the questions came from building it),
-[limits-built-proof.md](limits-built-proof.md) (the sweeps),
+[limits-built-proof.md](../../../implementation/provenance-taxonomy/wiring-step-3/limits-built-proof.md) (the sweeps),
 [../reason.md](../reason.md) (the reasons and their classes),
 [questions.md](questions.md) (the questions of step 3 asked before).
 

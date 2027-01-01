@@ -28,6 +28,7 @@ from pitloom.core.claim import KIND_CONFIG, SourceRef
 from pitloom.core.clone_mark import in_remote_clone
 from pitloom.core.content_type_config import ConfigOrigin, ContentTypeOverride
 from pitloom.core.content_type_failures import ContentTypeFailures
+from pitloom.core.discovery_limit import FileListNotReadError, file_list_not_read
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.quote_source import quote_source
 from pitloom.core.source_path import source_names
@@ -35,7 +36,10 @@ from pitloom.logging_config import cut_text, one_line
 from pitloom.messages import SURFACE_LIBRARY, CodedValueError
 from pitloom.messages.build import BUILD_TIMEOUT_NAMES
 from pitloom.messages.config import Parameter, invalid_type
-from pitloom.messages.file_discovery import FAILED_LINE, warn_discovery
+from pitloom.messages.file_discovery import (
+    FAILED_LINE,
+    warn_discovery,
+)
 from pitloom.messages.options import OPTION_INVALID
 
 if TYPE_CHECKING:
@@ -46,16 +50,6 @@ if TYPE_CHECKING:
 #: so the caller can tell "gave up after a failure" from "found nothing
 #: declared" without a second signal in the discoverer's return value.
 _DISCOVERY_FAILURE = threading.local()
-
-
-class DiscoveryTimeoutError(Exception):
-    """A file discovery in a Git URL's clone took longer than its cap
-    (:func:`pitloom.core._models_wheel_guard.discovery_deadline`), which
-    already said so; *pitloom_code* is that warning's code."""
-
-    def __init__(self, seconds: float, *, pitloom_code: str) -> None:
-        super().__init__(f"file discovery stopped after {seconds:g} seconds")
-        self.pitloom_code = pitloom_code
 
 
 class BackendPieceMissingError(Exception):
@@ -112,10 +106,18 @@ def warn_discovery_failed(
     """Log the one-line ``WARNING:`` for a backend discoverer whose own file
     discovery raised, just before it returns ``None`` (the caller then
     falls back), saying *exc* as :func:`discovery_failure_text` does; none
-    for a :class:`DiscoveryTimeoutError`, already said. *backend* is the
-    display name, e.g. ``"Hatchling"``. None either within
-    :func:`failures_unsaid`."""
-    if isinstance(exc, DiscoveryTimeoutError) or failure_is_unsaid():
+    within :func:`failures_unsaid`. *backend* is the display name, e.g.
+    ``"Hatchling"``.
+
+    Raises:
+        FileListNotReadError: *exc* is one, or there was no memory: there is
+            no fallback.
+    """
+    if isinstance(exc, FileListNotReadError):
+        raise exc
+    if isinstance(exc, MemoryError):
+        raise file_list_not_read(log, project_dir, "out of memory") from exc
+    if failure_is_unsaid():
         mark_discovery_failed()
         return
     warn_discovery(

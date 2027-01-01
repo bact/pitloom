@@ -25,10 +25,9 @@ from __future__ import annotations
 
 from typing import Final
 
-from pitloom.messages._field_tables import NO_LICENCE, OUTSIDE, SCAN_USE
+from pitloom.messages._field_tables import OUTSIDE, SCAN_USE
 from pitloom.messages._file_unreadable_licence import (
     LICENSE_LINE,
-    OUTSIDE_LICENSE_LINE,
 )
 from pitloom.messages._types import ASK_FIRST, Line, Message
 
@@ -268,16 +267,15 @@ FILE_UNREADABLE_OUTSIDE: Final = Message(
             level="WARNING",
             template=f"FILE=%(file)s: could not read for %(field)s; {OUTSIDE}",
         ),
-        OUTSIDE_LICENSE_LINE,
     ),
     summary="A file a project setting names, or a licence file, leads outside "
     "the project directory (a .. or absolute path, or a symbolic link out), "
     "and Pitloom reads no file outside it: its content is no part of the "
     "project. For an installed dependency, the directory is its .dist-info.",
     did="Did not read it and went on without what it holds: the field is not "
-    "set from it, or its licence text and copyright notices are not used. When "
-    "the line ends so, no licence is concluded: the file may state another than "
-    "the one declared.",
+    "set from it, or its licence text and copyright notices are not used. A "
+    "licence file outside has no effect on the licence concluded: what other "
+    "sources state is declared and concluded as if it were not there.",
     effect="thinner",
     actor="user",
     advice="Tell the user which file lies outside the project and which "
@@ -347,12 +345,6 @@ OUTSIDE_MODEL_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: a link out of the model's directory; not read",
 )
-#: A licence file of a model's directory that is one: it may state a licence.
-OUTSIDE_MODEL_LICENSE_LINE: Final = Line(
-    level="WARNING",
-    template=f"{OUTSIDE_MODEL_LINE.template}, {NO_LICENCE}",
-    since="0.26.1",
-)
 #: A model file or model directory found in a directory or project scanned
 #: that links out of it.
 OUTSIDE_SCANNED_LINE: Final = Line(
@@ -373,7 +365,6 @@ FILE_UNREADABLE_OUTSIDE_MODEL: Final = Message(
     condition="unreadable",
     lines=(
         OUTSIDE_MODEL_LINE,
-        OUTSIDE_MODEL_LICENSE_LINE,
         OUTSIDE_SCANNED_LINE,
         OUTSIDE_MODEL_ERROR_LINE,
         OUTSIDE_SCANNED_ERROR_LINE,
@@ -390,10 +381,10 @@ FILE_UNREADABLE_OUTSIDE_MODEL: Final = Message(
     "does not contain it, and the project's own file element of it keeps "
     "the digest its build reads (the build ships those bytes). A model file "
     "or directory scanned is not read as a model, nor a directory "
-    "recognised by such a marker. Beside a licence file that is such a link, "
-    "concluded no licence for the model. A link named as the model is read. As an "
-    "ERROR, a directory named for a model SBOM holds no other model: no SBOM is "
-    "written.",
+    "recognised by such a marker. A licence file that is such a link "
+    "has no effect on the licence concluded for the model. A link named as the "
+    "model is read. As an ERROR, a directory named for a model SBOM holds no "
+    "other model: no SBOM is written.",
     effect="thinner",
     actor="user",
     advice="Tell the user which link leads out, as the line says. To have it "

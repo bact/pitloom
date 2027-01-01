@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -366,6 +366,6 @@ lock, and its authors from the installed metadata:
 
 ```json
 "dependency": {"asserter": "originator", "basis": "declared", "kind": "manifest", "location": ["project.dependencies", "project.optional-dependencies"], "source": "pyproject.toml"},
-"version": {"asserter": "originator", "basis": "declared", "kind": "lock-file", "location": "version", "package": "jinja2", "source": "uv.lock"}
+"version": {"asserter": "originator", "basis": "declared", "kind": "lock-file", "location": "version", "package": "jinja2", "source": "uv.lock"},
 "author": {"asserter": "originator", "basis": "declared", "kind": "environment", "package": "jinja2", "source": "installed metadata"}
 ```

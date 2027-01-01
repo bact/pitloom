@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-10
-Last-Modified: 2026-11-27
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -59,3 +59,7 @@ format of the platform list.
   tests on macOS and Windows instead of 31,000. #566 reads the labels from
   the API at job time, failing open. Read mutable state when the job runs,
   and check each leg's test count before calling a PR merge-ready.
+- **Two PRs, each green, can together push a file over its size limit.** #1045
+  and #1046 each added codes to one generated page; merged, it was 25 bytes
+  over. Merge the branch of the PR before into the next one and test that, and
+  split a page by topic before it is full.

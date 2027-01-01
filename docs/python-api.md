@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -128,7 +128,8 @@ own `[tool.pitloom]` replaced by the value given. The replaced config is not
 parsed, so an invalid one in the project (or inside an sdist) does not fail the
 call. An sdist's own config is read as its unpacked directory's is.
 
-Other arguments that mirror a CLI flag or config key:
+Other arguments that mirror a CLI flag or config key (the [API
+reference](api.md) lists them all):
 
 - `max_source_metadata_bytes=` (`generate()`, `generate_project_sbom()`,
   `generate_wheel_sbom()`, `generate_env_sbom()`, `generate_model_sbom()`,
@@ -139,6 +140,14 @@ Other arguments that mirror a CLI flag or config key:
   `ConfigOverrides.scan_model_usage` for
   `embed_wheel_sbom()`, with or without `project_dir=`): `--scan-model-usage`.
   Other targets warn that it has no effect.
+- `license_variant=` (every generator function except `enrich_model()` and
+  `generate_merged_sbom()`;
+  `ConfigOverrides.license_variant` for `embed_wheel_sbom()`):
+  `--license-variant`, `"only"` (the default), `"or-later"` or `"none"`. It
+  applies to a model's licence too, from a local file or the Hugging Face Hub.
+- `read_dependency_license_files=` (the same functions, but not
+  `generate_model_sbom()`): `--read-dependency-license-files`. For both, see
+  [Licence decision rules](licence-decision-rules.md).
 - `trust_model_files=True` (`generate()`, `generate_wheel_sbom()`,
   `generate_git_sbom()`, `generate_git_project_sbom()`,
   `generate_pypi_sbom()`; `ConfigOverrides.trust_model_files` for
@@ -182,7 +191,8 @@ Other arguments that mirror a CLI flag or config key:
   (`refuse=True`), added to the config's `accept-url-credentials` and
   `url-credentials` (`PitloomConfig(url_credentials="refuse")`; `refuse=True`
   turns refusal on, never off). By default (the `warn` mode) an SBOM with a URL
-  field that holds a credential is written, and one `WARNING:` per value is
+  field that holds a credential is written, and one `WARNING:` per value
+  (file names past the first 10 are counted in one line) is
   logged, ending with `credentials=CredentialPolicy(refuse=True)`
   (`ConfigOverrides.credentials=CredentialPolicy(refuse=True)` from
   `embed_wheel_sbom()`). In the `refuse` mode it raises `ValueError`
@@ -326,10 +336,12 @@ nothing here uses the network. A value that is not a `bool` raises
 
 `generate_model_sbom()` and `generate()` also take a folder that holds exactly
 one model file (for `generate()`, and no project). A folder with neither raises
-`ValueError`: from `generate()` coded `project-or-model-not-found`, from `generate_model_sbom()` coded
-`model-wrong-format` (neither an AI model directory of a supported format nor holding an AI model file of one). `generate()` reads a file as a model by its header too (a
-GGUF file named `x.dat`), not only by suffix. `generate_model_sbom(..., shown=)` names
-the model file in messages as the caller knows it (a path in a repository)
+`ValueError`: from `generate()` coded `project-or-model-not-found`, from
+`generate_model_sbom()` coded `model-wrong-format` (neither an AI model
+directory of a supported format nor holding an AI model file of one).
+`generate()` reads a file as a model by its header too (a GGUF file named
+`x.dat`), not only by suffix. `generate_model_sbom(..., shown=)` names the
+model file in messages as the caller knows it (a path in a repository)
 when it has been copied elsewhere; the SBOM names it by its own file name.
 
 A local model is read as a project scan reads it: one whose read fails

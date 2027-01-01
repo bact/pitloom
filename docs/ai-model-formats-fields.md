@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-30
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -233,7 +233,8 @@ of its folder (a trainer's `optimizer.pt` and the like do not):
     way. For an entry whose `repo_url` has that form and whose `name` is
     that title of its name part, the made-up organisation and version are
     not read, and it is named by the Hub id and located at its dataset page
-    (unless `<a>` is a reserved Hub name, below). A card's id with no
+    (unless `<a>` is a [reserved Hub
+    name](ai-model-formats-hugging-face.md#reserved-hub-names)). A card's id with no
     owner gets no `repo_url`; its titled name and guessed version are read
     as stated. Otherwise `name`, else `repo_url`, names the dataset;
     `repo_url` is its download location as written, `version` and
@@ -241,8 +242,8 @@ of its folder (a trainer's `optimizer.pt` and the like do not):
     The numbered entries come first; a dataset named in both is one
     dataset, a Hub id in any case (an array element is the first numbered
     entry of its name). Two numbered entries of one name and version are
-    one dataset, the first's values kept, with a `WARNING:` per field
-    they state differently; one name at two versions is two datasets,
+    one dataset, the first's values kept, with a `WARNING:` and a
+    conflict record per field they state differently; one name at two versions is two datasets,
     which the SBOM still shows as one package, the first version kept,
     with a `WARNING:`. At most
     1000, with one `WARNING:` past them. `quantize.imatrix.dataset`
@@ -329,7 +330,7 @@ the Hugging Face Hub, "card" a README or model card read with `--enrich`.
 | `description` | GGUF, ONNX, PT2, Safetensors, TensorFlow Lite, Core ML, CRFsuite, HF | `ai_AIPackage.description` |
 | `version` | GGUF, ONNX, PT2, Safetensors, TensorFlow Lite, Core ML, HF (the revision's 40-digit commit hash) | `ai_AIPackage.software_packageVersion` |
 | `release_time` | HF (the revision's last-modified time) | `ai_AIPackage.releaseTime`, in UTC; a time that is not ISO 8601 is left out with a `WARNING:` |
-| `license` | GGUF, ONNX, PT2, Safetensors, TensorFlow Lite, Core ML, HF, card | licence element plus `hasDeclaredLicense` (the model's own statement, or a library caller's); see [How a licence value is recorded](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
+| `license` | GGUF, ONNX, PT2, Safetensors, TensorFlow Lite, Core ML, HF, card | licence element plus `hasDeclaredLicense`, and `hasConcludedLicense` when [Pitloom concludes one](licence-decision-rules.md#what-pitloom-concludes-for-a-model) |
 | `originators` | GGUF, ONNX, PT2, Safetensors, TensorFlow Lite, Core ML, HF | `ai_AIPackage.originatedBy`: one generic `Agent` per name; see [Producer and parameter count](ai-model-formats.md#producer-and-parameter-count) |
 | `supplier` | HF | `ai_AIPackage.suppliedBy`: the repository owner's generic `Agent`, the one in `originatedBy` when the name is the same; no file format fills it |
 | `type_of_model` | CRFsuite, fastText, HDF5, Keras, ONNX (ONNX-ML operators only, note 17), PyTorch, Core ML (note 34), HF | `ai_typeOfModel`, first entry |

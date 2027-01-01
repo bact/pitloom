@@ -1,12 +1,15 @@
 ---
 Created: 2026-08-31
-Last-Modified: 2026-11-05
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Parsing Python Lock Files: An SBOM Generation Roadmap for AI and PEP 751
+
+Status: every format in the table below is read but `pixi.lock` and
+`conda-lock.yml`, which are open. The code sketch is not how it was built.
 
 See also: [poetry-support.md](../implementation/poetry-support.md)'s
 "`poetry.lock` transitive dependencies" section -- `poetry.lock` support

@@ -19,7 +19,7 @@ prefix uses.
 
 | Value | What it is |
 | --- | --- |
-| `<activity>` | what was running when the signal came: `the build`, `the AI model file copy`, `the provenance scan`, `a guarded activity` |
+| `<activity>` | what was running when the signal came: `the build`, `the file discovery`, `the Git fetch`, `the AI model file copy`, `the provenance scan`, `a guarded activity` |
 | `<actual-type>` | the type of the object a property names: an SPDX 3 type (`software_Package`), else the IRI of a custom one |
 | `<again>` | what to do with an SBOM once it is saved as UTF-8: `embed` or `import` or `merge` or `validate` |
 | `<answered>` | the project name PyPI answered for, as its answer gives it; in quotes, escaped, when it holds a control character |

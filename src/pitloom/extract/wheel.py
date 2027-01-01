@@ -246,8 +246,8 @@ def read_wheel(
         ValueError: The wheel is refused as a whole
             (:class:`~pitloom.core.wheel_dist_info.WheelRefused`): not a ZIP
             archive, a member cannot be read (damaged, encrypted,
-            unsupported, badly named), two members have one name or one
-            holds a NUL.
+            unsupported, badly named), two members have one name, one
+            holds a NUL, or the names are over a cap (``over-cap``).
         FileNotFoundError: Nothing is at *wheel_path*, or a directory
             (``input-not-found``, carrying the code).
         pitloom.messages.CodedOSError: *wheel_path* cannot be opened

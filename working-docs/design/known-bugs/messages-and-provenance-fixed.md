@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-29
-Last-Modified: 2026-12-31
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -14,169 +14,11 @@ scale, rules for adding an entry).
 
 ## Fixed
 
-Kept for history, with the PR. A fixed entry moves to
-[roadmap-completed.md](../../implementation/roadmap-completed.md) once its
-release ships.
+Fixed for the release in progress, with the PR. Those of a release that is out are
+in [roadmap-completed-bugs.md](../../implementation/roadmap-completed-bugs.md).
 
 ### Fixed, Found in review rounds, not yet prioritised
 
-- [x] **The Hatchling `file discovery failed` warning had no `[code]` (S),
-  fixed (#501).**
-  Seen when a project name matched no package directory.
-  *Found 2026-11-02, PyPI 0.22.0 verification (a 0.22.1 candidate).*
-- [x] **19 in-scope message sites passed another message through with no code
-  (S), fixed by the catalogue PRs (ratchet 0 since #534).** Their text is
-  another message, not a template of their own, so no code of the inner message
-  is forwarded or checked: `scanner_wheel.py` 2 (1b, fixed in #446),
-  `croissant.py` and `path_confine.py` (2b, fixed in #444), 11 in the CLI
-  (`cli/commands/utils.py` 3, `cli/id.py` 3, `cli/options.py` 3, `_sbom_io.py`
-  2; PR 4), `id_registry/import_keys.py` (6), `setuptools_cfg.py` (12),
-  `archive_member_names.py` (16) and `_loom_active_run.py` (17). Each goes with
-  its family in the migration plan; none is fixed alone. The relay of LicenseID
-  warnings (`extract/_licenseid_relay.py`, `say`) is the same shape, left out of
-  the ratchet by its `%s` template. Shipped: 1b and 2b in 0.23.0, the rest in
-  0.25.0.
-  *Found 2026-11-04, catalogue plan refresh (measured 19 at 54f79c57).*
-- [x] **`provenance.py:414` raised a plain `ValueError` for a programming
-  error (S), fixed (#524).** `assemble/spdx3/provenance.py` wraps a failure
-  of the provenance encoder or of `spdx3.Annotation` as `Invalid Annotation for
-  provenance schema ...`; a failure there is Pitloom's own bug (ruling R7), so
-  it should raise `pitloom.core.internal_error.InternalError` (decision J),
-  which leaves the line out of the ratchet by its class (one of the 498
-  sites).
-  *Found 2026-11-04, catalogue plan refresh.*
-- [x] **A credential URL after a leading `!` was neither warned nor refused
-  (S), fixed (#555).** `[project.urls] Homepage =
-  "!https://u:S3CRET@h/x"` or a dependency `x @ !https://u:S3CRET@h/x.whl`
-  was written to the SBOM as is on `loom generate`, the library and the
-  Hatchling hook, with no `credentials-unsafe` line and not refused in the
-  `refuse` mode: the detector read a URL only at the value's start, after
-  what `urllib` strips, while the maskers read free text. Ruling (Opus
-  second opinion): what a value is starts in its first word (to the first
-  white space), where the masker would read it. A URL is read from where it
-  starts there (`!`, `(`, DEL, `é`, a combining mark, `Docs:https://...`,
-  `urn:x:https://...`), a PURL from a `pkg:` after no letter or digit and
-  before any URL start, an scp-style address from where the masker's
-  pattern starts (`!u:p@h:x`, `,a:p@cc:d`), the earliest start deciding
-  (a PURL on a tie with a URL; `u:p@h:o/pkg:x` is an address). What
-  follows white space (Python's `\s`, the ASCII separators `\x1c` to
-  `\x1f` included) stays prose (`see https://u:p@h`). An scp-style address
-  in a PURL subpath is now found twice, by two views of it (after a `#` in
-  the last qualifier and in the subpath); no secret shows in either. One helper
-  in `_hits.py` gates every reading (URL fields, notes, `embed-wheel
-  --sbom` strings, requirements, PURL qualifiers, decoded query values).
-  Rejected: stripping more leading characters in `normalised` (a guess
-  that breaks `urllib` parity and misses letters and marks), and a finding
-  wherever the masker changes a value (the masker hides a `git@` account
-  the detector calls weak, and reads prose). Later words of a URL field
-  are read by `Reading.words` and `Reading.every`. The `_URLLIB_LEADING` (`0x21`)
-  mutant is killed by a boundary test on `normalised`; of 21 hand mutants
-  of the new helpers, 19 are killed and 2 are equivalent (the first word's
-  end moved past its white space, and a URL and an scp address that cannot
-  start at one index).
-  *Found 2026-11-26, mutation backfill
-  ([mutation-backfill.md](../../implementation/mutation-backfill.md)).*
-- [x] **The export-site test survived `repr(min(changed))` (S), fixed
-  (#552).** The mutant is equivalent only for a
-  name that holds the lone surrogate and is otherwise ASCII (`ascii()` then
-  equals `repr()`); a printable name (the surrogate in another field) or a
-  non-ASCII one kills it. #553 replaced the code (a file by `FILE=`, any
-  other element by `ELEMENT=`); its test in
-  `tests/export/test_spdx3_json_graph.py` keeps the non-ASCII file name.
-  *Found 2026-11-05, review of #444.*
-- [x] **An import that is found but fails was reported as "not installed"
-  (S), fixed (#446).** It says `library-unusable`, naming what
-  the import raised (`optional_libraries.import_failed`), at every optional
-  import but the build subprocess's.
-  *Found 2026-10-30, from #404 (model stub, catalogue 1a).*
-- [x] **Catalogue 1b was not coded (S), fixed (#446).** The reader sites say
-  `model-field-unreadable`, `model-field-conflict`, `field-not-recordable`
-  or `over-cap`; fickling's own stderr stays uncoded.
-  *Found 2026-10-30, from #404 (model stub, catalogue 1a).*
-- [x] **Where the `ERROR` template of the unreadable family first lands was
-  open (S), fixed (#444).** It landed in `fetch_json`: a Croissant document
-  that cannot be read raises `file-unreadable` with the `ERROR` form of the
-  warning's template.
-  *Found 2026-10-29, Opus review of the provenance code against evidence-levels.md.*
-- [x] **The lone-surrogate message was uncatalogued (S), fixed (#444).** It
-  is `text-malformed` (effect `weaker`), said through
-  `pitloom.messages.text.warn_lone_surrogates`.
-  *Found 2026-10-30, from #408 (unreadable files, catalogue 2a; 2b and later).*
-- [x] **A card that does not parse had free text (S), fixed (#444).** It
-  says `card-malformed`; a card read failure says `file-unreadable`.
-  *Found 2026-10-30, from #408 (unreadable files, catalogue 2a; 2b and later).*
-- [x] **`fetch_json` size and nesting raises were not `over-cap` (S), fixed
-  (#444).** Its JSON parse failures are `json-malformed`.
-  *Found 2026-10-30, from #408 (unreadable files, catalogue 2a; 2b and later).*
-- [x] **Croissant re-raised a plain `ValueError` and dropped the code (S),
-  fixed (#444).** The rewrite is gone; the code passes through.
-  *Found 2026-10-30, from #408 (unreadable files, catalogue 2a; 2b and later).*
-- [x] **`find_card_file` dropped a card silently when the model directory
-  could not be listed (S), fixed (#444).** It says `dir-unlistable`; an
-  absent directory stays quiet.
-  *Found 2026-10-30, from #408 (unreadable files, catalogue 2a; 2b and later).*
-- [x] **Untagged setuptools lines on stderr (S).** Cloning
-  `zzzeek/sqlalchemy` with `loom project <url>` printed
-  `warning: no files found matching '*.js' under directory 'doc'` and
-  `no previously-included files found matching …` with no level tag (CLI
-  output rule). Not a build child: setuptools' in-process manifest step
-  (`include_package_data` in static file discovery) logs through
-  `distutils.log`, the root logger, which with no handler falls to
-  `logging.lastResort` on stderr; `distutils.text_file` writes there itself.
-  A local checkout, `--allow-build`, `embed-wheel --project-dir` and the
-  library did the same; the Hatchling hook never runs setuptools discovery.
-  Fixed (#356): discovery captures this thread's
-  stderr and relays each line as one `DEBUG:` record (`WARNING:` for an
-  `error:` line), beside #300's banners. See
-  [backend-file-discovery-validation-flit-pdm.md](../../implementation/backend-file-discovery-validation-flit-pdm.md).
-  *Found 2026-10-23.*
-- [x] **A failed setuptools file discovery is followed by a second, wrong
-  warning (S).** Fixed in 0.21.1 (#365): a per-thread flag set by every
-  discoverer that logs a failure (`warn_discovery_failed`,
-  `mark_discovery_failed`) makes the fallback line say the discovery failed.
-  Was: after `Setuptools file discovery failed for ...` (any cause,
-  e.g. a bad `%` in `[flake8]`), `_models_wheel_dispatch` also says `No static
-  setuptools config resolvable ... (packages only resolvable via an
-  imperative setup.py build)`, as if the config were absent. Found in the
-  #357 review; `discover()` returns `None` for both.
-  *Found 2026-10-27, combined review of #352 to #357.*
-- [x] **After a comment merge the second provenance comment block is not
-  found by the drop helpers (S), fixed (#386).** `_merge_comment`
-  joined comments with `"; "` (`_fragments_props.py`);
-  `provenance_comment_parts` strips the prefix only at the start of a line. A
-  provenance line now starts a line of its own on either side of the join, and
-  a `not_measured` entry goes when the merged element gains the value
-  (`_fragments_evidence.py`).
-  *Found 2026-10-29, Opus review of the provenance code against evidence-levels.md.*
-- [x] **An unreadable project file is logged with the raw exception (S),
-  fixed (#408).** The skip in `core/_models_wheel.py` logged `exc`, and an
-  `OSError` text holds an absolute path. Every unreadable-file and
-  unlistable-directory line now says the system's description only
-  (`file-unreadable`, `dir-unlistable`), and a directory's name is escaped.
-  *Found 2026-10-29, Opus review of the provenance code against evidence-levels.md.*
-- [x] **Provenance `Source:` strings built from a file or label name outside
-  `assemble/spdx3` were not sanitised (S), fixed (#389).** A `|` in the name
-  added a segment (a forged `Evidence:` or `Method:`). Every provenance
-  string was then built by one escaping helper (now the claim printer,
-  `claim_string`): the setup.cfg/pyproject directives, the installed
-  dist-info label, licence and copyright file and archive names, the dataset
-  labels (Croissant, card, licence), the lock-file cascade, the merged
-  setuptools and optional-dependency sources, `Normalized-From` and the
-  `Resolution-1`/`Expansion-1` steps, a dependency marker in
-  `declared_constraint` (a real forge: `os_name == "x | Evidence: ..."`),
-  the loom caller and the AI-model readers. The pdm, Poetry, setuptools,
-  Hugging Face and README-card sites interpolated constants only (defence in
-  depth). `tests/test_provenance_builders_lint.py` keeps it so.
-  *Found 2026-10-29, Opus review of the provenance code against evidence-levels.md.*
-- [x] **A project file whose name is not valid UTF-8 crashed generation (S),
-  fixed (#402).** For `src/demo/\xff.py` the provenance Annotation passed (the
-  sanitiser escapes the lone surrogate), but
-  `export/spdx3_json.py::graph_sort_key` raised an `rfc8785` error on the
-  element's own `name`, on every surface (`loom project`/`generate`, the
-  library on a directory or an sdist, the hook, a loom dataset). `to_json`
-  now escapes every lone surrogate of the graph, with one `WARNING:` naming
-  the first element. A model file was already escaped by its reader.
-  *Found 2026-10-29, Opus review of the provenance code against evidence-levels.md.*
 - [x] **A project with no name still gets an SBOM (S, 0.26.1).** A Poetry
   project with no name, or a
   `pyproject.toml` with neither table: exit 0 and a package with an empty name.
@@ -223,3 +65,8 @@ release ships.
   Fixed by #1051: the detector and the masker drop it
   (`core/url_masking/_spaces.py`); the SBOM states the value as written.
   *Found 2026-12-26, second review of the requirement credentials.*
+- [x] **An access token in a name or a description was not told of (S).** Fixed in
+  0.26.1 (#1054). *Found 2026-12-31, review.*
+- [x] **A unification annotation keeps display controls raw (S).** Fixed in
+  0.26.1 (#1051): each id and fragment name in it has the display escape.
+  *Found 2026-12-02, review of #609; seen fixed 2027-01-01.*

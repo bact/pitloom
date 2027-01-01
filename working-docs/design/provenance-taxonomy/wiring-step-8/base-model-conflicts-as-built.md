@@ -13,7 +13,7 @@ SPDX-License-Identifier: CC0-1.0
 See also: [questions.md](../steps-8-and-9-remaining/questions.md)
 (questions 5, 6 and 11),
 [steps-8-and-9-remaining.md](../steps-8-and-9-remaining.md) (slices 3a,
-3c), [candidate-holds-claim-as-built.md](candidate-holds-claim-as-built.md)
+3c), [candidate-holds-claim-as-built.md](../../../implementation/provenance-taxonomy/wiring-step-8/candidate-holds-claim-as-built.md)
 (what a candidate holds), [conflict.md](../conflict.md) ("Candidate
 status").
 

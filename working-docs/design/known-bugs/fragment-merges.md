@@ -18,7 +18,7 @@ What `loom merge` and a build with fragments do with elements of one id.
 ## Open
 
 - [ ] **A merge that drops a model's concluded licence can leave no conflict
-  record (S-M).** For 0.26.1. The SBOM of a model folder concludes `MIT` by its
+  record (S-M).** For 0.26.2. The SBOM of a model folder concludes `MIT` by its
   `LICENSE`, the fragment of `loom enrich` declares the card's `Apache-2.0`:
   merged, both are declared and none concluded, with the `WARNING:`
   `license-conflict/fragment`, but no `conflict/1` record. Where the model file

@@ -86,6 +86,7 @@ def test_the_cli_writes_the_real_version_and_no_conflict(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     root = _project(tmp_path, "UNKNOWN")
+    (root / "p.py").write_bytes(b"")
     argv = ["loom", "project", str(root), "--offline", "-o", "-"]
     monkeypatch.setattr(sys, "argv", [*argv, "--creation-datetime", _CREATED])
     assert __main__.main() == 0
@@ -112,6 +113,7 @@ def test_the_cli_says_once_that_no_version_is_written(
     write_project(
         tmp_path, "[metadata]\nname = p\nversion = UNKNOWN\n", "version='UNKNOWN'"
     )
+    (tmp_path / "p.py").write_bytes(b"")
     argv = ["loom", "project", str(tmp_path), "--offline", "-o", "-"]
     monkeypatch.setattr(sys, "argv", [*argv, "--creation-datetime", _CREATED])
     assert __main__.main() == 0
@@ -220,6 +222,7 @@ def test_installed_dist_info_placeholder_is_quiet_beside_a_version(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     write_project(tmp_path, "[metadata]\nname = p\nversion = 1.0.0\n", "")
+    (tmp_path / "p.py").write_bytes(b"")
     (tmp_path / "p-0.dist-info").mkdir()
     (tmp_path / "p-0.dist-info" / "METADATA").write_bytes(
         b"Metadata-Version: 2.1\nName: p\nVersion: UNKNOWN\n"

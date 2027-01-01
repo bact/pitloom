@@ -28,7 +28,7 @@ import pytest
 
 from pitloom.assemble import generate_env_sbom, generate_project_sbom
 from pitloom.core.project import ProjectMetadata
-from pitloom.extract import env
+from pitloom.extract import env, env_left_out
 from pitloom.extract.env import Environment, packages_path, read_environment
 from tests._code_records import coded
 from tests._installed_dependency import DEP, INFO, demo_project, install
@@ -63,6 +63,12 @@ THIS SOFTWARE.
 """
 
 _Said = list[str]
+
+
+def _patch_runs(monkeypatch: pytest.MonkeyPatch, run: object) -> None:
+    """Have *run* stand for every program the environment is asked by."""
+    monkeypatch.setattr(env, "run_timed", run)
+    monkeypatch.setattr(env_left_out, "run_timed", run)
 
 
 def _install(site: Path, version: str, licence: str | None = None) -> None:
@@ -147,7 +153,7 @@ def test_the_details_are_of_the_active_environment(
 ) -> None:
     site, python = tmp_path / "site", _python_in(tmp_path / "active")
     _install(site, version)
-    monkeypatch.setattr(subprocess, "run", _answer(site, python, version))
+    _patch_runs(monkeypatch, _answer(site, python, version))
     text, said = _sbom(caplog)
     package = _package(text)
     assert package["software_packageVersion"] == version
@@ -165,7 +171,7 @@ def test_a_package_not_found_there_has_no_details_of_pitlooms_own(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     python = _python_in(tmp_path / "active")
-    monkeypatch.setattr(subprocess, "run", _answer(tmp_path / "gone", python, _HERE))
+    _patch_runs(monkeypatch, _answer(tmp_path / "gone", python, _HERE))
     package = _package(_sbom(caplog)[0])
     assert package["software_packageVersion"] == _HERE
     assert "description" not in package
@@ -178,7 +184,7 @@ def test_a_licence_file_is_read_there_too(
     """The one of the same version where Pitloom runs is of another licence."""
     site, python = tmp_path / "site", _python_in(tmp_path / "active")
     _install(site, _HERE, _ISC)
-    monkeypatch.setattr(subprocess, "run", _answer(site, python, _HERE))
+    _patch_runs(monkeypatch, _answer(site, python, _HERE))
     text = _sbom(caplog)[0]
     found = {
         e["simplelicensing_licenseExpression"]
@@ -241,7 +247,7 @@ def test_an_unread_file_is_said_of_the_environment_it_is_in(
     assert blamed(lambda: generate_project_sbom(project, offline=True)) == [
         one for one in damaged if one == "own"
     ]
-    monkeypatch.setattr(subprocess, "run", answer)
+    _patch_runs(monkeypatch, answer)
     assert blamed(lambda: generate_env_sbom(offline=True)) == [
         one for one in damaged if one == "active"
     ]
@@ -259,7 +265,7 @@ def test_an_interpreter_that_gives_no_path_is_said(
             raise subprocess.CalledProcessError(1, argv)
         return answer(argv, **more)
 
-    monkeypatch.setattr(subprocess, "run", run)
+    _patch_runs(monkeypatch, run)
     text, said = _sbom(caplog)
     assert "description" not in _package(text)
     assert len(said) == 1
@@ -279,7 +285,7 @@ def test_any_spelling_of_the_path_is_read(
         return subprocess.CompletedProcess(argv, 0, b"[]", stderr.encode(encoding))
 
     monkeypatch.setenv("PYTHONIOENCODING", "cp1252")
-    monkeypatch.setattr(subprocess, "run", run)
+    _patch_runs(monkeypatch, run)
     assert read_environment().python == python
 
 
@@ -290,7 +296,7 @@ def test_a_version_that_is_none_is_looked_up_there_too(
     one of Pitloom's environment holds a version."""
     site, python = tmp_path / "site", _python_in(tmp_path / "active")
     _install(site, "1\ufffd")
-    monkeypatch.setattr(subprocess, "run", _answer(site, python, "1\ufffd"))
+    _patch_runs(monkeypatch, _answer(site, python, "1\ufffd"))
     package = _package(_sbom(caplog)[0])
     assert "software_packageVersion" not in package
     assert "environment-unreadable/package" not in _codes(caplog)
@@ -323,7 +329,7 @@ def test_a_pipdeptree_that_names_no_interpreter_is_told_which(
         asked.append(argv[3:])
         return subprocess.CompletedProcess(argv, 0, b"[]", b"using another\n")
 
-    monkeypatch.setattr(subprocess, "run", run)
+    _patch_runs(monkeypatch, run)
     found = read_environment().python
     if active:
         assert os.path.samefile(found, python)
@@ -346,7 +352,7 @@ def test_pitlooms_own_active_environment_is_listed_once(
         asked.append(argv)
         return subprocess.CompletedProcess(argv, 0, b"[]", b"")
 
-    monkeypatch.setattr(subprocess, "run", run)
+    _patch_runs(monkeypatch, run)
     environment = read_environment()
     assert packages_path(environment, ["x"]) is None
     assert len(asked) == 1

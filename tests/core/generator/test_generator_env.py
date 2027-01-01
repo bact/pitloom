@@ -41,7 +41,7 @@ def test_generate_env_sbom_mocked_pipdeptree(
         stderr="",
     )
 
-    with patch("subprocess.run", return_value=fake_result):
+    with patch("pitloom.extract.env.run_timed", return_value=fake_result):
         sbom_json = generate_env_sbom()
 
     data = json.loads(sbom_json)

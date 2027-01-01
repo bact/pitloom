@@ -243,9 +243,9 @@ LICENSE_NEAR_MISS: Final = Message(
     "none is concluded. "
     "They compare the file with that licence's text: more words may differ. If "
     "no term differs, the "
-    "author can add an SPDX-License-Identifier: line with its id to the file, "
-    "which decides alone. If a change is not meant, they restore the original; "
-    "if it is, the licence is another one, stated with a LicenseRef- id in "
+    "author can add an SPDX-License-Identifier: line with its id at the top of "
+    "the file, which decides alone. If a change is not meant, they restore the "
+    "original; if it is, the licence is another one, stated with a LicenseRef- id in "
     "project.license and in such a line. A text of the metadata "
     "is replaced by the id there. Do not judge whether the words change a term, "
     "and do not choose a licence for them. For an INFO there is nothing to do.",
@@ -297,7 +297,7 @@ LICENSE_CUSTOM_TEXT_BLOCKS_LINE: Final = Line(
 LICENSE_CUSTOM_TEXT_BLOCKS_OPEN_LINE: Final = Line(
     level="WARNING",
     template=LICENSE_CUSTOM_TEXT_BLOCKS_LINE.template,
-    since="0.26.2",
+    since="0.26.1",
 )
 LICENSE_CUSTOM_TEXT: Final = Message(
     code="license-ambiguous/custom-text",

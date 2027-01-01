@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-29
-Last-Modified: 2026-12-02
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -38,14 +38,6 @@ Left open by the wheel-identity work (#266). Reading limits and refusals:
   keeping the file without a hash, needs the SBOM builder to emit a hashless
   `software_File`, the registry's (path, sha256) key to accept one, and the
   Merkle root to say what it covers; revisit with v3.
-- **`RECORD` and an embedded SBOM are read whole** (no size cap, unlike
-  `METADATA`); a zip-bomb member there still exhausts memory.
-- **Version parsing past the int-conversion limit.** `extract/lock/common.py`
-   parses with `Version()`; a lock-file version with
-  a component of over 4300 digits raises a plain `ValueError`, not
-  `InvalidVersion`. The wheel readers catch `ValueError` since #266.
-  `extract/scanner_wheel.py`  opens `ZipFile` directly:
-  harmless, as `read_wheel` refuses a wheel first.
 
 Selection and naming rules:
 

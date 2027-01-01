@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-08
-Last-Modified: 2026-12-26
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -73,6 +73,10 @@ examples.
   project's real file list with its own build backend.
 - [AI model formats](ai-model-formats.md) and [AI model scan
   limits](ai-model-scan-limits.md).
+- [How a licence is decided](licence-decision-rules.md) -- which licence an SBOM
+  declares and which it concludes, with [worked
+  examples](licence-decision-examples.md) and the [licence
+  files](licence-files.md) that are read.
 - [G7 SBOM for AI](g7-sbom-for-ai.md) -- how much of the G7 SBOM for AI, CISA
   2026, FSCT 2024 and BSI TR-03183-2 minimum elements Pitloom's SBOMs carry,
   and how to check.
@@ -112,7 +116,7 @@ please read our [Security policy][security].
 
 If you use Pitloom in your academic work, please cite it as follows:
 
-> Suriyawongkul, A. (2026). Pitloom - SBOM generator for AI models and Python projects (Version 0.26.0) [Computer software]. <https://doi.org/10.5281/zenodo.19246283>
+> Suriyawongkul, A. (2027). Pitloom - SBOM generator for AI models and Python projects (Version 0.26.1) [Computer software]. <https://doi.org/10.5281/zenodo.19246283>
 
 BibTeX:
 
@@ -120,10 +124,10 @@ BibTeX:
 @software{Suriyawongkul_Pitloom_SBOM_2026,
     author = {Suriyawongkul, Arthit},
     doi = {10.5281/zenodo.19246283},
-    month = dec,
+    month = jan,
     title = {{Pitloom - SBOM generator for AI models and Python projects}},
     url = {https://github.com/bact/pitloom},
-    version = {0.26.0},
-    year = {2026}
+    version = {0.26.1},
+    year = {2027}
 }
 ```

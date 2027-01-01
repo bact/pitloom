@@ -66,7 +66,8 @@ is no plain text or is too long to compare and so leaves its licence open.
 | is a Git LFS pointer, in a directory, an sdist, a wheel or an installed dependency | [`license-lfs-pointer`](message-codes-licences.md#license-lfs-pointer), a `WARNING:`; an `INFO:` for one of a dependency that does not leave its licence open | nothing |
 | is over 1 MiB | [`over-cap`](message-codes-files.md#over-cap), a `WARNING:` | nothing |
 | is over 400,000 characters or 50,000 words | the same code: `...; not compared with any licence` | the text, as a custom licence, when nothing else is stated |
-| cannot be read, or is a link (symbolic, or hard in an archive) that leads to nothing, or in an sdist or a wheel to nothing in the archive, or is a file of a dependency imported from a ZIP archive | [`file-unreadable`](message-codes-files.md#file-unreadable), a `WARNING:` | nothing |
+| cannot be read, or is a link (symbolic, or hard in an archive) that leads to nothing (in an sdist or a wheel, to nothing that would be in its `name-version/` directory or in the wheel), or is a file of a dependency imported from a ZIP archive | [`file-unreadable`](message-codes-files.md#file-unreadable), a `WARNING:` | nothing |
+| is a link out of the project, its archive or the installed package, or a path out that `license = {file = "..."}` names | [`file-unreadable/outside-project`](message-codes-files.md#file-unreadableoutside-project), a `WARNING:`; for such a path in an sdist, none | nothing |
 | of a directory given as one AI model, is a link out of that directory, also to a file of the project around it | [`file-unreadable/outside-model`](message-codes-files.md#file-unreadableoutside-model), a `WARNING:`. In the SBOM of the project the link is read | nothing |
 | lies beside an AI model that is named as a file (`loom model m.gguf`), or that is a directory itself (`.mlpackage`, `.mlmodelc`, a SavedModel, an Orbax checkpoint) | `FILE=LICENSE: licence file beside the model named, not read; it is when the directory is named and holds one model` | nothing |
 | is blank | none | nothing |
@@ -179,7 +180,9 @@ pointer of an sdist is also in the warning on files shipped as pointers:
   compares (`not compared with any licence`). It is then declared as it is written
   where nothing else is stated;
 - it is a Git LFS pointer;
-- it is a link that leads to nothing, or out of the project directory or archive;
+- it is a loop of links, or a link that leads to nothing: on disk wherever that would be
+  (`LICENSE -> ../gone`), in an sdist or a wheel only where that would not be outside
+  (see below);
 - the system refuses it, or the read fails;
 - it is no plain UTF-8 text (a `LICENSE` that is a PDF, UTF-16) and LicenseID finds no
   licence in it. One in Latin-1, or with a stray control character, is read when
@@ -205,6 +208,12 @@ These leave the conclusion as it is:
   count](#names-of-licence-files), such as a `LICENSE.pdf`, but in a wheel that
   lists it;
 - a `CITATION.cff` or `codemeta.json`, which is no licence file;
+- a licence file outside the project directory, the archive, the installed package's
+  `.dist-info` or the model's folder: a link that leads out, or a path such as
+  `license = {file = "../LICENSE"}`. It is not read, one `WARNING:` says so (not for
+  such a path in an sdist), and a licence stated elsewhere is declared and concluded as
+  if the file were not there. In an sdist, a link out of its `name-version/` directory
+  that leads to no file of the archive is outside too, as is one out of a wheel;
 - a licence that a library caller concludes (`license_concluded=`): it stands, for
   the warning tells what Pitloom itself concludes.
 
@@ -216,7 +225,7 @@ as for any other file of a dependency.
 
 For an AI model, in a folder or on the Hugging Face Hub, it holds too, and for its
 model card as well: one that the Hub does not send (HTTP 500), or that is over its cap,
-a dead link or one out of the folder, a Git LFS pointer, in UTF-16 or of malformed
+a dead link or (the card only) one out of the folder, a Git LFS pointer, in UTF-16 or of malformed
 frontmatter (a local card: with `--enrich`). The card has its `WARNING:`, and one `INFO:` tells what follows:
 
 ```text
@@ -264,13 +273,12 @@ A word added, left out or changed counts. These do not:
   `library`, `package`, `project`, `server` or `toolkit`). In a part that may be left
   out (the `how to apply` after the terms of Apache-2.0 or a GNU licence), only a word
   of limit, use or purpose that is added counts (`for non-commercial use only`,
-  another licence's text). Not counted there are `no`, `must` and `except`, which
-  harmless sentences have; words that say which versions may be used (`version 3
-  only`, `GPLv2 only`; but `you may not use any later version` counts); the line of a
-  GNU notice that says what the program does (`a tool for use in web servers`, but not
-  `for academic use only`); and the licence's own notice given once more. In an HTML
-  file, where the place of a word is not known, neither of the last two is told apart,
-  and such words count; a sentence of its own there is not found;
+  another licence's text), in an HTML file too. Not counted there are `no`, `must`,
+  `except`, `price`, `shall` and `unless`, which harmless sentences have; words that
+  say which versions may be used (`version 3 only`, `GPLv2 only`; but `you may not use
+  any later version` counts); the line of a GNU notice that says what the program does
+  (`a tool for use in web servers`, but not `for academic use only`); and the licence's
+  own notice given once more;
 - the address of the Free Software Foundation, old or new, a link, whatever it
   says (with a scheme, `www.` or a path; not `commercial.acme.example` alone), and
   years added; in a part that may be left out, an e-mail address too.
@@ -297,8 +305,8 @@ A word added, left out or changed counts. These do not:
 If the terms are changed, the licence is another one. The author states it with a
 [`LicenseRef-` id](https://spdx.github.io/spdx-spec/v3.0.1/annexes/spdx-license-expressions/)
 of their own (`LicenseRef-Acme`) in `project.license`, and in an
-`SPDX-License-Identifier:` line in the file, which decides alone: without it the
-file may still be read as `MIT`.
+`SPDX-License-Identifier:` line at the top of the file, which decides alone: without it
+the file may still be read as `MIT`.
 
 The text of `license = {file = "..."}` or `license = {text = "..."}`, or of a
 `License` header, is still declared when it is a near miss: as a custom licence
@@ -313,18 +321,21 @@ WARNING: FILE=pyproject.toml: license: closest to MIT, whose whole text was not 
 A near miss may also have the licence's own terms:
 
 - a word misspelt, `any` for `those` in Apache-2.0, or `program` for `software` in MIT;
-- a holder's name where the licence's text has no place for one (another's for the
-  Python Software Foundation's in `PSF-2.0`) or, with an older LicenseID, at its very
-  end (`BSD-2-Clause-Views`), or one that holds a word of limit (`Only Connect Ltd`,
-  `No Starch Press`) or, in small letters or in capitals, of use, purpose or time
-  (`browser-use`, `BROWSER USE`, `Acme for use in NetBSD`);
+- a holder's name where the licence's text has no place for one, or one that holds a
+  word of limit (`Only Connect Ltd`, `No Starch Press`) or, in small letters or in
+  capitals, of use, purpose or time (`browser-use`, `BROWSER USE`, `Acme for use in
+  NetBSD`);
 - a comment sign that is a word (`dnl`) before each line;
+- a word of limit, use or purpose in a harmless sentence of a `how to apply`
+  (`Includes code of Bar, used with permission.` in the notice of a GNU licence);
+- in an HTML file, or one with a closing tag of HTML (`<h1>Foo</h1>`), a holder's name
+  with a word of limit, use or purpose (`Acme Commercial Software Ltd`, `Browser Use`);
 - a licence of under 40 words (`Fair`) with any other line, such as a copyright line.
 
 Or the file holds another version, another licence too, or a list of notices. Pitloom
 does not judge whether the words change a term. When none is changed, an
-`SPDX-License-Identifier:` line with the licence's id makes it read as that
-licence.
+`SPDX-License-Identifier:` line with the licence's id at the top of the file makes it
+read as that licence.
 
 ## A file of several licences
 

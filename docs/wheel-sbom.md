@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-07
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -102,7 +102,8 @@ the SBOM is embedded. Files only one side has are not compared, nor is anything
 under the wheel's own `.dist-info`; `verify-wheel` compares no hash.
 
 An external SBOM is also checked for a credential in a URL field: it is
-embedded unchanged, with a `WARNING:` per value, or, with
+embedded unchanged, with a `WARNING:` per value (file names past the first 10 are
+counted in one line), or, with
 `--refuse-url-credentials`, refused (exit 1, no wheel written) unless
 `--accept-url-credential` accepts it; a `[tool.pitloom]` setting does not apply
 to a file Pitloom did not make. See
@@ -140,7 +141,7 @@ Other flags:
   [`option-invalid`](message-codes-options.md#option-invalid) `ERROR:`, raised
   before the SBOM is generated (exit 1, nothing written); an empty name is
   refused by the option itself (exit 2), not read as the default. The default is
-  `<name>-<version>.spdx3.json` from the wheel's own name/version, with a
+  `<name>-<version>.spdx3.json` from the wheel's own name (`My-Package` is `my_package`) and version, with a
   control character, whitespace, `/`, `\`, `:` or `"<>|?*` becoming `_`; with
   no name or version in `METADATA` (a `Name` of `UNKNOWN`, the placeholder legacy
   setuptools writes, is no name; a `Version` of `UNKNOWN` is no version), or
@@ -245,7 +246,22 @@ there, so an installer extracts it under another member's name:
 `embed-wheel` also refuse a wheel whose own `.dist-info` has a non-conforming
 member name, or no `RECORD`: one written by the embed would list the SBOM alone
 and no other file of the wheel
-([`wheel-unusable`](message-codes-wheels.md#wheel-unusable)).
+([`wheel-unusable`](message-codes-wheels.md#wheel-unusable)). They also refuse one
+whose `RECORD` is over 67108864 bytes (`over-cap`) or is not CSV that Python reads (`wheel-unreadable`).
+
+An archive (a wheel or an sdist) far beyond any real one is refused too, before
+its files are read (a tar sdist is unpacked up to the limit to be measured,
+which can take about 20 seconds): more than 200000 members (files, directories
+and links), more than 8 GiB unpacked, a file name of more than 4096 characters,
+more than 110000 directories, or directory names of more than 10000000
+characters in all
+([`over-cap`](message-codes-files.md#over-cap)). So is a tar sdist with a
+file in more than 1300 parts with holes between them (`over-cap`), and one
+whose headers state one path, link target or size for every file
+([`sdist-unreadable`](message-codes-wheels.md#sdist-unreadable)). A tar sdist
+cut short between two files, or with a damaged header, is read up to there, with
+a warning
+([`sdist-unreadable/no-end`](message-codes-wheels.md#sdist-unreadableno-end)).
 
 `verify-wheel` reads only the member names, the own `.dist-info`'s `METADATA`
 and the embedded SBOM; `validate-wheel` only the names and the embedded SBOM.

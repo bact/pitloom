@@ -33,9 +33,9 @@ def line(file: str, why: str = GONE) -> str:
 
 
 def open_line(file: str, why: str = GONE) -> str:
-    """The same of a source of the main package: one that is a licence file leaves
-    its licence open."""
-    if not holds_the_licence(file.rpartition(":")[2]):
+    """The same of a source of the main package: one that is a licence file, and not
+    outside, leaves its licence open."""
+    if why == OUT or not holds_the_licence(file.rpartition(":")[2]):
         return line(file, why)
     return (
         f"FILE={file}: could not read the licence file; {why}; "

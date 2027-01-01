@@ -13,7 +13,7 @@ SPDX-License-Identifier: CC0-1.0
 > `Source: X | Method: Y` strings); what follows about them is history.
 
 See [annotation-provenance.md](annotation-provenance.md) for the full
-design history and [provenance-enrichment-vocabulary.md](../../design/provenance-enrichment-vocabulary.md)
+design history and [provenance-enrichment-vocabulary.md](../../archive/provenance-enrichment-vocabulary.md)
 for still-open questions (CreationInfo future enhancements; the
 unbounded artifact-metadata-blob question was resolved 2026-08-26 -- see
 below). The user-facing explainer lives at
@@ -103,7 +103,7 @@ rather than silently losing data. See
 [annotation-mechanism.md](annotation-mechanism.md)'s "Size-bounded
 artifact-metadata preservation" section for the full algorithm and edge
 cases. Previously an open design question (see
-[provenance-enrichment-vocabulary.md](../../design/provenance-enrichment-vocabulary.md)'s
+[provenance-enrichment-vocabulary.md](../../archive/provenance-enrichment-vocabulary.md)'s
 open question #7, now marked resolved).
 
 Controlled by `[tool.pitloom.provenance]` in `pyproject.toml`:
