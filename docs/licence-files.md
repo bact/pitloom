@@ -188,7 +188,7 @@ A word added, left out or changed counts. These do not:
   the holder's name in the third clause of a BSD text, a title). A word of limit in
   a copyright line or a holder's name counts (`for students only`, `not for sale`),
   but not one that is part of a name with capitals in a copyright line (`Agent Paid
-  Ltd`). In a holder's name, a word of use, purpose or time counts too, in small
+  Ltd`; `Commercial Bank AG`, which starts with it, counts). In a holder's name, a word of use, purpose or time counts too, in small
   letters or in capitals (`academic use`, `INTERNAL PURPOSES`; not `Browser
   Use`, but in an HTML file, nor the `for use in the` or `for use with the` before a
   product that ends in `framework`, `kernel`, `library`, `package`, `project`,
