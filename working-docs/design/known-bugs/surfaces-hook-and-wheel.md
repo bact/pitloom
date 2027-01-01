@@ -332,13 +332,13 @@ release ships.
   escapes only the workflow author's own values, in the shell.
 
 - [x] **Code run while the files are listed writes to stdout (S).** Fixed by
-  #000: in the process that lists them, in Pitloom's own where that one does not
+  #1056: in the process that lists them, in Pitloom's own where that one does not
   start, and where a PDM version loads `pdm_build.py`, the descriptor of stdout
   is that of stderr. The hook is as it was: its build owns stdout. (Was: with
   `--allow-build -o -`, a PDM project with `run-setuptools = true` put
   setuptools' `running build` lines before the SBOM, which was then no JSON.)
   *Found 2026-12-30, pre-release docs sweep.*
-- [x] **A listing that finds no file is not said (S).** Fixed by #000: one
+- [x] **A listing that finds no file is not said (S).** Fixed by #1056: one
   `file-discovery-unusable` line, `no file found by reading the project;
   its build may add some`, for every backend and the hook; not after a
   discoverer's own failure line, nor for a list that was not read or whose files
