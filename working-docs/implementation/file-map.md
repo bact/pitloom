@@ -51,6 +51,7 @@ pitloom/
 │   ├── python-api.md
 │   ├── resources.md
 │   └── wheel-sbom.md  # Plus slide decks, a diagram and posters (pdf/pptx/key)
+├── docs-theme/  # main.html: the browser's title of a docs page is its heading
 ├── working-docs/  # Internal notes; topic-first kebab-case files, grouped in subfolders at 3+ related files
 │   ├── design/  # Unbuilt plans and follow-ups; roadmap.md is the canonical roadmap
 │   │   └── sbom-fragments/  # 6 files, start at README.md
@@ -123,6 +124,6 @@ pitloom/
 ├── SECURITY.md
 ├── action.yml  # GitHub Action wrapper (loom project/model/embed-wheel)
 ├── codemeta.json
-├── mkdocs.yml  # docs/ site config
+├── mkdocs.yml  # docs/ site config; nav: tabs, then groups of at most 13 (tests/test_docs_links.py)
 └── pyproject.toml  # Project config and Hatchling build settings
 ```
