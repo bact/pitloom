@@ -21,10 +21,12 @@ from pathlib import Path
 from typing import Any
 
 from pitloom._toml_io import load_toml_bytes
+from pitloom.core.discovery_limit import first_in_run
 from pitloom.core.given_file import FETCH_MAX_BYTES
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.json_encoding import parser_limit
 from pitloom.core.path_probe import is_missing_errno
+from pitloom.core.project_file import project_file_cap, say_over_cap, within_cap
 from pitloom.logging_config import once_path, one_line
 from pitloom.messages import code_of, relay_extra
 from pitloom.messages.files import Cap, warn_file_unreadable, warn_over_cap
@@ -69,14 +71,16 @@ class LockFileRefusedError(ValueError):
         self.cap: Cap | None = cap
 
 
-def read_lock_bytes(lock_path: Path) -> bytes:
-    """*lock_path*'s bytes, reading at most ``FETCH_MAX_BYTES`` + 1.
+def read_lock_bytes(lock_path: Path, *, most: int | None = None) -> bytes:
+    """*lock_path*'s bytes, reading at most ``FETCH_MAX_BYTES`` + 1, or *most*
+    + 1 for a caller that refuses a file over its own cap, *most*.
 
     The type is checked before the open and again on the open descriptor,
     which is binary and non-blocking; ``st_size`` is not trusted.
 
     Raises:
-        LockFileRefusedError: Not a regular file, or over the cap.
+        LockFileRefusedError: Not a regular file, or, without *most*, over the
+            cap.
         OSError: Any other failure (``FileNotFoundError`` included); the
             caller logs its own ``WARNING:``.
     """
@@ -94,8 +98,8 @@ def read_lock_bytes(lock_path: Path) -> bytes:
         os.close(descriptor)
         raise
     with handle:
-        raw = handle.read(FETCH_MAX_BYTES + 1)
-    if len(raw) > FETCH_MAX_BYTES:
+        raw = handle.read((FETCH_MAX_BYTES if most is None else most) + 1)
+    if most is None and len(raw) > FETCH_MAX_BYTES:
         raise LockFileRefusedError(
             f"over {FETCH_MAX_BYTES} bytes", cap=lock_file_cap(FETCH_MAX_BYTES)
         )
@@ -108,8 +112,8 @@ def warn_unreadable_lock_file(lock_path: Path, exc: BaseException) -> None:
     for a file the system does not read (once per file and process: a pin
     reader and its hash companion read one file), a file that is not a
     regular file, or bytes that are not UTF-8 (``/not-utf8``); ``over-cap``
-    for one over the size cap; ``lock-file-malformed`` for one that does not
-    parse (a parser's coded *exc* keeps its own code, see
+    for one over the size cap (once per file and run); ``lock-file-malformed``
+    for one that does not parse (a parser's coded *exc* keeps its own code, see
     :func:`_say_parse_failure`). None for a file that is absent."""
     if isinstance(exc, OSError):
         if not is_missing_errno(exc):
@@ -122,10 +126,11 @@ def warn_unreadable_lock_file(lock_path: Path, exc: BaseException) -> None:
             )
         return
     if isinstance(exc, LockFileRefusedError) and exc.cap is not None:
-        warn_over_cap(log, exc.cap, lock_path.name, LOCK_FILE_OVER_CAP_OUTCOME)
+        if first_in_run(LockFileRefusedError, once_path(lock_path)):
+            warn_over_cap(log, exc.cap, lock_path.name, LOCK_FILE_OVER_CAP_OUTCOME)
     elif isinstance(exc, (LockFileRefusedError, UnicodeDecodeError)):
         warn_file_unreadable(log, exc, file=lock_path.name, use="for dependency pins")
-    else:
+    elif not say_over_cap(exc, lock_path):
         _say_parse_failure(lock_path, exc)
 
 
@@ -143,8 +148,13 @@ def _say_parse_failure(lock_path: Path, exc: BaseException) -> None:
         log.warning("%s", text, extra=extra)
 
 
-def _load_lock(lock_path: Path, parse: Callable[[bytes], Any]) -> dict[str, Any] | None:
-    """Parse *lock_path* with *parse*, through the cache.
+def _load_lock(
+    lock_path: Path,
+    parse: Callable[[bytes], Any],
+    read: Callable[[Path], bytes] | None = None,
+) -> dict[str, Any] | None:
+    """Parse what *read* (:func:`read_lock_bytes` for none) gives of
+    *lock_path* with *parse*, through the cache.
 
     Returns ``None`` silently for an absent file, and after one ``WARNING:``
     for one that is refused, unreadable, unparseable or not a table/object.
@@ -155,7 +165,7 @@ def _load_lock(lock_path: Path, parse: Callable[[bytes], Any]) -> dict[str, Any]
         _LOCK_FILE_CACHE[cache_key] = data  # most recent last
         return data
     try:
-        data = parse(read_lock_bytes(lock_path))
+        data = parse((read or read_lock_bytes)(lock_path))
     except FileNotFoundError:
         return None
     except (OSError, ValueError, RecursionError, MemoryError) as exc:
@@ -184,3 +194,13 @@ def load_lock_json(lock_path: Path) -> dict[str, Any] | None:
     """:func:`load_lock_toml` for JSON (``Pipfile.lock``); a top level that
     is not an object is rejected with a ``WARNING:``."""
     return _load_lock(lock_path, json.loads)
+
+
+def load_pyproject_beside(project_dir: Path) -> dict[str, Any] | None:
+    """:func:`load_lock_toml` for the ``pyproject.toml`` of *project_dir*,
+    which a lock is read with, under the cap of a project file."""
+
+    def read(path: Path) -> bytes:
+        return within_cap(read_lock_bytes(path, most=project_file_cap().limit), path)
+
+    return _load_lock(project_dir / "pyproject.toml", load_toml_bytes, read)
