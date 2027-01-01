@@ -83,3 +83,7 @@ SPDX-License-Identifier: CC0-1.0
     - SBOMs and loom fragments made by v0.25.2 and by `main` between wiring
       steps, for testing how today's code reads old-form input
     - [Details](./old-forms/README.md)
+19. Real-world lock fixtures (`real-world-locks/`)
+    - Real metadata files and lock or pin files of published projects, one
+      directory per format, for lock-file reader testing
+    - [Details](./real-world-locks/README.md)

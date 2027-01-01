@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-18
-Last-Modified: 2026-12-24
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -19,8 +19,9 @@ trigger phrasing, and can the skills tell similar asks apart?
 
 Only the frontmatter `description` decides whether a skill fires. A body
 section that documents a command (e.g. `loom merge` under "Explicit Target
-Subcommands") does not make it discoverable. The skills have no tests, so
-drift is silent.
+Subcommands") does not make it discoverable. No test checks that a
+description still matches the CLI (`tests/test_skill_frontmatter.py` checks
+form, size and links), so that drift is silent.
 
 ## Audit method
 
@@ -287,9 +288,8 @@ clients (Codex, Gemini CLI, GitHub Copilot / VS Code, claude.ai). Decisions:
 - **Internal links.** No shipped skill file points into `working-docs/`;
   public `bact.github.io/pitloom` pages replace them.
 - **Guard.** `tests/test_skill_frontmatter.py` checks per skill: frontmatter
-  keys, `name`, `description`, `compatibility`, body size (at most 500
-  lines, the specification's number, and a 24 KiB byte ratchet towards
-  ~20 KB), markdown links, skill files named in code spans (all current
+  keys, `name`, `description`, `compatibility`, body size (at most 400
+  lines and 16 KiB), markdown links, skill files named in code spans (all current
   references are spans, so a link check alone passes vacuously; the
   sibling-skill `id-registry.md` mention resolves against `sbom-generate`),
   one-level `references/`, and no orphan reference. Descriptions were not

@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-05
-Last-Modified: 2026-12-30
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -29,7 +29,7 @@ Pass them through `args` (the Action itself has no dedicated multi-creator
 input):
 
 ```yaml
-- uses: bact/pitloom@v0.26.0
+- uses: bact/pitloom@v0.26.1
   with:
     project-path: "."
     output: "sbom.spdx3.json"
@@ -57,7 +57,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.x"
-      - uses: bact/pitloom@v0.26.0
+      - uses: bact/pitloom@v0.26.1
         id: pitloom
         with:
           project-path: "."
@@ -87,7 +87,7 @@ jobs:
         python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v7
-      - uses: bact/pitloom@v0.26.0
+      - uses: bact/pitloom@v0.26.1
         with:
           project-path: "."
           python-version: ${{ matrix.python-version }}
@@ -101,6 +101,8 @@ Pitloom repository itself (`uses: ./`, `install: false`, so it exercises
 the checked-out code rather than a published release), then asserts that
 the output file exists, parses as JSON-LD with an `@graph` array, and
 contains both the `pitloom` package and a `pkg:pypi/pitloom@...` PURL.
+It also runs the default output name, `embed-wheel` on a wheel it builds, and
+`allow-build` on a vendored `uv_build` project.
 Use the same assertions in your own CI if you want a smoke test beyond
 "the step did not fail".
 
@@ -111,11 +113,11 @@ still streaming it live via `tee`), then re-emits each `INFO:`/
 `WARNING:`/`ERROR:` line (see `AGENTS.md`'s "CLI output" convention) as
 a `::notice::`/`::warning::`/`::error::` GitHub Actions workflow command
 -- giving them real annotations (PR "Checks" tab, job summary) instead of
-just plain log text. A continuation line of a multi-line message (none
-currently emitted by `loom`, but not forbidden by the convention) is
-re-annotated at the same level rather than silently dropped. `set +e`
-brackets the `loom` invocation so a failing run still gets its `ERROR:`
-line annotated before the step's exit code is re-checked and propagated
+just plain log text. The convention forbids an untagged line; one that
+comes after a tagged line is annotated at that line's level rather than
+silently dropped (argparse's usage block comes before any, so it is
+skipped). `set +e` brackets the `loom` invocation so a failing run still gets
+its `ERROR:` line annotated before the step's exit code is re-checked and propagated
 explicitly. The raw echo of `loom`'s output is fenced with `::stop-commands::`
 (random token) so a `::` line in it is logged, not run as a workflow command;
 stdout is redirected to stderr for the rest of the step because the runner
@@ -244,12 +246,12 @@ runs confirmed the Windows and macOS legs.
   action -- faster to start, no image to publish, and Marketplace-friendly.
   A Docker variant (for hermetic or self-hosted-runner use) is tracked in
   [roadmap.md](../design/roadmap.md) as future work.
-- Every `run:` block uses `set -euo pipefail` and quotes all inputs, so a
-  malformed or empty input fails the step rather than silently doing the
-  wrong thing.
+- Every script uses `set -euo pipefail` (the install step's is in
+  `scripts/action/pitloom-install.sh`) and quotes all inputs, so an error stops
+  the step rather than silently doing the wrong thing.
 - Third-party actions are pinned by full commit SHA, with the resolved
-  version as a trailing comment (`actions/checkout@<sha> # v7.0.1`,
-  `actions/setup-python@<sha> # v7.1.0`), not by a mutable major-version
+  version as a trailing comment (`actions/setup-python@<sha> # v7.1.0`,
+  `actions/upload-artifact@<sha> # v7.0.2`), not by a mutable major-version
   tag.
 - Hardening still open: hash-pinned transitive dependencies, an isolated venv
   option, lint `scripts/` in CI, `args` edge cases.

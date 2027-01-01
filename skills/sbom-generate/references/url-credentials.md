@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-16
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -46,7 +46,8 @@ and exit 0. In the `refuse` mode (`[tool.pitloom] url-credentials =
   statement, `Metadata provenance/1:` and `Source outcome/1:` comment lines). A
   value's kind starts in its first word, so a character in front of it hides
   nothing (`!https://user:pass@host` is found); the later words of a URL field
-  are read too. A description, README text or any other prose is read for an
+  are read too. So is a declared licence of one line (500 characters at most),
+  for a URL with a credential in it. A description, README text or any other prose is read for an
   access token only (and searched for a `code` or `model_key` value). A file
   given to `embed-wheel --sbom` is the exception: every string of it is read as
   a whole value (a `name` that is a credentialed URL counts; a sentence holding

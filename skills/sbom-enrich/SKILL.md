@@ -1,6 +1,6 @@
 ---
 # Created: 2026-07-05
-# Last-Modified: 2026-12-25
+# Last-Modified: 2027-01-01
 # SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
@@ -24,7 +24,7 @@ description: >-
   off here.
 license: Apache-2.0
 compatibility: >-
-  Requires a shell, Python 3.10+ and pitloom >= 0.26.0 (pip, uvx or pipx);
+  Requires a shell, Python 3.10+ and pitloom >= 0.26.1 (pip, uvx or pipx);
   a local AI model file needs pitloom[ai] and the post-merge check needs
   pitloom[validate]. Needs an existing Pitloom SBOM (sbom-generate) and file
   write access to the project. Needs network access to install pitloom;
@@ -49,18 +49,16 @@ always pass `--build-timeout` (`sbom-generate`'s "Choosing `--build-timeout`").
 has: non-Python dependencies of a mixed-ecosystem project get none
 (`sbom-generate`'s "Known limitations"). Say so.
 
-Part of a trio with `sbom-generate` and `sbom-validate` (install all three).
-Also runs explicitly
-with `/sbom-enrich [sbom-file]` (`/pitloom:sbom-enrich` via the Claude Code
-plugin; `$sbom-enrich` in Codex). For a worked example, read
+Install `sbom-generate` and `sbom-validate` too. Also runs with
+`/sbom-enrich [sbom-file]` (`/pitloom:sbom-enrich` via the Claude Code plugin; `$sbom-enrich` in Codex). Worked example: read
 `references/examples.md`.
 
 ## Requirements
 
-Python >= 3.10 and **pitloom >= 0.26.0**:
-`pip install "pitloom>=0.26.0"`;
-an AI model file needs `"pitloom[ai]>=0.26.0"`,
-the post-merge check `"pitloom[validate]>=0.26.0"`.
+Python >= 3.10 and **pitloom >= 0.26.1**:
+`pip install "pitloom>=0.26.1"`;
+an AI model file needs `"pitloom[ai]>=0.26.1"`,
+the post-merge check `"pitloom[validate]>=0.26.1"`.
 Ephemeral runs: `sbom-generate`'s "Run without installing anything persistent".
 Snippets are POSIX shell: on Windows use `python`/`py` for `python3` and
 PowerShell equivalents (5.1 has no `&&`).
@@ -221,7 +219,8 @@ Steps:
     prose (step 6) and supplied by the SBOM author (step 4), and call out any
     unconfirmed licence, override or `conflict/1` record: agent-relayed data,
     not ground truth. Say that a later change to the built files or the
-    version makes the next run fail until re-enriched (below), and name the files you
+    version needs re-enrichment (below): the next run fails or, where a
+    fragment restates a model, silently keeps a stale copy. Name the files you
     added and the config you changed.
 
 ### Troubleshooting: dangling references
@@ -255,7 +254,7 @@ b. **Gap analysis:** per element, report present / missing /
    `NOASSERTION`-or-empty (a licence with no relationship is missing); the
    reference's "covered"/"conditional" calls were checked against one real SBOM.
    Asked only whether it complies: report, offer steps c-g and stop here. A stub `ai_AIPackage` (step 3) counts every G7 model
-   element it lacks as missing: report its stderr cause first. Optional cross-check, when
+   element it lacks as missing: report its stderr cause first. Cross-check, if
    the user asks or agrees (non-interactive: only if `sbomcheck` is already
    installed, else report the command), `-c` one of `ntia`, `fsct3`, `cisa2026`,
    `g7ai`, `bsi`:
