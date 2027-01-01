@@ -12,6 +12,8 @@ import pytest
 
 from pitloom.extract._license_creative_commons import with_creative_commons_ids
 from pitloom.extract._license_own_words import tells_licence_beside
+from pitloom.extract._license_statement import StatementSource, read_statement
+from pitloom.extract._license_value_beside import says_more
 from pitloom.extract._license_value_names import names_one_of
 
 _CC = "Creative Commons"
@@ -62,3 +64,23 @@ def test_a_spelling_names_one_licence_of_the_family(licence: str) -> None:
 )
 def test_the_id_of_a_name(text: str, expected: str) -> None:
     assert with_creative_commons_ids(text) == expected
+
+
+@pytest.mark.parametrize("licence", _SPELLINGS)
+def test_a_package_value_says_more_than_another_of_the_family(licence: str) -> None:
+    declared = read_statement(licence, StatementSource("License-Expression"))
+    assert declared is not None
+    for own, spellings in _SPELLINGS.items():
+        for name in spellings:
+            value = read_statement(name, StatementSource("license"))
+            assert value is not None
+            # one that is read as its id is compared as an id
+            if value.expression is None:
+                assert says_more(value, [declared]) is (own != licence), name
+
+
+def test_another_version_of_the_same_name_says_more() -> None:
+    declared = read_statement("CC-BY-4.0", StatementSource("License-Expression"))
+    value = read_statement(f"{_CC} Attribution 3.0", StatementSource("license"))
+    assert declared is not None and value is not None
+    assert says_more(value, [declared])

@@ -16,6 +16,7 @@ import re
 from collections.abc import Iterable
 from typing import Final
 
+from pitloom.extract._license_creative_commons import with_creative_commons_ids
 from pitloom.extract._license_declared import DeclaredLicences
 from pitloom.extract._license_file_name import is_licence_file_name
 from pitloom.extract._license_gnu_names import respelled
@@ -37,7 +38,8 @@ def says_more(
     statement: LicenseStatement, declared: Iterable[LicenseStatement]
 ) -> bool:
     """Whether *statement*, a value of one line, names a licence of those *declared*,
-    or is a name in use as a whole (``FreeBSD``), and has words that no name of it has
+    or is a name in use as a whole (``FreeBSD``) or that of a Creative Commons licence
+    in words, and has words that no name of it has
     (:func:`~pitloom.extract._license_value_names.states_another_licence`). A
     classifier is a category of a fixed list and has none of its own; a GNU name is
     compared by its own rules (:func:`~pitloom.extract._license_gnu_names.respelled`).
@@ -49,7 +51,8 @@ def says_more(
     found = {str(s.expression) for s in named}
     if not found or len(found) > FEW:
         return False
-    if not (is_whole_name(text) or any(names_licence_of(text, one) for one in named)):
+    is_name = is_whole_name(text) or with_creative_commons_ids(text) != text
+    if not (is_name or any(names_licence_of(text, one) for one in named)):
         return False
     if respelled(statement) is not None:
         return False
