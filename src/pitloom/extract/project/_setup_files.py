@@ -60,7 +60,7 @@ class SetupFiles:
             )[0]
 
         quiet, self._cfg_quiet = self._cfg_quiet, True
-        return _read(read, quiet)
+        return _read(read, self._project_dir / "setup.cfg", quiet)
 
     def py(self) -> SetupOptions:
         """The options of ``setup.py``, read once."""
@@ -69,6 +69,7 @@ class SetupFiles:
                 lambda: read_setup_py_options(
                     self._project_dir, quiet=self._quiet, wanted=self._wanted
                 ),
+                self._project_dir / "setup.py",
                 self._quiet,
             )
         return self._py
@@ -78,7 +79,7 @@ class SetupFiles:
         return merge_setup_options(self.cfg(self._wanted), self.py())
 
 
-def _read(reader: Callable[[], SetupOptions], quiet: bool) -> SetupOptions:
+def _read(reader: Callable[[], SetupOptions], path: Path, quiet: bool) -> SetupOptions:
     try:
         return reader()
     except FileNotFoundError:
@@ -86,6 +87,6 @@ def _read(reader: Callable[[], SetupOptions], quiet: bool) -> SetupOptions:
     except ValueError as exc:
         reraise_internal(exc)
         # The fields left unfilled are the entry's `did`.
-        if not say_over_cap(exc):
+        if not say_over_cap(exc, path):
             relay_coded_warning(log, exc, quiet=quiet)
         return unread_extras()

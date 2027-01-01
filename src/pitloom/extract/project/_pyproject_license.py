@@ -20,13 +20,13 @@ from typing import Any
 
 from pyproject_metadata import License
 
-from pitloom._toml_io import load_toml_file
 from pitloom.core.claim import KIND_PACKAGE_FILE, SourceOutcome, SourceRef
 from pitloom.core.file_identity import file_id
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.lfs_pointer import is_pointer_text, say_license_pointer
 from pitloom.core.path_below import below, on_disk_parts
 from pitloom.core.project import project_relative_or_fallback
+from pitloom.core.project_file import read_project_toml
 from pitloom.core.stated_licence import (
     LicenceFilesTried,
     StatedLicence,
@@ -112,7 +112,7 @@ def unread_license_file(project_dir: Path) -> LicenceFilesTried | None:
     ``pyproject.toml`` names when it is there and cannot be read, said once; for a
     caller whose read of the whole project failed, maybe for that."""
     try:
-        data = load_toml_file(project_dir / "pyproject.toml")
+        data = read_project_toml(project_dir / "pyproject.toml")
         project = data.get("project")
         table = project.get("license") if isinstance(project, dict) else None
         name = table.get("file") if isinstance(table, dict) else None

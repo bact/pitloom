@@ -291,11 +291,13 @@ def masks_remembered() -> Iterator[None]:
     """Within the block, :func:`_masked_line` masks a text once: for a caller
     that names one value in several lines. What it remembers, credentials too,
     goes with the block, and is that of one context: a thread has its own."""
-    token = _MASKED.set({})
+    known: dict[str, str] = {}
+    token = _MASKED.set(known)
     try:
         yield
     finally:
         _MASKED.reset(token)
+        known.clear()  # a copy of the context may outlive the block
 
 
 def _masked_line(text: str) -> str:

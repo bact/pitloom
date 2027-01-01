@@ -157,7 +157,7 @@ def _no_id_registry_declared_error(table: str) -> ValueError:
 
 def _resolve_id_registry_target(
     flag: Path | None, project_dir: Path
-) -> tuple[Path, bool, _ConfigSlot]:
+) -> tuple[Path, bool, _ConfigSlot | None]:
     """Resolve the registry path `loom id generate`/`import` writes to.
 
     Precedence: *flag* (``--id-registry``/``-o``; a relative *flag*
@@ -172,7 +172,8 @@ def _resolve_id_registry_target(
     *flag* that happens to name the same file), i.e. exactly when a config
     hint (:func:`_log_config_hint`) is *not* worth printing afterwards;
     *slot* names the ``[tool.pitloom]``/``[tool:pitloom]`` table that hint
-    should point at, and whether it already declares another registry.
+    should point at, and whether it already declares another registry; ``None``
+    for one in a file that could not be read.
     """
     # .absolute() only, never .resolve(): resolving would follow a dangling
     # symlink at the final path component to its (nonexistent) target and
@@ -191,6 +192,8 @@ def _resolve_id_registry_target(
             configured, table = _project_configured_id_registry(project_dir)
         except (ValueError, OSError) as exc:
             reraise_internal(exc)
+            if any(is_input_file(project_dir / n) for n in _TABLE_CONFIG_FILE.values()):
+                return path, False, None
             configured, table = None, _PYPROJECT_TABLE
         configured_path = (
             _normalized_absolute(project_dir / configured)
@@ -213,9 +216,12 @@ def _resolve_id_registry_target(
     raise _no_id_registry_declared_error(table)
 
 
-def _log_config_hint(registry_path: Path, project_dir: Path, slot: _ConfigSlot) -> None:
+def _log_config_hint(
+    registry_path: Path, project_dir: Path, slot: _ConfigSlot | None
+) -> None:
     """Log the ``id-registry = ...`` config hint after a fresh save, when
-    *registry_path* didn't already come from the project's own config.
+    *registry_path* didn't already come from the project's own config; none
+    without a *slot*, as the table may have the key or be in another file.
 
     When the table already declares another ``id-registry``, the hint says
     to change that key, never to add a second one (a duplicate TOML key
@@ -229,6 +235,8 @@ def _log_config_hint(registry_path: Path, project_dir: Path, slot: _ConfigSlot) 
     quotes, so a quoted hint pasted verbatim would become part of the
     value itself -- the value is emitted unquoted here instead.
     """
+    if slot is None:
+        return
     try:
         rel = registry_path.relative_to(project_dir).as_posix()
     except ValueError as exc:
