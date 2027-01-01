@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-17
-Last-Modified: 2026-12-21
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -24,8 +24,8 @@ never the repo tree, for generated output.
 
 The full run takes minutes; pytest already runs a slice of it in CI
 (`tests/scripts/test_manual_cli_checks.py`: `M/completeness`, check 1,
-`B7` and the `M/project/debug/*` cells). No CI workflow runs the other
-checks, so a change that breaks one goes unseen until someone runs them.
+`B7`, the `M/project/debug/*` cells and the offline `M/*/target/*` ones). No
+CI workflow runs the other checks, so a change that breaks one goes unseen until someone runs them.
 The runner makes `PYTHONPATH` absolute for its child processes
 (`_harness.child_env()`); pytest gives no such help (see
 [testing-and-review-policy.md](testing-and-review-policy.md#local-parallelism)).
@@ -38,10 +38,10 @@ So:
 
   | Area | `--only` |
   |---|---|
-  | wheel, embed | `3,4a,16,22,S2,S3,S7,S8,M/wheel/*,M/embed-wheel/*,M/verify-wheel/*,M/validate-wheel/*` |
+  | wheel, embed | `3,4a,16,22,S2,S3,S7,S8,M/wheel/*,M/embed-wheel/*,M/verify-wheel/*,M/validate-wheel/*`, plus `4b` (needs `--network`) |
   | registry, ids | `9,14,20,21,26,S4,S5,M/id-*/*`, plus `O*` (order matrix) |
   | `loom.run` (SDK), dataset hashing, loom models | `20,21,24,O1/*/fresh-loom,O3/*` |
-  | fragments, merge | `7,S6,M/merge/*,M/fragment-*/*` |
+  | fragments, merge | `7,7b,S6,M/merge/*,M/fragment-*/*` |
   | build, `--allow-build`, termination | `B*,10` |
   | config, options, cascade | `5,12,13,15,M/completeness`, plus `M/<cmd>/*` per command whose options changed |
   | AI model scan, model producer and count | `15,17,19,22,23,M/model/*` |
@@ -177,8 +177,9 @@ project with an AI model file (e.g. one `.npy`), or a failing
 `--allow-build` build, to get a nonzero count -- a clean project can
 legitimately print none.
 
-**6. Skills/plugin surface drift** (`skills/*/SKILL.md` has no test
-suite -- see "Usage surfaces" in CLAUDE.md): grep each `SKILL.md` for
+**6. Skills/plugin surface drift** (the tests of `skills/*/SKILL.md` check
+form, quoted messages and claim strings, not behaviour -- see "Usage surfaces"
+in CLAUDE.md): grep each `SKILL.md` for
 flags and subcommand names it documents invoking, then confirm each
 still exists:
 
