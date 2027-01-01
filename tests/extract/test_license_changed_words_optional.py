@@ -393,3 +393,25 @@ def test_what_is_added_before_the_end_is_of_the_appendix(
     run = _run("", "never", start=4, end=end, place="after")
     assert with_appendix([run], 10)[0]["place"] == place
     assert with_appendix([run], None) == [run]
+
+
+@pytest.mark.parametrize(
+    ("above", "kept"),
+    [
+        # it is no added limit over a copyright line, and is not known without one
+        ("Acme, a parser.\nCopyright (C) 2020 Ann\n\n", ""),
+        ("Acme, a parser.\n", "acme a parser"),
+    ],
+)
+def test_the_line_of_the_program_at_the_start_of_the_file(
+    above: str, kept: str
+) -> None:
+    text = f"{above}This program is free software: you can redistribute it"
+    run = _run("", "acme a parser", start=0, end=15)
+    assert without_harmless([run], text)[0]["file_words"] == kept
+
+
+def test_a_run_of_no_known_place_is_as_it_was() -> None:
+    """LicenseID gives none for a text in HTML."""
+    run = _run("", "never", start=None, end=None)
+    assert without_harmless([run], "never use it") == [run]
