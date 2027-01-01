@@ -26,7 +26,7 @@ See also: [README.md](README.md), [floor-0-11-1.md](floor-0-11-1.md).
 | Project set | one file of h5py (`python.txt`) to PSF-2.0; no licence of a package |
 | Licence tests | no expected answer changed |
 
-## Three faults found before the release
+## Faults found before the release
 
 1. "the Modified BSD License (also known as New or Revised or 3-Clause BSD)" was read
    as a choice of two licences: no answer, though the whole text follows. Found in the
@@ -36,6 +36,11 @@ See also: [README.md](README.md), [floor-0-11-1.md](floor-0-11-1.md).
    every version of LicenseID until words of limit are looked for there.
 3. BSD-4-Clause with its last clause turned round ("The names of ... may be used") was
    accepted: a name filled in ran on into the next clause.
+
+4. The fix of 2 in the second candidate (27d1b45) lost real HPND texts that leave out an
+   optional sentence (the licence of Scintilla): the holder's name after the gap was
+   "added", and now "inside". Found in one real text, then by building each licence of
+   the List without each of its optional parts (1,475 texts; only HPND).
 
 The second and third came from **altered texts**, not from real ones: in the text of each
 of 23 licences, at each word, a sentence put in, words taken out, a word replaced (75,717
