@@ -37,7 +37,8 @@ inputs:
     description: >-
       SBOM output file path. Empty (default) lets "loom" apply its own
       default naming for the resolved mode: project mode uses
-      packagename-version.spdx3.json (falling back to packagename.spdx3.json,
+      packagename-version.spdx3.json, the name as in the project's wheel
+      (My-Project is my_project; falling back to packagename.spdx3.json,
       then sbom.spdx3.json as a last resort, unless overridden by the
       project's [tool.pitloom] sbom-basename); model mode names the file
       after the model's own filename or Hugging Face repo ID; embed-wheel

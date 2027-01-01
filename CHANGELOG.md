@@ -109,6 +109,8 @@ and this project adheres to
   read as that licence ([#1064])
 - The default SBOM file name has the project name as its wheel does: `My-Project` 1.0
   gives `my_project-1.0.spdx3.json` ([#1065])
+- A new embed keeps another tool's SBOM under the old spelling of that name, with a
+  warning; `verify-wheel` then asks which one to check ([#1065])
 
 ### Fixed
 
