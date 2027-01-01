@@ -58,9 +58,7 @@ from pitloom.core._models_wheel_types import (
 from pitloom.core._project_code import ProjectCode
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_confine import is_inside
-from pitloom.core.project_file import read_project_file
-from pitloom.logging_config import once_path
-from pitloom.messages import CodedValueError
+from pitloom.core.project_file import read_project_file, say_over_cap
 from pitloom.messages.file_discovery import (
     IMPERATIVE_LINE,
     PACKAGES_AMBIGUOUS_LINE,
@@ -68,7 +66,6 @@ from pitloom.messages.file_discovery import (
     warn_discovery,
 )
 from pitloom.messages.files import DISCOVERY_USE
-from pitloom.messages.metadata import relay_coded_warning
 
 if TYPE_CHECKING:
     from setuptools.command.build_py import build_py as BuildPyCommand
@@ -339,14 +336,11 @@ def _setup_py_packaging_kwargs(
     try:
         raw = read_project_file(setup_py_path, use=DISCOVERY_USE)
         tree = parse_source(raw.decode("utf-8"), str(setup_py_path))
-    except CodedValueError as exc:  # over its cap
-        once = f"discovery-setup-py:{once_path(setup_py_path)}"
-        relay_coded_warning(log, exc, quiet=False, once=once)
-        return None
     # ValueError: not UTF-8, or a null byte before Python 3.12;
     # RecursionError and MemoryError: a too deeply nested expression.
     except (OSError, SyntaxError, ValueError, RecursionError, MemoryError) as exc:
         reraise_internal(exc)
+        say_over_cap(exc)
         return None
     calls = list(iter_setup_calls(tree))
     if not calls:

@@ -46,3 +46,7 @@ def test_a_file_one_byte_over_is_refused_for_its_use(tmp_path: Path) -> None:
 def test_an_absent_file_is_the_callers_to_say(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError):
         project_file.read_project_file(tmp_path / "setup.py")
+
+
+def test_only_its_own_error_is_said() -> None:
+    assert not project_file.say_over_cap(ValueError("another"))

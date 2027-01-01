@@ -42,6 +42,7 @@ from pitloom._toml_io import load_toml_file
 from pitloom.core.config import PitloomConfig
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.project import ProjectMetadata
+from pitloom.core.project_file import say_over_cap
 from pitloom.core.quote_source import quote_source
 from pitloom.extract.project._pkg_info import pkg_info_version
 from pitloom.extract.project._setup_cfg_directives import (
@@ -249,7 +250,8 @@ def _read_py_options(project_dir: Path, *, name: str, quiet: bool) -> SetupOptio
         reraise_internal(exc)
         if not name and code_of(exc) in (FILE_UNREADABLE.code, OVER_CAP.code):
             raise
-        relay_coded_warning(log, exc, quiet=quiet)
+        if not say_over_cap(exc):
+            relay_coded_warning(log, exc, quiet=quiet)
         return unread_extras()
 
 
