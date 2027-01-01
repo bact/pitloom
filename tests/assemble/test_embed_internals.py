@@ -205,8 +205,8 @@ def test_derive_wheel_sbom_filename_fallbacks(tmp_path: Path) -> None:
         ("a/b\\c:d", "1", "a_b_c_d-1.spdx3.json"),
         # Format characters (category Cf: bidi override, zero-width space).
         ("a\u202eb\u200bc", "1", "a_b_c-1.spdx3.json"),
-        # Already safe: unchanged, as before escaping existed.
-        ("my-pkg", "1.0+local", "my-pkg-1.0+local.spdx3.json"),
+        # A valid project name: as in the wheel's own file name.
+        ("My-pkg", "1.0+local", "my_pkg-1.0+local.spdx3.json"),
         # The longest name an installer accepts (255), and one more: the
         # directory's own name instead.
         ("a" * 242, "1", "a" * 242 + "-1.spdx3.json"),
@@ -224,7 +224,7 @@ def test_derive_wheel_sbom_filename_fallbacks(tmp_path: Path) -> None:
         "space-del-c1",
         "separators",
         "format-characters",
-        "safe",
+        "valid-name",
         "name-255-chars",
         "name-256-chars",
         "version-5000-digits",
@@ -234,7 +234,7 @@ def test_derive_wheel_sbom_filename_fallbacks(tmp_path: Path) -> None:
         "version-url",
     ],
 )
-def test_the_default_sbom_name_replaces_only_what_is_unsafe_in_a_file_name(
+def test_the_default_sbom_name_is_a_safe_file_name(
     tmp_path: Path, name: str, version: str, expected: str
 ) -> None:
     wheel = _make_dummy_wheel(tmp_path, "pkg", "1.0")

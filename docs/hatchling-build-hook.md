@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-12-31
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -15,8 +15,8 @@ SBOM embedded automatically -- no separate CLI step to remember.
 
 Pitloom embeds the SBOM at
 `.dist-info/sboms/<name>-<version>.spdx3.json` (e.g.
-`.dist-info/sboms/mypackage-1.0.0.spdx3.json`), per [PEP 770] (wheels
-only), as compact canonical JSON. The name and version are escaped as for
+`.dist-info/sboms/my_package-1.0.0.spdx3.json` for `My-Package`), per [PEP 770]
+(wheels only), as compact canonical JSON. The name and version are written as for
 `loom project`, so no project metadata can make the file name a path.
 
 [PEP 770]: https://peps.python.org/pep-0770/
@@ -127,12 +127,13 @@ build hook: build variant 'editable' skipped; its wheel does not hold the
 project's files [hook-no-effect]`.
 
 A `[tool.hatch.build.targets.wheel]` `sbom-files` entry with the same file
-name as the hook's SBOM, ignoring case (typically `loom project`'s default
-`<name>-<version>.spdx3.json`), is an `ERROR:`, as the wheel would hold the
-name twice, or two names that Windows and macOS extract onto one file, and
-the build fails: set `[tool.pitloom] sbom-basename` to another name, or drop
-the entry. The line reads `ERROR: Pitloom build hook: FILE=<file>: also the
-name, ignoring case, of sbom-files entry '<path>'; set another sbom-basename
+name as the hook's SBOM, ignoring case, is an `ERROR:`, as the wheel would hold
+the name twice, or two names that Windows and macOS extract onto one file, and
+the build fails. So is one that spells the default name in another way
+(`My-Project-1.0.spdx3.json` beside `my_project-1.0.spdx3.json`), which would
+give the project two SBOMs. Set `[tool.pitloom] sbom-basename` to another name,
+or drop the entry. The line reads `ERROR: Pitloom build hook: FILE=<file>: also
+the name, ignoring case, of sbom-files entry '<path>'; set another sbom-basename
 in [tool.pitloom] or drop the entry [sbom-name-conflict]` (see [Message
 codes: Embedded SBOMs](message-codes-wheel-sboms.md#sbom-name-conflict)).
 
