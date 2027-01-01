@@ -1,12 +1,14 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-11-08
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Architecture overview -- problem, toolchain, references and notes
+
+Status: background of 2026-02; the steps say what is built.
 
 See also: [architecture-overview.md](architecture-overview.md) (the
 overview and map of the parts) and

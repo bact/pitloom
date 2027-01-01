@@ -12,7 +12,8 @@ Status: the licence families are built (2026-12-23, #819,
 [licence-families-built.md](../implementation/licenseid/licence-families-built.md)),
 with the requirement `licenseid>=0.10.4,<0.11` (0.10.5 since 2026-12-24,
 [floor-0-10-5.md](../implementation/licenseid/floor-0-10-5.md); 0.11.1 since
-2026-12-29, [floor-0-11-1.md](../implementation/licenseid/floor-0-11-1.md)); the
+2026-12-29, [floor-0-11-1.md](../implementation/licenseid/floor-0-11-1.md); 0.11.3 since
+2027-01-01, [floor-0-11-3.md](../implementation/licenseid/floor-0-11-3.md)); the
 exception texts are not.
 Measured 2026-12-11 with 0.10.1 and 0.10.2: no public name is
 removed or renamed, and the wheel and environment SBOMs below are the same

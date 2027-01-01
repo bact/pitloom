@@ -7,7 +7,8 @@
 :mod:`pitloom.extract.project.sdist` reads (``PKG-INFO``, the config) and
 the project's licence sources kept, each up to its cap.
 
-See also: :mod:`pitloom.extract.project.sdist` (the reader) and
+See also: :mod:`pitloom.extract.project.sdist` (the reader),
+:mod:`pitloom.extract.project._sdist_tar` (a tar archive's headers) and
 :mod:`pitloom.core.archive_member_names` (member names).
 """
 
@@ -25,7 +26,8 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import IO, Final, NamedTuple
 
-from pitloom.core.archive_member_names import file_members
+from pitloom.core.archive_member_names import file_members, zip_infos
+from pitloom.core.bounded_zip import BoundedZipFile
 from pitloom.core.file_hash import DigestHasher, FileDigests, digest_fields
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.lfs_pointer import say_license_pointer
@@ -50,12 +52,9 @@ from pitloom.extract._license_link import (
     tar_links,
     zip_links,
 )
-from pitloom.extract._license_outcomes import (
-    POINTER,
-    PastCap,
-    Unread,
-    over_cap,
-)
+from pitloom.extract._license_outcomes import POINTER, PastCap, Unread, over_cap
+from pitloom.extract.project._sdist_tar import CheckedTarFile
+from pitloom.messages import code_of
 from pitloom.messages.files import (
     SBOM_USE,
     Cap,
@@ -63,7 +62,11 @@ from pitloom.messages.files import (
     licence_cap_outcome,
     warn_archive_member_over_cap,
 )
-from pitloom.messages.wheels import refuse_unreadable_sdist, warn_shared_paths
+from pitloom.messages.wheels import (
+    refuse_unreadable_sdist,
+    warn_sdist_no_end,
+    warn_shared_paths,
+)
 
 log = logging.getLogger(__name__)
 
@@ -191,6 +194,8 @@ def _refused(sdist_path: str | Path, member: str | None = None) -> Iterator[None
         raise  # where a link leads, for the caller to say
     except _DAMAGED as exc:
         reraise_internal(exc)
+        if code_of(exc) is not None:
+            raise  # a refusal already, with its own line
         raise refuse_unreadable_sdist(sdist_path, exc, member) from exc
     except OSError as exc:
         # A damaged archive, not the system: no errno (gzip.BadGzipFile), or
@@ -385,7 +390,8 @@ def _linked_licences(
 ) -> tuple[dict[str, list[str]], dict[str, Unread]]:
     """The members of *archive* that are read for those of *names*, its licence
     sources, that are among its *links*, each with those links (none for a
-    directory); and those that lead to no member, said, with why
+    directory); and those that lead to no member, said, with why: outside, where the
+    link leaves the project directory
     (:func:`~pitloom.extract._license_link.say_unread`)."""
     found: dict[str, list[str]] = {}
     failed: dict[str, Unread] = {}
@@ -394,7 +400,8 @@ def _linked_licences(
             continue
         try:
             with _refused(archive, name):
-                member = links.follow(name, files)
+                top = name.partition("/")[0]
+                member = links._replace(top=top).follow(name, files)
         except (UnreadLinkError, OutsideRootError) as failure:
             shown = member_file(name.split("/", 1)[1], Path(archive).name)
             is_open = holds_the_licence(name)
@@ -407,9 +414,11 @@ def _linked_licences(
 
 
 def _tar_entries(
-    tf: tarfile.TarFile, logger: logging.Logger | None, archive_name: str
+    tf: CheckedTarFile, logger: logging.Logger | None, archive_name: str
 ) -> Iterator[_Entry]:
     files = ((m.name, m.size, m) for m in tf.getmembers() if m.isfile())
+    if logger is not None and not tf.has_end:
+        warn_sdist_no_end(logger, archive_name)
     for name, member in file_members(files, archive_name, logger, dot_prefix_ok=True):
         yield name, functools.partial(tf.extractfile, member)
 
@@ -417,7 +426,7 @@ def _tar_entries(
 def _zip_entries(
     zf: zipfile.ZipFile, logger: logging.Logger | None, archive_name: str
 ) -> Iterator[_Entry]:
-    infos = (info for info in zf.infolist() if not is_zip_link(info))
+    infos = [i for i in zip_infos(zf, archive_name) if not is_zip_link(i)]
     files = ((info.orig_filename, info.file_size, info) for info in infos)
     for name, info in file_members(files, archive_name, logger):
         yield name, functools.partial(zf.open, info)
@@ -434,14 +443,14 @@ def _opened(
         pitloom.messages.CodedOSError: The system refuses to open or read it
             (``file-unreadable``).
         pitloom.messages.CodedValueError: It is damaged, or of another format
-            (``sdist-unreadable``).
+            (``sdist-unreadable``), or it is over a cap (``over-cap``).
     """
-    archive: zipfile.ZipFile | tarfile.TarFile
+    archive: zipfile.ZipFile | CheckedTarFile
     with _refused(sdist_path):
         if sdist_path.name.lower().endswith(".zip"):
-            archive = zipfile.ZipFile(sdist_path, "r")
+            archive = BoundedZipFile(sdist_path, "r")
         else:
-            archive = tarfile.open(sdist_path, "r:*")
+            archive = CheckedTarFile.open(sdist_path, "r:*")
     with archive:
         with _refused(sdist_path):
             if isinstance(archive, zipfile.ZipFile):

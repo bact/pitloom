@@ -51,7 +51,8 @@ _url_mask_piece() {
     return 0
   fi
   # The runner decodes %25, %0D and %0A in a workflow command's value (a
-  # value holds no LF: the input is read per line).
+  # value holds no LF: the input is read per line). Bash's substitution is
+  # slow on a long value; the input is the workflow author's own values.
   piece=${piece//'%'/%25}
   piece=${piece//$'\r'/%0D}
   printf '::add-mask::%s\n' "${piece}"

@@ -3,10 +3,12 @@ SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 Created: 2026-12-25
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 ---
 
 # Message review: scenarios with a known problem
+
+Status: built (`scripts/message_review/`); run before a release.
 
 See also: [message-catalogue-and-skills.md](message-catalogue-and-skills.md)
 (the catalogue), [message-consistency-rescan.md](message-consistency-rescan.md)

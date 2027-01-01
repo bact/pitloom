@@ -1,12 +1,12 @@
 ---
 Created: 2026-10-23
-Last-Modified: 2026-11-26
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# TensorFlow Lite and SavedModel support (design note, not built)
+# TensorFlow Lite and SavedModel support
 
 See also: [model-metadata-extraction.md](model-metadata-extraction.md) (the
 planned-format table this splits out of),
@@ -17,12 +17,15 @@ bounded-reader plan a new reader should follow),
 [implementation/model-metadata-extraction.md](../implementation/model-metadata-extraction.md)
 (the shipped readers), [roadmap-backlog.md](roadmap-backlog.md#backlog-designed-not-scheduled).
 
-Status: nothing is built. What follows is what was checked on 2026-10-23
-and what is still open. A claim not marked "verified" comes from the format's
+Status: TensorFlow Lite is built in 0.26.0 (#764): Pitloom's own bounded
+FlatBuffer walk reads it, the model metadata included
+([what it reads](../../docs/ai-model-formats.md)). SavedModel is not read: the
+directory is recognised and listed by its files and hashes (#755). Open:
+question 5. What follows was checked on 2026-10-23, before both. A claim not marked "verified" comes from the format's
 public documentation and must be checked against real files before a reader
 relies on it.
 
-## Today (verified against the tree)
+## On 2026-10-23, before the reader (verified against the tree of that day)
 
 - `AiModelFormat` (`src/pitloom/core/ai_metadata.py`) has no TensorFlow Lite,
   SavedModel or Flax member, and no reader in `src/pitloom/extract/ai_model/`

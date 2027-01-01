@@ -91,7 +91,7 @@ the table of prefixes.
   `project-unreadable`
 - [File discovery](message-codes-file-discovery.md): `dir-unlistable`,
   `file-discovery-conflict`, `file-discovery-needs-build`,
-  `file-discovery-unusable`
+  `file-discovery-unsafe`, `file-discovery-unusable`
 - [Builds and temporary directories](message-codes-build.md):
   `build-code-unsafe`, `build-failed`, `build-processes-unsafe`,
   `build-timeout`, `file-unwritable`, `file-unwritable/mode`, `hook-no-effect`,
@@ -177,8 +177,9 @@ the table of prefixes.
 - [Wheels](message-codes-wheels.md): `archive-member-conflict`,
   `archive-member-invalid`, `archive-member-unsafe`, `dist-info-ambiguous`,
   `dist-info-conflict`, `dist-info-missing`, `sdist-unreadable`,
-  `wheel-invalid`, `wheel-name-conflict`, `wheel-name-conflict/sdist`,
-  `wheel-unreadable`, `wheel-unusable`, `wheel-unusable/signed`
+  `sdist-unreadable/no-end`, `wheel-invalid`, `wheel-name-conflict`,
+  `wheel-name-conflict/sdist`, `wheel-unreadable`, `wheel-unusable`,
+  `wheel-unusable/signed`
 - [Embedded SBOMs](message-codes-wheel-sboms.md): `datetime-not-recordable`,
   `sbom-name-conflict`, `wheel-sbom-ambiguous`, `wheel-sbom-conflict`,
   `wheel-sbom-conflict/held`, `wheel-sbom-missing`, `wheel-sbom-unusable`,
@@ -201,6 +202,7 @@ A line may start with one prefix before its text:
 | `Build: <text>` | WARNING, INFO | --allow-build: the build and its temporary directories |
 | `Hugging Face source: <text>` | WARNING | a Hugging Face model fetch, its temporary directory |
 | `PyPI source: <text>` | WARNING | a PyPI URL download, its temporary directory |
+| `File discovery: <text>` | WARNING | the process that lists a project's files, its temporary directory, a termination signal while it runs |
 | `PDM file discovery: <text>` | WARNING | the file discovery of a PDM project, its temporary build directory, a termination signal while it is made |
 | `AI model scan: <text>` | WARNING | the AI model scan of a wheel, its temporary copy |
 | `Pitloom build hook: <text>` | WARNING, INFO | the Hatchling build hook, its own warnings and notes |

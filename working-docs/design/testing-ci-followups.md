@@ -119,10 +119,11 @@ blocked the release. Highest first.
   GitHub pre-release goes to PyPI; skip it or document it.
 - [x] **`changelog-check.yml` uses a two-dot diff (low).** Done 2026-12-31:
   the merge commit is compared with its first parent.
-- [ ] **Raw tool output in the Action (low).** `scripts/action/pitloom-install.sh`
+- [x] **Raw tool output in the Action (low).** `scripts/action/pitloom-install.sh`
   echoes pip output and `action-selftest-install.yml` the script's output
   without a `::stop-commands::` fence; `action.yml` puts the probe's
-  `reason` into `::warning::` without `%` escaping.
+  `reason` into `::warning::` without `%` escaping. Fenced, and escaped in
+  `python_probe.py`.
 - [x] **Unvalidated or spliced inputs (low).** Done 2026-12-31 for `fuzz.yml`
   (the duration must be a whole number) and `build.yml` (names and metadata
   of the build go through `env:`).

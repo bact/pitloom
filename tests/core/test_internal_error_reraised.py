@@ -60,6 +60,10 @@ _ARGPARSE = (
 #: (file relative to src/pitloom, enclosing function's qualified name) ->
 #: why its broad handlers may let an ``InternalError`` go.
 _ALLOWED: dict[tuple[str, str], str] = {
+    ("core/_own_process_child.py", "answer"): (
+        "a bug in the process that lists the files is raised again by the one "
+        "that asked, own_process.call_in_own_process"
+    ),
     ("core/bounded_calls.py", "bounded_calls"): (
         "a call's error is kept in Calls.errors, which each caller raises: "
         "deps_pypi._look_up by reraise_internal, _read_url_within always"

@@ -36,6 +36,7 @@ from pitloom.messages.files import Cap
 from tests._code_records import coded
 from tests._license_graph import license_targets
 from tests._root_licence import MIT_TEXT
+from tests._symlink import CAN_SYMLINK
 from tests._wheel_models import safetensors_bytes
 
 from .fragment_licences_shared import concluding, merge_files
@@ -152,6 +153,22 @@ def test_a_conclusion_that_one_document_refused_does_not_come_back(
         assert license_targets(graph, ("hasConcludedLicense",)) == ["ISC"]
 
 
+@pytest.mark.skipif(not CAN_SYMLINK, reason="needs a symlink")
+def test_a_licence_file_outside_refuses_no_conclusion(tmp_path: Path) -> None:
+    """The model's SBOM states none, the card's fragment does."""
+    _parts(tmp_path, "mit", None)
+    (tmp_path / "LICENSE").write_bytes(MIT_TEXT)
+    licence = tmp_path / "m" / "LICENSE"
+    licence.unlink(missing_ok=True)
+    licence.symlink_to(Path("../LICENSE"))
+    parts = tmp_path / "plain.json", tmp_path / "card.json"
+    generate_model_sbom(tmp_path / "m", output_path=parts[0])
+    generate_model_sbom(tmp_path / "m", output_path=parts[1], enrich=True)
+    for files in itertools.permutations(parts):
+        graph = merge_files(tmp_path, files)
+        assert license_targets(graph, ("hasConcludedLicense",)) == ["MIT"]
+
+
 _CHANGED = MIT_TEXT.replace(b"free of charge", b"for a fee")
 
 
@@ -214,6 +231,11 @@ def test_only_an_outcome_that_can_be_read_refuses(outcome: str, refused: bool) -
             "LICENSE | Kind: package-file | Outcome: failed | Reason: tool-missing",
             False,
         ),
+        (
+            "LICENSE | Kind: package-file | Outcome: refused | Reason: outside-project",
+            False,
+        ),
+        ("README.md | Kind: card | Outcome: refused | Reason: outside-project", True),
         ("README.md | Kind: card | Outcome: failed | Reason: source-malformed", True),
         ("README.md | Kind: card | Outcome: refused | Reason: x", True),
         # a value that names no licence

@@ -63,11 +63,13 @@ def _generate(folder: Path, out: Path) -> str | None:
 
 def _version_lines(caplog: pytest.LogCaptureFixture) -> list[str]:
     """Every line about the version, whatever its code: file discovery, which
-    fails in a project with no package, is another matter."""
+    fails or finds none in a project with no package, is another matter."""
     return [
         text
         for text in (record.getMessage() for record in caplog.records)
-        if "ersion" in text and "file discovery" not in text
+        if "ersion" in text
+        and "file discovery" not in text
+        and "no file found" not in text
     ]
 
 

@@ -1,0 +1,16 @@
+{#-
+  SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+  SPDX-FileType: SOURCE
+  SPDX-License-Identifier: CC0-1.0
+-#}
+{#- The browser's title is the page's own heading: a label of the navigation
+    ("Overview", "Authors") says too little without its group. -#}
+{% extends "base.html" %}
+{% block htmltitle %}
+  {%- set heading = page.toc | first if page and page.toc -%}
+  {%- if heading and not page.is_homepage -%}
+    <title>{{ heading.title | striptags }} - {{ config.site_name }}</title>
+  {%- else -%}
+    {{ super() }}
+  {%- endif -%}
+{% endblock %}

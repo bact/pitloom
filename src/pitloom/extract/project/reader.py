@@ -26,6 +26,8 @@ from pitloom.core.config import (
     select_project_config,
 )
 from pitloom.core.current_dir import current_dir
+from pitloom.core.discovery_limit import one_run
+from pitloom.core.invocation import run_within
 from pitloom.core.project import (
     ProjectMetadata,
     is_sdist_archive,
@@ -139,6 +141,7 @@ def _fallback_to_setuptools(
     return metadata, pitloom_config, setup_cfg if setup_cfg.exists() else setup_py
 
 
+@run_within(one_run)
 # pylint: disable-next=too-many-arguments
 def read_project(
     project_path: Path,
@@ -212,9 +215,10 @@ def read_project(
             project's own (``pattern``, ``tag_regex``, a Mercurial
             ``tag_filter``), is then resolved, never of a Git URL's
             clone. ``None`` (default): not, by a caller with no option for it.
-        version_used: ``False`` for a caller that takes no version from this
-            read (``embed-wheel``: it is the wheel's): PDM is not asked for a
-            dynamic one, and no line tells of it.
+        version_used: ``False`` for a caller that takes no version or
+            dependency from this read (``embed-wheel``: they are the wheel's): PDM
+            is not asked for a dynamic version, and no line tells of it or of a
+            Poetry dependency.
 
     Returns:
         A 3-tuple of:
@@ -361,6 +365,7 @@ def _apply_installed_metadata(
     return merged
 
 
+@run_within(one_run)
 def resolve_project_with_lockfile(
     project_path: Path,
     use_lockfile: bool | None,

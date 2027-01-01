@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import ast
 import configparser
+import logging
 import os
 import posixpath
 from collections.abc import Mapping, Sequence
@@ -35,15 +36,20 @@ from pathlib import Path
 from typing import Any, Final, NamedTuple
 
 from pitloom._toml_io import load_toml_file
+from pitloom.core.discovery_limit import first_in_run
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.setup_cfg_length import long_space_cap
 from pitloom.extract.project._setup_cfg_values import cfg_list_items
 from pitloom.extract.project._setup_literal import setup_literal
 from pitloom.extract.project._unresolved_version import table_at
 from pitloom.extract.project.setup_calls import setup_calls
 from pitloom.extract.python_parse import parse_source
+from pitloom.messages.files import COMPANION_NOT_READ, warn_over_cap
 from pitloom.messages.targets import is_input_file
 
 __all__ = ["PackageDirs", "pyproject_package_dirs", "setup_files_package_dirs"]
+
+_log = logging.getLogger(__name__)
 
 
 class PackageDirs(NamedTuple):
@@ -294,10 +300,15 @@ def _read_cfg(project_dir: Path) -> configparser.ConfigParser | None:
     """*project_dir*'s ``setup.cfg``, empty with no such file; ``None`` for
     one that cannot be read."""
     path = project_dir / "setup.cfg"
-    cfg = configparser.ConfigParser()
+    cfg = configparser.ConfigParser(interpolation=None)  # as _cfg_value reads
     try:
         if is_input_file(path):
-            cfg.read_string(path.read_text(encoding="utf-8"))
+            text = path.read_text(encoding="utf-8")
+            if (cap := long_space_cap(text)) is not None:
+                if first_in_run(cap, str(path), COMPANION_NOT_READ):
+                    warn_over_cap(_log, cap, str(path), COMPANION_NOT_READ)
+                return None
+            cfg.read_string(text)
     except (OSError, ValueError, configparser.Error) as exc:
         reraise_internal(exc)
         return None

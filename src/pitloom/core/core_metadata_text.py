@@ -24,11 +24,13 @@ import os
 import re
 from collections.abc import Iterable
 from importlib.metadata import Distribution, PackagePath
+from pathlib import Path
 from typing import Any, Final, NamedTuple
 
 from pitloom.core._models_wheel_types import is_dist_info_path
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.path_probe import stat_if_present
+from pitloom.core.path_confine import NotRegularFileError
+from pitloom.core.path_probe import is_special_file, stat_if_present
 from pitloom.messages.text import (
     warn_identity_replaced,
     warn_metadata_no_headers,
@@ -37,6 +39,7 @@ from pitloom.messages.text import (
 
 __all__ = [
     "IDENTITY",
+    "OLD_FILE_LISTS",
     "REPLACEMENT",
     "CoreMetadataText",
     "decode_core_metadata",
@@ -169,9 +172,28 @@ def say_core_metadata(
         warn_identity_replaced(log, read.unstated, file=file, package=package)
 
 
+#: The lists of files :mod:`importlib.metadata` reads for one without a
+#: ``RECORD``, in its order: of an ``.egg-info``.
+OLD_FILE_LISTS: Final = ("installed-files.txt", "SOURCES.txt")
+
+
+def _refuse_special(dist: Distribution, name: str) -> None:
+    """Refuse the file *name* of *dist* that is not one to read.
+
+    Raises:
+        pitloom.core.path_confine.NotRegularFileError: It is a FIFO, a socket
+            or a device, whose read may never end.
+    """
+    folder: object = getattr(dist, "_path", None)  # no public name (3.10 to 3.14)
+    if isinstance(folder, Path) and is_special_file(folder / name):
+        raise NotRegularFileError
+
+
 def _text(dist: Distribution, name: str) -> str | None:
     """The text of the file *name* of *dist*, ``""`` for none, ``None`` for what
-    a finder that is not Python's gives as text and is none."""
+    a finder that is not Python's gives as text and is none; as
+    :func:`_refuse_special` does for one whose read may never end."""
+    _refuse_special(dist, name)
     text: object = dist.read_text(name) or ""
     return text if isinstance(text, str) else None
 
@@ -344,6 +366,8 @@ def installed_files(dist: Distribution) -> tuple[list[PackagePath], bool]:
         # It lists its own .dist-info: one in UTF-16 decodes, with NULs.
         return found, partial or (not _names_dist_info(found) and "\0" in record)
     try:
+        for name in OLD_FILE_LISTS:  # dist.files would wait for one
+            _refuse_special(dist, name)
         return list(dist.files or ()), False
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:

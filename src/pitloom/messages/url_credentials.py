@@ -69,6 +69,7 @@ from pitloom.messages._url_credentials import (
     REFUSED_COUNT_LINE,
     REFUSED_LIBRARY_LINE,
     REFUSED_LINE,
+    REFUSED_MORE_LINE,
     REFUSED_OVERRIDES_LINE,
     REGISTRY_FILE_KEPT_LINE,
     REGISTRY_FILE_REFUSED_LINE,
@@ -76,6 +77,7 @@ from pitloom.messages._url_credentials import (
     WRITTEN_CONFIG_LINE,
     WRITTEN_LIBRARY_LINE,
     WRITTEN_LINE,
+    WRITTEN_MORE_LINE,
     WRITTEN_OVERRIDES_LINE,
 )
 from pitloom.messages._url_credentials_git import (
@@ -107,6 +109,7 @@ __all__ = [
     "registry_namespace_credentials_error",
     "say_accepted",
     "say_conflict_masked",
+    "say_more_file_names",
     "say_refused",
     "say_stale_fingerprint",
     "say_weak",
@@ -299,6 +302,25 @@ def say_written(url: str, element: str, pointer: str, fingerprint: str) -> None:
                 WRITTEN_OVERRIDES_LINE if on_overrides_route() else WRITTEN_LIBRARY_LINE
             )
         )
+
+
+def say_more_file_names(more: int, *, refuse: bool) -> None:
+    """The one line for the *more* names of files and directories that hold a
+    credential past the :data:`~pitloom.messages.wheels.NAMED_MEMBERS` that
+    :func:`say_written`, or with *refuse* :func:`say_refused`, named."""
+    if refuse:
+        entry, level, line = (
+            CREDENTIALS_UNSAFE_REFUSED,
+            logging.ERROR,
+            REFUSED_MORE_LINE,
+        )
+    else:
+        entry, level, line = (
+            CREDENTIALS_UNSAFE_WRITTEN,
+            logging.WARNING,
+            WRITTEN_MORE_LINE,
+        )
+    emit(_log, entry, level, line=line, more=more)
 
 
 def say_accepted(url: str, fingerprint: str) -> None:

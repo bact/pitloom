@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-31
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -76,7 +76,8 @@ What is declared and concluded:
 | `BSD License`, a [family](metadata-provenance-licences.md#families-of-licences), and a BSD-3-Clause `LICENSE` | both | `BSD-3-Clause` | `narrowed` |
 | `GPL-3.0-or-later`, and the GPL 3.0 text, which states no variant | `GPL-3.0-or-later`, `GPL-3.0` | `GPL-3.0-or-later` | `stated-twin` |
 | `GNU General Public License, version 3 or later`, and the GPL 3.0 text | `GPL-3.0` | `GPL-3.0-or-later` | `stated-twin` |
-| `GNU GPL v3 or later, non-commercial use only`, and the same text: a later version, in words that are not read | `GPL-3.0` | none | - |
+| The same name, and no licence file | it, as licence text | `GPL-3.0-or-later` | `sole-statement` |
+| `GNU GPL v3 or later, non-commercial use only`, and the GPL 3.0 text: a later version, in words that are not read | `GPL-3.0` | none | - |
 | `GPLv2`, no variant stated anywhere | `GPL-2.0` | `GPL-2.0-only`, or as [`license-variant`](#the-variant-nothing-states) says | `variant-default` |
 | `Apache-2.0`, and an MIT `LICENSE` | both | none, with a `conflict` and a `WARNING:` | |
 | `MIT`, and a `LICENSE` that holds the MIT text, or its notice, and those of bundled code | `MIT` | `MIT`; one `INFO:` names the licences of the file, and a `conflict` lists the others as `passed-over` | `sole-statement` |
@@ -113,7 +114,7 @@ family among them, is no conflict.
 `GPL-2.0` and the other bare ids of the GPL, LGPL, AGPL and GFDL do not say
 whether a later version may be used. When nothing stated does, the setting
 `license-variant` (`--license-variant`, library `license_variant=`) decides
-what is concluded, for the project, each dependency and each local model:
+what is concluded, for the project, each dependency and each AI model:
 
 | `license-variant` | Declared | Concluded | `Rule` |
 | --- | --- | --- | --- |
@@ -239,8 +240,9 @@ from what its installed copy states:
 - Of the files it lists, those at the top count. With none there, or when each
   of them only points elsewhere (a line or two that name no other licence),
   those in a `LICENSES` folder count. Files in any other folder are taken for
-  another component's. A file at the top that cannot be read may be the
-  licence, so no folder is looked at in its place, and [none is
+  another component's. A file at the top that cannot be read, unless it is
+  [outside](licence-files.md#a-licence-file-that-is-not-read), may be the licence, so
+  no folder is looked at in its place, and [none is
   concluded](licence-files.md#a-licence-file-that-is-not-read).
 - A file that speaks of others (`NOTICE`, `AUTHORS`, `CONTRIBUTORS`, `CREDITS`,
   `ACKNOWLEDGEMENTS`, `THANKS`, `README`, `CHANGES`, `CHANGELOG`,
@@ -309,7 +311,7 @@ the model's own folder is another
   licence, the text is declared;
 - a licence file, or a card, that is there and
   [was not read](licence-files.md#a-licence-file-that-is-not-read): what is stated is
-  declared, and none is concluded;
+  declared, and none is concluded; a licence file outside the folder has no effect;
 - a placeholder (`other`, `unknown`) gives way to the licence that the files
   declare, with one `INFO:`.
 
@@ -337,8 +339,9 @@ stated elsewhere, and its entry has no `Rule`: the rule is that of the
 3. **LicenseID ranks the licences the text matches.** A file with an
    `SPDX-License-Identifier:` tag gets the tag's match only: the tag's id
    decides, and the text beside it is not read (an `MIT` tag beside the
-   BSD-3-Clause text gives `MIT`). Only the matches ranked first count, and
-   only when their score is at least 0.85. A
+   BSD-3-Clause text gives `MIT`). In a file of over 7,500 words, a first tag
+   after the first 200 is that of a bundled part, and is not used. Only the
+   matches ranked first count, and only when their score is at least 0.85. A
    licence ranked below the first never wins, even when it is stated: the
    verbatim MIT text stays `MIT` beside a stated `FSL-1.1-MIT`. LicenseID must
    also find the whole text of a licence that is
@@ -370,7 +373,7 @@ How the text of a licence file decides its licence, the first that fits:
 | # | Rule | When | Gives |
 | --- | --- | --- | --- |
 | 1 | `stated-in-file` | A licence file is one line that looks like an SPDX id or expression, or a `CITATION.cff`/`codemeta.json` `license` field is one id, or in `codemeta.json` an address of a licence. | That id or expression, as written; a value that names no licence is licence text (a `WARNING:` when it looks like an expression). |
-| 2 | `single-text` | One whole licence text ranked first, a text no other List id shares; or an `SPDX-License-Identifier:` tag in the file, whatever text is beside it. | That licence, stated or not: an `MIT` tag beside the Apache 2.0 notice gives `MIT`. |
+| 2 | `single-text` | One whole licence text ranked first, a text no other List id shares; or an `SPDX-License-Identifier:` tag in the file, whatever text is beside it (not one deep in a long file, step 3 above). | That licence, stated or not: an `MIT` tag beside the Apache 2.0 notice gives `MIT`. |
 | 3 | `variant-default` | One whole text two ids share (`GPL-2.0-only`, `GPL-2.0-or-later`), nothing stated names either, and the text states no variant. | LicenseID's default, the one it ranks first (`GPL-2.0-only` for the GPL 2.0 text, with LicenseID's `variant not stated` note). |
 | 4 | `text-variant` | The file states the variant ([a notice above a text](licence-files.md#a-notice-above-a-gnu-text)): "or (at your option) any later version", or "only"; or the file is a notice alone and the stated licence names the other variant; or an `SPDX-License-Identifier:` tag names an `-only` or `-or-later` id. | That variant, whatever the stated licence says: an LGPL 2.1 "or later" notice gives `LGPL-2.1-or-later` beside a stated `LGPL-2.1-only`, so the two licences differ visibly. |
 | 5 | `stated-twin` | One whole text two ids share, the text states no variant, and the stated licence names one of the two. | The stated one: the GPL 2.0 text with `GPL-2.0-or-later` stated gives `GPL-2.0-or-later`. |

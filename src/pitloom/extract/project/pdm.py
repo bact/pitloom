@@ -48,17 +48,25 @@ import os
 import re
 import tempfile
 import uuid
-from contextlib import nullcontext
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, TypeAlias
+from typing import TYPE_CHECKING, Any, Final, TypeAlias
 
 from pitloom.core import claim as cm
 from pitloom.core._project_code import ProjectCode, project_code
 from pitloom.core.claim_entry import claims_entry
 from pitloom.core.clone_mark import in_remote_clone
+from pitloom.core.discovery_limit import DiscoveryTimeoutError
 from pitloom.core.field_origin import backend_tool
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.vcs_ask import RepositoryFilterError, ask_for_pdm
+from pitloom.core.stdout_guard import printing_to_stderr
+from pitloom.core.vcs_ask import (
+    RepositoryFilterError,
+    RepositoryTimeoutError,
+    RepositoryUnansweredError,
+    ask_for_pdm,
+    say_unanswered,
+)
+from pitloom.extract.project._pdm_version_process import resolved_once
 from pitloom.extract.project._setup_cfg_directives import (
     listed_file_readable,
     project_file_source,
@@ -85,6 +93,11 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 _RESOLVABLE_SOURCES = frozenset({"file", "scm"})
+#: What the line of a resolution past the time limit says was done.
+NOT_RECORDED = "version not recorded"
+#: The source returned for a version that Git was asked and no answer came in
+#: time (or, of an ``scm`` one, no time was left): none is taken from elsewhere.
+PDM_UNANSWERED: Final = "no answer from version control"
 #: Those that run code of the project, only where a build is allowed.
 _FORMATTED = "scm with version_format"
 _FILTERED = "scm with a filter in the Git settings"
@@ -313,7 +326,7 @@ def _add_version(said: set[str] | None) -> None:
         said.add("version")
 
 
-def _resolved(
+def resolved(
     project_dir: Path, source: str, version_config: dict[str, Any], code: ProjectCode
 ) -> tuple[str, dict[str, Any]]:
     """The version pdm-backend resolves from *source*, a file or an SCM, and
@@ -347,9 +360,9 @@ def _resolved(
         options.pop("write_to", None)
         options.pop("write_template", None)
     with (
-        nullcontext() if code.runs else ask_for_pdm(),
+        printing_to_stderr() if code.runs else ask_for_pdm(),
         exits_fail(),
-        discovery_deadline(project_dir, "version not recorded"),
+        discovery_deadline(project_dir, NOT_RECORDED),
     ):
         # WheelBuilder, not the plain Builder base: Builder never sets
         # its own `target` class attribute (no default at all), and
@@ -381,6 +394,7 @@ def resolve_pdm_dynamic_version(
     quiet: bool = False,
     said: set[str] | None = None,
     allow_build: bool | None = None,
+    own_process: bool = False,
     later: UnreadVersions | None = None,
 ) -> tuple[str | None, str | None]:
     """Resolve PDM's dynamic ``version`` field from ``[tool.pdm.version]``.
@@ -390,12 +404,18 @@ def resolve_pdm_dynamic_version(
     present, the declared ``source`` is ``"call"`` or unrecognised, or
     resolution otherwise fails (logged as a ``WARNING:``, never raised --
     the caller falls back to its own generic dynamic-version heuristic).
+    ``(None,`` :data:`PDM_UNANSWERED` ``)`` when the time limit passed instead
+    of an answer about the repository: the caller takes no version from
+    elsewhere.
 
     ``quiet`` suppresses this resolution's own ``WARNING:`` lines (default
     ``False``) -- for a caller re-reading the same file a second time; see
     :func:`pitloom.extract.project.read_project`'s own ``quiet``. *said*
     gets ``"version"`` when such a line tells of it, *quiet* or not.
     *allow_build*: see :func:`pitloom.extract.project.read_project`.
+    *own_process*: pdm-backend reads the file in a process of its own, within
+    the time limit on file discovery, as it matches ``license-files`` patterns.
+    So it does whenever the project's code runs.
     *later* gets a source left to a build, *quiet* or not, in place of its
     line and *said*: a source read later may still give the version.
     """
@@ -417,17 +437,34 @@ def resolve_pdm_dynamic_version(
         return None, None
 
     try:
-        version, options = _resolved(project_dir, source, version_config, code)
+        # What the project's code leaves behind (a thread, an exit handler) ends
+        # with that process, and prints nothing to this one's stdout.
+        version, options = resolved_once(
+            log,
+            project_dir,
+            source,
+            version_config,
+            code,
+            own_process=own_process,
+            over_limit=NOT_RECORDED,
+            quiet=quiet,
+        )
     except RepositoryFilterError:
         _tell_needs_build(
             project_dir, _FILTERED, code, quiet=quiet, said=said, later=later
         )
         return None, None
+    except (RepositoryTimeoutError, RepositoryUnansweredError):
+        _add_version(said)
+        if not quiet:
+            say_unanswered(project_dir, NOT_RECORDED)
+        return None, PDM_UNANSWERED
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)
         _add_version(said)
-        if not quiet:
+        # One past the time limit was said.
+        if not quiet and not isinstance(exc, DiscoveryTimeoutError):
             emit(
                 log,
                 DYNAMIC_FIELD_UNUSABLE,
@@ -436,7 +473,8 @@ def resolve_pdm_dynamic_version(
                 file=project_dir / "pyproject.toml",
                 failure=exc,
             )
-        return None, None
+        timed_out = isinstance(exc, DiscoveryTimeoutError) and source == "scm"
+        return None, PDM_UNANSWERED if timed_out else None
 
     return version, _pdm_entry(
         project_dir, source, options, backend_tool("pdm-backend")

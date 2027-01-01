@@ -372,7 +372,7 @@ def test_a_url_argument_of_no_text_is_refused_on_entering(
     def made(*_args: object, **_kwargs: object) -> None:
         raise AssertionError("temporary directory made")
 
-    monkeypatch.setattr(git, "temp_dir", made)
+    monkeypatch.setattr(git, "checkout_dir", made)
     fetch = fetch_git_project(cast(str, url))  # nothing checked yet
     with pytest.raises(error) as raised:
         with fetch:

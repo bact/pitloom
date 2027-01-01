@@ -380,8 +380,7 @@ def _sdist(tmp: Path, project: Path) -> Path:
 
 def _stub_env(mp: pytest.MonkeyPatch) -> None:
     mp.setattr(
-        subprocess,
-        "run",
+        "pitloom.extract.env.run_timed",
         lambda *_a, **_k: subprocess.CompletedProcess(
             args=["pipdeptree"], returncode=0, stdout="[]", stderr=""
         ),

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-10
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -43,15 +43,15 @@ the last section for history.
   "missing base report". Not seen yet.
   *Found 2026-11-02, cold review of #415 (noticed, not examined further).*
 - [ ] **The skills and example floors at 0.22.0 do not install until 0.22.0 is
-  on PyPI (doc).**
-  *Found 2026-10-30, from #407 (registry package key).*
+  on PyPI (doc).** *Found 2026-10-30, from #407 (registry package key).* The
+  same holds for each release: the floors are at 0.26.0 now.
 - [ ] **Top-level test files share a prefix (doc).** `provenance`, `build` and
   `network` each have 3 or more; group them in subfolders after 0.22.0, with a
   lint that fails at 3 or more.
   *Found 2026-10-30, process and tooling.*
 - [ ] **A markdown-only follow-up commit re-runs the matrix (doc).**
   `paths-ignore` is judged on the whole PR diff, not the new commit. The
-  post-merge repeat is fixed (see Fixed).
+  post-merge repeat is fixed (#415, #428).
   *Found 2026-10-30, process and tooling.*
 - [ ] **Bare `flake8` also lints `scripts/` while CI lints `examples src
   tests` only, and pyright cannot resolve `magika` in the dev venv (doc).**
@@ -87,86 +87,5 @@ the last section for history.
 
 ## Fixed
 
-Kept for history, with the PR. A fixed entry moves to
-[roadmap-completed.md](../../implementation/roadmap-completed.md) once its
-release ships.
-
-### Fixed, P2: 0.21.0 and later
-
-- [x] **`test_member_order_does_not_change_the_sbom` is flaky (S).** Fixed by
-  #279. It runs `generate_project_sbom` three times without `SOURCE_DATE_EPOCH`,
-  so a second boundary between runs changes `created` (failed once locally under
-  load, 2026-10-04). Pin the epoch in the test.
-
-### Fixed, Found in review rounds, not yet prioritised
-
-- [x] **A test holds a literal combining accent (S).** Fixed by #657:
-  `tests/id_registry/test_registry_nfc.py` writes U+0301 and U+00E9 as
-  escapes. *Found in the 0.25.0 pre-release review (REG-7).*
-- [x] **`test.yml` keeps workflow-level `permissions: read-all` (S).** Fixed
-  by #608: the workflow grants `contents: read`; the jobs that need more say
-  so. *Found 2026-11-02, cold review of #415.*
-- [x] **`make_fetch_json` forwards the token on a redirect (S).** Fixed by
-  #608: its opener refuses every redirect (a 3xx raises), so the token
-  reaches only the URL checked. *Found 2026-11-02, cold review of #415.*
-- [x] **A wall-clock test fails on a slow macOS runner (S).** In
-  `tests/extract/remote/test_git_hardening.py`, the case `running` of
-  `test_a_call_that_writes_more_than_the_cap_is_stopped` asserts under 30 s
-  and took 60 s (run 41449530712). Several loopback HTTP tests take about 35 s
-  on that leg (suspected macOS proxy or host-name lookup stall). Fixed
-  by #421: test servers no longer reverse-resolve the host name on bind
-  (`HTTPServer.server_bind` calls `socket.getfqdn`; very likely cause,
-  unconfirmed until a macOS run after #421 no longer lists the three ~35 s
-  tests), loopback tests run with no proxy variables, the cap-stop test sleeps
-  120 s with a < 100 s bound, the prefetch concurrency test uses a barrier.
-  *Found 2026-11-02, macOS CI leg.*
-- [x] **`assemble/spdx3/document.py` is 516 lines (doc).** Fixed by #418. Over
-  the soft limit; split it. It is now 411 lines; the main-package code moved to
-  the new `_document_main_package.py`.
-  *Found 2026-10-30, from #407 (registry package key).*
-- [x] **Two pylint findings exist on `main` (doc).** Fixed by #418. E1101 at
-  `logging_config.py:251` and C1803 at
-  `tests/extract/project/test_poetry_extract.py:151`.
-  *Found 2026-10-30, process and tooling.*
-- [x] **The push run after a merge repeats a green PR tree (doc).** Fixed by
-  #415 and #428: the post-merge `test.yml` run is skipped when the merge
-  commit's tree equals the PR head's and the NEWEST `pull_request` run of that
-  head targeting `main` is green; an older green run, a run for another base
-  branch (`develop`), a fork PR or any ambiguity runs the matrix. (Was: the
-  push run repeated the green PR run.)
-  *Found 2026-10-30, process and tooling.*
-
-#### Release checks re-run (2026-11-02)
-
-The 0.22.0 checks that were left to CI (recorded by #416), run on `main` at
-`06bb06c6` (Python 3.10, Linux, 4 CPUs). The leftover `0.21.2` review was not
-part of this run.
-
-- [x] **Full manual CLI checks:** 610 checks, 551 pass, 0 fail, 22 known, 37
-  skip. The 22 known are the allow-listed Harvest finding (O2 random walks,
-  `_order_known.py`). Of the 37 skips: 23 need `--network` (4b, 10 and 21
-  matrix cells of `validate-wheel`, `fragment validate` and `embed-wheel
-  --validate`); they are skipped by design unless the flag is given, not for a
-  missing tool or extra, and all 23 pass with `--network`. Check 25 and the 7
-  O4 cells skip as root; run as `nobody` (a copy of the tree and interpreter
-  outside `/root`), 25 passes and the 7 O4 end `KNOWN` as above. The 6 O6
-  cells skip on a case-sensitive file system; they need a case-insensitive
-  one (macOS or Windows CI) and were not run.
-- [x] **CHANGELOG against merged PRs, `v0.21.1..v0.22.0`:** 42 merged; 21
-  have an entry. The other 21 are docs, design and paper notes (#367, #368,
-  #373, #379, #380, #383, #388, #393, #394, #397, #398, #406, #409),
-  Dependabot bumps (#369 to #372), a test-only split (#377), the 0.21.2 and
-  0.22.0 release PRs (#403, #411) and #391. After the tag only the `Model
-  usage scan plan` commit (`06bb06c6`, docs) is on `main`. #391 (the internal
-  `Fact` evidence type) needs no entry: nothing it adds is exported or
-  user-visible.
-- [x] **Coverage snapshots:** the four `0.22.0` snapshots (`g7ai`, `cisa2026`,
-  `fsct3`, `bsi`) equal fresh output of `scripts/g7_coverage_report.py` apart
-  from `header.pitloom` (the sandbox venv's installed metadata says 0.21.1).
-- [x] **`scripts/` lint:** `ruff` (check, format), `mypy`, `pyright`,
-  `bandit`, `shellcheck -x scripts/action/*.sh` and `actionlint` are clean;
-  `flake8` and `pylint` had five findings (CCR001 in `_order_invariants.py`,
-  R0911 in `_checks_order.py`, R0914 in `_checks_model.py`, `_checks_lfs.py`
-  and `_checks_core.py`), fixed by splitting the functions (Fixed by #416);
-  the touched checks (14, 17, 23, O*) give the same results and messages
-  before and after.
+None for the release in progress. Those of a release that is out are in
+[roadmap-completed-bugs.md](../../implementation/roadmap-completed-bugs.md).

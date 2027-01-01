@@ -82,7 +82,7 @@ named by its bare file name;
 the open questions 1 to 12 of #728
 ([limits-questions.md](../../design/provenance-taxonomy/wiring-step-3/limits-questions.md));
 the structure-only operator list of #726, "as built, owner to confirm"
-([pull-requests-built.md](../../design/provenance-taxonomy/wiring-step-3/pull-requests-built.md#built-pr-35-2026-12-09)).
+([pull-requests-built.md](../provenance-taxonomy/wiring-step-3/pull-requests-built.md#built-pr-35-2026-12-09)).
 
 ## Step 5: dependencies
 
@@ -188,7 +188,8 @@ records although the SBOMs differ; no `format`, `detail`, `offline`,
 `use-lockfile`, `extract-file-header`, `content-type`, `enrich`, no tool
 versions. Question as C gives it: should output-shaping settings
 (`detail`, `format`, `offline`) be recorded? (The "every setting"
-sentence is a fix either way.) **Ruled (owner, 2026-12-23): recorded**; plan: [slice 4](../../design/provenance-taxonomy/steps-8-and-9-remaining/run-record-settings.md).
+sentence is a fix either way.) **Ruled (owner, 2026-12-23): recorded**; plan:
+[slice 4](../../design/provenance-taxonomy/steps-8-and-9-remaining/run-record-settings.md).
 
 **D7. Old statements carried by a merge.** Example (RAN): `loom merge` on
 `main` of two 0.25.2 SBOMs: exit 0, only `INFO: merge: merged 2

@@ -1,12 +1,14 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-11-27
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Message catalogue: consistency rescan
+
+Status: built, released in 0.25.0 (#553, #556, #557).
 
 See also: [message-catalogue-finish-plan.md](../implementation/message-catalogue-finish-plan.md)
 (section 4, the scope), [message-catalogue-and-skills.md](message-catalogue-and-skills.md)

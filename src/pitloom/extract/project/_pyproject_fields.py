@@ -184,7 +184,7 @@ def drop_outside_file(
     file: tuple[str, str],
     *,
     quiet: bool = False,
-    licence_open: bool = False,
+    is_licence: bool = False,
 ) -> dict[str, Any]:
     """*data* (a parsed ``pyproject.toml`` in *project_dir*) without
     ``project.<key>`` when the file *file* names, ``(name, field)``, is
@@ -192,7 +192,7 @@ def drop_outside_file(
     :func:`~pitloom.core.path_confine.open_inside`), which
     ``pyproject-metadata`` would read, with one
     ``file-unreadable/outside-project`` ``WARNING:`` per file, field and
-    process unless *quiet*; *licence_open*: the line of a licence file that is not
+    process unless *quiet*; *is_licence*: the line of a licence file that is not
     read, once per file. Any other failure to open it is left for
     ``pyproject-metadata`` to report."""
     name, field = file
@@ -201,8 +201,8 @@ def drop_outside_file(
         with open_inside(path, project_dir):
             return data
     except OutsideRootError as exc:
-        if licence_open and not quiet:  # as where the project's files are read
-            say_unread(exc, name, once_path(path), licence_open=True)
+        if is_licence and not quiet:  # as where the project's files are read
+            say_unread(exc, name, once_path(path))
         elif not quiet:
             once = f"outside:{field}:{path}"
             warn_file_unreadable(log, exc, file=name, field=field, once=once)

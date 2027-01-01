@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -94,9 +94,10 @@ Today:
 - **Proposed**: a general "why this property is absent" statement
   (property name, reason class from a closed list, free-text reason) on
   an element.
-- **Pitloom today**: source outcomes for two cases (a model file over the
-  extract size limit, a model reader not run) and the reasons, in its
-  provenance annotation.
+- **Pitloom today**: source outcomes (`refused`, `partial`, `failed`) of the
+  model files, licence files, lock entries, Hub requests and other sources that
+  gave nothing or not all, with the reason and its class, in its provenance
+  comment and annotation; a source that was used is not listed.
 - **Ledger**: [FG-22][fg22] ([GitHub][fg22-gh]), [FG-26][fg26]
   ([GitHub][fg26-gh]).
 

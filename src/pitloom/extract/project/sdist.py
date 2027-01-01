@@ -392,7 +392,8 @@ def read_sdist(
             file (``input-not-found``, carrying the code).
         pitloom.messages.CodedValueError: *sdist_path* cannot be looked at
             (``file-unreadable``: a directory on its way refuses search), or
-            is damaged or of another format (``sdist-unreadable``).
+            is damaged or of another format (``sdist-unreadable``), or its
+            member names are over a cap (``over-cap``).
         ValueError: with *read_config*, the archive's own config cannot be
             read (invalid TOML, not UTF-8, over the size cap) or is invalid,
             as for a directory; the message names the member

@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-12-21
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -61,7 +61,7 @@ Pitloom is invoked from several usage surfaces (CLI, the Hatchling build hook, t
 
 ## Tests, platform and CI
 
-- **Why Windows and macOS run a subset on a PR**: the full suite (about 20,000 tests) on three systems was the main CI cost. `tests/_platform.py` marks a file `platform` when it is under `tests/cli/` or `tests/scripts/`, matches `OS_USE` (processes, signals, permissions, links, home and temp locations, stream encodings, path spelling, Windows drive and UNC literals), or imports a `tests.*` helper that does. About 60% of tests are marked. A push to `main` runs everything; so does the PR label `test-all-os` (create it once with `gh label create test-all-os`). After a skipped duplicate push, Windows and macOS still run in full on `main`; only the Linux legs are skipped.
+- **Why Windows and macOS run a subset on a PR**: the full suite (about 20,000 tests then, 61,000 on 2027-01-01) on three systems was the main CI cost. `tests/_platform.py` marks a file `platform` when it is under `tests/cli/` or `tests/scripts/`, matches `OS_USE` (processes, signals, permissions, links, home and temp locations, stream encodings, path spelling, Windows drive and UNC literals), or imports a `tests.*` helper that does. About 73% of tests are marked (45,000 of 61,000). A push to `main` runs everything; so does the PR label `test-all-os` (create it once with `gh label create test-all-os`). After a skipped duplicate push, Windows and macOS still run in full on `main`; only the Linux legs are skipped.
 - **Known gaps (risk of a miss on a PR)**: the rule reads source text, so an OS-sensitive behaviour reached only through a pitloom function with no matching token in the test file is unmarked. Examples: CRLF through `write_text` plus a digest, case-insensitive file systems, a path helper called with a plain string. Such a bug shows on `main` after the merge. `build.yml` builds on Linux only on a PR (Windows and macOS on push) unless the PR has `test-all-os`, which also triggers it (`labeled`) and restores the Windows and macOS builds.
 - **Not verified**: that a workflow run with every job skipped (an unrelated label) reports `conclusion: skipped`, which `has_green_run` does not count as green.
 - **Merge readiness**: the PR check list shows green for the platform-subset run, so "all checks pass" does not mean Windows and macOS ran the full suite. The label `test-all-os` makes `test.yml` rerun (the `labeled` event cancels the subset run in the same concurrency group) with every test on all systems. An agent must confirm that run, on the current head SHA, before calling the PR ready; a later push without the label returns to the subset.

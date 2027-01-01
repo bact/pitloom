@@ -139,7 +139,7 @@ P1's `Annotation.statement` embeds an AI model's raw metadata verbatim
 with no inherent size limit — a real GGUF model's tokenizer vocab array
 could inflate it into the multi-megabyte range (arrays are now recorded
 as their length only) (previously an open,
-unimplemented gap — `working-docs/design/provenance-enrichment-vocabulary.md`
+unimplemented gap — `working-docs/archive/provenance-enrichment-vocabulary.md`
 open question #7). `max-source-metadata-bytes` (`ProvenanceConfig` field
 `max_source_metadata_bytes`, default `0` = unlimited) caps this.
 

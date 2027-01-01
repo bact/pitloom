@@ -12,11 +12,11 @@ SPDX-License-Identifier: CC0-1.0
 
 See also: [steps-8-and-9-remaining.md](../steps-8-and-9-remaining.md)
 (slice 10, question 13), [conflict.md](../conflict.md) (the record),
-[metadata-conflicts-as-built.md](metadata-conflicts-as-built.md) (items 6, 8
+[metadata-conflicts-as-built.md](../../../implementation/provenance-taxonomy/wiring-step-8/metadata-conflicts-as-built.md) (items 6, 8
 and 9, settled here), [agreement-conflict.md](../wiring-step-7/agreement-conflict.md)
 (sites 1 to 6).
 
-Built 2026-12-24: [licence-conflicts-as-built.md](licence-conflicts-as-built.md).
+Built 2026-12-24: [licence-conflicts-as-built.md](../../../implementation/provenance-taxonomy/wiring-step-8/licence-conflicts-as-built.md).
 The cases below are tests, by the ids given:
 `tests/assemble/test_licence_conflict_records.py` and
 `test_licence_conflict_records_lists.py`. "Before" is what an SBOM said ahead

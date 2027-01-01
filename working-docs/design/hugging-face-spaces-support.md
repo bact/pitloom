@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-23
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -37,7 +37,7 @@ library); before, `spaces/<org>` was read as a model id. A model address
 one. Fetching works, and then:
 
 ```text
-ERROR: SBOM generation failed: No pyproject.toml, setup.cfg, or setup.py found in '/tmp/pitloom-git-...'
+ERROR: loom project: '<the URL>': no Python project (pyproject.toml, setup.cfg or setup.py) [project-not-found]
 ```
 
 Measured on 2026-10-23: of about 390 Spaces that a Hub search returned for

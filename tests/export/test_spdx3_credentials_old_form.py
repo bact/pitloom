@@ -114,10 +114,10 @@ def test_a_password_in_a_url_is_still_told_of(
 
 
 @pytest.mark.parametrize("place", sorted(_texts("")))
-def test_a_bare_token_is_not(place: str, caplog: pytest.LogCaptureFixture) -> None:
+def test_a_bare_token_is_told_of(place: str, caplog: pytest.LogCaptureFixture) -> None:
     """As in any text of another tool."""
     said, written = _outcome(_texts(_TOKEN)[place], False, caplog)
-    assert not said and _TOKEN in written
+    assert ["URL=ghp_***: " in line for line in said] == [True] and _TOKEN in written
 
 
 @pytest.mark.parametrize("place", sorted(_texts("")))

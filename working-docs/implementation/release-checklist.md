@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-11-27
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -21,9 +21,11 @@ pyrefly = `Type checking (mypy, pyright, pyrefly)`; ruff and flake8 = `Ruff
 (Lint & Format)`; pylint = `Pylint`; plugin validation = `claude plugin
 validate`; version fields = `Check version fields agree`; `python -m build --wheel` + PEP 770
 embed + `verify-wheel`/`validate-wheel` on Pitloom's own wheel =
-`Python X on <os>` (`build.yml`, ubuntu/windows/macos); the hook against
+`Python X on <os>` (`build.yml`); bandit = `bandit.yaml`; the hook against
 the Hatchling floor and latest = `Hook on Python X / Hatchling Y`
-(`hatch-integration.yml`). Docs-only commits skip most workflows via
+(`hatch-integration.yml`). Give the release PR the label `test-all-os`:
+without it Windows and macOS run only the `platform` tests and build no
+wheel. Docs-only commits skip most workflows via
 `paths-ignore`.
 
 - [ ] `pytest tests/ -q` -- 0 failed.
@@ -33,16 +35,17 @@ the Hatchling floor and latest = `Hook on Python X / Hatchling Y`
 - [ ] `pylint examples/ src/ tests/ tests/*/` -- 10.00/10 (`tests/*/`:
       pylint does not descend into `tests/` subfolders on its own;
       `--ignore-paths` any stray local `.venv` under `examples/`).
-- [ ] `scripts/` is not linted by CI: run ruff, mypy, pylint, flake8,
-      `shellcheck -x scripts/action/*.sh` and `actionlint` on it by hand
-      when it changed since the last tag.
+- [ ] `scripts/` is not linted by CI: run ruff, mypy, pylint, flake8 and
+      `shellcheck -x scripts/action/*.sh` on it by hand when it changed since
+      the last tag (`actionlint.yml` checks the workflows in CI).
 - [ ] `claude plugin validate .claude-plugin/plugin.json` and
       `.../marketplace.json` -- both pass.
 - [ ] Version string consistent across every file that carries one:
-      `pyproject.toml`, `src/pitloom/__about__.py`,
+      `src/pitloom/__about__.py` (`pyproject.toml` reads it from there),
       `.claude-plugin/plugin.json`, `CITATION.cff`, `codemeta.json`,
       `README.md`, `action.yml`, `docs/index.md`, `docs/github-action.md`,
       `docs/hatchling-build-hook.md` (the `requires` line),
+      `docs/id-registry.md` (the update workflow's two pins),
       `working-docs/implementation/github-action.md` and
       `working-docs/implementation/hatchling-build-hook.md`. Check with
       `grep -rn "<old-version>"` across those files -- anything left
@@ -52,14 +55,14 @@ the Hatchling floor and latest = `Hook on Python X / Hatchling Y`
       comments and test literals (see [recurring-bug-patterns.md](recurring-bug-patterns.md)).
 - [ ] Skills' minimum Pitloom version (`pitloom>=X.Y.Z` in each
       `skills/*/SKILL.md` `compatibility`, their install recipes,
-      `references/examples.md` and `docs/agent-skills.md`): not above the
+      `references/*.md` and `docs/agent-skills.md`): not above the
       version being released, and raised whenever this release breaks a CLI
       flag or subcommand the skills use. Until the release is on PyPI the
       `uvx`/`pipx` examples that name it fail by design.
       `scripts/check_version_consistency.py` does not check this:
       `grep -rn "pitloom.*>=" skills/ docs/agent-skills.md`.
 - [ ] Pinned older releases in prose are deliberate, not missed bumps
-      (`docs/id-registry.md`'s `0.22.0` workflow pins,
+      (`docs/id-registry.md`'s "0.22.0 or later" for format 4,
       `docs/id-registry-keys.md`'s "0.24.0 or earlier", the skills' "0.24.0
       or later" for a PyPI URL): when a doc says "the first release
       with X", it names the release that introduced X, so re-read each
@@ -81,7 +84,8 @@ the Hatchling floor and latest = `Hook on Python X / Hatchling Y`
 - [ ] `CHANGELOG.md`: every merged PR since the last tag either has an
       entry, or is a routine dependabot/CI-only/docs-only/test-only
       change that doesn't need one (cross-check `git log --oneline
-      <last-tag>..HEAD | grep "Merge pull request"` against the
+      --first-parent <last-tag>..HEAD` (a squash merge ends in `(#N)`, the
+      others start with `Merge pull request #N`) against the
       `[#N]:` link refs at the bottom of the file, and check every `[#N]`
       used in the new section is defined and every one defined is used;
       move the `[Unreleased]` entries under the new version heading, sorted
@@ -126,8 +130,10 @@ the Hatchling floor and latest = `Hook on Python X / Hatchling Y`
       hook-embedded and `loom project` SBOMs, so a change there fails
       before release.
 
-- [ ] Tag the release, push the tag, publish to PyPI (however this
-      project's release automation does it -- not scripted here). The
+- [ ] Tag the release, push the tag, then publish the GitHub Release for it
+      (notes checked first: [step 4](#4-github-release)). Publishing the
+      release starts `pypi-publish.yml`, which publishes to PyPI and then
+      attaches and signs the release files; a pushed tag alone does not. The
       GitHub Action installs the version its pinned ref carries, so
       `uses: bact/pitloom@<new-tag>` fails until PyPI serves that
       version; don't announce the tag before the publish completes.
@@ -168,8 +174,8 @@ wheel directly:
 
 ## 4. GitHub Release
 
-- [ ] If a draft release already exists for this tag, regenerate its
-      notes before publishing -- a draft created early in the release
+- [ ] Before publishing it in step 2: if a draft release already exists for
+      this tag, regenerate its notes -- a draft created early in the release
       window (e.g. right after the first RC) will be missing every PR
       merged since. Don't publish a draft without checking its PR list
       against `git log --oneline <last-tag>..HEAD` first.

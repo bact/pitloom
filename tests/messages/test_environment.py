@@ -107,7 +107,7 @@ def test_the_library_raises_a_coded_runtime_error(
 ) -> None:
     """A ``RuntimeError`` as before, now carrying the code; the line names
     no path (an ``OSError`` by what the system reports)."""
-    monkeypatch.setattr("subprocess.run", run)
+    monkeypatch.setattr("pitloom.extract.env.run_timed", run)
     with pytest.raises(RuntimeError) as caught:
         generate_env_sbom(offline=True)
     assert str(caught.value) == text
@@ -124,7 +124,7 @@ def test_the_command_prints_one_coded_line_and_writes_nothing(
     text: str,
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr("subprocess.run", run)
+    monkeypatch.setattr("pitloom.extract.env.run_timed", run)
     monkeypatch.setattr(sys, "argv", ["loom", "env", "--offline", "-o", "out.json"])
 
     assert __main__.main() == 1
@@ -153,7 +153,7 @@ def test_pipdeptrees_text_is_one_masked_cut_escaped_line(
     """pipdeptree's stderr is third-party text: its last line only, a
     credential masked, cut, control characters escaped, and the code read
     back is ours, never one it printed."""
-    monkeypatch.setattr("subprocess.run", _exits(stderr))
+    monkeypatch.setattr("pitloom.extract.env.run_timed", _exits(stderr))
     with pytest.raises(RuntimeError) as caught:
         generate_env_sbom(offline=True)
     text = str(caught.value)
@@ -173,7 +173,7 @@ def test_a_credential_across_the_cut_is_masked_before_it(
     secret = "Zq7" + "w" * 40
     stderr = ("x" * 180 + f" https://user:{secret}@h.example/x").encode()
     assert stderr.index(secret.encode()) < 200 < stderr.index(b"@h.example")
-    monkeypatch.setattr("subprocess.run", _exits(stderr))
+    monkeypatch.setattr("pitloom.extract.env.run_timed", _exits(stderr))
     with pytest.raises(RuntimeError) as caught:
         generate_env_sbom(offline=True)
     text = str(caught.value)
