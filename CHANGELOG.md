@@ -243,6 +243,8 @@ and this project adheres to
 - An embed refuses a wheel whose `RECORD` is not CSV Python reads
   (`[wheel-unreadable]`) or is over 64 MiB (`[over-cap]`), and leaves it as it was
   ([#1063])
+- `loom fragment validate` with several files: a finding no longer describes an
+  unnamed element, such as a `CreationInfo`, of another file ([#000])
 
 ## [0.26.0] - 2026-12-30
 
