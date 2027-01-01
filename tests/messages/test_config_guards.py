@@ -158,10 +158,10 @@ def test_a_config_gone_after_the_check_is_not_found_not_unreadable(
     path = tmp_path / "c.toml"
     path.write_bytes(b"[tool.pitloom]\n")
 
-    def _gone(_path: Path) -> dict[str, Any]:
+    def _gone(_path: Path, **_kw: str) -> dict[str, Any]:
         raise FileNotFoundError
 
-    monkeypatch.setattr(_project_toml, "load_toml_file", _gone)
+    monkeypatch.setattr(_project_toml, "read_project_toml", _gone)
     with pytest.raises(FileNotFoundError) as exc:
         load_config_file(path)
     assert code_of(exc.value) == "input-not-found"

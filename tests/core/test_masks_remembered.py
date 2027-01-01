@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import logging
 from collections import Counter
+from contextvars import copy_context
 from typing import Any
 
 import pytest
@@ -78,6 +79,15 @@ def test_it_is_forgotten_when_the_block_raises() -> None:
         shown_masked(_STRONG)
         raise KeyboardInterrupt
     assert unkept_params._MASKED.get() is None  # pylint: disable=protected-access
+
+
+def test_a_context_copied_in_the_block_keeps_nothing_after_it() -> None:
+    with masks_remembered():
+        shown_masked(_STRONG)
+        copied = copy_context()
+        known = copied[unkept_params._MASKED]  # pylint: disable=protected-access
+        assert known
+    assert not known
 
 
 @pytest.mark.parametrize(
