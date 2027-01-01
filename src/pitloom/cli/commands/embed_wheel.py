@@ -62,9 +62,16 @@ from pitloom.core.build_options import (
     NO_PROJECT_DIR_REASON,
     BuildOptions,
 )
+from pitloom.core.given_file import read_given_bytes
 from pitloom.embed import EmbedFileCache, checked_embed_basename
 from pitloom.logging_config import print_error
-from pitloom.messages import emit, say_summary
+from pitloom.messages import (
+    CodedFileNotFoundError,
+    CodedValueError,
+    emit,
+    say_summary,
+)
+from pitloom.messages.files import SBOM_USE
 from pitloom.messages.fragments import (
     SBOM_INVALID,
     SBOM_NOT_VALID_LINE,
@@ -148,13 +155,13 @@ def _given_sbom_is_valid(args: argparse.Namespace) -> bool:
     """Whether ``--sbom`` passes ``--validate`` before anything is written
     (``True`` when either is absent).
 
-    An unreadable file or a format with no validator is left to the embed and
-    the post-embed check, which report it."""
+    A file that is not read (unreadable, over the cap) or a format with no
+    validator is left to the embed and the post-embed check, which report it."""
     if not args.validate or args.sbom is None:
         return True
     try:
-        data = args.sbom.read_bytes()
-    except OSError:
+        data = read_given_bytes(args.sbom, kind="SBOM file", use=SBOM_USE)
+    except (CodedFileNotFoundError, CodedValueError):
         return True
     if detect_sbom_format(data) not in VALIDATED_FORMATS:
         return True

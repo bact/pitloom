@@ -193,9 +193,9 @@ def warn_more_members(
 
 
 def refuse_archive_over_cap(archive: Archive, cap: Cap) -> CodedValueError:
-    """The names or headers of *archive* are over *cap* (``over-cap``): a
-    :class:`~pitloom.messages.wheels.WheelRefused` for a wheel, which its
-    name tells."""
+    """The names or headers of *archive*, or a member, are over *cap*
+    (``over-cap``): a :class:`~pitloom.messages.wheels.WheelRefused` for a wheel,
+    which its name tells."""
     wheel = os.fspath(archive).lower().endswith(".whl")
     refused = WheelRefused if wheel else CodedValueError
     return refused(OVER_CAP, line=ARCHIVE_LINE, archive=archive, **cap.reason_values())

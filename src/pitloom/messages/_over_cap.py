@@ -202,7 +202,8 @@ NAME_LINE: Final = Line(
 DOWNLOAD_LINE: Final = Line(
     level="ERROR", template=f"FILE=%(file)s: {REASON}; not downloaded"
 )
-#: A wheel or sdist whose member names, or a tar's headers, are over a cap.
+#: A wheel or sdist whose member names, a tar's headers, or a wheel's ``RECORD``
+#: or embedded SBOM, are over a cap.
 ARCHIVE_LINE: Final = Line(
     level="ERROR",
     template=f"ARCHIVE=%(archive)s: {REASON}; archive refused",
