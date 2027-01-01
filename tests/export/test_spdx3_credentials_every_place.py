@@ -137,6 +137,25 @@ def test_a_token_is_told_of_whatever_stands_beside_it(
         assert not _refused(graph, every, *(one.fingerprint for one in found))
 
 
+@pytest.mark.parametrize("mask", _MASKED[:2], ids=["user", "parameter"])
+@pytest.mark.parametrize(
+    "token",
+    [f"for docs\nghp_{'aB3' * 12}\nmore", f"ghp_aB\\u200b3{'aB3' * 11}"],
+    ids=["line", "escaped"],
+)
+@pytest.mark.parametrize("place", ["description", "comment", "note", "licence-text"])
+def test_a_token_beside_a_mask_is_told_of(
+    place: str, token: str, mask: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The mask alone is no credential; a token the text holds too is one."""
+    alone, both = f"see {mask} for docs", f"see {mask} {token}"
+    assert not _refused([_PLACES[place](alone)], False)
+    assert not caplog.records
+    assert _refused([_PLACES[place](both)], False)
+    (record,) = caplog.records
+    assert record.getMessage().startswith("URL=ghp_***: holds a credential ")
+
+
 @pytest.mark.parametrize("token", _TOKENS)
 @pytest.mark.parametrize("place", ["name", "id", "under-key"])
 def test_no_line_shows_a_token_after_a_dropped_character(
