@@ -53,6 +53,7 @@ from pitloom.extract.lock.common import (
     has_required_top_level_table,
     is_usable_version,
     load_lock_toml,
+    load_pyproject_beside,
     note_unpinned_versions,
     packages_named,
     resolve_pinned_dependencies,
@@ -161,7 +162,7 @@ def _declared_extras(project_dir: Path) -> frozenset[str]:
     (``[project.optional-dependencies]``); PDM records an extra and a
     development group alike as a lock group, so only this tells them
     apart."""
-    data = load_lock_toml(project_dir / "pyproject.toml") or {}
+    data = load_pyproject_beside(project_dir) or {}
     project = data.get("project")
     optional = (
         project.get("optional-dependencies") if isinstance(project, dict) else None

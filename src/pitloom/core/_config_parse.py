@@ -414,12 +414,13 @@ def _parse_pitloom_config(
 
 
 def read_pitloom_config(
-    pyproject_path: Path, *, source: str | None = None
+    pyproject_path: Path, *, source: str | None = None, whole: bool = False
 ) -> PitloomConfig:
     """Read ``[tool.pitloom]`` settings directly from a ``pyproject.toml`` file.
 
     *source* is the file as the messages name it (``FILE=``): *pyproject_path*
-    as given when ``None``.
+    as given when ``None``. *whole* as
+    :func:`~pitloom.core._project_toml.load_project_toml` takes it.
 
     Raises:
         FileNotFoundError: *pyproject_path* does not exist.
@@ -427,7 +428,7 @@ def read_pitloom_config(
             be read (``file-unreadable``) or its settings are invalid.
     """
     data: dict[str, Any] = load_project_toml(
-        pyproject_path, kind="pyproject.toml", use=CONFIG_USE
+        pyproject_path, kind="pyproject.toml", use=CONFIG_USE, whole=whole
     )
 
     return parse_pitloom_config(

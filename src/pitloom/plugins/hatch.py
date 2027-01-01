@@ -293,7 +293,7 @@ class PitloomBuildHook(PitloomBuildHookBase):
 
         project_dir = Path(self.root)
         pitloom_config: PitloomConfig = read_pitloom_config(
-            project_dir / "pyproject.toml", source="pyproject.toml"
+            project_dir / "pyproject.toml", source="pyproject.toml", whole=True
         )
         settle_configured(HOOK, project_dir, pitloom_config)
         used = pitloom_config.used_sbom_basename()

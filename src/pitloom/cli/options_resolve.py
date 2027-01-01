@@ -21,7 +21,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from pitloom._toml_io import load_toml_file
 from pitloom.cli.constants import (
     _PROJECT_CONFIG_FILES,
     _PROJECT_PYPROJECT_SOURCE,
@@ -40,6 +39,7 @@ from pitloom.core.document import document_name
 from pitloom.core.file_names import default_sbom_basename, sbom_file_name
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.project import ProjectMetadata, is_sdist_archive
+from pitloom.core.project_file import read_project_toml
 from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
 from pitloom.extract.project import (
     resolve_project_with_lockfile,
@@ -291,7 +291,7 @@ def _load_pitloom_tool_section(config_path: Path | None) -> dict[str, Any]:
         return dict(sdist_config_source(config_path.parent)[1])
 
     try:
-        raw_toml = load_toml_file(config_path)
+        raw_toml = read_project_toml(config_path)
         tool_section = raw_toml.get("tool")
         if not isinstance(tool_section, dict):
             return {}

@@ -57,11 +57,28 @@ tests and runs the files of its own part.
   red and says to re-run all jobs.
 - **A run that a newer one replaces** ends as cancelled, its last job too: with
   `always()` that job ran and left a failed check on the commit.
+- **Read the run, not only the name; a skipped check is not a pass.** An
+  unrelated label starts a run whose jobs are all skipped, which GitHub counts as
+  passed. Its last job has another name: `Not run for this label`, or the
+  expression as written, as GitHub does not evaluate the name of a skipped job
+  (actions/runner#1215). The other jobs keep theirs.
+- **A green `All tests ran and passed` is of the tests the run was asked for.** On
+  a pull request without the label `test-all-os` those are, on Windows and macOS,
+  the `platform` tests only; the printed counts show it.
 - **Coverage** of the Linux 3.14 parts is combined, then held to the floor of
   `pyproject.toml` and sent to Codecov once.
 - **New times**, when the parts drift apart: download the `pytest-junit-*`
-  files of one Linux 3.14 run (the newest attempt of each part), then
-  `python scripts/ci/suite_parts.py times FILE...`.
+  files of three or more Linux 3.14 runs (the newest attempt of each part), then
+  `python scripts/ci/suite_parts.py times FILE...`, which takes the median of
+  each file. One run is not enough: its parts are on machines of different
+  speed, and the same part took 8.7 and 14.2 minutes in two runs.
+
+- **Changed tests first:** on a pull request the job `Changed tests on ...` runs
+  the changed `test_*.py` files on each system, up to 600 test-seconds, the
+  shortest first; on Windows and macOS all their tests, not only the `platform`
+  ones. `All tests ran and passed` does not wait for it, but its failure makes the
+  run and the commit red. Of the last 15 failed test
+  jobs before 2027-01-01, a changed file held the failing test in 11.
 
 To run a part by hand: `pytest tests/ -m "not network" --shard 2/4`.
 

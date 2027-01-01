@@ -18,6 +18,7 @@ from collections.abc import Callable, Collection
 from pathlib import Path
 
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.project_file import say_over_cap
 from pitloom.extract.project._setuptools_options import (
     SetupOptions,
     merge_setup_options,
@@ -36,7 +37,9 @@ class SetupFiles:
     """The two files in *project_dir*, read for the options *wanted* only; one
     that cannot be read is left out with one ``WARNING:`` relaying why
     (:func:`~pitloom.messages.metadata.relay_coded_warning`), none when
-    *quiet*, and none again when it is read for another field."""
+    *quiet* but for one over its cap
+    (:func:`~pitloom.core.project_file.say_over_cap`), and none again when it
+    is read for another field."""
 
     def __init__(
         self, project_dir: Path, wanted: Collection[str], *, quiet: bool = False
@@ -57,7 +60,7 @@ class SetupFiles:
             )[0]
 
         quiet, self._cfg_quiet = self._cfg_quiet, True
-        return _read(read, quiet)
+        return _read(read, self._project_dir / "setup.cfg", quiet)
 
     def py(self) -> SetupOptions:
         """The options of ``setup.py``, read once."""
@@ -66,6 +69,7 @@ class SetupFiles:
                 lambda: read_setup_py_options(
                     self._project_dir, quiet=self._quiet, wanted=self._wanted
                 ),
+                self._project_dir / "setup.py",
                 self._quiet,
             )
         return self._py
@@ -75,7 +79,7 @@ class SetupFiles:
         return merge_setup_options(self.cfg(self._wanted), self.py())
 
 
-def _read(reader: Callable[[], SetupOptions], quiet: bool) -> SetupOptions:
+def _read(reader: Callable[[], SetupOptions], path: Path, quiet: bool) -> SetupOptions:
     try:
         return reader()
     except FileNotFoundError:
@@ -83,5 +87,6 @@ def _read(reader: Callable[[], SetupOptions], quiet: bool) -> SetupOptions:
     except ValueError as exc:
         reraise_internal(exc)
         # The fields left unfilled are the entry's `did`.
-        relay_coded_warning(log, exc, quiet=quiet)
+        if not say_over_cap(exc, path):
+            relay_coded_warning(log, exc, quiet=quiet)
         return unread_extras()
