@@ -1,6 +1,6 @@
 ---
 Created: 2026-04-14
-Last-Modified: 2026-12-30
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -122,6 +122,9 @@ see [changed-licence-words-plan.md](changed-licence-words-plan.md).
 - [ ] **Adopt LicenseID 0.10.2 and later**: the families are built and the floor is 0.11.1
   ([licence-families-built.md](../implementation/licenseid/licence-families-built.md)). Open: an exception text beside a licence text now gives no licence and
   no message (read `exceptions`, say it, record `EXCEPTIONS`). Certifi stays unanswered. See [licenseid-0-10-2-adoption.md](licenseid-0-10-2-adoption.md).
+- [ ] **Named add-on clauses** ("Commons Clause"; owner, 2027-01-01): 0.26.2 concludes no licence beside a short file that names one.
+  One added to a full licence text waits for LicenseID to name the clause it finds.
+- [ ] **The PSF-2.0 text with another holder's name is PSF-2.0** (matplotlib; owner, 2027-01-01): a rule of Pitloom's in 0.26.2, LicenseID's once it can be asked.
 - [ ] **Unify datasets across fragments in `loom merge`** (by name or purl):
   merging matches datasets only by spdxId or hash, and each document numbers
   its own dataset ids. So a README location that `--enrich` fills into a GGUF
