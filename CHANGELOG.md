@@ -98,15 +98,15 @@ and this project adheres to
   a link out) is not read and has no effect on the licence, with a warning ([#1058])
 - LicenseID 0.11.3 is required (`licenseid>=0.11.3,<0.12`): run `licenseid
   update --source packaged` after the upgrade, or no `LICENSE` file is matched
-  ([#0000])
+  ([#1064])
 - The PSF-2.0 text with another holder's name (older matplotlib) is read as PSF-2.0
-  ([#0000])
+  ([#1064])
 - A tag of a bundled part, deep in a long licence file, is not taken for the file's
-  licence ([#0000])
+  licence ([#1064])
 - A licence file with only a copyright line and "Licensed under the Apache License,
-  Version 2.0 or the MIT license" is read as that choice ([#0000])
+  Version 2.0 or the MIT license" is read as that choice ([#1064])
 - A licence file that names a licence "with Commons Clause", without its text, is not
-  read as that licence ([#0000])
+  read as that licence ([#1064])
 
 ### Fixed
 
@@ -1167,7 +1167,7 @@ and this project adheres to
 [#1050]: https://github.com/bact/pitloom/pull/1050
 [#1051]: https://github.com/bact/pitloom/pull/1051
 [#1052]: https://github.com/bact/pitloom/pull/1052
-[#0000]: https://github.com/bact/pitloom/pull/0000
+[#1064]: https://github.com/bact/pitloom/pull/1064
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063
 [#1053]: https://github.com/bact/pitloom/pull/1053
