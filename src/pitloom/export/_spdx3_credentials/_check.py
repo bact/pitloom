@@ -23,6 +23,7 @@ from pitloom.core.shown_address import shown_address
 from pitloom.core.unkept_params import (
     SearchText,
     mask_unkept,
+    masks_remembered,
     search_text,
     shown_masked,
     strip_unkept,
@@ -114,7 +115,8 @@ def check_graph_credentials(
             it has no context.
     """
     try:
-        _check(graph, policy, every_string, Stated() if stated is None else stated)
+        with masks_remembered():
+            _check(graph, policy, every_string, Stated() if stated is None else stated)
     finally:
         forget_claim_strings()
 

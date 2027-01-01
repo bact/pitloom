@@ -18,6 +18,7 @@ from collections.abc import Callable, Collection
 from pathlib import Path
 
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.project_file import say_over_cap
 from pitloom.extract.project._setuptools_options import (
     SetupOptions,
     merge_setup_options,
@@ -36,7 +37,9 @@ class SetupFiles:
     """The two files in *project_dir*, read for the options *wanted* only; one
     that cannot be read is left out with one ``WARNING:`` relaying why
     (:func:`~pitloom.messages.metadata.relay_coded_warning`), none when
-    *quiet*, and none again when it is read for another field."""
+    *quiet* but for one over its cap
+    (:func:`~pitloom.core.project_file.say_over_cap`), and none again when it
+    is read for another field."""
 
     def __init__(
         self, project_dir: Path, wanted: Collection[str], *, quiet: bool = False
@@ -83,5 +86,6 @@ def _read(reader: Callable[[], SetupOptions], quiet: bool) -> SetupOptions:
     except ValueError as exc:
         reraise_internal(exc)
         # The fields left unfilled are the entry's `did`.
-        relay_coded_warning(log, exc, quiet=quiet)
+        if not say_over_cap(exc):
+            relay_coded_warning(log, exc, quiet=quiet)
         return unread_extras()

@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import functools
 import json
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -67,6 +68,10 @@ class _Model:
 #: The model of each SPDX version validated in this process.
 _model = functools.lru_cache(maxsize=None)(_Model)
 
+#: Held for a whole validation: it replaces functions of ``spdx3_validate`` and
+#: adds to the shapes that the next one uses.
+_ONE_AT_A_TIME = threading.Lock()
+
 
 def _read_once(patch: pytest.MonkeyPatch) -> None:
     """Make ``spdx3_validate.validate`` take the schema, its validator and the
@@ -87,8 +92,8 @@ def spdx3_errors(*sbom_files: Path, read_anew: bool = False) -> list[str]:
     """Return one line per schema/SHACL violation in *sbom_files* (empty: valid).
 
     With *read_anew*, ``spdx3_validate`` runs as it is, and reads and checks
-    its own schema and shapes."""
-    with pytest.MonkeyPatch.context() as patch:
+    its own schema and shapes. Threads take turns."""
+    with _ONE_AT_A_TIME, pytest.MonkeyPatch.context() as patch:
         if not read_anew:
             _read_once(patch)
         result = spdx3_validate.validate(
