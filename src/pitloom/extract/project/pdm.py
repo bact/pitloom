@@ -60,7 +60,7 @@ from pitloom.core.field_origin import backend_tool
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.stdout_guard import printing_to_stderr
 from pitloom.core.vcs_ask import RepositoryFilterError, ask_for_pdm
-from pitloom.extract.project._pdm_version_process import resolved_in_own_process
+from pitloom.extract.project._pdm_version_process import resolved_once
 from pitloom.extract.project._setup_cfg_directives import (
     listed_file_readable,
     project_file_source,
@@ -427,18 +427,16 @@ def resolve_pdm_dynamic_version(
     try:
         # What the project's code leaves behind (a thread, an exit handler) ends
         # with that process, and prints nothing to this one's stdout.
-        if own_process or code.runs:
-            version, options = resolved_in_own_process(
-                log,
-                project_dir,
-                source,
-                version_config,
-                code,
-                over_limit=NOT_RECORDED,
-                quiet=quiet,
-            )
-        else:
-            version, options = resolved(project_dir, source, version_config, code)
+        version, options = resolved_once(
+            log,
+            project_dir,
+            source,
+            version_config,
+            code,
+            own_process=own_process,
+            over_limit=NOT_RECORDED,
+            quiet=quiet,
+        )
     except RepositoryFilterError:
         _tell_needs_build(
             project_dir, _FILTERED, code, quiet=quiet, said=said, later=later

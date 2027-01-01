@@ -115,7 +115,7 @@ CASES = [
         ("pitloom.extract.project._pdm_version_process", "_FailedInProcessError"),
         (
             "src/pitloom/extract/project/_pdm_version_process.py",
-            "resolved_in_own_process",
+            "_resolved",
         ),
         "detail",
         _version,

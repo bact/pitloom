@@ -3,11 +3,11 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""PDM's dynamic version, resolved in a process of its own: pdm-backend
-matches the project's ``license-files`` patterns to read its settings, which
-may take long (:mod:`pitloom.extract.project._license_files_check` tells when),
-and loads the project's hooks where its code may run, which may leave a thread
-or an exit handler that prints.
+"""PDM's dynamic version, resolved once in a run. It is resolved in a process of
+its own where pdm-backend matches the project's ``license-files`` patterns to
+read its settings, which may take long
+(:mod:`pitloom.extract.project._license_files_check` tells when), and where the
+project's code may run, which may leave a thread or an exit handler that prints.
 
 See also: :mod:`pitloom.extract.project.pdm` (the caller, and what runs there).
 """
@@ -37,7 +37,7 @@ from pitloom.core.vcs_ask import RepositoryFilterError
 from pitloom.messages import failure_text
 from pitloom.messages.files import OVER_CAP
 
-__all__ = ["resolve_asked", "resolved_in_own_process"]
+__all__ = ["resolve_asked", "resolved_once"]
 
 _FUNCTION: Final = "pitloom.extract.project._pdm_version_process:resolve_asked"
 _FILTERED: Final = "filtered"
@@ -107,55 +107,91 @@ def _asked(
     return found
 
 
+def _resolved(
+    project_dir: Path,
+    source: str,
+    settings: dict[str, Any],
+    code: ProjectCode,
+    *,
+    own_process: bool,
+    over_limit: str,
+) -> tuple[str, dict[str, Any]] | _Stopped:
+    """One resolution, in a process of its own where *own_process* or the
+    project's *code* runs, and here where no such process starts."""
+    # pylint: disable-next=import-outside-toplevel,cyclic-import
+    from pitloom.extract.project.pdm import resolved
+
+    found: dict[str, Any] | _Stopped | None = None
+    if own_process or code.runs:
+        # A TOML date is no JSON value, nor a setting pdm-backend reads.
+        asked = {
+            "project_dir": str(project_dir),
+            "source": source,
+            "settings": json.loads(json.dumps(settings, default=str)),
+            "code": code.value,
+        }
+        found = _asked(project_dir, asked, code, over_limit=over_limit)
+    if found is None:
+        return resolved(project_dir, source, settings, code)
+    if isinstance(found, _Stopped):
+        return found
+    if _FILTERED in found:
+        raise RepositoryFilterError
+    if "failed" in found:
+        raise _FailedInProcessError(found["failed"])
+    return found["version"], found["options"]
+
+
 # pylint: disable-next=too-many-arguments
-def resolved_in_own_process(
+def resolved_once(
     log: logging.Logger,
     project_dir: Path,
     source: str,
     settings: dict[str, Any],
     code: ProjectCode,
     *,
+    own_process: bool = True,
     over_limit: str,
     quiet: bool,
 ) -> tuple[str, dict[str, Any]]:
-    """As :func:`pitloom.extract.project.pdm.resolved`, in a process of its own,
-    once in a run (:func:`~pitloom.core.discovery_limit.one_run`).
+    """As :func:`pitloom.extract.project.pdm.resolved`, once in a run
+    (:func:`~pitloom.core.discovery_limit.one_run`), a failure too: a later
+    call is given what the first got. *own_process*: see :func:`_resolved`.
 
     Raises:
         pitloom.core.discovery_limit.DiscoveryTimeoutError: The limit on
-            file discovery passed. One ``over-cap`` ``WARNING:`` with the
-            outcome *over_limit* says so, at the first call not *quiet*.
-        pitloom.core.vcs_ask.RepositoryFilterError: As there.
-        Exception: It failed there, or there was no such process; where the
-            project's *code* runs it is then resolved in this one.
+            file discovery passed. One ``over-cap`` ``WARNING:`` says so; where
+            a process was stopped, with the outcome *over_limit*, at the first
+            call not *quiet*.
+        Exception: As :func:`pitloom.extract.project.pdm.resolved` raises, or
+            it failed in its process, or there was no such process.
     """
-    # A TOML date is no JSON value, nor a setting pdm-backend reads.
-    given = json.loads(json.dumps(settings, default=str))
-    asked = {
-        "project_dir": str(project_dir),
-        "source": source,
-        "settings": given,
-        "code": code.value,
-    }
-    key = (_FUNCTION, json.dumps(asked, sort_keys=True))
+    given = json.dumps(settings, sort_keys=True, default=str)
+    key = (_FUNCTION, str(project_dir), source, given, code.value, own_process)
     kept = kept_in_run()
     found = kept.get(key)
     if found is None:
-        found = _asked(project_dir, asked, code, over_limit=over_limit)
-        if found is not None:
-            kept[key] = found
+        try:
+            found = _resolved(
+                project_dir,
+                source,
+                settings,
+                code,
+                own_process=own_process,
+                over_limit=over_limit,
+            )
+        # pylint: disable-next=broad-exception-caught
+        except Exception as exc:
+            reraise_internal(exc)
+            found = exc
+        kept[key] = found
+    if isinstance(found, Exception):
+        # Without the frames of the first raise.
+        found.__traceback__ = None
+        raise found
     if isinstance(found, _Stopped):
         if not (quiet or found.said):
             say_over_limit(log, project_dir, found.limit, found.outcome)
             kept[key] = found._replace(said=True)
         raise DiscoveryTimeoutError(found.limit, pitloom_code=OVER_CAP.code)
-    if found is None:
-        # pylint: disable-next=import-outside-toplevel,cyclic-import
-        from pitloom.extract.project.pdm import resolved
-
-        return resolved(project_dir, source, settings, code)
-    if _FILTERED in found:
-        raise RepositoryFilterError
-    if "failed" in found:
-        raise _FailedInProcessError(found["failed"])
-    return found["version"], found["options"]
+    return found
