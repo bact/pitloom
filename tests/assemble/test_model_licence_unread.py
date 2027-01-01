@@ -18,7 +18,7 @@ import json
 import logging
 import os
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
@@ -30,6 +30,7 @@ from pitloom.assemble.spdx3._model_licences import own_licences
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.beside_licences import BesideLicences
+from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.enrich._readme_claims import card_claim
 from pitloom.extract._license_detect import LICENSE_FILE_MAX_BYTES
 from pitloom.extract._license_text_length import LONGEST_MATCHED
@@ -120,19 +121,57 @@ def test_a_licence_file_of_a_folder(
 
 
 @pytest.mark.skipif(not CAN_SYMLINK, reason="no symlink privilege")
-@pytest.mark.parametrize(("target", "is_open"), [("../LICENSE", False), ("gone", True)])
+@pytest.mark.parametrize(
+    ("target", "is_open"),
+    [
+        ("../LICENSE", False),
+        ("../gone", True),
+        ("gone", True),
+        ("LICENSE", True),
+        ("../loop", True),
+    ],
+)
+@pytest.mark.parametrize("in_clone", [False, True], ids=["folder", "clone"])
 def test_a_link_that_is_not_followed(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture, target: str, is_open: bool
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    target: str,
+    is_open: bool,
+    in_clone: bool,
 ) -> None:
-    """A dead link leaves the licence open; one out of the folder has no effect."""
+    """A link to nothing leaves the licence open, and so does a loop, wherever they
+    lead; one to a file out of the folder has no effect."""
     (tmp_path / "LICENSE").write_bytes(MIT_TEXT)
+    (tmp_path / "loop").symlink_to("loop")
     folder = _folder(tmp_path, "MIT", {})
     os.symlink(Path(target), folder / "LICENSE")  # Windows follows no "/"
-    with caplog.at_level(logging.INFO, logger="pitloom"):
+    clone = reading_remote_clone(str(tmp_path)) if in_clone else nullcontext()
+    with clone, caplog.at_level(logging.INFO, logger="pitloom"):
         sbom = generate_model_sbom(folder)
     assert _licences(sbom) == (["MIT"], [] if is_open else ["MIT"])
     assert [level for level, _ in _said(caplog)] == [logging.WARNING] * is_open
-    assert len([one for one in _outcomes(sbom) if "LICENSE" in one]) == 1
+    (outcome,) = [one for one in _outcomes(sbom) if "LICENSE" in one]
+    why = "file-unreadable" if is_open else "outside-project"
+    assert f"Reason: {why} " in outcome
+
+
+@pytest.mark.skipif(not CAN_SYMLINK, reason="no symlink privilege")
+@pytest.mark.parametrize("is_there", [True, False])
+def test_a_licence_file_of_a_cached_snapshot(tmp_path: Path, is_there: bool) -> None:
+    """A blob that the cache lacks is a file of the model that was not read."""
+    folder = _folder(tmp_path, "MIT", {})
+    snapshot = tmp_path / "models--o--m" / "snapshots" / "1"
+    snapshot.parent.mkdir(parents=True)
+    folder.rename(snapshot)
+    blobs = tmp_path / "models--o--m" / "blobs"
+    blobs.mkdir()
+    if is_there:
+        (blobs / "abc").write_bytes(MIT_TEXT)
+    (snapshot / "LICENSE").symlink_to(Path("../../blobs/abc"))
+    sbom = generate_model_sbom(snapshot)
+    assert _licences(sbom) == (["MIT"], ["MIT"] if is_there else [])
+    unread = [one for one in _outcomes(sbom) if "Reason: file-unreadable" in one]
+    assert len(unread) == (not is_there)
 
 
 @contextmanager

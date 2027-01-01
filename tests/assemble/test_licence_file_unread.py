@@ -222,6 +222,8 @@ def test_a_named_link_out_of_the_project_has_no_effect(
     graph = graph_of_sbom(generate_project_sbom(project, offline=True))
     assert said(graph).concluded == ["MIT"]
     assert not _open_lines(caplog)
+    for_field = [one for one in caplog.messages if "for project.license.file;" in one]
+    assert len(for_field) == (name == "CITATION.cff")
 
 
 @pytest.mark.parametrize("data", [_POINTER, _BIG], ids=["pointer", "big"])

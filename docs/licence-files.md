@@ -111,7 +111,8 @@ pointer of an sdist is also in the warning on files shipped as pointers:
   compares (`not compared with any licence`). It is then declared as it is written
   where nothing else is stated;
 - it is a Git LFS pointer;
-- it is a link that leads to nothing;
+- it is a link that leads to nothing, wherever that would be (`LICENSE -> ../gone`), or
+  a loop of links;
 - the system refuses it, or the read fails;
 - it is no plain UTF-8 text (a `LICENSE` that is a PDF, UTF-16) and LicenseID finds no
   licence in it. One in Latin-1, or with a stray control character, is read when

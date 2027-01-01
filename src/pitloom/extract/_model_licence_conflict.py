@@ -176,8 +176,8 @@ def leaves_open(outcome: cm.SourceOutcome, *, declares: bool) -> bool:
     if outcome.note in (FILE_CAP.note, PACKAGE_CAP.note):
         return declares
     # with no LicenseID database, no file tells its licence
-    no_reason = (cm.REASON_TOOL_MISSING, REASON_OUTSIDE_PROJECT)
-    return is_unread and outcome.reason not in no_reason
+    never_open = (cm.REASON_TOOL_MISSING, REASON_OUTSIDE_PROJECT)
+    return is_unread and outcome.reason not in never_open
 
 
 def record_of_none(record: cm.ConflictRecord | None) -> cm.ConflictRecord | None:
