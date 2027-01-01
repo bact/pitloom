@@ -21,10 +21,10 @@ network, no multi-step state):
   By its own contract this never raises for any string input, so the
   harness has no expected-exception allowlist at all: any exception is a bug.
 - `fuzz_gguf_header.py` -- `pitloom.extract.ai_model.gguf.read_gguf`, parsing a
-  GGUF AI model file's binary header with Pitloom's own reader. `read_gguf`
-  raises `ValueError` ("not a valid GGUF file") for a file it cannot read and
-  `ModelLimitExceeded` over a limit -- the harness swallows exactly those two
-  and lets everything else through as a genuine crash signal.
+  GGUF AI model file's binary header via the third-party `gguf` package.
+  `read_gguf` intentionally converts a `GGUFReader` open failure to
+  `ValueError` ("not a valid GGUF file") -- the harness swallows exactly
+  that and lets everything else through as a genuine crash signal.
 - `fuzz_crfsuite_header.py` --
   `pitloom.extract.ai_model.formats.crfsuite.read_crfsuite`, Pitloom's own
   pure-Python reader of a CRFsuite model's header and labels. Swallows
