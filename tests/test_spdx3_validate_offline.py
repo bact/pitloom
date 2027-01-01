@@ -16,8 +16,11 @@ from __future__ import annotations
 import functools
 import json
 import re
+import threading
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
@@ -60,7 +63,10 @@ def _bad(sbom: Path, tmp_path: Path) -> Path:
 
 @pytest.mark.parametrize("read_anew", [True, False], ids=["as-it-is", "read-once"])
 def test_generated_sbom_is_valid_offline(sbom: Path, read_anew: bool) -> None:
+    """``read_anew`` leaves the kept model alone."""
+    helper._model.cache_clear()
     assert spdx3_errors(sbom, read_anew=read_anew) == []
+    assert helper._model.cache_info().currsize == (0 if read_anew else 1)
 
 
 def test_invalid_sbom_reports_errors(bad: Path) -> None:
@@ -143,6 +149,29 @@ def test_the_model_is_read_once(sbom: Path, monkeypatch: pytest.MonkeyPatch) -> 
     assert len(read) == 1
     assert spdx3_validate.core.load_validation_data is whole
     assert spdx3_validate.core.schema_validator is helper._schema_validator
+
+
+def test_threads_take_turns(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No validation starts within another, or sees the functions it replaced."""
+    core = spdx3_validate.core
+    both_inside = threading.Barrier(2)
+    seen: list[tuple[bool, bool]] = []
+
+    def validate(*_: Any, **__: Any) -> SimpleNamespace:
+        replaced = core.load_validation_data is not helper._load_model
+        try:
+            both_inside.wait(timeout=0.2)
+        except threading.BrokenBarrierError:
+            seen.append((False, replaced))
+        else:
+            seen.append((True, replaced))
+        return SimpleNamespace(errors=[])
+
+    monkeypatch.setattr(spdx3_validate, "validate", validate)
+    with ThreadPoolExecutor(2) as pool:
+        list(pool.map(lambda anew: spdx3_errors(read_anew=anew), [True, False]))
+    assert sorted(seen) == [(False, False), (False, True)]
+    assert core.load_validation_data is helper._load_model
 
 
 @pytest.mark.usefixtures("offline_spdx3_validate")

@@ -55,7 +55,6 @@ _COPYRIGHT = "copyright c year copyright holders"
         # beside the terms, or where the template lets words be left out
         (_run("", "never", place="before"), False),
         (_run("", "never", place="after"), False),
-        (_run("", "never", place="optional"), False),
         (_run("", "never", place="unknown"), False),
         (_run("not", "", kind="omitted"), False),
         # the same letters

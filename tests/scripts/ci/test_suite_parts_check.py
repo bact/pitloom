@@ -13,6 +13,7 @@ from __future__ import annotations
 import gzip
 import importlib.util
 import json
+import subprocess
 import sys
 from pathlib import Path
 from types import ModuleType
@@ -22,6 +23,8 @@ import pytest
 import yaml
 
 _REPO = Path(__file__).resolve().parents[3]
+
+pytestmark = pytest.mark.platform  # runs git, reads and writes files
 _TESTS = ["t/a.py::one", "t/a.py::two", "t/b.py::one", "t/b.py::two"]
 
 
@@ -86,6 +89,7 @@ def test_parts_that_make_the_suite_pass(
         ({"commit": "c1"}, "ran on commit c1, not c0"),
         ({"commit": ""}, "ran on commit ?, not c0"),
         ({"exit": 1}, "attempt 1: pytest ended with 1"),
+        ({"exit": 3}, "attempt 1: pytest ended with 3"),
         ({"shards": 3}, "the record is of part 2/3"),
         ({"shard": 1}, "the record is of part 1/2"),
     ],
@@ -233,17 +237,21 @@ def test_the_matrix_has_each_part_of_each_system(
     assert {job["os"] for job in some} == {"windows-latest", "macos-latest"}
     covered = {(job["os"], job["python-version"]) for job in every if job["coverage"]}
     assert covered == {("ubuntu-latest", "3.14")}
+    systems = json.loads(printed["systems"])["include"]
+    assert systems == [{**job, "shards": 1} for job in every if job["shard"] == 1]
 
 
 def test_few_enough_macos_jobs_at_once() -> None:
-    """GitHub runs five of an account; build.yml takes one."""
-    assert sum(leg.shards for leg in mod.LEGS if "macos" in leg.system) < 5
+    """GitHub runs five of an account: the parts, ``changed`` and build.yml."""
+    assert sum(leg.shards for leg in mod.LEGS if "macos" in leg.system) + 2 <= 5
 
 
 def test_the_last_job_waits_for_all_others_and_reads_each_result() -> None:
     """``decide`` and ``labels`` may fail or be skipped: the tests then run.
-    ``always()`` would leave a failed check for a run that a newer one cancels."""
+    ``always()`` would leave a failed check for a run that a newer one cancels.
+    ``changed`` is an early sign, not waited for: ``test`` runs the same files."""
     jobs = _jobs()
+    jobs.pop("changed")
     last = jobs["complete"]
     assert sorted(last["needs"]) == sorted(set(jobs) - {"complete"})
     assert last["if"].startswith("${{ !cancelled() && (")
@@ -253,6 +261,16 @@ def test_the_last_job_waits_for_all_others_and_reads_each_result() -> None:
     results = last["steps"][0]["env"]["RESULTS"]
     for name in set(jobs) - {"complete", "decide", "labels"}:
         assert f"{name}=" in results and f"needs.{name}.result" in results
+
+
+def test_a_skipped_last_job_has_another_name() -> None:
+    """GitHub counts a skipped check as passed. The name is the full one in the
+    very case the job runs in."""
+    last = _jobs()["complete"]
+    ran = last["if"].removeprefix("${{ !cancelled() && ").removesuffix(" }}")
+    assert last["name"] == (
+        "${{ " + ran + " && 'All tests ran and passed' || 'Not run for this label' }}"
+    )
 
 
 def test_the_workflow_and_the_check_name_the_record_alike(tmp_path: Path) -> None:
@@ -278,6 +296,73 @@ def test_the_workflow_and_the_check_name_the_record_alike(tmp_path: Path) -> Non
         assert "overwrite" not in upload
 
 
+@pytest.fixture(name="times")
+def _times(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    path = tmp_path / "times.json"
+    path.write_text('{"": 0.1, "test_dear.py": 590, "a/test_b.py": 20}')
+    monkeypatch.setattr(mod, "TIMES", path)
+
+
+@pytest.mark.usefixtures("times")
+@pytest.mark.parametrize(
+    ("names", "chosen", "left"),
+    [
+        (["tests/test_dear.py", "tests/new/test_c.py"], [1, 0], []),
+        (["tests/a/test_b.py", "tests/test_dear.py"], [0], [1]),
+        (["src/pitloom/x.py", "tests/_shared.py", "tests/conftest.py", ""], [], []),
+        (["tests/test_a b.py", "tests/test_$(x).py", "tests/test_a\n.py"], [], []),
+        (
+            ["x/tests/test_a.py", "tests/../test_a.py.txt", "tests/test_\u00e9.py"],
+            [],
+            [],
+        ),
+    ],
+    ids=["fits", "over-the-cap", "no-test-file", "unsafe", "elsewhere"],
+)
+def test_the_changed_test_files_that_run_first(
+    names: list[str], chosen: list[int], left: list[int]
+) -> None:
+    assert mod.first_to_run(names) == (
+        [names[n] for n in chosen],
+        [names[n] for n in left],
+    )
+
+
+@pytest.mark.usefixtures("times")
+def test_the_changed_files_are_those_of_the_merge(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Against the base, a deleted file left out."""
+    repo = tmp_path / "repo"
+    (repo / "tests").mkdir(parents=True)
+
+    def git(*args: str) -> None:
+        names = ("-c", "user.name=t", "-c", "user.email=t@example.org")
+        command = ["git", *names, "-c", "commit.gpgsign=false", *args]
+        subprocess.run(command, cwd=repo, check=True, capture_output=True)
+
+    def commit(**files: str | None) -> None:
+        for name, text in files.items():
+            path = repo / "tests" / f"{name}.py"
+            if text is None:
+                path.unlink()
+            else:
+                path.write_text(text)
+        git("add", "-A")
+        git("commit", "-qm", "x")
+
+    git("init", "-q", "-b", "main")
+    commit(test_old="1", test_gone="1", test_kept="1")
+    git("switch", "-qc", "topic")
+    commit(test_old="2", test_gone=None, test_new="1")
+    git("switch", "-q", "main")
+    commit(test_of_main="1")
+    git("merge", "-q", "--no-ff", "-m", "m", "topic")
+    monkeypatch.setattr(mod, "ROOT", repo)
+    assert mod.main(["changed"]) == 0
+    assert capsys.readouterr().out == "changed=tests/test_new.py tests/test_old.py\n"
+
+
 def test_times_are_added_up_by_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -297,3 +382,15 @@ def test_times_are_added_up_by_file(
     assert mod.main(["times", str(report)]) == 0
     written = json.loads((tmp_path / "times.json").read_bytes())
     assert written == {"": 1.5, "test_changelog.py": 7}
+
+
+def test_times_of_several_runs_are_the_median(tmp_path: Path) -> None:
+    """The parts of three runs: of each file the middle run counts, also where
+    the slow machine had another part. Two tests share the time of a file."""
+    reports = []
+    for run, (long, short) in enumerate([(40, 1), (20, 4), (10, 2)]):
+        for name, seconds in (("test_changelog", long), ("test_suite_parts", short)):
+            case = f'<testcase classname="tests.{name}" name="x" time="{seconds / 2}"/>'
+            reports.append(tmp_path / f"{run}-{name}.xml")
+            reports[-1].write_text(f"<testsuites>{case * 2}</testsuites>", "utf-8")
+    assert mod.times_of(reports) == {"": 1.0, "test_changelog.py": 20}
