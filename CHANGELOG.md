@@ -22,6 +22,11 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- A `setup.py` over 1 MiB is not read (`[over-cap]`): an error where it alone can name
+  the project, else a `WARNING:` ([#0000])
+
 ## [0.26.1] - 2027-01-01
 
 ### Added
@@ -1180,6 +1185,7 @@ and this project adheres to
 [#1064]: https://github.com/bact/pitloom/pull/1064
 [#1065]: https://github.com/bact/pitloom/pull/1065
 [#1067]: https://github.com/bact/pitloom/pull/1067
+[#0000]: https://github.com/bact/pitloom/pull/0000
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063
 [#1053]: https://github.com/bact/pitloom/pull/1053

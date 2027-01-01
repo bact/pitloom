@@ -38,6 +38,7 @@ from typing import Any, Final, NamedTuple
 from pitloom._toml_io import load_toml_file
 from pitloom.core.discovery_limit import first_in_run
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.project_file import read_project_file
 from pitloom.core.setup_cfg_length import long_space_cap
 from pitloom.extract.project._setup_cfg_values import cfg_list_items
 from pitloom.extract.project._setup_literal import setup_literal
@@ -122,7 +123,7 @@ def _from_setup_py(project_dir: Path) -> _Keywords:
     try:
         if not is_input_file(path):
             return _Keywords()
-        tree: ast.Module = parse_source(path.read_bytes(), "setup.py")
+        tree: ast.Module = parse_source(read_project_file(path), "setup.py")
         calls = [_call_keywords(call) for call in setup_calls(tree)]
         if not calls:
             return _ALL_UNKNOWN
