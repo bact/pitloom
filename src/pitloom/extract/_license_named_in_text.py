@@ -23,15 +23,12 @@ from pitloom.extract._license_notice import (
     listed_name,
     without_copyright_lines,
 )
+from pitloom.extract._license_own_name import ID, ids_of, with_own_names
 from pitloom.extract._license_text_match import ask_detector
 from pitloom.extract._license_value_names import names_one_of
 
-__all__ = ["ids_of", "names_one_of_licences"]
+__all__ = ["names_one_of_licences"]
 
-#: An SPDX id, with its letters, digits, ``-``, ``.`` and ``+``, whole.
-_ID: Final = re.compile(r"[A-Za-z0-9](?:[\w.+-]*[A-Za-z0-9+])?")
-#: The operators of an expression, which are no ids.
-_OPERATORS: Final = frozenset("and or with".split())
 #: Where a part of a sentence ends, and what stands before the name of a licence in it.
 _PART: Final = re.compile(r"[\n,;:()]|\.(?=\s|$)")
 _BEFORE_NAME: Final = re.compile(
@@ -45,9 +42,10 @@ _MOST_PARTS: Final = 50
 _SENTENCE: Final = re.compile(
     r";|(?<!\bv)(?<!\bver)[.!?](?=\s|$)|\n\s*\n", re.IGNORECASE
 )
-#: What denies, anywhere in a sentence (``the licence is no longer MIT``).
+#: What denies, anywhere in a sentence (``the licence is no longer MIT``), but for a
+#: word in an id (``MPL-2.0-no-copyleft-exception``).
 _DENIES: Final = re.compile(
-    r"\b(?:cannot|except|neither|never|no|nor|not|unlike|without)\b|n't\b",
+    r"(?<![^\W_]-)\b(?:cannot|except|neither|never|no|nor|not|unlike|without)\b|n't\b",
     re.IGNORECASE,
 )
 _WORD: Final = re.compile(r"[a-z]+?(?=v?\d)|[a-z]+|\d+")
@@ -79,12 +77,6 @@ _VERSION_TOLD: Final = re.compile(
     r"(?:\s{1,9}\([a-z]{1,5}\))?,?\s{1,9}(?:version|ver\b\.?|v\.)\s{0,9}(?=\d)",
     re.IGNORECASE,
 )
-
-
-def ids_of(licences: Sequence[str]) -> set[str]:
-    """The ids that the expressions *licences* hold."""
-    words = {one for licence in licences for one in _ID.findall(licence)}
-    return {one for one in words if one.casefold() not in _OPERATORS}
 
 
 def _named_in_use(text: str, licences: Sequence[str], ids: Collection[str]) -> bool:
@@ -154,16 +146,6 @@ def _is_told_apart(licence_id: str, name: ListedName | None, sentence: str) -> b
     )
 
 
-def _with_ids_that_deny(text: str, listed: dict[str, ListedName | None]) -> str:
-    """*text* with each of the names *listed* that has a word that denies
-    (``MIT No Attribution``) as its id, which has none."""
-    for one, name in listed.items():
-        if name is not None and _DENIES.search(name.stem):
-            words = r"\W{1,40}".join(map(re.escape, name.stem.split()))
-            text = re.sub(rf"\b{words}\b", one, text, flags=re.IGNORECASE)
-    return text
-
-
 def names_one_of_licences(text: str, licences: Sequence[str]) -> bool:
     """Whether *text* names one of *licences*, or of the ids of an expression: it is
     a name of it, or has its id or its name among other words, or a name in use. A
@@ -174,7 +156,7 @@ def names_one_of_licences(text: str, licences: Sequence[str]) -> bool:
         declared=True,
     )
     listed = listed or dict.fromkeys(ids_of(licences))
-    text = _with_ids_that_deny(with_creative_commons_ids(text), listed)
+    text = with_creative_commons_ids(with_own_names(text, licences))
     sentences = _SENTENCE.split(_VERSION_TOLD.sub(" v", text))
     said = [one for one in sentences if not _DENIES.search(one)]
     words = list(dict.fromkeys(map(_words_of, said)))
@@ -189,7 +171,7 @@ def names_one_of_licences(text: str, licences: Sequence[str]) -> bool:
     stems = [name.stem for name in names.values() if name is not None]
     return (
         names_one_of(text, licences)
-        or not names.keys().isdisjoint(_ID.findall(beside))
+        or not names.keys().isdisjoint(ID.findall(beside))
         or any(f" {stem} " in sentence for stem in stems for sentence in words)
         or _named_in_use(beside, sorted(names), names)
     )

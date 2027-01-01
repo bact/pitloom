@@ -28,6 +28,14 @@ _NOTICE_GPL2 = (
 
 #: The licence, and texts that name it.
 _NAMES: list[tuple[str, str]] = [
+    # the name in the licence list, with words that deny or limit, whole
+    ("CC-BY-3.0-AT", "Under Creative Commons Attribution 3.0 Austria. Ask Ann."),
+    ("CC-BY-NC-4.0", "Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)"),
+    (
+        "MPL-2.0-no-copyleft-exception",
+        "Under the Mozilla Public\n * License 2.0 (no copyleft exception). Ask.",
+    ),
+    ("BSD-3-Clause-No-Nuclear-License", "BSD 3-Clause No Nuclear License. Ask Ann."),
     ("MIT-0", "Licensed under the MIT No Attribution license. Ask Ann."),
     ("CC-BY-NC-4.0", "Under Creative Commons Attribution Non Commercial 4.0. Ask."),
     ("PolyForm-Noncommercial-1.0.0", "PolyForm Noncommercial License 1.0.0. Ask."),
@@ -92,6 +100,8 @@ _NAMES: list[tuple[str, str]] = [
 ]
 #: The licence, and texts that deny it, or name another or another version of it.
 _NAMES_ANOTHER: list[tuple[str, str]] = [
+    ("MIT-0", "Licensed under the MIT License. Ask Ann."),
+    ("CC-BY-4.0", "Attribution-NonCommercial 4.0 International"),
     ("MIT", "Licensed under the MIT No Attribution license."),
     ("MIT-0", "This is no longer under the MIT No Attribution license."),
     ("Zlib", "Released under the libpng license."),

@@ -40,6 +40,7 @@ from pitloom.extract._license_gnu_names import (
 )
 from pitloom.extract._license_limits import is_unread_script
 from pitloom.extract._license_notice import holds_condition, is_plain_notice
+from pitloom.extract._license_own_name import with_own_names
 from pitloom.extract._license_relation import relate
 from pitloom.extract._license_statement import (
     LicenseStatement,
@@ -166,7 +167,8 @@ _LIMITED: Final = re.compile(
 )
 #: What denies a licence (``not MIT``), not its later versions (``v3, never later``).
 _DENIES: Final = re.compile(
-    r"\b(?:except|unlike)\b|\b(?:never|no|not)\b(?!.*\b(?:higher|later|newer)\b)",
+    r"\b(?:except|unlike)\b"
+    r"|(?<![^\W_]-)\b(?:never|no|not)\b(?!.*\b(?:higher|later|newer)\b)",
     re.IGNORECASE,
 )
 _URL: Final = re.compile(r"\w+://[^\s()<>\[\]\"']+")
@@ -344,7 +346,8 @@ def _is_named_by(name: str, found: str) -> bool:
     return (
         licences_agree(name, found)
         or licences_agree(plain, found)
-        or spelling(name) == spelling(_VERSION.sub("", found))
+        # the 0 of MIT-0 is no version: MIT is another licence
+        or (found != "MIT-0" and spelling(name) == spelling(_VERSION.sub("", found)))
         or _has_listed_name(name, found)
     )
 
@@ -376,7 +379,7 @@ def names_one_of(text: str, found: Sequence[str]) -> bool:
     """Whether *text*, a value or a line, is a name of one of the licences
     *found*, or the URL of its page, with words that name none beside it or not
     (``MIT License (see LICENSE)``)."""
-    text = _plain(text)
+    text = _plain(with_own_names(text, found))
     gnu = _gnu_licence(text)
     if gnu is not None:
         return any(licences_agree(gnu, one) for one in found)
@@ -403,7 +406,7 @@ def states_another_licence(
     the files, or a page of a licence found, else it is of another."""
     if not found or names_no_licence_value(text) or read_value(text).expression:
         return False
-    text = _plain(text)
+    text = _plain(with_own_names(text, found))
     if _gnu_licence(text) is not None:
         return not names_one_of(text, found)
     if _is_beyond(text, found):

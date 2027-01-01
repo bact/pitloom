@@ -48,6 +48,9 @@ _EITHER = "This software is made available under the terms of *either* of {}."
 _FILES = ("LICENSE.APACHE", "LICENSE.MIT")
 
 _BY_NC = "Creative Commons Attribution-NonCommercial"
+_POLYFORM = (
+    "PolyForm Noncommercial\nhttps://polyformproject.org/licenses/noncommercial/1.0.0"
+)
 _IN_USE = [
     ("Copyright (c) 2020 Ann\n\nReleased under the BSD license.", ["BSD-3-Clause"]),
     ("This project is BSD licensed.", ["BSD-3-Clause"]),
@@ -184,6 +187,7 @@ def test_words_that_restrict_nothing(text: str) -> None:
         (f"Under {_BY_NC} 4.0 or MIT.", ["MIT"], [], False),
         ("PolyForm Noncommercial.", ["PolyForm-Noncommercial-1.0.0"], [], True),
         ("PolyForm Noncommercial, or MIT.", ["MIT"], [], False),
+        (_POLYFORM, ["PolyForm-Noncommercial-1.0.0"], [], True),
     ],
 )
 def test_what_tells_the_licence_stated_beside_it(

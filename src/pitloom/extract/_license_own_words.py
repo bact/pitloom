@@ -26,8 +26,9 @@ from pitloom.core.license_text_ref import is_plain_text
 from pitloom.extract._license_creative_commons import with_creative_commons_ids
 from pitloom.extract._license_file_name import is_licence_file_name
 from pitloom.extract._license_limits import restricts
-from pitloom.extract._license_named_in_text import ids_of, names_one_of_licences
+from pitloom.extract._license_named_in_text import names_one_of_licences
 from pitloom.extract._license_notice import without_copyright_lines
+from pitloom.extract._license_own_name import ids_of, with_own_names
 from pitloom.extract._license_root_read import RootRead
 from pitloom.extract._license_statement import NO_MATCH, NOT_READ
 from pitloom.extract._license_unread import is_licence_file
@@ -57,10 +58,11 @@ _RESERVED: Final = re.compile(r"all rights reserved\W*", re.IGNORECASE)
 #: The id of a custom licence, not one that is made of a text.
 _CUSTOM: Final = re.compile(r"LicenseRef-(?!loom-)|DocumentRef-", re.IGNORECASE)
 #: The id of a licence whose name has ``NonCommercial``, and such a name that is not
-#: of Creative Commons: no limit but the licence's own.
+#: of Creative Commons, or the page of it: no limit but the licence's own.
 _NON_COMMERCIAL: Final = re.compile(r"-(?:NC|Noncommercial)\b", re.IGNORECASE)
 _POLYFORM: Final = re.compile(
-    r"\bpolyform[\s*#/>-]{1,40}non[\s-]?commercial\b", re.IGNORECASE
+    r"\bpolyform(?:[\s*#/>-]{1,40}|project\.org/licenses/)non[\s-]?commercial\b",
+    re.IGNORECASE,
 )
 #: A name or a path of a file, with the full stop of a sentence.
 _PATH: Final = re.compile(r"[\w./-]+")
@@ -151,9 +153,9 @@ def tells_licence_beside(
     """Whether *text*, a licence file in words of its own, leaves the *licences*
     stated beside it as they are, the licence files *paths* read as one of them:
     see the module's docstring."""
-    said = text
+    said = with_own_names(text, licences)
     if any(_NON_COMMERCIAL.search(one) for one in ids_of(licences)):
-        said = _POLYFORM.sub("", with_creative_commons_ids(text))
+        said = _POLYFORM.sub("", with_creative_commons_ids(said))
     if restricts(said):
         return False
     return (

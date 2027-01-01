@@ -298,8 +298,8 @@ entries are in
   License` beside `MIT`; `Licensed under the Apache License 2.0 with the Commons
   Clause.` beside `Apache-2.0` (the clause waits, as above); `MIT, free for
   non-profit use`; `Apache-2.0 WITH LLVM-exception. Ask.` beside `Apache-2.0`.
-  Lost though named: `(c) 2019, Ann. BSD-licensed.`; the names of
-  `MPL-2.0-no-copyleft-exception` and `BSD-3-Clause-No-Nuclear-License`.
+  A variant too: `MIT Festival Variant` beside `MIT`, `Creative Commons Attribution
+  3.0 Austria` beside `CC-BY-3.0`. Lost though named: `(c) 2019, Ann. BSD-licensed.`
   *Found 2026-12-31.*
 - [ ] **"Or later" said of something else leaves a GNU licence open (low).** `GNU GPL v3
   for the newer files` beside the text: none concluded. *Found 2026-12-31.*

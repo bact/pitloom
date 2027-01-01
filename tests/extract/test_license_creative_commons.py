@@ -60,6 +60,13 @@ def test_a_spelling_names_one_licence_of_the_family(licence: str) -> None:
         ("a copy (cc) by Ann", "a copy (cc) by Ann"),
         ("CC BY-Acme", "CC-BY-Acme"),
         ("CC0 1.0", "CC0 1.0"),
+        ("CC BY 4", "CC-BY-4.0"),
+        ("CC BY-SA 4.0 Deed", "CC-BY-SA-4.0"),
+        (f"{_CC} Attribution 4.0 International Public License", "CC-BY-4.0 License"),
+        (f"{_CC} License Attribution-ShareAlike (CC BY-SA) 4.0", "CC-BY-SA-4.0"),
+        ("Attribution-ShareAlike, by Ann", "CC-BY-SA, by Ann"),
+        ("Attribution to Ann", "Attribution to Ann"),
+        ("MIT No Attribution 4.0", "MIT No Attribution 4.0"),
         (f"{_CC} CC0 1.0 Universal", "CC0 1.0 Universal"),
         (f"{_CC} Attribution-No Derivative Works 3.0", "CC-BY-ND-3.0"),
         (

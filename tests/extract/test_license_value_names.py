@@ -268,3 +268,20 @@ def test_a_name_is_compared_without_its_last_word_license(text: str, name: str) 
 
 def test_with_no_licence_found_there_is_none_to_differ_from() -> None:
     assert not states_another_licence("llama3", [], ["LICENSE"])
+
+
+@pytest.mark.parametrize(
+    ("text", "licence"),
+    [
+        ("Creative Commons Attribution 3.0 Austria (see LICENSE)", "CC-BY-3.0-AT"),
+        ("The BSD 3-Clause No Nuclear License", "BSD-3-Clause-No-Nuclear-License"),
+        (
+            "Mozilla Public Licence 2.0 (no copyleft exception)",
+            "MPL-2.0-no-copyleft-exception",
+        ),
+    ],
+)
+def test_no_word_of_the_listed_name_denies(text: str, licence: str) -> None:
+    assert names_one_of(text, [licence])
+    assert not states_another_licence(text, [licence], ["LICENSE"])
+    assert not names_one_of(text, ["MIT"])
