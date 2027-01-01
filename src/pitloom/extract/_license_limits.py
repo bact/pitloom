@@ -38,7 +38,7 @@ _RESTRICTING: Final = re.compile(
     rf"|{_KIND}(?: \w+){{0,3}} only|{_KIND}(?: \w+)? {_FOR}"
     r"|without (?:\w+ ){0,4}(?:agreement|approval|consent|permission)"
     r"|(?<!without )(?<!without any )(?:additional|extra|further|other|special)"
-    r" (?:conditions|restrictions|terms)"
+    r" (?:use )?(?:conditions|restrictions|terms)"
     r"|resell|resale|rental|proprietary|confidential|commercial licen[cs]e"
     r")\b"
 )

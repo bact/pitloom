@@ -188,6 +188,28 @@ def test_own_words_beside_other_files(
     assert _lines(caplog) == lines
 
 
+@pytest.mark.parametrize(
+    ("stated", "text", "line"),
+    [
+        ("AGPL-3.0-only", b"Released under the AGPLv3.\n", _NAMES),
+        ("CC-BY-SA-4.0", b"Under CC BY-SA 4.0. Ask Ann.\n", _NAMES),
+        ("MIT", b"Copyright (c) 2020 MIT\n", _NONE),
+    ],
+)
+def test_the_line_of_a_file_that_names_the_licence_concluded(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    stated: str,
+    text: bytes,
+    line: str,
+) -> None:
+    sources = Sources(f'license = "{stated}"\n', "", {"LICENSE": text})
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        found = said(ROUTES["directory"](tmp_path, sources))
+    assert found.concluded == [stated]
+    assert _lines(caplog) == {"LICENSE": line}
+
+
 @pytest.mark.parametrize("route", ["directory", "hook", "sdist"])
 @pytest.mark.parametrize(
     ("value", "stays"),

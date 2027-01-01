@@ -84,6 +84,7 @@ _IN_USE = [
         "No use without the prior written consent of Acme.",
         "Additional terms apply.",
         "With other restrictions.",
+        "With additional use restrictions.",
         "No resale.",
         "Rental needs a licence.",
         "A commercial license is needed at work.",

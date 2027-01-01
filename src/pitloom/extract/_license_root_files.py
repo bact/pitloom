@@ -31,8 +31,10 @@ from pitloom.extract._license_detect import member_file
 from pitloom.extract._license_file_name import (
     holds_the_licence,
 )
+from pitloom.extract._license_named_in_text import names_one_of_licences
 from pitloom.extract._license_own_words import (
     is_in_own_words,
+    is_notice_alone,
     is_own_text,
     say_own_words,
 )
@@ -319,8 +321,9 @@ def _say_no_licence(read: RootRead, given: Outcome, once: str) -> None:
         say_summary(log, LICENSE_FILE_NOT_TEXT, once=once, file=file)
     elif beside is not None:
         say_own_words(file, once, beside, is_open=leaves_open(read, given))
-    elif names_a_licence(read.text) and (
-        given.concluded is not None or read.package is not None
+    elif _names_what_is_concluded(read.text, given) or (
+        names_a_licence(read.text)
+        and (given.concluded is not None or read.package is not None)
     ):
         # of a dependency, another source may be asked yet
         once += "|names"
@@ -330,6 +333,16 @@ def _say_no_licence(read: RootRead, given: Outcome, once: str) -> None:
         say_summary(log, LICENSE_FILE_NAMES_LICENSES_OPEN, once=once, file=file)
     else:
         say_summary(log, LICENSE_FILE_NO_LICENSE, once=once, file=file)
+
+
+def _names_what_is_concluded(text: str, given: Outcome) -> bool:
+    """Whether *text*, in words of its own, names the licence concluded, in any of
+    the spellings that keep it so (``CC BY-SA 4.0``, ``AGPLv3``)."""
+    return (
+        given.concluded is not None
+        and not is_notice_alone(text)
+        and names_one_of_licences(text, [given.concluded])
+    )
 
 
 def leaves_open(read: RootRead, given: Outcome) -> bool:

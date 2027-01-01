@@ -303,6 +303,13 @@ entries are in
   `governed by a BSD-style license`; the notice of `LPPL-1.3c` (`or any later version`);
   a value `MIT, no warranty` or `MIT License 2020`; GFDL names with `no invariants`.
   *Found 2026-12-31.*
+- [ ] **Six rarer forms of a file in its own words (low).** Lost though harmless:
+  `CC-BY-NC 4.0 ... may be used for non-commercial purposes` beside that licence, and
+  the value `CC-BY-NC 4.0 (non-commercial)`. Kept though not named: `not associated
+  with MIT License`, `Creative Commons License` alone beside `CC-BY-4.0`, `subject to
+  the Model License. See LICENSE-CODE.` beside an MIT `LICENSE-CODE`. `Free for
+  non-commercial use` as a value beside an MIT file is passed over in a project, and
+  differs for a model. *Found 2027-01-01, review.*
 - [ ] **"Or later" said of something else leaves a GNU licence open (low).** `GNU GPL v3
   for the newer files` beside the text: none concluded. *Found 2026-12-31.*
 - [ ] **A model's licence name with a word for "licence" or "see" in another script

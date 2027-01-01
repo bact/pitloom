@@ -48,13 +48,15 @@ _DENIES: Final = re.compile(
     r"(?<![^\W_]-)\b(?:cannot|except|neither|never|no|nor|not|unlike|without)\b|n't\b",
     re.IGNORECASE,
 )
-#: What is denied in a notice and is no licence: a warranty, or what is noted.
+#: What is denied in a notice and is no licence: a warranty, or what is noted; and
+#: another licence that is only said to go with it.
 _DISCLAIMS: Final = re.compile(
     r"(?<![\w-])(?:with(?:out)?\s{1,9})?(?:absolutely\s{1,9})?(?:(?:any|no|not)\s{1,9})?"
     r"(?:implied\s{1,9})?warrant(?:y|ies)\b"
     r"|\bexcept\s{1,9}(?:as|when|where)\s{1,9}(?:otherwise\s{1,9})?"
     r"(?:indicated|noted|specified|stated)\b"
-    r"|\b(?:in\s{1,9}no\s{1,9}way|not)\s{1,9}(?:affiliated|associated|endorsed)\b",
+    r"|\b(?:in\s{1,9}no\s{1,9}way|not)\s{1,9}(?:affiliated|associated|endorsed)\b"
+    r"|\bcompatible\s{1,9}with\b[^.;\n]{0,200}",
     re.IGNORECASE,
 )
 _WORD: Final = re.compile(r"[a-z]+?(?=v?\d)|[a-z]+|\d+")
@@ -77,6 +79,9 @@ _VERSION_AFTER: Final = (
 #: The variant of a GNU licence, in so many characters after its name.
 _AFTER_CHARACTERS: Final = 120
 _LATER: Final = re.compile(r" or (?:at your option )?(?:any )?(?:higher|later|newer)\b")
+#: The signs for it, after the version (``v2+``, ``2 plus``) or before (``>= 2``).
+_SIGN_AFTER: Final = re.compile(r"(?<=\d)\s{0,2}(?:\+(?![\w+])|plus\b)")
+_SIGN_BEFORE: Final = re.compile(r">=\s{0,3}v?(\d{1,4}(?:\.\d{1,4}){0,3})(?![\d.]*\d)")
 _ABBREVIATED: Final = re.compile(r"(AGPL|EUPL|GPL|LGPL)-(\d\.\d)", re.IGNORECASE)
 _ONLY: Final = re.compile(r" only\b")
 #: A count of clauses, or the word that is used for it.
@@ -105,8 +110,11 @@ def _named_in_use(text: str, licences: Sequence[str], ids: Collection[str]) -> b
 
 
 def _words_of(text: str) -> str:
-    """The words and numbers of *text*, as the licence list spells them."""
-    words = (_LISTED.get(word, word) for word in _WORD.findall(text.lower()))
+    """The words and numbers of *text*, as the licence list spells them, the signs for
+    *or later* in words."""
+    text = _SIGN_BEFORE.sub(r"\1 or later", text.lower())
+    text = _SIGN_AFTER.sub(" or later ", text)
+    words = (_LISTED.get(word, word) for word in _WORD.findall(text))
     return f" {' '.join(words)} "
 
 
