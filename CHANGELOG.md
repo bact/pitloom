@@ -26,6 +26,8 @@ and this project adheres to
 
 - A `setup.py` over 1 MiB is not read (`[over-cap]`): an error where it alone can name
   the project, else a `WARNING:` ([#1074])
+- A large packaged file is read in pieces, not held whole: 124 MB of memory for one
+  of 400 MB, before 505 MB ([#000])
 
 ### Fixed
 
