@@ -109,8 +109,13 @@ def test_a_bad_source_date_epoch_fails_whatever_else_dates_the_entry(
 
 
 def test_update_record_lines_empty_rows() -> None:
-    """Test update_record_lines skips empty rows in RECORD string."""
-    raw_record = "pkg/__init__.py,sha256=abc,10\n\n\npkg-1.0.dist-info/RECORD,,\n"
+    """Test update_record_lines skips empty rows of RECORD."""
+    raw_record = [
+        ["pkg/__init__.py", "sha256=abc", "10"],
+        [],
+        [],
+        ["pkg-1.0.dist-info/RECORD", "", ""],
+    ]
     updated = update_record_lines(
         raw_record,
         "pkg-1.0.dist-info/sboms/pkg.spdx3.json",
