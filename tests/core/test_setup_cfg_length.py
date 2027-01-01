@@ -258,6 +258,29 @@ def test_a_value_is_made_once() -> None:
     assert not cfg.overlong
 
 
+@pytest.mark.parametrize(
+    "keys",
+    [["over"] * 40, [f"k{n}" for n in range(40)]],
+    ids=["itself", "references"],
+)
+def test_a_value_over_the_cap_is_followed_once(keys: list[str]) -> None:
+    """However often it is asked for, or other values refer to it."""
+    cfg = SetupCfgParser()
+    cfg.read_string(
+        f"[s]\nlong = {'x' * 40_000}\nover = %(long)s%(long)s\nlast = %(long)s\n"
+        + "".join(f"k{n} = %(over)s\n" for n in range(40))
+    )
+    assert [value_in_cap(cfg, "s", key) for key in keys] == [None] * len(keys)
+    assert value_in_cap(cfg, "s", "last") is not None
+
+
+def test_a_name_stands_for_another_text_in_each_section() -> None:
+    text = "".join(f"[{s}]\nm = {s}\nn = %(m)s\nv = %(n)s\n" for s in "ab")
+    cfg = SetupCfgParser()
+    cfg.read_string(text)
+    assert [value_in_cap(cfg, section, "v") for section in "ab"] == ["a", "b"]
+
+
 _OVER = f"l = {'x' * 40_000}\ndescription = %(l)s%(l)s\nsummary = short\n"
 
 
@@ -430,6 +453,16 @@ def test_a_line_names_the_cap_that_was_reached(
     assert "[options.extras_require] Bad held as not stated" in of_value
     assert f"the {FILE_CHARACTERS}-character setup-cfg-interpolation-total" in of_file
     assert "[options.extras_require] Extra15 and 2 more held as not" in of_file
+
+
+@pytest.mark.parametrize("less", [0, 1], ids=["as-much", "less"])
+def test_the_cap_of_the_file_is_named_where_it_leaves_less(less: int) -> None:
+    cfg = SetupCfgParser()
+    half = "x" * (VALUE_CHARACTERS // 2 + 1)
+    cfg.read_string(f"[s]\nhalf = {half}\nv = %(half)s%(half)s\n")
+    cfg.left["options"] = VALUE_CHARACTERS - less
+    assert value_in_cap(cfg, "s", "v") is None
+    assert ("-total cap" in cfg.overlong["s", "v"].reason) is bool(less)
 
 
 def test_the_guard_of_setuptools_names_the_cap_reached(

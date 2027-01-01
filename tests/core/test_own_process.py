@@ -32,6 +32,7 @@ from pitloom.core.clone_mark import (
     in_remote_clone,
     reading_remote_clone,
     remote_clone_root,
+    remote_clone_url,
 )
 from pitloom.core.discovery_limit import say_over_limit
 from pitloom.core.internal_error import InternalError
@@ -70,17 +71,19 @@ def told(argument: Mapping[str, Any]) -> list[Any]:
     log_once(log, logging.INFO, "key", "said once")
     logging.getLogger("other").warning("a library's")
     print("on stdout")
-    return [os.getpid(), in_remote_clone(), remote_clone_root(), os.getcwd()]
+    clone = [in_remote_clone(), remote_clone_root(), remote_clone_url()]
+    return [os.getpid(), *clone, os.getcwd()]
 
 
 @pytest.mark.uncoded_output("said once")
 def test_records_marks_and_what_is_said_once_cross_the_two(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    with caplog.at_level(logging.INFO), reading_remote_clone(str(tmp_path)):
-        pid, in_clone, root, cwd = _call("told", x="é")
+    given = "https://example.org/r"
+    with caplog.at_level(logging.INFO), reading_remote_clone(str(tmp_path), url=given):
+        pid, in_clone, root, url, cwd = _call("told", x="é")
         _call("told", x="2")
-    assert pid != os.getpid() and in_clone and cwd == os.getcwd()
+    assert pid != os.getpid() and in_clone and cwd == os.getcwd() and url == given
     assert root is not None and os.path.samefile(root, tmp_path)
     said = [(r.name, r.levelno, r.getMessage()) for r in caplog.records]
     assert said == [
@@ -217,6 +220,11 @@ def test_an_answer_that_is_too_large_is_none(monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setattr(own_process, "_MAX_ANSWER_BYTES", 1000)
     with pytest.raises(ProcessEndedError, match="too large"):
         _call("big")
+    # It may have ended by itself, all written, before it was stopped.
+    done = bounded_run.Captured(0, None, b"", 0)
+    monkeypatch.setattr(own_process, "_run", lambda *_args: done)
+    with pytest.raises(ProcessEndedError, match="too large"):
+        _call("big")
 
 
 @pytest.mark.parametrize(
@@ -288,6 +296,15 @@ def test_all_of_a_projects_output_is_written(
     assert "50%\r100%\n" in err
 
 
+def test_the_last_of_a_librarys_output_is_kept(
+    caplog: pytest.LogCaptureFixture, tmp_path: Path
+) -> None:
+    """Where a fault says what it was."""
+    with caplog.at_level(logging.DEBUG, logger="pitloom"):
+        _call("writes_much", mark=str(tmp_path / "mark"), then="ends")
+    assert "line 05999" in caplog.text and "line 00000" not in caplog.text
+
+
 class _Closed(io.StringIO):
     def write(self, _text: str, /) -> int:
         raise BrokenPipeError
@@ -323,15 +340,24 @@ def _utf8(_do_setlocale: bool = True) -> str:
 
 
 @pytest.mark.parametrize(
-    ("system", "locale_name", "given"),
-    [("posix", "C", "C"), ("posix", "C.UTF-8", None), ("nt", "C", None)],
-    ids=["C", "other", "windows"],
+    ("system", "locale_name", "stated", "given"),
+    [
+        ("posix", "C", "", "C"),
+        ("posix", "C", "xx_XX.UTF-8", "xx_XX.UTF-8"),  # one not installed
+        ("posix", "C.UTF-8", "", ""),
+        ("nt", "C", "", ""),
+    ],
+    ids=["C", "stated", "other", "windows"],
 )
 def test_only_a_c_locale_that_names_files_is_passed_on(
-    monkeypatch: pytest.MonkeyPatch, system: str, locale_name: str, given: str | None
+    monkeypatch: pytest.MonkeyPatch,
+    system: str,
+    locale_name: str,
+    stated: str,
+    given: str,
 ) -> None:
     """On Windows it would only reach the programs the project's code starts."""
-    monkeypatch.delenv("LC_ALL", raising=False)
+    monkeypatch.setenv("LC_ALL", stated)
     here = SimpleNamespace(name=system, environ=os.environ)
     kept = SimpleNamespace(LC_CTYPE=0, setlocale=lambda _category: locale_name)
     monkeypatch.setattr(own_process, "os", here)

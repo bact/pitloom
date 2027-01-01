@@ -383,7 +383,11 @@ def test_a_search_with_no_answer_of_its_process(
     [({"version": "1.2"}, "1.2", 0), (TooLongError(stopped=True), None, 1)],
     ids=["found", "stopped"],
 )
-@pytest.mark.parametrize("quiet", [(False, True), (True, False)], ids=["loud", "quiet"])
+@pytest.mark.parametrize(
+    "quiet",
+    [(False, True), (True, False), (False, False)],
+    ids=["loud-first", "quiet-first", "loud"],
+)
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def test_one_search_in_a_run(
     answer: Any,
@@ -395,7 +399,7 @@ def test_one_search_in_a_run(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A second read of a run takes the first's answer, and the line is said by
-    the read that is not quiet."""
+    the first read that is not quiet."""
     calls: list[object] = []
 
     def answers(*args: object, **_options: object) -> Any:
@@ -411,6 +415,13 @@ def test_one_search_in_a_run(
     assert versions == [version, version]
     assert len(calls) == 1
     assert len(caplog.records) == lines
+
+
+def test_a_file_changed_in_a_run_is_searched_anew(tmp_path: Path) -> None:
+    with discovery_limit.one_run():
+        assert _read(_project(tmp_path, _OWN)).version == "1.2"
+        (tmp_path / "d" / "v.py").write_bytes(b"V = '1.3'\n")
+        assert _read(tmp_path).version == "1.3"
 
 
 @pytest.mark.parametrize(

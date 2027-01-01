@@ -24,7 +24,26 @@ from pitloom.extract.project import _pdm_version_process, pdm
 _LOG = logging.getLogger("pitloom.tests.pdm")
 
 
-@pytest.mark.parametrize("quiet", [(False, True), (True, False)], ids=["loud", "quiet"])
+def _resolve(root: Path, settings: dict[str, Any], quiet: bool) -> str:
+    try:
+        return _pdm_version_process.resolved_once(
+            _LOG,
+            root,
+            "file",
+            settings,
+            ProjectCode.UNUSED,
+            over_limit="version not recorded",
+            quiet=quiet,
+        )[0]
+    except discovery_limit.DiscoveryTimeoutError:
+        return "stopped"
+
+
+@pytest.mark.parametrize(
+    "quiet",
+    [(False, True), (True, False), (False, False), (True, True)],
+    ids=["loud-first", "quiet-first", "loud", "quiet"],
+)
 @pytest.mark.parametrize("stopped", [False, True], ids=["found", "stopped"])
 def test_one_resolution_in_a_run(
     stopped: bool,
@@ -43,25 +62,37 @@ def test_one_resolution_in_a_run(
 
     monkeypatch.setattr(_pdm_version_process, "call_in_own_process", answers)
 
-    def resolve(silent: bool) -> str:
-        try:
-            return _pdm_version_process.resolved_once(
-                _LOG,
-                tmp_path,
-                "file",
-                {},
-                ProjectCode.UNUSED,
-                over_limit="version not recorded",
-                quiet=silent,
-            )[0]
-        except discovery_limit.DiscoveryTimeoutError:
-            return "stopped"
-
     with discovery_limit.one_run():
-        found = [resolve(one) for one in quiet]
+        found = [_resolve(tmp_path, {}, one) for one in quiet]
     assert found == ["stopped" if stopped else "1.2"] * 2
     assert len(calls) == 1
-    assert len(caplog.records) == int(stopped)
+    assert len(caplog.records) == int(stopped and not all(quiet))
+
+
+def test_other_settings_in_a_run_are_resolved_anew(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def answers(_name: str, asked: Any, *_args: object, **_options: object) -> Any:
+        return {"version": asked["settings"]["v"], "options": {}}
+
+    monkeypatch.setattr(_pdm_version_process, "call_in_own_process", answers)
+    with discovery_limit.one_run():
+        assert [_resolve(tmp_path, {"v": v}, False) for v in "12"] == ["1", "2"]
+
+
+@pytest.mark.parametrize("stopped", [False, True])
+def test_a_process_that_did_not_end_is_said_to_run(
+    stopped: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def answers(*_args: object, **_options: object) -> Any:
+        raise TooLongError(stopped=stopped)
+
+    monkeypatch.setattr(_pdm_version_process, "call_in_own_process", answers)
+    assert _resolve(tmp_path, {}, False) == "stopped"
+    assert ("process is still running" in caplog.text) is not stopped
 
 
 @pytest.mark.parametrize("own_process", [False, True], ids=["here", "own"])

@@ -58,6 +58,23 @@ def test_the_steps_of_a_run_share_a_limit_that_the_next_run_has_anew() -> None:
     assert time_allowed().limit == discovery_limit.FILE_LIST_SECONDS == 120
 
 
+def test_a_limit_given_within_a_run_holds_in_its_block() -> None:
+    with file_list_limit(10), one_run():
+        spent(4)
+        with file_list_limit(5):
+            assert time_allowed() == Allowed(5, 5)
+        assert time_allowed() == Allowed(6, 10)
+
+
+def test_a_step_that_raises_is_counted(monkeypatch: pytest.MonkeyPatch) -> None:
+    clock = iter([100.0, 104.0])
+    monkeypatch.setattr(discovery_limit, "monotonic", lambda: next(clock))
+    with file_list_limit(10), one_run():
+        with pytest.raises(KeyError), discovery_limit.spending():
+            raise KeyError
+        assert time_allowed().seconds == 6
+
+
 def test_a_thread_has_its_own_run() -> None:
     found: list[float] = []
 
@@ -113,8 +130,8 @@ def test_no_time_left_starts_no_process(monkeypatch: pytest.MonkeyPatch) -> None
 
 @pytest.mark.parametrize(
     ("build", "seconds", "left"),
-    [(None, 10, 6), (5, 10, 6), (30, 30, 10)],
-    ids=["no-build", "shorter", "longer"],
+    [(None, 10, 6), (5, 10, 6), (10, 10, 6), (30, 30, 10)],
+    ids=["no-build", "shorter", "equal", "longer"],
 )
 def test_a_build_the_user_allowed_has_its_own_limit(
     build: int | None, seconds: float, left: float, monkeypatch: pytest.MonkeyPatch
@@ -195,3 +212,5 @@ def test_no_limit_is_said_once_for_a_project_however_it_is_spelt(
     for spelt in (Path("."), tmp_path.resolve()):
         discovery_limit.say_no_limit(spelt, OSError("no process"))
     assert len(caplog.records) == 1
+    discovery_limit.say_no_limit(tmp_path / "other", OSError("no process"))
+    assert len(caplog.records) == 2
