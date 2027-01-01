@@ -83,13 +83,16 @@ def _project(root: Path, toml: str) -> Path:
 
 def _wheel(path: Path) -> Path:
     info = "demo-1.dist-info"
+    members = {
+        "demo/__init__.py": b"",
+        f"{info}/METADATA": b"Metadata-Version: 2.1\nName: demo\nVersion: 1\n",
+        f"{info}/WHEEL": b"Wheel-Version: 1.0\nTag: py3-none-any\n",
+        f"{info}/RECORD": b"",
+    }
     with zipfile.ZipFile(path, "w") as zf:
-        zf.writestr("demo/__init__.py", b"")
-        zf.writestr(
-            f"{info}/METADATA", b"Metadata-Version: 2.1\nName: demo\nVersion: 1\n"
-        )
-        zf.writestr(f"{info}/WHEEL", b"Wheel-Version: 1.0\nTag: py3-none-any\n")
-        zf.writestr(f"{info}/RECORD", b"")
+        for name, data in members.items():
+            # Not by name: that takes the date of SOURCE_DATE_EPOCH, here before 1980.
+            zf.writestr(zipfile.ZipInfo(name), data)
     return path
 
 
