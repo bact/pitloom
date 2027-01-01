@@ -437,7 +437,21 @@ def test_a_listed_licence_file_needs_no_licence_file_s_name(tmp_path: Path) -> N
         assert said(ROUTES["wheel"](folder, sources)).concluded == concluded
 
 
-@pytest.mark.parametrize("unit", ["file ", "in the ", "LICENSE ", "a/", "LICENSE/"])
+@pytest.mark.parametrize(
+    "unit",
+    [
+        "file ",
+        "in the ",
+        "LICENSE ",
+        "a/",
+        "LICENSE/",
+        ". ",
+        ".\n",
+        "! ",
+        "- \n",
+        "3, ",
+    ],
+)
 def test_a_long_run_takes_no_longer(unit: str) -> None:
     """A bound far above what it takes, and far below what a scan of the run from
     each of its places does."""

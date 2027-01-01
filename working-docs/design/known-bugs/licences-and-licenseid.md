@@ -277,6 +277,9 @@ entries are in
   MPL text lacks (`3 2 3 3 3 4 and`) counts as words. None concluded, in a wheel or with
   `--read-dependency-license-files`. Repair before that option is on by default.
   *Found 2027-01-01.*
+- [ ] **The Commons Clause in the `license` text alone has no line (low).** With no file and
+  no classifier the text is declared as a custom licence and none is concluded, on every
+  route, unsaid; the same text in a `LICENSE` file has an `INFO:`. *Found 2027-01-01, review.*
 - [ ] **A listed `LICENSE.html` is read in a wheel only (low).** In a project, an sdist or a
   model folder `.html` is no suffix of a licence file, and no line says that the file
   that `license-files` names was passed over. *Found 2027-01-01, review.*
@@ -292,13 +295,16 @@ entries are in
   use`, or `you must not remove this notice`, is taken to restrict. *Found 2026-12-31, review.*
 - [ ] **A few harmless files and values leave no conclusion (low).** A file of one
   copyright line whose holder is in small letters or that has a URL with a path; the
-  values `Copyright 2020 Acme, MIT`, `Unlicense (Public Domain)` and `BSD-style`. None in 2,844
-  values stated on PyPI. *Found 2026-12-31, review.*
+  values `Copyright 2020 Acme, MIT`, `Unlicense (Public Domain)`, `BSD-style`, `MIT (2020)`,
+  `MIT, Ann Example`, `MIT, free for commercial use` and `Apache Public License 2.0`; a file
+  `Zero-Clause BSD` beside `0BSD`. None in 2,844 values stated on PyPI.
+  *Found 2026-12-31, review.*
 - [ ] **A file that names the licence stated, of a part or a time, keeps the conclusion
   (S).** `Most is GPL, parts are Apache` beside a GPL (one word, not in capitals, with no
   `license` after it, is not read as a name); `Previously MIT licensed`, `Everything but the logo is MIT` and `Modified MIT
   License` beside `MIT`; `MIT, free for
   non-profit use`; `Apache-2.0 WITH LLVM-exception. Ask.` beside `Apache-2.0`.
+  So does `Developed at MIT. Contact the author for the terms.` (the institute).
   A variant too: `MIT Festival Variant` beside `MIT`, `Creative Commons Attribution
   3.0 Austria` beside `CC-BY-3.0`. Lost though named: `(c) 2019, Ann. BSD-licensed.`;
   `governed by a BSD-style license`; the notice of `LPPL-1.3c` (`or any later version`);

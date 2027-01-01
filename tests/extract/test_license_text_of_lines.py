@@ -122,3 +122,47 @@ def test_a_model_that_states_a_whole_licence_text(
     (subject,) = [one["spdxId"] for one in graph if one["type"] == "ai_AIPackage"]
     found = said(graph, subject)
     assert (found.declared, found.concluded) == (declared, declared)
+
+
+_TITLE = "GNU GENERAL PUBLIC LICENSE\nVersion 3, 29 June 2007"
+
+
+@pytest.mark.parametrize("route", ROUTES)
+@pytest.mark.parametrize(
+    ("stated", "text", "is_concluded"),
+    [
+        ("GPL-3.0-or-later", _TITLE, True),
+        ("GPL-3.0-only", f"Under the {_TITLE}.\n\nCopyright 2020 Ann", True),
+        ("LGPL-3.0-only", _TITLE.replace("GENERAL", "LESSER GENERAL"), True),
+        ("AGPL-3.0-only", _TITLE.replace("GENERAL", "AFFERO GENERAL"), True),
+        ("Apache-2.0", "Apache License, Version 2.0, 2020 Ann", True),
+        ("GPL-2.0-only", _TITLE, False),
+        ("LGPL-2.0-only", "GNU LESSER GENERAL PUBLIC LICENSE 2.1, 2020", False),
+    ],
+    ids="later only lgpl agpl apache other-version other-minor".split(),
+)
+def test_the_date_of_a_licence_is_no_part_of_its_version(
+    tmp_path: Path, route: str, stated: str, text: str, is_concluded: bool
+) -> None:
+    sources = Sources(
+        f'license = "{stated}"\n',
+        f"License-Expression: {stated}\n",
+        {"LICENSE": text.encode()},
+    )
+    found = said(ROUTES[route](tmp_path, sources))
+    assert (found.declared, found.concluded) == (
+        [stated],
+        [stated] if is_concluded else [],
+    )
+
+
+@pytest.mark.parametrize("route", ROUTES)
+def test_a_licence_title_as_the_license_text(tmp_path: Path, route: str) -> None:
+    trove = f"{_TROVE}GNU General Public License v3 (GPLv3)"
+    sources = Sources(
+        f'license = {{text = """{_TITLE}"""}}\nclassifiers = ["{trove}"]\n',
+        f"{folded(_TITLE.encode())}Classifier: {trove}\n",
+        {},
+    )
+    found = said(ROUTES[route](tmp_path, sources))
+    assert found == Said(["GPL-3.0"], ["GPL-3.0-only"], found.rule, [])

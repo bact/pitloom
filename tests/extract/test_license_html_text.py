@@ -20,13 +20,16 @@ from licenseid import LicenseDetector, get_default_db_path
 from licenseid.comparetypes import TextComparison
 from licenseid.errors import InvalidInputError
 
-from pitloom.extract._license_changed_words import word_check
+from pitloom.extract._license_changed_words import WordCheck, word_check
+from pitloom.extract._license_closest import Part, if_closest
 from pitloom.extract._license_html_text import parseable, plain_text
 from pitloom.extract._license_statement import (
     NEAR_MISS,
     StatementSource,
     read_statement,
 )
+from pitloom.extract._license_text_match import ask_detector
+from pitloom.extract._license_texts_held import checked_words
 from tests._root_licence import MIT_TEXT
 
 pytestmark = pytest.mark.platform
@@ -173,3 +176,15 @@ def test_a_character_number_of_too_many_digits(
         found = read_statement(given, StatementSource("LICENSE", "LICENSE"))
         assert found is not None
         assert (found.expression, found.outcome) == (expression, outcome)
+
+
+def test_the_closest_licence_beside_a_number_of_too_many_digits() -> None:
+    changed = MIT_TEXT.decode().replace("to deal", "to play", 1)
+    text = f"<p>{changed}</p><p>&#{'1' * 5000};</p>"
+
+    def closest(detector: LicenseDetector) -> WordCheck | None:
+        words = checked_words(detector, text, "MIT")
+        return if_closest(detector, Part(text, len(text)), "MIT", words)
+
+    found = ask_detector(closest, declared=True)
+    assert found is not None and found.is_changed
