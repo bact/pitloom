@@ -27,7 +27,8 @@ Status now, item by item: [steps-8-and-9-remaining.md](../steps-8-and-9-remainin
 Status (2026-12-09): a plan. Twelve questions are ruled; one more,
 [step 8 Q13](questions-7-to-12.md#step-8-q13-what-a-candidate-holds-of-its-claim-ruled),
 was opened 2026-12-09 by PR 714 and is ruled (owner, 2026-12-09: b,
-then A; built 2026-12-23: [as built](candidate-holds-claim-as-built.md)).
+then A; built 2026-12-23:
+[as built](../../../implementation/provenance-taxonomy/wiring-step-8/candidate-holds-claim-as-built.md)).
 The twelve are ruled (owner,
 2026-12-09) and the rulings are carried into this page. Built: the
 display escape of today's record (#702), `unification/2` (#703) and
@@ -180,7 +181,7 @@ conflict.md, "Candidate status"; since 2026-12-09, step 8 Q13-b: A, the
 shut-out rule is `eligibility_rule`, and `rule` on a candidate is the
 claim's own; not both `eligibility_rule` and `reason`: taken, owner to
 confirm). Step 8 Q13 b (ruled 2026-12-09, built 2026-12-23:
-[as built](candidate-holds-claim-as-built.md)):
+[as built](../../../implementation/provenance-taxonomy/wiring-step-8/candidate-holds-claim-as-built.md)):
 the Python `Candidate` holds its `Claim` plus `status`, `slot`, `ref`,
 `value_type`, `fragment`, `eligibility_rule`; the record's shape stays
 flat. The flat form is ruled
@@ -279,7 +280,7 @@ inputs keeps each record once. Proposed for `conflict/2`:
   id as today;
 - the merge's own selections (`fragment-conflict`) have one record per
   element and field, joined at a re-merge
-  ([built](fragment-conflict-as-built.md)).
+  ([built](../../../implementation/provenance-taxonomy/wiring-step-8/fragment-conflict-as-built.md)).
 
 A record whose candidates come from two runs (the merge's own) names
 each candidate's fragment under the key `fragment`, not `container`

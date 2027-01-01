@@ -389,7 +389,7 @@ values are equal.
 run-record scope; in two scopes that differ it leaves both, and its
 entries are written out on the element, with an `INFO:` line. Not
 chosen: B, C, D. Built:
-[one-run-record-scope-as-built.md](one-run-record-scope-as-built.md).
+[one-run-record-scope-as-built.md](../../../implementation/provenance-taxonomy/wiring-step-8/one-run-record-scope-as-built.md).
 
 Q7 to Q12: [questions-7-to-12.md](questions-7-to-12.md).
 

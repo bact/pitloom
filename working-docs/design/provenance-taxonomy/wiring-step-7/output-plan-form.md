@@ -33,7 +33,7 @@ two trees). No slice of 7.3 moves a relationship: the sweep fails on one.
 
 ## 7.3a: the claim form on the package (about 500)
 
-**Built** 2026-12-25: [licence-claim-form.md](licence-claim-form.md).
+**Built** 2026-12-25: [licence-claim-form.md](../../../implementation/provenance-taxonomy/wiring-step-7/licence-claim-form.md).
 
 **What.** The licence entries of the root and of each dependency leave `legacy`:
 one field, `license`, on the package, holding its declared claims and the
@@ -114,7 +114,7 @@ nothing there.
 ## 7.3b: the other licence writers (about 450)
 
 **Built** 2026-12-25, but for the deletion of the strings `conflict/1`
-still copies: [licence-claim-form-models.md](licence-claim-form-models.md).
+still copies: [licence-claim-form-models.md](../../../implementation/provenance-taxonomy/wiring-step-7/licence-claim-form-models.md).
 
 **What.** The same for a model file's licence key, a Hub card, `--enrich`, a
 dataset, a source file's `SPDX-License-Identifier` tag (the claim on the file),
@@ -162,7 +162,7 @@ repeats the card's entry).
 
 ## 7.3c: the source outcomes (about 350)
 
-**Built:** [licence-source-outcomes.md](licence-source-outcomes.md).
+**Built:** [licence-source-outcomes.md](../../../implementation/provenance-taxonomy/wiring-step-7/licence-source-outcomes.md).
 
 **What.** A licence file that gave no licence leaves a record on the element:
 `inconclusive` with `several-texts`, `partial-notice`, `near-miss`,
@@ -205,7 +205,7 @@ no `names-no-license` beside it.
 
 ## 7.3d: the steps for each operand (about 250)
 
-**Built** 2026-12-25: [licence-operand-steps.md](licence-operand-steps.md).
+**Built** 2026-12-25: [licence-operand-steps.md](../../../implementation/provenance-taxonomy/wiring-step-7/licence-operand-steps.md).
 
 **What.** One `Resolution-<n>` for each operand LicenseID decided beyond its
 form, `n` the operand's place as written; `Expansion-<n>` with the same shape.

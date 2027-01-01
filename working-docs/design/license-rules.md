@@ -431,7 +431,7 @@ leaning (2026-10-04).
    licenseid_detection` for a lone `license_concluded`, and in G2 the
    declared label for a concluded value with none): overclaimed. Open:
    the keys every value must carry; the `method` vocabulary
-   ([provenance-enrichment-vocabulary.md](provenance-enrichment-vocabulary.md)).
+   ([provenance-enrichment-vocabulary.md](../archive/provenance-enrichment-vocabulary.md)).
 10. **Text equivalence.** Moved to canonical output [C11][c11].
 11. **Classifier or licence name to id.** Moved to canonical output [C12][c12].
 12. **Detected text by surface.** A `license.file` text LicenseID

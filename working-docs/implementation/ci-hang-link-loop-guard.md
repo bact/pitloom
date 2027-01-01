@@ -194,7 +194,7 @@ change for the user to decide.
   then passed on a re-run of the same commit; the diff touched neither. Not
   reproduced on macOS 3.14 (full suite, coverage on, `-n 4`). Cause of the
   first test: a generator `close()` swallowed the guard's stop; fixed in #538
-  (see [ci-hang-link-loop-guard.md](../implementation/ci-hang-link-loop-guard.md)).
+  (see [ci-hang-link-loop-guard.md](ci-hang-link-loop-guard.md)).
   Open: the second test (`..._reach_build_and_read_registered_backend`) is
   unexplained, and the audit-hook persistent stop is deferred (it would also
   cover generator cleanup that calls and generator-only loops). A repeat hang:

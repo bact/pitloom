@@ -217,7 +217,7 @@ item 6.
    element lies in at most one run-record scope; in two scopes that
    differ it leaves both, and its entries are written out on the
    element, with an `INFO:` line. Built (8.5,
-   [as built](wiring-step-8/one-run-record-scope-as-built.md)).
+   [as built](../../implementation/provenance-taxonomy/wiring-step-8/one-run-record-scope-as-built.md)).
 7. The comment form: the run record is only an Annotation, and the
    comment line holds what `minimal` keeps at every level (R-2s), so a
    read value's own entry can be missing from the line at `full` too,

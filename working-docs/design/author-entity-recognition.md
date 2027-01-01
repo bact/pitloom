@@ -11,7 +11,7 @@ SPDX-License-Identifier: CC0-1.0
 See also: [roadmap.md](roadmap.md),
 [extras-parity.md](../implementation/extras-parity.md) (the author reading
 built today),
-[provenance-enrichment-vocabulary.md](provenance-enrichment-vocabulary.md)
+[provenance-enrichment-vocabulary.md](../archive/provenance-enrichment-vocabulary.md)
 (fact vs fuzzy inference),
 [sbom-generator-field-notes/spdx-modelling.md](../implementation/sbom-generator-field-notes/spdx-modelling.md)
 (paper note, section 5).

@@ -314,7 +314,7 @@ ledger's.
 - Proposal: a way to state a property's rejected value and why it was
   rejected, to SPDX [maintainer to add link and wording]
 - Evidence:
-  [metadata-conflicts-as-built.md](provenance-taxonomy/wiring-step-8/metadata-conflicts-as-built.md)
+  [metadata-conflicts-as-built.md](../implementation/provenance-taxonomy/wiring-step-8/metadata-conflicts-as-built.md)
 - Status: noted
 - Date: 2026-12-24
 
