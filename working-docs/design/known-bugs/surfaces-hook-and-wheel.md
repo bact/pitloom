@@ -46,6 +46,14 @@ fixed for the release in progress are in the last section.
 
 ### Found in review rounds, not yet prioritised
 
+- [ ] **A finding of `loom fragment validate A B ...` can describe a blank node
+  of another file (S, 0.26.2).** With 30 broken SBOMs and `--no-merge`, 3 to 9
+  of 30 messages quoted another file's creation time; which ones changes from
+  run to run. The verdicts are right. Cause: a cache in pySHACL 0.40.2, for
+  which RDFLib/pySHACL#359 is open. Fix here: labels of their own for the blank
+  nodes of each document; see
+  [faster-spdx3-validation.md](../faster-spdx3-validation.md). *Found
+  2027-01-01.*
 - [ ] **The refusal of `sbom-basename = "a<b"` says "must be a file name, not a
   path" (S).** It is no path; the line should name the character. *Left of #784;
   run 2027-01-01.*
