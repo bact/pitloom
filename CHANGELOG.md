@@ -24,8 +24,8 @@ and this project adheres to
 
 ### Fixed
 
-- `loom fragment validate` with several files: a finding no longer describes an
-  unnamed element, such as a `CreationInfo`, of another file ([#000])
+- Validation of several files or wheels in one run: a finding no longer describes
+  an unnamed element, such as a `CreationInfo`, of another one ([#000])
 
 ## [0.26.1] - 2027-01-01
 

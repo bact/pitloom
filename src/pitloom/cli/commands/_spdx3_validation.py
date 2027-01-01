@@ -84,7 +84,7 @@ _MACHINE_ERRNOS: Final = frozenset(
 #: too, on content they did not expect.
 _MISTAKES: Final = (AttributeError, NameError, TypeError)
 #: The ending :func:`_own_labels` adds to a label: a number no other run in this
-#: process has, then the document's.
+#: process has, then the document's, or ``merged``.
 _ENDING: Final = "-loom-{}-{}"
 _RUN_OF_ENDING: Final = re.compile(r"-loom-(?=([0-9]+)-)")
 _RUNS: Final = itertools.count(1)
@@ -362,7 +362,8 @@ def _own_labels(graph: Any, ending: str) -> Any:
 
     ``pyshacl`` keeps the text of a blank node by its label and the address of
     its graph, which Python gives to a later graph again. With labels that no
-    other graph has, a message never describes a node of another document."""
+    other graph has, a message never describes a node of another document, or of
+    one checked earlier in the process."""
     # pylint: disable-next=import-outside-toplevel
     from rdflib import BNode, Graph
 
@@ -377,14 +378,14 @@ def _own_labels(graph: Any, ending: str) -> Any:
     return copy
 
 
-def _check_alone(
-    core: Any, document: Any, shapes: Any, ending: str | None
+def _shape_texts(
+    core: Any, graph: Any, shapes: Any, version: Any, ending: str, alone: bool
 ) -> Iterator[str]:
-    """What the shapes find in *document*, its labels as it states them; with
-    *ending*, checked as :func:`_own_labels`."""
-    graph = document.graph if ending is None else _own_labels(document.graph, ending)
-    for text in core.check_graph(graph, shapes, document.version, True):
-        yield text if ending is None else text.replace(ending, "")
+    """What *shapes* find in *graph*, one document's (*alone*) or the merged one.
+    It is checked as :func:`_own_labels` of *ending*, and each text has the
+    labels *graph* has."""
+    for text in core.check_graph(_own_labels(graph, ending), shapes, version, alone):
+        yield text.replace(ending, "")
 
 
 def _schema_text(error: Any) -> str:
@@ -420,17 +421,19 @@ def validate_documents(
     def judge(source: str, kind: str, check: Callable[[], Iterable[str]]) -> None:
         findings.extend((source, kind, text) for text in _of_document(source, check))
 
-    run = _unused_run(documents) if len(documents) > 1 else None
+    run = _unused_run(documents)
     for number, document in enumerate(documents):
-        ending = None if run is None else _ENDING.format(run, number)
         judge(document.source, "schema", partial(schema_texts, document.data))
-        check = partial(_check_alone, core, document, shapes, ending)
+        ending = _ENDING.format(run, number)
+        graph = document.graph
+        check = partial(_shape_texts, core, graph, shapes, version, ending, True)
         judge(document.source, "shacl", check)
     if check_merged and len(documents) > 1 and not findings:
-        # On the labels as stated: documents that share one mean one node.
+        # Joined on the labels as stated: documents that share one mean one node.
         merged = documents[0].graph
         for document in documents[1:]:
             merged += document.graph
-        check = partial(core.check_graph, merged, shapes, version, False)
+        ending = _ENDING.format(run, "merged")
+        check = partial(_shape_texts, core, merged, shapes, version, ending, False)
         judge("(merged)", "shacl", check)
     return findings

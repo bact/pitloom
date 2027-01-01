@@ -3,8 +3,9 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""A finding of ``loom fragment validate A B ...`` describes the blank nodes of
-its own document, with the labels the document states.
+"""A finding of ``loom fragment validate A B ...`` or ``loom validate-wheel
+A B ...`` describes the blank nodes of its own document, with the labels the
+document states.
 
 See also: :mod:`tests.cli.test_validation_files_judged`.
 """
@@ -22,9 +23,11 @@ import pytest
 import rdflib
 import spdx3_validate
 
+from pitloom import __main__
 from pitloom.cli.commands import _spdx3_validation as checking
 from tests._small_sbom import small_sbom, write_json
 from tests._spdx3_validate import use_offline_model
+from tests.assemble.conftest import _embed_sbom_entry, _make_dummy_wheel
 
 _CORE: Any = spdx3_validate.core
 _TERMS = "https://spdx.org/rdf/3.0.1/terms/Core/"
@@ -33,6 +36,7 @@ _SHAPES = f"""
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix core: <{_TERMS}> .
 core:SpdxDocument a sh:NodeShape .
+core:created a <http://www.w3.org/2002/07/owl#DatatypeProperty> .
 core:CreationInfo a sh:NodeShape ; sh:targetClass core:CreationInfo ;
     sh:property [ sh:path <https://example.org/none> ; sh:minCount 1 ] .
 """
@@ -123,20 +127,59 @@ def test_a_label_with_such_an_ending_is_shown_as_stated(
     assert not (first | {"c"}) & (second | {label.removeprefix("_:")})
 
 
-def test_the_merged_check_is_on_the_labels_as_stated(
+def test_the_merged_check_joins_equal_labels(
     tmp_path: Path, graphs: list[tuple[rdflib.Graph, bool]]
 ) -> None:
-    """Two documents that share a label are one node there."""
-    shapes = _SHAPES.replace("sh:minCount 1", "sh:minCount 0")
-    assert not _validate(graphs, [_sbom(tmp_path, n) for n in range(2)], shapes)
-    *alone, (merged, one_document) = graphs
-    assert [one for _, one in alone] == [True, True]
-    assert not one_document
-    assert _labels(merged) == {"c"}
+    """Two documents that share a label are one node there, shown with it, and
+    no two merged checks share a label."""
+    shapes = _SHAPES.replace("<https://example.org/none>", "core:created")
+    shapes = shapes.replace("sh:minCount", "sh:maxCount")
+    paths = [_sbom(tmp_path, number) for number in range(2)]
+    for _ in range(2):
+        ((source, _, text),) = _validate(graphs, paths, shapes)
+        assert source == "(merged)"
+        assert set(re.findall(r'"(20\d\d)-01-01', text)) == {"2000", "2001"}
+        assert "Focus Node: _:c\n" in text
+    assert [alone for _, alone in graphs] == [True, True, False] * 2
+    labels = [_labels(graph) for graph, _ in graphs]
+    assert [len(own) for own in labels] == [1] * 6
+    assert len(set().union(*labels)) == 6
 
 
-def test_one_document_is_checked_as_it_is(
-    tmp_path: Path, graphs: list[tuple[rdflib.Graph, bool]]
+@pytest.fixture(name="_quick")
+def _quick_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The validator with few shapes and its schema checked once, for many runs."""
+    use_offline_model(monkeypatch)
+    version = _CORE.find_version(small_sbom()["@context"])
+    schema, _ = _CORE.load_validation_data(version)
+    validator = _CORE.schema_validator(schema)
+    shapes = rdflib.Graph().parse(data=_SHAPES, format="turtle")
+    monkeypatch.setattr(_CORE, "load_validation_data", lambda _: (schema, shapes))
+    monkeypatch.setattr(_CORE, "schema_validator", lambda _: validator)
+
+
+@pytest.mark.usefixtures("_quick")
+def test_documents_checked_one_by_one_are_kept_apart(tmp_path: Path) -> None:
+    """In one process, as ``validate-wheel`` does."""
+    for number in range(60):
+        ((_, _, text),) = checking.validate_documents(
+            _CORE, [_sbom(tmp_path, number)], check_merged=False
+        )
+        assert re.findall(r'"(20\d\d)-01-01', text) == [str(2000 + number)]
+        assert "Focus Node: _:c\n" in text
+
+
+@pytest.mark.usefixtures("_quick")
+def test_validate_wheel_describes_each_wheel_by_its_own_sbom(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    _validate(graphs, [_sbom(tmp_path, 0)], _SHAPES)
-    assert [_labels(graph) for graph, _ in graphs] == [{"c"}]
+    wheels = []
+    for number in range(60):
+        wheel = _make_dummy_wheel(tmp_path, f"p{number}", "1.0.0")
+        text = Path(_sbom(tmp_path, number)).read_text(encoding="utf-8")
+        _embed_sbom_entry(wheel, "s.spdx3.json", text)
+        wheels.append(str(wheel))
+    monkeypatch.setattr("sys.argv", ["loom", "validate-wheel", *wheels])
+    assert __main__.main() == 1
+    years = re.findall(r'"(20\d\d)-01-01', capsys.readouterr().err)
+    assert years == [str(2000 + number) for number in range(60)]
