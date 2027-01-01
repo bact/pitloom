@@ -95,6 +95,8 @@ def _run(licence: str, file: str, **fields: object) -> TextRun:
         (_run("", "it is for no later version"), False),
         (_run("", "it is for any version"), False),
         (_run("", "a purpose"), True),
+        # a name is one in the line of the holder only
+        (_run("", "see agent paid", file_text="See Agent Paid"), True),
         (_run("", "personal purposes"), True),
         (_run("", "you may not license it"), True),
         # no limit, or another's word
@@ -171,6 +173,12 @@ def test_the_notice_of_a_gnu_licence(
     [
         ("Agent Paid Ltd", ID),
         ("Browser Use", ID),
+        ("Browser Use <hello@browser-use.example>", ID),
+        ("Agent Paid Ltd <https://agent-paid.example>", ID),
+        ("\xc9lan Paid Ltd", ID),
+        ("\xe9lan Paid", NEAR_MISS),
+        ("Ann Lee, No Resale", NEAR_MISS),
+        ("Ann Lee. Not Commercial", NEAR_MISS),
         ("Academic Use Only", NEAR_MISS),
         ("Ann, for academic\n    use", NEAR_MISS),
         ("Agent Paid Ltd, for academic use only", NEAR_MISS),
@@ -283,6 +291,9 @@ def test_a_line_above_a_notice_with_no_copyright_line(
         ("See www.acme.example/use or acme.example/commercial-use.", False),
         ("Report bugs to <use@example.org>, git@example.org:only/foo.git.", False),
         ("Write to mailto:use@example.org.", False),
+        ("See `https://acme.example/use` or **HTTPS://acme.example/use**.", False),
+        ("See \"www.acme.example/use\", 'ftp://acme.example/use'.", False),
+        ("Commercial/work,www.acme.example is asked for.", True),
         ("It is for 2.0/commercial work.", True),
         ("See https://acme.example/use for academic use only.", True),
         ("https://acme.example/a (not for sale)", True),

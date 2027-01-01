@@ -203,7 +203,8 @@ A word added, left out or changed counts. These do not:
   file, where the place of a word is not known, neither of the last two is told apart,
   and such words count; a sentence of its own there is not found;
 - the address of the Free Software Foundation, old or new, a link, whatever it
-  says, and years added.
+  says (with a scheme, `www.` or a path; not `commercial.acme.example` alone), and
+  years added; in a part that may be left out, an e-mail address too.
 
 **This does not find every changed text**:
 
