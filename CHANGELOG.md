@@ -227,7 +227,7 @@ and this project adheres to
   dependency is kept ([#1057])
 - An embed refuses a wheel whose `RECORD` is not CSV Python reads
   (`[wheel-unreadable]`) or is over 64 MiB (`[over-cap]`), and leaves it as it was
-  ([#0000])
+  ([#1063])
 
 ## [0.26.0] - 2026-12-30
 
@@ -1157,7 +1157,7 @@ and this project adheres to
 [#1051]: https://github.com/bact/pitloom/pull/1051
 [#1052]: https://github.com/bact/pitloom/pull/1052
 [#1058]: https://github.com/bact/pitloom/pull/1058
-[#0000]: https://github.com/bact/pitloom/pull/0000
+[#1063]: https://github.com/bact/pitloom/pull/1063
 [#1053]: https://github.com/bact/pitloom/pull/1053
 [#1054]: https://github.com/bact/pitloom/pull/1054
 [#1055]: https://github.com/bact/pitloom/pull/1055
