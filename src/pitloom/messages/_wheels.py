@@ -71,8 +71,8 @@ WHEEL_UNREADABLE: Final = Message(
     "can open (damaged, cut short, another format named .whl, a member name "
     "flagged UTF-8 that is not), or one of its members could not be read "
     "(damaged, encrypted, a compression Python cannot read, a RECORD that "
-    "is not UTF-8 or not CSV). The line names the exception's type only, never its "
-    "text, which quotes member names.",
+    "is not UTF-8 or not CSV it reads). The line names the exception's type "
+    "only, never its text, which quotes member names.",
     did=_REFUSED,
     effect="not-written",
     actor="user",

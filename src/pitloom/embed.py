@@ -251,7 +251,8 @@ def embed_wheel_sbom(
             (:class:`~pitloom.core.wheel_dist_info.WheelRefused`: not a ZIP
             archive, a member cannot be read, two members have one name or
             one holds a NUL, a member of its own ``.dist-info`` has a
-            non-conforming name),
+            non-conforming name, or it has no ``RECORD``, one over its cap or
+            not CSV, or is signed and not *allow_signed_wheel*),
             it has no single own ``.dist-info``, or the SBOM's name/version
             mismatches (see above). The wheel is left as it was.
         FileNotFoundError: Nothing is at *wheel_path*, or not a regular

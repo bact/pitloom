@@ -358,7 +358,7 @@ def embed_sbom_in_wheel(
             unsupported, badly named), two members have one name or one
             holds a NUL, or a member of its own ``.dist-info`` has a
             non-conforming name, or it has no ``RECORD`` or one over its
-            cap, or it is signed and not *allow_signed_wheel*.
+            cap or not CSV, or it is signed and not *allow_signed_wheel*.
             The wheel is left as it was.
         pitloom.messages.CodedValueError: *wheel_path* cannot be looked at
             (``file-unreadable``: a directory on its way refuses search).

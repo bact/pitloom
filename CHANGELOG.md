@@ -225,8 +225,9 @@ and this project adheres to
   naming the cap; where it gives the metadata, the run fails ([#1057])
 - A Poetry constraint with over 1,024 `!=` terms is left out, with a warning; the
   dependency is kept ([#1057])
-- An embed refuses a wheel whose `RECORD` is not CSV (`[wheel-unreadable]`) or is over
-  32 MiB (`[over-cap]`), and leaves it as it was ([#0000])
+- An embed refuses a wheel whose `RECORD` is not CSV Python reads
+  (`[wheel-unreadable]`) or is over 32 MiB (`[over-cap]`), and leaves it as it was
+  ([#0000])
 
 ## [0.26.0] - 2026-12-30
 
@@ -1156,6 +1157,7 @@ and this project adheres to
 [#1051]: https://github.com/bact/pitloom/pull/1051
 [#1052]: https://github.com/bact/pitloom/pull/1052
 [#1058]: https://github.com/bact/pitloom/pull/1058
+[#0000]: https://github.com/bact/pitloom/pull/0000
 [#1053]: https://github.com/bact/pitloom/pull/1053
 [#1054]: https://github.com/bact/pitloom/pull/1054
 [#1055]: https://github.com/bact/pitloom/pull/1055
@@ -2556,7 +2558,6 @@ Released from `maint-0.21`, on 0.21.1; no other change of 0.22.0 is in it.
   unbalanced `args` quoting is now an error ([#224])
 
 [#224]: https://github.com/bact/pitloom/pull/224
-[#0000]: https://github.com/bact/pitloom/pull/0000
 
 ---
 

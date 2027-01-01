@@ -140,13 +140,14 @@ def check_record_size(size: int, archive: str) -> None:
 def read_record(
     zf: zipfile.ZipFile, info: zipfile.ZipInfo, archive: str
 ) -> list[list[str]]:
-    """The rows of ``RECORD``.
+    """The rows of ``RECORD``, without its blank lines.
 
     Raises:
-        ValueError: ``RECORD`` cannot be read, or is not UTF-8 or not CSV.
+        ValueError: ``RECORD`` cannot be read, or is not UTF-8 or not CSV
+            :mod:`csv` reads.
     """
     try:
         text = read_wheel_member(zf, info).decode("utf-8")
-        return list(csv.reader(io.StringIO(text)))
+        return [row for row in csv.reader(io.StringIO(text)) if row]
     except (UnicodeDecodeError, csv.Error) as exc:
         raise refuse_unreadable_member(archive, info.orig_filename, exc) from exc

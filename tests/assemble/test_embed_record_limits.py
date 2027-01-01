@@ -11,14 +11,19 @@ See also: test_embed_refusal.py (a wheel without a ``RECORD``).
 
 from __future__ import annotations
 
+import tracemalloc
 import zipfile
+import zlib
+from collections.abc import Callable
 from pathlib import Path
 from unittest import mock
 
 import pytest
 
 from pitloom import _embed_wheel_record
+from pitloom._wheel_sbom_location import read_wheel_member
 from pitloom.core.archive_member_names import MAX_MEMBERS
+from pitloom.core.wheel_dist_info import open_wheel_zip
 from pitloom.embed import embed_sbom_in_wheel, embed_wheel_sbom
 from pitloom.messages import code_of
 from tests._wheel_fixtures import DIST_INFO, make_wheel, run_cli, spdx3_sbom
@@ -80,7 +85,7 @@ def test_a_record_over_the_cap_is_refused_before_it_is_read(
 def test_the_record_written_has_the_same_cap(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, room: int
 ) -> None:
-    """A wheel the embed writes is one it reads again."""
+    """The embed writes no ``RECORD`` it would refuse for its size."""
     first = _wheel(tmp_path / "first", _ROWS)
     embed_sbom_in_wheel(first, spdx3_sbom())
     limit = _record_size(first) + room
@@ -96,6 +101,37 @@ def test_the_record_written_has_the_same_cap(
     with pytest.raises(ValueError, match="record-size cap"):
         embed_sbom_in_wheel(wheel, spdx3_sbom())
     assert _state(wheel) == before
+
+
+def _peak(read: Callable[[], object]) -> int:
+    """The most bytes *read* holds at once."""
+    tracemalloc.start()
+    try:
+        read()
+        return tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+
+
+def test_blank_lines_take_no_memory_of_their_own(tmp_path: Path) -> None:
+    blank = b"\n" * 1_000_000
+    with open_wheel_zip(_wheel(tmp_path, blank + _ROWS)) as zf:
+        info = zf.getinfo(_RECORD)
+        rows = _embed_wheel_record.read_record(zf, info, _NAME)
+        assert rows == [["demo/__init__.py", "", ""]]
+        peak = _peak(lambda: _embed_wheel_record.read_record(zf, info, _NAME))
+    assert peak < 16 * len(blank)  # a row each would take over 56
+
+
+def test_no_more_of_a_member_is_unpacked_than_the_index_states(tmp_path: Path) -> None:
+    wheel = tmp_path / _NAME
+    with zipfile.ZipFile(wheel, "w", zipfile.ZIP_DEFLATED) as made:
+        made.writestr(_RECORD, bytes(20_000_000))
+    with open_wheel_zip(wheel) as zf:
+        info = zf.getinfo(_RECORD)
+        info.file_size, info.CRC = 4, zlib.crc32(bytes(4))
+        assert read_wheel_member(zf, info) == bytes(4)
+        assert _peak(lambda: read_wheel_member(zf, info)) < 2_000_000
 
 
 @pytest.mark.parametrize("record", [_LONG, b"a\rb,,\n"], ids=["field", "return"])
