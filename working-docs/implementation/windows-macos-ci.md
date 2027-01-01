@@ -15,7 +15,8 @@ See also: [roadmap.md](../design/roadmap.md) (feature-oriented plan).
 
 Since then a pull request runs only the `platform` tests on Windows and macOS,
 and builds on Linux only, unless it has the label `test-all-os`; a push to
-`main` runs everything
+`main` runs every test on Windows and macOS, and on Linux too unless it repeats
+a green pull request run on the same tree; it builds on all four legs
 ([agents-md-rationale.md](agents-md-rationale.md#tests-platform-and-ci)).
 
 ## What was built

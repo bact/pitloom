@@ -259,7 +259,7 @@ stays in.
 | Check | Tier 1 | Between gates | Gate A | Gate B | CI per push | CI on `main` | Release gate | Nightly / live |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Touched tests | yes | yes | (full) | (full) | (full) | (full) | (full) | no |
-| Full suite, not network | no | no | yes | if code changed | 4 legs [1] | 4 legs | 4 legs | no |
+| Full suite, not network | no | no | yes | if code changed | 4 legs [1] | 4 legs [2] | 4 legs [3] | no |
 | Network tests | no | no | if network code | if network code | no | no | yes | weekly |
 | ruff, mypy | yes | touched | all | all | yes | yes | yes | no |
 | pylint, pyright, pyrefly, flake8, bandit | no | touched | all | all | yes | yes | yes | no |
@@ -276,12 +276,19 @@ stays in.
 "Slice" is what `tests/scripts/test_manual_cli_checks.py` runs inside
 pytest. [1] The two Linux legs run it all; Windows and macOS run only the
 `platform` tests unless the PR has the label `test-all-os`
-([rationale](agents-md-rationale.md#tests-platform-and-ci)). "Weekly" is `live-tests.yml` (Mondays); the release gate is
-`pypi-publish.yml`, which also runs the network tests strictly.
+([rationale](agents-md-rationale.md#tests-platform-and-ci)). [2] Windows and
+macOS alone when the push repeats a green PR run
+([CI trim candidates](#ci-trim-candidates)). [3] The release PR, with the label
+`test-all-os`. `bandit.yaml` starts only when `src/pitloom/`, `pyproject.toml`
+or the workflow changes. "Weekly" is `live-tests.yml` (Mondays). The release
+gate is the [pre-release review](#pre-release-review), the release PR's CI and
+then `pypi-publish.yml`, which builds the wheel, checks and validates its SBOM
+and runs the network tests strictly.
 
 ## What does not change
 
-- The CI matrix keeps its four legs on every push to a PR and to `main`; the
+- The CI matrix keeps its four legs on every push to a PR, and on a push to
+  `main` unless it repeats a green PR run (then Windows and macOS only); the
   full run on all four is the release gate's cross-platform evidence.
 - No test is dropped, skipped or marked slow to save time. A slow test
   is made faster or moved to a gate, never removed.
