@@ -156,6 +156,7 @@ GIT_FRAME: Final = Frame(
             "git-link-unsafe",
             "git-redirect-unusable",
             "git-swhid-unusable",
+            "interrupted",
             "query-no-effect",
             "target-ambiguous/git-page",
             "temp-dir-unwritable",
@@ -213,6 +214,16 @@ PYPI_FRAME: Final = Frame(
     codes=frozenset({"temp-dir-unwritable"}),
 )
 
+#: What the file discovery puts before the lines about the process that lists
+#: a project's files.
+FILE_LIST_FRAME: Final = Frame(
+    levels=frozenset({"WARNING"}),
+    template="File discovery: ",
+    surface="the process that lists a project's files, its temporary "
+    "directory, a termination signal while it runs",
+    codes=frozenset({"interrupted", "temp-dir-unwritable"}),
+)
+
 #: What the file discovery of a PDM project puts before the lines about its
 #: temporary build directory.
 PDM_FRAME: Final = Frame(
@@ -267,6 +278,7 @@ FRAMES: Final = (
     BUILD_FRAME,
     HF_FRAME,
     PYPI_FRAME,
+    FILE_LIST_FRAME,
     PDM_FRAME,
     SCAN_FRAME,
     HOOK_STEP_FRAME,

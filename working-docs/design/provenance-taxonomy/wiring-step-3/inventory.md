@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-09
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -22,7 +22,7 @@ A bare `Qn` in these pages is a PT2 site (Q1 to Q13 below), unless it
 is written "question Qn" (the questions of [questions.md](questions.md),
 Q1 to Q8).
 
-A plan, not built. Every site below was found by a script walking the
+The plan of a step since built, in 0.26.0. Every site below was found by a script walking the
 syntax tree of `src/pitloom/extract/ai_model/*.py` and
 `extract/ai_model/formats/*.py` on the tree of 2026-12-08, then read in
 the code. Entry counts come from running `loom model` offline on the

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-26
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -86,8 +86,8 @@ content-type = "application/octet-stream"
 **Invalid values / fallback behaviour:** `override` present but not an
 array of tables, an entry not a table, a missing/empty `pattern`, or a
 `content-type` not shaped like `type/subtype` -- each raises
-`ValueError` at config-read time with a message naming the exact
-problem. First-match-wins in declaration order; a file matching no
+a `config-invalid` error (`ValueError` in the library) when the
+configuration is read, with a message naming the exact problem. First-match-wins in declaration order; a file matching no
 pattern falls through to normal detection.
 
 ## `[tool.pitloom.fragment]`

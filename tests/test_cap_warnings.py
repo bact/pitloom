@@ -143,6 +143,7 @@ _ALLOWED = {
     "core/model_extract_limit.py:DEFAULT_MAX_MODEL_EXTRACT_BYTES": _DEFAULT,
     "core/_models_wheel_build_kill.py:_GROUP_POLL_MAX_SECONDS": _NOT_INPUT,
     "core/bounded_run.py:_MAX_POLL_SECONDS": _NOT_INPUT,
+    "core/own_process.py:_MAX_ANSWER_BYTES": "over it: file-discovery-unusable",
     "enrich/provenance_kit/_kit_folder.py:INDEX_MAX_BYTES": (
         "over it: the folder is not scanned, said by provenance-scan-no-effect"
     ),

@@ -171,6 +171,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "dir-unlistable",
             "file-discovery-conflict",
             "file-discovery-needs-build",
+            "file-discovery-unsafe",
             "file-discovery-unusable",
         ),
         "files": (

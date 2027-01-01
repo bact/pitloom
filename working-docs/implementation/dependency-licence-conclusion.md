@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-24
-Last-Modified: 2026-12-28
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -87,7 +87,9 @@ relationship that a second licence gave.
 - A `License-File` spelt with `\` finds no file.
 - `LGPL with exceptions` beside the LGPL classifier, a family, is passed over
   with an `INFO:` (psycopg2-binary); nothing is concluded.
-- A value passed over has no record (7.3c). A dependency's claims were on the
+- Built since: a value passed over has its record (7.3c,
+  [licence-source-outcomes.md](../design/provenance-taxonomy/wiring-step-7/licence-source-outcomes.md)).
+  A dependency's claims were on the
   shared licence element; they are on its package since 7.3a
   ([licence-claim-form.md](../design/provenance-taxonomy/wiring-step-7/licence-claim-form.md)).
 

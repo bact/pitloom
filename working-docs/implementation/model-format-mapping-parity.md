@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-28
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -46,10 +46,11 @@ Rules:
   licence file; an explicit SPDX key beats a name; a placeholder (`other`,
   `custom`, `proprietary`, `unknown`, `unlicensed`, and `NOASSERTION` for a
   file key) gives way to a name; `NONE` is a statement and stays. Where this is
-  built: GGUF (`general.license` then `.name`), Safetensors (one key). Not yet
-  the same everywhere: a Hub model card's `license_name` is not read, and a
-  dataset card has its own placeholder rule (`other` only; name and link
-  combined, `dataset/licence.py`), not `is_vague_license_value`.
+  built: GGUF (`general.license` then `.name`), Safetensors (one key). A model card's
+  `other`, on the Hub and local, is its `license_name`, with the `license_link`
+  (`extract/card_licence.py`). Not the same everywhere: a dataset card has its
+  own placeholder rule (`other` only; `dataset/licence.py`), not
+  `is_vague_license_value`.
 - **Measure the key names before mapping a convention.** `modelspec.license` was
   mapped because 4 of the 9 real Safetensors headers read on 2026-10-28 carry it
   (stable-diffusion-xl-base-1.0, the SDXL refiner, sdxl-turbo and
@@ -76,7 +77,6 @@ Rules:
 | Hugging Face Hub | labels | not read |
 | TensorFlow Lite | labels | the TFLite Model Metadata's associated files (label files) are not opened; quantisation parameters are not read (they do not change the count) |
 | Core ML | name; labels; parameter count of a neural network, a pipeline or a classical model, and of compressed ML Program weights | the format has no name field (the file stem is used); class labels live in a classifier's own message, not read; weights outside an ML Program's `const` tensors are not counted (`format-unsupported`, `weights-undecoded`); the `.mlpackage` weight file is never opened; an `.mlpackage` gives the same fields and `package_format_version` |
-| Hugging Face Hub (model card) | `license_name` beside `license: other` | not read; the card path falls back to licence-file detection |
 | Hugging Face Hub (dataset card) | placeholder rule | its own (`other` only), not the shared `is_vague_license_value` |
 
 ## 2. What the file records: read the format, not the binding

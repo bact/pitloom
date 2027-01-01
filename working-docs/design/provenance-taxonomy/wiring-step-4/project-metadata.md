@@ -1,12 +1,12 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-09
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
-# Wiring step 4: project metadata (plan; nothing built)
+# Wiring step 4: project metadata (plan, built in 0.26.0)
 
 See also: [inventory.md](inventory.md) (every writing site, and the
 corpus run), [claims.md](claims.md) (the claim each site becomes, the

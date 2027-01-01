@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -19,7 +19,7 @@ Keys in this page written before 2026-12-09 are in their plural form;
 the naming ruling ([../wiring-step-5/questions.md](../wiring-step-5/questions.md#names-are-singular))
 makes them singular at each output change.
 
-A plan, not built. Each row applies the taxonomy pages and the owner's
+The plan of a step since built, in 0.26.0. Each row applies the taxonomy pages and the owner's
 rulings for step 3 ([rulings.md](rulings.md);
 [../wiring-steps-3-to-6-measured.md](../wiring-steps-3-to-6-measured.md#step-3-model-readers))
 to the code as read. A row marked "proposed" makes a choice no page

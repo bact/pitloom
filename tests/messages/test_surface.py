@@ -361,6 +361,9 @@ _ROUTE_BLIND = {
     # Picks a provenance source, not a wording: a library caller is the
     # caller on the overrides route too.
     "core/invocation.py",
+    # Whether a termination signal is held (the command line only), no wording.
+    "core/own_process.py",
+    "extract/remote/_git_dirs.py",
 }
 
 

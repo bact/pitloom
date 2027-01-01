@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-17
-Last-Modified: 2026-12-30
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -70,7 +70,8 @@ is looked for once per command, before any model is read and before any
 a project that holds no model, and one `embed-wheel` batch says it once and
 embeds no wheel. Each case exits 1 and writes no SBOM (nor `loom enrich`'s
 fragment); the library raises `FileNotFoundError`, `ValueError` or
-`RuntimeError` carrying the code.
+`RuntimeError` carrying the code. On the command line the name of the command
+follows `ERROR:` (`ERROR: loom model: ...`).
 
 - `ERROR: provenancekit is not on PATH; no provenance scan can run [provenance-kit-missing]`.
   Only the directories `PATH` names are looked in: a `provenancekit` in the

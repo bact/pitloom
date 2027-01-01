@@ -12,13 +12,13 @@ option) and :mod:`pitloom.extract.project.setuptools_cfg` (the caller).
 
 from __future__ import annotations
 
-import configparser
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from pitloom.core.claim import entry as ce
 from pitloom.core.placeholder_words import is_placeholder_word
+from pitloom.core.setup_cfg_length import SetupCfgParser
 from pitloom.extract.project._setup_cfg_directives import (
     _resolve_cfg_file_directive,
     _resolve_cfg_version,
@@ -80,7 +80,7 @@ _PLAIN_OPTIONS: tuple[tuple[str, str, str, Callable[[str], Any]], ...] = (
 
 
 def _resolved_options(
-    cfg: configparser.ConfigParser,
+    cfg: SetupCfgParser,
     metadata: dict[str, CfgOption],
     project_dir: Path,
 ) -> SetupOptions:
@@ -132,7 +132,7 @@ def _resolved_options(
 
 
 def section_options(
-    cfg: configparser.ConfigParser,
+    cfg: SetupCfgParser,
     sections: dict[str, dict[str, CfgOption]],
     project_dir: Path,
 ) -> SetupOptions:

@@ -218,6 +218,7 @@ def test_project_metadata_without_its_config_has_no_effect(
     (tmp_path / "pyproject.toml").write_bytes(
         b'[project]\nname = "demo"\nversion = "1.0"\n'
     )
+    (tmp_path / "demo.py").write_bytes(b"")
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         generate_project_sbom(
             tmp_path, offline=True, project_metadata=ProjectMetadata(name="other")

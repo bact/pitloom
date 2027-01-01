@@ -397,7 +397,7 @@ def test_id_generate_entity_flag_hits_env_lookup(
     assert entry is not None
     registered_id = entry.spdx_id
 
-    with patch("subprocess.run", return_value=fake_result):
+    with patch("pitloom.extract.env.run_timed", return_value=fake_result):
         sbom = generate_env_sbom(
             id_registry=registry_path,
             creation_metadata=CreationMetadata(

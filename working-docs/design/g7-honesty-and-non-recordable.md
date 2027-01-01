@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-17
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -27,7 +27,7 @@ know. Concretely:
 - A value is written only with the strength the source gave it. A Hub card's
   `datasets:` list is the card's claim, not a verified training record; a Hub
   owner is the repository owner, not proven to be the producer. The
-  provenance (`Source:`, `Method:`) says which.
+  provenance (`Source:`, `Asserter:`, `Basis:`) says which.
 - Where SPDX 3.0.1 has no matching property, Pitloom does not stretch a
   neighbouring one to fit without saying so. A workaround is allowed only when
   the SBOM says it is one (the parameter-count comment is the model).

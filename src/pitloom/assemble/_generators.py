@@ -55,6 +55,7 @@ from pitloom.core.config_cascade import (
 )
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
+from pitloom.core.discovery_limit import one_run
 from pitloom.core.document import DocumentModel, project_document_fields
 from pitloom.core.git_state import GitState
 from pitloom.core.given_path import TypedPath
@@ -64,6 +65,7 @@ from pitloom.core.inert_options import (
     project_target_kind,
     settle_inert,
 )
+from pitloom.core.invocation import run_within
 from pitloom.core.models import get_wheel_files
 from pitloom.core.no_effect import warn_no_effect
 from pitloom.core.project import FilesOrigin, ProjectMetadata
@@ -112,6 +114,7 @@ def _settled_project(
     return metadata, config
 
 
+@run_within(one_run)
 @checked_bools
 # pylint: disable-next=too-many-arguments,too-many-locals
 def generate_project_sbom(
@@ -394,9 +397,7 @@ def generate_project_sbom(
     unseen = UnseenPayload()
     with TerminationGuard():
         if target_path.is_file():
-            # Warned above, before metadata resolution -- nothing left to
-            # warn about here. An sdist's copy of an in-tree registry is
-            # left out as discovery leaves out the file.
+            # Warned above. An sdist's copy of an in-tree registry is left out.
             merkle_root = None
             project_files = without_registry_copies(
                 project_metadata.files,

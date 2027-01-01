@@ -81,6 +81,7 @@ _GIT_FRAMED = frozenset(
         "git-link-unsafe",
         "git-redirect-unusable",
         "git-swhid-unusable",
+        "interrupted",
         "query-no-effect",
         "target-ambiguous/git-page",
         "temp-dir-unwritable",

@@ -96,6 +96,8 @@ and this project adheres to
   beyond any real one's is refused (`[over-cap]`) ([#1054], [#1055])
 - A tar sdist that breaks off, or has a damaged header, gets a warning that files
   may be missing (`[sdist-unreadable/no-end]`) ([#1055])
+- A licence file outside the project, its archive or the model's folder (`../LICENSE`,
+  a link out) is not read and has no effect on the licence, with a warning ([#1058])
 
 ### Fixed
 
@@ -194,6 +196,37 @@ and this project adheres to
   longer blocks the run; it is said as one that cannot be opened ([#1055])
 - A bzip2 or LZMA member of a wheel, `.zip` sdist or model file is read a piece at a time
   within the caps, on every Python ([#1055])
+- Listing a project's files, matching its `license-files` or a Hatch version
+  `pattern` ends after 120 seconds a run: an `over-cap` `WARNING:`, no result
+  ([#1056])
+- A listing that the system ended (no memory) gives no fallback list ([#1056])
+- With `--allow-build`, a listed file that the build removes as its listing ends
+  gets a `file-unreadable` `WARNING:`, and the package no hash ([#1056])
+- A Poetry dependency whose `python` or `platform` has many alternatives keeps
+  its marker unsimplified, with an `over-cap` `WARNING:` ([#1056])
+- A `setup.cfg` value is not read, nor is the file list, past 65,536 characters
+  put in by its `%(name)s` references, with `over-cap` lines ([#1056])
+- An `INFO:` line, once per project, says when reading a project finds no file
+  for its list ([#1056])
+- With `--allow-build -o -`, what the project's code prints while its files are
+  listed or its PDM version is read goes to stderr, not before the SBOM ([#1056])
+- `SIGTERM` during the fetch or reading of a Git URL removes the checkout
+  ([#1056])
+- GitHub Action: annotations keep a line with a carriage return whole ([#1056])
+- `embed-wheel --project-dir` warns of no Poetry dependency of the project: the
+  SBOM has those of the wheel ([#1056])
+- GitHub Action: pip's install output and the Python check's reason are written
+  to the log as they are ([#1057])
+- GitHub Action: long annotations are written faster ([#1057])
+- Git and Mercurial asked about a local repository stop after 120 seconds, with a
+  warning; no version or file list is taken from elsewhere ([#1057])
+- `loom env` writes no SBOM when listing the environment takes over 120 seconds
+  ([#1057])
+- A remote source's time and output limits hold in more cases ([#1057])
+- A `setup.cfg` with very long runs of white space is not parsed, with a line
+  naming the cap; where it gives the metadata, the run fails ([#1057])
+- A Poetry constraint with over 1,024 `!=` terms is left out, with a warning; the
+  dependency is kept ([#1057])
 
 ## [0.26.0] - 2026-12-30
 
@@ -1122,9 +1155,12 @@ and this project adheres to
 [#1050]: https://github.com/bact/pitloom/pull/1050
 [#1051]: https://github.com/bact/pitloom/pull/1051
 [#1052]: https://github.com/bact/pitloom/pull/1052
+[#1058]: https://github.com/bact/pitloom/pull/1058
 [#1053]: https://github.com/bact/pitloom/pull/1053
 [#1054]: https://github.com/bact/pitloom/pull/1054
 [#1055]: https://github.com/bact/pitloom/pull/1055
+[#1056]: https://github.com/bact/pitloom/pull/1056
+[#1057]: https://github.com/bact/pitloom/pull/1057
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#1029]: https://github.com/bact/pitloom/pull/1029

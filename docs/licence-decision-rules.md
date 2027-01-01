@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-03
-Last-Modified: 2026-12-31
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -76,7 +76,8 @@ What is declared and concluded:
 | `BSD License`, a [family](metadata-provenance-licences.md#families-of-licences), and a BSD-3-Clause `LICENSE` | both | `BSD-3-Clause` | `narrowed` |
 | `GPL-3.0-or-later`, and the GPL 3.0 text, which states no variant | `GPL-3.0-or-later`, `GPL-3.0` | `GPL-3.0-or-later` | `stated-twin` |
 | `GNU General Public License, version 3 or later`, and the GPL 3.0 text | `GPL-3.0` | `GPL-3.0-or-later` | `stated-twin` |
-| `GNU GPL v3 or later, non-commercial use only`, and the same text: a later version, in words that are not read | `GPL-3.0` | none | - |
+| The same name, and no licence file | it, as licence text | `GPL-3.0-or-later` | `sole-statement` |
+| `GNU GPL v3 or later, non-commercial use only`, and the GPL 3.0 text: a later version, in words that are not read | `GPL-3.0` | none | - |
 | `GPLv2`, no variant stated anywhere | `GPL-2.0` | `GPL-2.0-only`, or as [`license-variant`](#the-variant-nothing-states) says | `variant-default` |
 | `Apache-2.0`, and an MIT `LICENSE` | both | none, with a `conflict` and a `WARNING:` | |
 | `MIT`, and a `LICENSE` that holds the MIT text, or its notice, and those of bundled code | `MIT` | `MIT`; one `INFO:` names the licences of the file, and a `conflict` lists the others as `passed-over` | `sole-statement` |
@@ -113,7 +114,7 @@ family among them, is no conflict.
 `GPL-2.0` and the other bare ids of the GPL, LGPL, AGPL and GFDL do not say
 whether a later version may be used. When nothing stated does, the setting
 `license-variant` (`--license-variant`, library `license_variant=`) decides
-what is concluded, for the project, each dependency and each local model:
+what is concluded, for the project, each dependency and each AI model:
 
 | `license-variant` | Declared | Concluded | `Rule` |
 | --- | --- | --- | --- |
@@ -239,8 +240,9 @@ from what its installed copy states:
 - Of the files it lists, those at the top count. With none there, or when each
   of them only points elsewhere (a line or two that name no other licence),
   those in a `LICENSES` folder count. Files in any other folder are taken for
-  another component's. A file at the top that cannot be read may be the
-  licence, so no folder is looked at in its place, and [none is
+  another component's. A file at the top that cannot be read, unless it is
+  [outside](licence-files.md#a-licence-file-that-is-not-read), may be the licence, so
+  no folder is looked at in its place, and [none is
   concluded](licence-files.md#a-licence-file-that-is-not-read).
 - A file that speaks of others (`NOTICE`, `AUTHORS`, `CONTRIBUTORS`, `CREDITS`,
   `ACKNOWLEDGEMENTS`, `THANKS`, `README`, `CHANGES`, `CHANGELOG`,
@@ -309,7 +311,7 @@ the model's own folder is another
   licence, the text is declared;
 - a licence file, or a card, that is there and
   [was not read](licence-files.md#a-licence-file-that-is-not-read): what is stated is
-  declared, and none is concluded;
+  declared, and none is concluded; a licence file outside the folder has no effect;
 - a placeholder (`other`, `unknown`) gives way to the licence that the files
   declare, with one `INFO:`.
 

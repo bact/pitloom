@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -25,8 +25,11 @@ sizes under a cap for a single-file dataset (#387); and step 2's value type
 (`Fact`, `count_fact`, `record_fact`, `record_stated` in `core/evidence.py`;
 the loom dataset digest's hash and size moved onto it, output unchanged; a
 source's statement no longer replaces loom's own entry, Risk 7); and the
-`file-unreadable` and `dir-unlistable` reasons (#408, PR-D). Everything else
-below is unbuilt.
+`file-unreadable` and `dir-unlistable` reasons (#408, PR-D). Built in 0.26.0,
+in the claim form: the outcomes `refused`, `partial` and `failed` of a source
+([user page](../../docs/metadata-provenance-source-outcomes.md)). Open: the
+`lower_bound` level (`Budget` is never written), a directory's size, sizes of
+files and models (`byteSize`, SPDX 3.1) and a Hub file's stated hash.
 
 **Superseded (0.26.0):** the claim model replaced the `Key: v` provenance
 strings, their `Evidence:` and `Method:` segments and
@@ -71,6 +74,7 @@ artefact the bytes may never arrive:
 | - | - | - |
 | Read cap | a model over `max-model-extract-bytes` | `over-cap` |
 | Download cap | a clone stopped at the size limit | `over-cap` (the run aborts: stderr only) |
+| Time limit | a project's file list not read in 120 s ([file-discovery-time-limit.md](../implementation/file-discovery-time-limit.md)) | `over-cap` (source outcome: `tool-failed`) |
 | Wait too long | a network timeout, a slow server | `download-timeout` |
 | Not reachable | a refused or failed fetch | `download-network-failed` |
 | Not resolved | an unpulled Git LFS file (only the pointer arrived) | `lfs-pointer` |
@@ -184,6 +188,8 @@ carries it).
   after a pull. FG-11 stays open.
 
 ## Today (audited 2026-10-29)
+
+A record of that day, before the claim form.
 
 | Fact | Today | Gap |
 | - | - | - |

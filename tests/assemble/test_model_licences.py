@@ -42,6 +42,7 @@ from tests._author_routes import hook_sbom, isolate
 from tests._license_graph import license_targets
 from tests._root_licence import APACHE_TEXT, LGPL3_TEXT, MIT_TEXT
 from tests._spdx3_validate import assert_spdx3_valid
+from tests._symlink import CAN_SYMLINK
 from tests._wheel_models import safetensors_bytes, write_model_wheel
 from tests.provenance_helpers import conclusion_rules, licence_claims
 
@@ -433,6 +434,29 @@ def test_a_model_in_a_project(
     route: _Route, expected: _Said, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     assert _said(route(tmp_path, monkeypatch)) == expected
+
+
+@pytest.mark.skipif(not CAN_SYMLINK, reason="needs a symlink")
+@pytest.mark.parametrize("is_hook", [False, True], ids=["project", "hook"])
+@pytest.mark.parametrize(
+    ("target", "expected"),
+    [
+        ("../../../out", _ALONE),
+        ("../../../gone", _Said(["MIT"], [], None)),
+        ("../../gone", _Said(["MIT"], [], None)),  # in the project
+    ],
+    ids=["out", "gone-out", "gone-in"],
+)
+def test_a_licence_file_of_a_model_outside_the_project(
+    target: str, expected: _Said, is_hook: bool, tmp_path: Path
+) -> None:
+    root = _project(tmp_path)
+    (tmp_path / "out").write_bytes(APACHE_TEXT)
+    link = root / "demo" / "weights" / "LICENSE"
+    link.unlink()
+    link.symlink_to(Path(target))
+    sbom = hook_sbom(root) if is_hook else generate_project_sbom(root, offline=True)
+    assert _said(sbom) == expected
 
 
 def _file(text: bytes, name: str = "LICENSE") -> StatedLicence:

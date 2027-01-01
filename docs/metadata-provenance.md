@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-08
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -82,10 +82,19 @@ The provenance reference is split by topic:
 - [Project metadata](metadata-provenance-project.md) -- the claims of the
   main package's name, version, description, authors and URLs, the fields
   that get none, and the stand-in marks.
+- [The claims of a model](metadata-provenance-model-claims.md) -- what the
+  reader of each model format records.
 - [What an enrichment run added](metadata-provenance-model-claims.md#what-an-enrichment-run-added)
   -- the `enrichment/1` record.
+- [Dependencies](metadata-provenance-dependencies.md) -- the claims of a
+  dependency and its version, of a package of an environment and of a bundled
+  library.
 - [Source outcomes](metadata-provenance-source-outcomes.md) -- why a model
   file was not read, as its provenance records it.
+- [Reasons](metadata-provenance-reasons.md) -- each word that says why a
+  source gave no value.
+- [The run record](metadata-provenance-run-record.md) -- the settings of the
+  run and what they apply to.
 - [What changed since 0.25.2](metadata-provenance-changes.md) -- the old
   key or form of each provenance statement and the new one.
 

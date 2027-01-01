@@ -16,6 +16,7 @@ import configparser
 from pathlib import Path
 
 from pitloom.core.field_origin import FieldOrigin
+from pitloom.core.setup_cfg_length import SetupCfgParser, value_in_cap
 from pitloom.extract.project._requirements_files import (
     ListedFiles,
     setup_cfg_file_names,
@@ -44,31 +45,34 @@ EXTRAS_SECTION = "options.extras_require"
 
 
 def extras_option(
-    cfg: configparser.ConfigParser, text: str, project_dir: Path
+    cfg: SetupCfgParser, text: str, project_dir: Path
 ) -> SetupOption | None:
     """``[options.extras_require]`` of the ``setup.cfg`` *text*, read as *cfg*
     read it: extra (or ``extra:marker``) -> requirements. The keys are
     spelt as written, since ``configparser`` lowercases them and a marker's
     value is case-sensitive; the values are *cfg*'s, so a ``%(key)s`` finds
     its key whatever its case, as it does for setuptools. ``None`` without
-    the section."""
+    the section. An extra whose value is over a cap
+    (:func:`~pitloom.core.setup_cfg_length.value_in_cap`) is none."""
     cased = configparser.ConfigParser(interpolation=None)  # spelling only
     cased.optionxform = str  # type: ignore[assignment,method-assign]
     cased.read_string(text, source="setup.cfg")
     if not cased.has_section(EXTRAS_SECTION):
         return None
     extras = {
-        key: cfg_requirements(_extra_value(cfg, key), project_dir)
+        key: cfg_requirements(value, project_dir)
         for key in cased.options(EXTRAS_SECTION)  # a [DEFAULT] key is one too
+        if (value := _extra_value(cfg, key)) is not None
     }
     return stated_option(extras, cfg_origin(EXTRAS_SECTION), "extras_require")
 
 
-def _extra_value(cfg: configparser.ConfigParser, key: str) -> str:
-    """The interpolated value of the extra *key* (as written). A bad ``%`` in
+def _extra_value(cfg: SetupCfgParser, key: str) -> str | None:
+    """The interpolated value of the extra *key* (as written), ``None`` over a
+    cap. A bad ``%`` in
     it is reported under that spelling, not under *cfg*'s lowercased key."""
     try:
-        return cfg.get(EXTRAS_SECTION, key)
+        return value_in_cap(cfg, EXTRAS_SECTION, key, "any key")
     except configparser.InterpolationError as exc:
         exc.option = key
         raise

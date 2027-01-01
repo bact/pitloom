@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-21
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -136,7 +136,9 @@ A candidate in SPDX 3.0.1 already (digest shortened):
   `<vcs_tool>+<transport>://<host_name>[/<path_to_repository>][@<revision_tag_or_branch>][#<sub_path>]`.
   pip uses a similar form, with the folder as `#subdirectory=<path>`
   ([pip VCS support][pip-vcs]).
-- **Pitloom today**: nothing; the commit is resolved and not written.
+- **Pitloom today**: `git+https://<host>/<path>@<commit>`, with
+  `#subdirectory=<folder>` for a folder, in `software_downloadLocation`, and
+  the commit as an `externalIdentifier` of type `swhid`.
 - **Ledger**: [FG-24][fg24] ([GitHub][fg24-gh]).
 
 ## Runtime requirement

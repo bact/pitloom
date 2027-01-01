@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-10
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -18,6 +18,8 @@ examples assume these imports:
 ```python
 from pathlib import Path
 ```
+
+## A project in a Git repository
 
 A project in a Git repository is read through its URL, with `generate()`,
 `generate_git_sbom()` or `generate_git_project_sbom()` (the last reads a project
@@ -57,10 +59,15 @@ setuptools `cmdclass`, PDM hooks) is not run while its files are listed. A failu
 | `git.no-project` (the folder has projects below it, or holds files that may be AI models) | `project-not-found`, `project-not-found/model-files` or `project-or-model-not-found`; for a folder with neither, `generate_git_project_sbom()` raises `FileNotFoundError` coded `project-not-found`, with no `git.*` code |
 | `git.too-large`, `git.output-too-large` | `over-cap` |
 
+### Errors and your own address check
+
 The text of the exception has no level, frame or code: the command line adds
 its frame (`ERROR: loom <command>: ...`) and the code. *check_url* may raise any exception to refuse
-an address, and it reaches you unchanged. To read the
-fetched project yourself, use `pitloom.extract.remote.fetch_git_project(url)`
+an address, and it reaches you unchanged.
+
+### Read the fetched project yourself
+
+To read the fetched project yourself, use `pitloom.extract.remote.fetch_git_project(url)`
 (its `policy=` takes a `pitloom.core.fetch_policy.RemoteFetchPolicy`, made by
 `pitloom.core.config_cascade.resolve_fetch_policy()` as every surface makes
 it;
@@ -87,6 +94,8 @@ stops the fetch, with `git.too-large`, once the checkout takes more disk than
 that; the generators take `max_download_bytes=` instead (else `pitloom_config=`'s
 `max-download-bytes`, else 512 MiB, as for a PyPI URL; `over-cap` as
 `pitloom_code`), and `offline=` (else `pitloom_config=`'s `offline`). See [SBOM from a Git URL](git-urls.md).
+
+## A release on PyPI
 
 The wheel or the sdist of a release on PyPI is read through the URL of its
 project or release page, with `generate()`, `generate_wheel_sbom()`,
@@ -143,6 +152,8 @@ as a Git URL's are (`reader-unsafe/remote`), and `trust_model_files=True`
 lifts the gate for a release you trust; an sdist's models are not scanned, so
 for `kind="sdist"` it warns that it has no effect. See [SBOM from a PyPI URL](pypi-urls.md).
 
+## A model in a Git repository
+
 A URL can name an AI model instead: a `blob` or `raw` page of a model file, or
 a folder (or the repository) holding one. `generate()` and
 `generate_git_sbom()` choose between the project and the model by what the URL
@@ -183,6 +194,8 @@ NumPy, CRFsuite and PT2 files are read in full; TensorFlow Lite and Core ML
 `generate_project_sbom()` on
 a local directory reads every format. `check_url=`, `offline=` and `max_download_bytes=` apply as for a project;
 options a model SBOM cannot use warn once.
+
+## A Hugging Face model
 
 A Hugging Face model is read through its id (`owner/name`, when no local path
 of that name exists; a dangling symbolic link is a local path) or its Hub URL,

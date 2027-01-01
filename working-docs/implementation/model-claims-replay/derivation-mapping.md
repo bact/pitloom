@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-21
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -323,7 +323,7 @@ document drew (it names that base, or names none: section 3a) and the file
 does not, `loom enrich` / `enrich_model()` restates `descendantOf` with
 `derivation: <word>` (an adapter's also `dependsOn`), and the merge folds it
 into the base document's edge: [fragment-relationship-amend.md, The enrich
-route](../fragment-relationship-amend.md#the-enrich-route-built-000). A base
+route](../fragment-relationship-amend.md#the-enrich-route-built-820). A base
 only the card names is drawn by the fragment with its relation. A card
 relation recorded on no edge (section 3a) relates no base: the fragment
 carries its claim in the enrichment record and says nothing.

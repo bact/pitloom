@@ -105,6 +105,7 @@ def test_a_project_naming_a_pointer_licence_file_is_read(
         _PYPROJECT.format(_STATED[stated]), encoding="utf-8"
     )
     (tmp_path / "LICENSE").write_bytes(_FILES["pointer"][0])
+    (tmp_path / "demo.py").write_bytes(b"")
     with caplog.at_level(logging.WARNING):
         sbom = generate_project_sbom(tmp_path, offline=True)
     assert [c for c, _ in coded(caplog)] == [_CODE]

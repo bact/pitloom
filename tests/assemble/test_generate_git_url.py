@@ -227,7 +227,8 @@ def test_a_registry_update_with_no_registry_names_the_url_once(
         caplog.clear()
         with caplog.at_level(logging.WARNING):
             routes[route](_URL, update_id_registry=True, id_registry=given)
-        lines = [r.getMessage() for r in caplog.records if "registry" in r.getMessage()]
+        said_all = [record.getMessage() for record in caplog.records]
+        lines = [line for line in said_all if "id_registry" in line]
         assert [line.startswith(said) for line in lines] == [True] * (given is None)
     assert seen["url"] == _URL
 

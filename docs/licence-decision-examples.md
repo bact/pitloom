@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-30
-Last-Modified: 2026-12-31
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -26,7 +26,7 @@ where all agree, but for a dataset, for which none is concluded.
 | Wheel, `loom embed-wheel` with `--project-dir` | the wheel's `METADATA`, as above | the wheel's, as above, and the project directory's, as for a project | As for a project directory. |
 | Dependency (installed, in a project SBOM or `loom env`) | installed `License-Expression`/`License`, then `License ::` classifiers, then the PyPI record | its `License-File` entries (under `.dist-info/licenses/`, else at the `.dist-info` root; with none, the [licence files](licence-files.md#names-of-licence-files) at that root), only when the first of these that is stated names no SPDX licence, or is several classifiers of which one names none; always with `read-dependency-license-files` | A **declared** licence each, as for a project directory. |
 | Model file, `loom model <file>` | the [licence key](licence-lists.md) of the model file; with `--enrich` (or `loom enrich`) the `license` of the `README.md` or `MODEL_CARD.md` beside it too | none: a `LICENSE` beside one file may be of something else; one `INFO:` names it | - |
-| Model folder, `loom model <folder>`, or a folder of a Git repository | as for a model file | always, every [licence file](licence-files.md#names-of-licence-files) right in the folder given, and right in the model where that is a directory in it (a SavedModel, an `.mlpackage`), and no `CITATION.cff` or `codemeta.json`; none in a sub-folder or in the folder above | A **declared** licence each, as for a project directory. Beside several stated licences, only one that differs from them all. |
+| Model folder, `loom model <folder>`, or a folder of a Git repository | as for a model file | always, every [licence file](licence-files.md#names-of-licence-files) right in the folder given, and right in the model where that is a directory in it (a SavedModel, an `.mlpackage`), and no `CITATION.cff` or `codemeta.json`; none in a sub-folder or in the folder above | A **declared** licence each, as for a project directory. Beside a card that lists several licences, a file adds its own only when that is none of them. |
 | Model in a project, on each route that reads the project directory | as for a model file | always, the same files right in the folder that holds the model, unless that is the project directory itself or has an `__init__.py`: those are the project's. Those right in a model that is a directory (a SavedModel, an `.mlpackage`) too, wherever it is | As for a model folder. |
 | Model in a wheel (`loom wheel`, `loom embed-wheel`) | the licence key of the model file | none, with no line (`loom env` lists no model) | - |
 | Hugging Face Hub model | the model card's `license`, each of a list; not the licence key of its model files, which are not downloaded | always, every [licence file](licence-files.md#names-of-licence-files) at the top of the repository, at the commit the Hub states; none in a sub-folder, no `NOTICE` | As for a model folder. An `other` in the card is also kept as a property. |
@@ -117,6 +117,7 @@ and other files:
 | `README.md` with `license: apache-2.0`, and `--enrich` | `MIT` and `Apache-2.0` | none, as above |
 | `sub/LICENSE`, the Apache 2.0 text | `MIT` | `MIT`: the file is not read |
 | `LICENSE`, a Git LFS pointer | `MIT` | none, with a `WARNING:` that says why it was not read |
+| `LICENSE`, a link out of the folder | `MIT` | `MIT`: the file has no effect, and a `WARNING:` says it was not read |
 
 With no `modelspec.license`, a `LICENSE` with the MIT text gives `MIT`, declared
 and concluded, and one in words of its own is declared as that text, with none

@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-28
-Last-Modified: 2026-11-06
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -29,7 +29,9 @@ file-size guidance -- moved verbatim, no content changed.
   are unreachable once their parent exits; and a Ctrl-Break during
   wheel extraction leaves both build temp dirs behind (files still open
   when the handler removes them; each gets a `WARNING:`, seen on Windows
-  CI in PR #226). A Job Object would kill the whole tree; the leftover
+  CI in PR #226). A Job Object would kill the whole tree (built for other
+  programs: [windows-job-object-kill.md](../implementation/windows-job-object-kill.md));
+  the leftover
   dirs need the extraction's open files closed first. See
   [allow-build-termination.md](../implementation/allow-build-termination.md#limitations).
 - [ ] **Accepted residual limits of build termination** -- revisit only if

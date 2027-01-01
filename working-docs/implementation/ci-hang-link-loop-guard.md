@@ -10,7 +10,9 @@ SPDX-License-Identifier: CC0-1.0
 
 See also: [roadmap.md](../design/roadmap.md) ("Unexplained CI hang"),
 [recurring-bug-patterns-platform.md](recurring-bug-patterns-platform.md),
-`src/pitloom/core/_models_wheel_guard.py`.
+`src/pitloom/core/_models_wheel_guard.py`. Since then the limit is that of a
+process of its own ([file-discovery-time-limit.md](file-discovery-time-limit.md));
+the guard below holds only where there is no such process.
 
 Evidence levels: **measured** (run and observed), **read** (read from code or
 a log), **guessed** (an inference not checked).
