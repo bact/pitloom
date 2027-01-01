@@ -128,7 +128,7 @@ def test_with_no_database_a_name_of_the_list_is_not_known(
     for module in ("_license_words", "_license_value_names"):
         name = f"pitloom.extract.{module}.ask_detector"
         monkeypatch.setattr(name, lambda *_, **__: None)
-    assert states_another_licence(_CC, ["CC-BY-4.0"], ["LICENSE"])
+    assert states_another_licence("Academic Free License", ["AFL-3.0"], ["LICENSE"])
 
 
 @pytest.mark.parametrize("join", [" and ", " & ", ", ", " or ", "/"])

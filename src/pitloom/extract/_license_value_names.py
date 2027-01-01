@@ -30,6 +30,7 @@ from pitloom.extract._license_classify import (
     is_vague_license_value,
     is_weak_licence,
 )
+from pitloom.extract._license_creative_commons import with_creative_commons_ids
 from pitloom.extract._license_declared import is_name_of
 from pitloom.extract._license_gnu_names import (
     is_variant_unread,
@@ -135,6 +136,7 @@ _WHOLE_NAMES: Final = {
     "freebsd": ("BSD-2-Clause", "BSD-2-Clause-Views", "BSD-2-Clause-FreeBSD"),
     "iscl": ("ISC",),
     "psfl": ("PSF-2.0",),
+    "zlib/libpng": ("Zlib",),
 }
 #: Pages of a licence that the list does not give, by the start of its id.
 _OTHER_PAGES: Final = {
@@ -255,6 +257,7 @@ def _plain(text: str) -> str:
     licence (:func:`~pitloom.extract._license_notice.is_plain_notice`)."""
     if len(text) >= _NAME_CHARACTERS:
         return text
+    text = with_creative_commons_ids(text)
     for pattern, spelled in _SPELLINGS:
         text = pattern.sub(spelled, text)
     value, mark, comment = text.partition("#")
@@ -280,7 +283,7 @@ def _name_in(text: str) -> str:
     name = " ".join(
         word
         for word in words
-        if word
+        if word.strip("+")
         and word.casefold() not in _NAMING_NONE
         and _FILE_NAME.fullmatch(word) is None
     )

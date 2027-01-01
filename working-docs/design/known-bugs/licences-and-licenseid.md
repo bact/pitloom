@@ -295,7 +295,9 @@ entries are in
   `Most of this code is under the Apache License. Parts are under the GPL.` beside a
   stated `Apache-2.0`: it names the one stated and restricts nothing. So do
   `Previously MIT licensed`, `Everything but the logo is MIT` and `Modified MIT
-  License` beside `MIT`.
+  License` beside `MIT`; `Licensed under the Apache License 2.0 with the Commons
+  Clause.` beside `Apache-2.0` (the clause waits, as above); `MIT, free for
+  non-profit use`; `Apache-2.0 WITH LLVM-exception. Ask.` beside `Apache-2.0`.
   *Found 2026-12-31.*
 - [ ] **"Or later" said of something else leaves a GNU licence open (low).** `GNU GPL v3
   for the newer files` beside the text: none concluded. *Found 2026-12-31.*

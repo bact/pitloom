@@ -28,6 +28,7 @@ _NOTICE_GPL2 = (
 
 #: The licence, and texts that name it.
 _NAMES: list[tuple[str, str]] = [
+    ("Zlib", "Released under the zlib/libpng license."),
     ("LGPL-3.0-only", "Acme is under the GNU Lesser GPL v3. Ask Ann."),
     ("GPL-3.0-only", "GPLv3 only, no later version"),
     ("BSD-3-Clause", "A simplified parser. Released under the BSD license."),
@@ -88,6 +89,7 @@ _NAMES: list[tuple[str, str]] = [
 ]
 #: The licence, and texts that deny it, or name another or another version of it.
 _NAMES_ANOTHER: list[tuple[str, str]] = [
+    ("Zlib", "Released under the libpng license."),
     (
         "GPL-3.0-only",
         "Under the GNU General Public License v3 of the Free Software Foundation, or "

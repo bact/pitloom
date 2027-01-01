@@ -17,6 +17,7 @@ import re
 from collections.abc import Collection, Sequence
 from typing import Final
 
+from pitloom.extract._license_creative_commons import with_creative_commons_ids
 from pitloom.extract._license_notice import (
     ListedName,
     listed_name,
@@ -53,8 +54,6 @@ _WORD: Final = re.compile(r"[a-z]+?(?=v?\d)|[a-z]+|\d+")
 #: Spellings in the licence list, of words in small letters.
 _LISTED: Final = {
     "licence": "license",
-    "noderivatives": "no derivatives",
-    "sharealike": "share alike",
     "three": "3",
     "two": "2",
 }
@@ -79,10 +78,6 @@ _CLAUSES: Final = re.compile(r"\b([2-4]) clauses?\b|\b(simplified)\b|\b(new|revi
 _VERSION_TOLD: Final = re.compile(
     r"(?:\s{1,9}\([a-z]{1,5}\))?,?\s{1,9}(?:version|ver\b\.?|v\.)\s{0,9}(?=\d)",
     re.IGNORECASE,
-)
-#: What goes on with the name of another licence (``Attribution-NoDerivatives``).
-_ANOTHER: Final = re.compile(
-    r" (?:no derivatives|noncommercial|share alike|nc|nd|sa)\b"
 )
 
 
@@ -110,7 +105,7 @@ def _named_in_use(text: str, licences: Sequence[str], ids: Collection[str]) -> b
 def _words_of(text: str) -> str:
     """The words and numbers of *text*, as the licence list spells them."""
     words = (_LISTED.get(word, word) for word in _WORD.findall(text.lower()))
-    return f" {' '.join(words)} ".replace(" non commercial ", " noncommercial ")
+    return f" {' '.join(words)} "
 
 
 def _version_of(words: str) -> list[str]:
@@ -159,18 +154,12 @@ def _is_told_apart(licence_id: str, name: ListedName | None, sentence: str) -> b
     )
 
 
-def _has_name(name: ListedName, sentence: str) -> bool:
-    """Whether *sentence*, in words, has the *name*, and not as the start of that of
-    another licence."""
-    places = re.finditer(rf"\b{re.escape(name.stem)}\b", sentence)
-    return any(not _ANOTHER.match(sentence, found.end()) for found in places)
-
-
 def names_one_of_licences(text: str, licences: Sequence[str]) -> bool:
     """Whether *text* names one of *licences*, or of the ids of an expression: it is
     a name of it, or has its id or its name among other words, or a name in use. A
     sentence that denies something names none, and a licence that a sentence gives
     another version or variant is not named."""
+    text = with_creative_commons_ids(text)
     sentences = _SENTENCE.split(_VERSION_TOLD.sub(" v", text))
     said = [one for one in sentences if not _DENIES.search(one)]
     words = list(dict.fromkeys(map(_words_of, said)))
@@ -186,9 +175,10 @@ def names_one_of_licences(text: str, licences: Sequence[str]) -> bool:
     if not names:
         return False
     beside = "\n".join(said)
+    stems = [name.stem for name in names.values() if name is not None]
     return (
         names_one_of(text, licences)
         or not names.keys().isdisjoint(_ID.findall(beside))
-        or any(_has_name(name, one) for name in names.values() if name for one in words)
+        or any(f" {stem} " in sentence for stem in stems for sentence in words)
         or _named_in_use(beside, sorted(names), names)
     )
