@@ -34,7 +34,6 @@ from pitloom.extract._license_file_name import (
 from pitloom.extract._license_named_in_text import names_one_of_licences
 from pitloom.extract._license_own_words import (
     is_in_own_words,
-    is_notice_alone,
     is_own_text,
     say_own_words,
 )
@@ -338,10 +337,8 @@ def _say_no_licence(read: RootRead, given: Outcome, once: str) -> None:
 def _names_what_is_concluded(text: str, given: Outcome) -> bool:
     """Whether *text*, in words of its own, names the licence concluded, in any of
     the spellings that keep it so (``CC BY-SA 4.0``, ``AGPLv3``)."""
-    return (
-        given.concluded is not None
-        and not is_notice_alone(text)
-        and names_one_of_licences(text, [given.concluded])
+    return given.concluded is not None and names_one_of_licences(
+        text, [given.concluded]
     )
 
 

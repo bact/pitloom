@@ -193,7 +193,7 @@ def test_own_words_beside_other_files(
     [
         ("AGPL-3.0-only", b"Released under the AGPLv3.\n", _NAMES),
         ("CC-BY-SA-4.0", b"Under CC BY-SA 4.0. Ask Ann.\n", _NAMES),
-        ("MIT", b"Copyright (c) 2020 MIT\n", _NONE),
+        ("MIT", b"Copyright (c) 2020 Ann Example\n", _NONE),
     ],
 )
 def test_the_line_of_a_file_that_names_the_licence_concluded(
