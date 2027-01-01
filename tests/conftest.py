@@ -51,6 +51,9 @@ from tests._strict_uncoded import (
     strict_finding,
 )
 
+# pylint: disable-next=unused-import
+from tests._suite_parts import pytest_addoption, pytest_sessionstart  # noqa: F401
+
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
 #: The log record factory before any test, which every test starts and ends

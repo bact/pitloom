@@ -16,7 +16,7 @@ the release-cutting process itself, run once per version bump.
 
 CI already covers most of this list on the release PR -- check the green
 run before repeating it locally. Job-name map (`gh pr checks` shows job
-names, not workflow names): pytest = `Test on Python ...`; mypy, pyright and
+names, not workflow names): pytest = `All tests ran and passed`; mypy, pyright and
 pyrefly = `Type checking (mypy, pyright, pyrefly)`; ruff and flake8 = `Ruff
 (Lint & Format)`; pylint = `Pylint`; plugin validation = `claude plugin
 validate`; version fields = `Check version fields agree`; `python -m build --wheel` + PEP 770

@@ -287,8 +287,10 @@ and runs the network tests strictly.
 
 ## What does not change
 
-- The CI matrix keeps its four legs on every push to a PR, and on a push to
-  `main` unless it repeats a green PR run (then Windows and macOS only); the
+- The CI matrix keeps its four legs, each in parts
+  ([ci-test-speed.md](ci-test-speed.md#the-suite-in-parts)), on every push to a
+  PR, and on a push to `main` unless it repeats a green PR run (then Windows and
+  macOS only); the
   full run on all four is the release gate's cross-platform evidence. A red
   leg stops no other (`fail-fast: false`): in the last 14 failed runs to
   2027-01-01 it had cut off 27 legs, each close to its own end.
