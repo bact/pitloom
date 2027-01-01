@@ -103,9 +103,10 @@ and this project adheres to
   ([#0000])
 - A tag of a bundled part, deep in a long licence file, is not taken for the file's
   licence ([#0000])
-- "Licensed under the Apache License, Version 2.0 or the MIT license" alone in a
-  licence file is read as that choice; a licence named with the Commons Clause there
-  gives none ([#0000])
+- A licence file with only a copyright line and "Licensed under the Apache License,
+  Version 2.0 or the MIT license" is read as that choice ([#0000])
+- A licence file that names a licence "with Commons Clause", without its text, is not
+  read as that licence ([#0000])
 
 ### Fixed
 
