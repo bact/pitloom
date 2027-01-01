@@ -113,7 +113,7 @@ Works with remote resources too:
 
 ```bash
 loom project https://gitlab.com/group/project
-loom wheel https://pypi.org/project/pitloom/0.26.0/            # The wheel PyPI holds for this Python
+loom wheel https://pypi.org/project/pitloom/0.26.1/            # The wheel PyPI holds for this Python
 loom model https://github.com/org/repo/blob/main/m.keras
 loom model https://huggingface.co/Qwen/Qwen3.8-27B            # Or just Qwen/Qwen3.8-27B
 ```
@@ -158,7 +158,7 @@ wheel built ([PEP 770], compact canonical JSON). Needs Hatchling **1.29.0+**:
 
 ```toml
 [build-system]
-requires = ["hatchling>=1.29.0", "pitloom>=0.26.0"]
+requires = ["hatchling>=1.29.0", "pitloom>=0.26.1"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.hooks.pitloom]
@@ -231,7 +231,7 @@ SBOM generation in CI, for any Python build backend:
 - uses: actions/setup-python@v7
   with:
     python-version: "3.x"
-- uses: bact/pitloom@v0.26.0
+- uses: bact/pitloom@v0.26.1
 ```
 
 Add `embed-wheel: "dist/*.whl"` to embed the SBOM into built wheels. See
@@ -347,7 +347,7 @@ gh attestation verify <file> -R bact/pitloom \
 
 If you use this software, please cite it as follows:
 
-> Suriyawongkul, A. (2026). Pitloom - SBOM generator for AI models and Python projects (Version 0.26.0) [Computer software]. <https://doi.org/10.5281/zenodo.19246283>
+> Suriyawongkul, A. (2027). Pitloom - SBOM generator for AI models and Python projects (Version 0.26.1) [Computer software]. <https://doi.org/10.5281/zenodo.19246283>
 
 BibTeX:
 
@@ -355,11 +355,11 @@ BibTeX:
 @software{Suriyawongkul_Pitloom_SBOM_2026,
     author = {Suriyawongkul, Arthit},
     doi = {10.5281/zenodo.19246283},
-    month = dec,
+    month = jan,
     title = {{Pitloom - SBOM generator for AI models and Python projects}},
     url = {https://github.com/bact/pitloom},
-    version = {0.26.0},
-    year = {2026}
+    version = {0.26.1},
+    year = {2027}
 }
 ```
 
