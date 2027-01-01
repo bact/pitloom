@@ -115,10 +115,9 @@ _CASES = {
         f"{_READ}no-match | Reason-Class: inconclusive",
         "no known licence's text",
     ),
-    # it names two and is the text of none
+    # it names the one stated and is the text of none
     "no-match-short": _Case(
-        b"Terms\n\nLicensed under either of Apache-2.0 or MIT, at your option.\n"
-        b"\nEach file says which.\n",
+        b"Terms\n\nLicensed under the MIT license.\n\nEach file says which.\n",
         f"{_READ}no-match | Reason-Class: inconclusive",
         "names licences",
     ),

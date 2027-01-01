@@ -38,6 +38,7 @@ from pitloom.extract._license_conclude import (
     DEFAULT_CONVENTION,
     Convention,
 )
+from pitloom.extract._license_family_word import as_named
 from pitloom.extract._license_root_caller import (
     callers_own,
     named_for_caller,
@@ -163,7 +164,7 @@ def _files_of(
     for carried in metadata.stated_licences:  # a list of classifiers is not in it
         if not isinstance(carried.text, str):
             stated += each_statement(carried)
-    files = without_gpl_of_lgpl(files, stated)
+    files = as_named(without_gpl_of_lgpl(files, stated), stated)
     return files, [r for r in files if same_words(r.text) != words]
 
 

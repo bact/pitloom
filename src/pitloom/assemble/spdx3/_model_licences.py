@@ -45,6 +45,7 @@ from pitloom.extract._license_conclude import (
     NO_CONVENTION,
     Convention,
 )
+from pitloom.extract._license_family_word import as_named, is_named_alone
 from pitloom.extract._license_own_words import (
     is_custom_licence_text,
     is_unrecognised,
@@ -67,6 +68,7 @@ from pitloom.extract._license_root_files import (
 )
 from pitloom.extract._license_root_outcomes import licence_outcomes
 from pitloom.extract._license_root_read import RootRead, read_alone
+from pitloom.extract._license_statement import StatementSource, read_statement
 from pitloom.extract._license_value_names import (
     names_no_licence_value,
     states_another_licence,
@@ -154,6 +156,18 @@ def _is_apart(value: str, files: LicenceFilesRead) -> bool:
     return states_another_licence(value, found, names)
 
 
+def _reads_of(model: AiModelMetadata, files: LicenceFilesRead) -> list[RootRead]:
+    """What each of *files* says, beside what the *model* states: one that is the name
+    of another licence alone (``GPL`` beside MIT) as such a value is
+    (:func:`~pitloom.extract._license_family_word.as_named`)."""
+    found = (read_alone(one, beside_stated=True) for one in files.stated)
+    texts = [text for text, _ in _own_claims(model)]
+    beside = (read_statement(one, StatementSource(cm.LICENSE_FIELD)) for one in texts)
+    return as_named(
+        [one for one in found if one is not None], [one for one in beside if one]
+    )
+
+
 def _in_own_words(model: AiModelMetadata, files: LicenceFilesRead) -> list[RootRead]:
     """Those of *files* whose text is no known licence's, one too short to be
     any (``Acme Model Licence``) too; not one that declares a licence, or names
@@ -162,8 +176,7 @@ def _in_own_words(model: AiModelMetadata, files: LicenceFilesRead) -> list[RootR
     (:func:`~pitloom.extract._license_own_words.is_custom_licence_text`), a
     placeholder, a file with copyright lines only, nor one that is not read as text
     or was not compared."""
-    found = (read_alone(one, beside_stated=True) for one in files.stated)
-    reads = [read for read in found if read is not None]
+    reads = [read for read in _reads_of(model, files) if not is_named_alone(read)]
     beside = model.beside_licences
     stated = [model.license or "", *_further(model)]
     stated += [text for text, _ in beside.differing_claims] if beside else []
@@ -243,9 +256,9 @@ def _beside_several(model: AiModelMetadata, files: LicenceFilesRead) -> RootLice
     """The licences of a *model* that states several, or one that is none of its
     *files*', and those of its *files* that agree with none of them."""
     own = own_licences(model)
-    reads = [r for one in files.stated if (r := read_alone(one, beside_stated=True))]
+    reads = _reads_of(model, files)
     texts = [one.value for one in own.declared]
-    stated = [r for r in reads if r.declares]
+    stated = [r for r in reads if r.declares or is_named_alone(r)]
     differing = differing_licences(texts, [r.licence.value for r in stated])
     apart: dict[str, RootRead] = {}
     for read in stated:

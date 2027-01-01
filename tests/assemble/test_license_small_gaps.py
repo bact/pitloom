@@ -79,10 +79,12 @@ def _codes(caplog: pytest.LogCaptureFixture) -> list[tuple[str, str]]:
 @pytest.mark.parametrize(
     ("line", "alone", "beside"),
     [
-        (_EITHER, [], ["MIT"]),
-        (_EITHER.replace(" or ", "\nor "), [], ["MIT"]),
-        ("dual licensed under MIT or Apache-2.0", [], ["MIT"]),
-        ("Apache-2.0 or MIT, at your option", [], ["MIT"]),
+        ("Licensed under the MIT license.", [], ["MIT"]),
+        # another licence than the one stated: which one applies is open
+        (_EITHER, [], []),
+        (_EITHER.replace(" or ", "\nor "), [], []),
+        ("dual licensed under MIT or Apache-2.0", [], []),
+        ("Apache-2.0 or MIT, at your option", [], []),
         # names joined by operators: an expression with a name not known
         ("MIT OR Foo", ["MIT OR Foo"], []),
         ("MIT OR Foo License", ["MIT OR Foo License"], []),
@@ -92,6 +94,7 @@ def _codes(caplog: pytest.LogCaptureFixture) -> list[tuple[str, str]]:
         ("Dual-licensed under BSD or GPL.", [], []),
     ],
     ids=[
+        "stated-alone",
         "one-line",
         "two-lines",
         "dual",
@@ -367,4 +370,4 @@ def test_a_tie_in_the_metadata_has_its_line(
 def test_what_the_record_says_of_a_sentence(tmp_path: Path) -> None:
     sources = Sources(*_MIT, {"LICENSE": f"{_EITHER}\n".encode()})
     found = said(ROUTES["directory"](tmp_path, sources))
-    assert found == Said(["MIT"], ["MIT"], "sole-statement", [])
+    assert found == Said(["MIT"], [], None, [])
