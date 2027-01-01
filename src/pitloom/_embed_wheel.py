@@ -17,6 +17,7 @@ See also:
 from __future__ import annotations
 
 import contextlib
+import copy
 import dataclasses
 import logging
 import os
@@ -271,7 +272,9 @@ def _rewrite_wheel_archive(
                     continue
                 with refuse_unreadable(name, info.orig_filename):
                     source = original_zf.open(info, "r")
-                with source, new_zf.open(info, "w") as dst:
+                # A copy: opening a member to write resets the sizes and the CRC
+                # of its entry, which the reader of *source* checks.
+                with source, new_zf.open(copy.copy(info), "w") as dst:
                     shutil.copyfileobj(
                         RefusingReader(source, name, info.orig_filename),
                         dst,
