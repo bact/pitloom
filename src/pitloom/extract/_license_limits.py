@@ -16,6 +16,7 @@ import unicodedata
 from typing import Final
 
 from pitloom.extract._license_commons_clause import names_commons_clause
+from pitloom.extract._license_html_text import plain_text
 from pitloom.extract._license_notice import without_copyright_lines
 
 __all__ = ["is_unread_script", "restricts"]
@@ -50,6 +51,7 @@ _APACHE_NOTICE: Final = "you may not use this file except in compliance with"
 _WORDS: Final = re.compile(r"[^\W_]+")
 #: A letter of another script than the Latin one, whose words are not read.
 _OTHER_SCRIPT: Final = re.compile(r"[^\W\d_\u0000-\u024f\u1e00-\u1eff]")
+_MARKUP: Final = re.compile(r"</?[a-z]|&#?\w{2,6};", re.IGNORECASE)
 _SIGN: Final = re.compile(r"(?<![\u0370-\u03ff])[\u0370-\u03ff](?![\u0370-\u03ff])")
 
 
@@ -61,13 +63,19 @@ def is_unread_script(text: str) -> bool:
     return _OTHER_SCRIPT.search(plain) is not None
 
 
+def _has_limit(text: str) -> bool:
+    words = " ".join(_WORDS.findall(text.casefold())).replace(_APACHE_NOTICE, "")
+    return _RESTRICTING.search(words) is not None
+
+
 def restricts(text: str) -> bool:
     """Whether *text* has one of the phrases that restrict (:data:`_RESTRICTING`), the
     name of the Commons Clause, or words in a script that is not read, but in its
     copyright lines."""
-    words = " ".join(_WORDS.findall(text.casefold())).replace(_APACHE_NOTICE, "")
+    # the words of a page too, where a tag or a reference parts them
+    given = (text, plain_text(text)) if _MARKUP.search(text) else (text,)
     return (
-        _RESTRICTING.search(words) is not None
+        any(_has_limit(one) for one in given)
         or names_commons_clause(text)
         or is_unread_script(without_copyright_lines(text))
     )

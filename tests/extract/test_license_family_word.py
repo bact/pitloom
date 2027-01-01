@@ -21,7 +21,7 @@ from pitloom.extract._license_family_word import is_family_name
 from pitloom.logging_config import CODE_ATTR
 from tests._installed_dependency import install, library_graph, package_id
 from tests._license_graph import license_targets
-from tests._root_licence import ROUTES, Said, Sources, said
+from tests._root_licence import MIT_TEXT, ROUTES, Said, Sources, said
 from tests._wheel_models import safetensors_bytes
 
 pytestmark = pytest.mark.platform
@@ -72,6 +72,20 @@ def test_a_name_beside_its_licence_and_another(
     differs = _project("directory", "MIT", name, tmp_path / "other")
     assert (differs.declared, differs.concluded) == (sorted([name, "MIT"]), [])
     assert [sorted(one) for one in differs.conflicts] == [sorted([name, "MIT"])]
+    lines = [one for one in caplog.records if one.levelno == logging.WARNING]
+    codes = [getattr(one, CODE_ATTR) for one in lines]
+    assert codes == ["license-conflict/license-file"]
+
+
+@pytest.mark.parametrize("route", sorted(ROUTES))
+def test_two_files_alone_have_the_conflict_and_its_line(
+    route: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    files = {"LICENSE": MIT_TEXT, "COPYING": b"GPL\n"}
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        found = said(ROUTES[route](tmp_path, Sources("", "", files)))
+    assert (found.declared, found.concluded) == (["GPL", "MIT"], [])
+    assert found.conflicts == [["GPL", "MIT"]]
     lines = [one for one in caplog.records if one.levelno == logging.WARNING]
     codes = [getattr(one, CODE_ATTR) for one in lines]
     assert codes == ["license-conflict/license-file"]

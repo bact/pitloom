@@ -38,7 +38,7 @@ from pitloom.extract._license_conclude import (
     DEFAULT_CONVENTION,
     Convention,
 )
-from pitloom.extract._license_family_word import as_named
+from pitloom.extract._license_family_word import as_named, is_named_alone
 from pitloom.extract._license_root_caller import (
     callers_own,
     named_for_caller,
@@ -347,6 +347,7 @@ def _say_differing(
         return licences
     record = licences.record
     differ = record is not None and record.no_conclusion == NO_CONCLUSION_DIFFERS
+    differ = differ or any(r.is_of_file and is_named_alone(r) for r in own)
     if differ and not recorded:
         say_differing_files(own, held, metadata.name, heard.listed)
     return licences

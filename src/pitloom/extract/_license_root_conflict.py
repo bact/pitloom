@@ -289,6 +289,9 @@ def metadata_conflict(
     stated = [s for s in metadata.stated_licences if not is_project_file(s)]
     first = [main.source, None if beside is None else beside.source]
     stated.sort(key=lambda s: first.index(s.source) if s.source in first else 2)
+    if main.statement.is_file_text and names_no_licence(main.statement):
+        # the text of a licence file is no value: it is compared as a file's
+        stated = [s for s in stated if s.source != main.source]
     pairs = combinations(stated, 2)
     pair = next((p for p in pairs if _are_apart(*p, main.source)), ())
     sides = [s for s in (_side(one, main) for one in pair) if s is not None]

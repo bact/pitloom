@@ -139,6 +139,9 @@ class RootRead:
     classified: bool = False
     #: The dependency it is of; ``None`` for the main package.
     package: str | None = None
+    #: Whether it is the lines of a ``License`` header of the main package, where a
+    #: build backend writes the text of a file.
+    is_of_header: bool = False
     #: The statement as it was first read, when it reads otherwise beside
     #: another (:meth:`beside`); ``None`` when it does not.
     first: LicenseStatement | None = None
@@ -213,7 +216,8 @@ class RootRead:
     def is_named_text(self) -> bool:
         """Whether it is the text of a file the metadata names as the licence,
         in words of its own; not one too long to tell."""
-        return self.statement.is_file_text and self.statement.outcome == NO_MATCH
+        is_text = self.statement.is_file_text or self.is_of_header
+        return is_text and self.statement.outcome == NO_MATCH
 
 
 def subject_of(read: RootRead) -> dict[str, Any]:
@@ -313,18 +317,15 @@ def metadata_read(metadata: ProjectMetadata) -> RootRead | None:
     package = None if carried is None else carried.package
     read = RootRead(statement, licence, shown, text, source, classified, package)
     of_file = replace(statement, is_file_text=_is_file_text(read, metadata))
-    return _with_cap(replace(read, statement=of_file))
+    lines = "\n" in text.strip() and _location(source) == "License" and not package
+    return _with_cap(replace(read, statement=of_file, is_of_header=lines))
 
 
 def _is_file_text(read: RootRead, metadata: ProjectMetadata) -> bool:
     """Whether *read*, the settled licence of *metadata*, holds a file's text:
-    a ``license.file`` table's, that of a file of the package, or the lines
-    a build backend wrote in ``License``."""
+    a ``license.file`` table's, or that of a file of the package."""
     words, lines = same_words(read.text), "\n" in read.text.strip()
-    place = _location(read.source)
-    if is_of_file_table(read.source) or (
-        lines and place == "License" and not read.package
-    ):
+    if is_of_file_table(read.source):
         return True
     return any(
         same_words(licence_text(one) or "") == words

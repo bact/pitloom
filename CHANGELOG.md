@@ -35,7 +35,7 @@ and this project adheres to
 - An AI model beside a file that names its licence or points to its text, and restricts
   nothing, keeps its conclusion ([#000])
 - A value with more than the licence's name (`MIT non-commercial`), or of several lines
-  that may be further terms, is declared beside that licence, and none is concluded ([#000])
+  that may be further terms, is a licence of its own, and none is concluded ([#000])
 - The values `PSFL` and `GPL, v. 3 or later` are read ([#000])
 
 ### Fixed

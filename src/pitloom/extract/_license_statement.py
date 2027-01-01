@@ -133,8 +133,8 @@ class LicenseStatement:
     value, with its operands (``None`` for a match, for ``NONE`` and when
     no licence is declared). *words*: what comparing the text with the
     licence's, word by word, gave (``None`` when they were not compared).
-    *is_file_text*: whether a value is a file's text by the project's metadata, a
-    ``license.file`` table's or a file's own in a ``License`` header."""
+    *is_file_text*: whether a value is the text of a file, by the project's metadata: a
+    ``license.file`` table's, or that of a file of the package."""
 
     label: str
     method: Method

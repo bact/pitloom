@@ -20,6 +20,7 @@ from pitloom.extract._license_conclude import (
     STATEMENTS_DIFFER,
     conclude,
 )
+from pitloom.extract._license_family_word import is_named_alone
 from pitloom.extract._license_relation import names_no_licence, terms_of
 from pitloom.extract._license_root_read import (
     CONCLUDED_KEY,
@@ -57,6 +58,9 @@ def _disagree(declared: Sequence[RootRead], caller: RootLicence | None) -> bool:
     if len(names) < 2:
         return False
     if len(declared) > 1 and any(r.is_broken or r.is_value for r in declared):
+        return True
+    # a file made a value, as it differs
+    if any(r.is_of_file and is_named_alone(r) for r in declared):
         return True
     sides = [read.statement for read in declared if read.declares]
     if caller is not None:
