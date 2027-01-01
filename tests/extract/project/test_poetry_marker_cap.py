@@ -19,6 +19,7 @@ import pytest
 from packaging.requirements import Requirement
 from poetry.core.constraints.version import Version, parse_constraint
 
+from pitloom.core.discovery_limit import one_run
 from pitloom.extract.project import _poetry_requirements
 from pitloom.extract.project._poetry_requirements import (
     SIMPLIFIED_MARKER_CAP,
@@ -91,9 +92,31 @@ def test_a_marker_over_the_cap_is_kept_as_stated(
     with caplog.at_level(logging.INFO, logger="pitloom"):
         found = poetry_requirement("a", {"version": "*", key: value}, quiet=True)
         assert not caplog.messages
-        assert poetry_requirement("a", {"version": "*", key: value}) == found
+        with one_run():
+            for _ in range(2):
+                assert poetry_requirement("a", {"version": "*", key: value}) == found
     assert found is not None and (count in asked) is not over
     assert caplog.messages == ([_LINE] if over else [])
+
+
+def test_a_dependency_that_is_skipped_has_no_marker_to_keep(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    given = {"version": "*", "python": _ranges(33), "platform": 5}
+    assert poetry_requirement("a", given) is None
+    assert len(caplog.messages) == 1 and "kept as stated" not in caplog.text
+
+
+@pytest.mark.parametrize(("parts", "over"), [(6, False), (7, True)])
+def test_the_alternatives_of_a_part_as_poetry_core_reads_it_count(
+    parts: int, over: bool
+) -> None:
+    """Three each: 3 ** 6 is within the cap, 3 ** 7 is not."""
+    core = _poetry_requirements._poetry_core()  # pylint: disable=protected-access
+    assert core is not None
+    told = core._replace(parse_marker=lambda _text: "a or b or c")
+    is_too_wide = _poetry_requirements._is_too_wide  # pylint: disable=protected-access
+    assert is_too_wide(told, " or ".join(["x and y"] * parts)) is over
 
 
 def test_the_kept_marker_holds_for_the_same_versions() -> None:

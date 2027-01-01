@@ -195,10 +195,23 @@ def test_a_costly_pattern_that_matches_is_accepted_in_silence(
         ("docs/*.t*", 0),
         ("**/LICENSE", 1),
         ("*/*/LICENSE", 1),
+        ("a*\\b*", 1),
+        ("[ab]/[cd]", 1),
         ("*a*a*", 1),
+        ("a" * 256, 0),
         ("a" * 257, 1),
     ],
-    ids=["usual", "folder", "recursive", "two-levels", "stars", "long"],
+    ids=[
+        "usual",
+        "folder",
+        "recursive",
+        "two-levels",
+        "backslash",
+        "brackets",
+        "stars",
+        "longest",
+        "too-long",
+    ],
 )
 def test_only_a_pattern_that_may_take_long_has_its_own_process(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, pattern: str, calls: int
@@ -214,6 +227,27 @@ def test_only_a_pattern_that_may_take_long_has_its_own_process(
         for quiet in (True, False):
             check.check_costly_patterns(data, tmp_path, quiet=quiet)
     assert call.call_count == 2 * calls
+
+
+def test_other_patterns_in_a_run_are_matched_anew(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    call = create_autospec(
+        call_in_own_process,
+        side_effect=lambda _name, asked, *_args, **_kw: [asked["patterns"][0], None],
+    )
+    monkeypatch.setattr(check, "call_in_own_process", call)
+    refused = []
+    with discovery_limit.one_run():
+        for pattern in ("**/a", "**/b"):
+            data = {"project": {"license-files": [pattern]}}
+            refused.append(check.check_costly_patterns(data, tmp_path, quiet=False)[1])
+    assert [str(one.error) for one in refused if one] == ["**/a", "**/b"]
+
+
+def test_a_list_that_is_not_all_text_is_left_to_the_reader(tmp_path: Path) -> None:
+    data = {"project": {"license-files": ["**/a", 1]}}
+    assert check.check_costly_patterns(data, tmp_path, quiet=False) == (data, None)
 
 
 @pytest.mark.parametrize(("many", "calls"), [(64, 0), (65, 1)], ids=["at", "over"])

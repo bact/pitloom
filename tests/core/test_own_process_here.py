@@ -387,6 +387,7 @@ def test_a_record_below_the_level_here_is_not_said(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     with caplog.at_level(logging.WARNING):
+        caplog.handler.setLevel(logging.NOTSET)  # the logger's level is asked
         say_again([("other", n, str(n), {}) for n in (logging.INFO, logging.ERROR)])
     assert caplog.messages == [str(logging.ERROR)]
 
