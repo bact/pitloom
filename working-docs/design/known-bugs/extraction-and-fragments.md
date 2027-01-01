@@ -133,8 +133,8 @@ the one list.
 
 - [ ] **A version number of over 640 digits is treated in two ways (S).** One in
   `[project]` is an `ERROR:`; one in `setup.cfg`, `[tool.poetry]` or a wheel's
-  `METADATA` is kept as stated, with no line on it. *Left of #354; run 2027-01-01
-  for `setup.cfg`.*
+  `METADATA` is kept as stated: with no line on it for `setup.cfg`, and for Poetry with a
+  file discovery that fails on it. *Left of #354; run 2027-01-01 for both.*
 - [ ] **packaging before 26.3 drops a valid extras entry whose marker value
   holds `"` (S).** `flatten_optional_dependencies` re-parses `str(req)` to
   join the `extra == "x"` marker; packaging 25.0-26.2 writes the value
