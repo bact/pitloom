@@ -25,11 +25,13 @@ from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license_limits import restricts
 from pitloom.extract._license_own_words import (
     is_custom_licence_text,
-    is_notice_alone,
     is_unrecognised,
-    tells_licence_beside,
 )
 from pitloom.extract._license_root_read import read_alone
+from pitloom.extract._license_words_beside import (
+    is_notice_alone,
+    tells_licence_beside,
+)
 from pitloom.logging_config import CODE_ATTR, detail_lines
 from tests._installed_dependency import install, library_graph, package_id
 from tests._root_licence import (
@@ -321,9 +323,12 @@ _MORE_TERMS = b"More terms of Acme.\nPay the author.\n"
         # the file that names the licence is not why
         ("MIT", {"LICENSE": _MORE_TERMS, "LICENSE-B": _UNDER_MIT + b".\n"}, 1),
         ("MIT", {"LICENSE": _UNDER_MIT + b", for research only.\n"}, 1),
+        ("cc-by-4.0", {"LICENSE": b"Released under CC BY 4.0."}, 0),
+        ("cc-by-nc-sa-4.0", {"LICENSE": b"Released under CC BY-NC-SA 4.0."}, 0),
+        ("mit-0", {"LICENSE": b"Released under the MIT No Attribution."}, 0),
     ],
     ids="one small-letters two-ids holders two-files listed-too made-of-a-text "
-    "beside-a-name name-and-limit".split(),
+    "beside-a-name name-and-limit by by-nc-sa mit-0".split(),
 )
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def test_which_files_leave_a_licence_open(

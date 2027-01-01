@@ -218,7 +218,11 @@ def test_a_value_that_tells_of_a_licence_keeps_pypi_out(
             {"licenses/LICENSE": _OWN, "licenses/FONT-LICENSE.txt": MIT_TEXT},
             Said([_OWN_TEXT, "MIT"], [], None, [[_OWN_TEXT, "MIT"]]),
         ),
-        (_HEADER, {"licenses/LICENSE": MIT_TEXT}, _MIT),
+        (
+            _HEADER,
+            {"licenses/LICENSE": MIT_TEXT},
+            Said([_OWN_TEXT, "MIT"], [], None, [[_OWN_TEXT, "MIT"]]),
+        ),
         (
             "License: Dual\n",
             {"licenses/LICENSE": b"Dual\n", "licenses/LICENSE-MIT": MIT_TEXT},

@@ -29,7 +29,10 @@ from licenseid import Detection, LicenseDetector
 
 from pitloom.core.internal_error import reraise_internal
 from pitloom.extract._license_changed_words import WordCheck, word_check
-from pitloom.extract._license_commons_clause import matches_but_clause
+from pitloom.extract._license_commons_clause import (
+    matches_but_clause,
+    names_commons_clause,
+)
 from pitloom.extract._license_variant import listed_id, variant_twins
 from pitloom.extract._licenseid_relay import relay_licenseid_warnings
 from pitloom.messages.files import Cap
@@ -140,7 +143,10 @@ def matches_of(detector: LicenseDetector, text: str) -> Sequence[Detection]:
 
 def whole_texts(detector: LicenseDetector, text: str) -> list[str] | None:
     """The SPDX License List texts *text* holds whole, in file order, or
-    ``None`` when *detector* finds none. Raises what LicenseID raises."""
+    ``None`` when *detector* finds none, or the text has the Commons Clause, which makes
+    each text another licence. Raises what LicenseID raises."""
+    if names_commons_clause(text):
+        return None
 
     def ask() -> tuple[str, ...] | None:
         held: object = detector.texts(text)

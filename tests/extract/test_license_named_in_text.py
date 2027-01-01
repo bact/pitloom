@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 from pitloom.extract._license_named_in_text import names_one_of_licences
-from pitloom.extract._license_own_words import tells_licence_beside
+from pitloom.extract._license_words_beside import tells_licence_beside
 
 _PAGE = Path(__file__).parents[2] / "docs" / "licence-files.md"
 

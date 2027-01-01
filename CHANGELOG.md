@@ -31,11 +31,12 @@ and this project adheres to
 - A licence file of unknown words, or one word, that may be further terms leaves a
   project, wheel or dependency none concluded ([#000])
 - A licence file with the Commons Clause, the whole text of a licence beside it or not,
-  is read as no listed licence, and none is concluded ([#000])
+  is read as no listed licence; none is concluded beside one stated ([#000])
 - An AI model beside a file that names its licence or points to its text, and restricts
   nothing, keeps its conclusion ([#000])
-- A value with more than the licence's name (`MIT non-commercial`) beside that licence is
-  declared, and none is concluded; `PSFL`, `GPL, v. 3 or later` are read ([#000])
+- A value with more than the licence's name (`MIT non-commercial`), or of several lines
+  that may be further terms, is declared beside that licence, and none is concluded ([#000])
+- The values `PSFL` and `GPL, v. 3 or later` are read ([#000])
 
 ### Fixed
 

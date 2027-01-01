@@ -18,6 +18,7 @@ claims).
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import replace
 from typing import Final, NamedTuple
 
 from pitloom.core.claim import SourceRef
@@ -38,6 +39,7 @@ __all__ = [
     "LicenceReading",
     "is_classifier_list",
     "is_expression_field",
+    "is_of_file_table",
     "licence_text",
     "read_licences",
     "statement_of",
@@ -91,6 +93,12 @@ def is_expression_field(licence: StatedLicence) -> bool:
     return isinstance(location, str) and location in _EXPRESSION_FIELDS
 
 
+def is_of_file_table(source: SourceRef | None) -> bool:
+    """Whether *source* is the key of a table that names a licence file."""
+    place = None if source is None else source.location
+    return isinstance(place, str) and place.endswith("license.file")
+
+
 def statement_of(
     licence: StatedLicence, *, beside_stated: bool
 ) -> LicenseStatement | None:
@@ -101,7 +109,10 @@ def statement_of(
         # No one licence, and no text to read: "or later" of one name beside
         # another licence is no operator between them.
         return LicenseStatement(source.label, READ, NO_MATCH)
-    return read_statement(text, source, beside_stated=beside_stated)
+    read = read_statement(text, source, beside_stated=beside_stated)
+    if read is None or not is_of_file_table(licence.source):
+        return read
+    return replace(read, is_file_text=True)
 
 
 def licence_text(licence: StatedLicence) -> str | None:

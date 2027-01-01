@@ -16,6 +16,7 @@ import re
 from collections.abc import Iterable
 from typing import Final
 
+from pitloom.extract._license_commons_clause import names_commons_clause
 from pitloom.extract._license_creative_commons import with_creative_commons_ids
 from pitloom.extract._license_declared import DeclaredLicences
 from pitloom.extract._license_file_name import is_licence_file_name
@@ -25,6 +26,7 @@ from pitloom.extract._license_relation import names_no_licence
 from pitloom.extract._license_statement import LicenseStatement
 from pitloom.extract._license_value_names import is_whole_name, states_another_licence
 from pitloom.extract._license_words import names_licence_of
+from pitloom.extract._license_words_beside import tells_licence_beside
 
 __all__ = ["is_none_of", "names_another_licence", "says_more"]
 
@@ -37,20 +39,27 @@ _LINK_END: Final = re.compile(r"/([^\s/()<>\[\]\"']+?)[.,;]?(?=[\s()<>\[\]\"']|$
 def says_more(
     statement: LicenseStatement, declared: Iterable[LicenseStatement]
 ) -> bool:
-    """Whether *statement*, a value of one line, names a licence of those *declared*,
+    """Whether *statement*, a value, names a licence of those *declared*,
     or is a name in use as a whole (``FreeBSD``) or that of a Creative Commons licence
     in words, and has words that no name of it has
     (:func:`~pitloom.extract._license_value_names.states_another_licence`). A
     classifier is a category of a fixed list and has none of its own; a GNU name is
     compared by its own rules (:func:`~pitloom.extract._license_gnu_names.respelled`).
+    A value of several lines is read as a licence file in words of its own is
+    (:func:`~pitloom.extract._license_words_beside.tells_licence_beside`); the text of a
+    file that the metadata names is no value.
     """
     text = (statement.written or "").strip()
-    if "\n" in text or _CLASSIFIER.search(statement.label):
+    if _CLASSIFIER.search(statement.label):
         return False
     named = [s for s in declared if s.expression is not None]
     found = {str(s.expression) for s in named}
     if not found or len(found) > FEW:
         return False
+    if "\n" in text or names_commons_clause(text):
+        return not statement.is_file_text and not tells_licence_beside(
+            text, sorted(found), ()
+        )
     is_name = is_whole_name(text) or with_creative_commons_ids(text) != text
     if not (is_name or any(names_licence_of(text, one) for one in named)):
         return False

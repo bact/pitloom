@@ -23,12 +23,12 @@ from pitloom.extract._license_gnu_names import is_variant_unread, respelled
 from pitloom.extract._license_own_words import (
     is_custom_licence_text,
     is_in_own_words,
-    tells_licence_beside,
 )
 from pitloom.extract._license_root_read import RootLicence, RootRead, leaving_open
 from pitloom.extract._license_root_variant import variant_beside
 from pitloom.extract._license_statement import LicenseStatement
 from pitloom.extract._license_value_beside import names_another_licence
+from pitloom.extract._license_words_beside import tells_licence_beside
 
 __all__ = ["conclude_from", "is_unsettled"]
 
@@ -57,7 +57,7 @@ def _concluded_licence(
 def _is_open(read: RootRead, stated: Sequence[RootRead]) -> bool:
     """Whether *read*, one of *stated*, is a licence file in words of its own
     beside a licence that is read, which may be further terms
-    (:func:`~pitloom.extract._license_own_words.tells_licence_beside`); beside one
+    (:func:`~pitloom.extract._license_words_beside.tells_licence_beside`); beside one
     of another file alone (``LICENSE-APACHE``), whatever its words are: the
     package's may be the one or the other."""
     known = [(one, r) for r in stated if (one := r.statement.expression) is not None]

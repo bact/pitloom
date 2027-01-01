@@ -52,8 +52,8 @@ _DENIES: Final = re.compile(
 #: What is denied in a notice and is no licence: a warranty, or what is noted; and
 #: another licence that is only said to go with it.
 _DISCLAIMS: Final = re.compile(
-    r"(?<![\w-])(?:with(?:out)?\s{1,9})?(?:absolutely\s{1,9})?(?:(?:any|no|not)\s{1,9})?"
-    r"(?:implied\s{1,9})?warrant(?:y|ies)\b"
+    r"(?<![\w-])(?:with(?:out)?\s{1,9})?(?:absolutely\s{1,9})?"
+    r"(?:(?:any|no|not)\s{1,9})?(?:implied\s{1,9})?warrant(?:y|ies)\b"
     r"|\bexcept\s{1,9}(?:as|when|where)\s{1,9}(?:otherwise\s{1,9})?"
     r"(?:indicated|noted|specified|stated)\b"
     r"|\b(?:in\s{1,9}no\s{1,9}way|not)\s{1,9}(?:affiliated|associated|endorsed)\b"

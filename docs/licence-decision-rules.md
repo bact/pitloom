@@ -303,7 +303,8 @@ the model's own folder is another
   beside a link are read as any others. `GNU General Public License, version 3 or
   later` is read, and concluded; *or later* in words that are not read (`GPL v3 or
   later, non-commercial use only`) differs from the text of the GPL. A value of 200 characters
-  or more is no name, and differs;
+  or more is no name, and differs. One of several lines is read as [a licence file in
+  words of its own](licence-files.md#a-licence-file-in-words-of-its-own);
 - a list of licences that does not say how they combine (a card with
   `[mit, apache-2.0]`): each is declared, none is concluded. That is no
   difference, so there is no `conflict` and no line, unless a licence file

@@ -21,9 +21,12 @@ from licenseid import Detection, LicenseDetector
 
 __all__ = ["matches_but_clause", "names_commons_clause"]
 
-#: The name, over the end of a line of a comment too; not a clause of Creative Commons.
+#: The name, over the end of a line of a comment or a tag of HTML too; not a clause of
+#: Creative Commons.
 _CLAUSE: Final = re.compile(
-    r"(?<!\bcreative[\s_-])\bcommons[\W_]{1,20}clause\b", re.IGNORECASE
+    r"(?<!\bcreative[\s_-])\bcommons"
+    r"(?:</?[a-z][^<>]{0,40}>|&#?\w{2,6};|[\W_]){0,20}clause\b",
+    re.IGNORECASE,
 )
 
 

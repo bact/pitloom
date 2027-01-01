@@ -19,12 +19,11 @@ from pitloom.extract._license_commons_clause import names_commons_clause
 from pitloom.extract._license_statement import (
     ID,
     NO_MATCH,
-    SEVERAL_TEXTS,
     StatementSource,
     read_statement,
 )
 from pitloom.extract._license_text_match import read_license_text
-from tests._root_licence import APACHE_TEXT, MIT_TEXT, ROUTES, Sources, said
+from tests._root_licence import APACHE_TEXT, MIT_TEXT, ROUTES, Sources, folded, said
 
 pytestmark = pytest.mark.platform
 
@@ -51,7 +50,9 @@ _TAG = "SPDX-License-Identifier: "
         ("a Creative Commons clause", False),
         ("a creative-commons clause", False),
         ("the commons has a clause", False),
-        ("CommonsClause", False),
+        ("MIT + CommonsClause", True),
+        ("Commons&nbsp;Clause, Commons&#160;Clause", True),
+        ('<b>Commons</b> <b class="c">Clause</b>', True),
         ("commons clauses", False),
         (_MIT, False),
     ],
@@ -74,7 +75,7 @@ def test_what_names_the_clause(text: str, names: bool) -> None:
             ID,
             "MIT AND LicenseRef-Commons-Clause",
         ),
-        (f"{_MIT}\n{_CLAUSE}\n{_APACHE}", SEVERAL_TEXTS, None),
+        (f"{_MIT}\n{_CLAUSE}\n{_APACHE}", NO_MATCH, None),
         (f"{_MIT}\nIcons: a Creative Commons clause of their own.\n", ID, "MIT"),
     ],
     ids=(
@@ -91,11 +92,13 @@ def test_a_text_with_the_clause(
 
 
 @pytest.mark.parametrize("route", ROUTES)
-@pytest.mark.parametrize("stated", ["MIT", ""])
+@pytest.mark.parametrize(
+    ("stated", "bundled"), [("MIT", ""), ("", ""), ("MIT", _APACHE)]
+)
 def test_none_is_concluded_on_any_route(
-    tmp_path: Path, route: str, stated: str
+    tmp_path: Path, route: str, stated: str, bundled: str
 ) -> None:
-    text = f"{_MIT}\n{_CLAUSE}"
+    text = f"{_MIT}\n{_CLAUSE}\n{bundled}"
     sources = Sources(
         f'license = "{stated}"\n' if stated else "",
         f"License-Expression: {stated}\n" if stated else "",
@@ -106,7 +109,42 @@ def test_none_is_concluded_on_any_route(
     assert not found.concluded
 
 
+_CLASSIFIER = "License :: OSI Approved :: MIT License"
+
+
+@pytest.mark.parametrize("route", ROUTES)
+@pytest.mark.parametrize("has_file", [True, False], ids=["file", "classifier"])
+@pytest.mark.parametrize(
+    ("value", "is_concluded"),
+    [
+        (f"{_MIT}\n{_CLAUSE}", False),
+        ("MIT License with the following:\nnon-commercial use only", False),
+        ("Ask Ann\nfor the terms", False),
+        ("Commons Clause", False),
+        ("MIT License\nsee LICENSE", True),
+    ],
+    ids="clause limit unknown clause-alone name".split(),
+)
+def test_a_licence_text_in_the_metadata(
+    tmp_path: Path, route: str, has_file: bool, value: str, is_concluded: bool
+) -> None:
+    """A value of several lines may be further terms, as a file may. A build writes the
+    text of a file in such a header, and beside another file none is concluded."""
+    sources = Sources(
+        f'license = {{text = """{value}"""}}\n'
+        + ("" if has_file else f'classifiers = ["{_CLASSIFIER}"]\n'),
+        folded(value.encode()) + ("" if has_file else f"Classifier: {_CLASSIFIER}\n"),
+        {"LICENSE": MIT_TEXT} if has_file else {},
+    )
+    found = said(ROUTES[route](tmp_path, sources))
+    if has_file and route not in ("directory", "hook"):
+        is_concluded = False
+    assert found.concluded == (["MIT"] if is_concluded else [])
+    assert (value.strip() in found.declared) is not is_concluded
+
+
 def test_a_long_text_takes_no_longer() -> None:
     start = time.monotonic()
-    names_commons_clause("commons " * 100_000 + "commons" + "-" * 400_000)
+    for unit in ("commons ", "commons-", "commons<b ", "commons<b>", "&nbsp;"):
+        names_commons_clause(f"commons{unit * 100_000}")
     assert time.monotonic() - start < 10

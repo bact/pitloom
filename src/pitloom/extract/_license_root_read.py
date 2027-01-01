@@ -44,6 +44,7 @@ from pitloom.extract._license_entries import (
 )
 from pitloom.extract._license_reading import (
     is_classifier_list,
+    is_of_file_table,
     licence_text,
     statement_of,
 )
@@ -111,7 +112,7 @@ class RootLicence(NamedTuple):
             return False
         source = _claim_source(self.entry)
         if source is None or source.kind != cm.KIND_PACKAGE_FILE:
-            return _location(source).endswith(_TABLE_KEY)
+            return is_of_file_table(source)
         return source.location is None
 
 
@@ -138,9 +139,6 @@ class RootRead:
     classified: bool = False
     #: The dependency it is of; ``None`` for the main package.
     package: str | None = None
-    #: Whether it is a file's text by the project's metadata: that of a
-    #: ``license.file`` table, or a file's own in a ``License`` header.
-    is_file_text: bool = False
     #: The statement as it was first read, when it reads otherwise beside
     #: another (:meth:`beside`); ``None`` when it does not.
     first: LicenseStatement | None = None
@@ -209,13 +207,13 @@ class RootRead:
     @property
     def is_of_table(self) -> bool:
         """Whether it is the text of the file a ``license.file`` table names."""
-        return _location(self.source).endswith(_TABLE_KEY)
+        return is_of_file_table(self.source)
 
     @property
     def is_named_text(self) -> bool:
         """Whether it is the text of a file the metadata names as the licence,
-        in words of its own (:attr:`is_file_text`); not one too long to tell."""
-        return self.is_file_text and self.statement.outcome == NO_MATCH
+        in words of its own; not one too long to tell."""
+        return self.statement.is_file_text and self.statement.outcome == NO_MATCH
 
 
 def subject_of(read: RootRead) -> dict[str, Any]:
@@ -314,11 +312,8 @@ def metadata_read(metadata: ProjectMetadata) -> RootRead | None:
     licence = RootLicence(value, entry)
     package = None if carried is None else carried.package
     read = RootRead(statement, licence, shown, text, source, classified, package)
-    return _with_cap(replace(read, is_file_text=_is_file_text(read, metadata)))
-
-
-#: The end of the key of a table that names a licence file.
-_TABLE_KEY: Final = "license.file"
+    of_file = replace(statement, is_file_text=_is_file_text(read, metadata))
+    return _with_cap(replace(read, statement=of_file))
 
 
 def _is_file_text(read: RootRead, metadata: ProjectMetadata) -> bool:
@@ -327,15 +322,14 @@ def _is_file_text(read: RootRead, metadata: ProjectMetadata) -> bool:
     a build backend wrote in ``License``."""
     words, lines = same_words(read.text), "\n" in read.text.strip()
     place = _location(read.source)
-    if place.endswith(_TABLE_KEY) or (
+    if is_of_file_table(read.source) or (
         lines and place == "License" and not read.package
     ):
         return True
     return any(
         same_words(licence_text(one) or "") == words
         for one in metadata.stated_licences
-        if (lines and is_project_file(one))
-        or _location(one.source).endswith(_TABLE_KEY)
+        if (lines and is_project_file(one)) or is_of_file_table(one.source)
     )
 
 

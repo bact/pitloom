@@ -266,9 +266,14 @@ entries are in
   Apache one (low).** None is concluded, as for any two files that differ; the
   `WARNING:` names one file. *Found 2026-12-31, review.*
 - [ ] **A value that names another licence, not listed, is passed over (S).** `Acme
-  License`, `Proprietary, see https://acme.com/LICENSE` or several lines of text as the
-  `license` of a project, beside an MIT file: `MIT` is concluded, with an `INFO:`. A
+  License` or `Proprietary, see https://acme.com/LICENSE` as the `license` of a project, beside an MIT file: `MIT` is concluded, with an `INFO:`. A
   model's differs. *Found 2026-12-31.*
+- [ ] **`MIT License` and a copyright line as the `license` text, beside an MIT file,
+  differs in an sdist or a wheel (low).** None concluded there; a project directory
+  concludes `MIT`. *Found 2027-01-01, review.*
+- [ ] **A listed `COMMONS-CLAUSE.txt` beside an MIT `LICENSE` is not read in a project or
+  an sdist (low).** `license-files` names it; only a wheel leaves the licence open, by its
+  `License-File`. The name is not a licence file's. *Found 2027-01-01, review.*
 - [ ] **Of two licence files whose names differ only in case only the first is read,
   and nothing says so (low).** `LICENSE` and `license` in an archive or on a
   case-sensitive file system. *Found 2026-12-31, review.*

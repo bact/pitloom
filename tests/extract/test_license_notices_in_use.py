@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from pitloom.extract._license_own_words import tells_licence_beside
+from pitloom.extract._license_words_beside import tells_licence_beside
 
 _GPL = (
     "This program is free software: you can redistribute it and/or modify it under the "

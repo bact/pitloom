@@ -3,14 +3,11 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Whether a licence file in words of its own, no known licence's text, leaves a
-licence stated beside it as it is.
+"""A licence file in words of its own, no known licence's text, beside a licence that
+is stated.
 
-It does when it says which licence that is, by name or by the file that holds its text
-(``found in LICENSE.APACHE or LICENSE.BSD``), or holds no more than copyright lines,
-and has no words of restriction. Any other text may be further terms.
-
-See also: :mod:`pitloom.extract._license_root_conclude` (projects and packages) and
+See also: :mod:`pitloom.extract._license_words_beside` (whether it leaves that one as it
+is), :mod:`pitloom.extract._license_root_conclude` (projects and packages) and
 :mod:`pitloom.assemble.spdx3._model_licences` (AI models).
 """
 
@@ -18,24 +15,18 @@ from __future__ import annotations
 
 import logging
 import re
-from collections.abc import Collection, Sequence
+from collections.abc import Sequence
 from typing import Final
 
 from pitloom.core import claim as cm
 from pitloom.core.license_text_ref import is_plain_text
-from pitloom.extract._license_creative_commons import with_creative_commons_ids
 from pitloom.extract._license_file_name import is_licence_file_name
-from pitloom.extract._license_limits import restricts
-from pitloom.extract._license_named_in_text import (
-    names_another_than,
-    names_one_of_licences,
-)
-from pitloom.extract._license_notice import without_copyright_lines
-from pitloom.extract._license_own_name import ids_of, with_own_names
+from pitloom.extract._license_own_name import ids_of
 from pitloom.extract._license_root_read import RootRead
 from pitloom.extract._license_statement import NO_MATCH, NOT_READ
 from pitloom.extract._license_unread import is_licence_file
 from pitloom.extract._license_value_names import names_no_licence_value
+from pitloom.extract._license_words_beside import is_notice_alone
 from pitloom.messages import emit
 from pitloom.messages.licences import (
     LICENSE_CUSTOM_TEXT,
@@ -46,60 +37,15 @@ from pitloom.messages.licences import (
 __all__ = [
     "is_custom_licence_text",
     "is_in_own_words",
-    "is_notice_alone",
     "is_own_text",
     "is_unrecognised",
+    "say_own_words",
 ]
-__all__ += ["say_own_words", "tells_licence_beside"]
 
 log = logging.getLogger(__name__)
 
-#: What a line is set off by in Markdown, or a comment is written with.
-_DECORATION: Final = " \t#*-_=<>!/"
-_RESERVED: Final = re.compile(r"all rights reserved\W*", re.IGNORECASE)
-
 #: The id of a custom licence, not one that is made of a text.
 _CUSTOM: Final = re.compile(r"LicenseRef-(?!loom-)|DocumentRef-", re.IGNORECASE)
-#: The id of a licence whose name has ``NonCommercial``, and such a name that is not
-#: of Creative Commons, or the page of it: no limit but the licence's own.
-_NON_COMMERCIAL: Final = re.compile(r"-(?:NC|Noncommercial)\b", re.IGNORECASE)
-_BY_NC: Final = re.compile(r"\bCC-BY-NC\b", re.IGNORECASE)
-_POLYFORM: Final = re.compile(
-    r"\bpolyform(?:[\s*#/>-]{1,40}|project\.org/licenses/)non[\s-]?commercial\b",
-    re.IGNORECASE,
-)
-#: A name or a path of a file, with the full stop of a sentence.
-_PATH: Final = re.compile(r"[\w./-]+")
-_MARK: Final = re.compile(r"[./_-]")
-#: What points to the file whose name follows, and what says it after the name.
-_POINTS: Final = re.compile(
-    r"\b(?:called|file|in|named|per|see|to|under)(?:\s*:)?\s+"
-    r"(?:(?:file|its|our|the)\s+){0,2}[`'\"(\[<]*\Z",
-    re.IGNORECASE,
-)
-_FILE_AFTER: Final = re.compile(r"[`'\")\]>]{0,3}\s+file\b", re.IGNORECASE)
-#: What a path from the folder of the file starts with.
-_ABOVE: Final = re.compile(r"^(?:\.{1,2}/)+")
-#: How many characters before a name are read for it.
-_BESIDE: Final = 40
-#: A heading that names no licence.
-_HEADING: Final = re.compile(
-    r"(?:the )?(?:copyright|copying|licen[cs]es?)(?: (?:and licen[cs]e|file"
-    r"|information|notices?))?\W*",
-    re.IGNORECASE,
-)
-
-
-def is_notice_alone(text: str) -> bool:
-    """Whether *text* holds copyright lines and nothing else, a heading, a rule or
-    ``All rights reserved.`` on a line of its own aside."""
-    lines = (line.strip(_DECORATION) for line in text.splitlines())
-    kept = [
-        line
-        for line in lines
-        if line and not (_RESERVED.fullmatch(line) or _HEADING.fullmatch(line))
-    ]
-    return not (kept and without_copyright_lines("\n".join(kept)).strip())
 
 
 def is_unrecognised(read: RootRead) -> bool:
@@ -122,54 +68,12 @@ def is_unrecognised(read: RootRead) -> bool:
     )
 
 
-def _points_to(text: str, paths: Collection[str]) -> bool:
-    """Whether *text* points to one of the files *paths*, by its path or the end of it:
-    a name with a mark in it (``LICENSE.MIT``, ``../LICENSE``) anywhere, another
-    (``LICENSE``) where the words beside it say that it is a file."""
-    parted = [path.split("/") for path in paths]
-    ends = {"/".join(parts[at:]) for parts in parted for at in range(len(parts))}
-    for found in _PATH.finditer(text):
-        path = found[0].rstrip(".")
-        name = _ABOVE.sub("", path)
-        if not name or name not in ends:
-            continue
-        start = found.start()
-        if (
-            _MARK.search(path)
-            or _POINTS.search(text[max(0, start - _BESIDE) : start])
-            or _FILE_AFTER.match(text, start + len(found[0]))
-        ):
-            return True
-    return False
-
-
 def is_custom_licence_text(licences: Sequence[str], files: int) -> bool:
     """Whether a text in words of its own, one of so many *files*, is taken as the
     text of the *licences* stated beside it: the only one, where each id stated is of a
     custom licence (``LicenseRef-Acme``), whose limits are then its own."""
     ids = ids_of(licences)
     return files == 1 and bool(ids) and all(map(_CUSTOM.match, ids))
-
-
-def tells_licence_beside(
-    text: str, licences: Sequence[str], paths: Collection[str]
-) -> bool:
-    """Whether *text*, a licence file in words of its own, leaves the *licences*
-    stated beside it as they are, the licence files *paths* read as one of them:
-    see the module's docstring."""
-    said = with_own_names(text, licences)
-    as_ids = with_creative_commons_ids(said)
-    if any(_NON_COMMERCIAL.search(one) for one in ids_of(licences)):
-        said = _POLYFORM.sub("", as_ids)
-    elif _BY_NC.search(as_ids):
-        return False
-    if restricts(said) or names_another_than(text, licences):
-        return False
-    return (
-        is_notice_alone(text)
-        or _points_to(text, paths)
-        or names_one_of_licences(text, licences)
-    )
 
 
 def is_own_text(read: RootRead) -> bool:
