@@ -396,6 +396,36 @@ def test_a_name_that_may_show_a_secret_is_not_shown(
 
 
 @pytest.mark.parametrize(
+    "mask", ["https://***:***@h.org/x", "https://h.org/?token=***"]
+)
+@pytest.mark.parametrize(
+    "token",
+    [f"for docs\n{_TOKEN}\nmore", _TOKEN.replace("B", "\\u200bB", 1)],
+    ids=["line", "escaped"],
+)
+@pytest.mark.parametrize("field", ["description", "comment", "note", "text"])
+def test_a_token_beside_a_mask_is_told_of(
+    field: str, token: str, mask: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The mask alone is no credential; a token the text holds too is one."""
+
+    def element(text: str) -> dict[str, str]:
+        if field == "note":
+            return _claimed("version", "note", text)
+        key = "simplelicensing_licenseText" if field == "text" else field
+        return {key: text}
+
+    assert not _said(caplog, element(f"see {mask} for docs"))
+    (record,) = _said(caplog, element(f"see {mask} {token}"))
+    assert record.getMessage().startswith("URL=ghp_***: holds a credential ")
+    with pytest.raises(ValueError, match="the SBOM is refused"):
+        check_graph_credentials(
+            [{"spdxId": "urn:0", **element(f"see {mask} {token}")}],
+            CredentialPolicy(refuse=True),
+        )
+
+
+@pytest.mark.parametrize(
     ("name", "text"),
     [
         (_TOKEN, f"word{_TOKEN}"),
