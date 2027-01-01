@@ -34,6 +34,7 @@ from pitloom._embed_wheel_checks import (
 )
 from pitloom._embed_wheel_record import (
     calculate_record_hash,
+    check_record_size,
     checked_creation_datetime,
     read_record,
     resolve_zip_timestamp,
@@ -173,8 +174,8 @@ def _plan_embed(
     it, which a message names it by; *created* the creation date the run pins.
 
     Raises:
-        ValueError: ``RECORD`` is not UTF-8, or the SBOM's name puts the
-            wheel over a cap (``over-cap``).
+        ValueError: ``RECORD`` is not UTF-8 or not CSV, or the SBOM's name or
+            row puts the wheel over a cap (``over-cap``).
     """
     members_by_name = dict(members)
     target_name = (
@@ -207,6 +208,7 @@ def _plan_embed(
         dist_info,
         stale_arcnames,
     ).encode("utf-8")
+    check_record_size(len(new_record), archive)
     _check_new_size(
         original_zf,
         {*stale_arcnames, record_arcname, sbom_arcname},
@@ -355,8 +357,8 @@ def embed_sbom_in_wheel(
             archive, a member cannot be read (damaged, encrypted,
             unsupported, badly named), two members have one name or one
             holds a NUL, or a member of its own ``.dist-info`` has a
-            non-conforming name, or it has no ``RECORD``, or it is signed and
-            not *allow_signed_wheel*.
+            non-conforming name, or it has no ``RECORD`` or one over its
+            cap, or it is signed and not *allow_signed_wheel*.
             The wheel is left as it was.
         pitloom.messages.CodedValueError: *wheel_path* cannot be looked at
             (``file-unreadable``: a directory on its way refuses search).

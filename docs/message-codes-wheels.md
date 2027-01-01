@@ -31,7 +31,7 @@ values pages.
 | [`wheel-invalid`](#wheel-invalid) | ERROR | A wheel's member names do not let an installer tell its files apart: two members have one name, exactly or once read as an installer on Windows reads it (a/M and a\M), or a name holds a NUL, where Python's zipfile cuts the name, so the member installs under a shorter name that may be another member's. No reader can tell which member is meant. | 0.25.0 |
 | [`wheel-name-conflict`](#wheel-name-conflict) | INFO | A wheel's file name, as given, names another wheel than the PEP 427 name its own METADATA and WHEEL give (another name, version, build or set of tags: a renamed file). Tags in another order or case, and build tags of the same number, are the same name. | 0.26.0 |
 | [`wheel-name-conflict/sdist`](#wheel-name-conflictsdist) | INFO | An sdist's file name, as given, names another sdist than the PEP 625 name its own PKG-INFO (else its pyproject.toml) gives (another name or version: a renamed file). | 0.26.0 |
-| [`wheel-unreadable`](#wheel-unreadable) | ERROR | A wheel could not be read: the file is not a ZIP archive Python can open (damaged, cut short, another format named .whl, a member name flagged UTF-8 that is not), or one of its members could not be read (damaged, encrypted, a compression Python cannot read, a RECORD that is not UTF-8). The line names the exception's type only, never its text, which quotes member names. | 0.25.0 |
+| [`wheel-unreadable`](#wheel-unreadable) | ERROR | A wheel could not be read: the file is not a ZIP archive Python can open (damaged, cut short, another format named .whl, a member name flagged UTF-8 that is not), or one of its members could not be read (damaged, encrypted, a compression Python cannot read, a RECORD that is not UTF-8 or not CSV). The line names the exception's type only, never its text, which quotes member names. | 0.25.0 |
 | [`wheel-unusable`](#wheel-unusable) | ERROR | A wheel to embed an SBOM in stores a member of its own .dist-info directory under a name that is not its install name (a backslash, a ./ or an empty segment): the embed rewrites RECORD by install name, so it could not tell which entry it rewrites. Or it has no RECORD, the list of its files and their hashes: one written by the embed would list the SBOM alone. Only an embed refuses such a wheel ('embed-wheel', 'wheel --embed'). | 0.25.0 |
 | [`wheel-unusable/signed`](#wheel-unusablesigned) | ERROR, INFO | A wheel to embed an SBOM in carries a signature of its RECORD (RECORD.jws or RECORD.p7s, PEP 427). The embed rewrites RECORD, so the signature would no longer verify. The ERROR line names --allow-signed-wheel on the command line, allow_signed_wheel=True in the library. As an INFO line, it was given and the embed removed the signature. | 0.25.0 |
 
@@ -340,9 +340,9 @@ values pages.
 - **Means**: A wheel could not be read: the file is not a ZIP archive Python can
   open (damaged, cut short, another format named .whl, a member name flagged
   UTF-8 that is not), or one of its members could not be read (damaged,
-  encrypted, a compression Python cannot read, a RECORD that is not UTF-8). The
-  line names the exception's type only, never its text, which quotes member
-  names.
+  encrypted, a compression Python cannot read, a RECORD that is not UTF-8 or not
+  CSV). The line names the exception's type only, never its text, which quotes
+  member names.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Refused the wheel as a whole: no SBOM is written and no wheel
   is changed; the command exits 1 (a batch goes on with the next wheel and exits

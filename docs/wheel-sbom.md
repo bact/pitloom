@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-07
-Last-Modified: 2026-12-31
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -246,7 +246,8 @@ there, so an installer extracts it under another member's name:
 `embed-wheel` also refuse a wheel whose own `.dist-info` has a non-conforming
 member name, or no `RECORD`: one written by the embed would list the SBOM alone
 and no other file of the wheel
-([`wheel-unusable`](message-codes-wheels.md#wheel-unusable)).
+([`wheel-unusable`](message-codes-wheels.md#wheel-unusable)). So is one whose
+`RECORD` is not CSV (`wheel-unreadable`) or over 33554432 bytes (`over-cap`).
 
 An archive (a wheel or an sdist) far beyond any real one is refused too, before
 its files are read (a tar sdist is unpacked up to the limit to be measured,
