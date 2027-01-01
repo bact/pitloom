@@ -43,6 +43,7 @@ __all__ = [
     "licence_names",
     "listed_in",
     "listed_name",
+    "named_firmly",
     "names_a_licence",
     "names_licence_of",
     "naming_words",
@@ -75,6 +76,9 @@ _WORD_OR_BRACKET: Final = re.compile(r"[()]|[^\s()]+")
 _WORD_OF_A_NAME: Final = re.compile(r"[\w+]+")
 #: The version a word ends with (``GPLv3``, ``Apache2``), or is.
 _VERSION: Final = re.compile(r"(?i:v?(?<!\d)\d+)$")
+_LICENSED: Final = frozenset({"licence", "licenced", "license", "licensed"})
+#: An SPDX id, whole.
+_ID: Final = re.compile(r"[A-Za-z0-9](?:[\w.+-]*[A-Za-z0-9+])?")
 _LICENCE_WORDS: Final = frozenset({"licence", "licences", "licenses"})
 #: Words of a licence's name that tell none (:func:`_words`).
 _COMMON_WORDS: Final = frozenset({"license", "the", "version"})
@@ -323,6 +327,31 @@ def told_words(text: str) -> tuple[set[str], set[str]]:
     own = set(_words(text)) - _COMMON_WORDS
     own -= {"x11"} if "mit" in own else set()
     return own, _told_by(text, names)
+
+
+def named_firmly(text: str) -> dict[str, set[str]]:
+    """What names a licence in *text*, prose, each with the first parts of the ids it
+    may be: an id, a name that ends in "License", an abbreviation in capitals
+    (``GPLv3``), or a word before "license" or "licensed"; no other word (``Python``).
+    Empty with no LicenseID database."""
+    names = ask_detector(_names, declared=True, quiet=True)
+    if names is None:
+        return {}
+    text = _COMPATIBLE.sub(" ", text)
+    found: dict[str, set[str]] = {}
+    words = _WORD.findall(text)
+    for word, after in zip(words, [*words[1:], ""], strict=False):
+        short = _VERSION.sub("", word)
+        parts = names.words.get(short.casefold()) or names.capitals.get(short)
+        is_licence = after.casefold() in _LICENSED
+        if parts and ((short.isupper() and len(short) >= _CAPITALS) or is_licence):
+            found[word] = parts
+    whole = f" {' '.join(_words(text))} "
+    found |= {name: ids for name, ids in names.phrases.items() if f" {name} " in whole}
+    for one in _ID.findall(text):
+        if "-" in one and one in names.listed:
+            found[one] = {_first_part(one).casefold()}
+    return found
 
 
 def naming_words(text: str) -> list[frozenset[str]]:

@@ -26,7 +26,10 @@ from pitloom.core.license_text_ref import is_plain_text
 from pitloom.extract._license_creative_commons import with_creative_commons_ids
 from pitloom.extract._license_file_name import is_licence_file_name
 from pitloom.extract._license_limits import restricts
-from pitloom.extract._license_named_in_text import names_one_of_licences
+from pitloom.extract._license_named_in_text import (
+    names_another_than,
+    names_one_of_licences,
+)
 from pitloom.extract._license_notice import without_copyright_lines
 from pitloom.extract._license_own_name import ids_of, with_own_names
 from pitloom.extract._license_root_read import RootRead
@@ -160,7 +163,7 @@ def tells_licence_beside(
         said = _POLYFORM.sub("", as_ids)
     elif _BY_NC.search(as_ids):
         return False
-    if restricts(said):
+    if restricts(said) or names_another_than(text, licences):
         return False
     return (
         is_notice_alone(text)

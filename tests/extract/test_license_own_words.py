@@ -85,6 +85,7 @@ _IN_USE = [
         "Additional terms apply.",
         "With other restrictions.",
         "With additional use restrictions.",
+        "MIT License + Commons\nClause",
         "No resale.",
         "Rental needs a licence.",
         "A commercial license is needed at work.",

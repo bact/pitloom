@@ -218,7 +218,7 @@ entries are in
 - [ ] **A licence text with a term added is read as the licence (S, upstream).**
   A changed word is a near miss (#1016), also in a file of several texts and
   after an offer. Left: a term added before or after the text (MIT, then a
-  no-commercial-use sentence; the Commons Clause: named clauses wait for LicenseID, its
+  no-commercial-use sentence; the Commons Clause added to a whole text: named clauses wait for LicenseID, its
   roadmap item 99, no date); an offered text
   cut short, which LicenseID does not locate; a Hub model's licence files (slice
   7.2g). Measured, no general rule:
@@ -291,12 +291,10 @@ entries are in
   copyright line whose holder is in small letters or that has a URL with a path; the
   values `Copyright 2020 Acme, MIT`, `Unlicense (Public Domain)` and `BSD-style`. None in 2,844
   values stated on PyPI. *Found 2026-12-31, review.*
-- [ ] **A file that names the licence stated and another keeps the conclusion (S).**
-  `Most of this code is under the Apache License. Parts are under the GPL.` beside a
-  stated `Apache-2.0`: it names the one stated and restricts nothing. So do
-  `Previously MIT licensed`, `Everything but the logo is MIT` and `Modified MIT
-  License` beside `MIT`; `Licensed under the Apache License 2.0 with the Commons
-  Clause.` beside `Apache-2.0` (the clause waits, as above); `MIT, free for
+- [ ] **A file that names the licence stated, of a part or a time, keeps the conclusion
+  (S).** `Most is GPL, parts are Apache` beside a GPL (one word, not in capitals, with no
+  `license` after it, is not read as a name); `Previously MIT licensed`, `Everything but the logo is MIT` and `Modified MIT
+  License` beside `MIT`; `MIT, free for
   non-profit use`; `Apache-2.0 WITH LLVM-exception. Ask.` beside `Apache-2.0`.
   A variant too: `MIT Festival Variant` beside `MIT`, `Creative Commons Attribution
   3.0 Austria` beside `CC-BY-3.0`. Lost though named: `(c) 2019, Ann. BSD-licensed.`;

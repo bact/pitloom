@@ -67,7 +67,8 @@ _EUPL = (
         ("Acme is under LGPL v2.1 and comes alone", "LGPL-2.1-only", True),
         # a limit that only the short name of another licence tells
         ("Code: Apache-2.0. Weights: CC-BY-NC-4.0.", "Apache-2.0", False),
-        ("Code: Apache-2.0. Weights: CC-BY-4.0.", "Apache-2.0", True),
+        # another licence of a part
+        ("Code: Apache-2.0. Weights: CC-BY-4.0.", "Apache-2.0", False),
     ],
 )
 def test_what_a_notice_names(text: str, licence: str, expected: bool) -> None:

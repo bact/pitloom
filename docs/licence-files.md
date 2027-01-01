@@ -101,7 +101,7 @@ A licence file of the package whose text LicenseID does not know, beside a licen
 that another source states, may hold further terms. The stated licence is then
 declared and none is concluded, with one `WARNING:`
 ([`license-ambiguous/custom-text`](message-codes-licences.md#license-ambiguouscustom-text)).
-The conclusion stands only when the file does both:
+The conclusion stands only when the file does all three:
 
 1. it says which licence it is about: it names the one stated, by its id, its name in
    the SPDX licence list or, alone in its part of a sentence, a name in use (`Released
@@ -119,13 +119,17 @@ The conclusion stands only when the file does both:
    `restricted to` (not `not limited to`), `only for`, `only with`, `only if`, `not to
    be sold`, `commercial use requires`, `no sale`, `resale`, `rental`,
    `without the consent` (agreement, permission, ...) `of`, `additional terms` (but not `without any
-   additional terms`), `commercial license`, `proprietary`, `confidential`. The
+   additional terms`), `commercial license`, `Commons Clause`, `proprietary`, `confidential`. The
    notice of the Apache License (`you may not use this file except in compliance
    with the License`) is none. The phrases are English: words in another script than
    the Latin one, but in copyright lines, are taken to restrict; those in another
    language in Latin letters are not seen. The `NonCommercial` in the stated licence's
    own name is none; the id or the short name of another such licence
-   (`CC BY-NC 4.0`) is one.
+   (`CC BY-NC 4.0`) is one;
+3. it names no other licence than those stated: which one applies to what is not known
+   (`Most is under the MIT License, part is under the GPL`). A name is an id, a name that
+   ends in `License`, an abbreviation in capitals, or a word before `license`; the GPL
+   in the notice of the LGPL or the AGPL is none, nor is a holder's name.
 
 | The `LICENSE` beside a stated `MIT` | Concluded |
 | --- | --- |
@@ -137,6 +141,8 @@ The conclusion stands only when the file does both:
 | `Pay the author.` | none |
 | `Commercial`, or any other one word | none |
 | `Licensed under the MIT license, for research only.` | none |
+| `MIT License with the Commons Clause` | none |
+| `Most is under the MIT License, part is under the GPL.` | none |
 | `See the web site.` | none |
 
 One text is taken as that of the licence stated, whatever its words are: where each

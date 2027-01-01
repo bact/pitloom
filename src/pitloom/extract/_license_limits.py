@@ -39,7 +39,8 @@ _RESTRICTING: Final = re.compile(
     r"|without (?:\w+ ){0,4}(?:agreement|approval|consent|permission)"
     r"|(?<!without )(?<!without any )(?:additional|extra|further|other|special)"
     r" (?:use )?(?:conditions|restrictions|terms)"
-    r"|resell|resale|rental|proprietary|confidential|commercial licen[cs]e"
+    r"|resell|resale|rental|proprietary|confidential"
+    r"|commons clause|commercial licen[cs]e"
     r")\b"
 )
 #: What the notice of the Apache License says of the licence itself.
