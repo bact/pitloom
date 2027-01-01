@@ -24,8 +24,9 @@ __all__ = ["with_appendix", "without_harmless", "without_links"]
 _WORD: Final = re.compile(r"[^\W_]+")
 #: So many words in a row, found twice, are one passage given twice.
 _PASSAGE: Final = 12
-#: What may be a link: characters in a row, without the brackets or quotes about it.
-_TOKEN: Final = re.compile(r"[^\s<>()\[\]\"']+")
+#: What may be a link: characters in a row, without the brackets, quotes or marks of
+#: Markdown about it.
+_TOKEN: Final = re.compile(r"[^\s<>()\[\]{}\"'`*\u2018\u2019\u201c\u201d]+")
 #: A link: with a scheme, an e-mail address (``git@host:...`` too), or with none
 #: (``www.acme.example``, ``acme.example/use``; not ``and/or``, nor ``2.0/only``).
 _LINK: Final = re.compile(
