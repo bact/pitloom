@@ -150,7 +150,7 @@ The conclusion stands only when the file does all three:
 A file with the Commons Clause, or its name, is in words of its own even where it holds
 the whole text of a licence: the clause takes the right to sell away. An
 `SPDX-License-Identifier` tag that names the clause (`MIT AND
-LicenseRef-Commons-Clause`) is read.
+LicenseRef-Commons-Clause`) is read; one that names `MIT` alone does not undo the clause.
 
 A file that is the name of another licence and no more (`GPL`, `Apache`, `Mozilla Public
 License`), with no version, is that licence, as `GPLv3` is: it is declared beside the one
@@ -226,7 +226,9 @@ For a dependency the rule holds where its licence files are read: when its heade
 name no SPDX licence, or with
 [`--read-dependency-license-files`](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency).
 A licence its PyPI record states is then declared and not concluded. Its lines are
-as for any other file of a dependency.
+as for any other file of a dependency. Of an installed package whose metadata names an
+SPDX licence, in `loom env` too, the files are not read without that option, so changed
+terms in them are not seen.
 
 For an AI model, in a folder or on the Hugging Face Hub, it holds too, and for its
 model card as well: one that the Hub does not send (HTTP 500), or that is over its cap,
