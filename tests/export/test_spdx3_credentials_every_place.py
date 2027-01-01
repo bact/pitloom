@@ -132,6 +132,19 @@ def test_a_token_is_told_of_whatever_stands_beside_it(
         assert not _refused(graph, every, *(one.fingerprint for one in found))
 
 
+@pytest.mark.parametrize("token", _TOKENS)
+@pytest.mark.parametrize("place", ["name", "id", "under-key"])
+def test_no_line_shows_a_token_after_a_dropped_character(
+    place: str, token: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    """One with a body of a few characters too, beside one that is masked."""
+    text = f"https://***:***@h.org/x\u200b{token}, ghp_{'aB3' * 12}"
+    graph = [{"spdxId": "urn:0", **_PLACES[place](text)}]
+    check_graph_credentials(graph, CredentialPolicy())
+    assert "holds a credential" in caplog.text
+    assert not [end for end in _ENDS if end in caplog.text]
+
+
 @pytest.mark.parametrize("every", [False, True], ids=["own", "given"])
 @pytest.mark.parametrize("place", _PLACES)
 def test_a_text_of_masks_alone_is_not_told_of(

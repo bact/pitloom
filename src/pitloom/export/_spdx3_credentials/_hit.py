@@ -126,7 +126,7 @@ def bare_token(text: str) -> str:
     return "" if found is None else found[0]
 
 
-#: How many characters of either end of a token, its prefix aside, show it.
+#: How many characters show a token: the first after its prefix, or the last.
 _TOKEN_END: Final = 8
 
 
@@ -134,15 +134,18 @@ def shows_token(shown: str, value: str) -> bool:
     """Whether *shown*, a masked text made of *value*, shows a start or an end of
     an access token of it (:func:`bare_token`): with a break or a format character
     before it dropped, it is none to the masker. The time is linear."""
-    bodies = {
-        found[0].removeprefix(token_prefix(found))
+    ends = {
+        end
         for read in _readings(value)
         for text in (read, without_format(read))
         for found in TOKEN_RE.finditer(text)
+        for end in (
+            found[0].removeprefix(token_prefix(found))[:_TOKEN_END],
+            found[0][-_TOKEN_END:],
+        )
     }
-    if not bodies:
+    if not ends:
         return False
-    ends = {end for one in bodies for end in (one[:_TOKEN_END], one[-_TOKEN_END:])}
     left = bare(shown)
     return any(left[at : at + _TOKEN_END] in ends for at in range(len(left)))
 
