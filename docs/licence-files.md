@@ -188,20 +188,21 @@ A word added, left out or changed counts. These do not:
   the holder's name in the third clause of a BSD text, a title). A word of limit in
   a copyright line or a holder's name counts (`for students only`, `not for sale`),
   but not one that is part of a name with capitals in a copyright line (`Agent Paid
-  Ltd`; `Commercial Bank AG`, which starts with it, counts). In a
-  holder's name, a word of use, purpose or time counts too, in small letters or in
-  capitals (`academic use`, `INTERNAL PURPOSES`; not `Browser Use`, but in an HTML file, nor the `for use in the` or `for use with the` before a
-  product that ends in `framework`, `kernel`, `library`, `package`, `project`,
-  `server` or `toolkit`). In a part that may be left out (the `how to apply` after
-  the terms of Apache-2.0 or a GNU licence), only a word of limit, use or
-  purpose that is added counts (`for non-commercial use only`, another licence's text).
-  Not counted there are `no`, `must` and `except`, which harmless sentences have; words
-  that say which versions may be used (`version 3 only`, `GPLv2 only`; but `you may not
-  use any later version` counts); the line of a GNU notice that says what the program
-  does (`a tool for use in web servers`, but not `for academic use only`); and the
-  licence's own notice given once more. In an HTML file, where the place of a word is
-  not known, neither of the last two is told apart, and such words count; a sentence
-  of its own there is not found;
+  Ltd`; `Commercial Bank
+  AG`, which starts with it, counts). In a holder's name, a word of use, purpose or time counts too, in small letters or in capitals (`academic
+  use`, `INTERNAL PURPOSES`; not `Browser Use`, but in an HTML file, nor the `for use
+  in the` or `for use with
+  the` before a product that ends in `framework`, `kernel`, `library`, `package`, `project`, `server` or `toolkit`). In a part that may be left out (the `how
+  to
+  apply` after the terms of Apache-2.0 or a GNU licence), only a word of limit, use or purpose that is added counts (`for
+  non-commercial use
+  only`, another licence's text). Not counted there are `no`, `must` and `except`, which harmless sentences have; words that say which versions may be used (`version
+  3 only`, `GPLv2 only`; but `you may not use any later
+  version` counts); the line of a GNU notice that says what the program does (`a tool
+  for use in web servers`, but not `for academic use only ); and the licence's own
+  notice given once more. In an HTML file, where the place of a word is not known,
+  neither of the last two is told apart, and such words count; a sentence of its own
+  there is not found;
 - the address of the Free Software Foundation, old or new, a link, whatever it
   says, and years added.
 
