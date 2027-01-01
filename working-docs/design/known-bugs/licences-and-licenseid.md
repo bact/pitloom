@@ -320,6 +320,33 @@ entries are in
 - [ ] **A card's `-or-later` beside the plain text of the GPL differs in a merge
   (low).** One run concludes it, a merge concludes none.
   *Found 2026-12-31, review.*
+- [ ] **`only`, `not` or `cannot` alone, added in an optional part, is not found (low).**
+  `you can only redistribute it` or `you cannot redistribute it` in the `how to apply`
+  of a GNU licence: `only` alone is taken for one of a version (`version 2 only`), whose
+  words LicenseID does not give. *Found 2026-12-31, review.*
+- [ ] **A harmless sentence with a word of limit in a `how to apply` is a near miss
+  (low).** `Foo includes libbar, used with permission of Bar Inc.` in that of a GNU
+  licence, `Commercial support is available.` in that of Apache-2.0: a word counts
+  there, not a phrase. In the line that says what the program does a phrase does
+  (`only for Linux`, `for non-commercial organisations`), and a
+  limit in other words is not seen (`commercial use requires a paid licence`, `do not
+  resell`, `version 2 only if you are a student`). A holder whose name starts with such
+  a word (`Cost Plus Inc`) is a near miss. None in 9,443 real texts. *Found 2026-12-31, review.*
+- [ ] **In an HTML licence file, a holder's name with a word of limit or use is a near
+  miss (low).** LicenseID gives no places there, so `Acme Commercial Software Ltd` or
+  `Browser Use` is not told as a name. Only what is added in a part that may be left out
+  is read from the plain text; not found there are `<for-students-only>`, taken for an
+  element, and words after a quote that no other closes (`<a href="x>`) or in an
+  unclosed `<script>`. *Found 2026-12-31, review.*
+- [ ] **A GPL-2.0 text whose notice is given for two holders is a near miss (low).**
+  LicenseID takes the second notice into the address of the Free Software Foundation, a
+  filled variable, not an optional part. *Found 2026-12-31, review.*
+- [ ] **A changed term in an optional part of a licence is found only by an added word
+  of limit (low).** `makes representations` or `makes strong representations` for
+  `makes no representations` in HPND: concluded `HPND`. Counting every difference
+  there but in the title and the appendix would find them; it needs a way to tell the
+  appendix (in at least 20 of 25 files the difference is the wording of a GNU `how to apply`).
+  *Found 2026-12-31.*
 - [ ] **A link of an sdist through a file to a place outside is told as dead (low).**
   `LICENSE -> ../f/../x`, `f` a file beside `demo-1.0/`: none is concluded, as for a
   dead link. *Found 2027-01-01, review.*

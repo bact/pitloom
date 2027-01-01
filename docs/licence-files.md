@@ -197,24 +197,37 @@ A word added, left out or changed counts. These do not:
   the holder's name in the third clause of a BSD text, a title). A word of limit in
   a copyright line or a holder's name counts (`for students only`, `not for sale`),
   but not one that is part of a name with capitals in a copyright line (`Agent Paid
-  Ltd`). In a holder's name, a word of use, purpose or time counts too, in small
-  letters or in capitals (`academic use`, `INTERNAL PURPOSES`; not `Browser
-  Use`, but in an HTML file, nor the `for use in the` or `for use with the` before a
-  product that ends in `framework`, `kernel`, `library`, `package`, `project`,
-  `server` or `toolkit`);
+  Ltd`; `Commercial Bank AG`, which starts with it, counts). In a holder's name, a
+  word of use, purpose or time counts too, in small letters or in capitals (`academic
+  use`, `INTERNAL PURPOSES`; not `Browser Use`, but in an HTML file, nor the `for use
+  in the` or `for use with the` before a product that ends in `framework`, `kernel`,
+  `library`, `package`, `project`, `server` or `toolkit`). In a part that may be left
+  out (the `how to apply` after the terms of Apache-2.0 or a GNU licence), only a word
+  of limit, use or purpose that is added counts (`for non-commercial use only`,
+  another licence's text), in an HTML file too. Not counted there are `no`, `must`,
+  `except`, `price`, `shall` and `unless`, which harmless sentences have; words that
+  say which versions may be used (`version 3 only`, `GPLv2 only`; but `you may not use
+  any later version` counts); the line of a GNU notice that says what the program does
+  (`a tool for use in web servers`, but not `for academic use only`); and the licence's
+  own notice given once more;
 - the address of the Free Software Foundation, old or new, a link, whatever it
-  says, and years added.
+  says (with a scheme, `www.` or a path; not `commercial.acme.example` alone), and
+  years added; in a part that may be left out, an e-mail address too.
 
 **This does not find every changed text**:
 
 - a term added before or after the text is often not found: in its title, in the
-  lines under the copyright line (`For academic use.`), after its end, or as a last
+  lines under the copyright line (`For academic use.`), after its end (for a GNU
+  licence, after the last words of its `how to apply` that are found), or as a last
   clause just before "END OF TERMS AND CONDITIONS";
 - a term in other words where a name may stand (`Neither the name of Acme
   (Germans excluded) nor`, `Evaluation use 30 days` in a copyright line) is not
   found, nor is `Academic Use` with capitals in a holder's name, a limit in or before
   the name of such a product (`for use in the evaluation server`, `for use in the
   home or a school project`), nor a number left out;
+- a term taken away or in other words in a part that may be left out (`makes
+  representations` for `makes no representations` in HPND, `you can only redistribute
+  it` or `you cannot redistribute it` in a GNU `how to apply`);
 - a text that LicenseID ranks alike for two licences is a
   [tie](message-codes-licences.md#license-ambiguoustie), which a stated licence
   settles, unless a word of that licence is changed; with none stated the text is
@@ -244,6 +257,10 @@ A near miss may also have the licence's own terms:
   capitals, of use, purpose or time (`browser-use`, `BROWSER USE`, `Acme for use in
   NetBSD`);
 - a comment sign that is a word (`dnl`) before each line;
+- a word of limit, use or purpose in a harmless sentence of a `how to apply`
+  (`Includes code of Bar, used with permission.` in the notice of a GNU licence);
+- in an HTML file, or one with a closing tag of HTML (`<h1>Foo</h1>`), a holder's name
+  with a word of limit, use or purpose (`Acme Commercial Software Ltd`, `Browser Use`);
 - a licence of under 40 words (`Fair`) with any other line, such as a copyright line.
 
 Or the file holds another version, another licence too, or a list of notices. Pitloom
