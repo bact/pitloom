@@ -110,14 +110,10 @@ def _first_copyright_line(above: Sequence[str]) -> int | None:
     return top
 
 
-def without_harmless(runs: Sequence[TextRun], text: str) -> list[TextRun]:
-    """*runs*, the differences of *text*, those of an optional part without the words of
-    a link, of the line that says what the program does (:func:`_program_lines`), and of
-    a passage that the text has elsewhere too, where words of the licence are: its
-    notice, or the whole of it, given once for each holder."""
-    words = list(_WORD.finditer(text))
-    said = [word[0].casefold() for word in words]
-    owner = _owners([word.start() for word in words], runs)
+def _given_again(said: Sequence[str], owner: Sequence[int | None]) -> list[bool]:
+    """For each of *said*, the words of a text, whether it is of a passage that the text
+    has elsewhere too, where the word is of the licence. *owner*: the difference each
+    word is of, or ``None`` for a word of the licence."""
     places: dict[tuple[str, ...], list[int]] = {}
     for place in range(len(said) - _PASSAGE + 1):
         places.setdefault(tuple(said[place : place + _PASSAGE]), []).append(place)
@@ -132,6 +128,18 @@ def without_harmless(runs: Sequence[TextRun], text: str) -> list[TextRun]:
             if any(owner[place + word] is None for place in found):
                 for place in found:
                     repeated[place + word] = True
+    return repeated
+
+
+def without_harmless(runs: Sequence[TextRun], text: str) -> list[TextRun]:
+    """*runs*, the differences of *text*, those of an optional part without the words of
+    a link, of the line that says what the program does (:func:`_program_lines`), and of
+    a passage that the text has elsewhere too, where words of the licence are: its
+    notice, or the whole of it, given once for each holder."""
+    words = list(_WORD.finditer(text))
+    said = [word[0].casefold() for word in words]
+    owner = _owners([word.start() for word in words], runs)
+    repeated = _given_again(said, owner)
     starts = [word.start() for word in words]
     links = [t.span() for t in _TOKEN.finditer(text) if _LINK.match(t[0])]
     for line in _program_lines(text) + links:
