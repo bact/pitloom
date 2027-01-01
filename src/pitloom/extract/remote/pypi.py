@@ -36,6 +36,7 @@ from typing import Any, Final
 from pitloom.core import claim as cm
 from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.core.internal_error import InternalError
+from pitloom.core.masked_cut import masked_start
 from pitloom.core.model_extract_limit import DEFAULT_MAX_DOWNLOAD_BYTES
 from pitloom.core.temp_dirs import temp_dir
 from pitloom.core.url_masking import DOWNLOAD_DIR_PREFIX
@@ -285,7 +286,7 @@ def _download(
             logging.WARNING,
             line=FILE_SKIPPED_LINE,
             name=target.canonical,
-            file=skipped[:NAME_SHOWN],
+            file=masked_start(skipped, NAME_SHOWN),
             why=why,
         )
     pick = pick_file(target, release, files, kind)

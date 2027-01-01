@@ -36,13 +36,14 @@ from pitloom.core._ai_model_format import (  # noqa: F401
 )
 from pitloom.core.base_model_display import BaseDetail, ReadBases
 from pitloom.core.beside_licences import BesideLicences
-from pitloom.core.claim import SourceOutcome
+from pitloom.core.claim import ConflictRecord, SourceOutcome
 from pitloom.core.dataset_metadata import DatasetReference, FurtherLicences
 from pitloom.core.model_format_recognition import FormatRecognition
 from pitloom.core.model_member import MemberFile
 from pitloom.core.model_name_cap import MAX_MODEL_NAME_CHARS, cap_model_name
 from pitloom.core.model_name_entry import cut_name_entry, file_name_entry
 from pitloom.core.model_usage import ModelUsage
+from pitloom.core.stated_licence import LicenceFilesRead
 from pitloom.core.untrusted_text import FILE_SYSTEM_PATH
 
 if TYPE_CHECKING:
@@ -192,6 +193,13 @@ class AiModelMetadata:
     further_licenses: FurtherLicences | None = None
     # What a model card states beside them, where it differs: declared as well
     beside_licences: BesideLicences | None = None
+    # The licence files that are the model's own; None: none was looked for.
+    # Set only by pitloom.extract._model_licence_files
+    licence_files: LicenceFilesRead | None = None
+    # The model card that is there and was not read, or whose frontmatter was
+    # not, by the name a message gives it: no licence is concluded. Set by
+    # pitloom.enrich.readme and pitloom.extract.remote.huggingface
+    card_unread: str | None = None
     # Producer names as read, source order; maps to SPDX 3: originatedBy
     originators: list[str] = field(default_factory=list)
     # Who ships the model as read (a hub repository owner); maps to SPDX 3:
@@ -310,6 +318,9 @@ class AiModelMetadata:
     # source, of the declared one and a model the weights match. What became
     # of each: pitloom.core.base_model_conflict.base_model_conflicts().
     base_model_conflicts: tuple[BaseStatement, ...] = ()
+    # The conflicts of a field that the model file itself states twice (a key
+    # an ONNX file repeats), each of a field that provenance has an entry of.
+    field_conflicts: tuple[ConflictRecord, ...] = ()
     # Every Hub relation tag read, with its claim, of the id it names, in tag
     # order: what a library caller or a card states instead is held to it.
     base_model_tag_relations: tuple[RelationStatements, ...] = ()

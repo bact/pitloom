@@ -1,14 +1,12 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # SBOM format gaps: the provenance claim model
-
-> `conflict/2` below is the record 0.26.0 writes as `conflict/1`.
 
 See also: [sbom-format-gaps.md](sbom-format-gaps.md) (the ledger, its
 rules for an entry, and FG-1 to FG-20).
@@ -24,19 +22,20 @@ ledger's.
 - Format and version: SPDX 3.0.1
 - Element or property: `SpdxDocument` (nearest: `CreationInfo` `comment`,
   `createdUsing`; neither has a structured form)
-- Fact to record: the settings in force in the run that changed what the
-  SBOM holds (`dataset_hash_size`, `model_extract_size`, `model_reader`:
-  `all` or `safe-only`, `size_number_limit`: `fixed`), also those that could
-  not act on the route, and the defaults a value has when it has no entry of
-  its own (a hash with no entry was measured by Pitloom: asserter `sbom-tool`,
-  method `derived`, technique `content-hash`, basis `measured`, for the
-  element types in `applies_to`: `file`, `model`)
+- Fact to record: the settings in force in the run that can change what the
+  SBOM holds (such as `dataset_hash_size`, `model_extract_size`,
+  `model_reader`: `all` or `safe-only`, `license_variant`, `network_access`),
+  also those that could not act on the route, and the defaults a value has when
+  it has no entry of its own (a hash with no entry was measured by Pitloom:
+  asserter `sbom-tool`, method `derived`, technique `content-hash`, basis
+  `measured`, for the element types in `applies_to`: `file`, `model`; a Package
+  URL with none was composed by it)
 - Pitloom today: one `Annotation` on the `SpdxDocument` in every SBOM built
   (id `<namespace>#Annotation-run-1`), statement kind `run`, schema
-  `https://bact.github.io/pitloom/provenance/run/1`; a merge folds a run
-  record equal to the merged document's and keeps a differing one with a
-  `scope` (`namespace`, `element`); the loom library's fragment has no
-  `SpdxDocument` and none
+  `https://bact.github.io/pitloom/provenance/run/1`, with the `scope`
+  (`namespace`, `element`) of what it covers; a merge folds a run record equal
+  to the merged document's but for its scope and keeps a differing one; the
+  loom library's fragment has no `SpdxDocument` and none
 - Why imprecise: no property carries run settings or defaults, so a reader
   of a bare SBOM cannot tell an absent hash from one skipped by a setting,
   nor the basis of a hash that has no entry
@@ -57,12 +56,13 @@ ledger's.
   refused, a reader not run (`reader-not-run`, paired with the setting
   `model_reader`) or over a limit (`over-model-extract-size`), so a missing
   value says which source was not read and why
-- Pitloom today: written for two cases only (PR 2.4): a model file over
-  `max-model-extract-bytes` and a model file whose reader is not run, as a
-  string in the `source_outcome` list (ruled by the owner, 2026-12-09) of the model's
-  `fields/2` statement and a `Source outcome/1:` line of its comment; on the element, not on a value
-  (every other unread or failed source still records nothing, and no `used`
-  source is listed yet)
+- Pitloom today: `refused`, `partial` or `failed`, with a reason and its
+  class, as a string in the `source_outcome` list (ruled by the owner,
+  2026-12-09) of the element's `fields/1` statement and a `Source outcome/1:`
+  line of its comment, for a model file, the files beside it, a Hub request, a
+  lock entry, a licence file and others (every case:
+  [metadata-provenance-source-outcomes.md](../../docs/metadata-provenance-source-outcomes.md));
+  on the element, not on a value. A source that was used is not listed
 - Why imprecise: no property lists the sources tried and their outcomes;
   absence of a value cannot state that a source was not read
 - Proposal: with FG-13, a way to record a source outcome on a value or an
@@ -82,24 +82,21 @@ ledger's.
   `software_Package`, an AI package or a `dataset_DatasetPackage`
 - Fact to record: where the artefact the element describes can be
   downloaded, told apart from where the project's source or home page is
-- Pitloom today (read 2026-12-09): the main package gets the project URL
-  labelled `Source`, else `Homepage`
-  (`src/pitloom/assemble/spdx3/_document_main_package.py`, line 84; set
-  at line 111); an installed dependency its core metadata `Download-URL`,
-  else a project URL labelled `download`
-  (`src/pitloom/assemble/spdx3/deps_installed.py`, lines 430 to 434); a
-  dataset the `download_url` its reader gives
-  (`src/pitloom/assemble/spdx3/dataset.py`, lines 89 and 90): a Hub
-  dataset page stated in a card or composed from a bare id
-  (`src/pitloom/core/hub_dataset_id.py`, lines 114 and 120), a GGUF
-  dataset's repository URL (`extract/ai_model/_gguf_datasets.py`), a
-  Croissant `url` (`extract/dataset/croissant.py`, line 177)
-- Ruled for one route (owner, 2026-12-09, step 6 question Q6 of
+- Pitloom today (read 2027-01-01): a local project's main package gets the
+  project URL labelled `Source`, else `Homepage`
+  (`src/pitloom/assemble/spdx3/_document_main_package.py`); an installed
+  dependency its core metadata `Download-URL`, else a project URL labelled
+  `download` (`src/pitloom/assemble/spdx3/deps_installed.py`); a dataset the
+  `download_url` its reader gives (`src/pitloom/assemble/spdx3/dataset.py`): a
+  Hub dataset page stated in a card or composed from a bare id
+  (`src/pitloom/core/hub_dataset_id.py`), a GGUF dataset's repository URL
+  (`extract/ai_model/_gguf_datasets.py`), a Croissant `url`
+  (`extract/dataset/croissant.py`)
+- Not so on two routes (owner, 2026-12-09, step 6 question Q6 of
   [wiring-step-6/questions.md](provenance-taxonomy/wiring-step-6/questions.md)):
-  on the PyPI address route the download location is the exact file URL
-  fetched (PR 6.2; not built). The owner's words: "in the end the SBOM
-  has to describe actual artifact". On the Git route it holds the
-  commit (FG-24)
+  for a PyPI address the download location is the exact file URL fetched
+  (built, #715). The owner's words: "in the end the SBOM has to describe
+  actual artifact". On the Git route it holds the commit (FG-24)
 - Why imprecise: a repository or home page URL is where a project
   lives, not a download of the artefact the element describes; a reader
   cannot tell which of the two the property holds
@@ -311,13 +308,13 @@ ledger's.
   differently; one value is kept, by a rule, and the other is known
 - Pitloom today: the property has the value kept; every value, with its
   source, its `status` and the `rule`, is in an `Annotation` whose
-  `statement` is Pitloom's JSON (`conflict/2`)
+  `statement` is Pitloom's JSON (`conflict/1`)
 - Why imprecise: a consumer that does not read that schema sees one value
   and no sign that it was disputed
 - Proposal: a way to state a property's rejected value and why it was
   rejected, to SPDX [maintainer to add link and wording]
 - Evidence:
-  [metadata-conflicts-as-built.md](provenance-taxonomy/wiring-step-8/metadata-conflicts-as-built.md)
+  [metadata-conflicts-as-built.md](../implementation/provenance-taxonomy/wiring-step-8/metadata-conflicts-as-built.md)
 - Status: noted
 - Date: 2026-12-24
 

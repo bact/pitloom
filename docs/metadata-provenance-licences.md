@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -21,13 +21,13 @@ the SBOM records of each licence of a package is in
 ## How a licence source is chosen
 
 A project can state its licence in several places: its metadata
-(`project.license` in `pyproject.toml`, `[tool.poetry] license`, `license`
-in `setup.cfg`, the `License-Expression`/`License` field of an sdist's
+(`project.license` in `pyproject.toml`, `[tool.poetry] license`,
+`license_expression` or else `license` in `setup.cfg` or `setup.py`, the `License-Expression`/`License` field of an sdist's
 `PKG-INFO`) and its own files (`LICENSE`, `CITATION.cff`,
 `codemeta.json`). The metadata is one statement and each file another;
 Pitloom reads each alone and records each as `hasDeclaredLicense`: all are
 the project's own statements, however they were read. Which files, for each subject, is in
-[Sources per subject](licence-decision-rules.md#sources-per-subject). A
+[Sources per subject](licence-decision-examples.md#sources-per-subject). A
 file's text is matched against known SPDX licences via LicenseID
 (`method: matched`, `technique: license-text`).
 
@@ -41,7 +41,9 @@ conflict.
 - If they **agree**, or only one source states a licence, there is one
   `hasDeclaredLicense` and one `hasConcludedLicense`, pointing at the same
   licence (but a bare `GPL-2.0` is concluded as `GPL-2.0-only`, and a text
-  that names no licence concludes none). A licence name LicenseID reads as
+  that names no licence concludes none, nor does a licence file alone beside a
+  `license` that [`setup.py` computes](metadata-provenance-project.md#setup-files)).
+  A licence name LicenseID reads as
   the other value's id (a classifier's `MIT License` and a detected `MIT`,
   both `MIT`) agrees too.
   Which licence is concluded when one says more than the other is in
@@ -63,11 +65,10 @@ either side, is no conflict, and a real installed licence replaces a
 installed licence is a stated licence like the static one: when the static
 metadata states none, it is the declared licence.
 
-The files are read on `loom project` or `generate_project_sbom()` on a
-directory or an sdist, in the Hatchling build hook, and by `embed-wheel
---project-dir`. A licence file that gives no licence is covered in
-[No licence](licence-decision-rules.md#no-licence). An SBOM from `loom
-wheel` has only the wheel's own metadata, one statement.
+The files are read on every route: a project directory, an sdist, the
+Hatchling build hook and a wheel, whose licence files are those of its
+`.dist-info`. A licence file that gives no licence is covered in
+[No licence](licence-decision-rules.md#no-licence).
 
 ### The conflict record
 
@@ -166,21 +167,29 @@ A model file can state a licence (a GGUF's `general.license`, a Safetensors'
 `modelspec.license`) and the model card beside it, read with `--enrich` or `loom
 enrich`, another. Each is then a `hasDeclaredLicense` of the model, with its own
 claim, and one `conflict/1` record of `license` lists them all as `coexisting`,
-with the `grade` of each pair that Pitloom can compare. It has no
-`no_conclusion`: Pitloom concludes no licence of a model. One `WARNING:` names
-the card and the file
+with the `grade` of each pair that Pitloom can compare and `no_conclusion:
+differs`: none is concluded. One `WARNING:` names the card and the file
 ([`license-conflict/license-file`](message-codes-licence-conflicts.md#license-conflictlicense-file)).
 
 The two do not differ when they are spellings of one licence (`CreativeML Open
-RAIL-M` and `creativeml-openrail-m`), when one names the
+RAIL-M` and `creativeml-openrail-m`), when the file states the card's
+`license_name` without its link, when one names the
 family of the other or a term of it (`MIT` beside `MIT OR Apache-2.0`), or when
 one is a placeholder (`unknown`, `other`): the model file's stands alone, or the
-card's when the file has the placeholder. A merge changes nothing that the
-base document states: with a `loom enrich` fragment the placeholder stays declared
+card's when the file has the placeholder. A merge keeps each licence that
+the base document declares: with a `loom enrich` fragment the placeholder stays declared
 too, and the package's comment does not say that the card lists several licences.
 `--enrich` has neither limit. A licence that a library caller gives
-is never compared with a card. On the Hub, Pitloom reads the card and not the
-licence in the header of a model file.
+is never compared with a card. A merge that joins a licence a model's SBOM
+concludes with one of a fragment that differs, or whose text or element is in no
+document merged, drops the conclusion, with one `WARNING:`
+([`license-conflict/fragment`](message-codes-licence-conflicts.md#license-conflictfragment));
+so does a merge with an SBOM of the model whose provenance says why it concludes
+none (a licence file with a changed text);
+a conflict record is written only where the fragment has one, that is where the
+model file itself states its licence. On the Hub, Pitloom compares the card with
+the licence files of the repository, and does not read the licence in the header of
+a model file.
 
 ## Families of licences
 
@@ -224,7 +233,7 @@ came from:
 | A whole Git LFS pointer (a licence file not pulled, read as its text) | nothing, as for an absent value: a pointer is no licence text |
 | Absent or blank | nothing: no licence relationship at all |
 
-Every expression is read by LicenseID (`licenseid>=0.11.1,<0.12`), the one
+Every expression is read by LicenseID (`licenseid>=0.11.3,<0.12`), the one
 reader of a declared value. A deprecated id ending `+` becomes its
 `-or-later` successor (`GPL-2.0+` is `GPL-2.0-or-later`). A bare deprecated `GPL-2.0` stays as
 written, because whether `-only` or `-or-later` was meant is unknown; so does
@@ -283,10 +292,9 @@ text says it once at `WARNING:`, as it is kept as written, and so does a
 database warns `licenseid database cannot be used` (`license-db-unusable`)
 whenever a lookup is needed (a `LICENSE` file, a long text, or no declared
 licence). A warning of LicenseID itself is
-said once, after `licenseid: ` (`WARNING: licenseid: database: build v14
-newer: current v13`; `INFO:` for `variant not
-stated`, with the variant [concluded](licence-decision-rules.md#the-variant-nothing-states)
-or, for a Hub model, declared). `too few words for text`
+said once, after `licenseid: ` (`WARNING: licenseid: database: build v15
+newer: current v14`; `INFO:` for `variant not
+stated`, with the variant [concluded](licence-decision-rules.md#the-variant-nothing-states)). `too few words for text`
 (a text too short to match has no licence) is `DEBUG` only.
 
 Some fields hold an SPDX expression only. A value there that is not one
@@ -326,7 +334,7 @@ The claim of a licence records what changed:
 | `resolution` | An object, its key the place of a licence in the value as written, from `"1"`: each licence read as another spelling or name, or with words left out, what it was read as and the steps (`Apache2 -> Apache-2.0 (separator, version_spelling)`). |
 | `expansion` | The same object for a qualifier written out: `GPL-2.0+ -> GPL-2.0-or-later (plus_to_or_later)`, `MIT or later -> MIT+ (stated_qualifier)`. |
 | `superseded` | A deprecated id kept as written, with the successors it could mean (`GPL-2.0 (GPL-2.0-only or GPL-2.0-or-later)`). |
-| `tool` | What read or matched it (`licenseid 0.11.1`; Pitloom for a placeholder). The name alone when its version could not be read, with a `WARNING:` ([`tool-version-unreadable`](message-codes-claims.md#tool-version-unreadable)). |
+| `tool` | What read or matched it (`licenseid 0.11.3`; Pitloom for a placeholder). The name alone when its version could not be read, with a `WARNING:` ([`tool-version-unreadable`](message-codes-claims.md#tool-version-unreadable)). |
 
 A licence with no such step has no key in the object and no number in the
 comment. The key gives the place, not the order: the JSON sorts its keys as
@@ -347,8 +355,10 @@ These keys are kept at the default `detail = "minimal"`.
 
 ### Licence rules
 
-How a licence file's text decides its licence, in brief; [Licence decision rules](licence-decision-rules.md#the-rules)
-defines each one:
+The `Rule` of a licence concluded says why it is that one: see
+[What Pitloom concludes](licence-decision-rules.md#what-pitloom-concludes-for-a-project).
+How the text of a licence file decides its licence is in
+[The rules](licence-decision-rules.md#the-rules); in brief:
 
 | Rule | In brief |
 | --- | --- |
@@ -367,22 +377,12 @@ that states a licence wins, and the `NoAssertionLicense` individual is
 recorded, with the first source's claim, only if none does. `NONE`
 ends the lookup.
 
-When the installed metadata names no SPDX licence (absent,
-`NOASSERTION`/`UNKNOWN`, or text such as the classifier name `Apache
-Software License`, which names no version), the dependency's installed
-licence files are read: those its `License-File` headers list, each under
-`.dist-info/licenses/` or else at the `.dist-info` root, or, with no
-header, the licence files at the `.dist-info` root by name. They are
-read beside several `License ::` classifiers too, when one of them names only
-a family of licences (`BSD License`): a file's licence is then declared beside
-each of them, and whatever the metadata names with
-[`read-dependency-license-files`](configuration.md#toolpitloom) on. The rule that reads them is the one for a project's
-own licence files: each file LicenseID identifies declares its licence
-(claim `source: <RECORD entry>`, `method: matched`), and one
-licence is concluded unless they, or the metadata, disagree, or one is a [near
-miss](licence-files.md#a-changed-licence-text)
-([what Pitloom concludes for a
-dependency](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency)).
+When its installed licence files are read, and what is concluded from them, is in
+[What Pitloom concludes for a
+dependency](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency);
+which files, in [Sources per
+subject](licence-decision-examples.md#sources-per-subject). Each file that LicenseID
+identifies declares its licence (claim `source: <RECORD entry>`, `method: matched`).
 When no file is identified, the metadata's value stands alone. With no
 LicenseID database the files give no licence, said once
 (`license-db-missing`): `INFO:` when the metadata states a licence by name,
@@ -414,9 +414,8 @@ keeps the expression and drops the classifiers, with one `WARNING:`
 licence`, `license-conflict`; when they certainly name another licence, a line of the
 same code that names the expression and those classifiers). So a directory, its sdist, its wheel and
 the build hook record the same declared licence, except a licence file or text
-that Pitloom identifies as a listed licence: each records its id. A directory, an sdist and
-the build hook read the licence files too (a wheel only through
-`embed-wheel --project-dir`). A directory's `[project].license` `file`, or
+that Pitloom identifies as a listed licence: each records its id. All four read the
+licence files too, a wheel those of its `.dist-info`. A directory's `[project].license` `file`, or
 `[project].readme` file, outside the project directory (`..`, an absolute
 path or a symlink out) is not read: the field is dropped with a `WARNING:`
 naming it. So is a file a dynamic `version` names (`[tool.hatch.version]
@@ -430,7 +429,7 @@ or a dependency's installed copy read for a project SBOM), its PyPI JSON API
 record -- is `hasDeclaredLicense`. So is a licence a library caller gives,
 whatever its provenance claim says. The licence Pitloom or a library caller
 (`license_concluded=`) concludes for the main package, and the one Pitloom
-concludes for a dependency, are `hasConcludedLicense`.
+concludes for a dependency or an AI model, are `hasConcludedLicense`.
 
 ## How the copyright text is found
 
@@ -461,7 +460,8 @@ dependency (`Technique: copyright-lines`).
 
 When no file holds a notice, the copyright text is `NOASSERTION`, with no
 provenance: Pitloom does not say the package has none (`NONE`). A licence
-file that exists but cannot be read (a dangling link too), is over the 256 KiB cap, or resolves
+file that exists but cannot be read (a dangling link too), is over the 1 MiB cap, or resolves
 outside the project directory (a symlink out of it) or, for a dependency,
 outside its `.dist-info` (a `RECORD` entry with `..`), is skipped with a
-`WARNING:` naming it.
+`WARNING:` naming it. Such a file, unless it is outside, can [leave no licence
+concluded](licence-files.md#a-licence-file-that-is-not-read).

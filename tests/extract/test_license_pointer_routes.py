@@ -205,9 +205,9 @@ def test_a_pointer_licence_file_is_no_licence_text_on_any_route(
             _ROUTES[route](tmp_path, data, monkeypatch)
         return
     texts, relationships = _licence_texts(_ROUTES[route](tmp_path, data, monkeypatch))
-    # Only a project reads its own licence file: a wheel states what its
-    # METADATA does (nothing here), whatever its licence member holds.
-    if kind in _READ and route != "wheel":
+    # No METADATA names the file in the wheel, whose words are compared with the
+    # known licences' then: these two are too few.
+    if kind in _READ and (route != "wheel" or kind == "look-alike"):
         assert data is not None
         assert [t.strip() for t in texts] == [data.decode().strip()]
         assert relationships

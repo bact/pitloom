@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-17
-Last-Modified: 2026-11-22
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -13,6 +13,9 @@ See also: [roadmap.md](roadmap.md),
 [g7-honesty-and-non-recordable.md](g7-honesty-and-non-recordable.md),
 [ai-model-formats.md](../../docs/ai-model-formats.md) (what each format gives).
 
+Status: the tiers and the parity principle are in force; the demo of 2026-10-19
+is done. Its ledger below is of that day.
+
 Decided 2026-10-17 (user) so that a demo can be finished by the weekend.
 
 ## Tiers of AI model file formats
@@ -20,7 +23,7 @@ Decided 2026-10-17 (user) so that a demo can be finished by the weekend.
 | Tier | Formats | Policy |
 |---|---|---|
 | 1 | Safetensors, ONNX, GGUF, NumPy, fastText, and the Hugging Face Hub as a source | The most complete support. Every feature and every G7 increment is built and tested here first |
-| 2 | Keras, HDF5, PyTorch classic, PT2 (`torch.export`), CRFsuite | Kept working. A bug fix may wait; it is written down, with a follow-up, and not silently dropped |
+| 2 | Keras, HDF5, PyTorch classic, PT2 (`torch.export`), CRFsuite, and since 0.26.0 Core ML and TensorFlow Lite | Kept working. A bug fix may wait; it is written down, with a follow-up, and not silently dropped |
 
 Rules:
 

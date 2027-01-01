@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-30
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -26,18 +26,6 @@ index. Fixed entries are in
 
 ### P3: after 0.20.0
 
-- [x] **`--content-type` can call a Safetensors or GGUF file `text/plain`
-  (S, 0.26.1).** Magika 1.0.3 does not know either format, and a file with a long
-  text header reads as text; 4 of our 9 test files. Pitloom's own reader knows
-  the format from its signature, but only HDF5 has a type of its own there. A
-  file Pitloom reads as a binary model must not be typed as text. Magika 2.0
-  knows both: [magika-2-adoption.md](../magika-2-adoption.md).
-  *Found 2026-12-29.* Fixed by #1005: a text type is not taken for a file with
-  the signature of a binary model format; it is `application/octet-stream`.
-- [ ] **A model name or a CRFsuite label that is shortened in the middle of a
-  URL's password is not masked (S, low).** The masker reads the shortened text,
-  which no longer looks like a URL with a credential. Mask before shortening.
-  *Found 2026-12-28, review of #969.*
 - [ ] **`AiModelUsage` has no producer (M).** `limitations`,
   `safety_risk_assessment`, `known_biases`, `intended_use` and
   `unintended_use` are assembled (`_ai_package.py`) but no reader or Hugging
@@ -82,22 +70,11 @@ index. Fixed entries are in
   raise `CanonicalizationError`); `physical_path` should stay out of the walk.
   (f) `_license_classify._replace_surrogates` uses U+FFFD, the shared
   rule `\udXXX`.
-- [ ] **A model licence that is a name or URL becomes licence text (S).**
-  Found in the #292 black-box round: ONNX `model_license` "Apache License
-  2.0" gives a `SimpleLicensingText` holding the name, not `Apache-2.0`; a
-  URL is kept as text, not a reference. The rule to apply is open: C12 and
-  C18 in [canonical-output-followups.md](../canonical-output-followups.md).
 - [ ] **ONNX graph and input names are not in the artifact-metadata
   annotation (S).** Found in #294: the docs say the annotation keeps the
   text the display escape changed, but ONNX `raw_metadata` holds only
   opsets and `metadata_props`, so an escaped graph or input name has no
   original in the SBOM. Add them, or narrow the claim per format.
-- [ ] **A base model URL is unbounded (S, needs a decision).** Found in
-  #294: the base model name is cut at 1024 characters, but its `externalRef`
-  locator (`https://huggingface.co/<id>`) keeps the whole id read (a 1 MiB id
-  gives a 1 MiB locator, `_ai_package.py`). Decide: drop the `externalRef`
-  when the id is over `MAX_MODEL_NAME_CHARS` (with an over-cap `WARNING:`
-  such as "base model URL dropped"), or cut the locator as the name is cut.
 - [ ] **Over-cap CRFsuite model keeps only its name (S).** A model with more
   than 1,000 labels (or a hostile `num_labels`) gets the stub entry, though
   the header counts are cheap to read. Same stub rule as every format;
@@ -120,7 +97,7 @@ index. Fixed entries are in
   reverses the docs matrix's `--` for PT2, so the maintainer decides;
   closing as by design is the alternative.
 - [ ] **GGUF licence comma lists (S, needs a decision).** `other` alone is
-  fixed (see Fixed, below). Questions, moved to
+  fixed (0.24.0). Questions, moved to
   [canonical-output-followups-licences.md](../canonical-output-followups-licences.md#6-licence-identifiers-expressions-and-texts)
   (C15, and C16 for a `LicenseRef-` from a stated name).
 - [ ] **GGUF `general.license` with a zero-width character (S).** A
@@ -130,7 +107,7 @@ index. Fixed entries are in
 - [ ] **Safetensors name candidate (S).** The framework is no longer the raw
   `format` value (`pt` reads as `pytorch`, `tf`, `flax`, `np`, `mlx` likewise;
   an unknown token stays as written; #606). The name no longer falls back to
-  `ss_base_model_version` (Fixed, below); kohya-ss `ss_output_name` (the
+  `ss_base_model_version` (#483); kohya-ss `ss_output_name` (the
   trainer's output name) is an unread name candidate, to decide.
 - [ ] **Keras `layer_count` counts `InputLayer` (S, needs a decision).**
   `len(layers)` in `hdf5_config.py`, shared by the Keras v3 reader since
@@ -203,14 +180,11 @@ index. Fixed entries are in
   `refuse_not_a_model` builds `Path(shown)` for `refusal_error`, so on Windows
   a path in a repository (`models/m.gguf`) prints with backslashes in that one
   error, where every other message prints it with `/`. Pass the string through.
-- [ ] **A Git model SBOM does not record where the file came from (S).**
-  The SBOM names the file by its own name and hash; the URL, ref and commit
-  are not in it (no temporary path, by design), and `GitCheckout.commit` is
-  not passed on. Origin provenance for a Git-sourced package is also open for
-  projects.
-
 ### Found in review rounds, not yet prioritised
 
+- [ ] **Some PyTorch saves give no type of model (S).** A nested class at pickle
+  protocols 0 to 3, `copyreg.__newobj__` from a custom `__reduce__`, and
+  `__getnewargs_ex__` at protocols 2 and 3. *Left of #483.*
 - [ ] **A lone surrogate is escaped only on the scanner path (S, test-helper
   trap).** `cap_and_warn` escapes it, so `read_model_candidate` returns safe
   text; `read_ai_model` called directly returns the raw surrogate, and a
@@ -218,15 +192,6 @@ index. Fixed entries are in
   `read_model_candidate`; decide whether the readers should return escaped
   text.
   *Found 2026-11-03, review of the merges #426 to #429.*
-- [ ] **A PT2 tag nested about 330 levels or more that holds a lone surrogate
-  fails the read (S).** `_tag_text` (`extract/ai_model/pytorch_pt2.py`, new in
-  #433) escapes the surrogate on `copy.deepcopy(tag)` with the recursive
-  `escape_lone_surrogates_in`; past the recursion limit that raises
-  `RecursionError`, which nothing catches, so the model is unreadable.
-  Hostile input only. A loop-based escape (an explicit stack) would fix it and
-  could serve the Keras training-config collections too (they now escape the
-  same way and report a collection too deep to copy as unreadable).
-  *Found 2026-11-03, review of the 0.22.1 release.*
 - [ ] **A collection nested over 32 levels that holds a lone surrogate shows
   as `<nested over 32 levels>` (low).** `_collection_text`
   (`core/ai_metadata.py`) catches the `ValueError` of RFC 8785 together with
@@ -234,10 +199,6 @@ index. Fixed entries are in
   surrogate escaped. Display text only; the same fallback as "Deep metadata
   text depends on call-stack depth" above.
   *Found 2026-11-03, review of the 0.22.1 release.*
-- [ ] **The `git.url-invalid` ERROR carries no catalogue code (S).** `Invalid
-  path in URL` is a plain `RemoteSourceError` text, so a skill sees no
-  `[code]`. Add a catalogued message when the `git.*` family is catalogued.
-  *Found 2026-11-09, review of #464.*
 - [ ] **One readable and one unreadable model file in a folder picks the
   readable one (S).** The ambiguity check is suppressed on an access failure,
   so `model-ambiguous` is not raised; the unreadable file is silently not the
@@ -248,10 +209,10 @@ index. Fixed entries are in
   second exact names, so `Pyproject.toml` is a project in one and not the other
   there.
   *Found 2026-11-09, review of #464.*
-- [ ] **`core/_models_wheel.py` is 501 lines (low).** Over the soft limit; split
-  a cohesive part out (the clone helpers are already in
-  `_models_wheel_clone.py`).
-  *Found 2026-11-09, review of #464.*
+- [ ] **`core/_models_wheel.py` is 501 lines (low).** Over the soft limit;
+  split a cohesive part out (the clone helpers are already in
+  `_models_wheel_clone.py`). *Found 2026-11-09, review of #464.* 500 lines on
+  2027-01-01, just within the limit.
 - [ ] **The parameter-count note says "stored tensors" (S).**
   `PARAMETER_COUNT_NOTE` reads "the number of elements in the model's stored
   tensors"; a CRFsuite count is its feature count (one weight each, no
@@ -267,33 +228,6 @@ index. Fixed entries are in
   strips the note by exact match, so keep the old text in a strip list,
   else a merged old fragment carries both. Every golden changes: batch it
   with another comment-changing release.
-- [x] **The fastText layout walk has no cap on the dictionary's entry count
-  (S).** `check_fasttext_layout` (`extract/ai_model/formats/fasttext_layout.py`)
-  bounds the entry count only by the file size (at least 10 bytes an entry),
-  and `MAX_FASTTEXT_SUBWORD_UNITS` counts n-gram work, so a sparse file with
-  `maxn` 0 (no n-grams) that declares about 2**31 empty entries passes the
-  size check and the walk reads every one: slow, though bounded in memory.
-  Cap the walk (entries or time) as the layout check does for subword units.
-  *Done 2026-12-28 (#000): at most 30,000,000 entries walked (fastText's
-  own `MAX_VOCAB_SIZE`), about 1 s a million.*
-  *Found 2026-12-02, review of #634.*
-- [ ] **A malformed tensor dimension leaves no source outcome (S).** A parameter
-  count over the cap gives the file the outcome `partial` and the count a
-  `not-measured` claim; a tensor dimension of -1 gives only
-  `[parameter-count-invalid]` on stderr, so the SBOM does not say why the
-  count is missing. For 0.26.1.
-  *Found 2026-12-29, reading of the user pages.*
-- [ ] **Two old Keras layouts give no input shape (S).** `Sequential.get_config`
-  of Keras 1.2.2 returns a list of layers as `config` (later ones an object
-  with `layers`): said as `[model-field-unreadable]`, and the name, layer count
-  and shape are not read. A `Sequential` built after it was made (Keras 2.2.5,
-  2.15.0) states the shape as `config.build_input_shape`, which is passed over
-  in silence. For 0.26.1.
-  *Found 2026-12-29, reading of the Keras sources.*
-- [ ] **`no-match` is said where nothing was compared with (S, 0.26.2).** A
-  kit scan without a fingerprint database gives `inconclusive`, `no-match`,
-  as a real negative does: every reference score is `null` while
-  `has_weight_signals` is `true`, so `no-weight-signals` does not apply.
-  Proposal, for the owner: a reason `no-reference` where no reference score is
-  a number. *Found 2026-12-30, from captured 1.2.0 reports; the kit was not
-  run.*
+- [ ] **The artifact-metadata annotation holds the whole of a base model URL over the
+  cap (low).** The stub records none (`[over-cap]`). For 0.26.2.
+  *Found 2026-12-31, with the cap.*

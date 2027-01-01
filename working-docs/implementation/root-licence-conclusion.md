@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-24
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -88,6 +88,14 @@ sets it.
    neither goes nor replaces one.
 11. A `CITATION.cff` list of licences is an `OR`, as the Citation File Format
     defines it.
+12. Ruled (owner, 2026-12-31): the standard notice of a licence counts as well
+    as its full text, where a file has to hold each licence stated
+    (python-dateutil: the Apache notice, then the BSD-3-Clause text).
+13. Ruled (owner, 2026-12-30): the GPL-3.0 text beside that of LGPL-3.0 is no
+    difference when the metadata states LGPL-3.0 and no other licence (`ldap3`).
+    Taken, owner to confirm: a value that names no licence (`see LICENSE`,
+    `Dual`) ends this, a placeholder and a bare `GNU LGPL` do not; so does any
+    word beside the GPL text but copyright lines, a heading too.
 
 ## Not done here
 
@@ -95,9 +103,10 @@ sets it.
   `CITATION.cff`, are ignored without a word, as before.
 - `[tool.poetry]` with classifiers and no `license` declares nothing, and an
   sdist's archived `[tool.poetry]` is not compared with its `PKG-INFO`.
-- The second source that agrees (`LICENSE` beside `MIT`) is named in no
-  entry until 7.3a (`Agrees`); a file that is a near miss or a tie blocks the
-  conclusion silently until 7.2e.
+- Built since: the second source that agrees (`LICENSE` beside `MIT`) is named
+  in the entry (`Agrees`, 7.3a), and what each licence file gave is said (7.2e)
+  and recorded (7.3c,
+  [licence-source-outcomes.md](provenance-taxonomy/wiring-step-7/licence-source-outcomes.md)).
 - A caller's declared licence is a claim, which holds no
   `Deprecated-License-Id` note; the conclusion's `variant-default` says the
   variant was a guess.

@@ -39,6 +39,7 @@ See also: :mod:`pitloom.core._models_wheel_setuptools` (the caller),
 from __future__ import annotations
 
 import itertools
+import logging
 import os
 from collections.abc import Mapping
 from importlib.machinery import ModuleSpec, all_suffixes
@@ -51,9 +52,12 @@ from pitloom.core._models_wheel_types import BackendPieceMissingError
 from pitloom.core._project_code import ProjectCode
 from pitloom.core.clone_mark import in_remote_clone
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.setup_cfg_length import refuse_overlong_values
 
 if TYPE_CHECKING:
     from setuptools.dist import Distribution
+
+log = logging.getLogger(__name__)
 
 #: The setting a ``setup.cfg`` ``[global]`` section is named as: the whole
 #: section, as a dotted setting names its table.
@@ -264,10 +268,16 @@ def apply_setup_cfg(
 ) -> None:
     """Apply ``setup.cfg`` at *path* to *dist*, as setuptools does; in a
     clone, or when it names code that does not run, its options read,
-    left without what this module leaves out, then parsed and applied."""
+    left without what this module leaves out, then parsed and applied.
+
+    Raises:
+        pitloom.core.discovery_limit.FileListNotReadError: As
+            :func:`~pitloom.core.setup_cfg_length.refuse_overlong_values`.
+    """
     # pylint: disable-next=import-outside-toplevel
     from setuptools.config import setupcfg
 
+    refuse_overlong_values(log, path)
     if code.runs or not (in_remote_clone() or _setup_cfg_names_code(path)):
         setupcfg.apply_configuration(dist, str(path))
         return

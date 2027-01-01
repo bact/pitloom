@@ -109,7 +109,10 @@ def test_a_fetch_under_the_cap_completes_and_the_flag_is_said_nowhere(
     the checkout's temporary path."""
     model = fixture_path(AiModelFormat.KERAS)
     files: dict[str, str | bytes] = (
-        {"pyproject.toml": '[project]\nname = "demo"\nversion = "1.0"\n'}
+        {
+            "pyproject.toml": '[project]\nname = "demo"\nversion = "1.0"\n',
+            "demo.py": "",
+        }
         if command == "project"
         else {model.name: model.read_bytes()}
     )

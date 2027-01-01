@@ -32,9 +32,11 @@ from pitloom.core.config_cascade import resolve_fetch_policy, with_fetch_policy
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.current_dir import absolute_path
+from pitloom.core.discovery_limit import one_run
 from pitloom.core.git_state import GitState
 from pitloom.core.given_path import GivenPath, given_spelling
 from pitloom.core.inert_options import GIT_MODEL, forward_options, settle_configured
+from pitloom.core.invocation import run_within
 from pitloom.core.no_effect import warn_no_effect
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.provenance import ProvenanceConfig
@@ -63,11 +65,15 @@ GIT_SBOM_KINDS = frozenset({AUTO, PROJECT, MODEL})
 
 
 def _git_model_sbom(
-    url: str, model: ModelFile, state: GitState | None, options: dict[str, Any]
+    url: str,
+    model: ModelFile,
+    licence_folder: Path | None,
+    state: GitState | None,
+    options: dict[str, Any],
 ) -> str:
     """The SBOM of *model*, a file of the checkout of *url* which resolved
-    to *state*, each of *options* the model cannot use
-    said once against *url*."""
+    to *state*, with the licence files of *licence_folder*; each of *options*
+    the model cannot use said once against *url*."""
     project_metadata = options.pop("project_metadata")
     if project_metadata is not None:
         warn_no_effect(
@@ -81,10 +87,15 @@ def _git_model_sbom(
         GIT_MODEL, url, forwarded["pitloom_config"]
     )
     return generate_model_sbom(
-        model.path, shown=model.shown, git_state=state, **forwarded
+        model.path,
+        shown=model.shown,
+        licence_folder=licence_folder,
+        git_state=state,
+        **forwarded,
     )
 
 
+@run_within(one_run)
 @checked_bools
 # pylint: disable-next=too-many-arguments,too-many-locals
 def generate_git_sbom(
@@ -198,6 +209,7 @@ def generate_git_sbom(
                 return _git_model_sbom(
                     url,
                     target.model,
+                    target.licence_folder,
                     checkout.state,
                     {
                         "output_path": output_path,
@@ -258,6 +270,7 @@ def generate_git_sbom(
             )
 
 
+@run_within(one_run)
 @checked_bools
 # pylint: disable-next=too-many-arguments,too-many-locals
 def generate_git_project_sbom(

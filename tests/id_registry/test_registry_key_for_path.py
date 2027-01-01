@@ -14,10 +14,13 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
-from pitloom.id_registry import FILE_TYPE, registry_key_for_path
+from pitloom.core.given_path import TypedPath
+from pitloom.id_registry import FILE_TYPE, registry_base_dir, registry_key_for_path
+from pitloom.messages import code_of
 from tests._symlink import CAN_SYMLINK, case_sensitive
 from tests.registry_helpers import make_registry
 
@@ -186,3 +189,21 @@ def test_deleted_current_directory_never_raises(
     registry = make_registry(project_root=project)
     path = project / "data" / "t.txt" if absolute else Path("data/t.txt")
     assert registry_key_for_path(registry, path) == key
+
+
+@pytest.mark.parametrize(
+    ("given", "raised"), [("", ValueError), (TypedPath(""), ValueError), (3, TypeError)]
+)
+@pytest.mark.parametrize("name", ["target", "path"])
+def test_an_empty_path_is_refused(
+    project: Path, name: str, given: Any, raised: type[Exception]
+) -> None:
+    """Never read as the current directory: that is ``.``."""
+    registry = make_registry(project_root=project)
+    with pytest.raises(raised, match=f"^{name}: must be ") as caught:
+        if name == "target":
+            registry_base_dir(given)
+        else:
+            registry_key_for_path(registry, given)
+    assert code_of(caught.value) == "option-invalid"
+    assert registry_base_dir(Path(".")) == Path(".")

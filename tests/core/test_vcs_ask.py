@@ -17,6 +17,7 @@ import shutil
 import subprocess
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -406,33 +407,15 @@ def test_pdm_starts_a_mercurial_that_leaves_the_settings_unread(
     monkeypatch.setattr(vcs_ask, "path_lookup", lambda _name: program)
     given: list[tuple[list[str], dict[str, str]]] = []
 
-    class Started:
-        """A Mercurial of a version."""
+    def started(cmd: list[str], **options: Any) -> subprocess.CompletedProcess[bytes]:
+        """A Mercurial of the version *said*."""
+        given.append((cmd, options["env"]))
+        if cmd[1] == "version":
+            assert options["cwd"] == Path(program).anchor
+        version = f"Mercurial Distributed SCM (version {said})".encode()
+        return subprocess.CompletedProcess(cmd, 0 if said else 255, version, b"")
 
-        returncode = 0 if said else 255
-        args: object = None
-
-        def __init__(self, cmd: list[str], **options: object) -> None:
-            assert isinstance(options["env"], dict)
-            given.append((cmd, options["env"]))
-            if cmd[1] == "version":
-                assert options["cwd"] == Path(program).anchor
-
-        def __enter__(self) -> object:
-            return self
-
-        def __exit__(self, *_: object) -> None:
-            pass
-
-        def poll(self) -> int:
-            """Ended."""
-            return self.returncode
-
-        def communicate(self, *_: object, **__: object) -> tuple[bytes, bytes]:
-            """Its output."""
-            return f"Mercurial Distributed SCM (version {said})".encode(), b""
-
-    monkeypatch.setattr(subprocess, "Popen", Started)
+    monkeypatch.setattr(vcs_ask, "run_timed", started)
     answer = ask_pdm(["hg", "id"], ".", {"OWN": "1"})
     # pylint: disable-next=protected-access
     vcs_ask._skips_settings.cache_clear()

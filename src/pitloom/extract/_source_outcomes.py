@@ -43,7 +43,7 @@ from pitloom.extract.ai_model.limits import ModelLimitExceeded
 from pitloom.extract.ai_model.reader_requirements import REQUIREMENTS
 from pitloom.messages import code_of
 from pitloom.messages.files import Cap
-from pitloom.messages.models import LIBRARY_MISSING
+from pitloom.messages.libraries import LIBRARY_MISSING
 
 if TYPE_CHECKING:
     from pitloom.extract.scan_candidates import ModelCandidate

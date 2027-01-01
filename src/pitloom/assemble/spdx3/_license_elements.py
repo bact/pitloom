@@ -26,7 +26,13 @@ from typing import NamedTuple, TypeAlias
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.core.license_individuals import INDIVIDUAL_BY_KIND
-from pitloom.core.license_text_ref import BOM, TEXT_REF_PREFIX, text_ref
+from pitloom.core.license_text_ref import (
+    BOM,
+    TEXT_REF_PREFIX,
+    empty_blank_lines,
+    text_ref,
+)
+from pitloom.core.masked_cut import masked_start
 from pitloom.core.models import generate_spdx_id
 from pitloom.core.untrusted_text import unescape_display_controls
 from pitloom.export.spdx3_json import (
@@ -34,10 +40,7 @@ from pitloom.export.spdx3_json import (
     is_text_wrapper,
     require_spdx_id,
 )
-from pitloom.extract._license import (
-    classify_license,
-    empty_blank_lines,
-)
+from pitloom.extract._license import classify_license
 from pitloom.extract._license_classify import ClassifiedLicense
 
 
@@ -132,12 +135,13 @@ def license_key(
 
 def element_name(value: str) -> str:
     """The ``name`` of the element of the licence *value*: its first line,
-    cut when long."""
+    cut when long, not inside a credential
+    (:func:`~pitloom.core.masked_cut.masked_start`)."""
     name = value.strip()
     if "\n" in name:
         name = name.split("\n")[0]
     if len(name) > _MAX_NAME_LENGTH:
-        name = name[: _MAX_NAME_LENGTH - 3] + "..."
+        name = masked_start(name, _MAX_NAME_LENGTH - 3) + "..."
     return name
 
 
@@ -209,6 +213,7 @@ def license_element(
     doc: LicenceDoc,
     exporter: Spdx3JsonExporter,
     *,
+    warn: bool = True,
     is_classifier: bool = False,
 ) -> LicenseElement | None:
     """The element of the licence *value*, made when there is none, one for
@@ -221,14 +226,13 @@ def license_element(
     differing only in trailing spaces, share the first-seen element.
     ``None`` when *value* states no licence (blank).
     ``NOASSERTION``, ``NONE`` and ``UNKNOWN`` give the named individual, never
-    an element. *is_classifier*: *value* is a classifier's name
-    (:func:`recorded_licence`).
+    an element. *warn* and *is_classifier* are those of :func:`recorded_licence`.
 
     The element holds no provenance, as others share it: what states the
     licence holds its claim
     (:mod:`pitloom.assemble.spdx3._license_package_claims`)."""
     value = _without_blank_ends(value)
-    classified = recorded_licence(value, warn=True, is_classifier=is_classifier)
+    classified = recorded_licence(value, warn=warn, is_classifier=is_classifier)
     if classified is None:
         return None
     if classified.kind == "text":

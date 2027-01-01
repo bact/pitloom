@@ -227,8 +227,10 @@ _MIT = "MIT License (see https://h.example/licence?key=mit) FOR A PARTICULAR"
     [
         (_LONG, f"{_LONG[:57]}...", True),
         (f"MIT OR {_LONG}", f"MIT OR {_LONG[:50]}...", True),
-        (f"See {_LONG}", f"See {_LONG[:50]}...", False),  # prose
-        (f"{_MIT} PURPOSE AND NONINFRINGEMENT.", "MIT", False),
+        (f"See {_LONG}", f"See {_LONG[:50]}...", True),
+        (f"Acme ({_LONG})", "Acme", True),
+        ("Acme, mail a@h.example (https://h.example/x)", "Acme", False),
+        (f"{_MIT} PURPOSE AND NONINFRINGEMENT.".ljust(501, "."), "MIT", False),
         (f"MIT AND ({_LONG})", "MIT", True),
         (f"{_LONG}\nMore.", f"{_LONG[:57]}...", False),
         (_LONG, _LONG, True),
@@ -237,8 +239,10 @@ _MIT = "MIT License (see https://h.example/licence?key=mit) FOR A PARTICULAR"
     ids=[
         "url",
         "expression",
-        "prose",
-        "one-line-text",
+        "sentence",
+        "name-and-link",
+        "no-credential",
+        "whole-text-on-a-line",
         "group",
         "lines",
         "whole",

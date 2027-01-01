@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from pitloom.core._project_toml import load_project_toml
 from pitloom.core.config import PitloomConfig, parse_pitloom_config
@@ -41,6 +41,7 @@ from pitloom.extract.lock.common import (
 )
 from pitloom.extract.lock.poetry import extract_poetry_lock_dependencies
 from pitloom.extract.lock.poetry_hash import extract_poetry_lock_hashes
+from pitloom.extract.project._license_files_check import check_costly_patterns
 from pitloom.extract.project._optional_dependencies import static_extras
 from pitloom.extract.project._poetry_extras import (
     defer_to_poetry_lists,
@@ -49,7 +50,7 @@ from pitloom.extract.project._poetry_extras import (
     warn_unread_poetry_fields,
 )
 from pitloom.extract.project._poetry_fields import is_table, read_poetry_section
-from pitloom.extract.project._project_unnamed import say_poetry_unread
+from pitloom.extract.project._project_unnamed import name_refusal, say_poetry_unread
 from pitloom.extract.project._pyproject_deep import hold_deep_requirements
 from pitloom.extract.project._pyproject_fields import (
     PROJECT_DEPENDENCIES_ORIGIN,
@@ -71,17 +72,25 @@ from pitloom.extract.project._pyproject_parse import (
     parse_standard_metadata_with_retry,
 )
 from pitloom.extract.project._setuptools_dynamic import read_setuptools_dynamic
+from pitloom.extract.project._setuptools_dynamic_fields import (
+    fill_dynamic_fields,
+    wanted_setup_files,
+)
 from pitloom.extract.project._unresolved_version import dynamic_version_source
 from pitloom.extract.project.poetry import extract_poetry_metadata
 from pitloom.extract.project.pyproject_dynamic import prepare_dynamic_version
 from pitloom.extract.project.setuptools import detect_build_backend
-from pitloom.messages import CodedValueError
+from pitloom.messages import CodedValueError, code_of
 from pitloom.messages.lock_files import Said
 from pitloom.messages.metadata import (
     METADATA_INVALID,
     METADATA_USE,
+    PROJECT_NAME_MISSING,
     TYPE_ERROR_LINE,
 )
+
+if TYPE_CHECKING:
+    from pitloom.extract.project.pdm import UnreadVersions
 
 
 def _read_pyproject_fallback(
@@ -91,6 +100,7 @@ def _read_pyproject_fallback(
     *,
     include_locked_dependencies: bool,
     quiet: bool = False,
+    lists_read: bool = True,
 ) -> tuple[ProjectMetadata, PitloomConfig]:
     """Handle fallback when [project] section is absent or missing a name."""
     poetry_meta = _try_read_poetry(
@@ -98,6 +108,7 @@ def _read_pyproject_fallback(
         pyproject_path.parent,
         include_locked_dependencies=include_locked_dependencies,
         quiet=quiet,
+        lists_read=lists_read,
     )
     if poetry_meta is not None:
         return poetry_meta, pitloom_config
@@ -132,6 +143,22 @@ def _project_name(project_data: object, pyproject_path: Path) -> str:
             expected="string",
         )
     return (name or "").strip()
+
+
+def _note_unresolved_version(
+    metadata: ProjectMetadata,
+    data: dict[str, Any],
+    pyproject_path: Path,
+    later: UnreadVersions,
+) -> None:
+    """Record in *metadata* where *data* says the version that was not read is:
+    the source *later* holds, with its line, else what the backend reads."""
+    if later:
+        setting, metadata.unresolved_version_line = later[0]
+        metadata.unresolved_version = (str(pyproject_path), setting)
+        return
+    backend = detect_build_backend(pyproject_path.parent, pyproject_data=data)
+    metadata.unresolved_version = dynamic_version_source(pyproject_path, data, backend)
 
 
 # pylint: disable-next=too-many-locals
@@ -193,17 +220,26 @@ def read_pyproject(
             pitloom_config,
             include_locked_dependencies=include_locked_dependencies,
             quiet=quiet,
+            lists_read=version_used,
         )
 
+    # First: a backend's own reader, which may give the version, matches them too.
+    whole = data
+    data, refused = check_costly_patterns(data, pyproject_path.parent, quiet=quiet)
+
     said: set[str] = set()
+    later: UnreadVersions = []
     data, dynamic_fields, version_source, description_source = prepare_dynamic_version(
         data,
-        project_data,
+        data["project"],
         pyproject_path,
         quiet=quiet,
         said=said,
+        patterns_left_out=data is not whole,
         allow_build=allow_build,
         version_used=version_used,
+        refused=None if refused is None else refused.flit,
+        later=later,
     )
     data, readme_override = strip_missing_readme(project_data, pyproject_path, data)
     data = confine_readme_file(data, pyproject_path.parent, quiet=quiet)
@@ -213,7 +249,11 @@ def read_pyproject(
     # with the ones the retry drops beside a PEP 639 string
     classifiers = project_classifiers(data["project"])
     std, data = parse_standard_metadata_with_retry(
-        data, pyproject_path, dynamic_fields, quiet=quiet
+        data,
+        pyproject_path,
+        dynamic_fields,
+        quiet=quiet,
+        refused=refused.error if refused else None,
     )
 
     license_name, license_prov = stated_pyproject_license(
@@ -258,21 +298,23 @@ def read_pyproject(
         provenance=provenance,
     )
     if "version" in dynamic_fields and "version" not in said:
-        backend = detect_build_backend(pyproject_path.parent, pyproject_data=data)
-        metadata.unresolved_version = dynamic_version_source(
-            pyproject_path, data, backend
-        )
+        _note_unresolved_version(metadata, data, pyproject_path, later)
     if "dependencies" in provenance:
         metadata.record_dependencies_origin(PROJECT_DEPENDENCIES_ORIGIN)
     # Before the merge: a non-empty list wins it whole, as a static one.
-    dynamic = read_setuptools_dynamic(data, pyproject_path.parent, quiet=quiet)
+    setup_files = wanted_setup_files(data, pyproject_path.parent, quiet=quiet)
+    dynamic = read_setuptools_dynamic(
+        data, pyproject_path.parent, quiet=quiet, setup_files=setup_files
+    )
     dynamic.add_dependencies(metadata)
+    fill_dynamic_fields(metadata, data, pyproject_path.parent, setup_files, quiet=quiet)
     metadata, from_poetry, base_source = fill_from_poetry(
         metadata,
         data,
         pyproject_path.parent,
         include_locked_dependencies=include_locked_dependencies,
         quiet=quiet,
+        lists_used=version_used,
     )
     dynamic.add_extras(
         metadata,
@@ -311,6 +353,7 @@ def fill_from_poetry(
     *,
     include_locked_dependencies: bool,
     quiet: bool = False,
+    lists_used: bool = True,
 ) -> PoetryFill:
     """*metadata*, read from ``[project]``, with its gaps filled from
     ``[tool.poetry]`` (``[project]`` fields win): the one gap-fill of the
@@ -321,6 +364,7 @@ def fill_from_poetry(
     for any other, a ``[tool.poetry]`` key that would fill a gap is
     reported with one ``WARNING:`` and only ``poetry.lock`` is applied.
     *include_locked_dependencies* and *quiet* are :func:`_try_read_poetry`'s.
+    Without *lists_used*, no line tells of a dependency: the caller takes none.
     """
     read_fields = poetry_backend_reads(data)
     if not read_fields:
@@ -333,7 +377,7 @@ def fill_from_poetry(
         include_locked_dependencies=include_locked_dependencies,
         quiet=quiet,
         read_fields=read_fields,
-        lists_read=poetry_lists_read(metadata, data),
+        lists_read=lists_used and poetry_lists_read(metadata, data),
     )
     empty = not metadata.dependencies
     from_poetry = defer_to_poetry_lists(metadata, poetry_meta, data)
@@ -341,6 +385,15 @@ def fill_from_poetry(
         metadata = merge_project_metadata(metadata, poetry_meta)
     filled = empty and bool(metadata.dependencies)
     return PoetryFill(metadata, from_poetry, "Poetry" if filled else None)
+
+
+def _refused_after(data: dict[str, Any], project_dir: Path) -> bool:
+    """Whether :func:`~pitloom.extract.project.read_project` refuses
+    *project_dir* for the name *data* does not give, and says so."""
+    setup = (project_dir / name for name in ("setup.cfg", "setup.py"))
+    if any(path.exists() for path in setup):
+        return False
+    return name_refusal(data, project_dir / "pyproject.toml") is not None
 
 
 def _try_read_poetry(
@@ -394,11 +447,16 @@ def _try_read_poetry(
         # which resolve_project_with_lockfile()'s peek never passes, so
         # this is the warning's one emission, never a repeat. The
         # skipped gap-fill and the applied poetry.lock are the entry's
-        # `did`. A non-table [tool.poetry] was said by extract itself.
+        # `did`. A non-table [tool.poetry] was said by extract itself; a
+        # missing name the project is refused for is said by that error.
         if (
             lock is not None
             and lock.locked_dependencies_origin is not None
             and is_table(poetry)
+            and not (
+                code_of(exc) == PROJECT_NAME_MISSING.code
+                and _refused_after(data, project_dir)
+            )
         ):
             say_poetry_unread(project_dir, exc)
         return lock

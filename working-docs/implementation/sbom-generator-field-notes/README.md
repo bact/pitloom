@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-02
-Last-Modified: 2026-12-30
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -25,7 +25,7 @@ item gives the exact format, byte value, version or measured number; the PR
 that found or fixed it; and one "Do:" rule. Items the AI-model notes already
 cover are linked, not repeated. Every claim was checked against the current
 code, a repository fixture, a live interpreter or the cited PR's own record on
-the day it was added (2026-10-02 to 2026-12-30), unless the item says otherwise.
+the day it was added (2026-10-02 to 2027-01-01), unless the item says otherwise.
 
 ## Files
 
@@ -78,6 +78,13 @@ the day it was added (2026-10-02 to 2026-12-30), unless the item says otherwise.
   library that fetches outside it; host families as DNS names; classifying
   a failure from the tool's own lines; cleanup when the normal exit never
   runs; what area-split reviews found after green CI (#468).
+- [git-commit-in-sbom.md](git-commit-in-sbom.md),
+  [credential-check-lessons.md](credential-check-lessons.md) and
+  [build-backend-runs-project-code.md](build-backend-runs-project-code.md):
+  where SPDX 3 can hold a Git commit, and what was asked for against what was
+  read; finding a credential in an SBOM without rewriting it, and keeping that
+  check linear; why asking a build backend for a file list runs the scanned
+  project's code (0.26.0).
 - [evidence-levels-and-provenance-of-absence.md](evidence-levels-and-provenance-of-absence.md):
   caps bound reading, never reporting; five evidence levels; recording why a
   value is missing; a record count in a bytes property.
@@ -190,6 +197,10 @@ the labels.
 - [release-0-26-0-lessons.md](release-0-26-0-lessons.md): what a release showed
   after green tests: skills tested by their answers, green on one system, a
   comparison with the wrong tree, an Action "tested" by imitating it.
+- [release-0-26-1-lessons.md](release-0-26-1-lessons.md): a fix for a made-up fault
+  that lost a real licence; a licence's permitted forms as test texts; limits
+  beside the largest real value; what safety costs in time; a test that fails only
+  in one order.
 - [release-comparison-lessons.md](release-comparison-lessons.md): 0.25.2 against
   0.26.0 over 198 inputs: 27,521 differences as 408 kinds under 92 rules, a loss
   users were not told of, how the comparison itself was wrong, and what it cannot

@@ -22,10 +22,12 @@ will have the corresponding metadata extracted and recorded:
   -> :attr:`~AiModelMetadata.name`
 - Scalar entries of ``model_config.config``
   -> :attr:`~AiModelMetadata.hyperparameters`
-- ``model_config.config.layers`` count
+- ``model_config.config.layers`` count (of ``model_config.config``, when it
+  is the list of layers Keras 1 writes)
   -> ``properties["layer_count"]``
-- ``model_config.build_config.input_shape`` (or a layer's batch_input_shape
-  or batch_shape)
+- A layer's ``batch_input_shape``, ``batch_shape`` or
+  ``build_config.input_shape``, else the model's
+  ``build_config.input_shape`` or ``config.build_input_shape``
   -> :attr:`~AiModelMetadata.inputs`
 - ``training_config.optimizer_config.class_name``
   -> ``properties["optimizer"]``
@@ -64,6 +66,7 @@ from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim import TECHNIQUE_FORMAT_SIGNATURE
 from pitloom.core.claim_entry import record_claim
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.masked_cut import masked_start
 from pitloom.core.model_keys import (
     MODEL_FORMAT_KEY,
     MODEL_FORMAT_VERSION_KEY,
@@ -315,13 +318,15 @@ def _record_keras_format(
 
 def _record_raw_config(raw: str, label: str, provenance: dict[str, str]) -> str:
     """The start of *raw*, a ``model_config`` no class or name was read
-    from, kept as it is; its claim, read at the attribute, says ``Change:
-    cut`` when *raw* is longer than what is kept."""
+    from, kept as it is, but not cut inside a credential
+    (:func:`~pitloom.core.masked_cut.masked_start`); its claim, read at the
+    attribute, says ``Change: cut`` when *raw* is longer than
+    what is kept."""
     claim = model_claim(property_key(RAW_CONFIG_KEY), label, "/@model_config")
     if len(raw) > RAW_CONFIG_CHARS:
         claim = cut_claim(claim)
     record_claim(provenance, claim)
-    return raw[:RAW_CONFIG_CHARS]
+    return masked_start(raw, RAW_CONFIG_CHARS)
 
 
 # pylint: disable-next=too-many-locals

@@ -14,9 +14,9 @@ OUT_DIR.
 
 ``--require-magika`` also fails unless every file's content type in the
 SBOM was detected by magika (``Technique: content-type``): a build without
-Pitloom's ``content-type`` extra silently falls back to file extensions. A
-file with no content type (a directory) is ignored, and so is an empty
-file, which magika cannot classify.
+Pitloom's ``content-type`` extra silently falls back to file extensions.
+Only a directory and an empty file, which magika cannot classify, may have
+no content type.
 
 Prints ``WHEEL=... SBOM=... SHA256=...``. ``--github-output`` appends
 ``wheel-path``, ``sbom-name``, ``sbom-path`` and ``sbom-sha256`` to that
@@ -177,16 +177,16 @@ def _is_empty(element: dict[str, Any]) -> bool:
 
 def _check_magika(graph: list[Any]) -> None:
     methods = _content_type_methods(graph)
-    typed = [
-        e
-        for e in graph
-        if isinstance(e, dict)
-        and e.get("type") == "software_File"
-        and "contentType" in e
+    files = [
+        e for e in graph if isinstance(e, dict) and e.get("type") == "software_File"
     ]
-    if not typed:
+    if not any("contentType" in e for e in files):
         raise ExtractError("SBOM records no file content types: magika did not run")
-    for element in typed:
+    for element in files:
+        if "contentType" not in element:
+            if element.get("software_fileKind") == "directory" or _is_empty(element):
+                continue
+            raise ExtractError(f"no content type for {element.get('name')}")
         found = methods.get(str(element.get("spdxId")), set())
         if found and found <= _BY_MAGIKA:
             continue

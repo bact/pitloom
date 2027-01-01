@@ -183,9 +183,9 @@ _SURFACES: dict[str, Callable[[str | None], list[dict[str, Any]]]] = {
 }
 
 
-#: Surfaces whose licence is a package's: a sole statement naming a licence
-#: (an expression or ``NONE``) is concluded as well as declared. Everywhere
-#: else it is the model's or file's own statement, declared only.
+#: Surfaces whose licence is a package's or a model's: a sole statement naming a licence
+#: (an expression or ``NONE``) is concluded as well as declared. In a
+#: file's tag it is that file's own statement, declared only.
 _PACKAGE = frozenset(
     {
         "main-package",
@@ -194,6 +194,8 @@ _PACKAGE = frozenset(
         "sdist",
         "dependency-installed",
         "dependency-pypi",
+        "standalone-model",
+        "project-model",
     }
 )
 

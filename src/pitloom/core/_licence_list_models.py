@@ -48,7 +48,8 @@ MODEL_ROWS: Final = (
         applied=UNSTATED,
         note="read on the Hub; in a local folder with `--enrich`, declared "
         "beside the licence of the model file where the two differ. An item that "
-        "names none (`other`, `unknown`) is left out beside one that does",
+        "names none (`other`, `unknown`) is left out beside one that does, but "
+        "for an `other` that `license_name` names",
         spec=Spec(
             title="Model cards",
             url="https://huggingface.co/docs/hub/model-cards#specifying-a-license",
@@ -94,13 +95,18 @@ MODEL_ROWS: Final = (
         source="Hugging Face model card",
         field="license_name, license_link",
         reading=ONE,
+        applied=ONE,
+        note="read when the list of licences has an `other` beside a licence, in "
+        "a card read as above: the name with the link (`Acme (LICENSE.md)`), or "
+        "the name alone when it is an SPDX licence that the link does not "
+        "contradict; an `other` alone stays as it is",
         spec=Spec(
             title="Model card metadata",
             url=_MODEL_CARD_FIELDS,
             read=_READ_ON,
             words=_NAME_WORDS,
         ),
-        status=NOT_READ,
+        reader="pitloom.extract.card_licence.card_licences",
     ),
     ListReading(
         kind="huggingface-hub-tags",

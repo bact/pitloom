@@ -78,10 +78,15 @@ DETAIL_EXC = frozenset(
         "CloneCodeRefusedError",
         "DiscoveryExitError",
         "NotStopped",
+        "NotStartedError",
+        "_FailedInProcessError",
+        "ProcessEndedError",
         "ReportShapeError",
         "NotJsonNumber",
         "DocumentsNotLoadedError",
         "PackageNotFoundError",
+        "tarfile.ReadError",
+        "zipfile.BadZipFile",
     }
 )
 #: Exception classes that are programming errors or process control.

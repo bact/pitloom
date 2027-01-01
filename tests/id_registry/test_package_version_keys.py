@@ -73,6 +73,7 @@ _PARTS = [
     ("1.0+cpu", "1+cpu"),
     ("foobar", "foobar"),  # a ``===foobar`` pin: no PEP 440 version, as given
     ("1.0 beta", "1.0 beta"),
+    ("a\x1bb", r"a\u001bb"),  # as the SBOM writes it
     (_OVERLONG, _OVERLONG),  # an overlong number is never parsed
     (_NFD, unicodedata.normalize("NFC", _NFD)),
     (None, None),
@@ -84,7 +85,7 @@ _PARTS = [
 ]
 _PART_IDS = [
     *("1.0", "1.0.0", "v1.0", "01.00", "epoch", "rc", "c", "post", "post-n"),
-    *("dev", "local", "local-spelt", "local-cpu", "arbitrary", "unparsable"),
+    *("dev", "local", "local-spelt", "local-cpu", "arbitrary", "unparsable", "control"),
     *("overlong", "nfd", "none", "empty", "blank", "unknown", "UNKNOWN"),
     "noassertion",
 ]
@@ -104,6 +105,7 @@ _KEYS = [
     ("a%40b", None, "a%2540b"),
     ("foo", "unknown", "foo"),
     ("foo", "1.0\nINFO: x", "foo@1.0\nINFO: x"),
+    ("foo", "a\u202eb", r"foo@a\u202eb"),
 ]
 
 

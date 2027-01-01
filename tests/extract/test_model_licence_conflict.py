@@ -13,10 +13,12 @@ from __future__ import annotations
 
 import pytest
 
+from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.extract._model_licence_conflict import (
     differing_licences,
     model_licence_record,
+    record_of_none,
 )
 
 
@@ -74,3 +76,35 @@ def test_each_licence_is_held_to_each() -> None:
 
 def test_no_record_without_a_card() -> None:
     assert model_licence_record(AiModelMetadata(license="MIT"), []) is None
+
+
+def _candidate(value: str, slot: str | None) -> cm.Candidate:
+    made = cm.Claim(field=cm.LICENSE_FIELD, asserter=cm.SBOM_TOOL, value=value)
+    return cm.Candidate(claim=made, status=cm.SELECTED, slot=slot)
+
+
+def test_the_record_of_a_conclusion_that_is_taken_back() -> None:
+    """Without the licence concluded, its rule and its grades; none where one
+    candidate is left; itself where it concludes none."""
+    first = _candidate("MIT", cm.LICENSE_CONCLUDED_SLOT)
+    others = [_candidate(one, cm.LICENSE_DECLARED_SLOT) for one in ("MIT", "ISC")]
+    grades = [cm.Grade(pair, cm.COMPATIBLE) for pair in ((0, 2), (1, 2))]
+    rules = [(cm.LICENSE_CONCLUDED_SLOT, "a"), (cm.LICENSE_DECLARED_SLOT, "b")]
+    record = cm.ConflictRecord(
+        field=cm.LICENSE_FIELD,
+        candidates=(first, *others),
+        grades=tuple(grades),
+        rules=tuple(rules),
+    )
+    found = record_of_none(record)
+    assert found == cm.ConflictRecord(
+        field=cm.LICENSE_FIELD,
+        candidates=tuple(others),
+        grades=(cm.Grade((0, 1), cm.COMPATIBLE),),
+        rules=((cm.LICENSE_DECLARED_SLOT, "b"),),
+        no_conclusion="statement-blocks",
+    )
+    assert record_of_none(found) is found
+    two = cm.ConflictRecord(field=cm.LICENSE_FIELD, candidates=(first, others[1]))
+    assert record_of_none(two) is None
+    assert record_of_none(None) is None

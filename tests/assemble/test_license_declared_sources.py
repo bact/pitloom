@@ -105,14 +105,17 @@ def _wheel_scan(tmp: Path) -> list[dict[str, Any]]:
 
 
 @pytest.mark.parametrize("surface", [_model_file, _project_scan, _wheel_scan])
-def test_a_model_files_own_licence_is_declared_on_every_surface(
+def test_a_model_files_own_licence_is_concluded_on_every_surface(
     surface: Any, tmp_path: Path
 ) -> None:
     graph = surface(tmp_path)
     models = [e["name"] for e in graph if e.get("type") == "ai_AIPackage"]
     assert models
     for name in models:
-        assert _relationships(graph, name) == [("hasDeclaredLicense", "Apache-2.0")]
+        assert sorted(_relationships(graph, name)) == [
+            ("hasConcludedLicense", "Apache-2.0"),
+            ("hasDeclaredLicense", "Apache-2.0"),
+        ]
 
 
 _MIT_TEXT = (
@@ -219,9 +222,12 @@ def test_a_deployed_packages_own_installed_metadata_is_declared_and_concluded() 
     ],
     ids=["own", "pypi", "installed", "caller"],
 )
-def test_a_models_licence_is_declared_whatever_its_source(source: str | None) -> None:
+def test_a_models_licence_is_concluded_whatever_its_source(source: str | None) -> None:
     model = onnx_model("MIT")
     if source is not None:
         model.provenance["license"] = source
     graph = graph_of(build_model(model, CreationMetadata()))
-    assert _relationships(graph, "m") == [("hasDeclaredLicense", "MIT")]
+    assert sorted(_relationships(graph, "m")) == [
+        ("hasConcludedLicense", "MIT"),
+        ("hasDeclaredLicense", "MIT"),
+    ]

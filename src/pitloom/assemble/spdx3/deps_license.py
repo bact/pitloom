@@ -61,9 +61,10 @@ def add_stated_license(
     package_spdx_id: str,
     doc: LicenceDoc,
     exporter: Spdx3JsonExporter,
+    kind: str = spdx3.RelationshipType.hasDeclaredLicense,
 ) -> list[tuple[str, spdx3.Element]]:
     """Build the element of the licence *license_id* of a model or a dataset
-    and its ``hasDeclaredLicense`` from *package_spdx_id*, add the
+    and its relationship of *kind* from *package_spdx_id*, add the
     relationship to *exporter* and return the licence elements, sorted by id,
     then the relationship, each labelled for the display-text warning
     (:data:`~pitloom.assemble.spdx3._display_text.LICENSE`,
@@ -80,7 +81,6 @@ with_stated_licences`).
     found = license_element(license_id, doc, exporter)
     if found is None:
         return []
-    kind = spdx3.RelationshipType.hasDeclaredLicense
     rel = build_license_relationship(package_spdx_id, found, kind, doc)
     exporter.add_relationship(rel)
     element = exporter.object_set.find_by_id(found.spdx_id)
@@ -135,6 +135,9 @@ class WeakLicense:
     #: The source outcome of each source of the licence that gave no claim,
     #: in the order asked, each once (:meth:`note`).
     outcomes: dict[SourceOutcome, None] = field(default_factory=dict)
+    #: Whether an installed licence file that was not read leaves the licence open,
+    #: whatever a later source states.
+    is_open: bool = False
 
     def note(self, outcomes: Iterable[SourceOutcome]) -> None:
         """Keep each of *outcomes* not kept yet."""
@@ -211,6 +214,8 @@ def apply_dependency_license(
     if weak is not None and weak.own_text and not last:
         metadata = weak.with_earlier(metadata)
         files = joined_licences(files, weak.own_text)
+    if weak is not None and weak.is_open and tried is None:
+        tried = LicenceFilesTried(is_open=True)
     licences = read_dependency_licences(
         str(dep_package.name),
         metadata,
@@ -228,6 +233,7 @@ def apply_dependency_license(
         exporter,
     )
     if weak is not None:
+        weak.is_open = licences.is_open
         weak.drop_unclear_files(licences.declared)
         weak.note(licences.outcomes)
     if entries is not None:

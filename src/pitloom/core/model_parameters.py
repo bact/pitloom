@@ -60,15 +60,23 @@ class ParameterCountRejected(ValueError):
         value: The rejected tensor dimension as shown (its ``repr``, cut to
             40 characters); ``None`` for a stated count or a count over
             the cap.
+        unsized: Whether that dimension is no number at all (an unknown or a
+            symbolic size), not one that cannot be a size.
     """
 
     def __init__(
-        self, reason: str, *, over_cap: bool, value: str | None = None
+        self,
+        reason: str,
+        *,
+        over_cap: bool,
+        value: str | None = None,
+        unsized: bool = False,
     ) -> None:
         super().__init__(reason)
         self.reason = reason
         self.over_cap = over_cap
         self.value = value
+        self.unsized = unsized
 
 
 def _over_cap() -> ParameterCountRejected:
@@ -103,7 +111,10 @@ def tensor_elements(shape: Sequence[object]) -> int:
         if not isinstance(dim, int) or isinstance(dim, bool) or dim < 0:
             shown = _bounded_repr(dim)
             raise ParameterCountRejected(
-                DIMENSION_REASON % {"value": shown}, over_cap=False, value=shown
+                DIMENSION_REASON % {"value": shown},
+                over_cap=False,
+                value=shown,
+                unsized=not isinstance(dim, (int, float, str)),
             )
         if dim == 0:
             zero = True

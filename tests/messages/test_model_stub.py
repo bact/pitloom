@@ -42,12 +42,12 @@ from pitloom.messages import (
     trusted_message,
 )
 from pitloom.messages._emit import _CodedError
+from pitloom.messages.libraries import LIBRARY_MISSING
 from pitloom.messages.model_fields import (
     HYPERPARAMETER_CONFLICT,
     PARAMETER_COUNT_INVALID,
 )
 from pitloom.messages.models import (
-    LIBRARY_MISSING,
     MODEL_LIMIT_REASONS,
     MODEL_UNREADABLE,
     MODEL_WRONG_FORMAT,

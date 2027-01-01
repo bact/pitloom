@@ -131,7 +131,7 @@ then run it by hand.
 | Word of `eligibility-rule` | [words.md](words.md) | 1 | 1 | 0 | 0 | 0 |
 | Word of `grade` | [words.md](words.md) | 2 | 2 | 0 | 0 | 0 |
 | Word of `method-class` | [words.md](words.md) | 5 | 5 | 0 | 0 | 0 |
-| Word of `no-claim-reason` | [words.md](words.md) | 7 | 7 | 0 | 0 | 0 |
+| Word of `no-claim-reason` | [words.md](words.md) | 8 | 8 | 0 | 0 | 0 |
 | Word of `no-conclusion-reason` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `outcome` | [words.md](words.md) | 6 | 6 | 0 | 0 | 0 |
 | Word of `reason` | [words.md](words.md) | 27 | 25 | 1 | 1 | 0 |
@@ -140,7 +140,7 @@ then run it by hand.
 | Word of `source-kind` | [words.md](words.md) | 19 | 19 | 0 | 0 | 0 |
 | Word of `stand-in-technique` | [words.md](words.md) | 4 | 3 | 1 | 0 | 0 |
 | Word of `technique` | [words.md](words.md) | 40 | 40 | 0 | 0 | 0 |
-| Every name |  | 481 | 469 | 2 | 2 | 8 |
+| Every name |  | 482 | 470 | 2 | 2 | 8 |
 
 ## Names that break the naming rule
 
@@ -193,6 +193,7 @@ could give would be missing above.
 | `_loom_dataset_meta` | `merge_metadata` | `field.name` |
 | `assemble.spdx3._ai_package` | `package_provenance` | `key` |
 | `assemble.spdx3._conflict_written` | `named_in` | `self._field` |
+| `assemble.spdx3._dataset_conflicts` | `dataset_conflicts` | `name` |
 | `assemble.spdx3._document_conflicts` | `attach_metadata_field_conflicts` | `name` |
 | `assemble.spdx3._fragments_candidates` | `record` | `self._name` |
 | `assemble.spdx3._fragments_concluded` | `_part_value` | `field` |
@@ -214,6 +215,7 @@ could give would be missing above.
 | `assemble.spdx3._run_record_write_out` | `_commented` | `name` |
 | `assemble.spdx3._run_record_write_out` | `_held_claims` | `name` |
 | `assemble.spdx3._run_record_write_out` | `write_out_values` | `field` |
+| `assemble.spdx3.dataset` | `add_datasets_for_model` | `conflicts.entries` |
 | `assemble.spdx3.provenance` | `build_enrichment_annotation` | `field` |
 | `assemble.spdx3.provenance` | `emit_provenance` | `field` |
 | `core.claim._conflict_json` | `parse_conflict_statement` | `reader.required('field')` |
@@ -222,6 +224,7 @@ could give would be missing above.
 | `core.evidence` | `record_stated` | `field` |
 | `extract._model_file_read` | `_restore_source_name` | `key` |
 | `extract._model_sidecar_facts` | `_fill` | `hyperparameter.key` |
+| `extract.ai_model._onnx_properties` | `_repeated_records` | `property.metadata_props.*item` |
 | `extract.ai_model._tflite_properties` | `tflite_properties` | `property.key` |
 | `extract.ai_model.gguf` | `_categorize_gguf_fields` | `hyperparameter.key` |
 | `extract.ai_model.gguf` | `_categorize_gguf_fields` | `property.key` |

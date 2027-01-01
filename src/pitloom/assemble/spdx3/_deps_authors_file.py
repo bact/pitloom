@@ -41,13 +41,14 @@ from urllib.parse import urlparse
 
 from pitloom.core import claim as cm
 from pitloom.core.bounded_calls import Silence
+from pitloom.core.content_type_failures import ContentTypeFailures
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.untrusted_text import (
     escape_display_controls,
     escape_lone_surrogates,
 )
 from pitloom.core.url_masking import sanitize_url
-from pitloom.extract._file_headers import guess_content_type
+from pitloom.extract._file_headers import guess_content_type, require_magika_available
 from pitloom.extract.remote.authors_file import RAW_BASES, fetch_authors_text
 from pitloom.messages import emit
 from pitloom.messages.files import Cap, warn_over_cap
@@ -185,8 +186,16 @@ class _HostRun:
     left: set[str] = field(default_factory=set)
 
 
-#: The hosts a run asked (``None``: no run, so no fetch counts another).
-_run: ContextVar[dict[str, _HostRun] | None] = ContextVar("_run", default=None)
+@dataclass
+class _Run:
+    """The hosts one run asked, and the files ``magika`` failed on."""
+
+    hosts: dict[str, _HostRun] = field(default_factory=dict)
+    failures: ContentTypeFailures = field(default_factory=ContentTypeFailures)
+
+
+#: The run on this thread (``None``: no run, so no fetch counts another).
+_run: ContextVar[_Run | None] = ContextVar("_run", default=None)
 
 
 @contextlib.contextmanager
@@ -198,13 +207,14 @@ def one_authors_run() -> Iterator[None]:
     if _run.get() is not None:
         yield
         return
-    hosts: dict[str, _HostRun] = {}
-    token = _run.set(hosts)
+    run = _Run()
+    token = _run.set(run)
     try:
         yield
     finally:
         _run.reset(token)
-        for host, asked in sorted(hosts.items()):
+        run.failures.say()
+        for host, asked in sorted(run.hosts.items()):
             if asked.left:
                 emit(
                     log,
@@ -253,6 +263,8 @@ def resolve_remote_authors_file(
 
     Raises:
         _NotAskedError: The host is asked no more in this run.
+        pitloom.messages.CodedImportError: *content_type_detector* is
+            ``magika``, which is missing or cannot start.
     """
     base_url = repo_url[:-4] if repo_url.endswith(".git") else repo_url
     base_url = base_url.rstrip("/")
@@ -263,9 +275,11 @@ def resolve_remote_authors_file(
 
     if offline or content_type_detector == "extension" or not hosted.fetchable:
         return AuthorsFile(hosted.page, by_extension, None)
+    if content_type_detector == "magika":
+        require_magika_available()
 
-    hosts = _run.get()
-    asked = _HostRun() if hosts is None else hosts.setdefault(hosted.host, _HostRun())
+    run = _run.get()
+    asked = _HostRun() if run is None else run.hosts.setdefault(hosted.host, _HostRun())
     if asked.silence.stopped_after:
         asked.left.add(hosted.page)
         raise _NotAskedError
@@ -274,7 +288,13 @@ def resolve_remote_authors_file(
     )
     if content is None:
         return AuthorsFile(hosted.page, by_extension, None, failure=failure)
-    ctype, _ = guess_content_type(content, filename, method=content_type_detector)
+    ctype, _ = guess_content_type(
+        content,
+        filename,
+        method=content_type_detector,
+        failures=None if run is None else run.failures,
+        named=hosted.page,
+    )
     return AuthorsFile(hosted.page, ctype, _decoded(content, cut), cut)
 
 

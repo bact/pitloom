@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-04
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -82,7 +82,10 @@ constraint (`^1.0` is `>=1.0,<2.0`), `extras` (`name[a,b]`), a `git` or
 `url` source (`name @ git+https://...@rev`) and its `markers`, `python` and
 `platform` keys as one marker. Where two or more of those keys combine,
 poetry-core simplifies the joined marker and Pitloom keeps each term: the
-same environments match. A `path` dependency is skipped with a `WARNING:`
+same environments match. A `version`, `python` or `platform` constraint with
+more than 1,024 `!=` terms is left out, with an `over-cap` `WARNING:`, and the
+dependency kept; a marker too large to simplify is kept as stated, with the
+same code. A `path` dependency is skipped with a `WARNING:`
 (a local path is not portable); in the list form, only that table.
 
 `[tool.poetry]` fills what `[project]` leaves out only when the
@@ -104,8 +107,9 @@ is read once, by any path that opens it (a hard link too); a path that
 cannot be opened as written is not found.
 `setup.cfg`'s `file:` directive in `install_requires` and
 `[options.extras_require]` (`dev = file: requirements-dev.txt`, several
-files comma-separated) is read by the same rules, a one-line file split on
-`;` as setuptools splits it. A `dynamic` field that
+files comma-separated) is read by the same rules, a one-line value or file
+split on `;` as setuptools splits it, except that a marker stays with its
+requirement (setuptools' build fails on one). A `dynamic` field that
 `[tool.setuptools.dynamic]` has no key for takes `setup.cfg`'s and
 `setup.py`'s `install_requires` or `extras_require`, as setuptools does.
 A file read this way (`requirements.txt` included) declares dependencies:
@@ -136,9 +140,8 @@ a `WARNING:`, when it comes from `setup.cfg`, `setup.py` or a `[tool.poetry]`
 table, and recorded as required when it comes from a wheel's or sdist's
 metadata; in `[project]` it fails the run with an `ERROR:`. One over a cap (a
 marker nested over 64 parentheses deep, or a version number over 640 digits)
-gets a `WARNING:` (`over-cap`): a `[project]` dependency or a wheel's is
-recorded by name with no version, while an extra's entry in `[project]`, and
-a `setup.cfg` or `setup.py` one, is skipped. A requirement whose marker's
+gets a `WARNING:` (`over-cap`) and is recorded by name; an extra's, in
+`[project]`, `setup.cfg` or `setup.py`, is skipped. A requirement whose marker's
 extra condition cannot be isolated (`extra == "a" or python_version < "3.9"`)
 is recorded as required, with a `WARNING:`. One with an extra condition of
 its own inside an extra (`foo; extra == 'x'` in `dev`) is optional for both
@@ -209,7 +212,11 @@ not guessed.** `uv.lock` in particular can record the same package
 pinned to genuinely different versions for different Python versions in
 one file; Pitloom doesn't evaluate a lock's markers to pick one, so
 such a dependency is left out of the transitive list
-rather than added with a possibly wrong version. Check stderr for a
+rather than added with a possibly wrong version. One your project declares
+itself is still listed. It has the version installed where Pitloom runs only if
+that is one of the locked ones. If another is installed it has none, with a
+`WARNING:` (`dependency-pin-conflict/not-locked`). A `requirements.txt` with such a
+package is not read at all, so it says nothing of the installed version. Check stderr for a
 `WARNING:` naming the skipped package (`lock-entry-conflict`, or
 `lock-entry-malformed` for an entry that cannot be read, or
 `lock-entry-unsupported` for one Pitloom does not support) if a dependency
@@ -285,8 +292,9 @@ release and setting. A lock entry holding one is skipped with the lock's own
 holding one is over a cap (above); a Poetry dependency has one skip line
 instead, which gives the reason (`requirement-invalid`), and a whole
 `requirements.txt` with such a pin is ignored, with both lines (`over-cap`
-and `lock-entry-malformed`). The project's own `version` or `requires-python`
-holding one fails the run with an `ERROR:`, as any invalid value does.
+and `lock-entry-malformed`). A `version` or `requires-python` of `[project]`
+holding one fails the run with an `ERROR:`, as any invalid value there does; a
+version of `setup.cfg` or `[tool.poetry]` is kept as stated.
 
 [pep-440]: https://peps.python.org/pep-0440/
 
@@ -348,7 +356,8 @@ query parameter named like a secret (`token`, `key`, `signature`, `session_id`)
 or an access token. An SBOM can be published, so Pitloom says so loudly.
 By default (the `warn` mode) the SBOM is written as it
 is, with one `WARNING:` line per value naming the value (masked), the element
-and field that hold it and a fingerprint, and the command exits 0 (a
+and field that hold it and a fingerprint (file names past the first 10 are counted in one line),
+and the command exits 0 (a
 project with `Homepage = "https://user:pass@example.org/home"`). A direct
 dependency's URL (`foo @ https://...`) is not in the SBOM, so it is not
 reported:
@@ -382,9 +391,9 @@ SBOM states it as written`. The value of a `code` or `model_key` parameter is
 written as `***`, with an `INFO:` (see [What is
 masked](url-credentials.md#what-is-masked)).
 
-Every string of the SBOM is read but prose: a README, a description or a
-licence text is never read. What is found, the fields read, the other
-surfaces (library, build hook, Action, `embed-wheel --sbom`), the ID registry
+Every string of the SBOM is read. Prose (a README, a description or a licence
+text) is read only for an access token such as `ghp_...`. What is found, the
+fields read, the other surfaces (library, build hook, Action, `embed-wheel --sbom`), the ID registry
 and what is not detected are in [Credentials in URLs](url-credentials.md).
 
 Pitloom's own log lines also mask a credential they print (`https://***:***@host`,

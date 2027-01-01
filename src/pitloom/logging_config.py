@@ -22,7 +22,7 @@ import re
 import sys
 import threading
 import traceback
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import TYPE_CHECKING, Any, TextIO, cast
@@ -453,6 +453,19 @@ def log_once(
         first_occurrence = dedup_key not in _WARNED_ONCE
         _WARNED_ONCE.add(dedup_key)
     log.log(level if first_occurrence else logging.DEBUG, msg, *args, extra=extra)
+
+
+def said_once() -> frozenset[tuple[str, str]]:
+    """The logger names and keys :func:`log_once` has said in this process: for
+    one that asks another process to work for it."""
+    with _CONFIG_LOCK:
+        return frozenset(_WARNED_ONCE)
+
+
+def mark_said_once(keys: Iterable[tuple[str, str]]) -> None:
+    """Take each of *keys* (:func:`said_once` of another process) as said."""
+    with _CONFIG_LOCK:
+        _WARNED_ONCE.update(keys)
 
 
 def once_path(path: str | os.PathLike[str]) -> str:

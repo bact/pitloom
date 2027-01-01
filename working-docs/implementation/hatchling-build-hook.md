@@ -1,6 +1,6 @@
 ---
 Created: 2026-03-25
-Last-Modified: 2026-12-30
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -119,7 +119,7 @@ The user adds `pitloom` to their build dependencies and enables the hook:
 
 ```toml
 [build-system]
-requires = ["hatchling>=1.29.0", "pitloom>=0.26.0"]
+requires = ["hatchling>=1.29.0", "pitloom>=0.26.1"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.hooks.pitloom]
@@ -207,8 +207,8 @@ Hatchling 1.32.3 (released 2026-09-17) silently changed
 `BuildHookInterface` from `Generic[BuilderConfigBound]` (one type
 parameter) to `Generic[BuilderConfigBound, PluginManagerBound]` (two) --
 not mentioned in Hatchling's own changelog, landed via upstream commit
-`84023e0` ("Some type fixes"). `pyproject.toml` pins only a floor
-(`hatchling>=1.32.0`, no upper bound), so this broke
+`84023e0` ("Some type fixes"). `pyproject.toml` pinned only a floor
+(`hatchling>=1.32.0` then, `>=1.29.0` now, no upper bound), so this broke
 `class PitloomBuildHook(BuildHookInterface[BuilderConfig]):` outright:
 `TypeError: Too few arguments for ... BuildHookInterface; actual 1,
 expected 2`, raised at class-definition time (i.e. on every build/install,

@@ -269,7 +269,7 @@ _SENTENCE, _URL, _DISCLAIMER = (
 def test_a_part_of_a_notice_that_is_the_whole_file(
     part: str, declared: str | None
 ) -> None:
-    """docs/licence-decision-rules.md, "Worked examples": the first sentences
+    """docs/licence-decision-examples.md, "Worked examples": the first sentences
     of the Apache 2.0 notice declare it as the whole does; a line under 100
     characters, a part that names no licence, a gap or three words more do
     not. In under 30 words LicenseID goes by the licence's name, and other

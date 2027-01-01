@@ -41,25 +41,34 @@ pytestmark = pytest.mark.usefixtures("licenseid_db_path")
 
 class _Kind(NamedTuple):
     """A file no licence is read from: its text, its line, and what the line
-    adds beside a stated ``MIT``."""
+    adds beside *stated*, a licence it leaves open."""
 
     data: bytes
     line: str
     beside: str
+    stated: str = "MIT"
 
 
 _KINDS = {
     "several-texts": _Kind(
         MIT_TEXT + b"\n\n" + APACHE_TEXT,
         "holds several licences (Apache-2.0, MIT); none concluded from it",
-        ", nor beside MIT",
+        ", nor beside ISC",
+        "ISC",
     ),
     "near-miss": _Kind(
         MIT_TEXT.replace(b"shall be included", b"need not be included"),
         "closest to MIT, whose whole text was not found in it; no licence read from it",
         ", and none concluded beside MIT",
     ),
+    "changed-word": _Kind(
+        MIT_TEXT.replace(b"free of charge", b"for a small fee"),
+        "closest to MIT, but it reads 'for a small fee' for 'free of charge'; "
+        "no licence read from it",
+        ", and none concluded beside MIT",
+    ),
 }
+_CODES = {"license-ambiguous/several-texts", "license-ambiguous/near-miss"}
 
 
 @pytest.fixture(name="kind", params=_KINDS)
@@ -71,8 +80,7 @@ def _lines(caplog: pytest.LogCaptureFixture) -> list[tuple[str, str]]:
     return [
         (record.levelname, record.getMessage().partition(": ")[2])
         for record in caplog.records
-        if getattr(record, CODE_ATTR, "")
-        in {f"license-ambiguous/{variant}" for variant in _KINDS}
+        if getattr(record, CODE_ATTR, "") in _CODES
     ]
 
 
@@ -86,8 +94,8 @@ def test_a_project_with_no_concluded_licence_is_warned_of_once(
     caplog: pytest.LogCaptureFixture,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    table = 'license = "MIT"\n' * stated
-    headers = "License-Expression: MIT\n" * stated
+    table = f'license = "{kind.stated}"\n' * stated
+    headers = f"License-Expression: {kind.stated}\n" * stated
     sources = Sources(table, headers, {"LICENSE": kind.data})
     if route == "cli":
         root = write_project(tmp_path / "d", sources)
@@ -126,7 +134,7 @@ def test_a_dependency_s_is_a_detail(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Said with ``-v`` only, like each line of a dependency's licence file."""
-    headers = "License: MIT\n" if stated else ""
+    headers = f"License: {kind.stated}\n" if stated else ""
     site = installed.install(tmp_path / "s", headers, {"LICENSE": kind.data})
     monkeypatch.syspath_prepend(str(site))
     with detail_lines(True):
@@ -157,3 +165,22 @@ def test_the_same_near_miss_is_said_beside_each_stated_licence(
         project_graph(read_project(root)[0])
     ends = [line.rpartition(" ")[2] for _, line in _lines(caplog)]
     assert ends == ["MIT", "ISC"]
+
+
+@pytest.mark.parametrize("route", ROUTES)
+def test_the_file_that_agrees_is_no_warning(
+    route: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Another file leaves the licence open, and has the one ``WARNING:``."""
+    files = {
+        "LICENSE": _KINDS["several-texts"].data,
+        "LICENSE-APACHE": APACHE_TEXT,
+    }
+    sources = Sources('license = "MIT"\n', "License-Expression: MIT\n", files)
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        assert said(ROUTES[route](tmp_path, sources)).concluded == []
+    assert _lines(caplog) == [("INFO", _KINDS["several-texts"].line)]
+    warned = [r for r in caplog.records if r.levelname == "WARNING"]
+    assert [getattr(r, CODE_ATTR, "") for r in warned] == [
+        "license-conflict/license-file"
+    ]

@@ -16,7 +16,6 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 from typing import Any
-from unittest.mock import create_autospec
 
 import pytest
 from licenseid import LicenseDetector
@@ -26,14 +25,12 @@ from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.licence_settings import LicenceSettings, LicenseVariant
 from pitloom.core.project import ProjectMetadata
-from pitloom.extract.remote._hub_files import HubFiles
-from pitloom.extract.remote._hub_outcomes import FileOutcomes
-from pitloom.extract.remote.huggingface_fetch import _detect_license_from_hf_files
 from pitloom.logging_config import detail_lines
 from tests._assembling import build
 from tests._installed_dependency import demo_project, header_text, install
-from tests._license_graph import graph_of
+from tests._license_graph import graph_of, license_targets
 from tests._root_licence import MIT_TEXT, Sources, graph_of_sbom, said, write_project
+from tests.assemble._licence_notes_models import _hub_graph
 from tests.extract.license_statement_rows import detector_of, row
 
 # Licence files written and read back.
@@ -224,8 +221,8 @@ def test_several_licences_are_named_as_the_texts_do(
 @pytest.mark.parametrize(
     ("text", "licence", "line"),
     [
-        (_BOTH_TEXTS, None, _SEVERAL("o/m/LICENSE")),
-        (MIT_TEXT + b"\n\n" + _GPL2_TEXT, None, _SEVERAL("o/m/LICENSE")),
+        (_BOTH_TEXTS, None, _SEVERAL("acme/model/LICENSE")),
+        (MIT_TEXT + b"\n\n" + _GPL2_TEXT, None, _SEVERAL("acme/model/LICENSE")),
         (_GPL2_TEXT, "GPL-2.0-only", f"{_OPEN}; using GPL-2.0-only"),
     ],
     ids=["several", "several-other-order", "one"],
@@ -238,12 +235,8 @@ def test_a_hub_file_says_one_line(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """The variant LicenseID guesses is said only where it is taken."""
-    (tmp_path / "LICENSE").write_bytes(text)
-    hub = create_autospec(HubFiles, instance=True)
-    hub.outcomes = FileOutcomes()
-    hub.asks_hub = True
-    hub.read.side_effect = lambda _model, name, **_kw: tmp_path / name
     with caplog.at_level(logging.INFO):
-        found = _detect_license_from_hf_files(hub, "o/m", license_files=["LICENSE"])
-    assert found[0] == licence
+        graph = _hub_graph(tmp_path, {}, {"LICENSE": text})
+    found = license_targets(graph, ("hasConcludedLicense",))
+    assert found == ([licence] if licence else [])
     assert _lines(caplog) == [line]

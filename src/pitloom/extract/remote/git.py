@@ -49,8 +49,7 @@ from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.core.git_state import GitState
 from pitloom.core.internal_error import InternalError
-from pitloom.core.temp_dirs import temp_dir
-from pitloom.core.url_masking import CHECKOUT_DIR_PREFIX
+from pitloom.extract.remote._git_dirs import checkout_dir
 from pitloom.extract.remote._git_folder import subproject_hint
 from pitloom.extract.remote._git_read_url import read_git_url
 from pitloom.extract.remote._git_redirect import git_redirects, resolve_git_url
@@ -185,10 +184,11 @@ def fetch_git_project(
     trust_model_files: bool = False,
 ) -> Iterator[GitCheckout]:
     """Fetch the repository *url* names into a temporary directory
-    (``pitloom-git-`` and eight random characters), removed on exit (no
-    termination guard: Ctrl-C removes it, a process ended by SIGTERM or
-    SIGKILL leaves it); one that cannot be fully removed (a file still held
-    open on Windows) is left behind with one ``WARNING:``, never an error.
+    (``pitloom-git-`` and eight random characters), removed on exit (on the
+    command line SIGTERM removes it too; a library caller's process ended by
+    SIGTERM, or any by SIGKILL, leaves it); one that cannot be fully
+    removed (a file still held open on Windows) is left behind with one
+    ``WARNING:``, never an error.
 
     Within the block, the reads are a temporary clone's
     (:func:`~pitloom.core.clone_mark.reading_remote_clone`, as in
@@ -231,7 +231,7 @@ def fetch_git_project(
     require_text_argument(url, "url")
     runner = GitRunner(max_bytes=policy.max_bytes)
     # Each git call has ended (its process group too) before the removal.
-    with temp_dir(CHECKOUT_DIR_PREFIX, frame=GIT_FRAME) as work:
+    with checkout_dir() as work:
         checkout = _prepare(url, str(work), runner, policy)
         checkout = replace(checkout, trust_model_files=trust_model_files)
         with reading_remote_clone(

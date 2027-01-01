@@ -23,6 +23,7 @@ import logging
 import os
 import zipfile
 from pathlib import Path
+from typing import Final
 
 from pitloom.core.wheel_dist_info import (
     open_wheel_zip,
@@ -43,6 +44,9 @@ from pitloom.messages.wheel_sboms import wheel_sbom_ambiguous
 from pitloom.messages.wheels import DIST_INFO_NONE, refuse_dist_info, warn_dist_info
 
 log = logging.getLogger(__name__)
+
+#: How many bytes of a member are read at once.
+_PIECE: Final = 64 * 1024
 
 
 def find_dist_info_prefix(
@@ -83,9 +87,14 @@ def find_dist_info_prefix(
 
 
 def read_wheel_member(zf: zipfile.ZipFile, info: zipfile.ZipInfo) -> bytes:
-    """Member *info*'s bytes; an unreadable one refuses the wheel."""
-    with refuse_unreadable(os.path.basename(zf.filename or ""), info.orig_filename):
-        return zf.read(info)
+    """Member *info*'s bytes, at most as many as the wheel's index states; an
+    unreadable one refuses the wheel.
+
+    Read a piece at a time: :mod:`zipfile` unpacks all of a member it is asked
+    for whole, and only then cuts it to that size."""
+    archive = os.path.basename(zf.filename or "")
+    with refuse_unreadable(archive, info.orig_filename), zf.open(info) as member:
+        return b"".join(iter(lambda: member.read(_PIECE), b""))
 
 
 @dataclasses.dataclass(frozen=True)

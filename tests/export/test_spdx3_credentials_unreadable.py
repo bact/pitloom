@@ -37,6 +37,7 @@ from tests.export.test_spdx3_credentials_conflicts import _conflict
 
 _S = "Zq7SECRETab12"
 _TOKEN = "ghp_" + "a1B2" * 9
+_SCP = f"alice:{_S}@h.example:o/r"
 _URL = f"https://u:{_S}@h.example/x"
 _SCHEMA = f"{SCHEMA_BASE}artifact-metadata/1"
 _CODE = f"org/m?code={_S}"
@@ -133,15 +134,15 @@ def test_a_credential_of_a_conflict_record_is_masked(
 def test_any_spelling_of_the_schema_is_recognised(
     head: str, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """A token is told of in a statement of Pitloom only."""
-    assert _run([_statement(f'{{{head}, "u": "{_TOKEN}"')], caplog)
+    """An scp-style address is told of in a statement of Pitloom only."""
+    assert _run([_statement(f'{{{head}, "u": "{_SCP}"')], caplog)
 
 
 @pytest.mark.parametrize(
     "text",
     [
-        f'{{"home": "{SCHEMA_BASE}", "u": "{_TOKEN}"',
-        f'{{"schema": "https://example.org/x", "d": "{SCHEMA_BASE} {_TOKEN}"',
+        f'{{"home": "{SCHEMA_BASE}", "u": "{_SCP}"',
+        f'{{"schema": "https://example.org/x", "d": "{SCHEMA_BASE} {_SCP}"',
     ],
     ids=["a-home-value", "another-schema"],
 )
@@ -328,7 +329,8 @@ def test_broken_text_hides_no_code_value(
     form: str, value: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     said = _run([_statement(_broken(form, value))], caplog)
-    assert any("?code=***" in line and "as written" in line for line in said)
+    assert any(": holds a code" in line and "as written" in line for line in said)
+    assert not any(_S in line for line in said)
 
 
 def test_a_password_with_a_space_in_broken_text_is_no_worse_than_whole(

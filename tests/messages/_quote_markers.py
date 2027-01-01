@@ -134,7 +134,9 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "imperatively; file list",
         "[tool.flit.external-data] without",
     ),
+    "file-discovery-unsafe": ("no process to match its patterns",),
     "file-discovery-unusable": (
+        "license-files patterns not checked",
         "file discovery failed",
         "failed introspection",
         "auto-discovery is ambiguous",
@@ -214,6 +216,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "does not name the licence of the classifiers",
     ),
     "license-db-missing": ("licenseid database not found",),
+    "license-unreadable": ("licence file is not plain UTF-8 text",),
     "license-lfs-pointer": ("Git LFS pointer, not the licence text",),
     "license-db-unusable": ("licenseid database cannot be used",),
     "license-expression-invalid": (
@@ -300,6 +303,7 @@ MARKERS: dict[str, tuple[str, ...]] = {
     "project-name-missing": (
         "no project name",
         "has a project name",
+        "names it 'unknown'",
     ),
     "project-version-missing": ("stated as the placeholder UNKNOWN",),
     "project-not-found": (
@@ -479,6 +483,10 @@ MARKERS: dict[str, tuple[str, ...]] = {
         "not validated",
     ),
     "wheel-sbom-wrong-format": ("SBOM does not end in",),
+    "sdist-unreadable": (
+        "could not open as a ZIP or tar archive",
+        "; sdist refused",
+    ),
     "wheel-unreadable": (
         "could not open as a ZIP archive",
         "could not read (",

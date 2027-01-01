@@ -31,7 +31,7 @@ from pitloom.extract.ai_model._content_claims import (
     record_measured_claim,
     record_model_claim,
 )
-from pitloom.extract.ai_model.archive_member import open_model_binary
+from pitloom.extract.ai_model.archive_member import open_model_zip
 from pitloom.extract.ai_model.limits import ModelLimitExceeded, ModelOverCap
 from pitloom.extract.ai_model.reader_requirements import (
     REQUIREMENTS,
@@ -181,23 +181,17 @@ def _read_npz_metadata(
 ) -> tuple[dict[str, str], dict[str, str]]:
     """Helper to read .npz format metadata."""
     # pylint: disable-next=import-outside-toplevel
-    import numpy as np
-
-    # pylint: disable-next=import-outside-toplevel
     from numpy.lib.format import read_magic as numpy_read_magic
 
     read_magic: Callable[..., Any] = numpy_read_magic  # untyped before numpy 2.5
 
-    # np.load reads the handle that was checked and leaves it open.
-    with (
-        open_model_binary(model_path) as fh,
-        np.load(fh, allow_pickle=False) as npzfile,
-    ):
-        members = [n for n in npzfile.zip.namelist() if n.endswith(".npy")]
+    # Not np.load(): its ZipFile may unpack a member into memory at once.
+    with open_model_zip(model_path) as npz:
+        members = [n for n in npz.namelist() if n.endswith(".npy")]
         # Headers are checked for the first members only, as the entry cap
         # bounded the work before.
         for archive_name in members[: MAX_MODEL_ENTRIES + 1]:
-            with npzfile.zip.open(archive_name) as f:
+            with npz.open(archive_name) as f:
                 version = read_magic(f)
                 header = _bounded_header(f, version[0])
                 _shim_read_array_header(header, version)  # a bad header raises

@@ -103,6 +103,10 @@ def _setup_py_only(root: Path) -> None:
 # -- rows 1 to 3: a discoverer that failed or found nothing ------------------
 
 
+#: The heuristic, a stand-in here, finds none.
+_NO_FILE = "no file found by reading the project; its build may add some"
+
+
 def _with_project(root: Path) -> None:
     make_backend_project(root, "setuptools.build_meta")
 
@@ -120,6 +124,7 @@ def _without_project(root: Path) -> None:
             [
                 (_UNUSABLE, "Setuptools file discovery failed; boom"),
                 (_UNUSABLE, "file discovery failed; Hatchling heuristic used"),
+                (_UNUSABLE, _NO_FILE),
             ],
         ),
         (
@@ -133,7 +138,10 @@ def _without_project(root: Path) -> None:
         (
             _with_project,
             False,
-            [(_NEEDS_BUILD, "no static Setuptools config resolvable; Hatchling")],
+            [
+                (_NEEDS_BUILD, "no static Setuptools config resolvable; Hatchling"),
+                (_UNUSABLE, _NO_FILE),
+            ],
         ),
         (
             _without_project,
@@ -156,7 +164,7 @@ def test_a_discoverer_that_gives_up_says_why_and_what_followed(
     its outcome follows ``[project]`` (the heuristic, or no file list)."""
     layout(tmp_path)
     _discoverer(monkeypatch, fail=fail)
-    with caplog.at_level(logging.WARNING, logger="pitloom"):
+    with caplog.at_level(logging.INFO, logger="pitloom"):
         get_wheel_files(tmp_path)
     said = _discovery(caplog)
     assert len(said) == len(expected)
@@ -165,7 +173,8 @@ def test_a_discoverer_that_gives_up_says_why_and_what_followed(
         assert message.startswith(f"DIR={tmp_path}: ")
         assert part in message
         assert not message.startswith("Build: ")  # the prefix is gone
-        line = f"WARNING: {message} [{code}]"
+        level = "INFO" if part == _NO_FILE else "WARNING"
+        line = f"{level}: {message} [{code}]"
         assert trusted_message(line) is not None
 
 
@@ -268,9 +277,11 @@ def test_a_backend_without_a_discoverer_says_so_with_its_hint_and_build_failure(
     options = BuildOptions()
     if allow_build:
         options = BuildOptions(allow=True)
-    with caplog.at_level(logging.WARNING, logger="pitloom"):
+    with caplog.at_level(logging.INFO, logger="pitloom"):
         get_wheel_files(tmp_path, build_options=options)
     said = _discovery(caplog)
+    if project:
+        assert said.pop() == (_UNUSABLE, f"DIR={tmp_path}: {_NO_FILE}")
     assert [c for c, _ in said] == [_NEEDS_BUILD] * len(parts)
     for (_, message), part in zip(said, parts, strict=True):
         assert message.startswith(f"DIR={tmp_path}: ")

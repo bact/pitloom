@@ -13,7 +13,10 @@ embed).
 from __future__ import annotations
 
 import logging
+import re
 import unicodedata
+
+from packaging.utils import InvalidName, canonicalize_name
 
 from pitloom.core.sbom_extension import SPDX3_JSONLD_EXTENSION
 from pitloom.core.untrusted_text import DISPLAY_CONTROLS
@@ -184,17 +187,39 @@ def holds_no_credential(part: str | None) -> bool:
     return sanitize_url(part) == part and not holds_url_credentials(part, embedded=True)
 
 
+def _file_name_part_of_project(name: str) -> str:
+    """The project name *name* as the file name of its wheel writes it:
+    lowercase, each run of ``-``, ``_`` and ``.`` one ``_``. One that is no valid
+    project name is only escaped (:func:`escape_file_name_part`)."""
+    escaped = escape_file_name_part(name)
+    try:
+        canonical = canonicalize_name(name, validate=True)
+    except InvalidName:
+        return escaped
+    return canonical.replace("-", "_") if escaped == name else escaped
+
+
 def default_sbom_basename(name: str | None, version: str | None) -> str:
     """The default SBOM base name of a project: ``<name>-<version>``, or
-    ``<name>`` without a version, each part through
+    ``<name>`` without a version, the name as in the
+    project's wheel (``My-Project``: ``my_project``), each part through
     :func:`escape_file_name_part`; ``sbom`` for a missing name, one that
     holds a credential (:func:`holds_no_credential`) is missing, and ``sbom``
     alone when the result would not be a plain file name (``con``)."""
     name = name if holds_no_credential(name) else None
     version = version if holds_no_credential(version) else None
-    parts = [escape_file_name_part(part) for part in (name or "sbom", version) if part]
+    parts = [_file_name_part_of_project(name or "sbom")]
+    if version:
+        parts.append(escape_file_name_part(version))
     base = "-".join(parts)
     return base if is_plain_file_name(f"{base}{SPDX3_JSONLD_EXTENSION}") else "sbom"
+
+
+def sbom_name_key(name: str) -> str:
+    """What the SBOM file *name* has in common with each other spelling of it:
+    letter case and the separators ``-``, ``_`` and ``.`` do not count, as they
+    do not in a project name."""
+    return re.sub(r"[-_.]+", "-", name.casefold())
 
 
 __all__ = [
@@ -207,5 +232,6 @@ __all__ = [
     "is_plain_file_name",
     "sbom_base_name",
     "sbom_file_name",
+    "sbom_name_key",
     "warn_not_bare",
 ]

@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-21
-Last-Modified: 2026-12-26
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -156,8 +156,8 @@ declined or fixed entry with its outcome.
 - Fact to record: the author wrote `Apache2`; the SBOM's `Apache-2.0` is a
   resolver's reading of it, not the author's spelling
 - Pitloom today: the expression, with the value as written in the
-  provenance: `written` in a package's claim (not for a change of form, `mit`),
-  `Normalized-From` for a model's, a dataset's or a file's licence
+  provenance: `written` in the licence claim of a package, a model or a dataset
+  (not for a change of form, `mit`, which has only `change`)
 - Why imprecise: no property; declared-as-text plus concluded-as-expression
   would stretch "concluded" and lose the declared id
 - Proposal: an optional "as written" string on a declared licence (or on the
@@ -174,9 +174,9 @@ declined or fixed entry with its outcome.
 - Fact to record: the method (exact, alias, name, text detection), the tool
   and data version, and whether an `-or-later`/`-only` qualifier was stated
   or inferred
-- Pitloom today: `method`, `change`, `resolution`, `expansion` and `tool` in a
-  package's claim, else `Method`, `Resolution-1`, `Expansion-1` and `Tool` (per
-  operand: [licence-resolution-provenance.md](licence-resolution-provenance.md))
+- Pitloom today: `method`, `technique`, `change`, `resolution`, `expansion`,
+  `rule` and `tool` in the licence claim (per operand:
+  [licence-resolution-provenance.md](licence-resolution-provenance.md))
 - Why imprecise: no property; the List version alone does not say how
 - Proposal: identification method and confidence on the licence
   relationship, from a small vocabulary
@@ -284,11 +284,10 @@ declined or fixed entry with its outcome.
   measured from the file system, declared by metadata, a lower bound, not
   measured), and that a hash was deliberately not computed (a file over the
   read cap) and why
-- Pitloom today: the Pitloom provenance `Annotation` (`fields/2`, the
-  claim records) and the element `comment` (`Metadata provenance/2` line)
-  carry `Basis:` and `Reason:` segments. An omitted
-  hash is no `Hash` at all, so an element without one reads as "no hash
-  known", not "hash skipped over the cap"
+- Pitloom today: the provenance `Annotation` (schema `fields/1`, the claim
+  records) has `basis` and `reason`, the element `comment` `Basis:` and
+  `Reason:`. An omitted hash is no `Hash` at all, so without them an element
+  reads as "no hash known", not "hash skipped over the cap"
 - Why imprecise: no property says how a value was obtained, or lets an
   integrity method be marked as declared or not computed; absence cannot
   state a reason
@@ -385,10 +384,11 @@ declined or fixed entry with its outcome.
 - Fact to record: a dependency's licence, read from its installed
   metadata, its licence files or its PyPI record: the originator's
   statement
-- Pitloom today: since #569, `hasDeclaredLicense` (asserter-licence.md:
-  Pitloom concludes nothing about a dependency; the one exception: FG-46), so
-  `COMP-007` reports the others as `missing`, expected, as the `sbom-enrich`
-  skill's FSCT row says
+- Pitloom today: `hasDeclaredLicense` and, since 0.26.0 (#864), also
+  `hasConcludedLicense` by the main package's rules. A dependency that states
+  none, only text that names no SPDX licence, or two that differ has no
+  concluded one, and a dataset's licence is declared only: `COMP-007` reports
+  these as `missing`, as the `sbom-enrich` skill's FSCT row says
 - Why imprecise: the mapping reads FSCT's licence element as concluded
   only, so it undercounts declared licences
 - Proposal: decide whether FSCT accepts a declared licence for `COMP-007`;

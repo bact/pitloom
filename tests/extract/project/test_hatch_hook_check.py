@@ -105,7 +105,7 @@ def test_an_sbom_files_entry_of_the_staged_name_is_refused_as_coded(
         else:
             build_data["sbom_files"] = [placed]
         with pytest.raises(ValueError, match="sbom-files entry") as caught:
-            hook._check_name_is_free("mine.spdx3.json", build_data)
+            hook._check_name_is_free("mine.spdx3.json", build_data, chosen=True)
         assert code_of(caught.value) == "sbom-name-conflict"
         assert str(caught.value).startswith("FILE=mine.spdx3.json: also the name")
         assert f"sbom-files entry '{placed}'" in str(caught.value)
@@ -113,7 +113,21 @@ def test_an_sbom_files_entry_of_the_staged_name_is_refused_as_coded(
 
 def test_an_sbom_files_entry_of_another_name_is_free(tmp_path: Path) -> None:
     hook = make_hook(str(tmp_path), {})
-    hook._check_name_is_free("mine.spdx3.json", {"sbom_files": ["other.spdx3.json"]})
+    placed = {"sbom_files": ["other.spdx3.json"]}
+    for chosen in (True, False):
+        hook._check_name_is_free("mine.spdx3.json", placed, chosen=chosen)
+
+
+def test_another_spelling_of_the_name_clashes_with_the_default_one_only(
+    tmp_path: Path,
+) -> None:
+    """``loom project`` of an earlier release wrote the name as in
+    ``[project]``; a name chosen in the configuration is the user's own."""
+    hook = make_hook(str(tmp_path), {})
+    placed = {"sbom_files": ["dist/My-Project-1.0.spdx3.json"]}
+    hook._check_name_is_free("my_project-1.0.spdx3.json", placed, chosen=True)
+    with pytest.raises(ValueError, match="sbom-files entry"):
+        hook._check_name_is_free("my_project-1.0.spdx3.json", placed, chosen=False)
 
 
 def test_resolve_build_datetime_uses_source_date_epoch_when_unpinned() -> None:

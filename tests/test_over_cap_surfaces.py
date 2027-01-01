@@ -45,7 +45,10 @@ from tests.extract.conftest import make_hook, write_pyproject
 _SRC = str(Path(__file__).resolve().parents[1] / "src")
 _PYPROJECT = '[project]\nname = "demo"\nversion = "1.0"\n'
 #: The end of the licence's warning, as printed.
-_TAIL = "LICENSE: larger than the 262144-byte license-detection cap; skipped"
+_TAIL = (
+    "LICENSE: larger than the 1048576-byte license-detection cap; not read, "
+    "so Pitloom concludes no licence"
+)
 
 
 def _project(root: Path) -> Path:

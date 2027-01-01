@@ -20,7 +20,7 @@ import pytest
 
 from pitloom.assemble import _generators_env, generate_env_sbom
 from pitloom.core.wheel_dist_info import MAX_METADATA_HEADERS
-from pitloom.extract import env_left_out
+from pitloom.extract import env_left_out, installed_headers
 from pitloom.extract.env import read_environment
 from pitloom.extract.env_left_out import packages_left_out, search_path
 
@@ -124,7 +124,9 @@ def test_an_entry_that_is_a_file_names_itself(site: Path, name: str) -> None:
 
 def test_a_file_the_system_refuses_is_said(site: Path) -> None:
     _install(site, INFO, GOOD)
-    with patch.object(Path, "open", side_effect=PermissionError(13, "no")):
+    with patch.object(
+        installed_headers, "open_regular_file", side_effect=PermissionError(13, "no")
+    ):
         outcomes = packages_left_out([], env_left_out.search_path("x"))
     assert len(outcomes) == 1
     outcome = next(iter(outcomes))
@@ -241,7 +243,7 @@ def _env_graph(
     nodes: list[dict[str, Any]], stderr: bytes = b""
 ) -> list[dict[str, Any]]:
     result = subprocess.CompletedProcess(["x"], 0, json.dumps(nodes).encode(), stderr)
-    with patch("pitloom.extract.env.subprocess.run", return_value=result):
+    with patch("pitloom.extract.env.run_timed", return_value=result):
         graph: list[dict[str, Any]] = json.loads(generate_env_sbom(offline=True))[
             "@graph"
         ]
@@ -353,7 +355,7 @@ def test_the_environment_is_the_one_pipdeptree_names(
 ) -> None:
     """``VIRTUAL_ENV`` makes it describe another interpreter's."""
     result = subprocess.CompletedProcess(["x"], 0, b"[]", stderr)
-    with patch("pitloom.extract.env.subprocess.run", return_value=result):
+    with patch("pitloom.extract.env.run_timed", return_value=result):
         assert read_environment().python == python
 
 

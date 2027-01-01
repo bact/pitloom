@@ -35,7 +35,6 @@ from pitloom.core.licence_list import (
 )
 from pitloom.extract import _license_file_name
 from pitloom.extract.ai_model import _gguf_licence
-from pitloom.extract.remote import huggingface_fetch
 
 _ROW = LIST_READINGS["citation-cff"]
 _ROWS = pytest.mark.parametrize("row", LIST_READINGS.values(), ids=LIST_READINGS)
@@ -155,13 +154,6 @@ def test_the_formats_that_say_how_a_list_combines() -> None:
     assert said == dict.fromkeys(("citation-cff", "maven-licenses", "composer"), OR)
     separators = {k: r.separators for k, r in LIST_READINGS.items() if r.separators}
     assert separators == {"cargo": {"/": OR}, "r-description": {"|": OR}}
-
-
-def test_the_files_of_a_hub_model_are_the_ones_read() -> None:
-    row = LIST_READINGS["huggingface-licence-files"]
-    # pylint: disable-next=protected-access
-    names = huggingface_fetch._HF_LICENSE_FILENAMES
-    assert row.field == ", ".join(names)
 
 
 def test_the_files_of_a_project_are_the_ones_read() -> None:

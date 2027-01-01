@@ -6,8 +6,9 @@
 """A version only a build computes: said once, with the setting that gives
 it, and only when no source states a version.
 
-See also: ``test_pyproject_dynamic.py`` (what is read without a build) and
-``test_placeholder_version.py`` (a version stated as ``UNKNOWN``).
+See also: ``test_pyproject_dynamic.py`` (what is read without a build),
+``test_placeholder_version.py`` (a version stated as ``UNKNOWN``) and
+``test_pdm_unresolved.py`` (a PDM version source).
 """
 
 from __future__ import annotations
@@ -62,11 +63,13 @@ def _generate(folder: Path, out: Path) -> str | None:
 
 def _version_lines(caplog: pytest.LogCaptureFixture) -> list[str]:
     """Every line about the version, whatever its code: file discovery, which
-    fails in a project with no package, is another matter."""
+    fails or finds none in a project with no package, is another matter."""
     return [
         text
         for text in (record.getMessage() for record in caplog.records)
-        if "ersion" in text and "file discovery" not in text
+        if "ersion" in text
+        and "file discovery" not in text
+        and "no file found" not in text
     ]
 
 
@@ -317,14 +320,6 @@ def test_nothing_is_said_of_a_version_stated_or_not_declared(
 @pytest.mark.parametrize(
     ("files", "text"),
     [
-        pytest.param(
-            {
-                "pyproject.toml": _PDM
-                + '[tool.pdm.version]\nsource = "call"\ngetter = "demo:get"\n'
-            },
-            "PDM version source call",
-            id="pdm-call",
-        ),
         pytest.param(
             {"pyproject.toml": _PDM + '[tool.pdm.version]\nsource = "file"\n'},
             "PDM dynamic version not resolved",

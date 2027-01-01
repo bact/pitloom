@@ -12,8 +12,8 @@ See also: [output-plan-reading.md](output-plan-reading.md) (PR 7.2) and
 [output-plan-form.md](output-plan-form.md) (PR 7.3) (each pull request:
 files, before and after, tests, risks), [licences.md](licences.md) (the plan of
 2026-12-08, which this page brings up to date), [questions.md](questions.md) (Q1
-to Q7, ruled), [typed-claims-built.md](typed-claims-built.md) and
-[typed-claims-rest-built.md](typed-claims-rest-built.md) (what PR 7.0 and 7.1
+to Q7, ruled), [typed-claims-built.md](../../../implementation/provenance-taxonomy/wiring-step-7/typed-claims-built.md) and
+[typed-claims-rest-built.md](../../../implementation/provenance-taxonomy/wiring-step-7/typed-claims-rest-built.md) (what PR 7.0 and 7.1
 built), [step 8's pull requests](../wiring-step-8/pull-requests.md) (8.1c and
 8.2c wait for this).
 
@@ -216,7 +216,7 @@ Second reading. What each slice owes beyond the CLI:
 | step 5, what is left (tree, hash entries, the run-record default for packages) | `deps.py`, `deps_installed.py`, `_run_record.py` | 7.2c and 7.3a each touch the first two. The run-record default is the same mechanism as question 3: one builder does both, or in turn |
 | `setup.py` and `setup.cfg` ([setuptools-config-followups.md](../../setuptools-config-followups.md); step 8 Q14, ruled B, not built) | `_setuptools_build.py`, `_setuptools_conflicts.py`, `core/project.py` (500 lines) | 7.2b sets a new field where these set `license_name`; 7.2a adds the field first, so the rest is one line |
 | step 8, 8.1c and 8.2c | `deps_license.py` or its successor | start after 7.2c and after 7.3d. Until then `conflict/1` stays |
-| step 9, the switch that removes today's strings | `core/legacy_licence_entry.py`, `is_license_concluded` | 7.3b deleted the second; the first waits for slice 10 ([why](licence-claim-form-models.md#a-deletion-that-had-to-wait)); `scripts/legacy_remainder` counts them |
+| step 9, the switch that removes today's strings | `core/legacy_licence_entry.py`, `is_license_concluded` | 7.3b deleted the second; the first waits for slice 10 ([why](../../../implementation/provenance-taxonomy/wiring-step-7/licence-claim-form-models.md#a-deletion-that-had-to-wait)); `scripts/legacy_remainder` counts them |
 | companion files of a model (#809, rulings) | `_model_sidecar_folder.py` | 7.2f uses its folder check; no licence is read there today |
 
 ## Questions for the owner

@@ -25,7 +25,10 @@ from __future__ import annotations
 
 from typing import Final
 
-from pitloom.messages._field_tables import SCAN_USE
+from pitloom.messages._field_tables import OUTSIDE, SCAN_USE
+from pitloom.messages._file_unreadable_licence import (
+    LICENSE_LINE,
+)
 from pitloom.messages._types import ASK_FIRST, Line, Message
 
 #: The release that first prints an ``ERROR`` line for an SBOM given to read
@@ -33,8 +36,6 @@ from pitloom.messages._types import ASK_FIRST, Line, Message
 #: ID registry or to embed); the entries' other lines print since their own
 #: ``since``.
 _SINCE_SBOM: Final = "0.25.0"
-#: What every line ends in when the content is outside the project.
-_OUTSIDE: Final = "outside the project directory"
 
 #: A file read for a purpose of the closed table.
 FILE_LINE: Final = Line(
@@ -83,6 +84,7 @@ FILE_UNREADABLE: Final = Message(
     lines=(
         FILE_LINE,
         PAYLOAD_LINE,
+        LICENSE_LINE,
         FIELD_LINE,
         HEADER_LINE,
         DIR_READ_LINE,
@@ -112,7 +114,9 @@ FILE_UNREADABLE: Final = Message(
     "leaves no verifiedUsing (a model's ID registry lookup is then not gated, "
     "and the ids of its own SBOM come from its name and version alone; "
     "a dataset's provenance says Basis: not-measured | Reason: "
-    "file-unreadable); a project setting's field is not set from the file; "
+    "file-unreadable); a licence file of the project, sdist or wheel leaves no "
+    "licence concluded, as the line then ends, for it may state another; a "
+    "project setting's field is not set from the file; "
     "the usage scan records no model reference from it; ID registry indexing "
     "leaves it out of the index; an ID registry file read again to save the "
     "ids a run added is not saved; no dependency pins are read from a lock "
@@ -257,11 +261,11 @@ FILE_UNREADABLE_OUTSIDE: Final = Message(
     lines=(
         Line(
             level="WARNING",
-            template=f"FILE=%(file)s: could not read %(use)s; {_OUTSIDE}",
+            template=f"FILE=%(file)s: could not read %(use)s; {OUTSIDE}",
         ),
         Line(
             level="WARNING",
-            template=f"FILE=%(file)s: could not read for %(field)s; {_OUTSIDE}",
+            template=f"FILE=%(file)s: could not read for %(field)s; {OUTSIDE}",
         ),
     ),
     summary="A file a project setting names, or a licence file, leads outside "
@@ -269,7 +273,9 @@ FILE_UNREADABLE_OUTSIDE: Final = Message(
     "and Pitloom reads no file outside it: its content is no part of the "
     "project. For an installed dependency, the directory is its .dist-info.",
     did="Did not read it and went on without what it holds: the field is not "
-    "set from it, or its licence text and copyright notices are not used.",
+    "set from it, or its licence text and copyright notices are not used. A "
+    "licence file outside has no effect on the licence concluded: what other "
+    "sources state is declared and concluded as if it were not there.",
     effect="thinner",
     actor="user",
     advice="Tell the user which file lies outside the project and which "
@@ -375,9 +381,10 @@ FILE_UNREADABLE_OUTSIDE_MODEL: Final = Message(
     "does not contain it, and the project's own file element of it keeps "
     "the digest its build reads (the build ships those bytes). A model file "
     "or directory scanned is not read as a model, nor a directory "
-    "recognised by such a marker. A link named as the model is read. As an "
-    "ERROR, a directory named for a model SBOM holds no other model: no SBOM is "
-    "written.",
+    "recognised by such a marker. A licence file that is such a link "
+    "has no effect on the licence concluded for the model. A link named as the "
+    "model is read. As an ERROR, a directory named for a model SBOM holds no "
+    "other model: no SBOM is written.",
     effect="thinner",
     actor="user",
     advice="Tell the user which link leads out, as the line says. To have it "

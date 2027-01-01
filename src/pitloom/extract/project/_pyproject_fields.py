@@ -32,7 +32,9 @@ from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_confine import OutsideRootError, open_inside
 from pitloom.extract._extract_utils import field_declared
 from pitloom.extract._license_entries import LicenceOrigin, stated_licence_entry
+from pitloom.extract._license_link import say_unread
 from pitloom.extract.authors import author_entry
+from pitloom.logging_config import once_path
 from pitloom.messages.files import warn_file_unreadable
 
 log = logging.getLogger(__name__)
@@ -182,6 +184,7 @@ def drop_outside_file(
     file: tuple[str, str],
     *,
     quiet: bool = False,
+    is_licence: bool = False,
 ) -> dict[str, Any]:
     """*data* (a parsed ``pyproject.toml`` in *project_dir*) without
     ``project.<key>`` when the file *file* names, ``(name, field)``, is
@@ -189,21 +192,20 @@ def drop_outside_file(
     :func:`~pitloom.core.path_confine.open_inside`), which
     ``pyproject-metadata`` would read, with one
     ``file-unreadable/outside-project`` ``WARNING:`` per file, field and
-    process unless *quiet*. Any other failure to open it is left for
+    process unless *quiet*; *is_licence*: the line of a licence file that is not
+    read, once per file. Any other failure to open it is left for
     ``pyproject-metadata`` to report."""
     name, field = file
+    path = project_dir / name
     try:
-        with open_inside(project_dir / name, project_dir):
+        with open_inside(path, project_dir):
             return data
     except OutsideRootError as exc:
-        if not quiet:
-            warn_file_unreadable(
-                log,
-                exc,
-                file=name,
-                field=field,
-                once=f"outside:{field}:{project_dir / name}",
-            )
+        if is_licence and not quiet:  # as where the project's files are read
+            say_unread(exc, name, once_path(path))
+        elif not quiet:
+            once = f"outside:{field}:{path}"
+            warn_file_unreadable(log, exc, file=name, field=field, once=once)
     except (OSError, ValueError) as error:
         reraise_internal(error)
         return data

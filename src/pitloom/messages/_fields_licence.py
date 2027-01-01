@@ -22,9 +22,17 @@ from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Final
 
+from pitloom.core.internal_error import InternalError
+from pitloom.core.quote_source import quote_source
 from pitloom.log_masking import masked_text
 from pitloom.messages._field_type import QUOTED, Field
-from pitloom.messages._field_writers import free_text, path_text, plain_text
+from pitloom.messages._field_writers import (
+    cut_masked,
+    free_text,
+    masked,
+    path_text,
+    plain_text,
+)
 from pitloom.messages._fields_lock import EXCERPT_MEANING, excerpt_text, excerpts_text
 
 
@@ -34,6 +42,36 @@ def masked_free_text(value: object) -> str:
     :func:`~pitloom.messages._field_writers.free_text` writes it, the
     credentials of a URL in it masked."""
     return free_text(masked_text(plain_text(value)))
+
+
+#: The most characters of a side of a difference in words a line shows.
+WORDS_SHOWN: Final = 60
+
+
+def _quoted_words(words: str) -> str:
+    """*words* of a licence text in quotes: masked, then cut, then escaped."""
+    return quote_source(cut_masked(masked(words), WORDS_SHOWN))
+
+
+def word_change_text(value: object) -> str:
+    """A difference in words, from its two sides: the licence's words and the
+    text's. ``None``: none on that side; an empty text: some, whose place in
+    the file is not known, so they are not shown.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: *value* is no such pair, or
+            has no words on either side.
+    """
+    if not isinstance(value, tuple) or len(value) != 2 or value == (None, None):
+        raise InternalError(f"not a change of words: {value!r}")
+    licence, text = (None if side is None else plain_text(side) for side in value)
+    if text is None:
+        return f"it lacks {_quoted_words(licence or '')}"
+    if licence is None:
+        return f"it adds {_quoted_words(text)}" if text else "it adds words"
+    if not text:
+        return f"it has other words for {_quoted_words(licence)}"
+    return f"it reads {_quoted_words(text)} for {_quoted_words(licence)}"
 
 
 #: The licence lines' fields.
@@ -102,6 +140,19 @@ LICENCE_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
             "the SPDX id of the licence a file's text is closest to (`MIT`); "
             "escaped when it holds a control character",
             free=True,
+        ),
+        "word_change": Field(
+            rf"it lacks (?:{QUOTED})|it adds (?:words|{QUOTED})"
+            rf"|it has other words for (?:{QUOTED})"
+            rf"|it reads (?:{QUOTED}) for (?:{QUOTED})",
+            word_change_text,
+            "<word-change>",
+            "the first difference in words between a text and the licence it is "
+            "closest to: `it reads 'for a small fee' for 'free of charge'`, `it "
+            "adds '...'`, `it lacks '...'`; each side on one line, a URL's "
+            f"credentials masked, cut to {WORDS_SHOWN} characters. Of an HTML "
+            "file, or one that holds a credential: `it has other words for '...'` "
+            "or `it adds words`",
         ),
         "other_path": Field(
             QUOTED,

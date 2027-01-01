@@ -18,7 +18,7 @@ Spelt: snake_case, singular, each part between dots.
 | --- | --- | --- | --- | --- |
 | `architecture` | `extract._model_sidecar_facts`, `extract.ai_model.gguf` and 2 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
 | `attribution_text` | `assemble.spdx3._deps_authors_file`, `assemble.spdx3.deps_originator` and 1 more | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
-| `author` | `_embed_overlay`, `assemble.spdx3._document_conflicts` and 20 more | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
+| `author` | `_embed_overlay`, `assemble.spdx3._document_conflicts` and 21 more | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
 | `base_model` | `core.base_model_caller`, `core.base_model_conflict` and 5 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
 | `base_model_match` | `enrich.provenance_kit._enricher` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `method-model-techniques.md`; the quote is of all |
 | `base_model_relation` | `core.base_model_caller_relations`, `core.base_model_conflict` and 5 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
@@ -29,9 +29,9 @@ Spelt: snake_case, singular, each part between dots.
 | `data_preprocessing` | `extract.dataset.croissant` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
 | `dataset` | `extract.ai_model._gguf_datasets`, `extract.ai_model.gguf` and 1 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
 | `dataset.<name>` | `enrich._readme_datasets` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `steps-8-and-9-remaining/questions.md`: the field of a dataset a card names; the quote is of all |
-| `dataset_type` | `_loom_dataset_meta`, `core.dataset_merge` and 2 more | ruled, 2026-12-24 | [name-ledger/README.md](../name-ledger/README.md) |  |
+| `dataset_type` | `_loom_dataset_meta`, `assemble.spdx3._dataset_conflicts` and 3 more | ruled, 2026-12-24 | [name-ledger/README.md](../name-ledger/README.md) |  |
 | `dependency` | `assemble.spdx3._dep_claims`, `assemble.spdx3._dep_version_record` and 18 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
-| `description` | `extract.ai_model._gguf_datasets`, `extract.ai_model.coreml` and 19 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
+| `description` | `extract.ai_model._gguf_datasets`, `extract.ai_model.coreml` and 20 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
 | `doi` | `extract.remote.huggingface_field` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
 | `domain` | `extract.ai_model.fasttext`, `extract.remote.huggingface_field` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
 | `download_url` | `assemble.spdx3.provenance_acquisition`, `assemble.spdx3.provenance_git` and 3 more | ruled, 2026-12-24 | [name-ledger/README.md](../name-ledger/README.md) |  |
@@ -85,14 +85,14 @@ Spelt: snake_case, singular, each part between dots.
 | `hyperparameter.vocab_size` | `extract.ai_model.hf_config` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
 | `hyperparameter.wordNgrams` | `extract.ai_model.fasttext` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | keep: fastText's own name; the quote is of all |
 | `hyperparameter.ws` | `extract.ai_model.fasttext` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | keep: fastText's own name; the quote is of all |
-| `input` | `extract.ai_model._pt2_graph`, `extract.ai_model.coreml` and 4 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-2/flip-rulings.md`: ruled as the keys inside the value the field is of; the quote is of all |
+| `input` | `extract.ai_model._keras_config_parts`, `extract.ai_model._pt2_graph` and 5 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-2/flip-rulings.md`: ruled as the keys inside the value the field is of; the quote is of all |
 | `known_bias` | `extract.dataset.croissant` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
-| `license` | `_loom_dataset_meta`, `assemble.spdx3._file_header_claims` and 38 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
+| `license` | `_loom_dataset_meta`, `assemble.spdx3._dataset_conflicts` and 41 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
 | `license_concluded` | `assemble.spdx3._license_package_claims`, `extract._license_root` and 1 more | ruled, 2026-12-24 | [name-ledger/README.md](../name-ledger/README.md) |  |
 | `locked_dependency` | `assemble.spdx3._dep_groups`, `assemble.spdx3._dep_hashes` and 12 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
 | `model_format` | `assemble.spdx3._ai_package`, `core.model_format_entry` and 1 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `../../implementation/model-claims-replay/format-fact.md`; the quote is of all |
 | `name` | `assemble.spdx3._main_package_provenance`, `assemble.spdx3.deps_phantom` and 24 more | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
-| `originated_by` | `_loom_dataset_meta`, `core.dataset_merge` and 3 more | taken, not ruled | - |  |
+| `originated_by` | `_loom_dataset_meta`, `assemble.spdx3._dataset_conflicts` and 4 more | taken, not ruled | - |  |
 | `other_serialization` | `extract._model_grouping_attach` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
 | `output` | `extract.ai_model._pt2_graph`, `extract.ai_model.coreml` and 5 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-2/flip-rulings.md`: ruled as the keys inside the value the field is of; the quote is of all |
 | `package` | `_loom_claims` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-9/loom-entries-as-built.md`: the entry of a loom caller; the quote is of all |
@@ -168,6 +168,6 @@ Spelt: snake_case, singular, each part between dots.
 | `type_of_model` | `extract._model_sidecar_facts`, `extract.ai_model._coreml_properties` and 6 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
 | `variant_of` | `extract._model_variants` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
 | `verified_using` | `_loom_caller`, `_loom_dataset` and 12 more | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | before that, `wiring-step-2/flip-rulings.md`: ruled as the key of a default; the quote is of all |
-| `version` | `assemble.spdx3._dep_claims`, `assemble.spdx3._dep_version_record` and 26 more | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
+| `version` | `assemble.spdx3._dep_claims`, `assemble.spdx3._dep_version_record` and 28 more | ruled, 2026-12-09 | [wiring-step-5/questions.md](../wiring-step-5/questions.md) |  |
 | `writing_tool` | `extract.ai_model.coreml`, `extract.ai_model.onnx` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |
 | `writing_tool_version` | `extract.ai_model.coreml`, `extract.ai_model.onnx` | ruled, 2026-12-25 | [name-ledger/README.md](../name-ledger/README.md) | the quote is of all |

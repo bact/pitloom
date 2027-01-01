@@ -75,6 +75,7 @@ def _read_project_config(project_dir: Path) -> tuple[PitloomConfig, str]:
         include_installed_metadata=False,
         include_license_files=False,
         quiet=True,
+        version_used=False,
         require_name=False,
     )
     table = (

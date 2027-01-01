@@ -252,7 +252,7 @@ def test_a_run_that_fails_says_what_it_left(
 @pytest.mark.parametrize("build", [document.build, document.build_deployed])
 def test_a_document_is_a_run(build: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     """Each builder enters the run before anything else."""
-    entered: list[object] = []
+    entered: list[Any] = []
 
     class Stop(Exception):
         """Ends the build at its start."""
@@ -265,7 +265,7 @@ def test_a_document_is_a_run(build: Any, monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setitem(build.__wrapped__.__globals__, first, look)
     with pytest.raises(Stop):
         build(None, [], run_settings=None)
-    assert entered == [{}]
+    assert [run.hosts for run in entered] == [{}]
 
 
 def test_an_error_of_our_own_is_raised_in_the_caller(

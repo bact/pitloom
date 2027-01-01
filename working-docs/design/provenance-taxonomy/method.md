@@ -15,7 +15,7 @@ techniques of model provenance),
 [renames-and-migration.md](renames-and-migration.md) (every old `Method`
 value), [resweep-rulings.md](resweep-rulings.md) (rulings C4 and C7 of
 2026-11-28, written in here). Replaces section 1 of
-[provenance-enrichment-vocabulary.md](../provenance-enrichment-vocabulary.md).
+[provenance-enrichment-vocabulary.md](../../archive/provenance-enrichment-vocabulary.md).
 
 **Status:** draft. Two levels, as ruled 2026-11-14. Five classes: the
 class `inferred` was dropped 2026-11-16 (it is an

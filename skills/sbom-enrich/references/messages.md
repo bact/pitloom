@@ -50,11 +50,12 @@ each `<name>` (the values pages say what each is), after at most one prefix from
 the table of prefixes.
 
 - [AI models](messages-models.md): `lfs-pointer`, `lfs-pointer-malformed`,
-  `lfs-pointer/shipped`, `library-missing`, `library-unusable`,
-  `library-unusable/hatchling`, `model-ambiguous`, `model-ambiguous/over-cap`,
+  `lfs-pointer/shipped`, `model-ambiguous`, `model-ambiguous/over-cap`,
   `model-unreadable`, `model-wrong-format`, `reader-unsafe`,
   `reader-unsafe/remote`, `usage-unparseable`, `usage-unparseable/mention`,
   `usage-unusable`
+- [Libraries](messages-libraries.md): `library-missing`, `library-unusable`,
+  `library-unusable/hatchling`
 - [Model fields](messages-model-fields.md): `hyperparameter-conflict`,
   `model-field-conflict`, `model-field-conflict/base-model-path`,
   `model-field-conflict/base-model-spelling`,
@@ -100,9 +101,9 @@ the table of prefixes.
   `source-date-epoch-invalid`
 - [Project metadata](messages-metadata.md): `installed-metadata-ambiguous`,
   `installed-metadata-ambiguous/package`, `installed-metadata-unusable`,
-  `installed-metadata-unusable/package`, `metadata-conflict`,
-  `metadata-invalid`, `metadata-invalid/kept`, `metadata-malformed`,
-  `project-name-missing`, `project-version-missing`
+  `installed-metadata-unusable/name`, `installed-metadata-unusable/package`,
+  `metadata-conflict`, `metadata-invalid`, `metadata-invalid/kept`,
+  `metadata-malformed`, `project-name-missing`, `project-version-missing`
 - [Dynamic project fields](messages-dynamic-fields.md):
   `dynamic-field-needs-build`, `dynamic-field-unusable`
 - [Metadata with no effect](messages-metadata-no-effect.md):
@@ -113,7 +114,7 @@ the table of prefixes.
   `project-unreadable`
 - [File discovery](messages-file-discovery.md): `dir-unlistable`,
   `file-discovery-conflict`, `file-discovery-needs-build`,
-  `file-discovery-unusable`
+  `file-discovery-unsafe`, `file-discovery-unusable`
 - [Builds and temporary directories](messages-build.md): `build-code-unsafe`,
   `build-failed`, `build-processes-unsafe`, `build-timeout`, `file-unwritable`,
   `file-unwritable/mode`, `hook-no-effect`, `interrupted`, `temp-dir-unusable`,
@@ -134,11 +135,11 @@ the table of prefixes.
   `lock-file-malformed`, `lock-file-unusable`, `lock-file-wrong-format`
 - [Dependencies](messages-dependencies.md): `dependency-name-ambiguous`,
   `dependency-pin-conflict`, `dependency-pin-conflict/marker`,
-  `dependency-pin-conflict/placeholder`, `environment-ambiguous`,
-  `environment-unreadable`, `environment-unreadable/no-python`,
-  `environment-unreadable/package`, `environment-unreadable/search-path`,
-  `extra-gate-ambiguous`, `extra-gate-unusable`, `requirement-invalid`,
-  `requirement-unusable`
+  `dependency-pin-conflict/not-locked`, `dependency-pin-conflict/placeholder`,
+  `environment-ambiguous`, `environment-unreadable`,
+  `environment-unreadable/no-python`, `environment-unreadable/package`,
+  `environment-unreadable/search-path`, `extra-gate-ambiguous`,
+  `extra-gate-unusable`, `requirement-invalid`, `requirement-unusable`
 - [PyPI](messages-pypi.md): `digest-invalid`, `file-ambiguous`,
   `pypi-response-invalid`, `pypi-url-invalid`, `pypi-url-unusable`,
   `release-file-not-found`, `release-file-not-found/compatible-wheel`,
@@ -177,13 +178,13 @@ the table of prefixes.
   `license-ambiguous/custom-text`, `license-ambiguous/family`,
   `license-ambiguous/near-miss`, `license-ambiguous/notice`,
   `license-ambiguous/several-texts`, `license-ambiguous/tie`,
-  `license-db-missing`, `license-db-unusable`, `license-lfs-pointer`,
-  `license-record-invalid`, `license-relationship-invalid`
+  `license-lfs-pointer`, `license-record-invalid`,
+  `license-relationship-invalid`, `license-unreadable`
 - [Licence conflicts](messages-licence-conflicts.md): `license-conflict`,
-  `license-conflict/license-file`
-- [Licence expressions](messages-licence-expressions.md):
-  `license-expression-invalid`, `license-expression-invalid/resolved`,
-  `license-expression-malformed`
+  `license-conflict/fragment`, `license-conflict/license-file`
+- [Licence expressions](messages-licence-expressions.md): `license-db-missing`,
+  `license-db-unusable`, `license-expression-invalid`,
+  `license-expression-invalid/resolved`, `license-expression-malformed`
 - [SBOM fragments](messages-fragments.md): `datetime-missing`,
   `fragment-digest-invalid`, `fragment-invalid`,
   `fragment-invalid/claim-string`, `fragment-invalid/provenance`,
@@ -198,9 +199,10 @@ the table of prefixes.
   `relationship-conflict`
 - [Wheels](messages-wheels.md): `archive-member-conflict`,
   `archive-member-invalid`, `archive-member-unsafe`, `dist-info-ambiguous`,
-  `dist-info-conflict`, `dist-info-missing`, `wheel-invalid`,
-  `wheel-name-conflict`, `wheel-name-conflict/sdist`, `wheel-unreadable`,
-  `wheel-unusable`, `wheel-unusable/signed`
+  `dist-info-conflict`, `dist-info-missing`, `sdist-unreadable`,
+  `sdist-unreadable/no-end`, `wheel-invalid`, `wheel-name-conflict`,
+  `wheel-name-conflict/sdist`, `wheel-unreadable`, `wheel-unusable`,
+  `wheel-unusable/signed`
 - [Embedded SBOMs](messages-wheel-sboms.md): `datetime-not-recordable`,
   `sbom-name-conflict`, `wheel-sbom-ambiguous`, `wheel-sbom-conflict`,
   `wheel-sbom-conflict/held`, `wheel-sbom-missing`, `wheel-sbom-unusable`,
@@ -223,6 +225,7 @@ A line may start with one prefix before its text:
 | `Build: <text>` | WARNING, INFO | --allow-build: the build and its temporary directories |
 | `Hugging Face source: <text>` | WARNING | a Hugging Face model fetch, its temporary directory |
 | `PyPI source: <text>` | WARNING | a PyPI URL download, its temporary directory |
+| `File discovery: <text>` | WARNING | the process that lists a project's files, its temporary directory, a termination signal while it runs |
 | `PDM file discovery: <text>` | WARNING | the file discovery of a PDM project, its temporary build directory, a termination signal while it is made |
 | `AI model scan: <text>` | WARNING | the AI model scan of a wheel, its temporary copy |
 | `Pitloom build hook: <text>` | WARNING, INFO | the Hatchling build hook, its own warnings and notes |

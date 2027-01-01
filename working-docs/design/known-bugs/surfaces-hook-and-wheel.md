@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-28
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -15,7 +15,8 @@ rules for adding an entry), [roadmap.md](../roadmap.md),
 The surfaces (CLI, GitHub Action, library, Hatchling hook) and wheel handling:
 options, output paths, signals and platform differences. Entries are ranked by
 priority tier, then by size tag; see the severity scale in the index. Open
-entries come first; fixed entries stay in the last section for history.
+entries come first; those
+fixed for the release in progress are in the last section.
 
 ## Open
 
@@ -45,56 +46,44 @@ entries come first; fixed entries stay in the last section for history.
 
 ### Found in review rounds, not yet prioritised
 
-- [ ] **A listing that finds no file is not said (S).** A setuptools project
-  with no package folder gives an SBOM of 0 files and no line about it; 0.25.2
-  too, but where importing its `attr` version failed. Say it with a
-  `WARNING:`, for every backend. For 0.26.1.
-  *Found 2026-12-30, release sweep of 0.26.0.*
-- [ ] **Code run while the files are listed writes to stdout (S).** With
-  `--allow-build -o -`, a PDM project with `run-setuptools = true` puts
-  setuptools' `running build` lines before the SBOM, which is then no JSON; so
-  does 0.25.2. Send stdout to stderr around the listing. For 0.26.1.
-  *Found 2026-12-30, pre-release docs sweep.*
+- [ ] **The refusal of `sbom-basename = "a<b"` says "must be a file name, not a
+  path" (S).** It is no path; the line should name the character. *Left of #784;
+  run 2027-01-01.*
 - [ ] **A `site-packages` folder that cannot be listed is not said (S).** The
   dependencies installed in it have no version, licence or author in the SBOM,
   as if not installed (`importlib.metadata` skips the folder), and no line says
   why. Fix: list each folder of `sys.path` once and say a refusal
-  (`dir-unlistable`). *Found 2026-12-25, review of #000.*
+  (`dir-unlistable`). *Found 2026-12-25, review of #963.*
 - [ ] **A `setup.cfg` section written `[metadata.]` is not read (low).**
   setuptools reads it as `[metadata]`; Pitloom's metadata reader does not, so a
   `version = 1.5` there is not in the SBOM, with no line. The file list does
   follow setuptools. *Found 2026-12-29, probe.*
-- [ ] **PDM's `[dynamic-field-needs-build]` line says "version not recorded"
-  where another source gives the version (low, 0.26.1).** An unpacked sdist
-  with `[tool.pdm.version] source = "call"` and a `PKG-INFO` of version 3.3:
-  the line is said, and the SBOM has 3.3. Say it as `VERSION_LINE` is, once no source gave one.
-  *Found 2026-12-29, review.*
 - [ ] **A PDM project's package folder that cannot be listed under `src` gives
   an empty file list without a line (S).** pdm-backend finds no package there
   and lists nothing. Fix: as for Hatchling, give the places it looks in to
-  `note_refused` (`_models_wheel_pdm.py`). *Found 2026-12-25, review of #000.*
+  `note_refused` (`_models_wheel_pdm.py`). *Found 2026-12-25, review of #963.*
 - [ ] **PDM `includes` under a folder that cannot be opened lists nothing
   without a line (S).** `pdm-backend` globs each pattern of
   `[tool.pdm.build] includes`, and `glob` passes over a refused `src`. Fix: as
-  above. *Found 2026-12-26, review of #000.*
+  above. *Found 2026-12-26, review of #963.*
 - [ ] **setuptools `package-data` in a subfolder that can be listed but not
   searched is left out without a line (S).** Each match of the glob is asked for
   with `os.path.isfile()`, which answers `False` there, and no listing fails.
   Fix: give the matches to `note_refused` (`_models_wheel_setuptools.py`).
-  *Found 2026-12-26, review of #000.*
+  *Found 2026-12-26, review of #963.*
 - [ ] **A Poetry project whose `src` cannot be opened is said to have no package
   on Python 3.14 (S).** `Path.is_dir()` answers `False` there, so the line says
-  "not found", not the refusal. *Found 2026-12-26, review of #000.*
+  "not found", not the refusal. *Found 2026-12-26, review of #963.*
 - [ ] **`loom env` leaves out a package installed in a ZIP archive without a
   line (S).** `pipdeptree` (4.2.23) does not list one, damaged or not. *Found
-  2026-12-26, review of #000.*
+  2026-12-26, review of #963.*
 - [ ] **A damaged `METADATA` in a ZIP archive on `PYTHONPATH` ends every command
   at import (S).** `rdflib` asks `importlib.metadata` for every entry point
-  before Pitloom starts. *Found 2026-12-26, review of #000.*
+  before Pitloom starts. *Found 2026-12-26, review of #963.*
 - [ ] **A dependency whose own finder cannot say where its files are has no
   licence from them, without a line (S).** `installed_files`
   (`core_metadata_text.py`) takes each file as not there. *Found 2026-12-26,
-  review of #000.*
+  review of #963.*
 - [ ] **`verify-wheel` compares no file hash (S).** `embed-wheel --sbom` warns
   when the SBOM lists a file of the wheel with another SHA-256 or SHA-512
   (`wheel-sbom-conflict`); `verify-wheel` on the same wheel later prints
@@ -110,8 +99,10 @@ entries come first; fixed entries stay in the last section for history.
 - [ ] **A file name with a newline splits the relayed validator text (low).**
   `validate-wheel` and `fragment validate` relay spdx3-validate's text line by
   line, so a name `a\nERROR: x` inside a finding gives a second relayed line
-  holding `ERROR:`. The coded `FILE=` line stays escaped on one line. Same on
-  main (found with catalogue PR 16, stderr sweep).
+  holding `ERROR:`. The coded `FILE=` line stays escaped on one line. Each relayed
+  line keeps its `ERROR: spdx3-validate: ` start, so none reads as Pitloom's or
+  as a workflow command (a test holds it); SHACL text has line breaks of its
+  own, so the two cannot be told apart (found with catalogue PR 16, stderr sweep).
 - [ ] **Relayed SHACL text loses its tab indentation (low).** The nested
   "Source Shape" block is flattened to `spdx3-validate: sh:maxCount 1 ;`
   (main showed a literal `\t`). Keep a leading-space count if it matters to
@@ -130,10 +121,12 @@ entries come first; fixed entries stay in the last section for history.
   or `Version` that is there but not UTF-8.
 - [ ] **A wheel without a `Name` takes the SBOM of a project called `unknown`
   as its own (low).** With the same version, the embed removes it.
-- [ ] **Uncoded leftovers of the wheel family (final sweep).**
-  `--sbom-basename 'x.spdx3.json'` warning (`core/file_names.py`), raw
-  `[Errno 2]` for an unwritable `-o`, `report_error_line` (`utils.py`), and
-  `FILE=` values holding a space are not quoted.
+- [ ] **Uncoded leftovers of the wheel family (final sweep).** `--sbom-basename
+  'x.spdx3.json'` warning (`core/file_names.py`), raw `[Errno 2]` for an
+  unwritable `-o`, `report_error_line` (`utils.py`), and `FILE=` values holding
+  a space are not quoted. Left: `report_error_line` and the `FILE=` values. The
+  base name (`sbom-name-invalid`) and an unwritable `-o` (`file-unwritable`)
+  have codes. *Rechecked 2027-01-01, run.*
 - [ ] **A byte order mark in a wheel's embedded SBOM or an ID registry file
   loads silently (low).** `embed-wheel --sbom` and `loom id import` of an
   SBOM say `json-malformed/bom`; `verify-wheel`, `validate-wheel`,
@@ -193,12 +186,14 @@ entries come first; fixed entries stay in the last section for history.
   `generate_wheel_sbom(w, creation_metadata=5)` is `AttributeError`,
   `pitloom_config=5` or `"x"` `TypeError: replace() ...` (`generate()`:
   `AttributeError`); `generate_model_sbom(pitloom_config={})` is accepted
-  silently. Check them as `loom.run` does (`check_sdk_arguments`).
-  *Rechecked 2026-12-10 on `main`: still open, run for the wheel generator
+  silently. Check them as `loom.run` does (`check_sdk_arguments`). *Rechecked
+  2026-12-10 on `main`: still open, run for the wheel generator
   (`creation_metadata=5`: `AttributeError ... 'creators'`; `pitloom_config=5`
-  and `"x"`: `TypeError: replace() should be called on dataclass
-  instances`); the `generate_model_sbom` case was not re-run (a model file
-  that is not a model gives `model-wrong-format` first).*
+  and `"x"`: `TypeError: replace() should be called on dataclass instances`);
+  the `generate_model_sbom` case was not re-run (a model file that is not a
+  model gives `model-wrong-format` first).*
+  `generate_model_sbom(pitloom_config={})` is now an `AttributeError`.
+  *Rechecked 2027-01-01, run.*
 - [ ] **`creation_metadata=` replaces the whole creation block (S).** Found
   in the 0.25.0 pre-release review (LIB-11). A library call passing only a
   date loses the project's `[[tool.pitloom.creator]]`
@@ -231,13 +226,6 @@ entries come first; fixed entries stay in the last section for history.
   a wheel at `dist[1]/x.whl` is embedded while the Action warns `matches 0
   wheels` and sets no `sbom-path`. Read the count from loom's stdout.
   *Rechecked 2026-12-10 on `main`: still open, read (`action.yml:369,613`).*
-- [ ] **The Action's annotation escape is quadratic on bash 3.2 (S).** Found
-  in the 0.25.0 pre-release review (ACT-2). `line=${line//'%'/%25}`
-  (`action.yml:571`) took 18.5 s on one URL of 10,000 `%`; credential lines
-  print whole URLs. Escape with one `sed` or Python pass per stream.
-  *Rechecked 2026-12-10 on `main`: still open, read (`action.yml:571`; the
-  same `${x//'%'/%25}` form is at `scripts/action/url-credentials.sh:55`);
-  the 18.5 s timing was not re-run.*
 - [ ] **Empty library arguments, the leftovers (S).** Found in the 0.25.0
   pre-release review (deferred). `read_wheel("")` gives
   `target-wrong-format FILE=.` where the other readers give
@@ -253,7 +241,7 @@ entries come first; fixed entries stay in the last section for history.
   options (`assemble/_generators_pypi.py:300`). `generate_wheel_sbom("")`
   does give `input-not-found`.*
 
-- **A package hash over a part, nothing said** (found 2026-12-25): two ways a
+- [ ] **A package hash over a part, nothing said.** Two ways a
   directory's files are missed with no line and no source outcome. (1) A
   directory outside the project that a setting of a local project names
   (Hatchling `force-include {"../lib" = "lib"}`, setuptools `package-dir`)
@@ -261,6 +249,7 @@ entries come first; fixed entries stay in the last section for history.
   directory out of the project. (2) setuptools `package-data` with a directory
   that can be listed but not searched (mode 444): setuptools drops the files
   its `isfile` cannot stat. The other backends report them.
+  *Found 2026-12-25.*
 - [ ] **Damaged installed metadata that is still read short, unsaid (S).**
   Found in the third review of #933, each the same or milder on `main` before it:
   a byte that is not UTF-8, or a 300-character name, in the `SOURCES.txt` of an
@@ -272,7 +261,10 @@ entries come first; fixed entries stay in the last section for history.
 - [ ] **A `RECORD` or `METADATA` the system refuses is not said for a project's
   dependency (V).** Also a directory, a dangling link or an empty file, and a
   `RECORD` behind a byte-order mark: the licence or version is lost, no line.
-  `importlib.metadata` hides the error.
+  `importlib.metadata` hides the error. A `METADATA` that is a directory, a
+  dangling link or empty has a `WARNING:`
+  (`installed-metadata-unusable/package`); a `RECORD` that is a directory or a
+  dangling link has none. *Rechecked 2027-01-01, run.*
 - [ ] **A `.dist-info` or `.egg-info` that is a link to itself gives two lines
   (V)**: no header, and a `RECORD` not read in full.
 - [ ] **`loom env` can say one damaged name twice (V).** When the headers have
@@ -280,8 +272,21 @@ entries come first; fixed entries stay in the last section for history.
   also holds a control character: Pitloom's key then differs from pipdeptree's.
 - [ ] **A NUL in a version is stated by `wheel`, `sdist` and `project` (V).**
   `Version: 1.0\0` is `1.0\0` in their SBOM; `loom env` states none, with a
-  `WARNING:`. Fix: read a NUL in a name or version as U+FFFD is.
-  *Found 2026-12-25, third review of #933.*
+  `WARNING:`. Fix: read a NUL in a name or version as U+FFFD is. *Found
+  2026-12-25, third review of #933.* Since 0.26.1 `loom wheel` writes it as
+  `\u0000`, with a `text-unsafe` `WARNING:`. *Rechecked 2027-01-01, run.*
+- [ ] **Stopping a run on Windows is rougher than elsewhere (S, low).** A
+  child process shares the console, so Ctrl-C may show its traceback; a Git
+  working directory removed right after a kill may stay behind empty; a parent
+  with no console may see one flash. *Found 2026-12-31, read from the code,
+  not tried on Windows.*
+
+- [ ] **A file that a build hook lists from a temporary directory can be
+  missing (S, 0.26.2).** With `--allow-build`, a directory removed as the
+  listing process ends takes its files with it: each is warned of
+  (`file-unreadable`) and not in the SBOM, and the package has no hash. Fix:
+  keep the process until its files are read, or have it hash them.
+  *Found 2026-12-31.*
 
 ### Leads to verify
 
@@ -298,58 +303,49 @@ Seen in past sessions, not reproduced on current `main`:
 
 ## Fixed
 
-Kept for history, with the PR. A fixed entry moves to
-[roadmap-completed.md](../../implementation/roadmap-completed.md) once its
-release ships.
+Fixed for the release in progress, with the PR. Those of a release that is out are
+in [roadmap-completed-bugs.md](../../implementation/roadmap-completed-bugs.md).
 
 ### Fixed, P0: in 0.21.0
 
-- [x] **One default SBOM file name on every surface (S-M), built in #334** with
-  one helper; the character rule differs from the PEP 427 escaping decided here.
-  Original entry: `loom
-  project` writes `Foo.Bar-Baz-1.0+local.spdx3.json` unescaped; the
-  Hatchling hook uses the raw name; embed's escaper skips `*?"<>|`.
-  Decided: PEP 427 escaping everywhere, its own PR.
-
-### Fixed, P3: after 0.20.0
-
-- [x] **Library docs never say `output_path="-"` means stdout (S).** Fixed
-  by #616: `docs/python-api.md` says it, and
-  `tests/test_library_stdout_output.py` pins it for `generate`, the model,
-  project and merge generators, `"-"` and `Path("-")`. (#288 review.)
-- [x] **`--help` choice order changes per run (S).** Fixed (06d7cc45): `cli/parser.py`
-  passes `choices=sorted(VALID_CONTENT_TYPE_METHODS)` and
-  `sorted(VALID_CREATOR_TYPES)`. (Was: a frozenset in hash order.)
-- [x] **`loom.run` never calls `configure_logging()` (S).** Fixed by
-  registry v3 (PR #305): `loom.Run` configures logging first, so its messages
-  carry their `WARNING:`/`INFO:` tag. The `loom: ...` sub-prefix (against
-  `ID registry: ...` elsewhere) is kept on purpose, and the example's
-  committed registry is regenerated by its pipeline script.
-- [x] **`-v` logs `OUTPUT_PATH=-` for both "no copy" and "copy to stdout"
-  (S).** Fixed by #429: `wheel --embed -v` leaves the key out when no copy is
-  written; `-o -` still logs `OUTPUT_PATH=-`. (Was: `wheel --embed -v` (no
-  `-o`) and `wheel --embed -v -o -` printed the same line (#288 review).)
+In
+[roadmap-completed-bugs.md](../../implementation/roadmap-completed-bugs.md#cli-action-hook-and-wheel).
 
 ### Fixed, Found in review rounds, not yet prioritised
 
-- [x] **`embed-wheel --sbom FILE` stores another format under a `.spdx3.json`
-  name (S).** Fixed in 0.26.0: CycloneDX JSON is stored as `.cdx.json`, SPDX 2
-  JSON as `.spdx.json` (`pitloom._sbom_document.embedded_extension`); any other
-  JSON object keeps `.spdx3.json`. *Found 2026-10-28, 0.21.0 release review.*
-- [x] **A broken SBOM in a wheel passes both checks (S).** Fixed in 0.26.0:
-  `verify-wheel` and `validate-wheel` fail a `.spdx3.json` that is not a JSON
-  object (`json-malformed`); an SPDX 3 document with no `@graph`, or a broken
-  one, is validated, not skipped. *Found 2026-12-25, fresh read of the skills.*
-- [x] **`embed-wheel --sbom` takes an SBOM of other source in silence (S).**
-  Fixed in 0.26.0: a listed file hash that is not the wheel's is one
-  `WARNING:` (`wheel-sbom-conflict`), the SBOM is embedded.
-  *Found 2026-12-25, fresh read of the skills.*
-- [x] **`embed-wheel --sbom FILE` embeds a file it cannot parse or read as SPDX 3
-  (S).** Fixed in 0.22.0 (#374): `pitloom._sbom_format.refuse_unusable_given_sbom`
-  refuses invalid JSON, a non-object and a `.spdx3.json` that is not SPDX 3
-  before the wheel is written. Malformed JSON named `x.spdx3.json` was
-  embedded with a skip `WARNING:` (exit 0), where `fragment validate` says
-  `ERROR: Invalid JSON`; a CycloneDX file named `.spdx3.json` is now refused
-  too. Parse failure of a
-  file the user named should be an error before the wheel is written.
-  *Found 2026-10-28, 0.21.0 release review.*
+- [x] **A finding of `loom fragment validate A B ...` or `loom validate-wheel
+  A B ...` could describe a blank node of another file (S, 0.26.2).** Fixed by
+  #1073: each document, and the merged graph, is checked with blank node labels
+  of its own, and a finding shows the labels as stated. The verdicts were right.
+  Cause: a cache in pySHACL 0.40.2, for which RDFLib/pySHACL#359 is open; see
+  [faster-spdx3-validation.md](../faster-spdx3-validation.md). *Found
+  2027-01-01.*
+- [x] **The Action's annotation escape could be slow on bash 3.2 (S).** Fixed by
+  #1057: `sed` escapes `%` in the pipeline. `scripts/action/url-credentials.sh`
+  escapes only the workflow author's own values, in the shell.
+
+- [x] **A PDM version from version control that gets no answer is asked twice
+  (S).** Fixed by #1057: what the first resolution gave is kept for the run.
+  *Found 2026-12-31, review.*
+
+- [x] **Code run while the files are listed writes to stdout (S).** Fixed by
+  #1056: in the process that lists them, in Pitloom's own where that one does not
+  start, and where a PDM version loads `pdm_build.py`, the descriptor of stdout
+  is that of stderr. The hook is as it was: its build owns stdout. (Was: with
+  `--allow-build -o -`, a PDM project with `run-setuptools = true` put
+  setuptools' `running build` lines before the SBOM, which was then no JSON.)
+  *Found 2026-12-30, pre-release docs sweep.*
+- [x] **A listing that finds no file is not said (S).** Fixed by #1056: one
+  `file-discovery-unusable` line, `no file found by reading the project;
+  its build may add some`, for every backend and the hook; not after a
+  discoverer's own failure line, nor for a list that was not read or whose files
+  are outside a clone. (Was: a setuptools project with no package
+  folder gave an SBOM of 0 files and no line about it.)
+  *Found 2026-12-30, release sweep of 0.26.0.*
+- [x] **PDM's `[dynamic-field-needs-build]` line says "version not recorded"
+  where another source gives the version (low).** Fixed in 0.26.1 (#1032): said
+  when the SBOM is made, as `VERSION_LINE` is. *Found 2026-12-29, review.*
+- [x] **The member names and tar headers of an archive had no limit (S).** Fixed
+  in 0.26.1 (#1054): see
+  [archive-member-names.md](../../implementation/archive-member-names.md).
+  *Found 2026-12-31, review.*

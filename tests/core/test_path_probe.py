@@ -16,7 +16,12 @@ from pathlib import Path
 
 import pytest
 
-from pitloom.core.path_probe import entry_is, is_missing_errno, is_regular_file
+from pitloom.core.path_probe import (
+    entry_is,
+    is_missing_errno,
+    is_regular_file,
+    is_special_file,
+)
 from tests._unreadable import ALL_MODES, STAT_MODES, deny
 
 
@@ -125,3 +130,13 @@ def test_an_entry_that_leads_nowhere_is_no_file(
             entry_is(ask, follow_symlinks=True)
     else:
         assert entry_is(ask, follow_symlinks=True) is answer
+
+
+def test_a_special_file_is_neither_file_directory_nor_missing(tmp_path: Path) -> None:
+    (tmp_path / "f").write_bytes(b"")
+    paths = [tmp_path, tmp_path / "f", tmp_path / "f" / "x", tmp_path / "a\0b"]
+    assert not any(map(is_special_file, paths))
+    if hasattr(os, "mkfifo"):
+        os.mkfifo(tmp_path / "p")  # pylint: disable=no-member
+        assert is_special_file(tmp_path / "p")
+        assert is_special_file(os.devnull)

@@ -16,16 +16,18 @@ from __future__ import annotations
 
 import ast
 from pathlib import Path
-from typing import Any
+from typing import Any, Final
 
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.pep440 import parse_version
-from pitloom.extract.project.setuptools_py import iter_setup_calls
+from pitloom.extract.project.setup_calls import setup_calls
 from pitloom.extract.python_parse import parse_source
 
 __all__ = [
     "dynamic_version_source",
+    "HATCH_DEFAULT_PATTERN",
     "has_scm_table",
+    "hatch_own_pattern",
     "poetry_plugin_enabled",
     "poetry_version_is_stand_in",
     "pyproject_version_setting",
@@ -59,6 +61,22 @@ def has_scm_table(data: dict[str, object]) -> bool:
     return _scm_table(data) is not None
 
 
+#: Hatchling's own ``pattern`` (``hatchling.version.core.DEFAULT_PATTERN``).
+HATCH_DEFAULT_PATTERN: Final = (
+    r'(?i)^(__version__|VERSION) *= *([\'"])v?(?P<version>.+?)\2'
+)
+
+
+def hatch_own_pattern(data: dict[str, object]) -> bool:
+    """Whether the ``[tool.hatch.version]`` of *data* has a ``pattern`` other
+    than Hatchling's: a regular expression the project wrote, not run."""
+    table = table_at(data, "tool", "hatch", "version")
+    pattern = table.get("pattern")
+    own = bool(pattern) and pattern is not True
+    regex = table.get("source", "regex") == "regex"
+    return regex and own and pattern != HATCH_DEFAULT_PATTERN
+
+
 def poetry_plugin_enabled(data: dict[str, object]) -> bool:
     """Whether ``poetry-dynamic-versioning`` is enabled in *data*, a parsed
     ``pyproject.toml``, by the plugin's own test: any value true to Python,
@@ -87,11 +105,12 @@ def pyproject_version_setting(data: dict[str, object], backend: str | None) -> s
     (:func:`~pitloom.extract.project.setuptools.detect_build_backend`), that
     gives the version; the build backend itself where none is stated."""
     if backend == "hatchling":
-        source = table_at(data, "tool", "hatch", "version").get("source")
-        if isinstance(source, str) and source:
-            return f"[tool.hatch.version] source {source}"
-        if table_at(data, "tool", "hatch", "version"):
-            return "[tool.hatch.version]"
+        table = table_at(data, "tool", "hatch", "version")
+        source = table.get("source")
+        given = f" source {source}" if isinstance(source, str) and source else ""
+        if table:
+            own = " pattern" if hatch_own_pattern(data) else given
+            return f"[tool.hatch.version]{own}"
     if backend == "setuptools":
         if "version" in table_at(data, "tool", "setuptools", "dynamic"):
             return "tool.setuptools.dynamic.version"
@@ -104,17 +123,17 @@ def pyproject_version_setting(data: dict[str, object], backend: str | None) -> s
 
 
 def _uses_scm_keyword(setup_py: Path) -> bool:
-    """Whether the ``setup()`` call of *setup_py* turns setuptools-scm on;
+    """Whether a ``setup()`` call of *setup_py* turns setuptools-scm on;
     one that cannot be parsed was said by its reader."""
     try:
         tree = parse_source(setup_py.read_bytes(), "setup.py")
     except (OSError, SyntaxError, ValueError, RecursionError, MemoryError) as exc:
         reraise_internal(exc)
         return False
-    call = next(iter_setup_calls(tree), None)
-    return call is not None and any(
+    return any(
         keyword.arg == "use_scm_version"
         and not (isinstance(keyword.value, ast.Constant) and not keyword.value.value)
+        for call in setup_calls(tree)
         for keyword in call.keywords
     )
 

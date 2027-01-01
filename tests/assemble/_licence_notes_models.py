@@ -25,9 +25,10 @@ import pytest
 
 from pitloom import loom
 from pitloom.assemble import generate_model_sbom, generate_project_sbom
+from pitloom.extract.remote._hub_licence import licence_file_names
 from tests._author_routes import CREATED
 from tests._license_graph import license_targets
-from tests._root_licence import APACHE_TEXT, MIT_TEXT, graph_of_sbom, said
+from tests._root_licence import graph_of_sbom, said
 from tests.assemble._licence_notes_projects import Case
 from tests.extract.ai_model.gguf_builders import gguf_file, text_kv
 from tests.extract.remote.hf_patches._hf_patches_base import patch_hub_fetch
@@ -62,7 +63,7 @@ def _hub(
         path.write_bytes(data)
         return path
 
-    info = {"author": "acme", "sha": commit, "license_files": list(files)}
+    info = {"author": "acme", "sha": commit, "license_files": licence_file_names(files)}
     with (
         patch(f"{_HUB}._load_model_info", autospec=True, return_value=info),
         patch(f"{_HUB}._load_model_card", autospec=True, return_value=("", card)),
@@ -98,23 +99,6 @@ def _local(model: Path, *, enrich: bool = False) -> list[str]:
     return _licences(graph_of_sbom(sbom), "ai_AIPackage")
 
 
-def _hub_files(tmp: Path) -> None:
-    both = APACHE_TEXT + b"\n\n" + MIT_TEXT
-    cases: list[tuple[dict[str, Any], dict[str, bytes], list[str]]] = [
-        ({}, {"LICENSE": APACHE_TEXT, "COPYING": MIT_TEXT}, ["Apache-2.0"]),
-        ({}, {"LICENSE": b"Ask us.\n", "COPYING": MIT_TEXT}, ["MIT"]),
-        ({}, {"LICENSE": both, "COPYING": MIT_TEXT}, []),
-        ({"license": "other"}, {"LICENSE": MIT_TEXT}, ["MIT"]),
-        ({"license": "apache-2.0"}, {"LICENSE": MIT_TEXT}, ["Apache-2.0"]),
-    ]
-    for number, (card, files, declared) in enumerate(cases):
-        graph = _hub_graph(tmp / str(number), card, files)
-        assert _licences(graph, "ai_AIPackage") == declared, number
-    model = _safetensors(tmp / "local")
-    (model.parent / "LICENSE").write_bytes(MIT_TEXT)
-    assert _local(model) == _local(model, enrich=True) == []
-
-
 def _model_card(tmp: Path) -> None:
     graph = _hub_graph(tmp / "h", {"license": ["other", "mit", "unknown"]})
     assert _licences(graph, "ai_AIPackage") == ["MIT"]
@@ -125,6 +109,23 @@ def _model_card(tmp: Path) -> None:
     _safetensors(tmp / "m", {"license": "MIT"})
     assert _local(model) == ["MIT"]
     assert sorted(_local(model, enrich=True)) == ["Apache-2.0", "MIT"]
+
+
+def _model_license_name(tmp: Path) -> None:
+    named = {"license_name": "Acme", "license_link": "LICENSE.md"}
+    page = "https://www.apache.org/licenses/LICENSE-2.0"
+    spdx = {"license_name": "apache-2.0", "license_link": page}
+    other = {"license_name": "isc", "license_link": page}
+    cases: list[tuple[object, dict[str, str], list[str]]] = [
+        (["mit", "other"], named, ["MIT", "Acme (LICENSE.md)"]),
+        (["mit", "other"], spdx, ["MIT", "Apache-2.0"]),
+        (["mit", "other"], other, ["MIT", f"isc ({page})"]),
+        (["mit", "unknown"], named, ["MIT"]),
+        ("other", named, ["other"]),
+    ]
+    for number, (stated, keys, declared) in enumerate(cases):
+        graph = _hub_graph(tmp / str(number), {"license": stated, **keys})
+        assert sorted(_licences(graph, "ai_AIPackage")) == sorted(declared), number
 
 
 def _run_loom(tmp: Path, **arguments: Any) -> list[dict[str, Any]]:
@@ -226,17 +227,19 @@ def _safetensors_key(tmp: Path) -> None:
 
 
 CASES: Final[dict[str, Case]] = {
-    "huggingface-licence-files": (
-        "read on the Hub, not in a local folder, when the model card names no "
-        "licence; the first file, in this order, whose licence is recognised. A "
-        "file that holds the texts of several licences ends the search with none",
-        _hub_files,
-    ),
     "huggingface-model-card": (
         "read on the Hub; in a local folder with `--enrich`, declared beside "
         "the licence of the model file where the two differ. An item that names none "
-        "(`other`, `unknown`) is left out beside one that does",
+        "(`other`, `unknown`) is left out beside one that does, but for an `other` "
+        "that `license_name` names",
         _model_card,
+    ),
+    "huggingface-model-license-name": (
+        "read when the list of licences has an `other` beside a licence, in a card "
+        "read as above: the name with the link (`Acme (LICENSE.md)`), or the name "
+        "alone when it is an SPDX licence that the link does not contradict; an "
+        "`other` alone stays as it is",
+        _model_license_name,
     ),
     "huggingface-dataset-card": (
         "read for a dataset that a Hub model lists, and for a dataset directory "

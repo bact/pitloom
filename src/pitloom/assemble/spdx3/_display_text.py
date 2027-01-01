@@ -54,6 +54,7 @@ __all__ = [
     "STATEMENT",
     "StatementEscapes",
     "escape_element_display_text",
+    "escape_package_version",
     "escaped_properties",
 ]
 
@@ -141,6 +142,13 @@ _FIELDS: tuple[tuple[str, _Escape, bool], ...] = (
     ("security_vectorString", _text, False),
     ("security_vexVersion", _text, False),
     ("security_locator", _iri, False),
+)
+
+#: The fields of a ``software_Package`` escaped: what its version is
+#: written in. Its other text is as its source states it.
+_VERSION_FIELDS: tuple[tuple[str, _Escape, bool], ...] = (
+    ("software_packageUrl", _iri, False),
+    ("software_packageVersion", _text, False),
 )
 
 _KEY_VALUE: tuple[tuple[str, _Escape, bool], ...] = (
@@ -235,6 +243,17 @@ def escape_held_display_text(element: spdx3.SHACLObject) -> list[str]:
         if _escape_fields(getattr(element, prop, None), fields):
             changed.append(prop)
     return changed
+
+
+def escape_package_version(package: spdx3.software_Package) -> list[str]:
+    """Escape the invisible and bidi controls in *package*'s version and
+    in the PURL that holds it, in place; return the names of the
+    properties changed."""
+    return [
+        prop
+        for prop, escape, is_list in _VERSION_FIELDS
+        if _escape_field(package, prop, escape, is_list)
+    ]
 
 
 def escape_element_display_text(element: spdx3.Element) -> list[str]:

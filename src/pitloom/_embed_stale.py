@@ -21,6 +21,7 @@ from pitloom._sbom_document import parsed_sbom
 from pitloom._sbom_format import extract_spdx3_subject_identity
 from pitloom._wheel_sbom_location import read_wheel_member, read_wheel_name_version
 from pitloom.core.document import UNKNOWN_NAME, stated_name
+from pitloom.core.file_names import sbom_name_key
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.pep440 import parse_version
 from pitloom.core.placeholder_words import stated_version
@@ -62,12 +63,12 @@ _EXTENSIONS = (SPDX3_JSONLD_EXTENSION, ".cdx.json", ".spdx.json")
 
 
 def _stem(name: str) -> str | None:
-    """*name* in lowercase without the extension of an SBOM's format; ``None``
-    if it has none."""
+    """*name* without the extension of an SBOM's format, as
+    :func:`~pitloom.core.file_names.sbom_name_key`; ``None`` if it has none."""
     lower = name.lower()
     for extension in _EXTENSIONS:
         if lower.endswith(extension):
-            return lower.removesuffix(extension)
+            return sbom_name_key(lower.removesuffix(extension))
     return None
 
 
@@ -169,7 +170,8 @@ def stale_sboms(
     Pitloom SBOM stays, with one ``WARNING:`` each
     (``wheel-sbom-conflict/held``), naming the wheel by *archive*, its file
     name as the caller was given it. So does an SBOM of *keep*'s name in
-    another letter case or with another format's extension."""
+    another spelling (:func:`~pitloom.core.file_names.sbom_name_key`) or with
+    another format's extension."""
     candidates = [
         (name, info)
         for name, info in members.items()

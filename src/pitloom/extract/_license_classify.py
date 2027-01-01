@@ -24,6 +24,7 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
+from pitloom.core.license_text_ref import empty_blank_lines
 from pitloom.core.value_strength import (
     LICENCE_NOASSERTION,
     LICENCE_NONE,
@@ -127,18 +128,6 @@ _license_resolve.is_licence_id`; a ``+`` after it left out)."""
     )
 
 
-#: A line of spaces and tabs only, after any line break (CR, LF, CRLF): a
-#: Core Metadata writer folding with more than 8 spaces (numpy's 9) leaves
-#: one on every blank line; a file may have them too.
-_BLANK_LINE_RE = re.compile(r"(?<![^\r\n])[ \t]+(?![^\r\n])")
-
-
-def empty_blank_lines(text: str) -> str:
-    """*text* with each line of only spaces and tabs emptied, so a licence
-    text compares and records alike from a file and from Core Metadata."""
-    return _BLANK_LINE_RE.sub("", text)
-
-
 def classify_license(
     raw: str | None, *, warn: bool = True, is_classifier: bool = False
 ) -> ClassifiedLicense | None:
@@ -176,6 +165,29 @@ def is_broken_expression(value: str) -> bool:
         and _SPDX_OPERATOR_CASING_RE.search(read.value) is not None
         and _looks_like_expression(read.value)
     )
+
+
+#: A word that a sentence about licences has and no name on the SPDX License List.
+_SENTENCE_WORD_RE = re.compile(
+    r"\b(?:licen[cs]ed|under|either|your|option|choose|this|is|are|may)\b",
+    re.IGNORECASE,
+)
+
+
+def is_sentence(value: str) -> bool:
+    """Whether *value*, one line, is a sentence that offers licences (``Licensed under
+    either of MIT or Apache-2.0``), not names joined by operators (``MIT OR Foo``,
+    ``GPL-2.0 WITH linking exception``): it has an operator, a word no name has,
+    and is no expression LicenseID reads."""
+    stripped = value.strip()
+    if (
+        "\n" in stripped
+        or _SPDX_OPERATOR_CASING_RE.search(stripped) is None
+        or _SENTENCE_WORD_RE.search(stripped) is None
+    ):
+        return False
+    read = classify_license(stripped, warn=False)
+    return read is not None and read.kind == "text"
 
 
 def _classify(
@@ -285,11 +297,19 @@ def is_vague_license_value(value: str | None) -> bool:
 def same_value(first: str, second: str) -> bool:
     """Whether two classified values are one: equal, or a ``License ::``
     classifier and its name (its last part, ``BSD License``)."""
-    prefix = "License :: "
-    names = [
-        v.rpartition(" :: ")[2] if v.startswith(prefix) else v for v in (first, second)
-    ]
-    return names[0] == names[1]
+    return _name_of(first) == _name_of(second)
+
+
+def _name_of(value: str) -> str:
+    """The name of a ``License ::`` classifier; another *value* itself."""
+    return value.rpartition(" :: ")[2] if value.startswith("License :: ") else value
+
+
+def licence_identity(value: str) -> str | None:
+    """What *value* is one licence by: two are one (:func:`same_licence`)
+    when theirs are equal. ``None`` for a value that states none."""
+    read = classify_license(value, warn=False)
+    return None if read is None else _name_of(read.value)
 
 
 def same_licence(first: str, second: str) -> bool:
@@ -301,10 +321,7 @@ def same_licence(first: str, second: str) -> bool:
     and its name (:func:`same_value`). The placeholders
     ``NOASSERTION`` and ``UNKNOWN`` read as one value; a value that states
     none compares as empty."""
-    one, other = (classify_license(v, warn=False) for v in (first, second))
-    if one is None or other is None:
-        return one is None and other is None
-    return same_value(one.value, other.value)
+    return licence_identity(first) == licence_identity(second)
 
 
 def is_weak_licence(value: str | None) -> bool:

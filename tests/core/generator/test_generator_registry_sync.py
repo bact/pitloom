@@ -315,7 +315,7 @@ def test_generate_env_sbom_auto_updates_registry(
         stderr="",
     )
 
-    with patch("subprocess.run", return_value=fake_result):
+    with patch("pitloom.extract.env.run_timed", return_value=fake_result):
         generate_env_sbom(id_registry=registry_path)
 
     reloaded = IdRegistry.load(registry_path)
@@ -344,7 +344,7 @@ def test_generate_env_sbom_respects_no_update_id_registry(
         stderr="",
     )
 
-    with patch("subprocess.run", return_value=fake_result):
+    with patch("pitloom.extract.env.run_timed", return_value=fake_result):
         generate_env_sbom(id_registry=registry_path, update_id_registry=False)
 
     reloaded = IdRegistry.load(registry_path)

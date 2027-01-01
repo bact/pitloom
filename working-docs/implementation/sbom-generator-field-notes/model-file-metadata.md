@@ -238,7 +238,7 @@ fact-check of the LLMSC 2027 workshop paper draft against 0.24.0 (#483,
   declared hash to record as such, never as one measured. Do: when comparing
   formats, list per format what it can hold and what the tool reads in
   separate columns; the gap is a finding. (Built 2026-11-21: GGUF datasets,
-  a PT2 count; still open: GGUF lineage, the Hub hash, which needs a
+  a PT2 count; later GGUF lineage; still open: the Hub hash, which needs a
   per-file element the Hub route does not write.)
 - **One concept, two spellings in one format, and a third key that looks
   alike.** The ggml spec defines `general.datasets` (a string array);

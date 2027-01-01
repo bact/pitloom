@@ -94,7 +94,9 @@ def test_get_wheel_files_scan_file_headers_disabled_by_default(
         del data, python
         calls.append("parse_file_header")
 
-    def _spy_guess(data: bytes, filename: str, method: str) -> tuple[None, None]:
+    def _spy_guess(
+        data: bytes, filename: str, method: str, *_said: object
+    ) -> tuple[None, None]:
         del data, filename, method
         calls.append("guess_content_type")
         return None, None
@@ -124,7 +126,9 @@ def test_get_wheel_files_scan_file_headers_enabled_content_type_disabled(
 
     content_type_calls: list[str] = []
 
-    def _spy_guess(data: bytes, filename: str, method: str) -> tuple[None, None]:
+    def _spy_guess(
+        data: bytes, filename: str, method: str, *_said: object
+    ) -> tuple[None, None]:
         del data, method
         content_type_calls.append(filename)
         return None, None
@@ -199,7 +203,9 @@ def test_get_wheel_files_content_type_override_shortcuts_detection(
 
     guess_calls: list[str] = []
 
-    def _spy_guess(data: bytes, filename: str, method: str) -> tuple[str, str]:
+    def _spy_guess(
+        data: bytes, filename: str, method: str, *_said: object
+    ) -> tuple[str, str]:
         del data, method
         guess_calls.append(filename)
         return "text/x-python", "extension_guess"
@@ -255,7 +261,9 @@ def test_get_wheel_files_content_type_detector_defaults_to_auto(
 
     seen_methods: list[str] = []
 
-    def _spy_guess(data: bytes, filename: str, method: str) -> tuple[str, str]:
+    def _spy_guess(
+        data: bytes, filename: str, method: str, *_said: object
+    ) -> tuple[str, str]:
         del data, filename
         seen_methods.append(method)
         return "text/x-python", "extension_guess"
@@ -279,7 +287,9 @@ def test_get_wheel_files_content_type_detector_plumbed_through(
 
     seen_methods: list[str] = []
 
-    def _spy_guess(data: bytes, filename: str, seen_method: str) -> tuple[str, str]:
+    def _spy_guess(
+        data: bytes, filename: str, seen_method: str, *_said: object
+    ) -> tuple[str, str]:
         del data, filename
         seen_methods.append(seen_method)
         return "text/x-python", "extension_guess"
@@ -302,7 +312,9 @@ def test_get_wheel_files_content_type_detector_magika_available_plumbed_through(
 
     seen_methods: list[str] = []
 
-    def _spy_guess(data: bytes, filename: str, method: str) -> tuple[str, str]:
+    def _spy_guess(
+        data: bytes, filename: str, method: str, *_said: object
+    ) -> tuple[str, str]:
         del data, filename
         seen_methods.append(method)
         return "text/x-python", "magika"
@@ -326,7 +338,9 @@ def test_get_wheel_files_content_type_detector_magika_missing_raises_before_any_
 
     recurse_calls: list[str] = []
 
-    def _spy_guess(data: bytes, filename: str, method: str) -> tuple[str, str]:
+    def _spy_guess(
+        data: bytes, filename: str, method: str, *_said: object
+    ) -> tuple[str, str]:
         del data, method
         recurse_calls.append(filename)
         return "text/x-python", "extension_guess"

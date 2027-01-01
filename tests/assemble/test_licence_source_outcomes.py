@@ -34,6 +34,8 @@ from tests._lfs import lfs_pointer_bytes
 from tests._licence_outcomes import outcomes_of
 from tests._root_licence import (
     APACHE_TEXT,
+    ARCHIVES,
+    DIST_INFO,
     MIT_TEXT,
     ROUTES,
     Sources,
@@ -144,8 +146,8 @@ _CASES = {
     "over-limit": _Case(
         b"x" * (LICENSE_FILE_MAX_BYTES + 1),
         "Kind: package-file | Outcome: refused | Reason: over-license-file-limit "
-        "| Reason-Class: limit | Note: license detection, byte limit 262144",
-        "larger than the 262144-byte license-detection cap",
+        "| Reason-Class: limit | Note: license detection, byte limit 1048576",
+        "larger than the 1048576-byte license-detection cap",
     ),
     "lfs-pointer": _Case(
         lfs_pointer_bytes(MIT_TEXT),
@@ -154,7 +156,7 @@ _CASES = {
         "Git LFS pointer, not the licence text",
     ),
 }
-_CONTAINER = {"sdist": " | Container: demo-1.0.tar.gz"}
+_CONTAINER = {route: f" | Container: {name}" for route, name in ARCHIVES.items()}
 
 
 def _in(record: str, route: str) -> str:
@@ -171,17 +173,17 @@ def test_a_file_of_the_project_that_gave_no_claim(
     data, record, line = _CASES[case]
     with caplog.at_level(logging.INFO, logger="pitloom"):
         graph = ROUTES[route](tmp_path, _MIT._replace(files={"LICENSE": data}))
-    assert outcomes_of(graph, main_package(graph)) == [
-        f"Source: LICENSE | {_in(record, route)}"
-    ]
+    unread = route == "wheel" and "refused" in record
+    source = f"{DIST_INFO}/licenses/LICENSE" if unread else "LICENSE"
+    expected = [f"Source: {source} | {_in(record, route)}"]
+    assert outcomes_of(graph, main_package(graph)) == expected
     assert len([m for m in caplog.messages if line in m]) == 1
-    # the stated licence is the one declared, whatever the file is
     assert said(graph).declared == ["MIT"]
 
 
 #: The files read that leave the licence open beside ``MIT``; the others read
 #: agree with it or name none, and stop nothing.
-_BLOCKING = {"several-texts", "partial-notice", "near-miss", "tie-unbroken"}
+_BLOCKING = {"partial-notice", "near-miss", "tie-unbroken"}
 
 
 @pytest.mark.parametrize("case", _CASES)
@@ -205,8 +207,8 @@ def test_a_file_of_a_dependency_that_gave_no_claim(
         == [f"Source: {INFO}/licenses/LICENSE | {record}"] * recorded
     )
     assert len([m for m in caplog.messages if line in m]) == 1
-    concluded = [] if case in _BLOCKING else ["MIT"]
     found = said(graph, subject)
+    concluded = [] if recorded else ["MIT"]
     assert (found.declared, found.concluded) == (["MIT"], concluded)
     # nothing of the dependency is said of the project
     assert not outcomes_of(graph, main_package(graph))
@@ -226,16 +228,16 @@ def test_a_file_of_a_dependency_that_gave_no_claim(
         ("Dual", ["near-miss"], ["near-miss"]),
         ("Proprietary", ["near-miss"], []),
         ("BSD", ["near-miss"], []),
-        # only the one that is why, or each that is enough alone
         ("Apache-2.0", ["partial-notice", "tie-unbroken"], ["tie-unbroken"]),
-        ("MIT", ["several-texts", "tie-unbroken"], ["several-texts", "tie-unbroken"]),
+        ("ISC", ["several-texts", "tie-unbroken"], ["several-texts", "tie-unbroken"]),
+        ("MIT", ["several-texts", "tie-unbroken"], ["tie-unbroken"]),
         # a second licence stops it: that file is a claim, this one is not why
         ("MIT", ["apache", "near-miss"], []),
     ],
     ids=[
         *("other", "own", "notice-agrees", "family", "alone"),
         *("two-alone", "value-of-none", "proprietary", "bsd"),
-        *("one-of-two", "both", "second-licence"),
+        *("one-of-two", "both", "several-agree", "second-licence"),
     ],
 )
 def test_a_dependency_records_the_files_that_stop_a_conclusion(
@@ -280,13 +282,11 @@ def test_the_conflict_record_gives_the_same_reason(
         for note in graph
         if note["type"] == "Annotation" and '"conflict"' in note["statement"]
         for candidate in json.loads(note["statement"])["candidate"]
-        if (candidate["source"], candidate["status"]) == ("LICENSE", "passed-over")
+        if (candidate.get("source"), candidate["status"]) == ("LICENSE", "passed-over")
     ]
     assert set(passed) == {case}
-    of_file = [
-        o for o in outcomes_of(graph, main_package(graph)) if o.startswith("Source: L")
-    ]
-    assert of_file == [f"Source: LICENSE | {_CASES[case].record}"]
+    found = [o for o in outcomes_of(graph, main_package(graph)) if "LICENSE" in o]
+    assert found == [f"Source: LICENSE | {_CASES[case].record}"]
 
 
 @pytest.mark.parametrize("route", DEPENDENCY_ROUTES)

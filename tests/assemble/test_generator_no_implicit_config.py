@@ -130,8 +130,7 @@ def _stubbed_env(monkeypatch: pytest.MonkeyPatch) -> None:
         }
     ]
     monkeypatch.setattr(
-        subprocess,
-        "run",
+        "pitloom.extract.env.run_timed",
         lambda *_a, **_k: subprocess.CompletedProcess(
             args=["pipdeptree"], returncode=0, stdout=json.dumps(tree), stderr=""
         ),

@@ -312,8 +312,8 @@ _SPDX_CASE: dict[str, str] = {
 def _check_license_relationships(
     graph: list[dict[str, Any]], ai_pkg_id: str, license_id: str
 ) -> None:
-    """Assert one hasDeclaredLicense and no hasConcludedLicense: a model's
-    own metadata or its card is the model's own statement."""
+    """Assert one hasDeclaredLicense, and a hasConcludedLicense if it is an
+    SPDX id: a model's own metadata or its card is its only statement."""
     rels = [e for e in graph if e.get("type") == "Relationship"]
     declared = [
         r
@@ -327,8 +327,11 @@ def _check_license_relationships(
         if r.get("relationshipType") == "hasConcludedLicense"
         and r.get("from") == ai_pkg_id
     ]
-    assert (len(declared), len(concluded)) == (1, 0), (
-        "expected one declared license relationship, got "
+    # A valid id is recorded in its SPDX case ("mit" -> "MIT") as an
+    # expression and concluded; anything else stays text as written.
+    spdx_case = _SPDX_CASE.get(license_id.lower())
+    assert (len(declared), len(concluded)) == (1, int(spdx_case is not None)), (
+        "expected one declared license, concluded if an SPDX id; got "
         f"{len(declared)} declared and {len(concluded)} concluded"
     )
     license_rel = declared[0]
@@ -343,9 +346,6 @@ def _check_license_relationships(
     assert len(license_elems) == 1
     by_id = {e["spdxId"]: e for e in graph if "spdxId" in e}
     license_elems = [text_behind(by_id, license_elems[0])]
-    # A valid id is recorded in its SPDX case ("mit" -> "MIT") as an
-    # expression; anything else stays text as written.
-    spdx_case = _SPDX_CASE.get(license_id.lower())
     assert license_elems[0]["type"] == (
         "simplelicensing_LicenseExpression"
         if spdx_case

@@ -54,10 +54,7 @@ from pitloom.messages.fragments import (
     say_validator_failure,
     validation_not_run,
 )
-from pitloom.messages.models import (
-    LIBRARY_MISSING,
-    LIBRARY_UNUSABLE,
-)
+from pitloom.messages.libraries import LIBRARY_MISSING, LIBRARY_UNUSABLE
 from pitloom.messages.targets import (
     INPUT_NOT_FOUND,
     NO_WHEEL_MATCH_LINE,

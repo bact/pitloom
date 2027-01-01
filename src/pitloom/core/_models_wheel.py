@@ -33,6 +33,7 @@ import stat
 from collections.abc import Callable
 from pathlib import Path
 
+from pitloom.core._discovery_run import note_not_read
 from pitloom.core._models_wheel_clone import drop_outside_clone
 from pitloom.core._models_wheel_dispatch import (
     _discover_included_files,
@@ -49,6 +50,7 @@ from pitloom.core._project_code import project_code
 from pitloom.core.build_options import BuildOptions
 from pitloom.core.build_signals import TerminationGuard
 from pitloom.core.content_type_config import ContentTypeOverride
+from pitloom.core.content_type_failures import ContentTypeFailures
 from pitloom.core.file_hash import DigestHasher, digest_fields, sha256_digest
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.lfs_pointer import parse_lfs_pointer
@@ -64,9 +66,7 @@ log = logging.getLogger(__name__)
 def _discovery_failure_result() -> tuple[
     str | None, list[ProjectFile], Callable[[], None]
 ]:
-    """The shared ``(None, [], _noop_cleanup)`` :func:`get_wheel_files`
-    return value for both failure paths (discovery raised, or no readable
-    file): one spelling, so both stay in sync."""
+    """Result of :func:`get_wheel_files`: discovery raised, or no readable file."""
     return None, [], _noop_cleanup
 
 
@@ -314,10 +314,7 @@ def get_wheel_files(
     silently opt itself into code execution for whoever scans it. A
     ``no_isolation``/``timeout`` given without ``allow`` gets one
     ``WARNING:`` per flag from :meth:`~pitloom.core.build_options.BuildOptions.settle`,
-    called here -- a no-op for a caller that already settled its build
-    options earlier (e.g. a CLI command handler), so this is only ever
-    the first (and only) warning for a direct library caller of this
-    function.
+    a no-op for a caller that settled its build options earlier.
 
     The project's own code that its backend's static discovery would run (a
     metadata hook, an ``attr`` version, a ``cmdclass``, a PDM build hook) runs
@@ -350,6 +347,7 @@ def get_wheel_files(
             require_magika_available()
         detect_content = guess_content_type
 
+    failures = ContentTypeFailures(project_dir)
     scan_config = FileScanConfig(
         parse_header=parse_header,
         detect_content=detect_content,
@@ -357,6 +355,7 @@ def get_wheel_files(
         content_type_detector=content_type_detector,
         bytes_as_is=bytes_as_is,
         override_sources=override_sources(content_type_overrides, project_dir),
+        failures=failures,
     )
 
     # Owns signal handling until this returns, unless the caller entered
@@ -377,8 +376,9 @@ def get_wheel_files(
             except InternalError:
                 raise
             # pylint: disable-next=broad-exception-caught
-            except Exception:
+            except Exception as exc:
                 cleanup_discovery()
+                note_not_read(unseen, exc)
                 return _discovery_failure_result()
             included_files = drop_outside_clone(included_files, project_dir, unseen)
             registry = (
@@ -403,6 +403,7 @@ def get_wheel_files(
         except BaseException:
             cleanup_discovery()
             raise
+        failures.say()
         if scanned is None:
             cleanup_discovery()
             return _discovery_failure_result()

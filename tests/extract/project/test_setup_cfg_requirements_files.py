@@ -78,8 +78,8 @@ _ROWS: list[Any] = [
     ),
     pytest.param(
         _cfg("install_requires = file: a.txt\n"),
-        {"a.txt": "foo; python_version>'3'"}, ["foo"], _REQ,
-        "dependency \"python_version>'3'\" (options.install_requires): not a PEP 508",
+        {"a.txt": "foo; bar; python_version>'3'"},
+        ["foo", "bar; python_version>'3'"], _REQ, None,
         id="one-line-split-on-semicolon",
     ),
     pytest.param(

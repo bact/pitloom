@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-30
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -12,7 +12,9 @@ Status: planned; only the library skeleton, the pickle opcode walker
 (`formats/pickle_walk.py`), the CRFsuite reader (`formats/crfsuite.py`) and
 the GGUF header reader (`formats/gguf_header.py`, step 3, #517) are built,
 with fastText's layout walk (`formats/fasttext_layout.py`, part of step 4)
-as a check before the native load; the other readers are still to do.
+as a check before the native load, and, in 0.26.0, the readers of TensorFlow
+Lite (#764) and Core ML (#765), which had none before; the other readers are
+still to do.
 0.20.0's #263 gates and bounds are the stable baseline the new readers are
 tested against. Replaces the
 earlier subprocess-isolation plan (kept below as the fallback for HDF5
@@ -36,7 +38,7 @@ parses (and in fastText's case loads) far more than Pitloom emits:
 |---|---|---|---|
 | fastText | `fasttext.load_model` | full inference load, weight matrix included | args (dim, epoch, lr, ...), labels |
 | ONNX | `onnx.load(load_external_data=False)` | parses the whole protobuf, every graph node | opsets, `metadata_props`, producer, graph name, input/output specs |
-| GGUF | `gguf.GGUFReader` | one numpy view per tensor info, key/value pair and array element | every key/value field (`general.*` identity, hyperparameters, the rest as properties) |
+| GGUF | `gguf.GGUFReader` until #517, now Pitloom's own | one numpy view per tensor info, key/value pair and array element | every key/value field (`general.*` identity, hyperparameters, the rest as properties) |
 | PyTorch `.pt` | fickling `Pickled.load` | one Python AST node per opcode (~200x) | top-level class name |
 | Safetensors | `safe_open` | parses the whole JSON header | `__metadata__`; tensor shapes for the parameter count (tensor names are weights, not inputs: not recorded) |
 | HDF5 / legacy Keras `.h5` | `h5py.File` | native libhdf5 | four root attributes |

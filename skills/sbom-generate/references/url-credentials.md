@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-16
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -37,27 +37,27 @@ and exit 0. In the `refuse` mode (`[tool.pitloom] url-credentials =
 
 ## What is read, what is found
 
-- **Read**: URL-typed fields only, each as a whole value: a download
-  location, a home page, a PURL (its qualifiers decoded), an external
-  reference's locator, an identifier, an element id or namespace (also read
-  percent-decoded), a field that refers to another element by id
-  (`createdBy`, `suppliedBy`, `from`, `to`, `subject`, ...), and every string
-  of Pitloom's own provenance (annotation statement, `Metadata
-  provenance/1:` and `Source outcome/1:` comment lines). A value's kind
-  starts in its first word, so a character in front of it hides nothing
-  (`!https://user:pass@host` is found); the later words of a URL field are
-  read too. A name, a description, README text or any other prose is never
-  read (only searched for a `code` or `model_key` value). A file given
-  to `embed-wheel --sbom` is the exception: every string of it is read as a
-  whole value (a `name` that is a credentialed URL counts; a sentence
-  holding one does not).
-- **A credential** (`written` or `refused`, by mode): a user name and
-  password (`https://user:pass@host`), a query parameter named like a secret
-  (`token=`, `api_key=`, `password=`, ...), an access token's shape
-  (`ghp_...`, `glpat-...`, `hf_...`, `AKIA...`; anywhere in Pitloom's own
-  provenance too, but not in a description or other prose it copies), an
-  scp-style address with a password, or a query nested or encoded too deeply to
-  read.
+- **Read**: every string for an access token, and each URL-typed field as a whole
+  value: a download location, a
+  home page, a PURL (its qualifiers decoded), an external reference's locator,
+  an identifier, an element id or namespace (also read percent-decoded), a field
+  that refers to another element by id (`createdBy`, `suppliedBy`, `from`, `to`,
+  `subject`, ...), and every string of Pitloom's own provenance (annotation
+  statement, `Metadata provenance/1:` and `Source outcome/1:` comment lines). A
+  value's kind starts in its first word, so a character in front of it hides
+  nothing (`!https://user:pass@host` is found); the later words of a URL field
+  are read too. So is a declared licence of one line (500 characters at most),
+  for a URL with a credential in it. A description, README text or any other prose is read for an
+  access token only (and searched for a `code` or `model_key` value). A file
+  given to `embed-wheel --sbom` is the exception: every string of it is read as
+  a whole value (a `name` that is a credentialed URL counts; a sentence holding
+  one does not).
+- **A credential** (`written` or `refused`, by mode): a user name and password
+  (`https://user:pass@host`), a query parameter named like a secret (`token=`,
+  `api_key=`, `password=`, ...), an access token's shape (`ghp_...`,
+  `glpat-...`, `hf_...`, `AKIA...`; anywhere in any string, a name, a
+  description or a licence text too), an scp-style address with a password, or a
+  query nested or encoded too deeply to read.
 - **Warned only, in either mode** (`WARNING: ... [credentials-unsafe]`,
   exit 0): a `code`, `session`, `ticket`, `sid` or `otp` parameter, another
   ending in `_key` that names no kind of secret key (`sort_key`; `api_key`

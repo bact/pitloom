@@ -1,12 +1,17 @@
 ---
 Created: 2026-09-12
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Generic multi-candidate field representation (not built)
+
+Status: the shared type from extraction to assembly is not built. Since 0.26.0
+every conflict is written from one typed record, whose candidates hold their
+claims; `ConflictCandidate` and `deps_license.py::build_license_elements` below
+are gone.
 
 See also
 [multi-source-conflict.md](../implementation/provenance/multi-source-conflict.md)

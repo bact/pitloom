@@ -58,5 +58,8 @@ def test_the_name_of_no_licence_file(path: str) -> None:
 
 def test_a_file_listed_for_one_other_file_is_not_the_package_s() -> None:
     """A name after ``License-File`` is taken as it is listed, but for these."""
-    listed = [*_SIDECARS, "mit.LICENSE", "LICENSE.eigen", "EULA.pdf"]
-    assert [one for one in listed if is_of_the_package(one)] == listed[-3:]
+    about = ["LICENSE-HEADER", "license_report.md", "LICENSE-LIST.txt"]
+    others = ["NOTICE", "AUTHORS.md", "LICENSE-third-party.txt"]
+    ours = ["mit.LICENSE", "LICENSE.eigen", "EULA.pdf", "report.txt", "header.md"]
+    listed = [*_SIDECARS, *about, *others, *ours]
+    assert [one for one in listed if is_of_the_package(one)] == ours

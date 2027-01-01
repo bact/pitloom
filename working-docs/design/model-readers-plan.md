@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-29
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -62,7 +62,7 @@ fixture, and is useful even if the next one is never done.
 | 7 | One public call | 0.26.3 | see below; only now are there enough formats to shape it well |
 | 8 | HDF5: decide | after 0.26.3 | own reader, `pyfive`, a subprocess, or stay as it is |
 | 9 | A package of its own: decide | after a release with step 7 in it | see below |
-| 10 | New formats, one at a time | from step 7 on | SavedModel, Flax, OpenVINO, more of Core ML; each starts in `formats/` |
+| 10 | New formats, one at a time | from step 7 on | Core ML and OpenVINO first (owner, 2026-12-30: [next-formats-coreml-openvino.md](next-formats-coreml-openvino.md)), then SavedModel, Flax; each starts in `formats/` |
 | 11 | Changing a file | last | another kind of risk; rules in [model-metadata-readers.md](model-metadata-readers.md#its-own-package-owner-2026-12-29) |
 
 Steps 1 and 2 are in 0.26.2 since the own reader is the fix for two of its

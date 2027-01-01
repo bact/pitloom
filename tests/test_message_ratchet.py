@@ -41,7 +41,7 @@ CODED_SITES = [
     ("src/pitloom/extract/scanner.py", "emit"),
     ("src/pitloom/extract/scanner.py", "warn_over_cap"),
     ("src/pitloom/extract/authors.py", "warn_field_cap"),
-    ("src/pitloom/extract/wheel.py", "warn_archive_member_over_cap"),
+    ("src/pitloom/extract/_wheel_license_files.py", "warn_archive_member_over_cap"),
     ("src/pitloom/extract/project/_sdist_scan.py", "warn_archive_member_over_cap"),
     ("src/pitloom/extract/project/sdist.py", "raise"),
     ("src/pitloom/extract/remote/_git_run.py", "raise"),
