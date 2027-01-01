@@ -247,8 +247,7 @@ there, so an installer extracts it under another member's name:
 member name, or no `RECORD`: one written by the embed would list the SBOM alone
 and no other file of the wheel
 ([`wheel-unusable`](message-codes-wheels.md#wheel-unusable)). They also refuse one
-whose `RECORD` is over 67,108,864 bytes (`over-cap`) or is not CSV that Python
-reads (`wheel-unreadable`).
+whose `RECORD` is over 67108864 bytes (`over-cap`) or is not CSV that Python reads (`wheel-unreadable`).
 
 An archive (a wheel or an sdist) far beyond any real one is refused too, before
 its files are read (a tar sdist is unpacked up to the limit to be measured,
