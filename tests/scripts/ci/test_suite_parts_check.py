@@ -247,12 +247,16 @@ def test_few_enough_macos_jobs_at_once() -> None:
 
 def test_the_last_job_waits_for_all_others_and_reads_each_result() -> None:
     """``decide`` and ``labels`` may fail or be skipped: the tests then run.
+    ``always()`` would leave a failed check for a run that a newer one cancels.
     ``changed`` is an early sign, no gate: ``test`` runs the same files."""
     jobs = _jobs()
     jobs.pop("changed")
     last = jobs["complete"]
     assert sorted(last["needs"]) == sorted(set(jobs) - {"complete"})
-    assert "always()" in last["if"]
+    assert last["if"].startswith("${{ !cancelled() && (")
+    first, *later = last["steps"]
+    assert "if" not in first
+    assert {step["if"] for step in later} == {"${{ !cancelled() }}"}
     results = last["steps"][0]["env"]["RESULTS"]
     for name in set(jobs) - {"complete", "decide", "labels"}:
         assert f"{name}=" in results and f"needs.{name}.result" in results
