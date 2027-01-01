@@ -31,6 +31,8 @@ TERMINATION_SIGNALS: Final = ("SIGTERM", "SIGHUP", "SIGBREAK")
 #: (:class:`pitloom.core.build_signals.GuardedActivity`).
 ACTIVITIES: Final = (
     "the build",
+    "the file discovery",
+    "the Git fetch",
     "the AI model file copy",
     "the provenance scan",
     "a guarded activity",

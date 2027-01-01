@@ -136,9 +136,10 @@ entries stay in the last section for history.
   time-of-check to time-of-use gap; not exploitable today, as nothing writes
   into the clone.
   *Found 2026-11-09, review of #464.*
-- [ ] **Residuals of round 4 (S).** The 60 s cap cannot stop a call blocked in
-  C, and code that swallows it goes on until it starts a module or a program
-  (dropping folder links is the main loop guard). A licence file pointing into `.git` now fails to read.
+- [ ] **Residuals of round 4 (S).** Where file discovery has no process of its
+  own (it did not start), the time limit cannot stop a call blocked in C, and
+  code that swallows it goes on until it starts a module or a program. A licence
+  file pointing into `.git` now fails to read.
   `fetch_git_project(file:///C:/...)` is untested on Windows.
 - [ ] **A base model is matched to the model itself by name alone (S).**
   `_add_base_model_lineage` (`assemble/spdx3/_ai_base_model.py`) reads a base
@@ -249,7 +250,7 @@ release ships.
   link loops.** A clone's `.git/config` no longer holds the URL's user
   information; setup.cfg `[global]` (`src_root`) is not applied; discovery no
   longer imports repository code through `sys.path`/the working directory;
-  folder links are dropped and discovery stops after 60 s; Poetry `from` and
+  folder links are dropped and discovery stops at a time limit; Poetry `from` and
   other path entries are filtered; interleaved `fetch_git_project` blocks keep
   their own confinement.
 - [x] **A Git URL with no repository path is cloned, not refused (S).**

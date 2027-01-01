@@ -373,7 +373,9 @@ def _resolve_cfg_version(
         value,
         project_dir,
         "setup.cfg metadata.version",
-        setup_files_package_dirs(project_dir, cfg or configparser.ConfigParser()),
+        setup_files_package_dirs(
+            project_dir, cfg or configparser.ConfigParser(interpolation=None)
+        ),
     )
 
 

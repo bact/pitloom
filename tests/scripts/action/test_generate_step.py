@@ -342,8 +342,8 @@ def test_blank_stderr_lines_produce_no_empty_annotations(
 def test_percent_in_annotation_text_is_escaped(
     generate: Callable[..., _Result],
 ) -> None:
-    result = generate(LOOM_STDERR="WARNING: 100%%25 x%%0Ay\\n")
-    assert "::warning::100%2525 x%250Ay\n" in result.output
+    result = generate(LOOM_STDERR="WARNING: 100%%25 x%%0Ay\\r::stop\\n")
+    assert "::warning::100%2525 x%250Ay\n::warning::::stop\n" in result.output
 
 
 _POINTER = "FILE={}: Git LFS pointer, content not read; run 'git lfs pull'"

@@ -83,6 +83,8 @@ def prepare_dynamic_version(
     said: set[str] | None = None,
     allow_build: bool | None = None,
     version_used: bool = True,
+    patterns_left_out: bool = False,
+    refused: str | None = None,
     later: UnreadVersions | None = None,
 ) -> tuple[dict[str, Any], list[str], str | None, str | None]:
     """Resolve dynamic ``version``/``description`` in project metadata, if
@@ -107,6 +109,10 @@ def prepare_dynamic_version(
     Hatchling, are
     :func:`pitloom.extract.project.read_project`'s too; *later* is
     :func:`~pitloom.extract.project.pdm.resolve_pdm_dynamic_version`'s.
+    *patterns_left_out*: *data* is without the ``license-files`` patterns of the
+    file, which may take long to match
+    (:func:`~pitloom.extract.project._license_files_check.check_costly_patterns`),
+    and *refused* what Flit refuses them with, if it does.
     """
     dynamic = project_data.get("dynamic")
     # one of another type is refused by the parser of the table, after this
@@ -123,16 +129,21 @@ def prepare_dynamic_version(
 
     if backend == "flit":
         resolved = resolve_flit_dynamic_metadata(
-            pyproject_path, dynamic_fields, quiet=quiet, said=said
+            pyproject_path,
+            dynamic_fields,
+            quiet=quiet,
+            said=said,
+            data=data if patterns_left_out else None,
+            refused=refused,
         )
+        entries: dict[str, str | None] = {}
         for field, (value, entry) in resolved.items():
             data, project_data, dynamic_fields = _resolve_field(
                 data, project_data, dynamic_fields, field, value
             )
-            if field == "version":
-                version_source = entry
-            else:
-                description_source = entry
+            entries[field] = entry
+        version_source = entries.get("version")
+        description_source = entries.get("description")
 
     if backend == "pdm" and "version" in dynamic_fields and version_used:
         version, source = resolve_pdm_dynamic_version(
@@ -142,6 +153,7 @@ def prepare_dynamic_version(
             quiet=quiet,
             said=said,
             allow_build=allow_build,
+            own_process=patterns_left_out,
             later=later,
         )
         data, project_data, dynamic_fields = _resolve_field(
@@ -156,8 +168,10 @@ def prepare_dynamic_version(
             data,
             backend,
             guess=backend != "pdm"
-            or not version_used
-            or not pattern_refused(pyproject_path.parent, data, allow_build),
+            or (
+                version_used
+                and not pattern_refused(pyproject_path.parent, data, allow_build)
+            ),
             own_pattern=partial(
                 own_pattern_version,
                 pyproject_path.parent,

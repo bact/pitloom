@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-30
-Last-Modified: 2026-12-30
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -23,6 +23,12 @@ gaps), and the
   the search (`include`, `exclude`) tells where the module is; so too for one
   `where` that is not the declared `package-dir`. Pitloom states no version,
   with the usual line. *Found 2026-12-30, compared with setuptools 84.*
+- [ ] **`py_modules` and `packages` of `setup.py` list no file (S-M).** A
+  literal `py_modules=['nodeenv']` (nodeenv 1.12.0) or `packages=["xxhash"]`
+  (xxhash 4.1.0) is named in the `passes ... imperatively` line, but only
+  `pyproject.toml` and `setup.cfg` choose the files: the SBOM lists none, though
+  the published wheels have them. Fix: read the literal ones, as `setup()`'s
+  other keywords are. *Found 2026-12-30, sweep of 196 projects.*
 - [ ] **An extra's requirement over a cap is dropped, on every source (S).**
   An extra of `[project]`, `setup.cfg` or `setup.py` with `a==1.<700 digits>`
   leaves `a` out of the SBOM; the line says "not parsed", not that it is
@@ -49,6 +55,11 @@ gaps), and the
   setuptools keeps `url=1` and a blank `description="  "`; Pitloom says so
   and takes `setup.cfg`'s. A `**` unpacking too, whose keys are not known.
   *Found 2026-12-30, compared with setuptools 84.*
+- [ ] **A copy inside setuptools counts as an installed package (S).** With
+  setuptools 84.2.1 and neither `jaraco.text` nor `zipp` installed, a project
+  that depends on them gets the versions 4.0.0 and 3.23.0 of the copies in
+  `setuptools/_vendor`, which is on the import path once setuptools is
+  imported. Neither is a distribution of the environment. *Found 2026-12-31.*
 
 ## Fixed
 

@@ -27,7 +27,7 @@ values pages.
 | [`file-unwritable`](#file-unwritable) | ERROR, WARNING | A file Pitloom writes could not be written: the operating system refused it (no write permission on the file or its directory, a read-only file system, a full disk, a directory where the file should be). The ID registry file, written 'for the ID registry'; a wheel an embed rewrites with its SBOM, the SBOM a command writes to '-o' (a library call's output_path), or the SBOM the Hatchling build hook stages, written 'for the SBOM'; the fragment a loom SDK run writes at its end, written 'for the SBOM fragment'. | 0.25.0 |
 | [`file-unwritable/mode`](#file-unwritablemode) | WARNING | An embed wrote the wheel with its SBOM through a new file put in place of the old one, then could not give it the old file's mode (its permission bits): the operating system refused (a file system without POSIX modes, a file owned by another account). | 0.25.0 |
 | [`hook-no-effect`](#hook-no-effect) | INFO | The Hatchling build hook ran for a build it makes no SBOM for: its table [tool.hatch.build.hooks.pitloom] sets enabled = false, the build target is not the wheel (an sdist: PEP 770 places an SBOM in a wheel's .dist-info/sboms/ only), or the wheel is an editable one, which holds a .pth file, not the project's files the SBOM would list. | 0.25.0 |
-| [`interrupted`](#interrupted) | ERROR, WARNING | Pitloom was asked to stop. The WARNING: lines: a termination signal (SIGTERM, SIGHUP, or SIGBREAK for Ctrl-Break) came while a build, the copy of a model file out of a wheel or a run of the Model Provenance Kit (--provenance-scan) ran, or after it while its temporary directories were in use; the process then ends by that signal (exit status 143 for SIGTERM). The ERROR: line: Ctrl-C (exit status 130). | 0.25.0 |
+| [`interrupted`](#interrupted) | ERROR, WARNING | Pitloom was asked to stop. The WARNING: lines: a termination signal (SIGTERM, SIGHUP, or SIGBREAK for Ctrl-Break) came while a build, the reading of a project's file list, a Git fetch, the copy of a model file out of a wheel or a run of the Model Provenance Kit (--provenance-scan) ran, or after it while its temporary directories were in use; the process then ends by that signal (exit status 143 for SIGTERM). The ERROR: line: Ctrl-C (exit status 130). | 0.25.0 |
 | [`temp-dir-unusable`](#temp-dir-unusable) | ERROR, WARNING | A file downloaded from PyPI or a Hugging Face repository could not be written to the temporary directory: the disk is full, the path is too long (Windows), or the directory cannot be written to. | 0.24.0 |
 | [`temp-dir-unwritable`](#temp-dir-unwritable) | WARNING | A temporary directory Pitloom made (a download, a Git checkout, a build, a copy of a model file, the build hook's staged SBOM) could not be fully removed: a file in it still open (Windows), or no permission to remove it. The line names the directory by its name, not its path: it is in the system temp directory. The prefix says which step made it. | 0.25.0 |
 
@@ -232,21 +232,28 @@ values pages.
 - **Level**: ERROR, WARNING. As an ERROR (Ctrl-C), the command stops and writes
   nothing (exit 130).
 - **Means**: Pitloom was asked to stop. The WARNING: lines: a termination signal
-  (SIGTERM, SIGHUP, or SIGBREAK for Ctrl-Break) came while a build, the copy of
-  a model file out of a wheel or a run of the Model Provenance Kit
-  (--provenance-scan) ran, or after it while its temporary directories were in
-  use; the process then ends by that signal (exit status 143 for SIGTERM). The
-  ERROR: line: Ctrl-C (exit status 130).
+  (SIGTERM, SIGHUP, or SIGBREAK for Ctrl-Break) came while a build, the reading
+  of a project's file list, a Git fetch, the copy of a model file out of a wheel
+  or a run of the Model Provenance Kit (--provenance-scan) ran, or after it
+  while its temporary directories were in use; the process then ends by that
+  signal (exit status 143 for SIGTERM). The ERROR: line: Ctrl-C (exit status
+  130).
 - **SBOM effect**: not-written: no SBOM is written for the input.
-- **Pitloom did**: Stopped the run (a build, a model file copy or a provenance
-  scan, when one was running: its processes killed), removed its temporary
-  directories and wrote no SBOM; one already embedded in a wheel stays there,
-  and an INFO says so when it was that wheel's check or -o copy that stopped.
+- **Pitloom did**: Stopped the run (a build, a file discovery, a Git fetch, a
+  model file copy or a provenance scan, when one was running: its processes
+  killed), removed its temporary directories and wrote no SBOM; one already
+  embedded in a wheel stays there, and an INFO says so when it was that wheel's
+  check or -o copy that stopped.
 - **Tell the user**: the run was stopped before it wrote an SBOM. They run it
   again when ready. Do not run it again for them; ask first, and with nobody to
   ask, report it only.
+- **Printed after**: `Git source: <text>` (a Git URL fetch), on its WARNING
+  lines; the prefix is not part of the line.
 - **Printed after**: `Build: <text>` (--allow-build: the build and its temporary
   directories), on its WARNING lines; the prefix is not part of the line.
+- **Printed after**: `File discovery: <text>` (the process that lists a
+  project's files, its temporary directory, a termination signal while it runs),
+  on its WARNING lines; the prefix is not part of the line.
 - **Printed after**: `PDM file discovery: <text>` (the file discovery of a PDM
   project, its temporary build directory, a termination signal while it is
   made), on its WARNING lines; the prefix is not part of the line.
@@ -309,6 +316,9 @@ values pages.
   line.
 - **Printed after**: `PyPI source: <text>` (a PyPI URL download, its temporary
   directory), on its WARNING lines; the prefix is not part of the line.
+- **Printed after**: `File discovery: <text>` (the process that lists a
+  project's files, its temporary directory, a termination signal while it runs),
+  on its WARNING lines; the prefix is not part of the line.
 - **Printed after**: `PDM file discovery: <text>` (the file discovery of a PDM
   project, its temporary build directory, a termination signal while it is
   made), on its WARNING lines; the prefix is not part of the line.

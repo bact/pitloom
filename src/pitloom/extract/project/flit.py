@@ -31,6 +31,7 @@ from pitloom.core import claim as cm
 from pitloom.core.claim_entry import claims_entry
 from pitloom.core.field_origin import backend_tool
 from pitloom.core.internal_error import reraise_internal
+from pitloom.extract.project._license_files_check import REFUSED_KEY, refusing
 from pitloom.extract.project._setup_cfg_directives import (
     listed_file_readable,
     project_file_source,
@@ -97,12 +98,40 @@ def _flit_claim(
     )
 
 
+def _flit_module(
+    pyproject_path: Path, data: dict[str, Any] | None, refused: str | None
+) -> str | None:
+    """The module flit-core reads from the file, or from *data* in its place,
+    whose ``license-files`` patterns it refuses with the text *refused*, if any.
+
+    Raises:
+        flit_core.config.ConfigError: It refuses them, or another setting.
+    """
+    # pylint: disable-next=import-outside-toplevel
+    from flit_core.config import ConfigError, prep_toml_config, read_flit_config
+
+    if data is None:
+        config = read_flit_config(pyproject_path)
+    elif refused is None:
+        config = prep_toml_config(data, pyproject_path)
+    else:
+        try:
+            config = prep_toml_config(refusing(data), pyproject_path)
+        except ConfigError as exc:
+            if f"[{REFUSED_KEY}]" in str(exc):
+                exc.args = (refused,)
+            raise
+    return cast("str | None", config.module)
+
+
 def resolve_flit_dynamic_metadata(
     pyproject_path: Path,
     dynamic_fields: list[str],
     *,
     quiet: bool = False,
     said: set[str] | None = None,
+    data: dict[str, Any] | None = None,
+    refused: str | None = None,
 ) -> dict[str, tuple[str, str]]:
     """Resolve Flit's dynamic ``version``/``description`` fields.
 
@@ -136,32 +165,29 @@ def resolve_flit_dynamic_metadata(
     ``quiet`` suppresses this resolution's own ``WARNING:`` line (default
     ``False``) -- for a caller re-reading the same file a second time; see
     :func:`pitloom.extract.project.read_project`'s own ``quiet``. *said*
-    gets the fields that line tells of, *quiet* or not.
+    gets the fields that line tells of, *quiet* or not. *data* is the file's
+    content to read in its place, if given, without its ``license-files``
+    patterns, which flit-core refuses with the text *refused*, if any.
     """
     wanted = [f for f in ("version", "description") if f in dynamic_fields]
     if not wanted:
         return {}
 
     # pylint: disable-next=import-outside-toplevel
-    from flit_core.common import Module, get_docstring_and_version_via_ast
-
-    # pylint: disable-next=import-outside-toplevel
-    from flit_core.config import read_flit_config
-
-    # pylint: disable-next=import-outside-toplevel
-    from flit_core.versionno import normalise_version
+    from flit_core import common, versionno
 
     project_dir = pyproject_path.parent.absolute()
     try:
         # flit-core's LoadedConfig starts with module = None;
-        # read_flit_config always sets it.
-        module = Module(
-            cast("str", read_flit_config(pyproject_path).module), project_dir
+        # reading the file always sets it.
+        module = common.Module(
+            cast("str", _flit_module(pyproject_path, data, refused)), project_dir
         )
         if not _version_files_inside(module.version_files, project_dir):
             return {}
         docstring, version = with_room_to_parse_files(
-            partial(get_docstring_and_version_via_ast, module), module.version_files
+            partial(common.get_docstring_and_version_via_ast, module),
+            module.version_files,
         )
         version_path = _version_file(module)
     # pylint: disable-next=broad-exception-caught
@@ -183,7 +209,7 @@ def resolve_flit_dynamic_metadata(
     result: dict[str, tuple[str, str]] = {}
     if "version" in wanted and version:
         result["version"] = (
-            normalise_version(version),
+            versionno.normalise_version(version),
             _flit_claim(
                 "version",
                 version_path,

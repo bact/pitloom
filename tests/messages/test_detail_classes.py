@@ -38,7 +38,8 @@ See also: tests/messages/test_detail_classes_text.py (the command line,
 requirements and markers), tests/messages/test_detail_classes_files.py
 (files, fragments, registries, lock files) and
 tests/messages/test_detail_classes_archives.py (wheels and models) and
-tests/messages/test_detail_classes_kit.py (the Model Provenance Kit);
+tests/messages/test_detail_classes_kit.py (the Model Provenance Kit) and
+tests/messages/test_detail_classes_process.py (Pitloom's own process);
 tests/scripts/message_inventory/test_scope_detail.py (the scope rule).
 """
 
@@ -69,6 +70,7 @@ CASE_MODULES = (
     "tests.messages.test_detail_classes_files",
     "tests.messages.test_detail_classes_archives",
     "tests.messages.test_detail_classes_kit",
+    "tests.messages.test_detail_classes_process",
 )
 #: The model readers' package: a raise there is detail by where it is.
 _READERS = "src/pitloom/extract/ai_model/"

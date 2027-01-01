@@ -37,6 +37,7 @@ from pitloom.extract.remote._git_credentials import (
     credential_config,
     split_credentials,
 )
+from pitloom.extract.remote._git_dirs import noted
 from pitloom.extract.remote._git_settings import (
     SAFE_CONFIG,
     no_redirect_environment,
@@ -449,6 +450,7 @@ def _capture(
             start_new_session=POSIX,
         ) as proc,
         contained(proc),
+        noted(proc, cwd),
     ):
         timed_out = threading.Event()
 

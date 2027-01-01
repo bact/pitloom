@@ -34,6 +34,7 @@ recorded).
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -58,6 +59,7 @@ from pitloom.extract.project._setuptools_claims import (
     option_entry,
 )
 from pitloom.extract.project._setuptools_extras import split_extra_table
+from pitloom.messages.files import Cap
 
 log = logging.getLogger(__name__)
 
@@ -107,6 +109,24 @@ def placeholder_option() -> SetupOption:
     given (the other file's stands), not declared, no source; only
     :attr:`SetupOption.placeholder` says the file stated it."""
     return SetupOption(None, "", given=False, declared=False, placeholder=True)
+
+
+#: The key of a mark, no setuptools option, that holds the options of
+#: ``setup.cfg`` over a cap.
+_OVERLONG = "metadata (over a cap)"
+
+
+def overlong_mark(caps: Mapping[str, Cap]) -> SetupOptions:
+    """The options *caps* of ``[metadata]``, each over the cap it names: a mark
+    :func:`overlong_options` reads, that states nothing."""
+    mark = SetupOption(dict(caps), "", given=False, declared=False)
+    return {_OVERLONG: mark} if caps else {}
+
+
+def overlong_options(options: SetupOptions) -> dict[str, Cap]:
+    """Each option that ``setup.cfg`` states and that is over a cap, so its
+    value is not known, with that cap."""
+    return dict(option_value(options, _OVERLONG) or {})
 
 
 def unknown_option() -> SetupOption:

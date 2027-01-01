@@ -58,13 +58,13 @@ from pitloom.extract.project._setuptools_options import (
     SetupOptions,
     known_options,
     option_value,
+    overlong_options,
     unread_extras,
 )
 from pitloom.extract.project._unresolved_version import setuptools_version_setting
 from pitloom.extract.project.setuptools_cfg import (
     _NoProjectNameError,
     _read_pitloom_config_from_cfg,
-    _section_dict,
     read_setup_cfg,
     read_setup_cfg_options,
 )
@@ -74,7 +74,7 @@ from pitloom.extract.project.setuptools_py import (
     read_setup_py_options,
 )
 from pitloom.messages import CodedFileNotFoundError, code_of
-from pitloom.messages.files import FILE_UNREADABLE
+from pitloom.messages.files import FILE_UNREADABLE, NAME_LINE, OVER_CAP
 from pitloom.messages.metadata import (
     PROJECT_NAME_MISSING,
     SETUPTOOLS_NAME_LINE,
@@ -89,7 +89,6 @@ __all__ = [
     "_extract_setup_kwargs",
     "_read_pitloom_config_from_cfg",
     "_resolve_cfg_version",
-    "_section_dict",
     "backend_identifier",
     "declared_build_backend",
     "detect_build_backend",
@@ -273,7 +272,8 @@ def read_setuptools(
     Raises:
         FileNotFoundError: neither file names the project
             (``project-name-missing``, a
-            :class:`~pitloom.messages.CodedFileNotFoundError`); a
+            :class:`~pitloom.messages.CodedFileNotFoundError`; ``over-cap``
+            when that of ``setup.cfg`` is over a cap); a
             ``setup.py`` that could not be parsed was warned of first.
         ValueError: ``setup.cfg`` cannot be read or parsed, or cannot name
             the project where ``setup.py`` cannot be read, or its
@@ -289,6 +289,13 @@ def read_setuptools(
     )
     cfg_options, py_options = known_options(cfg_options, py_options)
     if not metadata.name:
+        if (cap := overlong_options(cfg_options).get("name")) is not None:
+            raise CodedFileNotFoundError(
+                OVER_CAP,
+                line=NAME_LINE,
+                file=project_dir / "setup.cfg",
+                **cap.reason_values(),
+            )
         raise CodedFileNotFoundError(
             PROJECT_NAME_MISSING, line=SETUPTOOLS_NAME_LINE, dir=project_dir
         )

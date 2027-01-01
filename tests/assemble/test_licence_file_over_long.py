@@ -14,6 +14,8 @@ from __future__ import annotations
 import json
 import logging
 import re
+import sys
+import threading
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
@@ -23,6 +25,8 @@ from licenseid import LicenseDetector, textlocate
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.assemble.spdx3 import deps_pypi
+from pitloom.core.discovery_limit import file_list_limit
+from pitloom.core.warning_capture import WARNINGS_LOCK
 from pitloom.extract._license_detect import LICENSE_FILE_MAX_BYTES
 from pitloom.extract._license_text_length import (
     LONGEST_MATCHED,
@@ -265,3 +269,46 @@ def test_a_header_of_a_dependency(
     ((level, line),) = _lines(caplog)
     assert level == logging.WARNING and line.endswith(_NONE)
     assert re.match(r"PACKAGE=\S+ FIELD=license: larger than the ", line)
+
+
+def _lock_is_free() -> bool:
+    """Asked from another thread: the lock is one that a thread may retake."""
+    free: list[bool] = []
+
+    def ask() -> None:
+        # pylint: disable-next=consider-using-with
+        free.append(WARNINGS_LOCK.acquire(timeout=5))
+        if free[0]:
+            WARNINGS_LOCK.release()
+
+    thread = threading.Thread(target=ask)
+    thread.start()
+    thread.join()
+    return free[0]
+
+
+@pytest.mark.own_process
+def test_matching_a_long_text_is_outside_the_file_discovery_limit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Near the word cap, under a limit that stops the file list at once: the
+    text is still matched, no time check watches it, and no lock stays held.
+    Its caps on size alone bound it."""
+    text = b"MIT or a b c d e f\n" * 6_000
+    assert matching_cap(text.decode()) is None
+    root = write_project(tmp_path, _MIT._replace(files={"LICENSE": text}))
+    watched: list[object] = []
+    matched = LicenseDetector.detect
+
+    def detect(detector: LicenseDetector, given: str, **kwargs: Any) -> Any:
+        if len(given) > len(text) // 2:
+            watched.append(sys.getprofile())
+        return matched(detector, given, **kwargs)
+
+    monkeypatch.setattr(LicenseDetector, "detect", detect)
+    out = tmp_path / "out.spdx3.json"
+    with file_list_limit(0.001):
+        generate_project_sbom(root, output_path=out, offline=True)
+    assert "file list not read" in caplog.text
+    assert watched and set(watched) == {None}
+    assert _lock_is_free()

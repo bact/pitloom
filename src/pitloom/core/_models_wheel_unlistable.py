@@ -36,7 +36,9 @@ removed. Outside the block it returns after one set-membership test and
 one context-variable lookup.
 
 A real build (``--allow-build``) walks in a child process the hook
-cannot see.
+cannot see. A listing in a process of its own
+(:mod:`pitloom.core._discovery_child`) has the hook there, and tells which
+directories were refused (:func:`refused_listings`).
 
 See also: :mod:`pitloom.core._models_wheel` (the caller),
 :mod:`pitloom.core.path_probe` (shared classification) and
@@ -66,7 +68,15 @@ from pitloom.messages.file_discovery import (
 )
 from pitloom.messages.files import DISCOVERY_USE
 
-__all__ = ["is_said_unlistable", "note_refused", "warn_unlistable_dirs"]
+__all__ = [
+    "is_said_unlistable",
+    "note_listed",
+    "note_refused",
+    "noted_listings",
+    "noting_listings",
+    "refused_listings",
+    "warn_unlistable_dirs",
+]
 
 log = logging.getLogger(__name__)
 
@@ -188,6 +198,52 @@ def is_said_unlistable(path: str | bytes | os.PathLike[str], project_dir: Path) 
     )
 
 
+def _name_on_disk(relative: str, project_dir: Path) -> str:
+    """The directory *relative* to *project_dir* in the letter case it has on
+    disk: one asked for in two letter cases is one."""
+    return "/".join(on_disk_parts(project_dir, PurePath(relative).parts)) or relative
+
+
+def refused_listings(
+    attempted: Iterable[str], project_dir: Path
+) -> list[tuple[str, str]]:
+    """Those of the directories *attempted* (absolute) under *project_dir* that
+    the system refuses to list, sorted, each with its name in the project: what
+    a process that listed for another one tells it (:func:`note_listed`)."""
+    cache: dict[PurePath, _DirId | None] = {}
+    found: list[tuple[str, str]] = []
+    for path in sorted(attempted):
+        relative = _project_relative(path, project_dir, cache)
+        if relative is not None and _refuses_listing(PurePath(path)):
+            found.append((path, _name_on_disk(relative, project_dir)))
+    return found
+
+
+@contextmanager
+def noting_listings(already: Iterable[str] = ()) -> Iterator[set[str]]:
+    """Within the block, the directories asked to be listed, *already* among
+    them, are added to the set it gives."""
+    _install_hook()
+    attempted = set(already)
+    token = _ATTEMPTED.set(attempted)
+    try:
+        yield attempted
+    finally:
+        _ATTEMPTED.reset(token)
+
+
+def noted_listings() -> list[str]:
+    """The directories noted so far in this context, sorted."""
+    return sorted(_ATTEMPTED.get() or ())
+
+
+def note_listed(paths: Iterable[str]) -> None:
+    """Add *paths* to the directories noted in this context, if any are."""
+    attempted = _ATTEMPTED.get()
+    if attempted is not None:
+        attempted.update(paths)
+
+
 def _warn(attempted: set[str], project_dir: Path, unseen: UnseenPayload | None) -> None:
     cache: dict[PurePath, _DirId | None] = {}
     said: set[str] = set()
@@ -201,9 +257,7 @@ def _warn(attempted: set[str], project_dir: Path, unseen: UnseenPayload | None) 
         except OSError as exc:
             if is_missing_errno(exc):
                 continue
-            # One directory asked for in two letter cases is said once.
-            parts = on_disk_parts(project_dir, PurePath(relative).parts)
-            relative = "/".join(parts) or relative
+            relative = _name_on_disk(relative, project_dir)
             if relative in said:
                 continue
             said.add(relative)
@@ -225,11 +279,6 @@ def warn_unlistable_dirs(
 
     Nothing is logged when the block raises.
     """
-    _install_hook()
-    attempted: set[str] = set()
-    token = _ATTEMPTED.set(attempted)
-    try:
+    with noting_listings() as attempted:
         yield
-    finally:
-        _ATTEMPTED.reset(token)
     _warn(attempted, project_dir, unseen)

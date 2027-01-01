@@ -71,6 +71,7 @@ artefact the bytes may never arrive:
 | - | - | - |
 | Read cap | a model over `max-model-extract-bytes` | `over-cap` |
 | Download cap | a clone stopped at the size limit | `over-cap` (the run aborts: stderr only) |
+| Time limit | a project's file list not read in 120 s ([file-discovery-time-limit.md](../implementation/file-discovery-time-limit.md)) | `over-cap` (source outcome: `tool-failed`) |
 | Wait too long | a network timeout, a slow server | `download-timeout` |
 | Not reachable | a refused or failed fetch | `download-network-failed` |
 | Not resolved | an unpulled Git LFS file (only the pointer arrived) | `lfs-pointer` |
