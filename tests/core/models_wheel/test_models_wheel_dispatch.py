@@ -575,7 +575,7 @@ def test_get_wheel_files_assume_backend_skips_detection(
         "pitloom.extract.project.setuptools.detect_build_backend", _spy_detect
     )
     monkeypatch.setattr(
-        "pitloom.extract.project.setuptools.read_pyproject_toml", _spy_read
+        "pitloom.extract.project.setuptools.parse_pyproject_toml", _spy_read
     )
     monkeypatch.setattr(WheelBuilder, "recurse_included_files", lambda _self: iter([]))
 

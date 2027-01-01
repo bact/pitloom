@@ -45,10 +45,11 @@ from pitloom.core._models_wheel_types import (
 from pitloom.core._project_code import ProjectCode
 from pitloom.core.build_signals import PDM_DISCOVERY_ACTIVITY, TerminationGuard
 from pitloom.core.discovery_limit import FileListNotReadError
+from pitloom.core.project_file import refuse_file_list
 from pitloom.core.temp_dirs import registered_temp_dir
 from pitloom.core.unseen_payload import collected_payload
 from pitloom.logging_config import once_path
-from pitloom.messages import BUILD_FRAME, PDM_FRAME, emit
+from pitloom.messages import BUILD_FRAME, PDM_FRAME, CodedValueError, emit
 from pitloom.messages.build import BUILD_CODE_UNSAFE, unsafe_line
 from pitloom.messages.file_discovery import (
     BUILD_FAILED_LINE,
@@ -87,6 +88,22 @@ def _noop_cleanup() -> None:
     """Cleanup for every discovery path that allocates no temp directory:
     every path but a successful build-and-read or a backend registered
     with ``needs_build_dir`` (PDM)."""
+
+
+def _pyproject_of_listing(project_dir: Path) -> dict[str, object] | None:
+    """*project_dir*'s parsed ``pyproject.toml``, which says what lists its
+    files; ``None`` with none that parses.
+
+    Raises:
+        pitloom.core.discovery_limit.FileListNotReadError: It is over its cap.
+    """
+    # pylint: disable-next=import-outside-toplevel
+    from pitloom.extract.project.setuptools import parse_pyproject_toml
+
+    try:
+        return parse_pyproject_toml(project_dir)
+    except CodedValueError:
+        refuse_file_list(project_dir / "pyproject.toml")
 
 
 def _say_if_none(files: list[IncludedFile], project_dir: Path) -> None:
@@ -382,7 +399,6 @@ def _discover_included_files(
     # pylint: disable-next=import-outside-toplevel
     from pitloom.extract.project.setuptools import (
         detect_build_backend,
-        read_pyproject_toml,
     )
 
     # needs_write_lock (2nd tuple element) states, right where each
@@ -418,7 +434,7 @@ def _discover_included_files(
     else:
         # Parsed once and reused for backend detection and setuptools' own
         # static-config check below -- both read the same pyproject.toml.
-        pyproject_data = read_pyproject_toml(project_dir)
+        pyproject_data = _pyproject_of_listing(project_dir)
         backend = detect_build_backend(project_dir, pyproject_data=pyproject_data)
 
     if backend not in (None, "hatchling"):

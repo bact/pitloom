@@ -134,7 +134,7 @@ def _uses_scm_keyword(setup_py: Path) -> bool:
         tree = parse_source(read_project_file(setup_py), "setup.py")
     except (OSError, SyntaxError, ValueError, RecursionError, MemoryError) as exc:
         reraise_internal(exc)
-        say_over_cap(exc)
+        say_over_cap(exc, setup_py)
         return False
     return any(
         keyword.arg == "use_scm_version"
