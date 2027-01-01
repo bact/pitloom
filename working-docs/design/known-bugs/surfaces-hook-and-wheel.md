@@ -313,6 +313,13 @@ In
 
 ### Fixed, Found in review rounds, not yet prioritised
 
+- [x] **A finding of `loom fragment validate A B ...` or `loom validate-wheel
+  A B ...` could describe a blank node of another file (S, 0.26.2).** Fixed by
+  #1073: each document, and the merged graph, is checked with blank node labels
+  of its own, and a finding shows the labels as stated. The verdicts were right.
+  Cause: a cache in pySHACL 0.40.2, for which RDFLib/pySHACL#359 is open; see
+  [faster-spdx3-validation.md](../faster-spdx3-validation.md). *Found
+  2027-01-01.*
 - [x] **The Action's annotation escape could be slow on bash 3.2 (S).** Fixed by
   #1057: `sed` escapes `%` in the pipeline. `scripts/action/url-credentials.sh`
   escapes only the workflow author's own values, in the shell.
