@@ -24,6 +24,8 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Final, NamedTuple
 from urllib.parse import unquote
 
@@ -46,6 +48,7 @@ __all__ = [
     "mask_spaced_beside",
     "mask_unkept",
     "mask_value",
+    "masks_remembered",
     "search_text",
     "secret_value_spans",
     "shown_masked",
@@ -58,6 +61,8 @@ __all__ = [
 #: The parameters, as :func:`pitloom.core.url_masking.is_named` reads them.
 _UNKEPT: Final = frozenset({"code", "model_key", "modelkey"})
 _MASK: Final = "***"
+#: Of each text that :func:`masks_remembered` is on for, its mask.
+_MASKED: ContextVar[dict[str, str] | None] = ContextVar("pitloom_masked", default=None)
 #: A value already masked: the mask, or the mask and what an id or a
 #: namespace made of the masked name ends in (its number, its UUID).
 _MASKED_RE: Final = re.compile(
@@ -281,9 +286,27 @@ def undo_escapes(text: str) -> str:
     return text
 
 
+@contextmanager
+def masks_remembered() -> Iterator[None]:
+    """Within the block, :func:`_masked_line` masks a text once: for a caller
+    that names one value in several lines. What it remembers, credentials too,
+    goes with the block, and is that of one context: a thread has its own."""
+    token = _MASKED.set({})
+    try:
+        yield
+    finally:
+        _MASKED.reset(token)
+
+
 def _masked_line(text: str) -> str:
     """*text* as written, with each credential in it masked."""
-    return mask_spaced(masked_given_path(mask_unkept(text)))
+    known = _MASKED.get()
+    if known is not None and (masked := known.get(text)) is not None:
+        return masked
+    masked = mask_spaced(masked_given_path(mask_unkept(text)))
+    if known is not None:
+        known[text] = masked
+    return masked
 
 
 def _as_parsed(text: str) -> str:
@@ -296,10 +319,15 @@ def unescaped_masked(shown: str) -> str:
     escapes undone (``https\\u003a//u\\u003ap@h``), then as a URL parser reads
     it (``u:\\tp@h:x``); as it is unless that masks more, so a line never hides
     less than *shown* does."""
+    settled = None
     for read in (undo_escapes, _as_parsed):
         plain = read(shown)
+        if plain == settled:
+            continue  # masking it changed nothing
         masked = _masked_line(plain)
-        if masked != plain:
+        if masked == plain:
+            settled = plain
+        else:
             shown = masked
     return shown
 

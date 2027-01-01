@@ -17,7 +17,7 @@ from typing import cast
 import pytest
 from licenseid import LicenseDetector, get_default_db_path
 
-from pitloom.extract._license_statement import StatementSource, read_statement
+from pitloom.extract._license_statement import ID, StatementSource, read_statement
 from pitloom.extract._license_variant_above import variant_above
 from tests._linear_time import assert_linear_time
 
@@ -316,3 +316,28 @@ def test_another_version_of_a_short_name_is_seen() -> None:
         assert variant_above(text, "LGPL-3.0") == stated, beside
     text = f"Under LGPLv3+.\n\n{title}\n\nDemo is under LGPLv3 only."
     assert variant_above(text, "LGPL-3.0") is None
+
+
+@pytest.mark.parametrize("licence", sorted(_NAMES))
+@pytest.mark.parametrize(
+    "versions",
+    [
+        "version {} only.",
+        "version {} only of the License.",
+        "only version {} of the License.",
+        "version {} of the License, and no later version.",
+        "version {} of the License (and only that version).",
+        "version {} of the GNU General Public License only.",
+    ],
+)
+def test_the_versions_a_notice_says_are_no_changed_term(
+    licence: str, versions: str
+) -> None:
+    """Above a whole text, or at its end in place of the notice there."""
+    text, notice = _whole(licence), _notice(licence, versions)
+    below = text.replace(_notice(licence, _OR_LATER), notice)
+    assert below != text
+    for one in (notice + text, below):
+        found = read_statement(one, StatementSource("LICENSE", "LICENSE"))
+        assert found is not None
+        assert found.outcome == ID

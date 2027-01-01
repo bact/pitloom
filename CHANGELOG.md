@@ -22,6 +22,13 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- A `setup.py` over 1 MiB is not read (`[over-cap]`): an error where it alone can name
+  the project, else a `WARNING:` ([#1074])
+- A word of limit added in an optional part of a licence's text (the `how to apply`), or
+  another licence's text there, leaves none concluded ([#1077])
+
 ### Fixed
 
 - Validation of several files or wheels in one run: a finding no longer describes
@@ -1190,6 +1197,10 @@ and this project adheres to
 [#1052]: https://github.com/bact/pitloom/pull/1052
 [#1064]: https://github.com/bact/pitloom/pull/1064
 [#1065]: https://github.com/bact/pitloom/pull/1065
+[#000]: https://github.com/bact/pitloom/pull/000
+[#0000]: https://github.com/bact/pitloom/pull/0000
+[#1077]: https://github.com/bact/pitloom/pull/1077
+[#1074]: https://github.com/bact/pitloom/pull/1074
 [#1073]: https://github.com/bact/pitloom/pull/1073
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058

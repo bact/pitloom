@@ -127,6 +127,21 @@ def test_a_label_with_such_an_ending_is_shown_as_stated(
     assert not (first | {"c"}) & (second | {label.removeprefix("_:")})
 
 
+@pytest.mark.usefixtures("graphs")
+def test_a_text_with_such_an_ending_is_shown_as_stated(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A finding quotes a comment that is in no label."""
+    monkeypatch.setattr(checking, "_RUNS", itertools.count(1))
+    path = Path(_sbom(tmp_path, 0))
+    sbom = json.loads(path.read_bytes())
+    info = next(e for e in sbom["@graph"] if e["type"] == "CreationInfo")
+    info["comment"] = "see c-loom-1-0"
+    write_json(tmp_path, path.name, sbom)
+    ((_, _, text),) = _validate(None, [str(path)], _SHAPES)
+    assert '"see c-loom-1-0"' in text
+
+
 def test_the_merged_check_joins_equal_labels(
     tmp_path: Path, graphs: list[tuple[rdflib.Graph, bool]]
 ) -> None:
