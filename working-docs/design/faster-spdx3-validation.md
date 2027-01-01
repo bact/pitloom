@@ -13,6 +13,7 @@ See also: [testing-and-review-policy.md](../implementation/testing-and-review-po
 `tests/_spdx3_validate.py` (what the tests do already).
 
 Status: a proposal. It changes another repository, so the maintainer decides.
+Part 1 is the open draft JPEWdev/spdx3-validate#16 (on top of #13).
 
 ## The cost today
 
@@ -62,8 +63,28 @@ per `id()` of its graph. Python gives the `id()` of a freed graph to a new one,
 so a message can quote a blank node of a document validated earlier in the same
 process. In one run, 1 of 54 messages of an unchanged `spdx3_validate.validate`
 showed the creation time of another document; with the cache cleared before each
-call, none of 54 did. Only the wording is wrong, never the verdict.
+call, none of 54 did. RDFLib/pySHACL#359 (open, 2026-12-22) gives each call a
+cache of its own.
+
+**The verdict is not affected.** In pySHACL 0.40.2 the constraint code uses
+these texts only in `make_generic_messages` and `make_v_result_description`,
+which write messages. Of 300 small graphs 185 had a wrong text; no verdict,
+constraint component or result path changed. The texts do take part in
+`check_dash_result`, which spdx3-validate does not ask for.
 
 Pitloom is affected: `loom fragment validate --no-merge` on 30 broken SBOMs, each
 with its own creation time, quoted the time of another file in 6, 9 and 3 of its
-30 messages (three runs in one process). Not reported upstream yet.
+30 messages (three runs in one process).
+
+Ways for Pitloom to avoid it with public functions only, on the same 30 SBOMs:
+
+| Way | Wrong texts | Cost |
+| --- | --- | --- |
+| None | 7, 4, 4 | 25 s in all |
+| Keep each document's graph | as above: Pitloom does so already, and the freed graph is pySHACL's own copy | none |
+| One process for each file | not run | about 0.8 s more for each (calculated) |
+| Blank node labels of their own for each document | 0, 0, 0 | 0.6 ms for each |
+
+The last is the one to build. The added ending of a label must be taken off
+where a message shows the label (`Focus Node: _:creationinfo`), and the merged
+check must keep the graphs as they are, since it joins equal labels.
