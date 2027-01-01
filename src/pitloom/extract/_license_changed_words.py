@@ -36,7 +36,12 @@ from licenseid.comparetypes import TextRun
 from licenseid.errors import InvalidInputError
 
 from pitloom.core.unkept_params import mask_spaced_beside
-from pitloom.extract._license_optional_words import with_appendix, without_harmless
+from pitloom.extract._license_holder_name import without_holder_name
+from pitloom.extract._license_optional_words import (
+    with_appendix,
+    without_harmless,
+    without_links,
+)
 from pitloom.extract._license_version_words import without_versions
 from pitloom.log_masking import masked_text
 
@@ -86,10 +91,6 @@ _FOR_A_PRODUCT: Final = re.compile(
 _TERM_WORDS_NOT_TAKEN: Final = _TERM_WORDS | {"limited", "may", "non", "not"}
 #: Those of a copyright notice, where a company and a month (``May 2024``) stand.
 _TERM_WORDS_OF_NOTICE: Final = _TERM_WORDS | {"non", "not"}
-#: Those of them a holder may be named by (``Agent Paid Ltd``).
-_NAME_WORDS: Final = frozenset(
-    "charge commercial cost fee paid pay permit price resale sale sell".split()
-)
 #: Those that a text may add where the template marks a part optional (the ``how to
 #: apply`` of a GNU licence): not those that a company, a notice or the statement of
 #: a holder has there (``Acme Limited``, ``does not waive``, ``unless required by``,
@@ -242,20 +243,6 @@ def _tells_address(words: list[str]) -> bool:
     return not _ADDRESS_ONLY.isdisjoint(words)
 
 
-def _is_name(run: TextRun, word: str) -> bool:
-    """Whether *word*, of the copyright notice that *run* is, is part of a name
-    each time it stands there: capitalised, right after a capitalised word, and
-    not before ``use`` or ``licence``."""
-    text = run["file_text"] or ""
-    named = re.findall(
-        rf"(?<![\w&'-])[A-Z](?:\.|[\w&'-]*)[ \t]+{word.capitalize()}\b"
-        r"(?![ \t]+(?i:use|licen[cs]e))",
-        text,
-    )
-    everywhere = re.findall(rf"\b{word}\b", text, re.IGNORECASE)
-    return bool(named) and len(named) == len(everywhere)
-
-
 def _limits(run: TextRun) -> set[str]:
     """The words of limit the file has, and the licence has not, where a name
     or a copyright notice may stand; none for one that is part of a name."""
@@ -274,9 +261,7 @@ def _limits(run: TextRun) -> set[str]:
         text = run["file_text"] or run["file_words"] or ""
         words = re.findall(r"[^\W_]+", _FOR_A_PRODUCT.sub(" ", text))
         limits |= new & _USE_WORDS & {w.lower() for w in words if not w.istitle()}
-    if is_notice and len(limits) == 1 and limits <= _NAME_WORDS:
-        limits = {word for word in limits if not _is_name(run, word)}
-    return limits
+    return without_holder_name(limits, run) if is_notice else limits
 
 
 def _limits_added(run: TextRun) -> set[str]:
@@ -285,9 +270,11 @@ def _limits_added(run: TextRun) -> set[str]:
     if run["place"] != "optional" or run["copyright"]:
         return set()
     given = without_versions(_words(run["file_words"]))
-    new, said = set(given) - set(_words(run["license_text"])), " ".join(given)
-    denied = {"not"} if _NOT_ALLOWED.search(said) else set()
-    return new & (_TERM_WORDS_OPTIONAL | denied)
+    licence = set(_words(run["license_text"]))
+    denied = {"not"} if _NOT_ALLOWED.search(" ".join(given)) else set()
+    limits = (set(given) - licence) & (_TERM_WORDS_OPTIONAL | denied)
+    # ``<name of author>`` of a copyright line that is marked as no notice
+    return without_holder_name(limits, run) if {"name", "author"} <= licence else limits
 
 
 def _limits_of(run: TextRun) -> set[str]:
@@ -428,7 +415,10 @@ def _written(text: str, run: TextRun) -> str | None:
     if start is None or end is None or _holds_secret(text):
         return ""
     limits = "|".join(sorted(_limits_of(run)))
-    limit = re.compile(rf"\b(?:{limits})\b", re.IGNORECASE).search(text, start, end)
+    word = re.compile(rf"\b(?:{limits})\b", re.IGNORECASE)
+    limit = word.search(without_links(text), start, end) or word.search(
+        text, start, end
+    )
     if limits and limit is not None:
         start = max(start, limit.start() - _SHOWN_BESIDE)
         end = min(end, limit.end() + _SHOWN_BESIDE)
