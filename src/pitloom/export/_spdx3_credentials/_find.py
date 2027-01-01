@@ -268,7 +268,7 @@ def _in_its_text(node: str, key: str, parent: dict[str, Any]) -> bool:
     if not (is_text_name(parent, key) and isinstance(text, str)):
         return False
     token = bare_token(node)
-    return token != "" and token == bare_token(text)
+    return bool(token) and token == bare_token(text)
 
 
 def _string_values(
