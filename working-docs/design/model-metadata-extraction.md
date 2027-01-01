@@ -55,15 +55,6 @@ Still open:
   `tensor_values` holds each signature tensor's `dtype` (a `torch.export`
   `ScalarType` number) and `sizes`; mapping the number needs the schema's
   enum (`torch/_export/serde/schema.py`), checked against a real export.
-- **GGUF lineage.** `general.base_model.count` with
-  `general.base_model.N.{name,organization,version,repo_url,...}` could map
-  to `descendantOf`, and `general.source.url` and
-  `general.source.huggingface.repository` to where the model came from.
-  Open: the base-model package today assumes a Hub id (its `externalRef` is
-  `https://huggingface.co/<id>`), and a GGUF entry is a display name plus a
-  URL; one model may name several. Kept as properties until decided. See
-  also [g7-ai-sbom-coverage.md](g7-ai-sbom-coverage.md)
-  (`general.base_model.N.*`).
 - **The Hub's declared per-file SHA-256.** `model_info(files_metadata=True)`
   gives each LFS file's `lfs.sha256` (and `size`): a hash the Hub states,
   never measured by Pitloom. Not built: the Hub route writes one

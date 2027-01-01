@@ -68,7 +68,7 @@ src/pitloom/core/
 ├── dataset_roles.py  # The role a model card's datasets play for the model
 ├── document.py  # DocumentModel (assembled, pre-serialisation)
 ├── enrich_config.py  # [tool.pitloom.enrich] / EnrichConfig
-├── evidence.py  # Evidence levels of a recorded fact, and the one writer of their provenance segment
+├── evidence.py  # Fact: a value with the basis of its claim; which basis wins where two are recorded
 ├── extra_gate.py  # The extras a requirement marker requires, read from its text
 ├── fetch_policy.py  # RemoteFetchPolicy: max_bytes, offline, check_url of a Git, PyPI or Hugging Face fetch
 ├── field_conflict.py, field_origin.py  # A field two sources state differently; where a value was stated
@@ -105,7 +105,7 @@ src/pitloom/core/
 ├── requirements.py  # Requires-Dist strings of a built wheel: names canonicalised, extras tagged
 ├── _extra_expansion.py  # An extra naming the project's own extras, expanded: Expansion
 ├── project.py  # ProjectMetadata, ProjectFile
-├── provenance.py  # ProvenanceConfig, provenance-string parser, builders and sanitiser
+├── provenance.py  # ProvenanceConfig; the escapes of a provenance string and comment line, and their undoing
 ├── provenance_keys.py, provenance_scan_options.py, kit_report.py  # Keys of project fields; --provenance-scan; what a Model Provenance Kit run reported
 ├── run_route.py, run_settings.py, output_settings.py, invocation.py  # The settings of a run, as its run record lists them
 ├── scalar_text.py  # The one spelling of a scalar as text
@@ -116,6 +116,6 @@ src/pitloom/core/
 ├── url_masking/  # URL credentials: masking, the detector, the temporary Git checkout (__init__.py: public functions; _detect.py: detector; _hits.py: what it reads; _mask.py: masker; _tokens.py: token shapes; _userinfo.py: user information rule; _loose.py: one written loosely; _split_tokens.py: a token with a tab or line break in it; _params.py: secret parameters; _auth_schemes.py, _headers.py: HTTP schemes and headers; _netloc.py: URL with no scheme; _normalise.py, _purl_parts.py, _boundary.py, _runs.py, _spaces.py: shared parts; _scan.py: masker's scanner; _urls.py: detector's URL scanner)
 ├── walk_rules.py  # Rules shared by every project file walk
 ├── warning_capture.py  # The one lock on Python's warning state; per-thread warning recorder
-├── wheel_dist_info.py  # A wheel's own .dist-info: resolve_own_dist_info(), wheel_members(), open_wheel_zip(), WheelRefused
+├── wheel_dist_info.py  # A wheel's own .dist-info: resolve_own_dist_info(), wheel_members(), open_wheel_zip(), NotAWheelError
 └── wheel_metadata.py  # read_metadata_headers(): the headers of a wheel's METADATA
 ```

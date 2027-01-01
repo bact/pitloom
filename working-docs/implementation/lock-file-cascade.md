@@ -83,9 +83,10 @@ None` of exact-pin PEP 508 strings), and how it is read (`method`: a claim's
 line is said once; a lock with an extras pass takes it (`_with_memo()`). Only
 `uv.lock`'s own extractor uses *expected_name* (to disambiguate a shared
 workspace lock's multiple local package entries without re-reading
-`pyproject.toml` a second time); `pylock.toml`'s, `poetry.lock`'s, `pdm.lock`'s,
-and `Pipfile.lock`'s extractors keep their simpler, single-`project_dir`
-signature and are wrapped with `_ignore_expected_name()` when registered
+`pyproject.toml` a second time); `pylock.toml`'s and
+`Pipfile.lock`'s extractors keep their simpler, single-`project_dir`
+signature and are wrapped with `_ignore_expected_name()`, `poetry.lock`'s and
+`pdm.lock`'s with `_with_memo()`, when registered
 in `_LOCK_SOURCES` above, rather than widening every format's own
 signature for a need only one of them has. `apply_locked_dependencies()`
 tries each extractor-bearing entry in priority order (highest first) and

@@ -15,7 +15,8 @@ rules for adding an entry), [roadmap.md](../roadmap.md),
 The surfaces (CLI, GitHub Action, library, Hatchling hook) and wheel handling:
 options, output paths, signals and platform differences. Entries are ranked by
 priority tier, then by size tag; see the severity scale in the index. Open
-entries come first; fixed entries stay in the last section for history.
+entries come first; those
+fixed for the release in progress are in the last section.
 
 ## Open
 
@@ -45,6 +46,9 @@ entries come first; fixed entries stay in the last section for history.
 
 ### Found in review rounds, not yet prioritised
 
+- [ ] **The refusal of `sbom-basename = "a<b"` says "must be a file name, not a
+  path" (S).** It is no path; the line should name the character. *Left of #784;
+  run 2027-01-01.*
 - [ ] **A `site-packages` folder that cannot be listed is not said (S).** The
   dependencies installed in it have no version, licence or author in the SBOM,
   as if not installed (`importlib.metadata` skips the folder), and no line says

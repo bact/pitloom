@@ -215,7 +215,7 @@ that table. Not currently planned to change.
 | Surface | How to opt in |
 | :------ | :------------ |
 | CLI -- `loom project`/`loom generate` | `--extract-file-header`/`--no-extract-file-header`, `--content-type`/`--no-content-type`, `--content-type-detector {auto,magika,extension}` (each defers to config when omitted) |
-| CLI -- `loom embed-wheel --project-dir` | the same three flags (each defers to config when omitted); without `--project-dir` there are no source files to scan, so none of the three has an effect |
+| CLI -- `loom embed-wheel --project-dir` | the same three flags (each defers to config when omitted); without `--project-dir` there are no source files to scan, so the first two have no effect; the detector is still used for the wheel's own files |
 | Python API -- `generate_project_sbom()`/`generate()` | `extract_file_header=True/False`, `content_type=True/False`, `content_type_detector="auto"/"magika"/"extension"` keywords (`None` defers to config) |
 | Python API -- `embed_wheel_sbom(overrides=ConfigOverrides(...))` | `extract_file_header`, `content_type`, `content_type_detector` fields (`None` defers to config) |
 | Python API -- `generate_wheel_sbom()`/`generate_env_sbom()` | `content_type_detector` only (`None` defers to `pitloom_config=`, else the default; the current directory's config is never read). `extract_file_header`/`content_type` have no parameter: both govern per-`ProjectFile` scanning, which neither target performs |

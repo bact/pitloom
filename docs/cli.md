@@ -431,7 +431,8 @@ ASCII-escaped. A catalogued stderr line ends in a stable `[code]`: see
 
 Exit status: 0 when the command did its work (a `WARNING:` does not change it),
 1 on an `ERROR:`, 2 when the command line itself is refused (an unknown flag, a
-missing argument, most bad values), 130 on Ctrl-C.
+missing argument, most bad values), 130 on Ctrl-C as a
+shell shows it (Windows has a status of its own).
 
 ### Default output file names
 

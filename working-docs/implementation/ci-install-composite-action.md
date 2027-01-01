@@ -24,7 +24,7 @@ action's callers run under), [wheel-sbom-verification.md](wheel-sbom-verificatio
   version pin, extra packages, dependency groups, the local package
   itself, editable or not, working around Pitloom's self-referential
   `[build-system] requires = [..., "pitloom"]`). Used by 11 of Pitloom's
-  19 `.github/workflows/*.yml` files (2027-01-01) -- see the roadmap's "CI workflow
+  19 workflow files in `.github/workflows/` (2027-01-01) -- see the roadmap's "CI workflow
   step duplication" item.
 - `loom verify-wheel`/`loom validate-wheel` calls added or consolidated
   in `build.yml`, `hatch-integration.yml`, and `pypi-publish.yml`,

@@ -39,22 +39,22 @@ lists its open entries first, ranked as described under
 
 | Part | P0 | P1 | P2 | P3 | Found | Leads | Open | Fixed |
 | - | -: | -: | -: | -: | -: | -: | -: | -: |
-| [AI model readers and metadata](known-bugs/ai-models-readers-and-metadata.md) | - | - | - | 29 | 7 | - | 36 | - |
+| [AI model readers and metadata](known-bugs/ai-models-readers-and-metadata.md) | - | - | - | 29 | 8 | - | 37 | - |
 | [AI model readers and metadata, fixed](known-bugs/ai-models-readers-and-metadata-fixed.md) | - | - | - | - | - | - | - | 6 |
-| [Licences and LicenseID](known-bugs/licences-and-licenseid.md) | - | - | 3 | 1 | 52 | - | 56 | - |
+| [Licences and LicenseID](known-bugs/licences-and-licenseid.md) | - | - | 3 | 1 | 53 | - | 57 | - |
 | [Licences and LicenseID, fixed](known-bugs/licences-and-licenseid-fixed.md) | - | - | - | - | - | - | - | 4 |
 | [ID registry and identity](known-bugs/id-registry-and-identity.md) | - | 2 | - | - | 26 | 1 | 29 | 1 |
 | [Messages, catalogue and provenance](known-bugs/messages-and-provenance.md) | - | - | - | 2 | 39 | - | 41 | - |
 | [Messages, catalogue and provenance, fixed](known-bugs/messages-and-provenance-fixed.md) | - | - | - | - | - | - | - | 8 |
 | [Remote sources, Git LFS and datasets](known-bugs/remote-sources-lfs-and-datasets.md) | - | - | - | - | 22 | - | 22 | 1 |
-| [Extraction, fragments and merge](known-bugs/extraction-and-fragments.md) | - | - | 4 | 9 | 32 | - | 45 | - |
+| [Extraction, fragments and merge](known-bugs/extraction-and-fragments.md) | - | - | 4 | 9 | 33 | - | 46 | - |
 | [Setup files and dynamic versions](known-bugs/setup-files.md) | - | - | - | - | 10 | - | 10 | 10 |
 | [Merging SBOMs](known-bugs/fragment-merges.md) | - | - | - | - | 9 | - | 9 | - |
-| [CLI, Action, hook and wheel](known-bugs/surfaces-hook-and-wheel.md) | - | - | - | 6 | 42 | 2 | 50 | 6 |
+| [CLI, Action, hook and wheel](known-bugs/surfaces-hook-and-wheel.md) | - | - | - | 6 | 43 | 2 | 51 | 6 |
 | [Process, tooling and release checks](known-bugs/process-tooling-and-release-checks.md) | - | - | - | 2 | 10 | - | 12 | - |
 | [Extraction, fragments and merge, fixed](known-bugs/extraction-and-fragments-fixed.md) | - | - | - | - | - | - | - | 3 |
 | [Lock and pin files](known-bugs/lock-files.md) | - | - | - | - | 10 | - | 10 | - |
-| **Total** | **-** | **2** | **7** | **49** | **259** | **3** | **320** | **39** |
+| **Total** | **-** | **2** | **7** | **49** | **263** | **3** | **324** | **39** |
 
 Open = the `- [ ]` entries plus the Leads, which are plain bullets with no box;
 Fixed = the `- [x]` entries. The P and Found columns count `- [ ]` entries only.

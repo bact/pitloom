@@ -29,10 +29,9 @@ file-size guidance -- moved verbatim, no content changed.
   are unreachable once their parent exits; and a Ctrl-Break during
   wheel extraction leaves both build temp dirs behind (files still open
   when the handler removes them; each gets a `WARNING:`, seen on Windows
-  CI in PR #226). A Job Object would kill the whole tree: `git` and the
-  Model Provenance Kit run in one since 0.26.0 (#760,
-  [windows-job-object-kill.md](../implementation/windows-job-object-kill.md)),
-  the build does not. The leftover
+  CI in PR #226). A Job Object would kill the whole tree (built for other
+  programs: [windows-job-object-kill.md](../implementation/windows-job-object-kill.md));
+  the leftover
   dirs need the extraction's open files closed first. See
   [allow-build-termination.md](../implementation/allow-build-termination.md#limitations).
 - [ ] **Accepted residual limits of build termination** -- revisit only if

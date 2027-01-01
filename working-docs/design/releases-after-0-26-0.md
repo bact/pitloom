@@ -22,8 +22,7 @@ Ruled by the owner:
 0.26.1 and 0.26.2 are finished before SBOM-MinBench and the data of the LLMSC
 paper are run again (2026-12-30).
 
-0.26.1 has every known security point that is small (2026-12-31); the larger
-ones, which need a design, are in 0.26.2. Core ML and OpenVINO are for 0.26.3
+Core ML and OpenVINO are for 0.26.3
 (2026-12-31). Which other item goes to 0.26.3 is a proposal. See also:
 [roadmap.md](roadmap.md). An item with a link is described there.
 

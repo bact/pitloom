@@ -191,6 +191,9 @@ catalogue work in
   [model-metadata-mining-paper.md](model-metadata-mining-paper.md#data-after-0260).
 - [ ] **Message review**: built and run for 0.26.0; run it again before each release.
   See [message-review.md](message-review.md).
+- [ ] **One review of every message at each place that emits it** (owner,
+  2026-12-25): level, code and topic group, once and at the expected moment on
+  each surface, with the exit code and files its entry states.
 - [ ] **Review follow-ups** of the catalogue (#480 to #494): see
   [message-catalogue-review-rounds.md](../implementation/message-catalogue-review-rounds.md);
   also, a NUL character in the library's registry path is a `ValueError` with no code

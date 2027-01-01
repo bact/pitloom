@@ -182,6 +182,9 @@ index. Fixed entries are in
   error, where every other message prints it with `/`. Pass the string through.
 ### Found in review rounds, not yet prioritised
 
+- [ ] **Some PyTorch saves give no type of model (S).** A nested class at pickle
+  protocols 0 to 3, `copyreg.__newobj__` from a custom `__reduce__`, and
+  `__getnewargs_ex__` at protocols 2 and 3. *Left of #483.*
 - [ ] **A lone surrogate is escaped only on the scanner path (S, test-helper
   trap).** `cap_and_warn` escapes it, so `read_model_candidate` returns safe
   text; `read_ai_model` called directly returns the raw surrogate, and a

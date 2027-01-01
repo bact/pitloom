@@ -140,7 +140,8 @@ reference](api.md) lists them all):
   `ConfigOverrides.scan_model_usage` for
   `embed_wheel_sbom()`, with or without `project_dir=`): `--scan-model-usage`.
   Other targets warn that it has no effect.
-- `license_variant=` (every generator function except `enrich_model()`;
+- `license_variant=` (every generator function except `enrich_model()` and
+  `generate_merged_sbom()`;
   `ConfigOverrides.license_variant` for `embed_wheel_sbom()`):
   `--license-variant`, `"only"` (the default), `"or-later"` or `"none"`. It
   applies to a model's licence too, from a local file or the Hugging Face Hub.

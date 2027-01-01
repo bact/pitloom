@@ -65,6 +65,11 @@ entries are in
   *Found 2026-12-09, #709 review.*
 ### Found in review rounds, not yet prioritised
 
+- [ ] **A `license = {file = "LICENSE"}` that holds only an
+  `SPDX-License-Identifier:` line is declared as text (S).** The expression is
+  concluded, but the licence declared is the raw line as a `LicenseRef-`; with no
+  `license` key the expression is declared. *Found 2026-11-09, rest of an entry
+  fixed by #651; run 2027-01-01.*
 - [ ] **A search LicenseID gives up is told as "no licence found" (S).**
   `LicenseDetector.texts()` answers `None` both for a text that holds no licence
   and for one whose search went past LicenseID's limits on votes, windows or cells

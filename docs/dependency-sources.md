@@ -292,8 +292,9 @@ release and setting. A lock entry holding one is skipped with the lock's own
 holding one is over a cap (above); a Poetry dependency has one skip line
 instead, which gives the reason (`requirement-invalid`), and a whole
 `requirements.txt` with such a pin is ignored, with both lines (`over-cap`
-and `lock-entry-malformed`). The project's own `version` or `requires-python`
-holding one fails the run with an `ERROR:`, as any invalid value does.
+and `lock-entry-malformed`). A `version` or `requires-python` of `[project]`
+holding one fails the run with an `ERROR:`, as any invalid value there does; a
+version of `setup.cfg` or `[tool.poetry]` is kept as stated.
 
 [pep-440]: https://peps.python.org/pep-0440/
 

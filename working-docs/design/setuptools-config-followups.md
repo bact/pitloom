@@ -17,8 +17,8 @@ Found in the PR #276 review rounds (R8), outside that PR's scope. All in
 
 - *(done 2026-12-30)* A non-UTF-8 `attr:` module without a coding line gives no
   version, as setuptools (which fails to parse it) has none; no crash.
-- *(done)* a `file:` path outside the project is refused with one `WARNING:`
-  (run 2027-01-01).
+- *(done)* a `file:` path outside the project is refused with a `WARNING:`
+  (run 2027-01-01); the file list is then not read, with warnings of its own.
 - **setuptools' own `SetuptoolsWarning` lines reach stderr untagged**
   during file discovery (`core/_models_wheel_setuptools.py` drives
   `setuptools.config`). Capture them and re-emit as one `WARNING:` each,

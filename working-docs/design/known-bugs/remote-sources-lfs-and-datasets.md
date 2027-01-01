@@ -15,8 +15,8 @@ rules for adding an entry), [roadmap.md](../roadmap.md),
 
 Git and Hugging Face sources, Git LFS pointers, dataset size and hashing, and
 the size ceilings and clone cap. Entries are ranked by priority tier, then by
-size tag; see the severity scale in the index. Open entries come first; fixed
-entries stay in the last section for history.
+size tag; see the severity scale in the index. Open entries come first; those
+fixed for the release in progress are in the last section.
 
 ## Open
 

@@ -53,8 +53,8 @@ in those pages
 
 ## Licences and LicenseID
 
-- A licence with no source is not concluded, and a dependency's are declared, not
-  concluded (#569); each element holds the claim of its own licence, so a shared
+- A licence with no source is not concluded; a dependency's were declared only (#569), until the rules of
+  0.26.0 (#864); each element holds the claim of its own licence, so a shared
   one no longer names the first source only (step 7.3b).
 - A top match that holds only part of its licence concludes nothing (#437).
 - A classifier is read as an id (#437), for the main package too (#276).
@@ -68,7 +68,8 @@ in those pages
 - LicenseID 0.10.1 (#651): one reading of each text, the List names of 14
   deprecated ids, a lone CR in a value, an Apache 2.0 file of a dependency that
   states no licence, and a licence file that holds only an
-  `SPDX-License-Identifier:` line.
+  `SPDX-License-Identifier:` line (open for `license = {file = ...}`:
+  [known bugs](../design/known-bugs/licences-and-licenseid.md)).
 - Two spellings of one deprecated id give one expression (#440).
 - A dependency's copyright notices come from the exact `License-File` paths
   (#572).
@@ -96,9 +97,10 @@ in those pages
 - A fragment drafted on a `loom project` SBOM and a wheel build of a project with a
   lock file: the ids stay (kept), and the error names the cause and the way out
   (#914).
-- A registry file name near the length limit is refused before the run (#591).
+- A registry file name near the length limit is saved (#591).
 - A Git LFS pointer's entry no longer flips between routes (#378).
-- `loom id generate -e %40scope/pkg@1.0` (#429).
+- `loom id generate -e %40scope/pkg@1.0` stores the entry by its name, and says so
+  (#429).
 - An error on the `PATH` of `loom id generate` has a code (#485).
 
 ## Messages, catalogue and provenance
@@ -150,8 +152,8 @@ in those pages
 - `loom env` reads another environment's own metadata (#951).
 - A dependency given by URL is not looked up on PyPI by name (#405); the PyPI
   prefetch uses the versions already resolved (#418).
-- A very long version number (#354) and a `%` in `setup.cfg` (#355) no longer end
-  the run.
+- A very long version number no longer ends the run (#354). A lone `%` in
+  `setup.cfg` is an error that names the key and how to write it (#355).
 - Usage scan: `raise ... from load(P)` is an edge (#600); a coding cookie and a
   `bytes` path are read (#602); long scripts and setup files are read within
   limits (#974). A host thread may get the scan's smallest
@@ -175,7 +177,7 @@ in those pages
 - Workflow permissions are set for each job, and the maintenance scripts' fetches
   were tightened (#608).
 - `document.py` is under the size limit and `main` has no pylint finding (#418).
-- A push to `main` after a green PR does not repeat the matrix (#415, #428).
+- A push to `main` after a green PR does not repeat the Linux runs (#415, #428).
 - **Release checks of 0.22.0, re-run 2026-11-02**: 610 manual CLI checks, 551 pass,
   none fail, 22 known, 37 skipped; 42 merged PRs against the CHANGELOG; the four
   coverage snapshots equal; `scripts/` lint clean (#416).
