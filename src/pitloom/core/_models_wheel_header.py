@@ -12,6 +12,7 @@ calls it; :mod:`pitloom.core._models_wheel_types` for the types.
 from __future__ import annotations
 
 import posixpath
+from typing import BinaryIO
 
 from pitloom.core._models_wheel_types import FileHeaderExtras, FileScanConfig
 from pitloom.core.claim import SourceRef
@@ -19,20 +20,22 @@ from pitloom.core.project import project_relative_or_fallback
 
 
 def _resolve_file_header_extras(
-    raw_bytes: bytes,
+    head: bytes,
     file: str,
     distribution_path: str,
     scan_config: FileScanConfig,
     *,
     lfs_pointer: bool = False,
+    whole: BinaryIO | None = None,
 ) -> FileHeaderExtras:
-    """The header/content-type fields of *raw_bytes*, read from *file* (its
-    ``physical_path``; a warning names it project-relative). An
+    """The header/content-type fields of *file* (its
+    ``physical_path``; a warning names it project-relative), whose bytes are
+    *head*, or start with it in the open file *whole*. An
     *lfs_pointer*'s text is not the content: no header is parsed and no
     content type detected, though a config override still applies."""
     named = project_relative_or_fallback(file, distribution_path)
     header = (
-        scan_config.parse_header(raw_bytes, distribution_path, named)
+        scan_config.parse_header(head, distribution_path, named)
         if scan_config.parse_header and not lfs_pointer
         else None
     )
@@ -55,11 +58,12 @@ def _resolve_file_header_extras(
                 override_source = scan_config.override_sources[override.origin]
         elif not lfs_pointer:
             content_type, resolved_method = scan_config.detect_content(
-                raw_bytes,
+                head,
                 posixpath.basename(file),
                 scan_config.content_type_detector,
                 scan_config.failures,
                 named,
+                whole,
             )
     return FileHeaderExtras(
         copyright_text=header.copyright_text if header else None,
