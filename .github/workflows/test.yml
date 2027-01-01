@@ -78,22 +78,36 @@ jobs:
         with:
           token: ${{ github.token }}
 
+  # The jobs of the matrix: each system in a number of parts, set in
+  # scripts/ci/suite_parts.py.
+  plan:
+    name: Plan the parts of the suite
+    if: github.event.action != 'labeled' || github.event.label.name == 'test-all-os'
+    runs-on: ubuntu-latest
+    outputs:
+      all: ${{ steps.matrix.outputs.all }}
+      no-linux: ${{ steps.matrix.outputs.no-linux }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          sparse-checkout: scripts/ci
+
+      - id: matrix
+        run: python3 scripts/ci/suite_parts.py matrix >> "$GITHUB_OUTPUT"
+
   test:
-    name: Test on Python ${{ matrix.python-version }} (${{ matrix.os }})
-    needs: [decide, labels]
+    name: Test on Python ${{ matrix.python-version }} (${{ matrix.os }}), part ${{ matrix.shard }} of ${{ matrix.shards }}
+    needs: [decide, labels, plan]
     # decide is skipped on PRs, labels on pushes, and either may fail:
     # !cancelled() lets the matrix run; a "true" skip only shrinks the matrix
-    # (below).
+    # (below). Without a plan there is no matrix, and `complete` fails.
     # A `labeled` event runs the matrix only for the `test-all-os` label.
     if: >-
-      ${{ !cancelled()
-      && (github.event.action != 'labeled'
-      || github.event.label.name == 'test-all-os') }}
+      ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ${{ matrix.os }}
-    # A leg takes 15 to 35 minutes, on a slow runner up to 47. Without a limit, a
-    # hung test worker waits for GitHub's 6-hour default; this turns a hang
-    # into a readable failure.
-    timeout-minutes: 75
+    # A part takes 10 to 20 minutes. Without a limit, a hung test worker waits
+    # for GitHub's 6-hour default; this turns a hang into a readable failure.
+    timeout-minutes: 45
     strategy:
       # 3.15: not run, since the `ai` extra's wheels (such as onnx) are
       # not available for 3.15 yet; the core code is expected to work.
@@ -101,14 +115,7 @@ jobs:
       # tested them on the `platform` files alone, so main runs them in full.
       matrix: >-
         ${{ fromJSON(needs.decide.outputs.skip == 'true'
-        && '{"include":[
-        {"os":"windows-latest","python-version":"3.11"},
-        {"os":"macos-latest","python-version":"3.13"}]}'
-        || '{"include":[
-        {"os":"ubuntu-latest","python-version":"3.10"},
-        {"os":"windows-latest","python-version":"3.11"},
-        {"os":"macos-latest","python-version":"3.13"},
-        {"os":"ubuntu-latest","python-version":"3.14","coverage":true}]}') }}
+        && needs.plan.outputs.no-linux || needs.plan.outputs.all) }}
       fail-fast: true
 
     defaults:
@@ -147,6 +154,8 @@ jobs:
         env:
           # Fail open: a failed labels job (empty output) tests every OS.
           ALL_OS: ${{ github.event_name != 'pull_request' || needs.labels.outputs.all-os != 'false' }}
+          SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+          RECORD: shard-${{ matrix.os }}-py${{ matrix.python-version }}-${{ matrix.shard }}.json.gz
         run: |
           if [ "$RUNNER_OS" = "Windows" ]; then
             export TMP="$RUNNER_TEMP" TEMP="$RUNNER_TEMP"
@@ -155,29 +164,143 @@ jobs:
           if [ "$RUNNER_OS" != "Linux" ] && [ "$ALL_OS" != "true" ]; then
             expr="platform and not network"
           fi
+          cov=()
           if [ "${{ matrix.coverage }}" == "true" ]; then
-            pytest tests/ -m "$expr" -v --tb=short --durations=20 \
-              --junitxml=pytest-junit.xml \
-              --cov=pitloom \
-              --cov-report=xml \
-              --cov-report=term-missing
-          else
-            pytest tests/ -m "$expr" -v --tb=short --durations=20 \
-              --junitxml=pytest-junit.xml
+            # Judged once, over all parts (job `coverage`).
+            cov=(--cov=pitloom --cov-report= --cov-fail-under=0)
           fi
+          # ${cov[@]+...}: the bash 3.2 of macOS calls an empty array unset.
+          pytest tests/ -m "$expr" -v --tb=short --durations=20 \
+            --shard "$SHARD" --shard-record "$RECORD" \
+            --junitxml=pytest-junit.xml ${cov[@]+"${cov[@]}"}
 
       - name: Upload per-test timings
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: pytest-junit-${{ matrix.os }}-py${{ matrix.python-version }}
+          name: pytest-junit-${{ matrix.os }}-py${{ matrix.python-version }}-${{ matrix.shard }}
           path: pytest-junit.xml
           retention-days: 14
+          overwrite: true  # by a re-run
+
+      - name: Upload the record of the tests run
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: shard-${{ matrix.os }}-py${{ matrix.python-version }}-${{ matrix.shard }}
+          path: shard-*.json.gz
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
+
+      - name: Upload the coverage of this part
+        if: matrix.coverage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: coverage-part-${{ matrix.shard }}
+          path: .coverage
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  # The Linux 3.14 parts together: the floor of pyproject.toml, then one report
+  # to Codecov.
+  coverage:
+    name: Coverage of all parts
+    needs: [decide, plan, test]
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success'
+      && needs.decide.outputs.skip != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: ./.github/actions/setup-python
+        with:
+          python-version: "3.14"
+
+      - name: Install coverage
+        uses: ./.github/actions/install-pitloom
+        with:
+          groups: --group test
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: coverage-part-*
+          path: parts
+
+      - name: Combine and judge
+        # A part that failed uploads nothing: no report rather than a low one.
+        env:
+          MATRIX: ${{ needs.plan.outputs.all }}
+        run: |
+          expected=$(jq '[.include[] | select(.coverage)] | length' <<< "$MATRIX")
+          found=$(find parts -name .coverage | wc -l)
+          if [ "$found" -ne "$expected" ]; then
+            echo "ERROR: coverage of $found of $expected parts" >&2
+            exit 1
+          fi
+          coverage combine parts/*/.coverage
+          coverage xml --fail-under=0
+          coverage report
 
       - name: Upload coverage reports to Codecov
-        if: matrix.coverage
         uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32  # v7.2.0
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: coverage.xml
           fail_ci_if_error: false
+
+  # The one check to read: green only when every part passed and every test
+  # ran exactly once on each system.
+  complete:
+    name: All tests ran and passed
+    needs: [decide, labels, plan, test, coverage]
+    if: >-
+      ${{ always() && (github.event.action != 'labeled'
+      || github.event.label.name == 'test-all-os') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every part passed
+        # decide and labels fail open: each may be skipped or fail.
+        env:
+          RESULTS: >-
+            plan=${{ needs.plan.result }}
+            test=${{ needs.test.result }}
+            coverage=${{ needs.decide.outputs.skip == 'true'
+            && needs.coverage.result == 'skipped' && 'success'
+            || needs.coverage.result }}
+        run: |
+          code=0
+          for result in $RESULTS; do
+            if [ "${result#*=}" != "success" ]; then
+              echo "ERROR: $result" >&2
+              code=1
+            fi
+          done
+          exit "$code"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        if: always()
+        with:
+          sparse-checkout: scripts/ci
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        if: always()
+        with:
+          pattern: shard-*
+          path: records
+          merge-multiple: true
+
+      - name: Every test ran once
+        # After a re-run of the failed jobs alone this fails: re-run them all.
+        if: always()
+        env:
+          SKIP: ${{ needs.decide.outputs.skip }}
+        run: |
+          args=(--attempt "$GITHUB_RUN_ATTEMPT")
+          if [ "$SKIP" = "true" ]; then
+            args+=(--no-linux)
+          fi
+          python3 scripts/ci/suite_parts.py check records "${args[@]}"
