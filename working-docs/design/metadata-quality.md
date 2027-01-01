@@ -9,7 +9,7 @@ SPDX-License-Identifier: CC0-1.0
 # Metadata quality
 
 See also: [roadmap.md](roadmap.md) (the summary bullet this file expands
-on), [provenance-enrichment-vocabulary.md](provenance-enrichment-vocabulary.md),
+on), [provenance-enrichment-vocabulary.md](../archive/provenance-enrichment-vocabulary.md),
 [sbom-enrichment.md](sbom-enrichment.md).
 
 Split out of `roadmap.md` (2026-09-28) once this section grew past the
@@ -20,7 +20,7 @@ file-size guidance -- moved verbatim, no content changed.
   ([provenance-taxonomy/](provenance-taxonomy/README.md)) replaced the
   vocabulary, and its terms are on the
   [user page](../../docs/metadata-provenance-terms.md). The old draft:
-  [provenance-enrichment-vocabulary.md](provenance-enrichment-vocabulary.md).
+  [provenance-enrichment-vocabulary.md](../archive/provenance-enrichment-vocabulary.md).
 - [x] **Generalise multi-source conflict detection beyond licence** --
   `build_conflict_annotation`/`ConflictCandidate` now also fires for
   dependency version, not just licence (superseded: the typed conflict

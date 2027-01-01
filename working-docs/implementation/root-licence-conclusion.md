@@ -106,7 +106,7 @@ sets it.
 - Built since: the second source that agrees (`LICENSE` beside `MIT`) is named
   in the entry (`Agrees`, 7.3a), and what each licence file gave is said (7.2e)
   and recorded (7.3c,
-  [licence-source-outcomes.md](../design/provenance-taxonomy/wiring-step-7/licence-source-outcomes.md)).
+  [licence-source-outcomes.md](provenance-taxonomy/wiring-step-7/licence-source-outcomes.md)).
 - A caller's declared licence is a claim, which holds no
   `Deprecated-License-Id` note; the conclusion's `variant-default` says the
   variant was a guess.

@@ -16,7 +16,7 @@ See also: [questions-7-to-12.md](questions-7-to-12.md) (questions 7 to
 Status (2026-12-21): all three ruled. Q15 (owner, 2026-12-09) is built
 (#732); Q14 (B) and Q16 (the existing rules) are ruled 2026-12-21. Q16
 and its "how absent is held" are built by #795; Q14 is built 2026-12-23,
-held and not written ([as built](rulings-14-18-as-built.md)).
+held and not written ([as built](../../../implementation/provenance-taxonomy/wiring-step-8/rulings-14-18-as-built.md)).
 
 ## Step 8 Q14. A licence over another in one statement (ruled)
 
@@ -57,7 +57,7 @@ The builder's pick, named as the builder's (not the owner's): A.
 `selected-in-declared-slot` allows `selected` there when the record
 names a rule for that slot. `coexisting` keeps its meaning: in the
 declared slot, no rule chose. Built 2026-12-23
-([as built](rulings-14-18-as-built.md)).
+([as built](../../../implementation/provenance-taxonomy/wiring-step-8/rulings-14-18-as-built.md)).
 
 ## Step 8 Q15. A placeholder over a real value (ruled)
 
@@ -109,7 +109,7 @@ white space stripped: what setuptools writes and reads back as none,
 URL's wheel or sdist). The other source's version is written, with no
 record and no line. `[project].version` and the Hatchling hook refuse
 the word (not PEP 440). Before and after:
-[placeholder-version-as-built.md](placeholder-version-as-built.md).
+[placeholder-version-as-built.md](../../../implementation/provenance-taxonomy/wiring-step-8/placeholder-version-as-built.md).
 
 **Ruled (owner, 2026-12-09): "A"** on Q15 a (the word alone) and b
 (silence), as put: "A. Drop it everywhere. `UNKNOWN` is never written as
@@ -124,7 +124,7 @@ Built: no `software_packageVersion`, no PURL, the no-version id; one
 once per process (`log_once`). `verify-wheel` keeps its code and status
 (`wheel-sbom-unusable`, `STATUS=ok`); for an SBOM with no version its
 text changes: details and the `main` findings in
-[placeholder-version-as-built.md](placeholder-version-as-built.md).
+[placeholder-version-as-built.md](../../../implementation/provenance-taxonomy/wiring-step-8/placeholder-version-as-built.md).
 
 **Q15 c, closed: A, as built** (question 10 of
 [steps-8-and-9-remaining/questions.md](../steps-8-and-9-remaining/questions.md)).

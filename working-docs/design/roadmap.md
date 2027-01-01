@@ -124,14 +124,16 @@ Not built in 0.21.0 (decided 2026-10-23):
 - [ ] **A fragment value beats a value read from the file** (generated case
   built, #349): a **catalogue** or fragment value must win over a value read
   from the model; today the earlier element wins ([#150](https://github.com/bact/pitloom/issues/150)).
-  A losing fragment's `generated` claim: [roadmap-completed-bugs.md](../implementation/roadmap-completed-bugs.md#extraction-fragments-and-merge).
+  A losing fragment's `generated` claim:
+  [roadmap-completed-bugs.md](../implementation/roadmap-completed-bugs.md#extraction-fragments-and-merge).
 - [ ] **Canonical output, next steps**: LF in text values (plan first), stable
   `CreationInfo` IRIs. See
   [canonical-output-followups.md](canonical-output-followups.md),
   [creation-info-iri.md](creation-info-iri.md).
 - [ ] **Per-lock "reaching path"**: tell a lock-only package reached only
   through an extra from a required one (today `runtime`); only `uv.lock` has a
-  root walk; build with `pylock.toml`. See [extras-parity.md](../implementation/extras-parity.md#open-questions).
+  root walk; build with `pylock.toml`. See
+  [extras-parity.md](../implementation/extras-parity.md#open-questions).
 - [ ] **Optional lifecycle scope for extras** (a `[tool.pitloom]` mapping the
   project states; never guessed from a name). See
   [extra-lifecycle-scope.md](extra-lifecycle-scope.md).
@@ -214,10 +216,10 @@ catalogue work in
   [remote-fetch-policy.md](../implementation/remote-fetch-policy.md).
 - [ ] **Licence variants** (`-only` or `-or-later`): `--license-variant` is built; later,
   an opt-in scan of grant text in repository files. See
-  [licence-variant-evidence.md](licence-variant-evidence.md).
+  [licence-variant-evidence.md](../implementation/licence-variant-evidence.md).
 - [ ] **Source-metadata flag** (decided 2026-11-05: verbatim source metadata off by
   default). Provenance stays on (owner, 2026-12-09). See
-  [provenance-off-by-default.md](provenance-off-by-default.md).
+  [provenance-off-by-default.md](../archive/provenance-off-by-default.md).
 - [ ] **Creator-supplied known values**
   ([#570](https://github.com/bact/pitloom/issues/570), to design): a way for the
   SBOM's creator to state a package's licence or supplier. See

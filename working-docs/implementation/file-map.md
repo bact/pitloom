@@ -65,8 +65,9 @@ pitloom/
 │   │   ├── licenseid/  # How Pitloom uses LicenseID
 │   │   ├── model-claims-replay/  # Replay of model claims
 │   │   ├── provenance/  # Provenance annotation docs, start at README.md
+│   │   ├── provenance-taxonomy/  # What each step of the claim model built, start at README.md
 │   │   └── sbom-generator-field-notes/ # Paper notes, start at README.md
-│   └── archive/  # Wholesale-rejected paths (protobom-evaluation.md)
+│   └── archive/  # Rejected or superseded as a whole (protobom-evaluation.md, provenance-*.md)
 ├── skills/  # Claude Code Skills (also bundled by .claude-plugin/)
 │   ├── sbom-generate/  # Generate an SBOM/AIBOM
 │   ├── sbom-enrich/  # Enrich an existing SBOM with agent-inferred facts

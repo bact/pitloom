@@ -33,9 +33,9 @@ plan, cut into slices in [output-plan.md](output-plan.md).
   source), W18 and W19 (the Hub dataset code is being rewritten).
 
 As built, with what was left out and why:
-[typed-claims-built.md](typed-claims-built.md) (the first; it holds the
+[typed-claims-built.md](../../../implementation/provenance-taxonomy/wiring-step-7/typed-claims-built.md) (the first; it holds the
 questions open for the owner) and
-[typed-claims-rest-built.md](typed-claims-rest-built.md). Written on
+[typed-claims-rest-built.md](../../../implementation/provenance-taxonomy/wiring-step-7/typed-claims-rest-built.md). Written on
 `main` at 00c1801, the runs made on 2026-12-08. Each number
 names how it was obtained; the list of what was not checked is in
 [questions.md](questions.md#not-checked).
