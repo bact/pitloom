@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-04
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -354,7 +354,8 @@ query parameter named like a secret (`token`, `key`, `signature`, `session_id`)
 or an access token. An SBOM can be published, so Pitloom says so loudly.
 By default (the `warn` mode) the SBOM is written as it
 is, with one `WARNING:` line per value naming the value (masked), the element
-and field that hold it and a fingerprint, and the command exits 0 (a
+and field that hold it and a fingerprint (file names past the first 10 are counted in one line),
+and the command exits 0 (a
 project with `Homepage = "https://user:pass@example.org/home"`). A direct
 dependency's URL (`foo @ https://...`) is not in the SBOM, so it is not
 reported:
@@ -388,8 +389,8 @@ SBOM states it as written`. The value of a `code` or `model_key` parameter is
 written as `***`, with an `INFO:` (see [What is
 masked](url-credentials.md#what-is-masked)).
 
-Every string of the SBOM is read but prose: a README, a description or a
-licence text is never read. What is found, the fields read, the other
+Every string of the SBOM is read, but prose (a README, a description or a
+licence text) for an access token such as `ghp_...` alone. What is found, the fields read, the other
 surfaces (library, build hook, Action, `embed-wheel --sbom`), the ID registry
 and what is not detected are in [Credentials in URLs](url-credentials.md).
 

@@ -177,8 +177,9 @@ the table of prefixes.
 - [Wheels](message-codes-wheels.md): `archive-member-conflict`,
   `archive-member-invalid`, `archive-member-unsafe`, `dist-info-ambiguous`,
   `dist-info-conflict`, `dist-info-missing`, `sdist-unreadable`,
-  `wheel-invalid`, `wheel-name-conflict`, `wheel-name-conflict/sdist`,
-  `wheel-unreadable`, `wheel-unusable`, `wheel-unusable/signed`
+  `sdist-unreadable/no-end`, `wheel-invalid`, `wheel-name-conflict`,
+  `wheel-name-conflict/sdist`, `wheel-unreadable`, `wheel-unusable`,
+  `wheel-unusable/signed`
 - [Embedded SBOMs](message-codes-wheel-sboms.md): `datetime-not-recordable`,
   `sbom-name-conflict`, `wheel-sbom-ambiguous`, `wheel-sbom-conflict`,
   `wheel-sbom-conflict/held`, `wheel-sbom-missing`, `wheel-sbom-unusable`,
