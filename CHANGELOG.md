@@ -30,11 +30,11 @@ and this project adheres to
 - A word of limit added in an optional part of a licence's text (the `how to apply`), or
   another licence's text there, leaves none concluded ([#1077])
 - An SBOM fragment over 50 MiB is not read: left out as an unreadable one is, an
-  error in `loom fragment validate` ([#0000])
+  error in `loom fragment validate` ([#1082])
 - A `PKG-INFO` or `METADATA` over 16 MiB in a project's folder is not read, with a
-  `WARNING:` ([#0000])
+  `WARNING:` ([#1082])
 - A Flit module over 1 MiB is not read for the version in the path of its external-data
-  files: a `WARNING:`, and they are left out ([#0000])
+  files: a `WARNING:`, and they are left out ([#1082])
 
 ### Fixed
 
@@ -43,7 +43,7 @@ and this project adheres to
 - `loom id generate -o` and `id import -o` no longer advise adding `id-registry` to a
   configuration that could not be read ([#1080])
 - `loom id generate -o` and `id import -o` say with a `WARNING:` that the project's
-  settings could not be read ([#0000])
+  settings could not be read ([#1082])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1206,6 +1206,7 @@ and this project adheres to
 [#1074]: https://github.com/bact/pitloom/pull/1074
 [#1073]: https://github.com/bact/pitloom/pull/1073
 [#1080]: https://github.com/bact/pitloom/pull/1080
+[#1082]: https://github.com/bact/pitloom/pull/1082
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063
