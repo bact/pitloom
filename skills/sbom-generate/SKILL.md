@@ -1,6 +1,6 @@
 ---
 # Created: 2026-07-05
-# Last-Modified: 2026-12-25
+# Last-Modified: 2027-01-01
 # SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
@@ -43,8 +43,8 @@ Triggers on natural-language requests (see the description) or explicitly
 with `/sbom-generate [target]` (`/pitloom:sbom-generate` via the Claude Code
 plugin; `$sbom-generate` in Codex). `target` is optional: a project
 directory, sdist/wheel path, local model file or folder, Hugging Face model
-ID, `http(s)` Git URL or PyPI project URL (default: the current directory). For more recipes
-(multiple creators, a capped real build), read `references/examples.md`.
+ID, `http(s)` Git URL or PyPI project URL (default: the current directory). For more
+recipes, read `references/examples.md`.
 
 ## Hard rules
 
@@ -213,7 +213,7 @@ user"), explain it for their wheel, and ask before adding
 command to re-run). No signature file: embed without asking.
 
 A wheel Pitloom cannot read or place is refused (an `ERROR:` ending `; wheel
-refused` and a `[code]`, nothing written); one `wheel`/`generate` cannot
+refused` or `; archive refused` and a `[code]`; nothing written); one `wheel`/`generate` cannot
 identify (no single own `.dist-info`, no `METADATA`) only warns (`identity
 unknown`). Report either and read `references/known-limitations-wheels.md`
 ("Refused wheels and unknown identity").

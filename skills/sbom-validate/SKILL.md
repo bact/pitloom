@@ -1,6 +1,6 @@
 ---
 # Created: 2026-08-10
-# Last-Modified: 2026-12-26
+# Last-Modified: 2027-01-01
 # SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
@@ -205,7 +205,8 @@ either command, else an `ERROR:` listing the names to pass; none there is `[whee
 
 A wheel Pitloom refuses gets one `ERROR:` ending `; wheel refused` and a
 `[code]` (`wheel-unreadable`, `wheel-invalid`, `dist-info-missing`,
-`dist-info-ambiguous`) and exit 1; the other wheels are still checked (a wheel
+`dist-info-ambiguous`), or `; archive refused [over-cap]` for one far beyond a real
+wheel's size, and exit 1; the other wheels are still checked (a wheel
 path that does not exist, `[input-not-found]`, or an unexpected, uncoded
 `ERROR:` stops the batch instead). `verify-wheel` reads only the member names, the own
 `.dist-info`'s `METADATA` and the embedded SBOM, and `validate-wheel` only the
