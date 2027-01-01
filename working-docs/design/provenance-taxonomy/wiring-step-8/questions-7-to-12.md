@@ -22,7 +22,7 @@ plan), [pull-requests.md](pull-requests.md),
 Status (2026-12-09): Q7 to Q12 are ruled (owner, 2026-12-09); step 8
 Q13, opened by PR 714 while the typed record was built, is ruled
 (owner, 2026-12-09: b, then A;
-[built 2026-12-23](candidate-holds-claim-as-built.md), held, not written;
+[built 2026-12-23](../../../implementation/provenance-taxonomy/wiring-step-8/candidate-holds-claim-as-built.md), held, not written;
 it is not step 9's Q13, the lossless handling of `|`); the
 second half of Q9 a was superseded later the same day. Step 8 Q14 to
 Q16 come from PR 725 and its review (now in
@@ -274,7 +274,7 @@ Always cited as "step 8 Q13": [step 9](../wiring-step-9/questions.md)
 has a Q13 of its own (the lossless handling of `|`), cited as "step 9
 Q13". Blocked 8.2c; opened by PR 714 (2026-12-09) while the typed record
 was built. Ruled (below) and
-[built 2026-12-23](candidate-holds-claim-as-built.md): `Candidate`
+[built 2026-12-23](../../../implementation/provenance-taxonomy/wiring-step-8/candidate-holds-claim-as-built.md): `Candidate`
 (`core/claim/_records.py`) holds its claim. The facts below are of before.
 
 Nearest rulings: Q2 a (a candidate is flat, with the key names of a
@@ -308,7 +308,7 @@ candidate equals its standing claim for every key (Q3), also one added
 later, and a claim's `written`, `change`, `superseded`, `package`,
 `budget`, `count`, `resolution` and `expansion` have their place. Not
 chosen: a, c. Built 2026-12-23, held and not written:
-[as built](candidate-holds-claim-as-built.md).
+[as built](../../../implementation/provenance-taxonomy/wiring-step-8/candidate-holds-claim-as-built.md).
 
 **Ruled (owner, 2026-12-09): A**, on the clash b leaves. The owner's
 words: "Step 8 Q13-b: A". With b, two meanings want the key `rule` on

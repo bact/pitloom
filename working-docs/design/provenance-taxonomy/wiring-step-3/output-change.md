@@ -9,7 +9,7 @@ SPDX-License-Identifier: CC0-1.0
 # Wiring step 3: the output change of the model readers (PR 3.3), before and after
 
 See also: [pull-requests.md](pull-requests.md) (the plan, PR 3.3),
-[pull-requests-built.md](pull-requests-built.md) (PR 3.0 to 3.2 and the
+[pull-requests-built.md](../../../implementation/provenance-taxonomy/wiring-step-3/pull-requests-built.md) (PR 3.0 to 3.2 and the
 owner's four rulings), [claims.md](claims.md), [locations.md](locations.md),
 [../wiring-step-2/flip-example.md](../wiring-step-2/flip-example.md) (the
 same page for step 2), `scripts/content_sweep/_cs_entry_classes.py` (the

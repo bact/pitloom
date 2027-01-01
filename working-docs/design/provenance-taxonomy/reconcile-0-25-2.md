@@ -15,7 +15,7 @@ the rulings of 2026-11-16 to 2026-11-23),
 [asserter-licence-points.md](asserter-licence-points.md),
 [conflict.md](conflict.md) (the selection rules), [change.md](change.md),
 [method.md](method.md), [basis.md](basis.md),
-[licence-variant-evidence.md](../licence-variant-evidence.md) (option G),
+[licence-variant-evidence.md](../../implementation/licence-variant-evidence.md) (option G),
 [licence-families-handoff.md](../../implementation/licenseid/licence-families-handoff.md)
 (the relation between two licences, asked of LicenseID),
 [licenseid-0-10-1-adoption.md](../licenseid-0-10-1-adoption.md),

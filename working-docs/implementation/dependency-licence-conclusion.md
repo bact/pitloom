@@ -88,10 +88,10 @@ relationship that a second licence gave.
 - `LGPL with exceptions` beside the LGPL classifier, a family, is passed over
   with an `INFO:` (psycopg2-binary); nothing is concluded.
 - Built since: a value passed over has its record (7.3c,
-  [licence-source-outcomes.md](../design/provenance-taxonomy/wiring-step-7/licence-source-outcomes.md)).
+  [licence-source-outcomes.md](provenance-taxonomy/wiring-step-7/licence-source-outcomes.md)).
   A dependency's claims were on the
   shared licence element; they are on its package since 7.3a
-  ([licence-claim-form.md](../design/provenance-taxonomy/wiring-step-7/licence-claim-form.md)).
+  ([licence-claim-form.md](provenance-taxonomy/wiring-step-7/licence-claim-form.md)).
 
 ## The sweep's check
 

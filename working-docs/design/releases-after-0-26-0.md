@@ -73,7 +73,7 @@ Built, but for the last item. What a user sees of it: `CHANGELOG.md`.
   *Done 2026-12-30 (#1026, #1017, #1030).*
 - [x] A changed licence text found word by word, with `compare()` of
   LicenseID 0.11 (required since 0.26.0):
-  [changed-licence-words-plan.md](changed-licence-words-plan.md).
+  [changed-licence-words-plan.md](../implementation/changed-licence-words-plan.md).
 - [x] An installed package whose `METADATA` names another package:
   [installed-folder-of-two-names.md](../implementation/installed-folder-of-two-names.md).
 - [x] The known bugs marked `0.26.1`: [known-bugs.md](known-bugs.md), ticked there
