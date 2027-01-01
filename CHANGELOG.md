@@ -42,6 +42,8 @@ and this project adheres to
   an unnamed element, such as a `CreationInfo`, of another one ([#1073])
 - `loom id generate -o` and `id import -o` no longer advise adding `id-registry` to a
   configuration that could not be read ([#1080])
+- `loom id generate -o` and `id import -o` say with a `WARNING:` that the project's
+  settings could not be read ([#0000])
 
 ## [0.26.1] - 2027-01-01
 
