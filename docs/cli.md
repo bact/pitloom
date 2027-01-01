@@ -232,8 +232,8 @@ apart, `url` and `project_urls` apart), and a list replaces the other, never
 joins it. The name is `setup.py`'s literal, else `setup.cfg`'s. Differences
 from setuptools:
 
-- `setup.py` is read, never run; over 1 MiB, it is not read (`over-cap`): an
-  error where it alone can name the project, else a `WARNING:`. A keyword that
+- `setup.py` is read, never run; over 1 MiB, it is [not
+  read](configuration.md#large-project-files) (`over-cap`). A keyword that
   is not a literal gives no value, nor is `setup.cfg`'s used (only for `name`);
   for a blank one, or a value not read (`url=1`), it is. Each has a `WARNING:`
   ([which call and key](metadata-provenance-project.md#setup-files)).

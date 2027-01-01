@@ -144,10 +144,10 @@ def test_a_permission_error_is_unreadable_on_every_platform(
     path = tmp_path / "pyproject.toml"
     path.write_bytes(b"[project]\n")
 
-    def refuse(_: Path) -> dict[str, object]:
+    def refuse(_: Path, **_kw: str) -> dict[str, object]:
         raise PermissionError(13, "denied")
 
-    monkeypatch.setattr("pitloom.core._project_toml.load_toml_file", refuse)
+    monkeypatch.setattr("pitloom.core._project_toml.read_project_toml", refuse)
     with pytest.raises(ValueError) as exc:
         _load(path)
     assert code_of(exc.value) == "file-unreadable"
@@ -160,10 +160,10 @@ def test_a_file_gone_since_the_check_is_not_found_not_unreadable(
     path = tmp_path / "pyproject.toml"
     path.write_bytes(b"[project]\n")
 
-    def vanish(_: Path) -> dict[str, object]:
+    def vanish(_: Path, **_kw: str) -> dict[str, object]:
         raise FileNotFoundError(2, "gone")
 
-    monkeypatch.setattr("pitloom.core._project_toml.load_toml_file", vanish)
+    monkeypatch.setattr("pitloom.core._project_toml.read_project_toml", vanish)
     with pytest.raises(FileNotFoundError) as exc:
         _load(path)
     assert code_of(exc.value) == "input-not-found"

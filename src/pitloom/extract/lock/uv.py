@@ -43,6 +43,7 @@ from pitloom.extract.lock._uv_graph import (
 from pitloom.extract.lock.common import (
     is_format_version_number,
     load_lock_toml,
+    load_pyproject_beside,
     note_unpinned_versions,
     warn_not_genuine_lock_file,
     warn_top_level_key_wrong_type,
@@ -68,7 +69,7 @@ __all__ = ["extract_uv_lock_dependencies", "extract_uv_lock_extra_pins"]
 def _expected_project_name(project_dir: Path) -> str | None:
     """The bare ``[project].name`` from *project_dir*'s ``pyproject.toml``,
     else ``None``; only disambiguates a workspace lock's local entries."""
-    data = load_lock_toml(project_dir / "pyproject.toml")
+    data = load_pyproject_beside(project_dir)
     if data is None:
         return None
     project_table = data.get("project", {})

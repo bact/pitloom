@@ -40,6 +40,7 @@ from pitloom.extract.lock._lock_io import (
     LockFileRefusedError,
     load_lock_json,
     load_lock_toml,
+    load_pyproject_beside,
     read_lock_bytes,
     warn_unreadable_lock_file,
 )
@@ -80,6 +81,7 @@ __all__ = [
     "is_usable_version",
     "load_lock_json",
     "load_lock_toml",
+    "load_pyproject_beside",
     "note_several_versions",
     "note_unsupported_entry",
     "parse_exact_pin_requirement",

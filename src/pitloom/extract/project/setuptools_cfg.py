@@ -28,6 +28,7 @@ from pitloom.core.config import (
 )
 from pitloom.core.credential_policy import ACCEPT_KEY
 from pitloom.core.project import ProjectMetadata
+from pitloom.core.project_file import read_project_text
 from pitloom.core.setup_cfg_length import (
     SetupCfgParser,
     check_value,
@@ -184,7 +185,8 @@ def read_setup_cfg_options(
     Raises:
         FileNotFoundError: no ``setup.cfg`` file (a directory is none, as
             for setuptools).
-        ValueError: ``setup.cfg`` cannot be read (``file-unreadable``) or
+        ValueError: ``setup.cfg`` cannot be read (``file-unreadable``), is
+            over its cap (``over-cap``) or cannot be
             parsed (``config-malformed``; a value's bad ``%``, as setuptools
             fails on it, names the section, key and the ``%%`` escape), or its
             ``[tool:pitloom]`` settings are invalid: a
@@ -195,9 +197,8 @@ def read_setup_cfg_options(
         raise input_not_found("setup.cfg", setup_cfg_path)
     cfg = SetupCfgParser(raw=raw)
     try:
-        # opened here, not read(): read() skips a file it cannot open.
-        with setup_cfg_path.open(encoding="utf-8") as stream:
-            text = stream.read()
+        # not cfg.read(), which skips a file it cannot open
+        text = read_project_text(setup_cfg_path)
         _refuse_long_spaces(text, setup_cfg_path)
         # Not the path as the source: a failure's text would name it twice.
         cfg.read_string(text, source="setup.cfg")
