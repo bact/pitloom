@@ -86,7 +86,7 @@ values pages.
   WARNING: FILE=<file>: no known licence's text; none read from it, and none concluded beside <expression> [license-ambiguous/custom-text]
   ```
 
-- **Since**: 0.26.0; line 4: 0.26.2
+- **Since**: 0.26.0; line 4: 0.26.1
 
 ### `license-ambiguous/family`
 

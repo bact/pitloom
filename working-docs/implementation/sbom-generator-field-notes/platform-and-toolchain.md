@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-02
-Last-Modified: 2026-12-03
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -197,8 +197,8 @@ See also: [README.md](README.md) (index of these notes),
 - **A project built with its own hook needs a bootstrap step.**
   `build-system.requires = ["hatchling>=1.29.0", "pitloom"]` pulled
   PyPI's stale hook into isolation, and it crashed on the new Hatchling.
-  CI installs with `HATCH_BUILD_NO_HOOKS=1 pip install
-  --no-build-isolation` on that one step only (#222).
+  CI installs with `HATCH_BUILD_NO_HOOKS=1` and `--no-build-isolation` on
+  that one step only (#222; now with `uv pip install`).
   Do: switch the self-hook off on the bootstrap install only.
 - **When you swap in a fork, key tool config on the import name.**
   `fasttext` 0.9.3 ships no Windows wheel and fails from source, so
