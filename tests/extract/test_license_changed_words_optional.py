@@ -267,6 +267,19 @@ def test_the_line_that_says_what_the_program_does(
     assert word_check(detector, text, licence).is_changed is is_changed
 
 
+@pytest.mark.parametrize("sign", [" * ", "# "])
+@pytest.mark.parametrize(
+    ("line", "is_changed"),
+    [("Foo, a general purpose library", False), ("Foo, for academic use only", True)],
+)
+def test_the_line_of_the_program_in_a_comment(
+    detector: LicenseDetector, sign: str, line: str, is_changed: bool
+) -> None:
+    text = _program(_GNU["GPL-3.0-only"], line)
+    commented = "".join(f"{sign}{given}\n" for given in text.splitlines())
+    assert word_check(detector, commented, "GPL-3.0-only").is_changed is is_changed
+
+
 def test_a_line_above_a_notice_with_no_copyright_line(
     detector: LicenseDetector,
 ) -> None:
@@ -415,3 +428,43 @@ def test_a_run_of_no_known_place_is_as_it_was() -> None:
     """LicenseID gives none for a text in HTML."""
     run = _run("", "never", start=None, end=None)
     assert without_harmless([run], "never use it") == [run]
+
+
+_TAG = "<h1>Foo</h1>\n\n{}"
+_PAGE = "<html><body><pre>{}</pre></body></html>"
+
+
+@pytest.mark.parametrize("page", [_TAG, _PAGE], ids=["tag", "page"])
+@pytest.mark.parametrize(
+    ("licence", "words", "is_changed"),
+    [
+        ("GPL-3.0-only", "for non-commercial use only", True),
+        ("GPL-3.0-only", "Only people of Acme may use it.", True),
+        ("Apache-2.0", "for academic use only", True),
+        ("Apache-2.0", "For research purposes.", True),
+        ("Apache-2.0", "You may not sell it.", True),
+        ("Apache-2.0", "", False),
+        ("Apache-2.0", "Commercial support is available.", False),
+        ("Apache-2.0", "For personal and commercial projects.", False),
+    ],
+)
+def test_a_limit_added_in_an_html_file(
+    detector: LicenseDetector, page: str, licence: str, words: str, is_changed: bool
+) -> None:
+    """LicenseID tells no place of it: the whole phrase is looked for, not a word."""
+    text = {**_GNU, "Apache-2.0": _APACHE}[licence]
+    place = text.lower().rindex("warrant")  # in the ``how to apply``
+    text = f"{text[:place]}{words} {text[place:]}"
+    text = text.replace("<", "&lt;").replace(">", "&gt;")
+    assert word_check(detector, page.format(text), licence).is_changed is is_changed
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [{"place": "before"}, {"kind": "replaced"}, {"start": 0, "end": 5}],
+    ids=["before", "replaced", "placed"],
+)
+def test_what_is_not_added_with_no_place_stays(fields: dict[str, object]) -> None:
+    given = {"kind": "added", "place": "after", "start": None, "end": None, **fields}
+    run = _run("", "academic use only", **given)
+    assert with_appendix([run], None) == [run]

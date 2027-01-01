@@ -35,6 +35,8 @@ _LINK: Final = re.compile(
 )
 #: What the notice of a GNU licence goes on with after its copyright lines.
 _NOTICE: Final = re.compile(r"\bis free software[:;,]?\s+you can redistribute\b")
+#: A letter or digit: a line with none is empty but for the signs of a comment.
+_HAS_WORD: Final = re.compile(r"[^\W_]")
 _COPYRIGHT: Final = re.compile(r"\bcopyright\b|\(c\)|\xa9", re.IGNORECASE)
 #: How many characters before it are read for them, and for the line above them.
 _BESIDE: Final = 2_000
@@ -49,13 +51,30 @@ _LIMITS_USE: Final = re.compile(
     r"|\bforbidden\b|\bprohibited\b|\bnever (?:to )?be\b",
     re.IGNORECASE,
 )
+#: With those of :data:`_LIMITS_USE`, the phrases that tell a limit wherever they stand.
+_LIMITS_ANYWHERE: Final = re.compile(
+    r"\b(?:academic|educational|evaluation|internal|personal|private|research|study)"
+    r"(?: \w+)? (?:use|uses|purposes?)\b|\bonly (?:\w+ ){1,3}(?:can|may)\b"
+)
+
+
+def _is_limit_of_no_place(run: TextRun) -> bool:
+    """Whether *run* is a limit added to an HTML text, for which LicenseID tells no
+    place and calls all that is added "after"."""
+    if run["kind"] != "added" or run["place"] != "after" or run["start"] is not None:
+        return False
+    said = run["file_words"] or ""
+    return bool(_LIMITS_USE.search(said) or _LIMITS_ANYWHERE.search(said))
 
 
 def with_appendix(runs: Sequence[TextRun], end: int | None) -> list[TextRun]:
     """*runs*, with what is added after the terms but before *end*, where the licence
-    found in the text ends, as part of its optional ``how to apply``."""
+    found in the text ends, as part of its optional ``how to apply``; and a limit
+    added to an HTML text (:func:`_is_limit_of_no_place`)."""
 
     def is_within(run: TextRun) -> bool:
+        if _is_limit_of_no_place(run):
+            return True
         if run["place"] != "after" or end is None or run["end"] is None:
             return False
         return run["end"] < end
@@ -76,7 +95,7 @@ def _program_lines(text: str) -> list[tuple[int, int]]:
             continue
         end = first - sum(map(len, above[top:]))
         start = end
-        while top and above[top - 1].strip():
+        while top and _HAS_WORD.search(above[top - 1]):
             top -= 1
             start -= len(above[top])
         said = " ".join(text[start:end].split())
@@ -95,7 +114,7 @@ def _first_copyright_line(above: Sequence[str]) -> int | None:
     for place in range(len(above) - 1, -1, -1):
         if _COPYRIGHT.search(above[place]):
             top, between = place, 0
-        elif above[place].strip():
+        elif _HAS_WORD.search(above[place]):
             between += 1
         elif between and top is not None:
             break
@@ -103,7 +122,7 @@ def _first_copyright_line(above: Sequence[str]) -> int | None:
             break
     if top is None:
         return None
-    while top and not above[top - 1].strip():
+    while top and not _HAS_WORD.search(above[top - 1]):
         top -= 1
     return top
 
