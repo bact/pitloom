@@ -271,6 +271,12 @@ entries are in
 - [ ] **`MIT License` and a copyright line as the `license` text, beside an MIT file,
   differs in an sdist or a wheel (low).** None concluded there; a project directory
   concludes `MIT`. *Found 2027-01-01, review.*
+- [ ] **A file of just the texts that the metadata states can be a near miss (S).**
+  simplejson 4.3.0 (`MIT OR AFL-2.1`): both texts are whole, but the file is called
+  closest to AFL-2.0. cchardet 2.5.0 (MPL-1.1, GPL, LGPL): a row of list numbers that the
+  MPL text lacks (`3 2 3 3 3 4 and`) counts as words. None concluded, in a wheel or with
+  `--read-dependency-license-files`. Repair before that option is on by default.
+  *Found 2027-01-01.*
 - [ ] **A listed `LICENSE.html` is read in a wheel only (low).** In a project, an sdist or a
   model folder `.html` is no suffix of a licence file, and no line says that the file
   that `license-files` names was passed over. *Found 2027-01-01, review.*
