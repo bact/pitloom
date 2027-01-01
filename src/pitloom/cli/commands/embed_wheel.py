@@ -26,7 +26,7 @@ from pitloom._wheel_sbom_location import (
     read_wheel_name_version_from_path,
 )
 from pitloom.assemble import VALIDATED_FORMATS, detect_sbom_format
-from pitloom.assemble.spdx3._deps_authors_file import one_authors_run
+from pitloom.assemble.spdx3._dep_open_licences import one_run
 from pitloom.assemble.spdx3.deps_pypi import one_pypi_run
 from pitloom.cli._path_args import non_empty_name, non_empty_path
 from pitloom.cli.commands._embed_wheel_batch import (
@@ -256,8 +256,8 @@ def _run_embed_wheel_command(args: argparse.Namespace) -> int:
     # runs any --allow-build real build) at most once, shared across every
     # wheel -- see EmbedFileCache's own docstring. PyPI is asked about a
     # dependency once for the batch too, within one run's limits, and so is
-    # the host of an authors file.
-    with EmbedFileCache() as file_cache, one_pypi_run(), one_authors_run():
+    # the host of an authors file; licences left open are counted once.
+    with EmbedFileCache() as file_cache, one_pypi_run(), one_run():
         batch = EmbedBatchContext(
             project_dir=project_dir,
             pitloom_config=pitloom_config,

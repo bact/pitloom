@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._dep_open_licences import note_open_licence
 from pitloom.assemble.spdx3._display_text import LICENSE, LICENSE_RELATIONSHIP
 from pitloom.assemble.spdx3._license_conclusion import attach_package_licenses
 from pitloom.assemble.spdx3._license_elements import LicenceDoc, license_element
@@ -224,6 +225,9 @@ def apply_dependency_license(
         hold_own_text=weak is not None and not last,
         tried=tried,
     )
+    version = dep_package.software_packageVersion
+    name = str(dep_package.name)
+    note_open_licence(name, version, licences, has_file=bool(files))
     if weak is not None and licences.held:
         weak.own_text, weak.beside = licences.held, metadata
     added = attach_package_licenses(

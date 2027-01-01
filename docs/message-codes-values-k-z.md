@@ -111,6 +111,7 @@ prefix uses.
 | `<when>` | the case the option has no effect in, or cannot be used in (`without --allow-build`, `for a remote repository (...)`, `when embedding multiple wheels`) |
 | `<why>` | why a redirect or an HF_ENDPOINT was refused, a file skipped, a release yanked (`no reason given` when PyPI gives none), or a Git URL could not be checked for a redirect (`HTTP 404`, `no answer in time`, an exception's class name), or what is wrong with the metadata of an installed package (`not UTF-8`); on one line, in quotes, escaped, when it holds a control character |
 | `<word-change>` | the first difference in words between a text and the licence it is closest to: `it reads 'for a small fee' for 'free of charge'`, `it adds '...'`, `it lacks '...'`; each side on one line, a URL's credentials masked, cut to 60 characters. Of an HTML file, or one that holds a credential: `it has other words for '...'` or `it adds words` |
+| `<number-of-dependencies>` | how many dependencies, and how many of them have sources that differ |
 | `<skipped>` | how many wheels were skipped |
 | `<subcommand>` | the `loom` command that failed (`generate`, `fragment validate`) |
 | `<warned>` | how many wheels a WARNING was said of |

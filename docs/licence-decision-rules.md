@@ -258,6 +258,10 @@ from what its installed copy states:
   record is not asked. Beside a licence file that is not read, a licence that the
   record states is declared, and none is concluded.
 
+One `INFO:` line counts the dependencies left with a declared licence and none
+concluded, [for one of these reasons](message-codes-licence-conflicts.md): with
+`-v`, a line names each.
+
 | Dependency | Declared | Concluded | `Rule` |
 | --- | --- | --- | --- |
 | packaging: `Apache-2.0 OR BSD-2-Clause` | it | the same | `sole-statement` |

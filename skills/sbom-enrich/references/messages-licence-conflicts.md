@@ -123,3 +123,25 @@ values pages.
   WARNING: FILE=<file>: <field>: the file states <file-license>, '<other-path>' states <license>; each is declared [license-conflict/license-file]
   WARNING: PACKAGE=<package>: <field>: '<path>' states <file-license>, '<other-path>' states <license>; each is declared [license-conflict/license-file]
   ```
+
+## Summaries
+
+A summary is an `INFO:` line that reports what a run did under its own rule (a
+count, the key it wrote), with no condition to name: it carries no code, and
+there is usually nothing to do.
+
+- How many dependencies have a licence that the SBOM declares and none that it
+  concludes, as two of their sources differ (in conflict), or as a licence file
+  is in words of its own, changed, of several licences or not read. Said once a
+  run, after the dependencies; not of a dependency that states no licence, or
+  only one that is no SPDX licence (Proprietary).
+
+  ```text
+  INFO: licence left open for <number-of-dependencies>
+  ```
+
+- The same on the command line: with -v a line names each of them.
+
+  ```text
+  INFO: licence left open for <number-of-dependencies>; -v names each
+  ```

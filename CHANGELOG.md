@@ -32,6 +32,8 @@ and this project adheres to
   of each such field ([#1030])
 - An `other` in a model card's `license` list is declared by the card's
   `license_name` and `license_link`, on the Hub and with `--enrich` ([#1035])
+- One line counts the dependencies that state a licence and have none concluded, and
+  those in conflict; `-v` names each ([#000])
 
 ### Changed
 
