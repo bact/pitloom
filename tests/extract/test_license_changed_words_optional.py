@@ -90,11 +90,12 @@ def _run(licence: str, file: str, **fields: object) -> TextRun:
         (_run("", "version 2 only for students"), True),
         (_run("", "version 2 but not for companies"), True),
         (_run("", "version 2 only by members"), True),
-        (_run("", "of this version only to members"), True),
+        (_run("", "version 2 only to members"), True),
         (_run("", "it is agpl only"), False),
         (_run("", "it is for no later version"), False),
         (_run("", "it is for any version"), False),
         (_run("", "a purpose"), True),
+        (_run("", "personal purposes"), True),
         (_run("", "you may not license it"), True),
         # no limit, or another's word
         (_run("an idea", "a brief idea"), False),
@@ -162,6 +163,37 @@ def test_the_notice_of_a_gnu_licence(
     found = read_statement(text, StatementSource("LICENSE", "LICENSE"))
     assert found is not None
     assert found.outcome == outcome
+
+
+@pytest.mark.parametrize("licence", ["GPL-2.0-only", "LGPL-2.1-only"])
+@pytest.mark.parametrize(
+    ("holder", "outcome"),
+    [
+        ("Agent Paid Ltd", ID),
+        ("Agent Paid Ltd, for academic use only", NEAR_MISS),
+        ("Agent Ltd, not for sale", NEAR_MISS),
+        ("Agent Ltd, paid copies", NEAR_MISS),
+    ],
+)
+def test_the_holder_in_the_notice_of_a_gnu_licence(
+    detector: LicenseDetector, licence: str, holder: str, outcome: str
+) -> None:
+    del detector
+    text = _with(_GNU[licence], r"<year>\s+<name of author>", f"2020  {holder}")
+    found = read_statement(text, StatementSource("LICENSE", "LICENSE"))
+    assert found is not None
+    assert found.outcome == outcome
+
+
+@pytest.mark.parametrize("link", ["https://acme.example/use", "its use page"])
+def test_the_words_shown_are_about_the_limit_not_a_link(
+    detector: LicenseDetector, link: str
+) -> None:
+    far = "the page of the makers of this program that has many more words " * 3
+    added = f"version 2 of the License. See {link} or {far}for non-commercial use only."
+    found = word_check(detector, _with(_GPL2, _VERSIONS, added), "GPL-2.0-only")
+    assert found.file is not None
+    assert ("non-commercial" in found.file) is link.startswith("https")
 
 
 def test_a_limit_as_its_own_sentence(detector: LicenseDetector) -> None:

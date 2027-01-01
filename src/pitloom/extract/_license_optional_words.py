@@ -19,7 +19,7 @@ from typing import Final
 
 from licenseid.comparetypes import TextRun
 
-__all__ = ["with_appendix", "without_harmless"]
+__all__ = ["with_appendix", "without_harmless", "without_links"]
 
 _WORD: Final = re.compile(r"[^\W_]+")
 #: So many words in a row, found twice, are one passage given twice.
@@ -138,6 +138,11 @@ def without_harmless(runs: Sequence[TextRun], text: str) -> list[TextRun]:
         else run
         for number, run in enumerate(runs)
     ]
+
+
+def without_links(text: str) -> str:
+    """*text* with a space for each character of its links."""
+    return _LINK.sub(lambda link: " " * len(link[0]), text)
 
 
 def _cut_to(run: TextRun, words: Sequence[re.Match[str]]) -> TextRun:
