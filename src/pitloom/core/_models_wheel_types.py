@@ -20,7 +20,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
 from types import MappingProxyType
-from typing import TYPE_CHECKING, NamedTuple, Protocol, TypedDict
+from typing import TYPE_CHECKING, BinaryIO, NamedTuple, Protocol, TypedDict
 
 from pitloom.core._models_wheel_unlistable import is_said_unlistable
 from pitloom.core._project_code import ProjectCode
@@ -336,7 +336,7 @@ class FileScanConfig(NamedTuple):
     parse_header: Callable[[bytes, str, str], FileHeaderMetadata | None] | None
     detect_content: (
         Callable[
-            [bytes, str, str, ContentTypeFailures | None, str],
+            [bytes, str, str, ContentTypeFailures | None, str, BinaryIO | None],
             tuple[str | None, str | None],
         ]
         | None
