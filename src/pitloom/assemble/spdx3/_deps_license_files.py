@@ -318,11 +318,10 @@ def _own_licences(
     folder: Sequence[StatedLicence | None],
     beside_stated: bool,
 ) -> tuple[tuple[StatedLicence, ...], tuple[StatedLicence, ...]]:
-    """The files that state the package's own licence, of those at the *top*
-    and in the ``LICENSES`` *folder* (``None``: not read): the ones at the
-    top; with none there, or when each of them leads there, the ones in the
-    folder. And the ones at the top that lead there. A blank file states
-    nothing, as a project's does, and is in neither."""
+    """The files that state the package's own licence, of those at the *top* and in the
+    ``LICENSES`` *folder* (``None``: not read): the ones at the top; with none there, or
+    when each of them leads there, the ones in the folder. And the ones at the top that
+    lead there. A blank file states nothing, as a project's does, and is in neither."""
     there = tuple(file for file in folder if file is not None)
     lead = bool(there) and all(_leads_to(file, there, beside_stated) for file in top)
     read = tuple(f for f in top if f is not None and _holds_text(f))
@@ -367,9 +366,8 @@ def _names_all(stated: str | None, pkg_meta: CoreMetadata) -> bool:
 
 
 class DistLicences(NamedTuple):
-    """The installed licence *files* that state a dependency's own licence,
-    and every file *tried*, with the source outcome of each that was not
-    read."""
+    """The installed licence *files* that state a dependency's own licence, and every
+    file *tried*, with the source outcome of each that was not read."""
 
     files: tuple[StatedLicence, ...] = ()
     tried: LicenceFilesTried = LicenceFilesTried()
@@ -442,8 +440,7 @@ def dist_licences(
     (:func:`dist_license_files`, those of its own licence) holds, when its
     Core Metadata licence *stated* names no SPDX licence (absent,
     ``UNKNOWN``/``NOASSERTION``, or text such as a classifier's own name
-    ``Apache Software License``); else
-    none, no file read.
+    ``Apache Software License``); else none, no file read.
 
     Not read: a file of code the package bundles (``_vendor/x/LICENSE``,
     ``LICENSE-3RD-PARTY``) or one that speaks of others (``NOTICE``). Nor any,
@@ -484,11 +481,14 @@ def dist_licences(
         next(iter([*map(str, files.values()), *unread])).partition("/")[0],
         dist_name,
     )
-    top = [read(name) for name in names.top]
-    folder = [read(name) for name in names.folder]
+    held = {name: read(name) for name in (*names.top, *names.folder)}
+    # as if it were not there
+    outside = {_listed_as(file) for file, why in unread.items() if why == OUTSIDE}
+    top = [held[name] for name in names.top if name not in outside]
+    folder = [held[name] for name in names.folder if name not in outside]
     own, leading = _own_licences(top, folder, is_stated)
-    blocking = [_listed_as(file) for file, why in unread.items() if why != OUTSIDE]
-    opening = _opening(names, blocking, top, folder, is_stated)
+    lost = set(map(_listed_as, unread)) - outside
+    opening = _opening(names, lost, top, folder, is_stated)
     say_shipped_pointers(unread, {str(files.get(name)) for name in opening})
     return DistLicences(
         own,

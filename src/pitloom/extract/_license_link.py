@@ -139,10 +139,12 @@ class _Link(NamedTuple):
 
 
 class ArchiveLinks(NamedTuple):
-    """The links of an archive by member name, and its directory members."""
+    """The links of an archive by member name, and its directory members; *top*, of
+    an sdist, is its project directory."""
 
     links: Mapping[str, _Link]
     directories: Collection[str]
+    top: str = ""
 
     def follow(self, name: str, files: Collection[str]) -> str | None:
         """The one of *files*, the archive's, that the link *name* leads to, by
@@ -152,7 +154,7 @@ class ArchiveLinks(NamedTuple):
         Raises:
             OSError: It leads to neither (an
                 :class:`~pitloom.core.path_confine.UnreadLinkError`), or out of
-                the archive (an
+                the archive, or to no member out of *top* (an
                 :class:`~pitloom.core.path_confine.OutsideRootError`).
         """
         done: list[str] = []
@@ -191,6 +193,8 @@ class ArchiveLinks(NamedTuple):
         held = chain(files, self.links)
         if end in self.directories or any(one.startswith(within) for one in held):
             return None
+        if self.top and not end.startswith(f"{self.top}/"):
+            raise OutsideRootError
         raise DanglingLinkError
 
 

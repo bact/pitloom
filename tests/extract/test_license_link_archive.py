@@ -81,7 +81,9 @@ def _sdist(directory: Path, *members: _Member) -> Path:
     ("members", "reasons"),
     [
         ([_symlink("LICENSE", "missing.txt")], {"LICENSE": GONE}),
-        ([_symlink("LICENSE", "../missing")], {"LICENSE": GONE}),
+        ([_symlink("LICENSE", "../missing")], {"LICENSE": OUT}),
+        ([_symlink("LICENSE", "../demo-1.0x")], {"LICENSE": OUT}),
+        ([_symlink("LICENSE", "../demo-1.0/missing")], {"LICENSE": GONE}),
         ([_symlink("LICENSE", "../../out")], {"LICENSE": OUT}),
         ([_symlink("LICENSE", "/etc/x")], {"LICENSE": OUT}),
         ([_symlink("LICENSE", "")], {"LICENSE": GONE}),
@@ -142,6 +144,8 @@ def _sdist(directory: Path, *members: _Member) -> Path:
     ids=[
         "missing",
         "missing-above",
+        "missing-beside",
+        "missing-back",
         "out",
         "absolute",
         "empty",

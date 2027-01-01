@@ -453,13 +453,14 @@ def test_a_name_that_goes_up_from_a_link_is_not_shortened(tmp_path: Path) -> Non
     [
         ('license = {file = "docs/T"}', True),
         ('license = {file = "big"}', True),
+        ('license = {file = "../LICENSE"}', False),
         ('license = {file = "read"}', None),
         ('license = {file = "none"}', None),
         ("license = {file = 1}", None),
         ('license = "MIT"', None),
         ("license = [", None),
     ],
-    ids=["pointer", "big", "read", "missing", "number", "text", "no-toml"],
+    ids=["pointer", "big", "outside", "read", "missing", "number", "text", "no-toml"],
 )
 def test_the_named_file_of_a_project_that_is_not_read(
     tmp_path: Path,
@@ -468,10 +469,11 @@ def test_the_named_file_of_a_project_that_is_not_read(
     is_open: bool | None,
 ) -> None:
     files = {"docs/T": _POINTER, "big": _BIG, "read": MIT_TEXT}
-    write_project(tmp_path, Sources(table + "\n", "", files))
-    tried = unread_license_file(tmp_path)
+    (tmp_path / "LICENSE").write_bytes(MIT_TEXT)
+    project = write_project(tmp_path / "d", Sources(table + "\n", "", files))
+    tried = unread_license_file(project)
     assert (None if tried is None else tried.is_open) is is_open
-    assert len(_open_lines(caplog)) == (is_open is not None)
+    assert len(_open_lines(caplog)) == bool(is_open)
 
 
 def test_a_named_file_whose_name_is_none(tmp_path: Path) -> None:

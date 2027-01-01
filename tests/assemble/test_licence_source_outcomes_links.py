@@ -20,16 +20,21 @@ import shutil
 import tarfile
 import zipfile
 from collections.abc import Callable
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from pitloom.assemble import generate_project_sbom, generate_wheel_sbom
+from pitloom.core.clone_mark import reading_remote_clone
+from pitloom.core.config import PitloomConfig
+from pitloom.embed import embed_wheel_sbom
 from tests._code_records import coded
 from tests._installed_dependency import (
     BSD,
     INFO,
+    LICENSE,
     MIT,
     install,
     library_graph,
@@ -47,6 +52,7 @@ from tests._root_licence import (
     graph_of_sbom,
     main_package,
     write_project,
+    write_wheel,
 )
 from tests._root_licence import said as licences_said
 from tests._symlink import CAN_SYMLINK
@@ -192,8 +198,26 @@ def test_a_licence_link_out_has_no_effect_on_the_licence(
     assert (found.declared, found.concluded) == (["MIT"], [] if beside else ["MIT"])
 
 
+@pytest.mark.parametrize("read", [_tar, _zip])
+def test_a_licence_link_above_the_directory_of_an_sdist_is_outside(
+    read: Callable[[Path, _Links], _Graph], tmp_path: Path
+) -> None:
+    graph = read(tmp_path, {"LICENSE": "../LICENSE"})
+    want = [_record("LICENSE", _SDIST, _OUTSIDE)]
+    assert outcomes_of(graph, main_package(graph)) == want
+    assert licences_said(graph).concluded == ["MIT"]
+
+
+def _embedded(tmp: Path, root: Path) -> _Graph:
+    config = PitloomConfig(offline=True)
+    wheel = write_wheel(tmp, "")
+    return graph_of_sbom(
+        embed_wheel_sbom(wheel, project_dir=root, pitloom_config=config)[2]
+    )
+
+
 @_needs_link
-@pytest.mark.parametrize("route", ["directory", "hook"])
+@pytest.mark.parametrize("route", ["directory", "clone", "hook", "embed-wheel"])
 def test_a_licence_file_that_is_read_is_concluded_beside_one_outside(
     route: str, tmp_path: Path
 ) -> None:
@@ -201,10 +225,14 @@ def test_a_licence_file_that_is_read_is_concluded_beside_one_outside(
     root = write_project(tmp_path / "d", Sources(files={"LICENSE": MIT_TEXT}))
     (tmp_path / "out").write_bytes(LGPL_TEXT)
     (root / "COPYING").symlink_to(Path("../out"))
+    clone = reading_remote_clone(str(root)) if route == "clone" else nullcontext()
     if route == "hook":
         graph = project_graph(hook_metadata(root))
+    elif route == "embed-wheel":
+        graph = _embedded(tmp_path, root)
     else:
-        graph = graph_of_sbom(generate_project_sbom(root, offline=True))
+        with clone:
+            graph = graph_of_sbom(generate_project_sbom(root, offline=True))
     found = licences_said(graph)
     assert (found.declared, found.concluded) == (["MIT"], ["MIT"])
 
@@ -310,6 +338,41 @@ def test_a_licence_link_out_of_a_dependency_has_no_effect_on_its_licence(
     assert said(caplog) == [line(path, OUT)]
     found = licences_said(graph, package)
     assert (found.declared, found.concluded) == (["MIT"], ["MIT"])
+
+
+@_needs_link
+@pytest.mark.parametrize(
+    ("headers", "beside", "declared", "concluded"),
+    [
+        ("License: MIT\n", LGPL_TEXT, ["LGPL-2.1", "MIT"], []),
+        ("License: MIT\n", None, ["MIT"], []),
+        ("", MIT_TEXT, ["MIT"], ["MIT"]),
+    ],
+    ids=["another", "dead", "silent"],
+)
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_a_link_out_of_a_dependency_hides_no_folder_of_licences(
+    headers: str,
+    beside: bytes | None,
+    declared: list[str],
+    concluded: list[str],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Each licence is that of the package without the file outside."""
+    files = {LICENSE: b"", "licenses/LICENSES/X.txt": beside or b""}
+    site = install(tmp_path / "s", headers, files)
+    (tmp_path / "out").write_bytes(MIT_TEXT)
+    links = {LICENSE: str(tmp_path / "out")}
+    if beside is None:
+        links["licenses/LICENSES/X.txt"] = "gone"
+    for name, target in links.items():
+        (site / INFO / name).unlink()
+        (site / INFO / name).symlink_to(target)
+    monkeypatch.syspath_prepend(str(site))
+    graph = library_graph(tmp_path, read_files=True)
+    found = licences_said(graph, package_id(graph))
+    assert (found.declared, found.concluded) == (declared, concluded)
 
 
 @_needs_link
