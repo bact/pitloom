@@ -90,7 +90,8 @@ def test_a_licence_file_over_its_cap_warns_once(
         assert not read_license_members(tmp_path)
         assert not read_license_members(tmp_path)
     assert caplog.messages == [
-        "FILE=LICENSE: larger than the 262144-byte license-detection cap; skipped"
+        "FILE=LICENSE: larger than the 1048576-byte license-detection cap; not read, "
+        "so Pitloom concludes no licence"
     ]
     assert str(tmp_path) not in caplog.text  # named below its project
 
@@ -120,6 +121,10 @@ _ALLOWED = {
     "extract/_license_link.py:_PATH_MAX": (
         "validity: a longer path is none of a system's, and the link is said so"
     ),
+    "extract/project/_requirements_files.py:_MAX_ITEM_PARTS": (
+        "a bound on joining: a part past it is an item of its own, skipped with "
+        "its own dependency-skipped line"
+    ),
     "extract/remote/_card_description.py:MAX_DESCRIPTION_CHARS": _SUMMARY,
     "core/run_settings.py:RUN_RECORD_TEXT_MAX": (
         "validity: a scope naming a longer id is malformed, and the record "
@@ -138,11 +143,16 @@ _ALLOWED = {
     "core/model_extract_limit.py:DEFAULT_MAX_MODEL_EXTRACT_BYTES": _DEFAULT,
     "core/_models_wheel_build_kill.py:_GROUP_POLL_MAX_SECONDS": _NOT_INPUT,
     "core/bounded_run.py:_MAX_POLL_SECONDS": _NOT_INPUT,
+    "core/own_process.py:_MAX_ANSWER_BYTES": "over it: file-discovery-unusable",
     "enrich/provenance_kit/_kit_folder.py:INDEX_MAX_BYTES": (
         "over it: the folder is not scanned, said by provenance-scan-no-effect"
     ),
     "enrich/provenance_kit/_kit_cache.py:_REF_MAX_BYTES": (
         "a format rule: a ref holds a 40-hex commit"
+    ),
+    "enrich/provenance_kit/_kit_reference.py:_MAX_NAMES": (
+        "a search bound: past it, whether anything was compared is not known, "
+        "and the reason is the wider no-match"
     ),
     "enrich/provenance_kit/_shape.py:REPORT_DEPTH_MAX": (
         "over it: the output is no report, said by provenance-report-malformed"

@@ -29,7 +29,9 @@ import logging
 import os
 
 from pitloom.core.internal_error import InternalError
+from pitloom.core.shown_address import shown_address
 from pitloom.core.unkept_params import shown_masked
+from pitloom.core.unshown import key_shown
 from pitloom.messages._emit import CodedValueError, emit
 from pitloom.messages._field_writers import NAME_CHARACTERS, cut_masked, cut_name
 from pitloom.messages._options import (
@@ -67,6 +69,7 @@ from pitloom.messages._url_credentials import (
     REFUSED_COUNT_LINE,
     REFUSED_LIBRARY_LINE,
     REFUSED_LINE,
+    REFUSED_MORE_LINE,
     REFUSED_OVERRIDES_LINE,
     REGISTRY_FILE_KEPT_LINE,
     REGISTRY_FILE_REFUSED_LINE,
@@ -74,6 +77,7 @@ from pitloom.messages._url_credentials import (
     WRITTEN_CONFIG_LINE,
     WRITTEN_LIBRARY_LINE,
     WRITTEN_LINE,
+    WRITTEN_MORE_LINE,
     WRITTEN_OVERRIDES_LINE,
 )
 from pitloom.messages._url_credentials_git import (
@@ -105,6 +109,7 @@ __all__ = [
     "registry_namespace_credentials_error",
     "say_accepted",
     "say_conflict_masked",
+    "say_more_file_names",
     "say_refused",
     "say_stale_fingerprint",
     "say_weak",
@@ -122,7 +127,7 @@ _log = logging.getLogger(__name__)
 def warn_registry_key_credentials_skipped(log: logging.Logger, url: str) -> None:
     """The one ``WARNING:`` on *log* that an SBOM element with the registry
     key or id *url* (masked here) is left out of the ID registry."""
-    shown = shown_masked(url)
+    shown = key_shown(url)
     emit(
         log,
         CREDENTIALS_UNSAFE_REGISTRY,
@@ -137,7 +142,7 @@ def warn_registry_key_kept(log: logging.Logger, url: str) -> None:
     """The one ``WARNING:`` on *log*, once per *url* (masked here) and
     process, that the registry key *url* is stored as written (the ``warn``
     mode)."""
-    shown = shown_masked(url)
+    shown = key_shown(url)
     emit(
         log,
         CREDENTIALS_UNSAFE_REGISTRY,
@@ -160,7 +165,7 @@ def warn_registry_file_entry_kept(
         logging.WARNING,
         line=REGISTRY_FILE_KEPT_LINE,
         once=f"{CREDENTIALS_UNSAFE_REGISTRY.code}:file:{os.fspath(file)}:{key}",
-        url=shown_masked(key),
+        url=key_shown(key),
         path=file,
     )
 
@@ -169,7 +174,7 @@ def registry_key_credentials_error(url: str) -> CodedValueError:
     """The error for a registry key *url* that holds credentials, shown
     masked."""
     return CodedValueError(
-        CREDENTIALS_UNSAFE_REGISTRY, line=KEY_LINE, url=shown_masked(url)
+        CREDENTIALS_UNSAFE_REGISTRY, line=KEY_LINE, url=key_shown(url)
     )
 
 
@@ -179,7 +184,7 @@ def registry_namespace_credentials_error(namespace: str) -> CodedValueError:
     return CodedValueError(
         CREDENTIALS_UNSAFE_REGISTRY,
         line=NAMESPACE_CREDENTIALS_LINE,
-        url=shown_masked(namespace),
+        url=key_shown(namespace),
     )
 
 
@@ -203,7 +208,7 @@ def say_refused(url: str, element: str, pointer: str, fingerprint: str) -> None:
         ValueError: *fingerprint* is not ``sha256:`` and 16 to 64 lower-case
             hex digits.
     """
-    shown = shown_masked(url)
+    shown = shown_address(url)
     at = _shown_pointer(pointer)
     surface = current_surface()
     if surface == SURFACE_CLI:
@@ -281,7 +286,7 @@ def say_written(url: str, element: str, pointer: str, fingerprint: str) -> None:
         _log,
         CREDENTIALS_UNSAFE_WRITTEN,
         logging.WARNING,
-        url=shown_masked(url),
+        url=shown_address(url),
         element=element,
         pointer=_shown_pointer(pointer),
         fingerprint=fingerprint,
@@ -299,6 +304,25 @@ def say_written(url: str, element: str, pointer: str, fingerprint: str) -> None:
         )
 
 
+def say_more_file_names(more: int, *, refuse: bool) -> None:
+    """The one line for the *more* names of files and directories that hold a
+    credential past the :data:`~pitloom.messages.wheels.NAMED_MEMBERS` that
+    :func:`say_written`, or with *refuse* :func:`say_refused`, named."""
+    if refuse:
+        entry, level, line = (
+            CREDENTIALS_UNSAFE_REFUSED,
+            logging.ERROR,
+            REFUSED_MORE_LINE,
+        )
+    else:
+        entry, level, line = (
+            CREDENTIALS_UNSAFE_WRITTEN,
+            logging.WARNING,
+            WRITTEN_MORE_LINE,
+        )
+    emit(_log, entry, level, line=line, more=more)
+
+
 def say_accepted(url: str, fingerprint: str) -> None:
     """The ``WARNING:`` that the SBOM states *url* (shown masked), which
     holds a credential, as written: accepted by *fingerprint*, in either
@@ -308,7 +332,7 @@ def say_accepted(url: str, fingerprint: str) -> None:
         CREDENTIALS_UNSAFE_ACCEPTED,
         logging.WARNING,
         line=ACCEPTED_LINE,
-        url=shown_masked(url),
+        url=shown_address(url),
         fingerprint=fingerprint,
     )
 
@@ -325,7 +349,7 @@ def say_weak(url: str, *, cut: bool = False) -> None:
         CREDENTIALS_UNSAFE,
         logging.WARNING,
         line=WEAK_LINE,
-        url=cut_name(shown_masked(url)) if cut else shown_masked(url),
+        url=cut_name(shown_address(url)) if cut else shown_address(url),
     )
 
 
@@ -340,7 +364,7 @@ def say_weak_masked(url: str, *, cut: bool = False) -> None:
         CREDENTIALS_UNSAFE_MASKED,
         logging.INFO,
         line=MASKED_LINE,
-        url=cut_name(shown_masked(url)) if cut else shown_masked(url),
+        url=cut_name(shown_address(url)) if cut else shown_address(url),
     )
 
 
@@ -356,7 +380,7 @@ def say_conflict_masked(url: str, *, written: bool = False) -> None:
         CREDENTIALS_UNSAFE_CONFLICT_MASKED,
         logging.WARNING,
         line=line,
-        url=cut_name(shown_masked(url)),
+        url=cut_name(shown_address(url)),
     )
 
 
@@ -369,7 +393,7 @@ def registry_file_refused_error(
     return CodedValueError(
         CREDENTIALS_UNSAFE_REGISTRY,
         line=REGISTRY_FILE_REFUSED_LINE,
-        url=shown_masked(key),
+        url=key_shown(key),
         path=file,
     )
 

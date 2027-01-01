@@ -66,8 +66,9 @@ is declared, and which is concluded).
 A licence is *declared* when a source states it, and *concluded* when it is the
 one that Pitloom settles on ([more](licence-decision-rules.md#declared-and-concluded)).
 In the SBOM the first is a `hasDeclaredLicense` relationship, the second a
-`hasConcludedLicense`. Pitloom concludes one for a project and its dependencies
-only: for a model, a dataset or a source file the licence is declared.
+`hasConcludedLicense`. Pitloom concludes one for a project, its dependencies
+and a model: for a dataset or a source file the licence is
+declared.
 
 Words used on this page:
 
@@ -83,7 +84,7 @@ Words used on this page:
   text of a licence file against its database, which
   `licenseid update --source packaged` builds, with no network. Without the
   database such a file gives no licence, with one line
-  ([`license-db-missing`](message-codes-licences.md#license-db-missing)).
+  ([`license-db-missing`](message-codes-licence-expressions.md#license-db-missing)).
 
 Some files can name several licences in one field. Whether all of them apply
 (`AND`) or one may be chosen (`OR`) is for the file's format to say, and
@@ -117,7 +118,7 @@ A licence stated only here is not recorded as one.
 _TAIL: Final = """
 Nor does Pitloom read a project's `LICENSES/` folder, or a licence in a model's
 `config.json`: it takes a model's from the model file, the model card or the
-licence files of its repository on the Hub.
+licence files of its folder or its repository on the Hub.
 """
 
 #: What Pitloom does with several licences, by the reading it applies.

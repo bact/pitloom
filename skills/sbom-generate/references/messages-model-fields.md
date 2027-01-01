@@ -61,9 +61,13 @@ values pages.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Recorded what the file's own reader sees: the GGUF key as the
   file states it, not the length Pitloom would derive; the last value of each
-  repeated ONNX key, as protobuf keeps it.
+  repeated ONNX key, as protobuf keeps it, with a conflict record of the
+  property that lists its other values: none for a value that is empty or the
+  same, for a property past the limit of a model's, or for values past the limit
+  of what records list.
 - **Nothing to do**: the SBOM states what the model's own reader sees; the other
-  value is still in the model.
+  value is still in the model, and an ONNX key's is in its conflict record, if
+  any.
 - **Printed after**: `FORMAT=<format> FILE=<file>: <text>` (a model scan, before
   a model reader's own line), on its WARNING lines; the prefix is not part of
   the line.
@@ -71,10 +75,10 @@ values pages.
 
   ```text
   INFO: FORMAT=<format> FILE=<file>: GGUF key <entry> is in the file; the length of array <name> is not a property [model-field-conflict]
-  WARNING: ONNX metadata_props: <number> key(s) appear more than once; kept the last value of each: <name> [model-field-conflict]
+  WARNING: ONNX metadata_props: <number> key(s) appear more than once; kept the last value of each (a conflict record can list the others): <name> [model-field-conflict]
   ```
 
-- **Since**: 0.23.0; line 1: 0.26.0
+- **Since**: 0.23.0; line 1: 0.26.0; line 2: 0.26.1
 
 ### `model-field-conflict/base-model-path`
 

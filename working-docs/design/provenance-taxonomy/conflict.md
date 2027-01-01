@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -14,7 +14,7 @@ See also: [README.md](README.md) (the claim model),
 [resweep-rulings.md](resweep-rulings.md) (C3, ruled 2026-11-28),
 [conflict-mappings.md](conflict-mappings.md) (the loose mappings to
 other vocabularies),
-[wiring-step-8/questions.md](wiring-step-8/questions.md) and
+[questions.md](wiring-step-8/questions.md) and
 [questions-7-to-12.md](wiring-step-8/questions-7-to-12.md) (the
 record's words, ids and merge, ruled 2026-12-09). Revises
 [multi-source-conflict.md](../../implementation/provenance/multi-source-conflict.md)
@@ -88,13 +88,13 @@ whether it takes part in a comparison.
 | Status | Definition |
 | --- | --- |
 | `selected` | fills a slot that takes one value, or, by a rule, the declared one; when other candidates were passed over, the slot's rule says why |
-| `coexisting` | stands beside others in the declared licence slot, or in a list field ([as built](wiring-step-8/base-model-conflicts-as-built.md)); no rule chose between them |
+| `coexisting` | stands beside others in the declared licence slot, or in a list field ([built](wiring-step-8/base-model-conflicts-as-built.md)); no rule chose between them |
 | `passed-over` | fills no slot; kept in the record only: another candidate stood, or the claim's asserter has no slot |
 
 `passed-over` does not say the value is wrong, only that another stood.
 
 Step 8 Q14 (B): a declared licence kept by a rule is `selected`
-([as built](wiring-step-8/rulings-14-18-as-built.md)).
+([built](../../implementation/provenance-taxonomy/wiring-step-8/rulings-14-18-as-built.md)).
 
 **Ruled (owner, 2026-12-08): a licence that a source names without
 declaring it** (a near miss, a tie, a partial notice, several texts) is
@@ -116,7 +116,7 @@ source). So the shut-out rule
 (`not-comparable`) has its own key, `eligibility_rule` (one-line form `Eligibility-Rule`), never beside a
 `reason` (taken, owner to confirm). The candidate holds its `Claim` in the
 model (step 8 Q13, option b; the record stays flat). Built 2026-12-23
-([as built](wiring-step-8/candidate-holds-claim-as-built.md)).
+([built](../../implementation/provenance-taxonomy/wiring-step-8/candidate-holds-claim-as-built.md)).
 
 **Ruled (owner, 2026-12-08): a value that names no licence**
 (`BSD License`) beside a licence file: the declared licence holds only
@@ -274,9 +274,8 @@ name says an order was used; the table says which.
 
 `tie-break` and `no-rule` meet the same case: candidates that no
 earlier rule tells apart. The first fills the slot by an order that
-says nothing about which value is right; the second leaves it empty.
-Which of the two a site uses is ruled (2026-12-09, below the table of
-sites). `tie-break` is
+says nothing of which value is right; the second leaves it empty.
+Which a site uses is ruled (below the sites). `tie-break` is
 not `source-order`: a source order is the field's documented order of
 sources, a tie-break an order of the tool's own (the first reference
 met, a sort by file name) (ruled 2026-11-28,
@@ -285,17 +284,15 @@ met, a sort by file name) (ruled 2026-11-28,
 ### Sites of rules 9 and 10
 
 Read in the code at dfa11c14 (the catalogue's "did" text was not taken
-as evidence). Only `fragment-conflict` writes a record
-([built](wiring-step-8/fragment-conflict-as-built.md)): each other
-is work for the code stage under "What is recorded", item 1.
+as evidence). For `fragment-conflict`: [as built][fc].
 
 | Site | What is selected | Rule, as read | Loser recorded today |
 | --- | --- | --- | --- |
-| `dataset-conflict`: `core/dataset_merge.py` (`merge_dataset_into`) | two references of a model to one dataset that set one field to different values: the value of the reference merged first (the order of first appearance) stays | `tie-break` | no: one `WARNING:`, the other value dropped |
+| `dataset-conflict`: `core/dataset_merge.py` (`merge_dataset_into`) | two references of a model to one dataset that set one field to different values: the value of the reference merged first (the order of first appearance) stays | `tie-break` | yes, and one `WARNING:` |
 | `fragment-conflict`: `assemble/spdx3/_fragments_props.py` (`_merge_scalar`, `_merge_colliding_entry`) | a property, or a dictionary key, set twice: the value merged first stays (the project's own element, then the fragments in merge order; `loom merge` merges its files sorted by name, `assemble/spdx3/_fragments_read.py`, `fragment_files`) | `source-order` (rule 5), also between configured fragments; `tie-break` between two files of `loom merge` | yes, and one `WARNING:` naming kept and dropped |
-| `installed-metadata-ambiguous`: `extract/project/installed.py` (`_sort_key`, `_discover_candidate`) | several in-tree `.dist-info`/`.egg-info` of the project: `.dist-info` before `.egg-info`, then by marker path | `source-order` (the kind), then `tie-break` (the path) | no: one `WARNING:` listing the candidates |
+| `installed-metadata-ambiguous`: `extract/project/installed.py` | several in-tree `.dist-info`/`.egg-info` of the project: `.dist-info` before `.egg-info`, then by marker path | `tie-break` (`source-order` over them) | yes: the versions, and one `WARNING:`. Not `/package` (`loom env`): not asked |
 | `file-discovery-conflict`: `core/_models_wheel_setuptools.py` (`_dedupe_by_distribution_path`) | two source files of one wheel path: the first found stays | `tie-break` (the discovery order). A member of a file set, not a field's value | no: one `WARNING:` |
-| `model-field-conflict`, ONNX: `extract/ai_model/onnx.py` (`_extract_onnx_properties`, `_warn_repeated_keys`) | a `metadata_props` key repeated: the last value stays, as protobuf keeps it | not decided: the format's own reading (`source-order` on one source) or `tie-break` | no: one `WARNING:` naming the keys |
+| `model-field-conflict`, ONNX: `extract/ai_model/onnx.py` (`_extract_onnx_properties`, `_warn_repeated_keys`) | a `metadata_props` key repeated: the last value stays, as protobuf keeps it | `source-order`: the format's own reading | yes, and one `WARNING:` naming the keys |
 | `lock-entry-conflict`: `extract/lock/_pins.py` (`resolve_pinned_dependencies`), `assemble/spdx3/_document_locked_deps.py` (`_dedup_and_locked_versions`) | one package at several versions in a lock, or in the locked dependencies of a document: no pin is written (a `requirements.txt` is dropped whole) | `no-rule` | no: the versions are on the `WARNING:` line only |
 | `dist-info-ambiguous`, `WARNING:` route: `core/wheel_dist_info.py` (`resolve_own_dist_info`), `extract/wheel.py` (`read_wheel`) | several top-level `.dist-info` that the file name does not pick: none is read; the package is named `unknown` | `no-rule` (the name is a candidate stand-in; the members are open under C7) | no |
 
@@ -307,6 +304,9 @@ owner names later. Read into it, not ruled anew: the two rows that
 write no value today stay `no-rule`. Built (2026-12-29):
 `fragment-conflict` and the several versions of a locked package; the other
 sites write no record.
+**Narrowed (owner, 2026-12-30): two get no record**, only the `WARNING:`:
+`file-discovery-conflict` (no field's value) and `dist-info-ambiguous` (nothing
+is read). Left: the other three.
 
 Not a site of this list: `registry-key-ambiguous`
 (`id_registry/_session.py` (`_info_alias_tie`), `id_registry/_generate.py`
@@ -335,7 +335,7 @@ them the same way.
    [resweep-rulings.md](resweep-rulings.md), C3): the candidates that
    gave way, or that left the slot empty, are listed as `passed-over`.
    A site that drops the loser today is work for the code stage, not an
-   exception: every site in "Sites of rules 9 and 10" does.
+   exception: every site in "Sites of rules 9 and 10" does, but two.
 2. **A placeholder that gave way is never a conflict.** The standing claim
    carries `Rule: strength`, so the reader sees that a weaker statement
    existed; the placeholder itself is not listed.
@@ -350,7 +350,7 @@ them the same way.
    claim that states it (ruled 2026-11-19).
 6. **A conflict also warns** (`WARNING:`), with a catalogue code. Built
    for a licence (2026-12-24): `license-conflict/license-file`
-   ([as built](../../implementation/licence-lists-as-built.md)).
+   ([built](../../implementation/licence-lists-as-built.md)).
 7. **Differing declared licences are all written, and the record says they
    conflict** (ruled 2026-11-16). Pitloom may pick one, or combine them
    into one licence expression, as the concluded licence: an `sbom-tool`
@@ -375,8 +375,7 @@ the key names of a claim record (before the ruling: a nested
 two `originator` claims that differ, both in the declared slot, and no
 concluded licence. The second candidate writes its match as `method`,
 `technique` and `tool` (ruled 2026-11-21; [asserter-licence.md](asserter-licence.md),
-"The form of a text match"). The tool's version is an illustration;
-`main` at dfa11c14 pins `licenseid>=0.10.0,<0.11` (`pyproject.toml:68`).
+"The form of a text match"). The tool's version is an illustration.
 
 ```json
 {
@@ -425,7 +424,7 @@ two step 8 pages named at the top):
   gets `Annotation-<kind>-<n>` (Q4);
 - a candidate of a record the merge makes names its fragment under
   `fragment`, not `container`
-  ([built](wiring-step-8/fragment-conflict-as-built.md));
+  ([built][fc]);
   a 0.25.2 `conflict/1` passes a
   merge unchanged, not read and with no line (Q9, as superseded by
   [step 9, Q1](wiring-step-9/questions.md));
@@ -466,3 +465,5 @@ All three are ruled (owner, 2026-12-09; step 8, Q5 and Q12).
 3. Whether a clash of identifiers (`registry-key-ambiguous`) is in the
    scope of the conflict rules. Ruled: out of them (stderr, as today,
    no record).
+
+[fc]: ../../implementation/provenance-taxonomy/wiring-step-8/fragment-conflict-as-built.md

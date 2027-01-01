@@ -26,23 +26,20 @@ from unittest.mock import create_autospec, patch
 import pytest
 from huggingface_hub.hf_api import ModelInfo
 
-from pitloom.extract._license_rules import SINGLE_TEXT
-from pitloom.extract._license_text_match import LicenseTextReading
 from pitloom.extract.remote._hub_claims import HubRepo
 from pitloom.extract.remote._hub_files import HubFiles
+from pitloom.extract.remote._hub_licence import read_licence_files
 from pitloom.extract.remote._hub_outcomes import FileOutcomes, api_outcome
 from pitloom.extract.remote.huggingface_fetch import (
     MODEL_INFO_OUTCOME,
-    _detect_license_from_hf_files,
     _fetch_all_hf_data,
-    _license_files_in,
     _load_model_card,
     _load_model_info,
-    _resolve_license,
 )
 from pitloom.logging_config import CODE_ATTR
 from pitloom.messages.network import DOWNLOAD_FAILED
 
+_REPO = HubRepo("https://huggingface.co/org/model")
 _LOGGER_NAME = "pitloom.extract.remote.huggingface_fetch"
 
 
@@ -164,29 +161,13 @@ def test_load_model_info_stated_total_kept_raw(
     assert not caplog.records
 
 
-# ---------------------------------------------------------------------------
-# _license_files_in
-# ---------------------------------------------------------------------------
-
-
-def test_license_files_in_filters_and_orders_by_priority() -> None:
-    # _HF_LICENSE_FILENAMES priority: LICENSE, LICENCE, COPYING, NOTICE, ...
-    existing = {"COPYING", "LICENSE.txt", "LICENSE", "NOTICE", "docs/LICENSE"}
-    assert _license_files_in(existing) == [
-        "LICENSE",
-        "COPYING",
-        "NOTICE",
-        "LICENSE.txt",
-    ]
-
-
 @pytest.mark.parametrize(
     ("siblings", "expected"),
     [
         (None, None),
         ([], []),
         ([{"rfilename": "README.md"}, {"rfilename": "a/LICENSE"}], []),
-        ([{"rfilename": "NOTICE"}, {"rfilename": "LICENSE"}], ["LICENSE", "NOTICE"]),
+        ([{"rfilename": "COPYING"}, {"rfilename": "LICENSE"}], ["LICENSE", "COPYING"]),
     ],
     ids=["no-file-list", "empty-file-list", "none-of-them", "two-in-priority-order"],
 )
@@ -200,107 +181,6 @@ def test_load_model_info_reads_the_licence_files_from_the_siblings(
         result = _load_model_info("org/model")
     assert result.get("license_files") == expected
     assert ("license_files" in result) is (expected is not None)
-
-
-# ---------------------------------------------------------------------------
-# _detect_license_from_hf_files
-# ---------------------------------------------------------------------------
-
-
-def test_detect_license_from_hf_files_pinned_revision_detects_license(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
-    # A matching licence file: its SPDX ID and its name, no warning
-    license_file = tmp_path / "LICENSE"
-    license_file.write_text("MIT License text...", encoding="utf-8")
-
-    with patch(
-        "pitloom.extract._license_text_match.read_license_text",
-        return_value=LicenseTextReading("MIT", rule=SINGLE_TEXT),
-    ):
-        with caplog.at_level(logging.WARNING, logger=_LOGGER_NAME):
-            detected_id, file = _detect_license_from_hf_files(
-                _hub(license_file),
-                "org/model",
-                revision="deadbeef",
-                license_files=["LICENSE"],
-            )
-
-    assert detected_id == "MIT"
-    assert file == "LICENSE"
-    assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
-
-
-def test_detect_license_from_hf_files_undetected_continues_to_next_file(
-    tmp_path: Path,
-) -> None:
-    """When a candidate licence file's text doesn't match any known
-    license, the loop continues to the next candidate rather than
-    returning immediately -- and falls through to (None, None) once all
-    candidates are exhausted."""
-    license_file = tmp_path / "LICENSE"
-    license_file.write_text("Some unrecognizable legal text.", encoding="utf-8")
-
-    with patch(
-        "pitloom.extract._license_text_match.read_license_text",
-        return_value=LicenseTextReading(None),
-    ):
-        hub = _hub(license_file)
-        detected_id, file = _detect_license_from_hf_files(
-            hub, "org/model", license_files=["LICENSE", "COPYING"]
-        )
-    assert hub.read.call_count == 2
-
-    assert detected_id is None
-    assert file is None
-
-
-_SEVERAL = LicenseTextReading(None, several=("Apache-2.0", "MIT"))
-
-
-@pytest.mark.parametrize(
-    ("readings", "expected", "reads"),
-    [
-        ([_SEVERAL, LicenseTextReading("MIT")], None, 1),  # stops at it
-        ([LicenseTextReading(None), LicenseTextReading("MIT")], "MIT", 2),
-        ([LicenseTextReading("MIT"), _SEVERAL], "MIT", 1),
-    ],
-    ids=["several-first", "none-first", "several-second"],
-)
-def test_a_licence_file_of_several_texts_ends_the_search(
-    tmp_path: Path,
-    readings: list[LicenseTextReading],
-    expected: str | None,
-    reads: int,
-) -> None:
-    """A file holding several licences' texts has no one licence; a later
-    file would name only one of them, so it is not read."""
-    license_file = tmp_path / "LICENSE"
-    license_file.write_text("Licence text.", encoding="utf-8")
-    with patch(
-        "pitloom.extract._license_text_match.read_license_text",
-        side_effect=readings,
-    ):
-        hub = _hub(license_file)
-        detected_id, _ = _detect_license_from_hf_files(
-            hub, "org/model", license_files=["LICENSE", "COPYING"]
-        )
-    assert (detected_id, hub.read.call_count) == (expected, reads)
-
-
-@pytest.mark.parametrize("files", [None, []], ids=["unknown", "none-held"])
-def test_detect_license_from_hf_files_with_no_file_to_read_asks_and_says_nothing(
-    files: list[str] | None, caplog: pytest.LogCaptureFixture
-) -> None:
-    """No file name (the response had no file list, or no licence file in it):
-    nothing is downloaded, and nothing is said for a scan that does not
-    happen."""
-    hub = _hub(None)
-    with caplog.at_level(logging.DEBUG, logger=_LOGGER_NAME):
-        result = _detect_license_from_hf_files(hub, "org/model", license_files=files)
-    assert result == (None, None)
-    hub.read.assert_not_called()
-    assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
 
 
 def test_load_model_card_failure_logs_and_returns_empty(
@@ -339,8 +219,8 @@ _HOSTILE = OSError("404 for o/m\n::error::forged\u202e")
         ("huggingface_hub.model_info", lambda: _load_model_info("o/m")),
         (
             "pathlib.Path.open",
-            lambda: _detect_license_from_hf_files(
-                _hub(Path("LICENSE")), "o/m", revision="1", license_files=["LICENSE"]
+            lambda: read_licence_files(
+                _hub(Path("LICENSE")), "o/m", ["LICENSE"], _REPO, "1"
             ),
         ),
     ],
@@ -369,16 +249,14 @@ def test_the_licence_file_is_read_at_the_revision_model_info_listed_it_in(
     with (
         patch("huggingface_hub.model_info", return_value=info) as request,
         patch("pitloom.extract.remote.huggingface_fetch._load_model_card") as card,
-        patch(
-            "pitloom.extract._license_text_match.read_license_text",
-            return_value=LicenseTextReading("MIT"),
-        ),
     ):
         card.return_value = (None, {})
         data = _fetch_all_hf_data(hub, "org/model")
-        repo = HubRepo("https://huggingface.co/org/model")
-        found, *_ = _resolve_license(hub, data, "org/model", {}, repo)
-    assert found == "MIT"
+        info = data["hub_info"]
+        found = read_licence_files(
+            hub, "org/model", info["license_files"], _REPO, info["sha"]
+        )
+    assert [one.source.label for one in found.stated] == ["LICENSE"]
     request.assert_called_once()
     licence_reads = [c for c in hub.read.call_args_list if c.args[1] == "LICENSE"]
     assert [c.kwargs["revision"] for c in licence_reads] == ["a" * 40]

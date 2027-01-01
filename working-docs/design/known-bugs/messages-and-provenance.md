@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -34,11 +34,6 @@ tag; see the severity scale in the index. The fixed entries are in
   `loom fragment validate` and `loom validate-wheel`; `_libraries_quiet`
   (`cli/commands/_spdx3_validation.py`) covers the schema and shapes only.
   *Found 2026-12-25, a review.*
-- [ ] **AI model usage hint names CLI flags in library messages (S).**
-  `_USAGE_HINT` (`extract/scanner.py`) says `pass --scan-model-usage` from
-  `generate_project_sbom()` and the hook too; the setting text differs per
-  producer. Word it per surface through one helper.
-
 ### Found in review rounds, not yet prioritised
 
 - [ ] **`loom fragment validate` says nothing of a claim string whose asserter
@@ -49,12 +44,6 @@ tag; see the severity scale in the index. The fixed entries are in
   the pair rules (R3, R4) of `claim_problems` there too, with a line of its own
   in `fragment-invalid/claim-string` ("cannot be read" would be untrue).
   *Found 2026-12-25, fresh read of the skills.*
-- [ ] **A model name over the cap, or a CRFsuite label, that is a URL is cut
-  inside its password (security, low).** `cap_model_name`
-  (`core/model_name_cap.py`) and `_shown` (`extract/ai_model/crfsuite.py`) cut
-  a value the SBOM states: the start of the password stays, with no `@host` to
-  tell it by. Masking first changes an identity, so it needs a ruling.
-  *Found 2026-12-28, review of the loose forms.*
 - [ ] **`file-unreadable` is not in the generated model table (S), decided
   2026-10-30: later (not done in 0.22.x or 0.23.0).** The model header line
   drops the model, and the model hash leaves no `verifiedUsing`; add the code
@@ -65,9 +54,6 @@ tag; see the severity scale in the index. The fixed entries are in
   forged entry, which sanitising now blocks; ruling it out means tracking which
   side of each fold supplied the entry.
   *Found 2026-10-29, Opus review of the provenance code against evidence-levels.md.*
-- [ ] **The `--allow-build` `Build:` warning is uncoded (S).** It needs the
-  frames PR (catalogue 4).
-  *Found 2026-10-30, from #404 (model stub, catalogue 1a).*
 - [ ] **A card frontmatter that is valid YAML but no mapping is silent (S).**
   `---\n- a\n---` states none of the keys read, so nothing is said; a reader
   cannot tell it from a card without frontmatter. Kept quiet in 2b (H9).
@@ -75,12 +61,13 @@ tag; see the severity scale in the index. The fixed entries are in
 - [ ] **Wheel-member, listed requirements file and registry-unstorable-name
   lines use the unreadable family's wording for another cause (S).**
   *Found 2026-10-30, from #408 (unreadable files, catalogue 2a; 2b and later).*
-- [ ] **A symbolic-link loop counts as absent (S).** `is_missing_errno`
-  takes `ELOOP` as missing: a looping Croissant path raises the uncoded
-  `Cannot read Croissant source ...: [Errno 40] ...`, a looping card
-  directory stays quiet, while `docs/messages.md` says only an absent file
-  carries no code. For PR 3 (`input-not-found`).
-  *Found 2026-11-05, review of #444.*
+- [ ] **A symbolic-link loop counts as absent (S).** `is_missing_errno` takes
+  `ELOOP` as missing: a looping Croissant path raises the uncoded `Cannot read
+  Croissant source ...: [Errno 40] ...`, a looping card directory stays quiet,
+  while `docs/messages.md` says only an absent file carries no code. For PR 3
+  (`input-not-found`). *Found 2026-11-05, review of #444.* A looping Croissant
+  path now says `input-not-found`, as a missing one. *Rechecked 2027-01-01,
+  run; the card directory was not.*
 - [ ] **An empty name raises `ValueError` in two helpers (S).**
   `warn_lone_surrogates(file='')` and `read_card(..., name='')` raise, so a
   warning would become a failure that a catch-all swallows. No caller passes
@@ -121,13 +108,6 @@ tag; see the severity scale in the index. The fixed entries are in
   the later in RFC 8785 key order, so it depends on the character: the
   control's entry for U+202E, the literal's for a C0 control. Needs two
   such keys in one model; say the fold (a coded line) or keep both.
-  *Found 2026-12-02, review of #609.*
-- [ ] **A unification annotation keeps display controls raw (S).**
-  `build_unification_annotation` (`assemble/spdx3/provenance.py`) writes its
-  statement with `canonical_json` alone, where the `fields`, enrichment and
-  conflict statements are display-escaped. A fragment path with U+202E
-  reaches a reader as is. Escape the strings that are not an `spdxId`
-  (`unified` holds ids).
   *Found 2026-12-02, review of #609.*
 - [ ] **`drop_comment_provenance` does not look a field up as the comment
   shows it (S, latent).** `_drop_annotation_field`
@@ -248,21 +228,6 @@ tag; see the severity scale in the index. The fixed entries are in
   (low).** With `foo>=2` and `foo==5` declared (or `foo` and `foo==5`), no lock
   and foo 3.0 installed where Pitloom runs, the SBOM lists both foo 3.0 and
   foo 5. A range that 3.0 does not meet joins foo 5. *Found 2026-12-28, review.*
-- [ ] **A project with no name still gets an SBOM (S, 0.26.1).** A Poetry
-  project with no name, or a
-  `pyproject.toml` with neither table: exit 0 and a package with an empty name.
-  0.26.0 says it (`project-name-missing`, a `WARNING:`). Make it the `ERROR:` a
-  nameless `[project]` is; decide `package-mode = false`, which needs no name. An
-  sdist with no `Name` anywhere is a package named `unknown`, with no line.
-  *Found 2026-12-28, message review.*
-- [ ] **A file given as a project is "no Python project" (S, 0.26.1).**
-  `loom project pyproject.toml` says `project-not-found`; it is neither a
-  directory nor an sdist: use `input-not-found`, as other files get.
-  `tests/test_unreadable_input_surfaces.py` holds the present code.
-  *Found 2026-12-28, message review.*
-- [ ] **One `pyproject.toml` is named two ways in one run (low, 0.26.1).** Two
-  `license-conflict` lines say `FILE=./demo/pyproject.toml` and
-  `FILE=pyproject.toml`. Use the project-relative form. *Found 2026-12-28, message review.*
 - [ ] **`loom env` warns of a second copy whose `METADATA` links to the
   described one (low).** A real `.dist-info` folder whose `METADATA` is a
   link to the described copy's file is one record, said as two.
@@ -278,10 +243,6 @@ tag; see the severity scale in the index. The fixed entries are in
   `https://h.example,a@b.example`, and Azure's `abfss://container@account/x`.
   A `WARNING:`, or a refusal with `--refuse-url-credentials`; accept its
   fingerprint. *Found 2026-12-26, second review of the requirement credentials.*
-- [ ] **A tab inside a URL's separator in an author name (S).**
-  `Author-email: "X https:/<TAB>/bob:pw@h.example/x" <a@b.example>`: the tab is
-  a space by the time the name is checked, so the password is in the SBOM,
-  unsaid. *Found 2026-12-26, second review of the requirement credentials.*
 - [ ] **The message pages say the advice heading twice (S).** `**Nothing to
   do**: Nothing to do: ...`, about 45 times; a plain strip reads badly where a
   sentence goes on from the words. *Found 2026-12-28, message review.*
@@ -296,3 +257,10 @@ tag; see the severity scale in the index. The fixed entries are in
 - [ ] **The pointer of a `credentials-unsafe` line spells a statement key in full
   (S).** The credential in the key is masked, its other words are shown. *Found
   2026-12-29, review of #1000.*
+- [ ] **An ID registry's lines on credentials in file names are not counted past
+  the first 10 (low).** One line each; those of an SBOM are. *Found 2026-12-31,
+  work on access tokens.*
+- [ ] **A line on a credential in JSON text can lose words (low).** When a library
+  caller has every string of its graph read, and a string holds a URL with `code=`
+  before the credential, "holds a credential (...)" is masked too. The code and the
+  refusal are right. *Found 2026-12-31, work on archive sizes.*

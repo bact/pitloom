@@ -18,7 +18,9 @@ Three concerns:
   fields into a :class:`~pitloom.core.project.ProjectMetadata`.
 - Reconciliation: folding the parsed installed metadata into the static
   metadata, in :mod:`pitloom.extract.project._installed_reconcile`
-  (:func:`~pitloom.extract.project._installed_reconcile.reconcile_installed_metadata`).
+  (:func:`~pitloom.extract.project._installed_reconcile.reconcile_installed_metadata`);
+  the versions of the candidates left out are recorded by
+  :mod:`pitloom.extract.project._installed_copies`.
 """
 
 from __future__ import annotations
@@ -151,11 +153,13 @@ def _warn_unread(exc: OSError, marker_path: Path, project_dir: Path) -> None:
 class _Candidate:
     """One surviving in-tree metadata candidate: its marker file, human
     label, and already-parsed message (kept in memory so the winner
-    doesn't need re-parsing by a second discovery pass)."""
+    doesn't need re-parsing by a second discovery pass). *passed_over*: of
+    the winner, the other candidates, in the order of the tie-break."""
 
     marker_path: Path
     label: str
     message: email.message.Message
+    passed_over: tuple[_Candidate, ...] = ()
 
 
 def _sort_key(candidate: _Candidate) -> tuple[int, str]:
@@ -253,7 +257,7 @@ def _discover_candidate(
         return survivors[0]
 
     survivors.sort(key=_sort_key)
-    winner = survivors[0]
+    winner = dataclasses.replace(survivors[0], passed_over=tuple(survivors[1:]))
     if not quiet:
         emit(
             log,

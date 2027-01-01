@@ -27,11 +27,13 @@ from pitloom.core.path_confine import OutsideRootError
 from pitloom.core.run_settings import SETTING_LICENSE_FILE_LIMIT, setting_reason
 from pitloom.core.stated_licence import LicenceFilesTried
 from pitloom.extract._license_entries import file_origin
+from pitloom.extract._license_file_name import holds_the_licence
 from pitloom.messages.files import Cap
 
 __all__ = [
     "OUTSIDE",
     "POINTER",
+    "LicenceMembers",
     "PastCap",
     "Unread",
     "not_opened",
@@ -60,6 +62,13 @@ def not_opened(exc: OSError) -> Unread:
     if isinstance(exc, OutsideRootError):
         return OUTSIDE
     return Unread(cm.OUTCOME_FAILED, cm.REASON_FILE_UNREADABLE)
+
+
+def _leaves_open(name: str, why: Unread) -> bool:
+    """Whether the file *name*, not read for *why*, leaves the licence of its package
+    or model open: it is a licence file, and not one outside, which is no part of it
+    and has no effect."""
+    return why != OUTSIDE and holds_the_licence(name)
 
 
 def over_cap(cap: Cap) -> Unread:
@@ -106,17 +115,28 @@ def tried_files(
     archive named *container* or of a dependency, with the record of each
     *unread* and the refusal of each *past* the cap on their count, which get
     one record between them
-    (:func:`~pitloom.extract._license_root_outcomes.licence_outcomes`)."""
+    (:func:`~pitloom.extract._license_root_outcomes.licence_outcomes`). One not
+    read may leave the licence open (:func:`_leaves_open`)."""
     order = tuple(dict.fromkeys([*labels, *unread]))
     outcomes = tuple(
         _outcome(label, unread[label], container) for label in order if label in unread
     )
     if past is None:
-        return LicenceFilesTried(order, outcomes)
+        is_open = any(_leaves_open(name, why) for name, why in unread.items())
+        return LicenceFilesTried(order, outcomes, is_open=is_open)
     refused = over_cap(past.cap)
     return LicenceFilesTried(
         order,
         outcomes,
         tuple(_outcome(name, refused, container) for name in past.names),
         past.listed,
+        is_open=True,
     )
+
+
+class LicenceMembers(NamedTuple):
+    """The licence sources of a project directory: the *members* read, name to
+    bytes, and every file *tried*, with why each one not read was not."""
+
+    members: dict[str, bytes]
+    tried: LicenceFilesTried

@@ -80,6 +80,23 @@ def _pdm_pattern_build(surface: str) -> Line:
 PDM_PATTERN_BUILD_LINES: Final = Twins.no_hook(
     cli=_pdm_pattern_build(SURFACE_CLI), library=_pdm_pattern_build(SURFACE_LIBRARY)
 )
+
+
+def _hatch_pattern_build(surface: str) -> Line:
+    return Line(
+        level="WARNING",
+        template="FILE=%(file)s: Hatchling version source %(value)s is not "
+        f"resolved without {ALLOW_BUILD_NAMES[surface]}; version not recorded",
+        since="0.26.1",
+    )
+
+
+#: ``[tool.hatch.version]`` with a ``pattern`` of the project's own, applied
+#: where the user allows a build.
+HATCH_PATTERN_BUILD_LINES: Final = Twins.no_hook(
+    cli=_hatch_pattern_build(SURFACE_CLI),
+    library=_hatch_pattern_build(SURFACE_LIBRARY),
+)
 #: An sdist's dynamic fields with no PKG-INFO to state them.
 SDIST_DYNAMIC_LINE: Final = Line(
     level="WARNING",
@@ -103,13 +120,15 @@ DYNAMIC_FIELD_NEEDS_BUILD: Final = Message(
         *PDM_SOURCE_BUILD_LINES.members,
         PDM_PATTERN_LINE,
         *PDM_PATTERN_BUILD_LINES.members,
+        *HATCH_PATTERN_BUILD_LINES.members,
         SDIST_DYNAMIC_LINE,
         VERSION_LINE,
     ),
     summary="A [project] field is dynamic and only a build computes it: a "
     "PDM version source other than a file or SCM tag (a call into the "
     "project's code, a version_format, a version pattern or tag_regex of the "
-    "project's own, a filter in the repository's own Git settings), an "
+    "project's own, a filter in the repository's own Git settings), a "
+    "Hatchling version pattern of the project's own, an "
     "sdist's dynamic fields when the archive holds no "
     "PKG-INFO to state them, or a version of an SCM tag (hatch-vcs, "
     "uv-dynamic-versioning, setuptools-scm, poetry-dynamic-versioning), an "
@@ -118,8 +137,8 @@ DYNAMIC_FIELD_NEEDS_BUILD: Final = Message(
     "A version that the build itself refuses, such as one that is not PEP 440, "
     "gives the same line. "
     "Pitloom runs project code to read metadata only where the line names "
-    "--allow-build (a PDM version with a version_format, such a pattern or such "
-    "a filter); "
+    "--allow-build (a PDM version with a version_format or such a filter, or "
+    "such a pattern of either); "
     "otherwise --allow-build builds for the file list only.",
     did="Read the project without the value: the SBOM records no version "
     "(or no such field) for it.",
@@ -127,7 +146,8 @@ DYNAMIC_FIELD_NEEDS_BUILD: Final = Message(
     actor="user",
     advice="Tell the user which field is not recorded and why, as the line "
     f"says. {_BUILD_ONLY} Where the line names --allow-build, a run with it "
-    "asks the project's code for the version: only for a project they "
+    "takes the version as a build does, by the project's own code or "
+    "pattern: only for a project they "
     "trust. Do not build or run it for them; "
     f"{ASK_FIRST}",
     subject_key="FILE",
@@ -139,6 +159,12 @@ PDM_FAILED_LINE: Final = Line(
     level="WARNING",
     template="FILE=%(file)s: PDM dynamic version not resolved; %(failure)s",
 )
+#: Hatchling would find no version with the project's own ``pattern``.
+HATCH_FAILED_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: Hatchling dynamic version not resolved; %(failure)s",
+    since="0.26.1",
+)
 #: Flit's static reading of the module raised.
 FLIT_FAILED_LINE: Final = Line(
     level="WARNING",
@@ -148,10 +174,12 @@ FLIT_FAILED_LINE: Final = Line(
 DYNAMIC_FIELD_UNUSABLE: Final = Message(
     code="dynamic-field-unusable",
     condition="unusable",
-    lines=(PDM_FAILED_LINE, FLIT_FAILED_LINE),
+    lines=(PDM_FAILED_LINE, FLIT_FAILED_LINE, HATCH_FAILED_LINE),
     summary="A dynamic [project] field's backend resolver failed: pdm-backend "
-    "reading the version from a file or SCM tag, or flit-core reading the "
-    "version and description from the module without importing it. The "
+    "reading the version from a file or SCM tag, flit-core reading the "
+    "version and description from the module without importing it, or "
+    "Hatchling's version pattern of the project's own, applied as Hatchling "
+    "does, which finds no version in its file. The "
     "failure is the resolver's.",
     did="Read the project without the value: the SBOM records no version "
     "(Flit: no version and no description) from the resolver.",
@@ -186,14 +214,6 @@ INSTALLED_NAME_UNREAD_LINE: Final = Line(
     since="0.26.0",
 )
 
-#: The installed metadata found for a dependency names another package.
-DEPENDENCY_OTHER_NAME_LINE: Final = Line(
-    level="WARNING",
-    template="DIR=%(dir)s: the installed metadata of %(package)s declares name "
-    "%(name)s, not the dependency's; ignored",
-    since="0.26.0",
-)
-
 INSTALLED_METADATA_UNUSABLE: Final = Message(
     code="installed-metadata-unusable",
     condition="unusable",
@@ -202,24 +222,19 @@ INSTALLED_METADATA_UNUSABLE: Final = Message(
         OTHER_NAME_LINE,
         INSTALLED_NO_NAME_LINE,
         INSTALLED_NAME_UNREAD_LINE,
-        DEPENDENCY_OTHER_NAME_LINE,
     ),
     summary="A .dist-info or .egg-info directory in the project directory, "
     "read to complete the declared metadata, is not this project's: it has "
     "no METADATA (or PKG-INFO), or its metadata names no project, names "
     "another one (a renamed project, a stale install), or is damaged, so its "
     "name cannot be read (not UTF-8, no headers). One whose file cannot be "
-    "opened says file-unreadable, for the project metadata. Or the .dist-info "
-    "or .egg-info found by its name for a dependency installed where Pitloom "
-    "runs names another package (the last line).",
-    did="Ignored that directory: the SBOM takes nothing from it. A dependency "
-    "has the version and the details of the next copy installed under its own "
-    "name, else none from an installed copy.",
+    "opened says file-unreadable, for the project metadata.",
+    did="Ignored that directory: the SBOM takes nothing from it.",
     effect="thinner",
     actor="user",
     advice="Tell the user which directory was ignored and why, as the line "
-    "says. A stale one is removed, or the project (pip install -e .) or the "
-    "dependency reinstalled, and the SBOM generated again. Do not delete or "
+    "says. A stale one is removed, or the project reinstalled (pip install "
+    "-e .), and the SBOM generated again. Do not delete or "
     f"install anything for them; {ASK_FIRST}",
     subject_key="DIR",
     since=_SINCE,
@@ -239,7 +254,9 @@ INSTALLED_METADATA_AMBIGUOUS: Final = Message(
     summary="More than one .dist-info or .egg-info directory in the project "
     "directory names the project (an old install left beside a new one).",
     did="Used the one the line names: a .dist-info before an .egg-info, "
-    "then by name, so the same directories give the same choice.",
+    "then by name, so the same directories give the same choice. A version "
+    "that another one states, when it differs from the one that stands, is in "
+    "the conflict record of the version.",
     effect="weaker",
     actor="user",
     advice="Tell the user which directories were found and which was used, "

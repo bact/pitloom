@@ -76,10 +76,10 @@ def _corpus_root(tmp_path: Path) -> Path:
     (fixtures / "a").mkdir()
     (fixtures / "a" / "LICENSE").write_bytes(b"one\n")
     (fixtures / "a" / "setup.py").write_bytes(b"")
-    (fixtures / "a" / "COPYING").write_bytes(b"x" * (256 * 1024 + 1))
+    (fixtures / "a" / "COPYING").write_bytes(b"x" * (1024 * 1024 + 1))
     _sdist(
         fixtures / "a" / "p-1.tar.gz",
-        {"p-1/COPYING": b"two\n", "p-1/x.py": b"", "p-1/NOTICE": b"y" * 300_000},
+        {"p-1/COPYING": b"two\n", "p-1/x.py": b"", "p-1/NOTICE": b"y" * 1_200_000},
     )
     _sdist(fixtures / "p-1.tar.gz", {"p-1/LICENSE": b"three\n"})
     return tmp_path
@@ -128,14 +128,14 @@ def test_corpus_lists_fixtures_sdists_and_probes_never_the_hostile_folder(
     ]
     assert ours["probe/twice"][1] == b"one\nx\none\n"
     # Over the cap: listed with its size and the reason, never read.
-    for name, size in (("COPYING", 262_145), ("p-1.tar.gz!p-1/NOTICE", 300_000)):
+    for name, size in (("COPYING", 1_048_577), ("p-1.tar.gz!p-1/NOTICE", 1_200_000)):
         entry, raw = ours[f"tests/fixtures/a/{name}"]
         assert (entry.sha256, entry.size, raw) == ("", size, b"")
-        assert entry.skipped == "over the cap of 262144 bytes"
+        assert entry.skipped == "over the cap of 1048576 bytes"
     lines = corpus.manifest_lines(e for e, _ in ours.values())
     assert corpus.skipped_lines(lines) == [
-        "tests/fixtures/a/COPYING: over the cap of 262144 bytes",
-        "tests/fixtures/a/p-1.tar.gz!p-1/NOTICE: over the cap of 262144 bytes",
+        "tests/fixtures/a/COPYING: over the cap of 1048576 bytes",
+        "tests/fixtures/a/p-1.tar.gz!p-1/NOTICE: over the cap of 1048576 bytes",
     ]
     assert "skipped" not in json.loads(lines[2])
     with pytest.raises(corpus.SweepError, match="over the cap"):
@@ -364,7 +364,8 @@ def test_a_tree_against_itself_moves_nothing(scripts_dir: Path, tmp_path: Path) 
     wheel = by_id[
         "case-wheel:other-licence :: software_Package sweep-case-other-licence 1.0"
     ]
-    assert (wheel["declared"], wheel["concluded"]) == (["Apache-2.0"], ["Apache-2.0"])
+    assert (wheel["declared"], wheel["concluded"]) == (["Apache-2.0", "MIT"], [])
+    assert len(wheel["conflicts"]) == 1
     assert (
         by_id["probe/tag-over-other-text"]["tag"]["beside_first"]["expression"] == "MIT"
     )

@@ -21,7 +21,7 @@ values pages.
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`hf-url-invalid`](#hf-url-invalid) | ERROR | A Hugging Face target is neither a Hub model URL (https://huggingface.co/<owner>/<name>) nor a model id (<owner>/<name>), or a Hub URL of an id no repository can have (/a/b--c), or one of the site's own pages (/docs/hub, /learn/x, /models), or a bare id whose first part the Hub reserves (docs/hub, kernels/gemm) where no local path of that name exists, or a Hub URL with a . or .. path part, or a Hub URL of a one-part id, which names no owner (/gpt2, /gpt2/tree/main), or a URL that holds an invisible or control character or is longer than the run record keeps. A model card's base_model link of those shapes is still read. | 0.25.0 |
-| [`input-not-found`](#input-not-found) | ERROR, WARNING | A path named for Pitloom to read does not exist: a model file, wheel, sdist, project directory, configuration, ID registry or SBOM file, or a PATH given to 'loom id generate' to index, on disk (or something else is there: the line says it is not a file, or not a directory), the file or directory a Git URL names in the repository at its branch (a symbolic link there is not followed, so it counts as absent: its line says it is a link), or a pattern or directory that holds nothing of what was asked for (or a wheel pattern nested too deeply to expand: its line says so). | 0.23.4 |
+| [`input-not-found`](#input-not-found) | ERROR, WARNING | A path named for Pitloom to read does not exist: a model file, wheel, sdist, project directory, configuration, ID registry or SBOM file, or a PATH given to 'loom id generate' to index, on disk (or something else is there: the line says it is not a file, not a directory, or, for a project, not a directory or an sdist archive), the file or directory a Git URL names in the repository at its branch (a symbolic link there is not followed, so it counts as absent: its line says it is a link), or a pattern or directory that holds nothing of what was asked for (or a wheel pattern nested too deeply to expand: its line says so). | 0.23.4 |
 | [`input-not-found/fragment`](#input-not-foundfragment) | WARNING | An SBOM fragment the project configures ([tool.pitloom.fragment]) does not exist. | 0.25.0 |
 | [`input-not-found/hub`](#input-not-foundhub) | ERROR | A Hugging Face model id (owner/name, no local path) or Hub model URL names no model the Hub lets this run read: model_info() said not found, or no model can have the id. Without a token the Hub answers so for a private model too; a gated model is found. Or the target reads as the path of a file (it ends in a model file's suffix, or its first part is a local directory), nothing is there, and the Hub gave no usable answer (HF_HUB_OFFLINE, no network, a timeout, a server error, an HTTP 401 or 403, an answer that could not be read), so Pitloom does not take it for a model. | 0.25.0 |
 | [`input-not-found/project-model`](#input-not-foundproject-model) | ERROR, INFO | The project's SBOM does not list the model given to 'loom enrich --project-dir' under one model. INFO: one model there has a file of the same bytes, or the SBOM lists the file as several models. ERROR: several have its bytes, or one has them but not those of its other weight files, or one has its name. | 0.26.0 |
@@ -82,11 +82,12 @@ values pages.
 - **Means**: A path named for Pitloom to read does not exist: a model file,
   wheel, sdist, project directory, configuration, ID registry or SBOM file, or a
   PATH given to 'loom id generate' to index, on disk (or something else is
-  there: the line says it is not a file, or not a directory), the file or
-  directory a Git URL names in the repository at its branch (a symbolic link
-  there is not followed, so it counts as absent: its line says it is a link), or
-  a pattern or directory that holds nothing of what was asked for (or a wheel
-  pattern nested too deeply to expand: its line says so).
+  there: the line says it is not a file, not a directory, or, for a project, not
+  a directory or an sdist archive), the file or directory a Git URL names in the
+  repository at its branch (a symbolic link there is not followed, so it counts
+  as absent: its line says it is a link), or a pattern or directory that holds
+  nothing of what was asked for (or a wheel pattern nested too deeply to expand:
+  its line says so).
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Wrote nothing: no SBOM is written; for 'loom id', the ID
   registry is not written; for 'loom embed-wheel', no wheel is changed; a check
@@ -112,6 +113,7 @@ values pages.
   ERROR: <input> not found: '<path>' [input-not-found]
   ERROR: <input> not found: '<path>' is not a file [input-not-found]
   ERROR: <input> not found: '<path>' is not a directory [input-not-found]
+  ERROR: <input> not found: '<path>' is not a directory or an sdist archive [input-not-found]
   ERROR: no wheel file matches '<path>' [input-not-found]
   ERROR: no wheel file matches '<path>': the pattern nests too deeply to expand; name each wheel file without a pattern [input-not-found]
   ERROR: no JSON fragment file in '<path>' [input-not-found]
@@ -120,7 +122,7 @@ values pages.
   WARNING: <input> not found: '<path>' is not a file [input-not-found]
   ```
 
-- **Since**: 0.23.4; lines 1-12: 0.25.0
+- **Since**: 0.23.4; lines 1-6, 8-13: 0.25.0; line 7: 0.26.1
 
 ### `input-not-found/fragment`
 
@@ -401,3 +403,19 @@ values pages.
   ```
 
 - **Since**: 0.25.0; lines 3-5: 0.25.2
+
+## Summaries
+
+A summary is an `INFO:` line that reports what a run did under its own rule (a
+count, the key it wrote), with no condition to name: it carries no code, and
+there is usually nothing to do.
+
+- An AI model file, or a directory that is one model, was named for the SBOM. A
+  licence file beside it may be of something else, so only the licence that the
+  model states is taken. Said for the first such file. Where the directory holds
+  several models, neither way reads it: the publisher states the licence in the
+  model file or its card.
+
+  ```text
+  INFO: FILE=<file>: licence file beside the model named, not read; it is when the directory is named and holds one model
+  ```

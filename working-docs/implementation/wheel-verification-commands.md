@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-20
-Last-Modified: 2026-11-05
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -27,9 +27,10 @@ location logic and `pitloom.cli.commands.utils._validate_spdx3_documents()`
 path. `embed-wheel` gained `--verify`/`--validate` convenience flags
 that run the same checks against the wheel just embedded, mirroring how
 `wheel --embed` already chains into a shared function rather than
-duplicating logic. Replaces `.github/workflows/pypi-publish.yml`'s
-hand-rolled bash `unzip -Z1` + glob-match location check and its
-separate `spdx3-validate --json` shell-out.
+duplicating logic. They replaced `.github/workflows/pypi-publish.yml`'s
+hand-rolled bash `unzip -Z1` + glob-match location check; that workflow runs
+`loom verify-wheel` and `loom validate-wheel` on the wheel, and
+`spdx3-validate --json` on the SBOM extracted from it.
 
 ## `verify-wheel` name/version cross-check
 

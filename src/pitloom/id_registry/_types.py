@@ -33,6 +33,7 @@ from pitloom.core.path_probe import is_missing_errno, stat_if_present
 from pitloom.core.pep440 import parse_version
 from pitloom.core.stand_in_values import UNKNOWN_VERSION
 from pitloom.core.unkept_params import mask_value
+from pitloom.core.untrusted_text import escape_display_controls
 from pitloom.core.walk_rules import IGNORED_DIR_NAMES, SameFile
 from pitloom.messages import emit
 from pitloom.messages.file_discovery import warn_dir_unlistable
@@ -122,7 +123,9 @@ def package_version_key(version: str | None) -> str | None:
     PEP 440 form (:func:`packaging.utils.canonicalize_version` of
     :func:`~pitloom.core.pep440.parse_version`, so ``1.0``, ``1.0.0``,
     ``v1.0`` and ``01.00`` are all ``1``), else *version* as given when it
-    does not parse (a ``===`` string, an overlong number), NFC; ``None``
+    does not parse (a ``===`` string, an overlong number), display-escaped
+    as the SBOM writes it
+    (:func:`~pitloom.core.untrusted_text.escape_display_controls`), NFC; ``None``
     when it states no version (``None``, blank, ``unknown``,
     ``NOASSERTION``, in any case). Two stated versions get one part exactly
     when :func:`pitloom.extract.lock.common.is_same_version` calls them the
@@ -130,7 +133,11 @@ def package_version_key(version: str | None) -> str | None:
     if version is None or version.strip().casefold() in _NO_VERSION:
         return None
     parsed = parse_version(version)
-    text = version if parsed is None else canonicalize_version(parsed)
+    text = (
+        escape_display_controls(version)
+        if parsed is None
+        else canonicalize_version(parsed)
+    )
     return unicodedata.normalize("NFC", text)
 
 

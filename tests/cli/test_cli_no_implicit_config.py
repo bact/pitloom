@@ -96,8 +96,7 @@ def _env_tree(monkeypatch: pytest.MonkeyPatch) -> None:
         for k in (_TARGET, DEPENDENCY)
     ]
     monkeypatch.setattr(
-        subprocess,
-        "run",
+        "pitloom.extract.env.run_timed",
         lambda *_a, **_k: subprocess.CompletedProcess(
             args=["pipdeptree"], returncode=0, stdout=json.dumps(tree), stderr=""
         ),

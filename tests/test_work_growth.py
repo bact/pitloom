@@ -24,14 +24,19 @@ from pitloom.assemble.spdx3 import _fragments_generated as generated
 from pitloom.assemble.spdx3 import _fragments_props as props
 from pitloom.assemble.spdx3 import _fragments_unify as unify
 from pitloom.assemble.spdx3._fragments_model_names import ModelNames
+from pitloom.assemble.spdx3._license_package_claims import with_stated_licences
+from pitloom.core import claim as cm
 from pitloom.core import provenance
 from pitloom.core._ai_model_format import AiModelFormat
+from pitloom.core.claim.entry import ClaimEntry
+from pitloom.core.claim_entry import claims_entry
+from pitloom.core.dataset_metadata import FurtherLicences
 from pitloom.core.document import DocumentModel
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.untrusted_text import DISPLAY_CONTROLS
 from pitloom.export.spdx3_json import Spdx3JsonExporter, sha256_hash
+from pitloom.extract import _license_classify, env
 from pitloom.extract import _license_resolve as resolve
-from pitloom.extract import env
 from pitloom.id_registry import IdRegistry, _mints
 from pitloom.id_registry._counters import RESERVE_CEILING
 from pitloom.id_registry._types import RegistryEntry
@@ -176,6 +181,39 @@ def test_a_licence_stated_again_is_read_once(monkeypatch: pytest.MonkeyPatch) ->
     resolve.clear_resolution_cache()
     assert resolve.resolve_value("mit") == first
     assert calls["_operands"] == 2
+
+
+@pytest.mark.parametrize("form", ["Terms {}", "License :: A{} :: X"])
+def test_the_claims_of_many_licences_are_not_compared_in_pairs(
+    monkeypatch: pytest.MonkeyPatch, form: str
+) -> None:
+    """Each licence of a list has its own claim, found by its value: of
+    classifiers with one name too."""
+
+    def reads(number: int) -> int:
+        texts = [form.format(at) for at in range(number)]
+        source = cm.SourceRef(label="README.md", kind=cm.KIND_CARD)
+        claims = [
+            cm.Claim(
+                field=cm.LICENSE_FIELD,
+                source=source,
+                asserter=cm.ORIGINATOR,
+                basis=cm.DECLARED,
+                value=text,
+            )
+            for text in texts
+        ]
+        entries: dict[str, str] = {cm.LICENSE_FIELD: claims_entry(*claims)}
+        further = FurtherLicences(tuple(texts[1:]), "model card")
+        with monkeypatch.context() as patch:
+            calls = _counted(patch, _license_classify, "classify_license")
+            held = with_stated_licences(entries, texts[0], further)
+        entry = held[cm.LICENSE_FIELD]
+        assert isinstance(entry, ClaimEntry)
+        assert len(entry.claims) == number
+        return calls["classify_license"]
+
+    assert 0 < reads(40) <= 2 * reads(20)
 
 
 def test_plain_text_is_the_text_the_escapes_leave_alone(

@@ -55,6 +55,7 @@ from pitloom.extract._license_compare import (
     source_licences,
     unnamed_of,
 )
+from pitloom.extract.project._license_files_check import REFUSED_KEY, refusing
 from pitloom.messages import CodedValueError, emit
 from pitloom.messages.licence_conflicts import CONFLICT_LINE, LICENSE_CONFLICT
 from pitloom.messages.metadata import (
@@ -220,7 +221,8 @@ def say_same_licence(
 ) -> None:
     """The ``WARNING:`` (``license-conflict``) that the ``[project]`` table
     *project* of *pyproject_path* states one licence twice, in an SPDX license
-    expression and in its classifiers; *once* per file and process. Nothing
+    expression and in its classifiers; *once* per file and process. The file is
+    named from the project's root, as those rules' own lines name it. Nothing
     when it does not, or when the two differ: the project's licence rules say
     that (:mod:`pitloom.extract._license_root_list`)."""
     if _states_licence(project) and _states_the_same(project):
@@ -231,7 +233,7 @@ def say_same_licence(
             logging.WARNING,
             line=CONFLICT_LINE,
             once=key,
-            file=pyproject_path,
+            file=pyproject_path.name,
         )
 
 
@@ -264,6 +266,7 @@ def parse_standard_metadata_with_retry(
     dynamic_fields: list[str],
     *,
     quiet: bool = False,
+    refused: Exception | None = None,
 ) -> tuple[StandardMetadata, dict[str, Any]]:
     """Parse *data* via ``StandardMetadata.from_pyproject()``, retrying once
     if the failure is the PEP 639 transitional classifier conflict.
@@ -281,6 +284,10 @@ def parse_standard_metadata_with_retry(
     peek-then-reread), not because anything about the license/classifier
     data changed.
 
+    *refused*: the error of the ``license-files`` patterns, matched before and
+    not in *data* (:mod:`pitloom.extract.project._license_files_check`), raised
+    where the parser would raise it.
+
     Raises:
         ValueError: The metadata is not valid, its ``version`` or
             ``requires-python`` has an overlong number too
@@ -288,7 +295,16 @@ def parse_standard_metadata_with_retry(
     """
     _refuse_overlong_numbers(data["project"], pyproject_path)
     with _relayed_configuration_warnings(pyproject_path, quiet=quiet):
-        return _parse_with_retry(data, pyproject_path, dynamic_fields, quiet=quiet)
+        if refused is None:
+            return _parse_with_retry(data, pyproject_path, dynamic_fields, quiet=quiet)
+        try:
+            return _parse_with_retry(
+                refusing(data), pyproject_path, dynamic_fields, quiet=quiet
+            )
+        except CodedValueError as exc:
+            if getattr(exc.__cause__, "key", None) != REFUSED_KEY:
+                raise  # of a field read before
+            raise _invalid_project(pyproject_path, refused) from refused
 
 
 def _parse_with_retry(

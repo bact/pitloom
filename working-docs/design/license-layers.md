@@ -45,7 +45,7 @@ Pitloom does today:
 - `extract/_license_text_match.py`: text to id (`detect_license_from_text`
   over LicenseID, #438); `extract/_license.py` is the facade
   (`canonicalize_license_id` was deleted in #437: no caller).
-- `extract/_license_detect.py`: `_looks_like_spdx_license_id` for
+- `extract/_license_detect.py`: `looks_like_license_id` for
   `CITATION.cff`/`codemeta.json` values.
 
 The rule between the two LicenseID calls: `resolve()` reads a declared

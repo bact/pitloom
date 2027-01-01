@@ -19,7 +19,7 @@ routes' one call, ``apply_in_package_license_files``).
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from typing import Final
 
 from pitloom.core import claim as cm
@@ -172,18 +172,21 @@ def join_copyright_notices(
 
 
 def copyright_from_members(
-    members: Mapping[str, bytes], archive: str | None = None
+    members: Mapping[str, bytes],
+    archive: str | None = None,
+    listed: Collection[str] = (),
 ) -> tuple[str, str] | None:
     """``(copyrightText, provenance)`` from the licence files among
     *members* (basename to bytes, as
     :func:`~pitloom.extract._license_detect.license_candidates_from_members`
     takes them), read in the order
-    :func:`~pitloom.extract._license_file_name.pick_license_names` gives;
+    :func:`~pitloom.extract._license_file_name.pick_license_names` gives, with
+    those *listed* by the metadata;
     *archive* names the archive they come from. ``None`` when no file
     holds a notice."""
     found = join_copyright_notices(
         (name, decode_text(members[name], errors="replace"))
-        for name in pick_license_names(members)
+        for name in pick_license_names(members, listed)
     )
     if found is None:
         return None
@@ -218,11 +221,12 @@ def apply_in_package_copyright(
     metadata: ProjectMetadata,
     members: Mapping[str, bytes],
     archive: str | None = None,
+    listed: Collection[str] = (),
 ) -> None:
     """Set *metadata*'s ``copyright_text`` and its provenance from the
     notices in its own licence files (:func:`copyright_from_members`);
     unchanged when they hold none."""
-    found = copyright_from_members(members, archive)
+    found = copyright_from_members(members, archive, listed)
     if found is not None:
         text, provenance = found
         metadata.copyright_text = text

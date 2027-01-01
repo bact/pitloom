@@ -215,15 +215,15 @@ def test_a_folder_named_as_a_licence_file_is_silent(
     assert not _lines(caplog)
 
 
-def test_a_pointer_is_said_and_gives_way(
+def test_a_pointer_is_said_and_leaves_none_concluded(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     pointer = lfs_pointer_bytes(MIT_TEXT, eol="\n")
     sources = Sources(*_text("MIT"), {"LICENSE": pointer})
     with caplog.at_level(logging.INFO, logger="pitloom"):
         found = said(ROUTES["directory"](tmp_path, sources))
-    assert (found.declared, found.concluded) == (["MIT"], ["MIT"])
+    assert (found.declared, found.concluded) == (["MIT"], [])
     assert _lines(caplog) == {
         "LICENSE": "Git LFS pointer, not the licence text; no licence read from "
-        "it; run 'git lfs pull' and generate again"
+        "it, so Pitloom concludes no licence; run 'git lfs pull' and generate again"
     }

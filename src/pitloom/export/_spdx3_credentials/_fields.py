@@ -36,6 +36,7 @@ __all__ = [
     "NOT_READ",
     "OF_FIELD_KEYS",
     "KeyPath",
+    "LONGEST_LICENCE_LINE",
     "PITLOOM_SCHEMA_PREFIX",
     "PROSE_FIELDS",
     "PROSE_READING",
@@ -53,7 +54,7 @@ __all__ = [
     "is_text_name",
     "is_url_record_field",
     "is_value_key",
-    "with_tokens",
+    "without_tokens",
 ]
 
 
@@ -75,15 +76,16 @@ class Reading:
     #: With *words*, an access token and an scp-style address with a password
     #: in a word are told too, in a field that holds a URL and no prose.
     every: bool = False
-    #: Only a URL's credential is told: no access token's shape and nothing
-    #: weak, in a field whose type is no URL.
+    #: As a URL, only a URL's credential is told, and nothing weak, in a field
+    #: whose type is no URL.
     urls_only: bool = False
     #: A line names the credential alone, never the text around it
-    #: (:func:`~pitloom.export._spdx3_credentials._hit.hit_alone`).
+    #: (:func:`~pitloom.export._spdx3_credentials._hit.quoted`).
     hit_only: bool = False
-    #: An access token anywhere in it is told too, by the token alone: text
-    #: Pitloom writes, none it copies (:attr:`KeyPath.copied`).
-    tokens: bool = False
+    #: An access token anywhere in it is told, by the token alone, or, in a
+    #: *name* with nothing else that looks secret, by all of it: which file.
+    tokens: bool = True
+    name: bool = False
 
 
 #: An identifier Pitloom or a merged document stores: read for a URL or a
@@ -97,9 +99,12 @@ IDENTIFIER_READING: Final = Reading(embedded=True)
 STATEMENT_TEXT_READING: Final = Reading(embedded=True, hit_only=True)
 #: A URL field of an SBOM.
 URL_READING: Final = Reading(words=True, every=True)
+#: By key, how a string of an SBOM that is read in every string is read, when not
+#: as a URL field: the line of an access token in a name shows the name.
+EVERY_READING: Final = {"name": replace(URL_READING, name=True)}
 #: A name or a version, which a source may make a URL: as one value and by
 #: its words. No scp-style address: ``meet-10:30@ab:c.json`` names a file.
-NAME_READING: Final = Reading(scp=False, words=True, urls_only=True)
+NAME_READING: Final = Reading(scp=False, words=True, urls_only=True, name=True)
 #: A package's version, which names no file: an scp-style address too.
 VERSION_READING: Final = Reading(words=True, urls_only=True)
 #: Any other string: by its words only, as ``see https://h.example, or mail
@@ -111,13 +116,14 @@ PROSE_READING: Final = Reading()
 
 
 @cache
-def with_tokens(reading: Reading) -> Reading:
-    """*reading*, with :attr:`Reading.tokens`."""
-    return replace(reading, tokens=True)
+def without_tokens(reading: Reading) -> Reading:
+    """*reading*, but for :attr:`Reading.tokens`: of a text whose token is
+    told of at another place."""
+    return replace(reading, tokens=False)
 
 
 #: A string in which an access token alone is looked for.
-TOKEN_READING: Final = Reading(whole=False, tokens=True)
+TOKEN_READING: Final = Reading(whole=False)
 
 
 #: Each reference field of the SPDX 3.0.1 model (an ``ObjectProp``: an
@@ -205,8 +211,9 @@ FREE_TEXT_FIELDS: Final = frozenset(
         *("dataset_dataPreprocessing", "dataset_intendedUse"),
     }
 )
-#: The fields not read, whose text is prose of the project, a model or a
-#: licence: a README's example URL in one must not stop a build. Every other
+#: The fields read for an access token only, whose text is prose of the
+#: project, a model or a licence: a README's example URL in one must not stop
+#: a build. Every other
 #: string of an element is read (a test puts a credential in each string
 #: property the SPDX bindings have). Those of :data:`FREE_TEXT_FIELDS` but
 #: ``comment`` and ``statement``, which Pitloom writes too.
@@ -229,11 +236,20 @@ _EXPRESSION_RE: Final = re.compile(
 )
 
 
+#: How many characters a licence value of one line may have to be read by its
+#: words: a longer one is a licence's whole text.
+LONGEST_LICENCE_LINE: Final = 500
+
+
 def claim_text_reading(field: str, value: str) -> Reading:
-    """How *value*, claimed of the free-text *field*, is read: a licence
-    expression by its words too (``MIT OR https://u:p@h``), any other as
-    prose."""
-    if field == "license" and _EXPRESSION_RE.search(value):
+    """How *value*, claimed of the free-text *field*, is read: a licence of one
+    line (:data:`LONGEST_LICENCE_LINE`) or an expression by its words too
+    (``Acme (https://u:p@h)``), any other as prose."""
+    if field != "license":
+        return PROSE_READING
+    line = value.strip()
+    is_line = len(line) <= LONGEST_LICENCE_LINE and len(line.splitlines()) == 1
+    if is_line or _EXPRESSION_RE.search(value):
         return NOTE_READING
     return PROSE_READING
 
@@ -324,27 +340,13 @@ class KeyPath(NamedTuple):
     last: str = ""
     #: The first key that names a field of prose, ``""`` for none.
     prose: str = ""
-    #: Whether a key names a field that holds a name, a version or a link.
-    named: bool = False
 
-    def below(self, key: str, *, string: bool = False) -> KeyPath:
-        """The path of *key* under this one; of a *string*, whose own key
-        only :attr:`last` tells of, :attr:`named` is that of what holds it."""
+    def below(self, key: str) -> KeyPath:
+        """The path of *key* under this one."""
         if key.isdigit():
             return self
-        named = self.named or (
-            not string and (is_value_key(key) or is_url_record_field(key))
-        )
         prose = self.prose or (key if key in FREE_TEXT_RECORD_FIELDS else "")
-        return KeyPath(key, prose, named)
-
-    @property
-    def copied(self) -> bool:
-        """Whether a string here is text of a source, which Pitloom copies:
-        the value of a field that is no name, version or link, or one a
-        conflict record lists (its path names no field), which states a
-        credential masked. A ``note`` is Pitloom's own."""
-        return self.last in OF_FIELD_KEYS and not self.named
+        return KeyPath(key, prose)
 
 
 #: The ``anyURI`` fields of the SPDX 3.0.1 model not read, each with why.

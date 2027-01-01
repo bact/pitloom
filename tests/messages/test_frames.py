@@ -42,6 +42,7 @@ from pitloom.logging_config import (
 from pitloom.messages import (
     BUILD_FRAME,
     COMMAND_FRAME,
+    FILE_LIST_FRAME,
     FRAMES,
     GIT_FRAME,
     HF_FRAME,
@@ -133,7 +134,7 @@ def test_a_line_framed_by_any_command_is_trusted_and_a_forged_one_is_not(
     assert not says(INPUT_NOT_FOUND, "WARNING", framed)  # a frame is an ERROR's
 
 
-def test_the_table_is_the_twelve_frames() -> None:
+def test_the_table_is_the_thirteen_frames() -> None:
     assert FRAMES == (
         COMMAND_FRAME,
         TOP_FRAME,
@@ -143,6 +144,7 @@ def test_the_table_is_the_twelve_frames() -> None:
         BUILD_FRAME,
         HF_FRAME,
         PYPI_FRAME,
+        FILE_LIST_FRAME,
         PDM_FRAME,
         SCAN_FRAME,
         HOOK_STEP_FRAME,
@@ -157,6 +159,8 @@ def test_the_table_is_the_twelve_frames() -> None:
         "--allow-build: the build and its temporary directories",
         "a Hugging Face model fetch, its temporary directory",
         "a PyPI URL download, its temporary directory",
+        "the process that lists a project's files, its temporary directory, a "
+        "termination signal while it runs",
         "the file discovery of a PDM project, its temporary build directory, a "
         "termination signal while it is made",
         "the AI model scan of a wheel, its temporary copy",

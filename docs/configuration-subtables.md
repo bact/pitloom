@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-26
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -26,21 +26,24 @@ to every file, text or binary).
 | Key | Type | Default | CLI flag | Action input | API param | Meaning |
 | :-- | :--- | :------ | :------- | :------------ | :-------- | :------ |
 | `enabled` | bool | `false` | `--content-type` / `--no-content-type` | `content-type` | `content_type` | Detect each file's real IANA media type. Off by default -- `magika` inference is a real per-file cost (~5ms/file). |
-| `detector` | `"auto"` \| `"magika"` \| `"extension"` | `"auto"` | `--content-type-detector` | `content-type-detector` | `content_type_detector` | Which detector resolves a value: `"auto"` tries `magika`, falling back to a filename-extension guess when `magika` isn't installed or its result is inconclusive; `"magika"` behaves identically per-file but raises immediately if the package isn't installed at all; `"extension"` skips `magika` entirely. |
+| `detector` | `"auto"` \| `"magika"` \| `"extension"` | `"auto"` | `--content-type-detector` | `content-type-detector` | `content_type_detector` | Which detector resolves a value: `"auto"` tries `magika`, falling back to a filename-extension guess when `magika` isn't installed, fails, or its result is inconclusive; `"magika"` behaves identically per-file but raises immediately if the package isn't installed at all; `"extension"` skips `magika` entirely. |
 
 **Invalid values / fallback behaviour:** a non-boolean `enabled`, or a
 `detector` outside the three listed, is `config-invalid`. The earlier key
 `method` is no longer read (an unknown key: its warning names `detector`). `detector = "magika"`
 with the `magika` package not installed raises `ImportError` (coded
 `library-missing`, naming `pitloom[content-type]`; `library-unusable` when it
-is installed but fails to import) at
+is installed but fails to import or start) at
 generation time, before any file is scanned -- you asked for `magika`
 specifically, so this fails loudly rather than silently degrading every
-file's `contentType` the way `"auto"` would. `"auto"`/`"extension"`
+file's `contentType` the way `"auto"` would. Any command stops the same way
+before it fetches a dependency's authors file, `loom wheel` and `loom env` included. `"auto"`/`"extension"`
 never raise for a missing/inconclusive detector; they just resolve to
 `None` for that file. With `"auto"`, a `magika` that is installed but fails
-to import gives every file its extension's type and one `WARNING:` per process
-(`library-unusable`). Overrides below only ever apply while `enabled`
+to import or start gives every file its extension's type and one `WARNING:` per
+process (`library-unusable`). With either, a file whose content `magika` fails on
+gets its extension's type, or none; one `WARNING:` with the same code names the
+first five such files and counts the rest. Overrides below only ever apply while `enabled`
 is `true` -- with it `false`, no file gets a `contentType`, configured
 overrides or not, except an AI model's own file.
 
@@ -83,8 +86,8 @@ content-type = "application/octet-stream"
 **Invalid values / fallback behaviour:** `override` present but not an
 array of tables, an entry not a table, a missing/empty `pattern`, or a
 `content-type` not shaped like `type/subtype` -- each raises
-`ValueError` at config-read time with a message naming the exact
-problem. First-match-wins in declaration order; a file matching no
+a `config-invalid` error (`ValueError` in the library) when the
+configuration is read, with a message naming the exact problem. First-match-wins in declaration order; a file matching no
 pattern falls through to normal detection.
 
 ## `[tool.pitloom.fragment]`

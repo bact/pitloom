@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-09
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -19,7 +19,7 @@ Keys in this page written before 2026-12-09 are in their plural form;
 the naming ruling ([../wiring-step-5/questions.md](../wiring-step-5/questions.md#names-are-singular))
 makes them singular at each output change.
 
-A plan, not built. Every location below was read in the code of its
+The plan of a step since built, in 0.26.0. Every location below was read in the code of its
 site (all 84), and checked against the entries of the 27 fixture runs
 where a fixture reaches it: once, by one sub-agent, on 2026-12-08. The
 re-run of 2026-12-09 (one sub-agent) found the same entries; it did

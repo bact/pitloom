@@ -55,6 +55,7 @@ _LONGEST: Mapping[str, object] = {
     "member": _NAME,
     "later_member": _NAME,
     "install_name": _NAME,
+    "more": 10**9,
     "sbom_filename": _NAME,
     "members": [_NAME] * (3 * SHOWN_NAMES),
     "project_paths": [_NAME] * (3 * SHOWN_NAMES),

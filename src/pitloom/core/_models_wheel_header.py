@@ -55,7 +55,11 @@ def _resolve_file_header_extras(
                 override_source = scan_config.override_sources[override.origin]
         elif not lfs_pointer:
             content_type, resolved_method = scan_config.detect_content(
-                raw_bytes, posixpath.basename(file), scan_config.content_type_detector
+                raw_bytes,
+                posixpath.basename(file),
+                scan_config.content_type_detector,
+                scan_config.failures,
+                named,
             )
     return FileHeaderExtras(
         copyright_text=header.copyright_text if header else None,

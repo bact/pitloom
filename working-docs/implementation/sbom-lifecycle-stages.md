@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-27
-Last-Modified: 2026-11-06
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -29,6 +29,11 @@ wheel-file-discovery paths map directly onto this:
   which read an *actual built* `.whl` file via `read_wheel()`. This is
   ground truth by construction -- whatever the build produced,
   regardless of how or why.
+
+The stage here is that of the files read, not the `software_sbomType`
+written: that is `source` for a project, `build` for the hook and for
+`embed-wheel --project-dir`, and `analyzed` for `loom wheel` and for
+`embed-wheel` without a project directory (`deployed` for `loom env`).
 
 ## Mechanism per backend/command
 

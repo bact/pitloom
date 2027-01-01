@@ -307,7 +307,8 @@ def test_two_projects_licence_files_over_the_cap_are_each_warned_about(
         for name in ("one", "two"):
             assert not read_license_members(tmp_path / name)
     assert caplog.messages == 2 * [
-        "FILE=LICENSE: larger than the 262144-byte license-detection cap; skipped"
+        "FILE=LICENSE: larger than the 1048576-byte license-detection cap; not read, "
+        "so Pitloom concludes no licence"
     ]
 
 
@@ -366,7 +367,7 @@ def test_detection_input_over_cap_is_skipped_with_one_warning(
     naming it (not one per read), read no further than one byte past the
     cap; the next licence file is still used. Exactly at the cap is
     read."""
-    assert LICENSE_FILE_MAX_BYTES == 256 * 1024
+    assert LICENSE_FILE_MAX_BYTES == 1024 * 1024
     raw = head + b"#" * (LICENSE_FILE_MAX_BYTES + over - len(head))
     (tmp_path / name).write_bytes(raw)
     (tmp_path / "COPYING").write_text("GPL", encoding="utf-8")

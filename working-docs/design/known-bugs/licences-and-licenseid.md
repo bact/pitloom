@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -17,8 +17,9 @@ rules for adding an entry), [roadmap.md](../roadmap.md),
 
 Licence detection, declared and concluded licences, the LicenseID resolver
 and database, licence elements and their provenance. Entries are ranked by
-priority tier, then by size tag; see the severity scale in the index. Open
-entries come first; fixed entries stay in the last section for history.
+priority tier, then by size tag; see the severity scale in the index. The fixed
+entries are in
+[licences-and-licenseid-fixed.md](licences-and-licenseid-fixed.md).
 
 ## Open
 
@@ -31,22 +32,19 @@ entries come first; fixed entries stay in the last section for history.
   `Apache-2.0` with 0.10.1 and now gives no licence in `loom project`, with
   nothing on stderr; Pitloom reads no `exceptions` field. Say it with a
   catalogue message, and record `EXCEPTIONS` beside `TEXTS`. See
-  [licenseid-0-10-2-adoption.md](../licenseid-0-10-2-adoption.md).
-  *Found 2026-12-11, real run with LicenseID 0.10.2.*
+  [licenseid-0-10-2-adoption.md](../licenseid-0-10-2-adoption.md). *Found
+  2026-12-11, real run with LicenseID 0.10.2.* Since then the text is declared
+  as a custom licence text, none concluded, with an `INFO:`
+  (`license-ambiguous/custom-text`) that names no exception. *Rechecked
+  2027-01-01, run.*
 - [ ] **Two `SPDX-License-Identifier` tags, one stated, conclude only the
   stated one (S).** Found in the #287 review, same on `main`: a file
   tagged `MIT` and `Apache-2.0` with `stated="MIT"` concludes `MIT` and
   drops `Apache-2.0`.
-- [x] **A reused licence element's comment names the first source only
-  (S).** Fixed by step 7.3b: the claim is on the file, whoever made the
-  element. A file tag that reuses the package's element records no provenance
-  of its own unless it was normalised. Folded into the licence rules
-  ([license-pr276-followups.md](../license-pr276-followups.md), group B).
 
 - [ ] **A tie in the first licence file lets a later file decide alone
-  (S).** `_licence_and_file` (`extract/_license.py`) and the Hugging
-  Face loop (`_detect_license_from_hf_files`) read a `None` from detection
-  as "nothing here" and move on, so a tie in `LICENSE` (two licences of
+  (S).** `_licence_and_file` (`extract/_license.py`) reads a `None` from detection
+  as "nothing here" and moves on (a Hub model's files are no longer read so), so a tie in `LICENSE` (two licences of
   different texts ranked first) is skipped and a `COPYING` concludes alone. A
   file of several licence texts already ends the search (#554, through
   `LicenseTextReading.several_texts`); a tie could carry the same
@@ -65,22 +63,42 @@ entries come first; fixed entries stay in the last section for history.
   hands such an object over for a real `pyproject.toml`. The test of
   the case holds only that no entry is written.
   *Found 2026-12-09, #709 review.*
-- [ ] **Hugging Face and classifier names state no licence to detection
-  (S).** `huggingface_fetch` and `stated_license()` call
-  `detect_license_from_text` without `stated=`, so a repo `LICENSE` with a
-  card `license: apache-2.0` tie gives no detection; a classifier name
-  (`MIT License`) never matches an id (#286 review).
-- [ ] **File licence and README licence disagree silently (S).** Found in
-  the #292 review: with `--enrich`, the README enricher only fills a
-  missing licence (`enrich/readme.py`), so an ONNX file declaring
-  `Apache-2.0` next to a README saying `mit` keeps `Apache-2.0` with no
-  message. #292 made ONNX files carry a licence for the first time, so
-  this can now happen for ONNX as for the other formats. Decide whether a
-  disagreement is a `WARNING:` (see
-  [license-rules.md](../license-rules.md)).
-
 ### Found in review rounds, not yet prioritised
 
+- [ ] **A `license = {file = "LICENSE"}` that holds only an
+  `SPDX-License-Identifier:` line is declared as text (S).** The expression is
+  concluded, but the licence declared is the raw line as a `LicenseRef-`; with no
+  `license` key the expression is declared. *Found 2026-11-09, rest of an entry
+  fixed by #651; run 2027-01-01.*
+- [ ] **A search LicenseID gives up is told as "no licence found" (S).**
+  `LicenseDetector.texts()` answers `None` both for a text that holds no licence
+  and for one whose search went past LicenseID's limits on votes, windows or cells
+  (`licenseid.textlocate`). 17 whole copies of `CC-BY-3.0` in one file (278,000
+  characters, under the limits on characters and words that Pitloom warns about)
+  read as `no-match`, so a stated `MIT` is concluded beside them; 15 copies are
+  found. No released package seen does it. The fix needs an answer from LicenseID
+  that tells the two apart. *Found 2026-12-31, review of the 1 MiB cap.*
+- [ ] **A Git LFS pointer in a `License` header leaves the licence open for nobody
+  (low).** A back end that writes the text of `license.file` into the header writes
+  the pointer of a file not pulled. The reader of a wheel, an sdist's `PKG-INFO` or
+  a dependency takes the header as absent, with no line, so a classifier beside it
+  is concluded. Seen only when the archive ships no licence file: a pointer shipped
+  as one has its warning, and nothing is concluded. *Found 2026-12-31, review.*
+- [ ] **Two classifiers, one a bare "GPL", hide a value of another version (low).**
+  `GNU General Public License, version 3 or later` with the MIT and the
+  `GNU General Public License (GPL)` classifiers, beside the GPL-2.0 text: none is
+  concluded, but the value is not declared and there is no conflict record;
+  `GPL-3.0-or-later` in its place has both. The same with the classifier
+  `GNU General Public License v3 (GPLv3)` and a file that says `GPL-3.0-only`.
+  *Found 2026-12-31, review.*
+- [ ] **A card's `GPL-3.0-or-later` beside a model's `gpl-3.0` leaves none concluded,
+  though the licence file states it too (low).** With `--enrich`, a file that says
+  `SPDX-License-Identifier: GPL-3.0-or-later`: the card is compared with the model
+  file alone, which does not see the licence files. *Found 2026-12-31, review.*
+- [ ] **A model's `GPL-3.0` is still concluded `GPL-3.0-only` beside two rare cards
+  that allow later versions (low).** One written `GPL v3 (+)` or `GPL v3++`; or any,
+  when the model file also names another licence *or later*
+  (`GPL-3.0 AND LGPL-2.1-or-later`). *Found 2026-12-31, review.*
 - [ ] **Per-operand licence provenance is not built (S).** A compound with one
   respelt part (`Apache2 OR MIT`) is read as an expression (#437, #440); the
   design's per-operand results (`Resolution-n`,
@@ -93,15 +111,6 @@ entries come first; fixed entries stay in the last section for history.
   `Resolution["lists"][0]["version"]` but not yet used. The
   verbatim value and the reading's method have no SPDX property either: FG-6
   and FG-7 in [sbom-format-gaps.md](../sbom-format-gaps.md).
-  *Found 2026-10-27, combined review of #352 to #357.*
-- [x] **A shared licence element keeps the first source's provenance (S).**
-  Fixed by step 7.3b: no licence element holds provenance, and each
-  element with a licence holds its own claim. A
-  `MIT License` classifier and a file tagged `MIT` are one `LicenseExpression`;
-  its resolution notes describe the first source only and
-  the second source's annotation is not written. First-wins is old; the
-  resolver merges more values, so it shows more often. Found in the #359
-  review.
   *Found 2026-10-27, combined review of #352 to #357.*
 - [ ] **A foreign warnings block overlapping a lookup takes its LicenseID
   lines (S).** Pitloom's three warning blocks share one lock
@@ -165,14 +174,6 @@ entries come first; fixed entries stay in the last section for history.
   Widening (`-only` stated, `-or-later`
   detected) and a different family stay conflicts, by design.
   *Found 2026-11-27, before/after sweep of the #569 G2 change.*
-- [ ] **An `SPDX-License-Identifier` line in a licence file is read as
-  text (S).** A licence file holding only `SPDX-License-Identifier: MIT OR
-  Apache-2.0` (a dependency's installed licence file, or a project's) is
-  read as the whole line, recorded as a `LicenseRef-loom-text-...` custom
-  text with a `license-expression-invalid` warning. Such a line should be
-  read as its expression, as a source file's own tag is
-  (`build_file_declared_license`). The same before #569.
-  *Found 2026-11-28, review of #569.*
 - [ ] **A hard link in a tar whose target name is there twice reads the last
   copy (low).** Not the one before the link, as an unpacker does.
   *Found 2026-12-26, review of the licence file work.*
@@ -205,268 +206,131 @@ entries come first; fixed entries stay in the last section for history.
 - [ ] **A model enriched twice reports the card's licence twice (low).** Library
   only: a second `ReadmeEnricher().enrich()` of one object returns the
   differing licence again. *Found 2026-12-26, as above.*
-- [ ] **A dual-licence sentence on one line is declared as a licence text (S,
-  0.26.1).** `Licensed under either of Apache License, Version 2.0 or MIT
-  license at your option.` as a whole `LICENSE` is a custom licence text; on two
-  lines it "names licences but holds the text of none". Two rows of
-  `docs/licence-files.md` match the first. Read one line as two; it changes the
-  SBOM. *Found 2026-12-28, message review.*
-- [ ] **`license-expression-invalid` is said of a licence file's text (low,
-  0.26.1).** For the file above it says `LICENSE='...'` and names no file, beside
-  the `INFO:` that already says how the file was read. Drop it for a file's own
-  text, with the entry above. *Found 2026-12-28, message review.*
-- [ ] **A licence text with a small altered term is read as the licence (M,
-  0.26.1).** A text LicenseID does not find whole (`texts`) is a near miss, and
-  stops the conclusion. `texts` allows small differences, so MIT with "for a
-  small fee", "never sell", "hereby refused" or a no-commercial-use sentence
-  added is still `MIT`, with no line. Needs the words left over from LicenseID.
-  A Hub model's licence file (`_license_text_match.py`) and a tie that a stated
-  id settles do not have the check at all. *Found 2026-12-28, message review.*
-- [ ] **A changed text beside a whole one an offer names is unseen (S, 0.26.1).**
-  `MIT OR ISC`, the MIT text and a changed ISC text: LicenseID 0.10.6 gives the
-  offer with `texts` of MIT only. An offer with no whole text and over 100 words
-  is a near miss. *Found 2026-12-29, review.*
-- [ ] **A notice, a tie or several texts in the metadata have no line (S, 0.26.1).**
-  In a `license.text` table or a `License` header they are declared as a custom
-  text, none concluded, with no `INFO:` or `WARNING:`; a file and a near miss
-  have one. *Found 2026-12-29, review.*
+- [ ] **A licence text with a term added is read as the licence (S, upstream).**
+  A changed word is a near miss (#1016), also in a file of several texts and
+  after an offer. Left: a term added before or after the text (MIT, then a
+  no-commercial-use sentence; the Commons Clause: named clauses wait for LicenseID, its
+  roadmap item 99, no date); an offered text
+  cut short, which LicenseID does not locate; a Hub model's licence files (slice
+  7.2g). Measured, no general rule:
+  [licence-text-added-words.md](../licence-text-added-words.md). *Found 2026-12-28, message review.*
+- [ ] **An exception beside a GNU licence is not in the licence read (S-M).**
+  `offlineimap` 8.0.3 (folder and sdist) is concluded `GPL-2.0-or-later`, without
+  the OpenSSL exception its `COPYING` states; `pygit2`'s file is declared
+  `GPL-2.0`. LicenseID names the first exception, not the second. *Found 2026-12-30, [as
+  measured](../licence-text-added-words.md#an-exception-beside-a-gnu-licence).*
+- [ ] **A bundled part's licence is read as the package's (low).** `matplotlib`
+  is declared OFL-1.1, a font's, from the end of its licence text. *Found
+  2026-12-30, [as measured](../licence-text-added-words.md#a-licence-far-down-a-file).*
 - [ ] **A harmless licence text is a near miss (low).** About 20 of 3,300 real
   files: a holder's name in the third clause of BSD, `don't` for `do not`. And 26 List
   licences of under 40 words (`Fair`, `SunPro`) with any other line, a copyright
   line too: LicenseID lists such a text only when it is the whole input. Both are
   for LicenseID to tell. *Found 2026-12-29.*
-- [ ] **The licence list leaves out one trigger for a dependency's licence files
-  (S, 0.26.1).** `docs/licence-lists.md` says they are read when a classifier
-  names only a family (`BSD License`); they are read for `Other/Proprietary
-  License` too. The text is the `note` of `dependency-licence-files` in
-  `core/_licence_list_rows.py`; change it there and regenerate the page.
-  *Found 2026-12-29, reading the user pages.*
-
-## Fixed
-
-Kept for history, with the PR. A fixed entry moves to
-[roadmap-completed.md](../../implementation/roadmap-completed.md) once its
-release ships.
-
-### Fixed, P2: 0.21.0 and later
-
-- [x] **A licence with no source is concluded (S-M).** Fixed by step 7.3b
-  (question 9 B): a caller's licence is declared.
-  `is_license_concluded` (`assemble/spdx3/_provenance_minimal.py`)
-  classed a licence whose provenance names no `Source:` as
-  `hasConcludedLicense`; since #569 that was its only concluded case. The
-  "Licence paths" table of
-  [asserter-licence.md](../provenance-taxonomy/asserter-licence.md) calls
-  such a value a bug at the reader, not a concluded licence. Start with an
-  inventory of the readers that can leave the source empty (a library
-  caller's value, a fragment, a dataset or model with no provenance), then
-  decide between raising `InternalError` for a missing source and fixing
-  each reader. Kept as is in #569 by the user's
-  ruling (2026-11-28): a separate follow-up. Ended for the main package by
-  step 7.2b (a caller's licence is declared), and for a model or dataset
-  licence with no entry at all; 7.3b ended it for an entry that names no
-  source, and removed the function.
-  *Found 2026-11-28, #569 dependency licences declared.*
-- [x] **A top match that holds only part of its licence is concluded
-  (S-M, needs a rule).** Found in the #287 review: a BSD-1-Clause file
-  whose notice line ends "All rights reserved." concludes `BSD-2-Clause`
-  (0.927, coverage 0.825): `_COPYRIGHT_NOTICE_RE` drops the whole line,
-  phrase included, and `_fits_worse` checks runner-ups only. Decide a
-  coverage floor for the top match and whether notice stripping keeps a
-  trailing "All rights reserved" (`license-rules.md` §4).
-  Fixed by #437: LicenseID 0.7.0 detects the filled BSD-1-Clause text
-  (`BSD-1-Clause`, score 1.0; 0.22.1 concluded `BSD-2-Clause`). No coverage
-  floor is built.
-- [x] **A licence classifier becomes text, not an SPDX id (S).** Deferred
-  by #276 (needs a newer LicenseID; "Known deviation" in
-  `license-typing.md`).
-  `License :: OSI Approved :: MIT License` (PyPI, and installed metadata
-  after #276) yields the text "MIT License". Map trove classifiers to
-  SPDX ids (LicenseID or a small table), keeping the raw value in
-  provenance.
-  Fixed by #437: the classifier path and the name are read with no
-  database (`License :: OSI Approved :: MIT License` is `MIT`).
-- [x] **An unknown id in an SPDX-only field is not reported (S-M).** Fixed
-  in #357: the value stays text, plus one
-  `WARNING:` per value naming the field (`warn_unless_expression`, called by
-  each reader where the field is known). See
-  [license-typing.md](../../implementation/license-typing.md#unknown-id-in-an-spdx-only-field).
-  Legacy `License:` stays silent.
-- [x] **A Hugging Face `license: gpl-3.0` was rewritten to `GPL-3.0-only`
-  only when the LicenseID database was present (S).** Fixed in #357:
-  the Hugging Face route records the card value as stated, so the deprecated
-  bare id stays the id written (`GPL-3.0` after classification, never
-  `GPL-3.0-only`) with or without the database. `canonicalize_license_id`
-  (case fold only) was deleted in #437: it had no caller. A non-lexical
-  resolver decision (alias, successor) waits for `INFO:` plus provenance, see
-  [license-resolution-categories.md](../license-resolution-categories.md).
-- [x] **The main package never reads `License ::` classifiers (S).** Fixed
-  by #276 (`license_or_classifier`, every surface). A
-  legacy wheel with `License: UNKNOWN` and an MIT classifier gets
-  `NoAssertionLicense` in its own SBOM, while the same package as a
-  dependency gets the classifier's licence (#276 cascade).
-- [x] **A LicenseID database that breaks after the matcher is cached
-  fails silently (S).** Fixed by #287: a database error from `match()`
-  warns once (as an unusable database does) and drops the cached matcher;
-  `InvalidInputError` (a normal input) stays at debug. Since LicenseID
-  0.4.2 (#289) that error is always `DatabaseNotReadyError`, and a lookup
-  no longer re-creates a deleted database as an empty file.
-- [x] **A licence id over 50,000 characters ending in `+` reads as a broken
-  LicenseID database (S, upstream).** Fixed in LicenseID 0.4.3; #292 raised
-  the floor and made the test a plain one. Found in the #289 review: in a
-  text it can sit in an `SPDX-License-Identifier:` tag, a `License:` field
-  or a JSON `"license"` field. LicenseID 0.4.2 builds a SQL `LIKE` pattern from the
-  id, SQLite refuses one over 50,000 bytes, and LicenseID raises
-  `DatabaseNotReadyError`: one false `WARNING:`, which as `warn_once` also
-  hides a later real failure. #289 skips lookups of an id over 200
-  characters (`canonicalize_license_id`); a licence text holding such an id
-  still warned. Fix belonged in LicenseID (an input error).
-- [x] **`license = {text = "MIT License"}` plus an Apache LICENSE file
-  gives declared `Apache-2.0` (S).** The `project.license.text` value goes
-  through licence-file detection (seen in the #276 sweep). Fixed by #276:
-  a stated text stays as written.
-- [x] **Installed-dependency and local PT2 model licences are always concluded
-  (S).** Decided by #276 ("Declared or concluded" in `license-typing.md`): a
-  model file's own metadata is declared, a dependency's installed copy stays
-  concluded (`THIRD_PARTY_SOURCES`). Reversed in #569 (2026-11-28): a dependency's
-  installed copy and PyPI record are declared too, and `THIRD_PARTY_SOURCES`
-  is gone.
-
-### Fixed, P3: after 0.20.0
-
-- [x] **Licence detection reads each text twice (S).** With a notice line,
-  the matcher runs on the text as written and without the notice: about
-  twice the time per licence text. Skip the second reading when the first
-  is decisive at a high score (#286 review).
-  Fixed in #651: a licence text is read once, as written; LicenseID
-  0.10.1 finds a licence behind its notice (PyYAML's MIT `LICENSE`
-  concludes `MIT` with one reading).
-
-### Fixed, Found in review rounds, not yet prioritised
-
-- [x] **LicenseID reads no id in 14 deprecated ids' List names, and gives
-  no List name for an id (S, upstream).** `resolve()` answers `not found` for
-  `GNU Free Documentation License v1.3` (`GFDL-1.3`), `GNU Affero General
-  Public License v3.0` (`AGPL-3.0`), `wxWindows Library License` and 11 more
-  (every deprecated id the List renamed); its public API has no name lookup
-  (`LicenseDatabase` is an opaque handle, and a database-backed answer would
-  differ with and without one). #440 keeps the 14 names in
-  `extract/_license_names.py` (`same_licence`, used by `values_agree` and the
-  declared vs concluded check), held to the packaged List by
-  `tests/extract/test_license_names.py`. Delete the table once LicenseID
-  answers. Suggested issue text: "`resolve()` reads a List name as its id
-  (`MIT License` is `MIT`) but not the name of a deprecated id
-  (`GNU Free Documentation License v1.3` is `not found`): read it as the
-  deprecated id, category `assumed_only` with its candidates, as `GFDL-1.3`
-  is; or expose the packaged List's names (`id -> name`) publicly."
-  *Found 2026-11-04, review of #440.*
-  Fixed in #651: LicenseID 0.10.1 reads every List name of its
-  bundle as its id (`GFDL-1.3`, `assumed_only`, step `listed_name`),
-  checked by `tests/test_licenseid_contract.py`; the table and
-  `same_licence` are gone.
-- [x] **A lone CR inside a declared value makes it text (S, decide).**
-  `MIT\rOR ISC` is more than one line (`str.splitlines`), so the multi-line
-  rule keeps it as text, as for `\n`; `main` read it as an expression.
-  Consistent, but a value from a CR-only file would lose its reading.
-  *Found 2026-11-04, review of #440.*
-  Fixed in #651: LicenseID 0.10.1 refuses a value with any line
-  break (`\n`, `\r`, `\v`, `\f`, U+0085, U+2028, U+2029; reason
-  `line break: U+000D`), so Pitloom's own check is gone and every
-  surface reads such a value the same way.
-- [x] **A dependency's Apache 2.0 file with no licence stated stays
-  unread (S, upstream).** The licence-file fallback for a dependency whose
-  metadata names no SPDX licence (`_deps_license_files.py`) gives none for
-  rfc8785 0.1.4, rfc3161-client and sigstore-rekor-types: their verbatim
-  Apache 2.0 texts score `Apache-2.0` 1.0 and `Pixar` 0.995, a near-tie the
-  reader refuses with nothing stated, and the `Apache Software License`
-  classifier names no version to break it. 8 of the 11 installed packages
-  whose metadata named no SPDX licence (a 101-package environment) were
-  identified. The near-variant ranking is LicenseID's
-  ([licenseid-handoff.md](../licenseid-handoff.md)); a family hint from a
-  versionless classifier (`Apache-*`) is another way, not built; a licence
-  the SBOM creator states is a third
-  ([#570](https://github.com/bact/pitloom/issues/570), in the roadmap).
-  *Found 2026-11-27, post-publish verification of 0.25.0.*
-  Fixed in #651: LicenseID 0.10.1 ranks no `Pixar` row beside a
-  verbatim Apache 2.0 text; rfc8785's file gives `Apache-2.0` (its
-  classifier then a G2 conflict, open above). rfc3161-client and
-  sigstore-rekor-types were not installed to re-check.
-- [x] **A dependency's copyright notices match `License-File` by base name
-  (S-M).** `_find_license_copyright` (`assemble/spdx3/deps_originator.py`)
-  compared each `License-File` value with a file's base name: a nested value
-  (numpy lists nine, `numpy/_core/.../LICENSE.txt`) matched nothing, and
-  `LICENSE` matched every `.dist-info` file of that name, at any depth.
-  *Found 2026-11-27, review of the dependency licence-file fallback.* Fixed
-  in #572: the exact paths the licence reader uses (`dist_license_files`:
-  `licenses/<value>`, else the `.dist-info` root, each file once). In
-  Pitloom's environment 2 of 174 packages gain notices (h5py's
-  `licenses/*.txt`, pip's vendored `src/pip/_vendor/*/LICENSE`); none loses
-  one. With no header nothing is read, as before (open entry above).
-- [x] **A G2 conflict on a dependency whose `License` header holds the
-  licence body its file is detected as (S).** With #569 such a header
-  (fickling, pyshacl, html5rdf, isodate) stayed declared beside its file's
-  detection, with a conflict annotation. Fixed in #569:
-  `stated_text_agrees` reads the whole stated text with LicenseID (the
-  classifier's licence breaking a near-tie, so fickling's LGPLv3+ decides
-  `LGPL-3.0-or-later`) and a text read as the detected id is that id: one
-  declared licence, the text kept as `Normalized-From` (ruled 2026-11-28,
-  with dependency licences declared); 4 of 14 annotations gone. The short names stay
-  open above. *Found 2026-11-27, before/after sweep of the #569 G2 change.*
-
-- [x] **Catalogue 18, the licence families, was later (S), fixed (#498).**
-  Decided 2026-10-30: it follows the adoption; it ships in 0.25.0.
-  *Found 2026-10-30, LicenseID.*
-- [x] **Two spellings of one deprecated id give two expressions (S).**
-  `StandardML NJ` is read as `SMLNJ` (LicenseID renames), while the listed
-  `StandardML-NJ` parses locally and stays as written, so one licence has two
-  records. Fixed by letting `resolve()` answer for the whole value (Q7); see
-  LicenseID's expression-resolution design. Found in the #359 review.
-  Fixed by #440: both spellings are `SMLNJ`.
-  *Found 2026-10-27, combined review of #352 to #357.*
-- [x] **The resolver's reading depends on the database (S).** Fixed by
-  #437: the reading uses the list packaged with LicenseID 0.7.0, the same
-  with or without a database. A comparison
-  (`values_agree`, the fragment-merge key of `_license_elements`) treats
-  `Apache2` and `Apache-2.0` as one licence with the LicenseID database and
-  as two without it, so whether a conflict is recorded differs. Provenance of
-  a value Pitloom parses itself does not (#359).
-  *Found 2026-10-27, combined review of #352 to #357.*
-- [x] **The Hatchling hook finds no licence database in an isolated build
-  environment (S).** Pitloom 0.21.0 reads a declared licence value through
-  `licenseid.resolve()`, which needs a built database. A build in an isolated
-  environment never has one, so every project using the hook sees `WARNING:
-  licenseid database cannot be used: ... -- license text detection and
-  license id reading skipped` and its licence values stay as written
-  (`Apache2` is not read as `Apache-2.0`). A project that declares an SPDX id
-  is not affected. Reported by a reviewer upgrading a project to 0.21.0.
-  Options: (a) `licenseid 0.7.0` makes `resolve()` work with no database from
-  the packaged bundle that the PyPI wheel already ships (design:
-  LicenseID `working-docs/design/expression-resolution.md`, "No database");
-  (b) until then the hook builds a database from the packaged bundle
-  (`licenseid update --source packaged`, offline) into a location of its own,
-  not the user's cache, or keeps the single warning and says why. Today the
-  same value gives different SBOM bytes with and without a database.
-  Mitigated in 0.21.1 (#364): a missing database is `INFO:` when a licence is
-  declared (the warning stays when none is declared or for a value that needed
-  LicenseID's reading). Fixed for good when Pitloom 0.22.0 reads declared
-  values through LicenseID 0.7.0 (plan: #368).
-  Fixed by #437 (option (a), released as LicenseID 0.7.0).
-  *Found 2026-10-28, 0.21.0 release review.*
-- [x] **The 0.7.0 adoption waits for the release (S).** PyPI's latest was 0.6.0
-  at 15:14 UTC on 2026-10-30. Released 2026-11-03; adopted by #437.
-  *Found 2026-10-30, LicenseID.*
-- [x] **A `license = {file = "LICENSE"}` that is a Git LFS pointer is recorded
-  as the licence text `LICENSE` (S-M).** Fixed by #422 (CLI, library and
-  hook) and #429 (a wheel, an sdist's `PKG-INFO` and an installed
-  `.dist-info` whose `License` or `License-Expression` header holds a whole
-  pointer: the header is absent, so the cascade goes on to the classifiers).
-  The licence is now
-  unstated (a pointer is no licence text, and a file name never stands as
-  one); `is_pointer_text` in `core/lfs_pointer.py` decides it for every route.
-  The root package's declared licence read `['LICENSE']` (the file name stood
-  as text) and no `[lfs-pointer]` line was printed for that file; only a DEBUG
-  line in `extract/_license_detect.py` said it. Two siblings were fixed in the
-  same change: the Hatchling hook recorded the pointer's own text as the
-  licence text, and an empty licence file in an sdist without `PKG-INFO`
-  recorded the string `License(text='', file=None)`.
-  *Found 2026-11-02, PyPI 0.22.0 verification.*
+- [ ] **A changed text beside another in an HTML licence file is unseen (low).**
+  LicenseID gives no places in HTML, so the other text cannot be cut out: the licence
+  stated stays concluded, `LICENSE` said to hold no text. *Found 2026-12-30.*
+- [ ] **A changed text beside another in the metadata is unseen (low).** Only licence
+  files are checked for it: a `License` header or `license.text` with a changed MIT
+  text and the ISC text, beside the MIT classifier, leaves `MIT` concluded. Alone in
+  the header the changed text is a near miss. *Found 2026-12-30, review.*
+- [ ] **A file with one whole text is said to name no licence (low).** A changed
+  text of a licence not stated above the whole ISC text gives no match, so the
+  `INFO:` says the file names none. *Found 2026-12-30, review.*
+- [ ] **A changed text can pass for that of a like licence (low).** Beside
+  four or more copies of a like text (`COPIES_CUT`; not always), or when it adds a term
+  much like that of another licence (X11's advertising clause, at the end of MIT), the
+  licence stated stays concluded, with no `WARNING:`. The other way, a whole `HPND-export-US` text
+  above ISC is taken for a changed `HPND`: LicenseID finds no whole text in that file.
+  *Found 2026-12-31, review.*
+- [ ] **Some spellings of LGPL-3.0 leave the GPL text a difference (low).** `GNU LGPLv3.`,
+  `GNU LGPL v3 license`, `GNU Lesser General Public License (LGPLv3)`, `LGPL (>= 3)`,
+  or classifiers alone (LGPLv3 and LGPLv3+), beside the texts of both: none is
+  concluded. The name is one pattern, `_LGPL_NAME` in `_license_root_lgpl.py`.
+  *Found 2026-12-31, review.*
+- [ ] **A licence file beside a model in a wheel is not read and not said (low).**
+  `loom wheel`, and `loom embed-wheel` with no `--project-dir`: a
+  `demo/weights/LICENSE` beside the model leaves the model with its own licence
+  concluded, with no line; with the project directory it is compared.
+  *Found 2026-12-31, review.*
+- [ ] **Some names of licence files are passed over in silence (low).** `LICENSE`
+  beside `license` on a case-sensitive disk (one is read), and a `LICENSE` that is
+  a directory or a FIFO. The choice of names is shared by all routes
+  (`_license_file_name.py`). *Found 2026-12-31, review.*
+- [ ] **`loom enrich FILE` does not say that a licence file lies beside the model
+  (low).** `loom model FILE` does, in one `INFO:`. *Found 2026-12-31, review.*
+- [ ] **A merge can conclude a licence that a silent model's file leaves open (low).**
+  The model states none and its `LICENSE` holds several texts: its SBOM declares and
+  concludes none, and a card's fragment is then concluded. Only a changed licence
+  text is a reason there (`leaves_open` in `_model_licence_conflict.py`).
+  *Found 2026-12-31, review.*
+- [ ] **A model's `MIT and Apache 2.0` beside both files is said to differ from the
+  Apache one (low).** None is concluded, as for any two files that differ; the
+  `WARNING:` names one file. *Found 2026-12-31, review.*
+- [ ] **A project's `MIT non-commercial` beside an MIT file is concluded `MIT` (S,
+  0.26.2).**
+  The value names no SPDX licence and is passed over, with an `INFO:`, so its other
+  words are lost, in any script (so in `Proprietary, see https://acme.com/LICENSE`,
+  as the text of `license`). A model's differs. *Found 2026-12-31.*
+- [ ] **A Creative Commons licence named without its version, or in words, beside
+  the text of another is passed over (S, 0.26.2).** `CC BY`, `CC BY-SA` or
+  `Creative Commons Attribution 4.0` beside the text of CC-BY-NC-4.0,
+  CC-BY-4.0 or CC-BY-SA-4.0: the file's licence is declared and concluded, with
+  an `INFO:` (`metadata-no-effect/no-license-named`) and no `WARNING:`. So for
+  the licence a model file states. `CC BY 4.0`, `CC-BY-4.0`, and `CC-BY` beside
+  the MIT text, are said to differ, and none is concluded.
+  *Found 2027-01-01, run for a project and a model folder.*
+- [ ] **Some ways to say "or later" of a GNU licence are not read (S, 0.26.2).** None
+  is concluded for `v3 plus`, `gplv3-plus`, `or posterior`, `v3 (GPLv3) or later`,
+  `(GPLv3+)`, `GPL, v. 3 or later` or `GNU/GPL v3 or later` beside the text; nor for
+  words on something else (`GNU GPL v3 for the newer files`). `not GPL v3` beside the
+  text is concluded `GPL-3.0-only`: only a "not" with "or later" is read. *Found 2026-12-31.*
+- [ ] **A model's licence name with a word for "licence" or "see" in another script
+  is said to differ (low).** `MIT` and the Chinese for "licence" or "(see LICENSE)",
+  beside an MIT file: both declared, none concluded, a false `WARNING:`.
+  *Found 2026-12-31, review.*
+- [ ] **Some names of a model's licence are said to differ from its own file (low).**
+  `ASLv2` and `three-clause BSD` beside the licence's text: none concluded.
+  *Found 2026-12-31, review.*
+- [ ] **With no LicenseID database a model's `MIT 2.0` is taken for `MIT` (low).** So
+  is `BSD 2` for `BSD-3-Clause`: the versions are not compared.
+  *Found 2026-12-31, review.*
+- [ ] **A merge knows fewer names of a licence than one run (S).** A folder with an
+  MIT file and a card that states `Expat`, `MIT (see LICENSE)` or `see LICENSE`
+  concludes `MIT` with `--enrich`; its SBOM merged with the card's fragment
+  concludes none, with a `WARNING:`. The merge calls `differing_licences` only, not
+  `states_another_licence`; one function is to serve both, *only* and *or later*
+  told apart in it. For 0.26.2. *Found 2026-12-31, review.*
+- [ ] **Not every placeholder of a model gives way to a file in its own words (S).**
+  `TBD`, `-`, `?`, `undefined`, `Unspecified`, `see LICENSE` and `license` are
+  declared, and the file's text is not, unlike beside `other`. For 0.26.2.
+  *Found 2026-12-31, review.*
+- [ ] **A model card's `license_name` is not used with `license: other` alone (S).**
+  With no licence file `other` is declared, not the name, on the Hub and with
+  `--enrich`. For 0.26.2. *Found 2026-12-31, review.*
+- [ ] **In a merge a placeholder stands beside a licence (low).** A model's `other` or
+  `N/A` of one document is declared beside the `MIT` of another, with one more
+  `WARNING:` for the id `License-1`. For 0.26.2. *Found 2026-12-31, review.*
+- [ ] **Words that name no licence beside a link to any `LICENSE` pass (S).**
+  `Not open: https://acme.example/LICENSE`, `Custom license: <link>`, or a limit
+  inside the path of the link, as a model's licence beside an MIT file: `MIT` is
+  concluded. Only the file name of the link is compared. *Found 2026-12-31, review.*
+- [ ] **A link followed by `!` or `:`, or in backticks, is taken for another (low).**
+  In a model's licence value: none is concluded. *Found 2026-12-31, review.*
+- [ ] **A card's `-or-later` beside the plain text of the GPL differs in a merge
+  (low).** One run concludes it, a merge concludes none.
+  *Found 2026-12-31, review.*
+- [ ] **A link of an sdist through a file to a place outside is told as dead (low).**
+  `LICENSE -> ../f/../x`, `f` a file beside `demo-1.0/`: none is concluded, as for a
+  dead link. *Found 2027-01-01, review.*
+- [ ] **A licence file outside that is not there leaves the licence open (low).**
+  `LICENSE -> ../gone` of a project, a dependency or a model folder is a dead link,
+  and `license = {file = "../gone"}` stops a directory's run, while a link out of an
+  sdist's directory or of a wheel to no member is outside and has no effect. For one
+  rule, a dead link must be followed by hand on Windows: `os.path.realpath` follows
+  one link to a missing file there. *Found 2027-01-01, review.*
+- [ ] **Corners of a licence file outside (low).** One that the system refuses
+  (`LICENSE -> ../un` of mode 000), an archive link of over 1,024 characters or to a
+  Windows drive (`C:/x`), and a directory or a pipe that `license.file` names outside
+  leave the licence open; and a file outside takes one of the 32 places of the files
+  cap. *Found 2027-01-01, review.*

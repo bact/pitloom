@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-29
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -48,7 +48,9 @@ are left out: `WARNING: ... [card-malformed]`. Each
 frontmatter `license` the model file does not state has its licence element and
 `hasDeclaredLicense` in the fragment. Where the file states another licence, both
 are declared after the merge, with a conflict record of `license` (`WARNING: ...
-[license-conflict/license-file]`): tell the user, and conclude neither. Read the fragment's `@graph` to see what it filled. A
+[license-conflict/license-file]`): tell the user, and conclude neither. The
+merge then drops the licence Pitloom had concluded for the model (`WARNING: ...
+[license-conflict/fragment]`): expected, report it. Read the fragment's `@graph` to see what it filled. A
 card whose frontmatter does not parse fills nothing: `WARNING: FILE=<path>:
 model card frontmatter is not valid YAML; <failure> [card-malformed]`, or
 `... not parsed; <failure>` over a parser limit (nesting, integer digits)
@@ -92,6 +94,12 @@ the kit does not load, as it loads only `model.safetensors`,
 For a local model target the SBOM records each model not scanned and base
 model not compared as a source outcome `refused` (`tool-not-applicable`, `not-cached` or
 `address-refused`; `loom enrich`'s fragment holds claims only).
+
+A source outcome `inconclusive`, reason `no-reference`, says the kit compared
+no weights, as its weight fingerprints are not installed: never report it as
+"no match found". `no-match` says no match was confirmed. The user installs
+them with `provenancekit download-deepsignals-fingerprint`, run with the same
+executable as the scan; do not run it.
 
 Only a match the weights confirm is recorded: a claim under
 `base_model_match` (`Method: matched`, the kit as `Tool`; `Agrees` when it

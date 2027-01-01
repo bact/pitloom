@@ -189,7 +189,7 @@ def test_a_lone_surrogate_in_a_licence_still_serialises() -> None:
     ],
     ids=["caller", "no-entry", "pypi", "own-file"],
 )
-def test_ai_model_licence_is_declared_whatever_its_entry(source: str) -> None:
+def test_ai_model_licence_is_concluded_whatever_its_entry(source: str) -> None:
     exporter = Spdx3JsonExporter()
     creation_info = _make_ci()
     main_pkg = spdx3.software_Package(
@@ -215,6 +215,4 @@ def test_ai_model_licence_is_declared_whatever_its_entry(source: str) -> None:
         for obj in exporter.object_set.objects
         if isinstance(obj, spdx3.Relationship)
     }
-    assert {"hasConcludedLicense", "hasDeclaredLicense"} & kinds == {
-        "hasDeclaredLicense"
-    }
+    assert {"hasConcludedLicense", "hasDeclaredLicense"} <= kinds

@@ -19,7 +19,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any, NamedTuple
 
-from pitloom.assemble import generate_project_sbom
+from pitloom.assemble import generate_project_sbom, generate_wheel_sbom
 from pitloom.core.config import PitloomConfig
 from pitloom.embed import embed_wheel_sbom
 from tests._license_graph import (
@@ -44,6 +44,8 @@ _PYPROJECT = (
     '[build-system]\nrequires = ["hatchling"]\nbuild-backend = "hatchling.build"\n'
     '[project]\nname = "demo"\nversion = "1.0"\n'
 )
+#: The metadata folder of the wheel.
+DIST_INFO = "demo-1.0.dist-info"
 _NO_FILES: Mapping[str, bytes] = MappingProxyType({})
 
 
@@ -77,6 +79,7 @@ def write_project(root: Path, sources: Sources) -> Path:
     (root / "demo" / "__init__.py").write_bytes(b"")
     (root / "pyproject.toml").write_bytes((_PYPROJECT + sources.table).encode())
     for name, data in sources.files.items():
+        (root / name).parent.mkdir(exist_ok=True)
         (root / name).write_bytes(data)
     return root
 
@@ -104,14 +107,17 @@ def _sdist(tmp: Path, sources: Sources) -> list[dict[str, Any]]:
     return graph_of_sbom(generate_project_sbom(path, offline=True))
 
 
-def write_wheel(tmp: Path, headers: str) -> Path:
-    """A wheel whose ``METADATA`` adds *headers*."""
-    info = "demo-1.0.dist-info"
+def write_wheel(
+    tmp: Path, headers: str, files: Mapping[str, bytes] = _NO_FILES
+) -> Path:
+    """A wheel whose ``METADATA`` adds *headers*, with the licence *files*."""
+    info = DIST_INFO
     members = {
         "demo/__init__.py": b"",
         f"{info}/METADATA": _HEAD + headers.encode(),
         f"{info}/WHEEL": b"Wheel-Version: 1.0\nTag: py3-none-any\n",
         f"{info}/RECORD": b"",
+        **{f"{info}/licenses/{name}": data for name, data in files.items()},
     }
     return write_raw_zip(tmp / "demo-1.0-py3-none-any.whl", members)
 
@@ -125,12 +131,26 @@ def _embed(tmp: Path, sources: Sources) -> list[dict[str, Any]]:
     )
 
 
+def _wheel(tmp: Path, sources: Sources) -> list[dict[str, Any]]:
+    wheel = write_wheel(tmp, sources.headers, sources.files)
+    return graph_of_sbom(generate_wheel_sbom(wheel, offline=True))
+
+
+#: The archive that a line or a record names a file in, by route.
+ARCHIVES = {"sdist": "demo-1.0.tar.gz", "wheel": "demo-1.0-py3-none-any.whl"}
+
 ROUTES: dict[str, Callable[[Path, Sources], list[dict[str, Any]]]] = {
     "directory": _directory,
     "hook": _hook,
     "sdist": _sdist,
     "embed-wheel": _embed,
+    "wheel": _wheel,
 }
+
+
+def folded(text: bytes) -> str:
+    """*text* as a ``License`` header holds it."""
+    return "License: " + "\n        ".join(text.decode().split("\n")) + "\n"
 
 
 def main_package(graph: list[dict[str, Any]]) -> str:

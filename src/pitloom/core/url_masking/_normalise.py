@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import unicodedata
 
-__all__ = ["normalised", "normalised_sliced", "split_enclosed", "without_format"]
+from pitloom.core.url_masking._spaces import without_separator_spaces
+
+__all__ = ["as_written", "normalised", "split_enclosed", "without_format"]
 
 #: The closing character of each pair that may enclose a whole value.
 _ENCLOSING = {"<": ">", '"': '"', "'": "'"}
@@ -34,22 +36,22 @@ def without_format(text: str) -> str:
     return "".join(c for c in text if unicodedata.category(c) != "Cf")
 
 
+def as_written(text: str) -> str:
+    """*text* as :func:`normalised`, with the white space of a separator."""
+    plain = without_format(text).translate(_URLLIB_DELETES)
+    return split_enclosed(plain.lstrip(_URLLIB_LEADING))[1]
+
+
 def normalised(text: str) -> str:
     """*text* as a reader reads it: without its format characters (Unicode
     category ``Cf``: a byte order mark, a zero-width space, which a client
     or a copy drops), without a tab, CR or LF anywhere and a C0 control or
     a space at its start (which ``urllib`` drops: ``htt\tps://u:p@h`` is
     ``https://u:p@h``), the white space around it and one pair of enclosing
-    ``<>`` or quotes (``<https://...>``)."""
-    return normalised_sliced(text)[0]
-
-
-def normalised_sliced(text: str) -> tuple[str, bool]:
-    """:func:`normalised` *text*, and whether it is a slice of *text* (no
-    character was dropped inside it), so that each slice of it is in
-    *text* too."""
-    plain = without_format(text).translate(_URLLIB_DELETES)
-    return split_enclosed(plain.lstrip(_URLLIB_LEADING))[1], len(plain) == len(text)
+    ``<>`` or quotes (``<https://...>``), and without the white space of a
+    separator (``https:/ /u:p@h``:
+    :func:`~pitloom.core.url_masking._spaces.without_separator_spaces`)."""
+    return without_separator_spaces(as_written(text))
 
 
 def split_enclosed(text: str) -> tuple[str, str, str]:

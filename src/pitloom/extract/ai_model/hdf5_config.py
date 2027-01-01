@@ -15,6 +15,7 @@ problems.
 
 See also: :mod:`pitloom.extract.ai_model.hdf5` and
 :mod:`pitloom.extract.ai_model.keras`, which read the configs,
+:mod:`pitloom.extract.ai_model._keras_config_parts` (its parts),
 :mod:`pitloom.extract.ai_model.keras_training_config` (the training config),
 and :mod:`pitloom.extract.ai_model._hdf5_warnings`, which says the problems.
 """
@@ -33,10 +34,18 @@ from pitloom.core.model_keys import HYPERPARAMETER_PREFIX, INPUT_KEY, property_k
 from pitloom.core.source_metadata import record_scalar_property
 from pitloom.extract.ai_model._content_claims import (
     content_source,
-    pointer_location,
     record_key_claims,
     record_measured_claim,
     record_model_claim,
+)
+from pitloom.extract.ai_model._keras_config_parts import (
+    HDF5_LAYOUT,
+    LAYERS_AT,
+    ConfigLayout,
+    ConfigShapeError,
+    extract_input_from_layers,
+    member_object,
+    member_text,
 )
 from pitloom.logging_config import one_line
 
@@ -69,21 +78,6 @@ ATTRIBUTE_FIELDS = {
 }
 
 
-class ConfigShapeError(ValueError):
-    """A config *part* (``model_config.config``) that is not what Keras
-    writes, and what is wrong with it, *reason*; its text is both."""
-
-    def __init__(self, part: str, reason: str) -> None:
-        super().__init__(f"{part} {reason}")
-        #: The key path of the part.
-        self.part: str = part
-        #: What is wrong with it (``is not an object``).
-        self.reason: str = reason
-
-    def __reduce__(self) -> tuple[type[ConfigShapeError], tuple[str, str]]:
-        return (type(self), (self.part, self.reason))
-
-
 class ConfigProblem(NamedTuple):
     """Why an attribute could not be read whole.
 
@@ -111,41 +105,6 @@ class ConfigProblem(NamedTuple):
         first, *rest = errors
         error = "; ".join([one_line(first.reason), *(one_line(e) for e in rest)])
         return cls(first.part, error, tuple(lost))
-
-
-def _object(value: Any, what: str) -> dict[str, Any]:
-    """*value* as a mapping.
-
-    Raises:
-        ConfigShapeError: *value* is not an object (``null`` included).
-    """
-    if not isinstance(value, dict):
-        raise ConfigShapeError(what, "is not an object")
-    return value
-
-
-def member_object(parent: dict[str, Any], key: str, what: str) -> dict[str, Any]:
-    """``parent[key]`` as a mapping; ``{}`` when absent or ``null``.
-
-    Raises:
-        ConfigShapeError: The value is something else than an object.
-    """
-    value = parent.get(key)
-    return {} if value is None else _object(value, what)
-
-
-def member_text(parent: dict[str, Any], key: str, what: str) -> str | None:
-    """``parent[key]`` as text; ``None`` when absent, ``null`` or empty.
-
-    Raises:
-        ConfigShapeError: The value is something else than a string.
-    """
-    value = parent.get(key)
-    if value is None:
-        return None
-    if not isinstance(value, str):
-        raise ConfigShapeError(what, "is not a string")
-    return value or None
 
 
 def json_object(raw: str | bytes, what: str) -> dict[str, Any]:
@@ -177,94 +136,6 @@ def json_object(raw: str | bytes, what: str) -> dict[str, Any]:
     return parsed
 
 
-class ConfigLayout(NamedTuple):
-    """Where a model config sits in its file, and how its reader treats it.
-
-    Attributes:
-        where: The key path of the model config, as claim entries and a
-            problem name it (``model_config`` in HDF5, ``config`` in
-            ``.keras``).
-        skipped_keys: The keys of its ``config`` that are no hyperparameters.
-        skip_bad_names: Whether a class or model name that is not a string is
-            skipped, reading going on; else reading stops there (HDF5 then
-            keeps the raw text in its place).
-        part: The part of the file that holds the config's JSON, as a claim's
-            location names it: the root attribute ``/@model_config`` in
-            HDF5, the member ``config.json`` in ``.keras``.
-    """
-
-    where: str = "model_config"
-    skipped_keys: tuple[str, ...] = ("name", "layers")
-    skip_bad_names: bool = False
-    part: str = "/@model_config"
-
-    def location(self, *keys: str) -> str:
-        """Where the value at *keys* of the config is: the part, ``#`` and a
-        JSON Pointer (``/@model_config#/config/name``)."""
-        return pointer_location(self.part, *keys)
-
-
-#: The layout of the ``model_config`` root attribute of an HDF5 model.
-HDF5_LAYOUT = ConfigLayout()
-
-
-def _layer_input_shape(
-    layer: dict[str, Any], where: str
-) -> tuple[Any, str, str] | None:
-    """The input shape *layer*, at *where*, states, its part and its key.
-
-    Keras 1 and 2 write ``batch_input_shape`` on an ``InputLayer`` and on any
-    other layer given one. It comes first: Keras 3 loads such a file by setting
-    its own ``batch_shape`` to it. A nested model of Keras 1 has a list as
-    ``config``, which states none.
-    """
-    is_input = layer.get("class_name", "") == "InputLayer"
-    last = ("config", "batch_shape") if is_input else ("build_config", "input_shape")
-    first = ("config", "batch_input_shape")
-    has_first = is_input or isinstance(layer.get("config"), dict)
-    for part, key in (first, last) if has_first else (last,):
-        shape = member_object(layer, part, f"{where}.{part}").get(key)
-        if shape is not None:
-            return shape, part, key
-    return None
-
-
-def extract_input_from_layers(
-    layers: list[Any],
-    label: str,
-    provenance: dict[str, str],
-    layout: ConfigLayout = HDF5_LAYOUT,
-) -> list[dict[str, Any]]:
-    """Extract the model input shape from a Keras ``config.layers`` list.
-
-    Tries each layer in order: its ``config.batch_input_shape`` (Keras 1 and
-    2), else an ``InputLayer``'s ``config.batch_shape`` (Keras 3) or another
-    layer's ``build_config.input_shape`` (:func:`_layer_input_shape`).
-
-    Args:
-        layers: The ``config.layers`` list of the model config.
-        label: The model file's name, as read.
-        provenance: Updated in place with the claim of ``inputs``.
-        layout: Where the model config sits.
-
-    Returns:
-        A list of the one shape found, or of none.
-
-    Raises:
-        ConfigShapeError: A layer, or its ``config`` or ``build_config``,
-            reached before a shape is found is not an object.
-    """
-    for i, entry in enumerate(layers):
-        where = f"layers[{i}]"
-        found = _layer_input_shape(_object(entry, where), where)
-        if found is not None:
-            shape, part, key = found
-            location = layout.location("config", "layers", str(i), part, key)
-            record_model_claim(provenance, INPUT_KEY, label, location)
-            return [{"shape": shape}]
-    return []
-
-
 @dataclass
 class _Progress:
     """What :func:`_read_model_config` reads into, has read, and has yet to.
@@ -276,6 +147,7 @@ class _Progress:
         properties: Filled in place.
         provenance: Filled in place.
         layout: Where the config sits, and how it is read.
+        layers_at: The keys of the list of layers in the model config.
         natives: Filled in place with the native value of each property
             held as text, for :func:`pitloom.core.source_metadata.source_metadata`.
         problems: Each name skipped by :attr:`ConfigLayout.skip_bad_names`,
@@ -292,6 +164,7 @@ class _Progress:
     properties: dict[str, str]
     provenance: dict[str, str]
     layout: ConfigLayout = HDF5_LAYOUT
+    layers_at: tuple[str, ...] = LAYERS_AT
     natives: dict[str, Any] = field(default_factory=dict)
     problems: list[ConfigShapeError] = field(default_factory=list)
     type_of_model: str | None = None
@@ -327,7 +200,7 @@ class _Progress:
 
 
 def _read_layers(config: dict[str, Any], done: _Progress) -> None:
-    """The layer count and input shape of ``config.layers``, when present.
+    """The layer count and input shape of the layers, when present.
 
     Raises:
         ConfigShapeError: ``layers``, or a layer reached, is not what Keras
@@ -341,7 +214,7 @@ def _read_layers(config: dict[str, Any], done: _Progress) -> None:
         return
     record_scalar_property(done.properties, done.natives, "layer_count", len(layers))
     # Counted by Pitloom, not stated by the file.
-    counted = content_source(done.label, done.layout.location("config", "layers"))
+    counted = content_source(done.label, done.layout.location(*done.layers_at))
     record_measured_claim(
         done.provenance,
         property_key("layer_count"),
@@ -349,7 +222,9 @@ def _read_layers(config: dict[str, Any], done: _Progress) -> None:
         TECHNIQUE_ELEMENT_COUNT,
     )
     done.inputs.extend(
-        extract_input_from_layers(layers, done.label, done.provenance, done.layout)
+        extract_input_from_layers(
+            layers, done.label, done.provenance, done.layout, done.layers_at
+        )
     )
 
 
@@ -372,7 +247,9 @@ def _read_hyperparameters(config: dict[str, Any], done: _Progress) -> None:
 
 def _read_names(model_config: dict[str, Any], done: _Progress) -> dict[str, Any]:
     """The class and the name of the model; its ``config``, for the stages
-    after them.
+    after them. One that is a list, the layers themselves
+    (:attr:`ConfigLayout.list_config`), states no name and is given as an
+    object of its layers.
 
     Raises:
         ConfigShapeError: A name is not a string (when the layout does not
@@ -385,7 +262,12 @@ def _read_names(model_config: dict[str, Any], done: _Progress) -> dict[str, Any]
             done.record("type_of_model", "class_name")
         done.lost.remove("type_of_model")
 
-    config = member_object(model_config, "config", done.key_at("config"))
+    layers = model_config.get("config")
+    if done.layout.list_config and isinstance(layers, list):
+        done.layers_at = ("config",)
+        config: dict[str, Any] = {"layers": layers}
+    else:
+        config = member_object(model_config, "config", done.key_at("config"))
     for key in ("name", "model_name"):
         name, kept = done.text_at(config, key, f"config.{key}")
         if not kept or name:
@@ -396,6 +278,25 @@ def _read_names(model_config: dict[str, Any], done: _Progress) -> dict[str, Any]
             done.record("name", "config", key)
         done.lost.remove("name")
     return config
+
+
+def _read_built_shape(
+    model_config: dict[str, Any], config: dict[str, Any], done: _Progress
+) -> None:
+    """The input shape the model was built with, for layers that state none:
+    ``build_config.input_shape``, else ``config.build_input_shape``.
+
+    Raises:
+        ConfigShapeError: ``build_config`` is not an object.
+    """
+    build = member_object(model_config, "build_config", done.key_at("build_config"))
+    shape, at = build.get("input_shape"), ("build_config", "input_shape")
+    if shape is None:
+        shape, at = config.get("build_input_shape"), ("config", "build_input_shape")
+        if not isinstance(shape, (list, dict)):
+            return  # a scalar is kept as a hyperparameter
+    done.inputs.append({"shape": shape})
+    done.record(INPUT_KEY, *at)
 
 
 def _read_model_config(model_config: dict[str, Any], done: _Progress) -> None:
@@ -413,13 +314,8 @@ def _read_model_config(model_config: dict[str, Any], done: _Progress) -> None:
     if layers_error is not None:
         raise layers_error
 
-    # Top-level build_config -- fallback if layers didn't give a shape.
     if not done.inputs:
-        build = member_object(model_config, "build_config", done.key_at("build_config"))
-        in_shape = build.get("input_shape")
-        if in_shape is not None:
-            done.inputs.append({"shape": in_shape})
-            done.record(INPUT_KEY, "build_config", "input_shape")
+        _read_built_shape(model_config, config, done)
     done.lost.remove("inputs")
 
 
@@ -444,9 +340,13 @@ def parse_model_config_object(
     - ``config.name`` (else ``config.model_name``) -> ``name`` (returned)
     - Scalar entries of ``config`` but the layout's skipped keys
       -> *hyperparameters*
-    - The number of ``config.layers`` -> ``properties["layer_count"]``
-    - The input shape a layer states (:func:`extract_input_from_layers`),
-      else the top-level ``build_config.input_shape`` -> *inputs*
+    - The number of ``config.layers`` (of the entries of ``config``, when it
+      is the list Keras 1 writes) -> ``properties["layer_count"]``
+    - The input shape a layer states
+      (:func:`~pitloom.extract.ai_model._keras_config_parts.extract_input_from_layers`),
+      else the top-level ``build_config.input_shape``, else
+      ``config.build_input_shape`` (Keras 2, a ``Sequential`` built after it
+      was made) -> *inputs*
     - Per-field claims, as claim entries -> *provenance*
 
     *hyperparameters*, *inputs*, *properties* and *provenance* are filled in

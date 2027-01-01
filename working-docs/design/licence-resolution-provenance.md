@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -14,7 +14,7 @@ See also: [implementation/licenseid/](../implementation/licenseid/README.md)
 (categories, `Resolution-n`, Q1 to Q7),
 [evidence-levels.md](evidence-levels.md),
 [message-catalogue-and-skills.md](message-catalogue-and-skills.md),
-[provenance-enrichment-vocabulary.md](provenance-enrichment-vocabulary.md)
+[provenance-enrichment-vocabulary.md](../archive/provenance-enrichment-vocabulary.md)
 (the `Method`/`Role` taxonomy), [sbom-format-gaps.md](sbom-format-gaps.md)
 (FG-6 to FG-8) and [roadmap.md](roadmap.md).
 
@@ -27,8 +27,9 @@ with LicenseID (SPDX License List 3.29.0, packaged).
 
 Update 2026-12-09 (owner): the per-operand piece is no longer a roadmap
 item of its own (T14). Wiring step 7 of the provenance taxonomy takes it
-([licences.md](provenance-taxonomy/wiring-step-7/licences.md)). Neither
-piece is built. What stands, from reading the step 7 pages against this
+([licences.md](provenance-taxonomy/wiring-step-7/licences.md)), and built it in
+0.26.0 ([as built](../implementation/provenance-taxonomy/wiring-step-7/licence-operand-steps.md)).
+What stood on that day, from reading the step 7 pages against this
 one (2026-12-09; no code was run for it but the two probes named):
 
 - **Superseded by step 7 and the claim model:** where an entry sits
@@ -50,7 +51,7 @@ one (2026-12-09; no code was run for it but the two probes named):
   a compound with one operand not read (case 7), and the database list of
   a text match (section 7, "Value").
   Built 2026-12-25 for the claim of a package's licence:
-  [licence-operand-steps.md](provenance-taxonomy/wiring-step-7/licence-operand-steps.md).
+  [licence-operand-steps.md](../implementation/provenance-taxonomy/wiring-step-7/licence-operand-steps.md).
 - **Still stands, its own item** (roadmap-backlog.md): `licenseListVersion`
   (section 7). Not built: no code under `src/pitloom` sets it (searched),
   and LicenseID 0.10.1 gives the version (`lists`, `3.29.0`; run).
@@ -196,7 +197,7 @@ settled. So:
   `Reason`. Its detail level (`minimal`, `full`) still filters it.
 - **Waits for the taxonomy** (`Method` vs `Role`, the source and role
   vocabulary,
-  [provenance-enrichment-vocabulary.md](provenance-enrichment-vocabulary.md),
+  [provenance-enrichment-vocabulary.md](../archive/provenance-enrichment-vocabulary.md),
   [license-rules.md](license-rules.md)): whether `licenseid_resolution`
   and `licenseid_detection` stay `Method` values or become a role; whether
   `Tool` and `License-List` are sources, roles or their own keys; and

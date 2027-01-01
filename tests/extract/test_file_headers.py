@@ -232,7 +232,7 @@ def test_guess_content_type_magika_exception_falls_back_to_extension(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     """A magika instance that raises while classifying (e.g. a corrupt
-    ONNX runtime state) is caught and logged; detection falls back to the
+    ONNX runtime state) is caught and said; detection falls back to the
     stdlib extension guess rather than propagating."""
 
     # pylint: disable-next=too-few-public-methods
@@ -241,13 +241,14 @@ def test_guess_content_type_magika_exception_falls_back_to_extension(
             raise RuntimeError("inference session broken")
 
     monkeypatch.setattr("pitloom.extract._file_headers._get_magika", _BrokenMagika)
-    with caplog.at_level(logging.DEBUG, logger="pitloom.extract._file_headers"):
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
         mime_type, method = guess_content_type(b"whatever bytes", "example.py")
 
     assert method == "extension_guess"
     assert mime_type == "text/x-python"
-    assert any(
-        "magika content-type detection failed" in r.message for r in caplog.records
+    (record,) = caplog.records
+    assert record.getMessage().endswith(
+        "inference session broken; content types from file extensions: example.py"
     )
 
 

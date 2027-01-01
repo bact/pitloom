@@ -31,9 +31,12 @@ from __future__ import annotations
 from typing import Final
 
 from pitloom.core.namespace_problems import NAMESPACE_CREDENTIALS
+from pitloom.messages._archive_members import NAMED_MEMBERS
 from pitloom.messages._types import ASK_FIRST, Line, Message
 
 _SINCE: Final = "0.25.0"
+#: The lines that count the file names past the ones named.
+_SINCE_MORE: Final = "0.26.1"
 #: The phrase of each refusal of a stored value, a namespace refusal's too
 #: (what :func:`pitloom.core.url_masking.find_url_credentials` refuses).
 _REFUSED: Final = NAMESPACE_CREDENTIALS
@@ -142,6 +145,18 @@ REFUSED_OVERRIDES_LINE: Final = Line(
     level="ERROR",
     template=f"{_REFUSED_HEAD}with ConfigOverrides.credentials=CredentialPolicy("
     'accepted=["%(fingerprint)s"])',
+)
+#: The names of files past the ones a line each names, in each mode.
+WRITTEN_MORE_LINE: Final = Line(
+    level="WARNING",
+    template="file names that hold a credential: %(more)s more; the SBOM states "
+    "each as written",
+    since=_SINCE_MORE,
+)
+REFUSED_MORE_LINE: Final = Line(
+    level="ERROR",
+    template="file names that hold a credential: %(more)s more; none accepted",
+    since=_SINCE_MORE,
 )
 #: The closing refusal, naming no URL.
 REFUSED_COUNT_LINE: Final = Line(
@@ -258,7 +273,7 @@ CREDENTIALS_UNSAFE_CONFLICT_MASKED: Final = Message(
     "The values are compared as the sources state them.",
     did="Wrote the SBOM with the credential masked; said once per value of "
     "each SBOM, shown masked. In the refuse mode, a URL value with a "
-    "credential not accepted still refuses the SBOM "
+    "credential, or a value with an access token, not accepted still refuses the SBOM "
     "(credentials-unsafe/refused).",
     effect="none",
     actor="user",
@@ -332,12 +347,14 @@ CREDENTIALS_UNSAFE_WRITTEN: Final = Message(
         WRITTEN_CONFIG_LINE,
         WRITTEN_LIBRARY_LINE,
         WRITTEN_OVERRIDES_LINE,
+        WRITTEN_MORE_LINE,
     ),
     summary="A URL-typed value the SBOM states (a download location, a PURL, "
     "an external reference's locator; a dependency's direct URL is not "
     "stated) holds a "
     "user name or password, a query parameter named like a secret, an "
-    "access token's shape (in the text of Pitloom's own provenance too), an "
+    "access token's shape (in any string of the SBOM: a name, a description "
+    "or a licence text too), an "
     "scp-style address with a password, or a "
     "query nested or encoded too deeply to read, and the run is in the warn "
     "mode, the default (Pitloom runs in CI and build hooks and does not "
@@ -349,7 +366,10 @@ CREDENTIALS_UNSAFE_WRITTEN: Final = Message(
     "(ConfigOverrides.credentials for embed_wheel_sbom()).",
     did="Wrote the SBOM with the value as written: the command exits 0, the "
     "build hook does not fail the build, and the library returns. Said once "
-    "per value of each SBOM, shown masked. Nothing is removed or rewritten.",
+    "per value of each SBOM, shown masked; of the names of files and "
+    f"directories, named the first {NAMED_MEMBERS}, then counted the rest "
+    "(once those named are accepted or gone, a run names the next). "
+    "Nothing is removed or rewritten.",
     effect="none",
     actor="user",
     advice="Tell the user which value, as the line shows it, and where it "
@@ -382,12 +402,14 @@ CREDENTIALS_UNSAFE_REFUSED: Final = Message(
         REFUSED_LIBRARY_LINE,
         REFUSED_OVERRIDES_LINE,
         REFUSED_COUNT_LINE,
+        REFUSED_MORE_LINE,
     ),
     summary="A URL-typed value the SBOM would state (a download location, a "
     "PURL, an external reference's locator; a dependency's direct URL is "
     "not stated) "
     "holds a user name or password, a query parameter named like a secret, "
-    "an access token's shape (in the text of Pitloom's own provenance too), an "
+    "an access token's shape (in any string of the SBOM: a name, a "
+    "description or a licence text too), an "
     "scp-style address with a password, or a "
     "query nested or encoded too deeply to read, and the run is in the "
     'refuse mode (url-credentials = "refuse" in [tool.pitloom], '
@@ -402,8 +424,10 @@ CREDENTIALS_UNSAFE_REFUSED: Final = Message(
     did="Wrote no SBOM: the command exits 1 (the Action step fails), the "
     "build hook fails the build, and the library raises ValueError carrying "
     "the code; 'embed-wheel --sbom' embeds nothing and leaves the wheel as "
-    "it is, and loom.Run writes no fragment. Nothing is removed or "
-    "rewritten.",
+    "it is, and loom.Run writes no fragment. Of the names of files and "
+    f"directories, named the first {NAMED_MEMBERS}, then counted the rest "
+    "(once those named are accepted or gone, a run names the next). "
+    "Nothing is removed or rewritten.",
     effect="not-written",
     actor="user",
     advice="Tell the user which value, as the line shows it, and where it "

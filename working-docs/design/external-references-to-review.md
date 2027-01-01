@@ -9,7 +9,7 @@ SPDX-License-Identifier: CC0-1.0
 # External work to review
 
 See also: [roadmap.md](roadmap.md),
-[provenance-enrichment-vocabulary.md](provenance-enrichment-vocabulary.md),
+[provenance-enrichment-vocabulary.md](../archive/provenance-enrichment-vocabulary.md),
 [g7-ai-sbom-coverage.md](g7-ai-sbom-coverage.md),
 [g7-honesty-and-non-recordable.md](g7-honesty-and-non-recordable.md).
 
@@ -50,7 +50,7 @@ until a finding turns it into work.
   absent; whether the draft's JSON Schema is stable enough to emit (only JSON
   has content; JADN, YAML and XML are placeholders). Check whether the record
   should be an output of `loom` or only of the `loom.run` SDK.
-- Feeds: [provenance-enrichment-vocabulary.md](provenance-enrichment-vocabulary.md).
+- Feeds: [provenance-enrichment-vocabulary.md](../archive/provenance-enrichment-vocabulary.md).
 
 ## ETSI data quality metrics (Data Solutions, DATA)
 

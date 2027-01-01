@@ -24,14 +24,24 @@ __all__ = ["BesideLicences"]
 class BesideLicences:
     """The licences a second source states, one at least the first does not."""
 
-    #: Each licence text of the source, in its order.
-    texts: tuple[str, ...]
+    #: Each licence text of the source, in its order, with the claim of the
+    #: source for it, which has no value.
+    stated: tuple[tuple[str, Claim], ...]
     #: Those of :attr:`texts` that the first source does not state.
     differing: tuple[str, ...]
-    #: The claim of the source, with no value.
-    claim: Claim
     #: The source, as :data:`SEVERAL_LICENCES_COMMENT` names it.
     lister: str
+
+    @property
+    def texts(self) -> tuple[str, ...]:
+        """Each licence text of the source, in its order."""
+        return tuple(text for text, _ in self.stated)
+
+    @property
+    def differing_claims(self) -> tuple[tuple[str, Claim], ...]:
+        """Each of :attr:`differing` with its claim."""
+        own = dict(self.stated)
+        return tuple((text, own[text]) for text in self.differing)
 
     @property
     def comment(self) -> str | None:

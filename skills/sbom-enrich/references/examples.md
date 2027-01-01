@@ -174,7 +174,7 @@ name and version in `Tool`:
 The base's `hasDeclaredLicense` to `apache-2.0` stays: it is what the model's
 own card states.
 
-On the project's main package or a dependency, Pitloom may already have a
+On the project's main package, a dependency or a local model, Pitloom may already have a
 `hasConcludedLicense` of its own. A confirmed fragment that concludes another
 licence replaces it, with `INFO: Merge: ELEMENT=<spdx-id>: licence concluded
 by Pitloom replaced by a fragment's; kept <kept>, dropped <dropped>
@@ -367,7 +367,7 @@ Read both fragments -- `model.enrich.spdx3.json` from step 1 and
 `fragments/agent-enrichment.spdx3.json` from step 2 -- with the SPDX 3
 JSON-LD deserialiser `merge_fragments()` itself uses, as `../SKILL.md`'s
 step 7 describes: run the one-line snippet in `pre-merge-check.md` (with the
-interpreter Pitloom is installed in; `uvx --from "pitloom>=0.26.0" python` for
+interpreter Pitloom is installed in; `uvx --from "pitloom>=0.26.1" python` for
 a `uvx` run) on those two files. Exit 0 is a pass.
 
 Do not run `loom fragment validate` on a fragment: it names the base
@@ -432,7 +432,7 @@ agent-inferred ones their `comment`.
 Use the `sbom-validate` skill on `sbom.spdx3.json` -- this catches
 SPDX-shape/SHACL problems (e.g. a missing required property or the wrong
 relationship type) that plain JSON-syntax validity would miss. Minimal fallback:
-`pip install "pitloom[validate]>=0.26.0"` then
+`pip install "pitloom[validate]>=0.26.1"` then
 `loom fragment validate sbom.spdx3.json`.
 
 ## 7. Report back to the user

@@ -7,12 +7,14 @@
 :mod:`pitloom.extract.project.sdist` reads (``PKG-INFO``, the config) and
 the project's licence sources kept, each up to its cap.
 
-See also: :mod:`pitloom.extract.project.sdist` (the reader) and
+See also: :mod:`pitloom.extract.project.sdist` (the reader),
+:mod:`pitloom.extract.project._sdist_tar` (a tar archive's headers) and
 :mod:`pitloom.core.archive_member_names` (member names).
 """
 
 from __future__ import annotations
 
+import errno
 import functools
 import logging
 import posixpath
@@ -24,17 +26,25 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import IO, Final, NamedTuple
 
-from pitloom.core.archive_member_names import file_members
+from pitloom.core.archive_member_names import file_members, zip_infos
+from pitloom.core.bounded_zip import BoundedZipFile
 from pitloom.core.file_hash import DigestHasher, FileDigests, digest_fields
+from pitloom.core.internal_error import reraise_internal
 from pitloom.core.lfs_pointer import say_license_pointer
+from pitloom.core.path_confine import OutsideRootError, UnreadLinkError
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.project import ProjectFile
-from pitloom.core.wheel_dist_info import HeaderBlockOverCap, read_header_block
+from pitloom.core.wheel_dist_info import (
+    MEMBER_READ_ERRORS,
+    HeaderBlockOverCap,
+    read_header_block,
+)
 from pitloom.extract._license_detect import (
     LICENSE_FILE_CAP,
     license_source_names,
     member_file,
 )
+from pitloom.extract._license_file_name import holds_the_licence
 from pitloom.extract._license_link import (
     ArchiveLinks,
     is_zip_link,
@@ -43,13 +53,20 @@ from pitloom.extract._license_link import (
     zip_links,
 )
 from pitloom.extract._license_outcomes import POINTER, PastCap, Unread, over_cap
+from pitloom.extract.project._sdist_tar import CheckedTarFile
+from pitloom.messages import code_of
 from pitloom.messages.files import (
     SBOM_USE,
     Cap,
     file_unreadable_os_error,
+    licence_cap_outcome,
     warn_archive_member_over_cap,
 )
-from pitloom.messages.wheels import warn_shared_paths
+from pitloom.messages.wheels import (
+    refuse_unreadable_sdist,
+    warn_sdist_no_end,
+    warn_shared_paths,
+)
 
 log = logging.getLogger(__name__)
 
@@ -68,6 +85,19 @@ CONFIG_MEMBER_MAX_BYTES = 1024 * 1024
 CONFIG_MEMBER_CAP = Cap(CONFIG_MEMBER_MAX_BYTES, "byte", "config-member")
 
 _CHUNK_BYTES = 8192
+
+#: What a damaged archive raises, but for an :class:`OSError` without an
+#: ``errno``: a tar header's field that is no number, where one is due, is a
+#: ``ValueError``; the size or the count of headers it states, past what
+#: Python can hold, is one of the last three.
+_DAMAGED: Final[tuple[type[Exception], ...]] = (
+    *MEMBER_READ_ERRORS,
+    tarfile.TarError,
+    ValueError,
+    OverflowError,
+    MemoryError,
+    RecursionError,
+)
 
 #: The links of an archive that has none to name.
 _NO_LINKS: Final = ArchiveLinks(MappingProxyType({}), frozenset())
@@ -148,29 +178,41 @@ _Entry = tuple[str, _Opener]
 
 
 @contextmanager
-def _refused(sdist_path: str | Path) -> Iterator[None]:
-    """Say an :class:`OSError` the system raised in the block, which only
-    reads the archive *sdist_path*, as a refusal of it.
+def _refused(sdist_path: str | Path, member: str | None = None) -> Iterator[None]:
+    """Say an error raised in the block, which only reads the archive
+    *sdist_path* (its *member*, if given), as a refusal of it.
 
     Raises:
         pitloom.messages.CodedOSError: The system refuses to open or read it
             (``file-unreadable``).
+        pitloom.messages.CodedValueError: It is damaged, or of another format
+            (``sdist-unreadable``).
     """
     try:
         yield
+    except (UnreadLinkError, OutsideRootError):
+        raise  # where a link leads, for the caller to say
+    except _DAMAGED as exc:
+        reraise_internal(exc)
+        if code_of(exc) is not None:
+            raise  # a refusal already, with its own line
+        raise refuse_unreadable_sdist(sdist_path, exc, member) from exc
     except OSError as exc:
-        # No errno: a damaged archive (gzip.BadGzipFile), not the system.
-        if exc.errno is None or is_missing_errno(exc):
+        # A damaged archive, not the system: no errno (gzip.BadGzipFile), or
+        # a seek to an offset no file has, which a ZIP directory states.
+        if exc.errno in (None, errno.EINVAL):
+            raise refuse_unreadable_sdist(sdist_path, exc, member) from exc
+        if is_missing_errno(exc):
             raise
         raise file_unreadable_os_error(exc, file=sdist_path, use=SBOM_USE) from exc
 
 
 def _read_member(
-    open_member: _Opener, keep: _Keep | None, archive: str | Path
+    open_member: _Opener, keep: _Keep | None, archive: str | Path, name: str
 ) -> tuple[bytes | Cap | None, FileDigests] | None:
-    """Hash the member of *archive* in chunks; with *keep*, return what it
+    """Hash the member *name* of *archive* in chunks; with *keep*, return what it
     reads too. ``None`` for one *open_member* does not open."""
-    with _refused(archive):
+    with _refused(archive, name):
         stream = open_member()
         if stream is None:
             return None
@@ -260,12 +302,15 @@ def _keep_licence(
     the cap, warned about, or a Git LFS pointer, said."""
     for name in kept_as:
         basename = name.rsplit("/", 1)[-1]
+        is_open = holds_the_licence(basename)
         if isinstance(content, Cap):
-            warn_archive_member_over_cap(log, content, archive, name)
+            outcome = licence_cap_outcome(is_open)
+            warn_archive_member_over_cap(log, content, archive, name, outcome)
             members.unread[basename] = over_cap(content)
         elif digest.lfs_pointer is not None:
             shown = f"{Path(archive).name}:{basename}"
-            say_license_pointer(shown, once=f"{archive}:{name}", shipped=True)
+            key = f"{archive}:{name}"
+            say_license_pointer(shown, once=key, shipped=True, licence_open=is_open)
             members.unread[basename] = POINTER
         else:
             members.licence[basename] = content
@@ -320,7 +365,7 @@ def _scan(
             continue
         kept_as = sources.get(name, [])
         keep = _keep_for(basename) if wanted or kept_as else None
-        read = _read_member(open_member, keep, archive)
+        read = _read_member(open_member, keep, archive, name)
         if read is None:
             continue
         content, digest = read
@@ -345,7 +390,8 @@ def _linked_licences(
 ) -> tuple[dict[str, list[str]], dict[str, Unread]]:
     """The members of *archive* that are read for those of *names*, its licence
     sources, that are among its *links*, each with those links (none for a
-    directory); and those that lead to no member, said, with why
+    directory); and those that lead to no member, said, with why: outside, where the
+    link leaves the project directory
     (:func:`~pitloom.extract._license_link.say_unread`)."""
     found: dict[str, list[str]] = {}
     failed: dict[str, Unread] = {}
@@ -353,10 +399,14 @@ def _linked_licences(
         if name not in links.links:
             continue
         try:
-            member = links.follow(name, files)
-        except OSError as failure:
+            with _refused(archive, name):
+                top = name.partition("/")[0]
+                member = links._replace(top=top).follow(name, files)
+        except (UnreadLinkError, OutsideRootError) as failure:
             shown = member_file(name.split("/", 1)[1], Path(archive).name)
-            failed[name] = say_unread(failure, shown, f"{archive}:{name}")
+            is_open = holds_the_licence(name)
+            key = f"{archive}:{name}"
+            failed[name] = say_unread(failure, shown, key, licence_open=is_open)
             continue
         if member is not None:
             found.setdefault(member, []).append(name)
@@ -364,9 +414,11 @@ def _linked_licences(
 
 
 def _tar_entries(
-    tf: tarfile.TarFile, logger: logging.Logger | None, archive_name: str
+    tf: CheckedTarFile, logger: logging.Logger | None, archive_name: str
 ) -> Iterator[_Entry]:
     files = ((m.name, m.size, m) for m in tf.getmembers() if m.isfile())
+    if logger is not None and not tf.has_end:
+        warn_sdist_no_end(logger, archive_name)
     for name, member in file_members(files, archive_name, logger, dot_prefix_ok=True):
         yield name, functools.partial(tf.extractfile, member)
 
@@ -374,7 +426,7 @@ def _tar_entries(
 def _zip_entries(
     zf: zipfile.ZipFile, logger: logging.Logger | None, archive_name: str
 ) -> Iterator[_Entry]:
-    infos = (info for info in zf.infolist() if not is_zip_link(info))
+    infos = [i for i in zip_infos(zf, archive_name) if not is_zip_link(i)]
     files = ((info.orig_filename, info.file_size, info) for info in infos)
     for name, info in file_members(files, archive_name, logger):
         yield name, functools.partial(zf.open, info)
@@ -390,13 +442,15 @@ def _opened(
     Raises:
         pitloom.messages.CodedOSError: The system refuses to open or read it
             (``file-unreadable``).
+        pitloom.messages.CodedValueError: It is damaged, or of another format
+            (``sdist-unreadable``), or it is over a cap (``over-cap``).
     """
-    archive: zipfile.ZipFile | tarfile.TarFile
+    archive: zipfile.ZipFile | CheckedTarFile
     with _refused(sdist_path):
         if sdist_path.name.lower().endswith(".zip"):
-            archive = zipfile.ZipFile(sdist_path, "r")
+            archive = BoundedZipFile(sdist_path, "r")
         else:
-            archive = tarfile.open(sdist_path, "r:*")
+            archive = CheckedTarFile.open(sdist_path, "r:*")
     with archive:
         with _refused(sdist_path):
             if isinstance(archive, zipfile.ZipFile):
@@ -432,11 +486,12 @@ def read_named_member(sdist_path: Path, file: str) -> bytes | Unread | None:
         member = next(iter(linked), name)
         opener = entries.get(member, lambda: None)
         keep = functools.partial(_read_capped, cap=LICENSE_FILE_CAP)
-        read = _read_member(opener, keep, sdist_path)
+        read = _read_member(opener, keep, sdist_path, member)
     if read is None:
         return None
     content, _ = read
     if isinstance(content, Cap):
-        warn_archive_member_over_cap(log, content, str(sdist_path), name)
+        outcome = licence_cap_outcome(holds_the_licence(name))
+        warn_archive_member_over_cap(log, content, str(sdist_path), name, outcome)
         return over_cap(content)
     return content

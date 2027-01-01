@@ -11,17 +11,29 @@ setuptools (``Distribution.parse_config_files``, 84.0.0) and pbr read
 build, so Pitloom reads it the same way and fails too, naming the section,
 the key and the ``%%`` escape. ``$`` is not special.
 
-See also: :mod:`pitloom.extract.project.setuptools_cfg`.
+A value that its references make longer than any metadata is held as one the
+file does not state (:func:`say_overlong`).
+
+See also: :mod:`pitloom.extract.project.setuptools_cfg`,
+:mod:`pitloom.core.setup_cfg_length`.
 """
 
 from __future__ import annotations
 
 import configparser
+import logging
 import re
 from pathlib import Path
+from typing import Final
 
+from pitloom.core.discovery_limit import first_in_run
+from pitloom.core.setup_cfg_length import SetupCfgParser
 from pitloom.logging_config import loggable, one_line
+from pitloom.messages.files import Cap, warn_over_cap
 
+log = logging.getLogger(__name__)
+
+_DEFAULT: Final = configparser.DEFAULTSECT
 #: What every interpolation error says, and the fix for a stray '%' only: a
 #: missing key or a reference cycle is not mended by '%%'.
 _FAILS_TOO = "setuptools fails on it too"
@@ -85,7 +97,7 @@ def interpolation_problem(
     if cfg is not None and not section_declares_key(
         cfg, section, cfg.optionxform(exc.option)
     ):
-        section = configparser.DEFAULTSECT
+        section = _DEFAULT
     fix = ""
     quote = _may_quote(cfg, exc)
     if isinstance(exc, configparser.InterpolationMissingOptionError):
@@ -101,3 +113,20 @@ def interpolation_problem(
         fix = _PERCENT_FIX
     where = loggable(f"[{section}] {exc.option}")
     return f"{where}: {one_line(reason)}; {_FAILS_TOO}{fix}"
+
+
+def say_overlong(cfg: SetupCfgParser, where: str) -> None:
+    """Say in one ``over-cap`` ``WARNING:`` per run, file and cap which values read
+    from *cfg*, the ``setup.cfg`` *where*, were over it, each in the section it
+    was read for: the same key of ``[DEFAULT]`` may be read for another."""
+    over: dict[Cap, list[str]] = {}
+    for (section, key), cap in cfg.overlong.items():
+        # An extra is kept as written.
+        own = section_declares_key(cfg, section, cfg.optionxform(key))
+        place = f"[{section}] {key}" + ("" if own else f" (of [{_DEFAULT}])")
+        over.setdefault(cap, []).append(place)
+    for cap, places in over.items():
+        more = f" and {len(places) - 1} more" if len(places) > 1 else ""
+        outcome = f"{loggable(places[0])}{more} held as not stated"
+        if first_in_run(cap, where, outcome):
+            warn_over_cap(log, cap, where, outcome)

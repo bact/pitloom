@@ -22,6 +22,7 @@ from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMe
 from pitloom.core.canonical_json import canonical_json
 from pitloom.core.claim.technique_names import TECHNIQUE_LABEL_SUMMARY
 from pitloom.core.claim_entry import record_claim
+from pitloom.core.masked_cut import masked_start
 from pitloom.core.model_keys import (
     LABEL_PROPERTY,
     MODEL_FORMAT_VERSION_KEY,
@@ -83,10 +84,11 @@ _PROPERTY_FIELDS = {
 
 
 def _shown(label: str) -> str:
-    """*label* cut to :data:`_SHOWN_LABEL_CHARS` characters."""
+    """*label* cut to :data:`_SHOWN_LABEL_CHARS` characters, not inside a
+    credential (:func:`~pitloom.core.masked_cut.masked_start`)."""
     if len(label) <= _SHOWN_LABEL_CHARS:
         return label
-    return label[: _SHOWN_LABEL_CHARS - 3] + "..."
+    return masked_start(label, _SHOWN_LABEL_CHARS - 3) + "..."
 
 
 def _description(labels: tuple[str, ...]) -> str | None:

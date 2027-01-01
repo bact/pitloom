@@ -26,6 +26,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import IO, Any, NamedTuple
 
+from pitloom.core.bounded_zip import BoundedZipFile
 from pitloom.core.claim import REASON_TOOL_INCOMPATIBLE
 from pitloom.core.claim.outcome_names import REASON_SOURCE_MALFORMED
 from pitloom.core.claim_entry import record_claim
@@ -341,5 +342,5 @@ def open_model_zip(path: Path) -> Iterator[zipfile.ZipFile]:
         zipfile.BadZipFile: Not a ZIP archive.
         OSError: The file cannot be read.
     """
-    with open_model_binary(path) as fh, zipfile.ZipFile(fh, "r") as zf:
+    with open_model_binary(path) as fh, BoundedZipFile(fh, "r") as zf:
         yield zf

@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-04
-Last-Modified: 2026-12-30
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -17,10 +17,8 @@ Found in the PR #276 review rounds (R8), outside that PR's scope. All in
 
 - *(done 2026-12-30)* A non-UTF-8 `attr:` module without a coding line gives no
   version, as setuptools (which fails to parse it) has none; no crash.
-- **`file:` paths are not confined to the project.** setuptools refuses a
-  path outside the project root (`_assert_local`); Pitloom reads `../x`.
-  Only `License ::` lines of such a file reach the SBOM, and sdists never
-  resolve `file:`. Decide: refuse with one `WARNING:` as setuptools does.
+- *(done)* a `file:` path outside the project is refused with a `WARNING:`
+  (run 2027-01-01); the file list is then not read, with warnings of its own.
 - **setuptools' own `SetuptoolsWarning` lines reach stderr untagged**
   during file discovery (`core/_models_wheel_setuptools.py` drives
   `setuptools.config`). Capture them and re-emit as one `WARNING:` each,
@@ -29,16 +27,11 @@ Found in the PR #276 review rounds (R8), outside that PR's scope. All in
   Kept on purpose (an existing path that cannot be read is a real failure,
   not absence). Revisit only if it proves noisy.
 - **Found in R10 (compared with setuptools 84 on 56 projects):**
-  - a `version` file with a BOM: `setup.cfg` records `"\ufeff1.2.3"`, the
-    pyproject path ends the run with `ERROR:` (invalid PEP 440); one policy
-    for both (e.g. `utf-8-sig`);
-  - an invalid single-line version file (`1.2.3 # rel`) is recorded
-    unchecked on the `setup.cfg` path, refused on the pyproject path;
-  - `description = file: X` is not resolved (records `file: X`);
-  - pyproject `dynamic = ["version"]` without `tool.setuptools.dynamic`
-    does not fall back to `setup.cfg [metadata] version` as a real build
-    does; dynamic `classifiers`/`readme` `{file = ...}` are not read (a
-    licence classifier file is lost);
+  - *(done 2026-12-30)* a `version` file with a BOM or a comment gives no
+    version, on both paths; `description = file: X` is read; a dynamic field
+    falls back to `setup.cfg` as in a build;
+  - dynamic `classifiers`/`readme` `{file = ...}` are not read (a licence
+    classifier file is lost): in the known bugs too;
   - *(done 2026-12-30)* `attr:` gaps: `package_dir` other than `src`, tuple
     versions, a constant inside a `def`. What is left is in
     [known bugs](known-bugs/setup-files.md);

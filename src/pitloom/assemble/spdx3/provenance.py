@@ -135,6 +135,11 @@ def build_json_annotation(
     )
 
 
+def _shown(text: str) -> str:
+    """*text* as a statement writes it: display-escaped."""
+    return escape_display_controls(escape_lone_surrogates(text))
+
+
 def build_unification_annotation(
     subject_spdx_id: str,
     criterion: str,
@@ -146,7 +151,8 @@ def build_unification_annotation(
     """Return an Annotation recording why fragment elements were unified (A1).
 
     The statement's key ``fragment`` holds the sorted list *fragments*: a
-    statement key is singular even when it holds a list.
+    statement key is singular even when it holds a list. Each id and
+    fragment is display-escaped, as a conflict record's strings are.
     """
     statement = {
         "schema": UNIFICATION_SCHEMA_URL,
@@ -155,8 +161,8 @@ def build_unification_annotation(
         # Canonical: RFC 8785 (JCS) canonicalizes JSON *object* member
         # order but not *array* order, so these sorts are load-bearing
         # for output determinism, not redundant with canonical_json().
-        "unified": sorted(unified_ids),
-        "fragment": sorted(fragments),
+        "unified": sorted(map(_shown, unified_ids)),
+        "fragment": sorted(map(_shown, fragments)),
     }
     return build_json_annotation(
         subject_spdx_id, canonical_json(statement), creation_info, annotation_spdx_id
@@ -201,7 +207,7 @@ def build_enrichment_annotation(
     first: dict[str, str] = {}
     records: list[tuple[str, Any]] = []
     for field, entry in added.items():
-        shown = escape_display_controls(escape_lone_surrogates(field))
+        shown = _shown(field)
         key = first.setdefault(shown, field)
         records.append((key, claim_entry_record(field, entry)))
     statement = {

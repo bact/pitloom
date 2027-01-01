@@ -272,9 +272,12 @@ def _tag_text(tag: object) -> str:
 def _parse_pt2_tags(tags_raw: str) -> tuple[str, list[object] | None]:
     """``(property text, list)`` of an ``extra/tags`` file: a JSON array is
     its elements' :func:`_tag_text` comma-joined, and the list itself;
-    anything else is its raw text and ``None``."""
+    anything else is its raw text and ``None``, with one ``WARNING:`` when it
+    is no JSON or is nested too deeply to be read or written."""
     try:
         tags = json.loads(tags_raw)
+        if isinstance(tags, list):
+            return ", ".join(_tag_text(t) for t in tags), tags
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
         emit(
@@ -285,9 +288,6 @@ def _parse_pt2_tags(tags_raw: str) -> tuple[str, list[object] | None]:
             error=one_line(parser_limit(exc) or exc),
             fields=("properties.tags (kept as raw string)",),
         )
-        return tags_raw, None
-    if isinstance(tags, list):
-        return ", ".join(_tag_text(t) for t in tags), tags
     return tags_raw, None
 
 

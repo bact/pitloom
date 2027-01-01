@@ -29,9 +29,8 @@ from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_keys import ENRICHED_DATASET_PREFIX
 from pitloom.core.provenance import unescape_provenance_value
 from pitloom.core.unkept_params import undo_escapes
-from pitloom.core.url_masking import without_url_spaces
+from pitloom.core.url_masking import without_separator_spaces, without_url_spaces
 from pitloom.export._spdx3_credentials._fields import (
-    COPIED_SCHEMA_PREFIXES,
     COPYING_SCHEMA_PREFIXES,
     IDENTIFIER_READING,
     KEY_READING,
@@ -45,9 +44,8 @@ from pitloom.export._spdx3_credentials._fields import (
     KeyPath,
     Reading,
     claim_text_reading,
-    with_tokens,
 )
-from pitloom.export._spdx3_credentials._hit import read_hit
+from pitloom.export._spdx3_credentials._hit import bare_token, read_hit
 from pitloom.export._spdx3_credentials._places import At, Paths, json_nodes, url_forms
 
 if TYPE_CHECKING:
@@ -185,14 +183,11 @@ def _read_values(
     (:func:`_string_parts`) and the name in each key ``dataset.<name>`` of
     its ``field`` map; with *every_string*, each other key too, and a URL or
     a token anywhere in one, which reading the statement as one value would
-    find. Without it, an access token is told in each but copied text
-    (:attr:`~pitloom.export._spdx3_credentials._fields.KeyPath.copied`, and
-    all of the metadata of a model). What a repeated key hides (*hidden*;
+    find. What a repeated key hides (*hidden*;
     Pitloom writes none) is read so in any SBOM, at the statement: no pointer
     names it."""
     schema = data["schema"]
-    own = not every_string and not schema.startswith(COPIED_SCHEMA_PREFIXES)
-    yield from _key_values(data, at, "", every_string, own)
+    yield from _key_values(data, at, "", every_string)
     paths = Paths(at, used=not every_string)
     for top in sorted(data):
         for place, node in json_nodes(data[top], At(at, top)):
@@ -200,7 +195,9 @@ def _read_values(
                 reading = (
                     IDENTIFIER_READING
                     if every_string
-                    else _string_reading(place, paths, node, schema, own)
+                    else _text_reading(
+                        paths.of(place), paths.is_value_key, node, schema
+                    )
                 )
                 parts = _string_parts(place, node, top, schema)
                 yield from ((part, one, reading, ()) for part, one in parts)
@@ -208,19 +205,9 @@ def _read_values(
             paths.add(place, node)
             if isinstance(node, dict):
                 named = top if place.parent is at else ""
-                yield from _key_values(node, place, named, every_string, own)
+                yield from _key_values(node, place, named, every_string)
     for value in hidden:
         yield from _hidden_values(value, at)
-
-
-def _string_reading(
-    place: At, paths: Paths, text: str, schema: str, own: bool
-) -> Reading:
-    """:func:`_text_reading` of the string at *place*, with an access token
-    told too in a string of an *own* statement that is no copy."""
-    path = paths.of(place)
-    reading = _text_reading(path, paths.is_value_key, text, schema)
-    return with_tokens(reading) if own and not path.copied else reading
 
 
 def _text_reading(
@@ -233,7 +220,7 @@ def _text_reading(
     :func:`~pitloom.export._spdx3_credentials._fields.is_value_key`). A
     conflict record is prose throughout: each URL in it is masked before it
     is written. So is what a claim holds of a field whose value is prose
-    (:data:`FREE_TEXT_RECORD_FIELDS`: a licence's text), but an expression
+    (:data:`FREE_TEXT_RECORD_FIELDS`: a licence's text), but a licence of one line
     (:func:`~pitloom.export._spdx3_credentials._fields.claim_text_reading`)."""
     if path.prose:
         return claim_text_reading(path.prose, text)
@@ -251,7 +238,7 @@ def _unread_values(statement: str, at: At) -> Iterator[Value]:
     only where it holds a stronger credential than its parts show, so one
     URL is one finding. Each distinct text is read once."""
     # A URL parser deletes a tab, CR or LF, which would split the URL here.
-    statement = without_url_spaces(statement)
+    statement = without_url_spaces(without_separator_spaces(statement))
     strengths: dict[str, int] = {}
 
     def strength(text: str) -> int:
@@ -332,23 +319,23 @@ def _strength(text: str, reading: Reading) -> int:
 
 
 def _key_values(
-    node: dict[str, Any], at: At, top: str, every_string: bool, own: bool = False
+    node: dict[str, Any], at: At, top: str, every_string: bool
 ) -> Iterator[Value]:
     """What is read of the keys of the object *node* at *at*, its key *top*
-    of the statement (``""``: deeper, or the statement itself); *own*: of a
-    statement that is no copy, an access token too, at the object: the
-    pointer of the key would show the text around it."""
+    of the statement (``""``: deeper, or the statement itself): first, but
+    with *every_string*, an access token, at the object, as the pointer of the
+    key would show the text around it."""
     for key in sorted(node):
-        if top == "field" and key.startswith(ENRICHED_DATASET_PREFIX):
-            name = key.removeprefix(ENRICHED_DATASET_PREFIX)
+        dataset = top == "field" and key.startswith(ENRICHED_DATASET_PREFIX)
+        name = key.removeprefix(ENRICHED_DATASET_PREFIX) if dataset else key
+        if not every_string:
+            yield at, name, TOKEN_READING, ()
+        if dataset:
             reading = IDENTIFIER_READING if every_string else NOTE_READING
             yield At(at, key), name, reading, url_forms(name)
         else:
             reading = KEY_READING if every_string else TEXT_READING
-            name = key
             yield At(at, key), key, reading, ()
-        if own:
-            yield at, name, TOKEN_READING, ()
 
 
 def _string_parts(at: At, text: str, top: str, schema: str) -> list[tuple[At, str]]:
@@ -358,21 +345,22 @@ def _string_parts(at: At, text: str, top: str, schema: str) -> list[tuple[At, st
     the rest of its segments; else *text*."""
     if schema == FIELDS_SCHEMA and top == SOURCE_OUTCOME_KEY:
         values = outcome_values(text)
-        rest = _unread_segments(text, values)
+        rest = unread_segments(text, values)
         return [*keyed(at, values), *((at, one) for one in rest)]
     return [(at, text)]
 
 
-def _unread_segments(text: str, values: list[tuple[str, str]]) -> list[str]:
+def unread_segments(text: str, values: list[tuple[str, str]]) -> list[str]:
     """What *values*, those read of the source outcome string *text*, do not
     state of its segments: the value of a key no outcome has or of one given
-    twice, and a key that is no word; each apart, so the line of one shows
+    twice, and a key that is no word or holds an
+    access token; each apart, so the line of one shows
     nothing of the other."""
     read = {value for _, value in values}
     rest = []
     for part in text.split(NOTE_SEPARATOR):
         key, _, value = part.partition(": ")
-        if not key.isalpha():
+        if not key.isalpha() or bare_token(key):
             rest.append(key)
         if not {value, unescape_provenance_value(value)} & read:
             rest.append(value)

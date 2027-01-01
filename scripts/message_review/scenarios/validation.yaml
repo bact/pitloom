@@ -262,7 +262,7 @@
 
 - id: validate-no-tool
   problem: The validator is not installed.
-  docs: [fragments.md#validate-fragments, message-codes-models.md#library-missing]
+  docs: [fragments.md#validate-fragments, message-codes-libraries.md#library-missing]
   stand_in: {missing: spdx3_validate}
   input:
     fragments:

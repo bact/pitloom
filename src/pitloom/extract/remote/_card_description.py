@@ -24,6 +24,7 @@ import re
 from typing import NamedTuple
 
 from pitloom.core.frontmatter import split_frontmatter
+from pitloom.core.masked_cut import masked_start
 
 __all__ = [
     "MAX_DESCRIPTION_CHARS",
@@ -106,15 +107,16 @@ class CardParagraph(NamedTuple):
 def card_paragraph(card_text: str) -> CardParagraph | None:
     """The first prose paragraph of *card_text* (a whole card, front
     matter included), its lines joined by a space and cut to
-    :data:`MAX_DESCRIPTION_CHARS`, with whether it was cut; ``None`` when
-    there is none."""
+    :data:`MAX_DESCRIPTION_CHARS` (not cut inside a credential:
+    :func:`~pitloom.core.masked_cut.masked_start`), with whether it was cut;
+    ``None`` when there is none."""
     split = split_frontmatter(card_text)
     lines = [] if split is None else split[1].splitlines()
     for paragraph in _paragraphs(lines):
         if _is_prose(paragraph):
             whole = " ".join(paragraph)
-            kept = whole[:MAX_DESCRIPTION_CHARS]
-            return CardParagraph(kept, len(whole) > len(kept))
+            kept = masked_start(whole, MAX_DESCRIPTION_CHARS)
+            return CardParagraph(kept, len(whole) > MAX_DESCRIPTION_CHARS)
     return None
 
 

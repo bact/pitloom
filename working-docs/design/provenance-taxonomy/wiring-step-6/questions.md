@@ -222,7 +222,7 @@ this session reads it as the class of `outside-project`.
 Facts ([failures-and-limits.md](failures-and-limits.md)): besides the
 30-second limit (`hub_timeout`, ruled), a Hub file has a 120-second
 download limit; a file a fixed cap by kind (JSON 16 MiB, card 1 MiB,
-licence file 256 KiB) under the flag cap `--max-download-bytes`; at
+licence file 1 MiB) under the flag cap `--max-download-bytes`; at
 most 20 datasets are looked up; at most 1000 are read from a card; a
 description is cut at 500 characters. None has a setting name.
 

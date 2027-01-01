@@ -23,16 +23,16 @@ from pitloom.extract import _license_detect
 from pitloom.extract._license_detect import (
     _license_from_citation_cff,
     _license_from_codemeta_json,
-    _looks_like_spdx_license_expression,
     collect_license_candidates,
     find_license_files,
 )
+from pitloom.extract._license_written_id import looks_like_license_expression
 
 
 def test_looks_like_spdx_license_expression_newlines_and_length() -> None:
-    """_looks_like_spdx_license_expression rejects newlines and long strings."""
-    assert not _looks_like_spdx_license_expression("MIT OR\nApache-2.0")
-    assert not _looks_like_spdx_license_expression("MIT OR " + ("Apache-2.0 " * 30))
+    """looks_like_license_expression rejects newlines and long strings."""
+    assert not looks_like_license_expression("MIT OR\nApache-2.0")
+    assert not looks_like_license_expression("MIT OR " + ("Apache-2.0 " * 30))
 
 
 def test_find_license_files_oserror(tmp_path: Path) -> None:

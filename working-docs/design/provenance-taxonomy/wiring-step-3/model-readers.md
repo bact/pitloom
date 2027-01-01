@@ -29,7 +29,7 @@ and PR 3.2 (all but X1 and X2) built, output-neutral, on the branch
 `model-reader-claims-rest`, not merged: the HDF5, Keras, NumPy, PyTorch,
 PT2, fastText and CRFsuite readers do the same, and the sweep has a
 reader of every entry (what was built, what was deferred and the proof:
-[pull-requests-built.md](pull-requests-built.md)); merged
+[pull-requests-built.md](../../../implementation/provenance-taxonomy/wiring-step-3/pull-requests-built.md)); merged
 since as PR 706. PR 3.3, the output change, merged as #717 (what
 changed, the sweep, what was left: [output-change.md](output-change.md));
 PR 3.4 (limits and failures) merged as #728; PR 3.5 (the type of a model
@@ -113,7 +113,7 @@ entries in the corpus at PR 3.3 (297 less 26), the golden file 251
 strings; no `ai_typeOfModel` on the 5 ONNX elements and the 4 NumPy
 elements at PR 3.5 (the 4 NumPy: ruled 2026-12-09, not measured by the
 run that gave the 5; both measured by PR 3.5's sweep,
-[pull-requests-built.md](pull-requests-built.md#built-pr-35-2026-12-09)).
+[pull-requests-built.md](../../../implementation/provenance-taxonomy/wiring-step-3/pull-requests-built.md#built-pr-35-2026-12-09)).
 
 ## Against the first measurement
 

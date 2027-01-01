@@ -31,10 +31,11 @@ from pitloom.core.license_text_ref import is_plain_text
 from pitloom.core.stated_licence import LicenceFilesTried, StatedLicence
 from pitloom.extract._license_claims import NAMING_REASONS
 from pitloom.extract._license_classify import is_weak_licence
-from pitloom.extract._license_outcomes import POINTER, tried_files
+from pitloom.extract._license_outcomes import POINTER, Unread, over_cap, tried_files
 from pitloom.extract._license_root_files import NOTHING_HELD, Outcome
 from pitloom.extract._license_root_read import RootRead, same_words
 from pitloom.extract._license_statement import MATCHED, NO_MATCH, NOT_READ
+from pitloom.extract._license_text_length import MATCH_CAPS
 from pitloom.extract._license_words import names_a_licence
 from pitloom.log_masking import masked_text
 
@@ -58,12 +59,19 @@ def _reason(read: RootRead) -> str:
     return cm.NO_CLAIM_NAMES_NO_LICENSE
 
 
+def _why(read: RootRead) -> Unread:
+    """The outcome of *read*, which gave no claim, and its reason."""
+    if read.over_cap is not None:
+        return over_cap(read.over_cap)
+    return Unread(cm.OUTCOME_INCONCLUSIVE, _reason(read))
+
+
 def file_outcome(
     read: RootRead, held: Outcome = NOTHING_HELD
 ) -> cm.SourceOutcome | None:
     """The record of the licence file *read*, true to what the SBOM *held* of
     its package; ``None`` when it gave a claim, or when it is a dependency's,
-    was read, and is not why no licence is concluded (``held.blocking``)."""
+    was read and matched, and is not why no licence is concluded (``held.blocking``)."""
     found, source = read.statement, read.source
     if source is None or read.declares or same_words(read.text) in held.written:
         return None
@@ -82,11 +90,10 @@ def file_outcome(
             reason=cm.REASON_TOOL_MISSING,
             note=_DATABASE_NOTE,
         )
-    if read.package is not None and read not in held.blocking:
+    is_detail = read.over_cap not in MATCH_CAPS and read not in held.blocking
+    if read.package is not None and is_detail:
         return None
-    return cm.SourceOutcome(
-        source=source, outcome=cm.OUTCOME_INCONCLUSIVE, reason=_reason(read)
-    )
+    return cm.SourceOutcome(source=source, **_why(read)._asdict())
 
 
 def _value_outcomes(
@@ -97,9 +104,7 @@ def _value_outcomes(
     table names is that file's, which is among *files*."""
     words = {same_words(read.text) for read in files}
     return [
-        cm.SourceOutcome(
-            source=read.source, outcome=cm.OUTCOME_INCONCLUSIVE, reason=_reason(read)
-        )
+        cm.SourceOutcome(source=read.source, **_why(read)._asdict())
         for read in passed
         if read.source is not None
         and read.statement.path is None

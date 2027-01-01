@@ -7,9 +7,9 @@
 statement on every surface (owner, 2026-12-21): asserter ``originator``,
 basis ``declared``, whatever kind the file is (a project's file, a file of
 a model's hosting repository, a file beside a local model), never from a
-linked document. ``loom project`` writes the project's ``LICENSE`` so;
-``loom model`` and ``loom enrich`` read no licence file beside a local
-model, so neither writes a licence of another asserter from it.
+linked document. ``loom project`` writes the project's ``LICENSE`` so,
+and ``loom model`` that of a model's folder; ``loom model`` on one file and
+``loom enrich`` read none.
 
 See also: ``tests/core/claim/test_defaults.py`` (the rule, case by case),
 ``tests/assemble/test_licence_writer_claims.py`` (the writers' claims).
@@ -124,10 +124,10 @@ def test_loom_project_writes_its_licence_file_as_the_originators(
 
 @pytest.mark.parametrize(
     "command",
-    [("model", "{dir}"), ("model", "{file}"), ("enrich", "{file}")],
-    ids=["model-folder", "model-file", "enrich"],
+    [("model", "{file}"), ("enrich", "{file}")],
+    ids=["model-file", "enrich"],
 )
-def test_a_licence_file_beside_a_local_model_gives_no_other_asserter(
+def test_a_licence_file_beside_one_named_model_file_is_not_read(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, command: tuple[str, str]
 ) -> None:
     folder = tmp_path / "m"

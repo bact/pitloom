@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-12-26
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -69,7 +69,8 @@ Pitloom SBOM it replaces dropped) and writes the SBOM under
 not a build or analyzed SBOM of this wheel, or whose name or version cannot be
 compared with the wheel's, is kept beside the new one
 (`WARNING:`, `[wheel-sbom-conflict/held]`), and so is one of the same name in
-another format (CycloneDX is stored as `.cdx.json`, SPDX 2 as `.spdx.json`):
+another format (CycloneDX is stored as `.cdx.json`, SPDX 2 as `.spdx.json`) or,
+from another tool, in another spelling (`My-Project` beside `my_project`):
 report it; `verify-wheel` and `validate-wheel` then need `--sbom-filename`.
 A file of the new SBOM's own name that does not say Pitloom made it is
 replaced (the same code): tell the user whose file is gone. Pitloom's wheel SBOMs

@@ -69,8 +69,6 @@ _MODEL_REASON = (
     "steer"
 )
 
-_MODEL_LICENCE_REASON = "a model has no concluded licence and no dependencies"
-
 # (entry point, setting) -> why it cannot act on that setting. Declaring it
 # here is what keeps the missing parameter honest: the guard below fails if
 # such a parameter is ever added anyway, since accepting a setting the callee
@@ -82,14 +80,17 @@ _NOT_APPLICABLE: dict[tuple[str, str], str] = {
     ),
     ("build_model", "content_type_detector"): _MODEL_REASON,
     ("generate_model_sbom", "content_type_detector"): _MODEL_REASON,
-    ("build_model", "licence_settings"): _MODEL_LICENCE_REASON,
-    ("generate_model_sbom", "licence_settings"): _MODEL_LICENCE_REASON,
 }
 
 #: A setting that :func:`build` takes as one value and a generator as the
 #: keywords it is made of.
 _GROUPED = {"licence_settings": ("license_variant", "read_dependency_license_files")}
-_BUILDERS = {"build", "build_deployed"}
+_BUILDERS = {"build", "build_deployed", "build_model"}
+#: The keywords of a group that an entry point cannot act on.
+_NOT_OF_A_GROUP = {
+    # a model has no dependency, whose licence files this reads
+    "generate_model_sbom": {"read_dependency_license_files"},
+}
 
 _CASES = [
     (name, setting)
@@ -112,7 +113,8 @@ def test_entry_point_accepts_every_applicable_setting(
     setting as a keyword parameter."""
     parameters = inspect.signature(_ENTRY_POINTS[entry_point]).parameters
     grouped = _GROUPED.get(setting, ()) if entry_point not in _BUILDERS else ()
-    assert set(grouped or (setting,)) <= set(parameters), (
+    missing = set(grouped or (setting,)) - set(parameters)
+    assert missing == _NOT_OF_A_GROUP.get(entry_point, set()) & {*grouped}, (
         f"{entry_point}() cannot receive {setting!r} from "
         f"PitloomConfig.assemble_options; add the parameter, or declare the "
         f"pair in _NOT_APPLICABLE with a reason"

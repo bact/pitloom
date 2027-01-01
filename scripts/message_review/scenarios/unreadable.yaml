@@ -177,7 +177,7 @@
 
 - id: library-missing
   problem: The library that reads GGUF is not installed.
-  docs: [message-codes-models.md#library-missing, metadata-provenance-source-outcomes.md]
+  docs: [message-codes-libraries.md#library-missing, metadata-provenance-source-outcomes.md]
   stand_in: {missing: gguf}
   input: &small-gguf
     gguf: {model/m.gguf: {general.architecture: llama}}
@@ -198,7 +198,7 @@
 
 - id: library-broken
   problem: The library that reads GGUF fails to import.
-  docs: [message-codes-models.md#library-unusable, metadata-provenance-source-outcomes.md]
+  docs: [message-codes-libraries.md#library-unusable, metadata-provenance-source-outcomes.md]
   stand_in: {broken: gguf}
   input: *small-gguf
   run: model model/m.gguf

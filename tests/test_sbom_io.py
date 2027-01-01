@@ -51,6 +51,8 @@ _ALLOWED = {
     "_sbom_io.py": 2,  # the writers themselves
     # ZipFile.open(info, "w") is a binary archive member, not text mode.
     "_embed_wheel.py": 1,
+    # The signature of such an open().
+    "core/bounded_zip.py": 1,
 }
 
 

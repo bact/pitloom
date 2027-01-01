@@ -14,6 +14,7 @@ from contextlib import contextmanager
 from types import TracebackType
 
 from pitloom.cli.parser import _build_parser, command_frame, command_path
+from pitloom.core.discovery_limit import one_run
 from pitloom.logging_config import (
     apply_debug_override,
     configure_logging,
@@ -72,8 +73,9 @@ def _framed_session() -> Iterator[None]:
     """Run the command line with its error frame open (``loom: `` until the
     subcommand is known), and report a Ctrl-C inside it, so the line carries
     the frame of the command that was running; the ``KeyboardInterrupt``
-    goes on to the caller."""
-    with error_frame(command_frame("")), advice_surface(SURFACE_CLI):
+    goes on to the caller. The command is one run for the time limit on file
+    discovery (:func:`~pitloom.core.discovery_limit.one_run`)."""
+    with error_frame(command_frame("")), advice_surface(SURFACE_CLI), one_run():
         try:
             yield
         except KeyboardInterrupt:

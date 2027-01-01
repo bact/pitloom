@@ -416,7 +416,7 @@ def test_a_license_file_outside_the_project_is_not_read(
     assert metadata.license_name == (None if outside else "Inside terms")
     assert caplog.messages == (
         [
-            f"FILE={name}: could not read for project.license.file;"
+            f"FILE={name}: could not read for license files;"
             " outside the project directory"
         ]
         if outside
@@ -480,7 +480,7 @@ def test_resolve_license_hint_names_the_file_project_relative(
 
 
 @pytest.mark.platform
-def test_the_conflict_line_names_the_path_given(
+def test_the_conflict_line_names_the_file_from_the_project_root(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     pyproject = tmp_path / "pyproject.toml"
@@ -493,5 +493,5 @@ def test_the_conflict_line_names_the_path_given(
         read_pyproject(pyproject)
     ((code, message),) = coded(caplog)
     assert code == "license-conflict"
-    # the path as given, not its name alone
-    assert message.split(": ")[0].endswith(str(pyproject))
+    # as the project's licence rules name it
+    assert message.startswith("FILE=pyproject.toml: ")

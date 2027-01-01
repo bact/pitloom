@@ -18,7 +18,7 @@ design rationale, start here),
 [use-case-catalog.md](use-case-catalog.md),
 [multi-source-conflict.md](multi-source-conflict.md). The scattered
 `method` (extraction-method) vocabulary is *not* covered here -- see
-[working-docs/design/provenance-enrichment-vocabulary.md](../../design/provenance-enrichment-vocabulary.md)
+[working-docs/archive/provenance-enrichment-vocabulary.md](../../archive/provenance-enrichment-vocabulary.md)
 §1 (parked, deferred). Settling roles, their mapping to SPDX relationships
 and the source classes is a prerequisite for systematic licence rules:
 [license-rules.md](../../design/license-rules.md).

@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import os
 import shutil
-import threading
+import sys
 from pathlib import Path
 from unittest import mock
 
@@ -86,31 +86,24 @@ def test_a_checkout_of_exactly_the_cap_is_within_it(
 
 
 @pytest.mark.parametrize("size", [_CAP, _CAP + 1], ids=["at-the-cap", "over"])
-def test_the_watcher_stops_a_call_only_past_the_cap(
+def test_the_watch_stops_a_call_only_past_the_cap(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, size: int
 ) -> None:
-    """Checked while the call runs: the watcher looks a few times."""
+    """Checked while the call runs, and not only once."""
     (tmp_path / "big").write_bytes(b"x" * size)
-    looked = threading.Semaphore(0)
-    killed: list[object] = []
+    looks: list[str] = []
 
     def counted(top: str) -> int:
-        looked.release()
+        looks.append(top)
         return tree_bytes(top)
 
     monkeypatch.setattr(_git_run, "tree_bytes", counted)
     monkeypatch.setattr(_git_run, "_SIZE_POLL_SECONDS", 0.001)
-    monkeypatch.setattr(_git_run, "kill_tree", killed.append)
-    cap, done, proc = SizeCap(str(tmp_path), _CAP), threading.Event(), object()
-    watcher = threading.Thread(
-        target=_git_run._watch_size,  # pylint: disable=protected-access
-        args=(proc, cap, done),
+    cap = SizeCap(str(tmp_path), _CAP)
+    script = [sys.executable, "-c", "import time; time.sleep(1)"]
+    status, _out, _err = _git_run._capture(  # pylint: disable=protected-access
+        script, 60, cap
     )
-    watcher.start()
-    for _look in range(1 if size > _CAP else 3):
-        # pylint: disable-next=consider-using-with
-        assert looked.acquire(timeout=30)
-    done.set()
-    watcher.join(timeout=30)
-    assert not watcher.is_alive()
-    assert cap.exceeded is (size > _CAP) and killed == ([proc] if size > _CAP else [])
+    assert cap.exceeded is (size > _CAP)
+    assert (status is None) is (size > _CAP)
+    assert len(looks) == 1 if size > _CAP else len(looks) > 1

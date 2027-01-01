@@ -392,7 +392,8 @@ def test_each_member_kind_says_its_line(
 
 
 def test_a_second_read_says_nothing(caplog: pytest.LogCaptureFixture) -> None:
-    assert not archive_members([("/abs.py", 1)], _WHEEL, None)
+    many = [("/abs.py", 1)] * (w.NAMED_MEMBERS + 1)
+    assert not archive_members(many, _WHEEL, None)
     assert not caplog.records
 
 

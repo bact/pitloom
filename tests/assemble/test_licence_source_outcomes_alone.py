@@ -75,8 +75,8 @@ def _dependency(
     ("files", "expected"),
     [
         ({"LICENSE": _NEAR}, ["LICENSE near-miss"]),
-        # declared in its own words, so it is a claim
-        ({"LICENSE": _EITHER}, []),
+        # a sentence that names licences declares none
+        ({"LICENSE": _EITHER}, ["LICENSE no-match"]),
         # a file that names no licence does not hide it, and is not why
         ({"LICENSE": _NEAR, "COPYRIGHT": _COPYRIGHT}, ["LICENSE near-miss"]),
         ({"LICENSE": _NEAR, "COPYING": b"See the web site.\n"}, ["LICENSE near-miss"]),
@@ -159,7 +159,7 @@ def test_a_file_that_was_not_read_is_recorded_whatever_pypi_says(
 ) -> None:
     files = {"LICENSE": _NEAR, "COPYING": b"%PDF-1.4\n\x00\xff"}
     found = _dependency(tmp_path, "", files, {"license": "MIT"})
-    assert found[1:] == (["MIT"], ["COPYING format-unsupported"])
+    assert found == (["MIT"], [], ["COPYING format-unsupported"])
 
 
 def test_a_file_that_names_a_licence_beside_own_words_gives_way_to_pypi(

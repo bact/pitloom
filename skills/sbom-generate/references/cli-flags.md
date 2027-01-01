@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-29
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -70,8 +70,8 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
 - `--read-dependency-license-files` / `--no-read-dependency-license-files` --
   also read an installed dependency's licence files beside the SPDX licence
   it states, and compare them (off by default); config key
-  `read-dependency-license-files`. **Opt-in only**: a bundled library's file
-  can leave a dependency with no concluded licence. Neither flag has an
+  `read-dependency-license-files`. **Opt-in only**: a bundled library's file,
+  or one that cannot be read, can leave a dependency with no concluded licence. Neither flag has an
   effect on a model or `enrich` (`WARNING:`).
 - `--scan-model-usage` / `--no-scan-model-usage` -- record which Python
   files reference each discovered AI model file (`hasDataFile`), on a project
@@ -129,7 +129,9 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   failed (`tool-failed`, output over the cap included, or
   `tool-incompatible` for output that is no report,
   `provenance-report-malformed`; a report of no weight
-  signals is `inconclusive`, `no-weight-signals`), and the command goes
+  signals is `inconclusive`, `no-weight-signals`; a scan with no
+  weight fingerprints installed, and no compare run, compared no weights:
+  `inconclusive`, `no-reference`, not `no-match`), and the command goes
   on; so is a kit version not tested
   (`provenance-kit-unsupported`). A finding is recorded of the one file the
   kit loads of a folder (the first it tries: `model.safetensors`, its
@@ -183,8 +185,8 @@ ending `[option-no-effect]` (`WARNING: Options: ...`, or `WARNING: Build:
   code is not run without --allow-build; <settings> ignored, file list may miss
   what it adds [config-unsafe/project-code]`: report it, and ask whether they
   trust the project before running again with the flag. The same for a
-  `[dynamic-field-needs-build]` line that names the flag (a PDM version); one
-  that does not is no reason for it.
+  `[dynamic-field-needs-build]` line that names the flag (a PDM or
+  Hatchling version); one that does not is no reason for it.
 - `--embed` (`wheel`), and `embed-wheel`'s `--sbom FILE`, `--allow-mismatch`,
   `--sbom-basename NAME`, `--verify` and `--validate`:
   [embed-wheel.md](embed-wheel.md).

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -94,7 +94,8 @@ every message the Git route prints.
   ([`url-moved/downgrade`](message-codes-url-moves.md#url-moveddowngrade)):
   the clone could be changed on the way.
 - `git` has 10 minutes for all its calls together and 8 MiB of output (and of
-  error text) per call. Ctrl-C stops `git` and what it started. `git` runs
+  error text) per call. Ctrl-C, or SIGTERM sent to `loom`, stops `git`
+  and what it started and removes the temporary directory. `git` runs
   with only the http(s) transports, git-lfs off (a repository's LFS settings
   could name another host; LFS files are not downloaded) and without
   `GIT_DIR`-style variables of the calling environment, nor those that run
@@ -148,8 +149,9 @@ every message the Git route prints.
   is dropped afterwards (and counted).
 - A symbolic link in the checkout that leads out of it or into its `.git`, and
   every link to a folder, is removed before the project is read (a `WARNING:`
-  counts them), so a host file is never read or hashed. File discovery in a
-  clone stops after 60 seconds (`over-cap` `WARNING:`, file list not read).
+  counts them), so a host file is never read or hashed. File discovery stops
+  after 120 seconds, as in a local project
+  ([the time limit](allow-build.md#the-time-limit-on-file-discovery)).
   Blocks of `fetch_git_project` that overlap each keep their own confinement.
 - A relative `--id-registry` is relative to where you run `loom`, not to the
   checkout.
@@ -207,6 +209,8 @@ externalIdentifier, type swhid: swh:1:rev:<commit>;origin=https://gitlab.example
 - A repository whose commit ids are SHA-256 gets no `swhid`, which holds SHA-1
   ids only; an `INFO:` says so
   ([`git-swhid-unusable`](message-codes-git.md#git-swhid-unusable)).
+- A merge of SBOMs of two commits [keeps one of
+  them](fragments.md#sboms-of-two-commits).
 
 Each value has a [claim](metadata-provenance.md#content-facts-the-claim-form)
 that says which branch or tag it was asked for by:
@@ -274,7 +278,7 @@ Every URL that is changed, refused or not followed is said, never silently:
 | `ERROR:` | `git <command> did not finish within <duration>; stopped [download-timeout]` | the 10-minute limit passed |
 | `WARNING:` | `FILE=<file>: build-time code of the downloaded repository is not run; <settings> ignored [config-unsafe/build-code]` | a cloned project's build settings would run the repository's own code (once per SBOM) |
 | `WARNING:` | `FILE=<entry>: outside the downloaded repository; not read [file-unreadable/outside-repository]`; `; the package gets no hash` before the code when an SBOM of the package is written | a build file list entry, as written, names a path outside the repository (one line per entry) |
-| `WARNING:` | `DIR=<dir>: larger than the 60-second file-discovery cap; file list not read [over-cap]` | file discovery in a clone ran over its time cap |
+| `WARNING:` | `DIR=<dir>: larger than the 120-second file-discovery cap; file list not read [over-cap]` | file discovery ran over its time limit |
 | `WARNING:` | `listed files outside the downloaded repository<count>; not read [file-unreadable/outside-repository]`; `; the package gets no hash` before the code when an SBOM of the package is written | files found outside after discovery (counted, not named) |
 | `WARNING:` | `Build: <url>: --allow-build has no effect for a remote repository ...` | a build flag (from the library, `BuildOptions.allow`) |
 | `ERROR:` | `ERROR: loom <command>: ...` | the run could not finish (the command names itself; any Git `ERROR:` above, and any other) |

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-11
-Last-Modified: 2026-11-11
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -68,9 +68,11 @@ that comparison whenever `main` moves a helper under `tests/`.
 - **A workflow that reads the label must be one of all the workflows that
   gate on it.** `build.yml` had no `labeled` trigger, so the label restored
   the tests but not the Windows and macOS wheel builds. Found by asking "will
-  that be an issue?", not by a check. A matrix expression reading
-  `github.event.pull_request.labels.*.name` works on `synchronize` too, so a
-  push after labelling needs no second label event.
+  that be an issue?", not by a check. The matrix first read
+  `github.event.pull_request.labels.*.name`, which works on `synchronize` too,
+  so a push after labelling needs no second label event. Since #566 a `labels`
+  job reads the labels from the API when it runs: a payload can predate the
+  label.
 
 ## 4. A flake that was a race, and a wrong explanation of it
 

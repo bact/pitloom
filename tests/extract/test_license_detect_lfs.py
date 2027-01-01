@@ -71,8 +71,8 @@ def test_a_pointer_of_the_project_itself_is_a_warning(
     monkeypatch: pytest.MonkeyPatch,
     surface: str,
 ) -> None:
-    """The project directory's and a workspace member's can be pulled; an sdist's
-    was shipped so."""
+    """The project directory's and a workspace member's can be pulled, an
+    sdist's not: each leaves the licence open."""
     sources = Sources(files={"LICENSE": _FILES["pointer"][0]})
     root = write_project(tmp_path / "w" / "packages" / "p", sources)
     if surface == "cli":
@@ -90,7 +90,7 @@ def test_a_pointer_of_the_project_itself_is_a_warning(
             (tmp_path / "w" / "pyproject.toml").write_text(workspace)
         generate_project_sbom(root, offline=True)
     levels = [r.levelname for r in caplog.records if getattr(r, CODE_ATTR, "") == _CODE]
-    assert levels == ["INFO" if surface == "sdist" else "WARNING"]
+    assert levels == ["WARNING"]
 
 
 @pytest.mark.parametrize("stated", _STATED)
@@ -105,6 +105,7 @@ def test_a_project_naming_a_pointer_licence_file_is_read(
         _PYPROJECT.format(_STATED[stated]), encoding="utf-8"
     )
     (tmp_path / "LICENSE").write_bytes(_FILES["pointer"][0])
+    (tmp_path / "demo.py").write_bytes(b"")
     with caplog.at_level(logging.WARNING):
         sbom = generate_project_sbom(tmp_path, offline=True)
     assert [c for c, _ in coded(caplog)] == [_CODE]

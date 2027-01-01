@@ -19,11 +19,11 @@ from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license_claims import conclusion_claims
 from pitloom.extract._license_conclude import Conclusion, Convention, conclude
 from pitloom.extract._license_declared import names_another_licence
+from pitloom.extract._license_gnu_names import is_variant_unread, respelled
 from pitloom.extract._license_root_files import is_own_text
-from pitloom.extract._license_root_read import RootLicence, RootRead
+from pitloom.extract._license_root_read import RootLicence, RootRead, leaving_open
 from pitloom.extract._license_root_variant import variant_beside
 from pitloom.extract._license_statement import LicenseStatement
-from pitloom.extract._license_words import respelled
 
 __all__ = ["conclude_from", "is_unsettled"]
 
@@ -59,6 +59,13 @@ def _is_open(read: RootRead, stated: Sequence[RootRead]) -> bool:
     return None not in paths
 
 
+def _is_of_a_file_alone(stated: Sequence[RootRead], conclusion: Conclusion) -> bool:
+    """Whether *conclusion* is what one project file of *stated* says, with
+    nothing that agrees with it."""
+    says = [r for r in stated if r.statement.expression is not None]
+    return not conclusion.relations and all(r.is_of_file for r in says)
+
+
 def conclude_from(
     stated: Sequence[RootRead],
     settled: RootRead | None,
@@ -67,7 +74,15 @@ def conclude_from(
 ) -> RootLicence | None:
     """The licence Pitloom concludes from *stated*, a variant none states by
     *convention*; *settled*, the one of the metadata's sources among them.
-    None beside the text of a file the metadata names, in words of its own."""
+    None beside the text of a file the metadata names, in words of its own; nor
+    from one file alone where the metadata states a licence that was not read
+    (:attr:`~pitloom.core.project.ProjectMetadata.licence_unread`). A file that
+    holds the text of all the metadata states
+    (:func:`~pitloom.extract._license_root_read.leaving_open`) leaves nothing open.
+    Nor is one version *only* of a GNU licence concluded beside a value that allows
+    the later ones in words that are not read, or the reverse
+    (:func:`~pitloom.extract._license_gnu_names.is_variant_unread`)."""
+    stated = leaving_open(stated)
     if settled is not None and settled.is_named_text:
         return None
     if any(is_unsettled(r, stated) or _is_open(r, stated) for r in stated):
@@ -77,6 +92,12 @@ def conclude_from(
     if variant is not None:
         statements.append(variant)
     # ``GNU GPLv3+`` beside the text of version 3
-    again = (respelled(r.statement) for r in stated if r.is_value)
+    values = [r.statement for r in stated if r.is_value]
+    again = map(respelled, values)
     statements += [one for one in again if one is not None]
-    return _concluded_licence(statements, conclude(statements, convention=convention))
+    conclusion = conclude(statements, convention=convention)
+    if metadata.licence_unread and _is_of_a_file_alone(stated, conclusion):
+        return None
+    if is_variant_unread(values, conclusion.expression or ""):
+        return None
+    return _concluded_licence(statements, conclusion)

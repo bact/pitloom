@@ -33,6 +33,7 @@ from pitloom.core.internal_error import InternalError
 TOPIC_TITLES: Final[Mapping[str, str]] = MappingProxyType(
     {
         "models": "AI models",
+        "libraries": "Libraries",
         "model-fields": "Model fields",
         "model-fields-unrecordable": "Fields not recordable",
         "claims": "Provenance claims",
@@ -75,14 +76,16 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
         "models": (
             "lfs-pointer",
             "lfs-pointer-malformed",
-            "library-missing",
-            "library-unusable",
             "model-ambiguous",
             "model-unreadable",
             "model-wrong-format",
             "reader-unsafe",
             "usage-unparseable",
             "usage-unusable",
+        ),
+        "libraries": (
+            "library-missing",
+            "library-unusable",
         ),
         "model-fields": (
             "hyperparameter-conflict",
@@ -168,6 +171,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "dir-unlistable",
             "file-discovery-conflict",
             "file-discovery-needs-build",
+            "file-discovery-unsafe",
             "file-discovery-unusable",
         ),
         "files": (
@@ -253,14 +257,15 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
         ),
         "licences": (
             "license-ambiguous",
-            "license-db-missing",
-            "license-db-unusable",
             "license-lfs-pointer",
+            "license-unreadable",
             "license-record-invalid",
             "license-relationship-invalid",
         ),
         "licence-conflicts": ("license-conflict",),
         "licence-expressions": (
+            "license-db-missing",
+            "license-db-unusable",
             "license-expression-invalid",
             "license-expression-malformed",
         ),
@@ -291,6 +296,7 @@ _TOPIC_FAMILIES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
             "dist-info-ambiguous",
             "dist-info-conflict",
             "dist-info-missing",
+            "sdist-unreadable",
             "wheel-invalid",
             "wheel-name-conflict",
             "wheel-unreadable",

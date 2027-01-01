@@ -350,7 +350,8 @@ def test_a_poetry_table_that_is_no_table_is_said_once(
 def test_a_poetry_table_with_no_name_anywhere_relays_the_missing_name(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    path = _poetry_project(tmp_path / "p", '[tool.poetry]\nversion = "1"\n', lock=True)
+    text = "[tool.poetry]\npackage-mode = false\n"
+    path = _poetry_project(tmp_path / "p", text, lock=True)
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         found, _ = read_pyproject(path)
     ((code, message),) = coded(caplog)

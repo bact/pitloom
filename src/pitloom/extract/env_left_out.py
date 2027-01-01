@@ -31,7 +31,6 @@ import email
 import json
 import logging
 import os
-import re
 import subprocess  # nosec B404
 from collections.abc import Iterable, Sequence
 from importlib.metadata import PackageNotFoundError
@@ -47,6 +46,7 @@ from pitloom.core.claim.outcome_names import (
     REASON_SOURCE_MALFORMED,
 )
 from pitloom.core.core_metadata_text import (
+    OLD_FILE_LISTS,
     REPLACEMENT,
     distribution_metadata_text,
     located,
@@ -61,15 +61,22 @@ from pitloom.core.installed_folders import (
 )
 from pitloom.core.installed_packages import installed_distribution, is_other_name
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.wheel_dist_info import HeaderBlockOverCap, read_header_block
+from pitloom.core.path_probe import is_special_file
+from pitloom.core.timed_run import LIMIT_SECONDS, run_timed
+from pitloom.extract.installed_headers import (
+    HeaderProblem,
+    given_name,
+    header_block,
+    stated_name,
+)
 from pitloom.messages.dependencies import (
+    environment_timed_out,
     warn_package_name_unusable,
     warn_package_version_unusable,
 )
 from pitloom.messages.metadata import (
     METADATA_ABSENT,
     METADATA_NO_NAME,
-    METADATA_NOT_UTF8,
     METADATA_OVER_CAP,
     METADATA_REFUSED,
     warn_other_copy,
@@ -78,15 +85,6 @@ from pitloom.messages.metadata import (
 
 log = logging.getLogger(__name__)
 
-#: How ``pipdeptree`` reads a ``Name`` (:func:`_given_name`).
-_EMPTY_LINE: Final = re.compile(r"\n\r?\n")
-_NAME: Final = re.compile(r"^name:((?:[^\n]|\n[ \t])*)", re.IGNORECASE | re.MULTILINE)
-#: White space there; :meth:`str.strip` takes U+001C to U+001F too.
-_SPACE: Final = (
-    "\t\n\v\f\r \x85\xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008"
-    "\u2009\u200a\u2028\u2029\u202f\u205f\u3000"
-)
-_CONTROL: Final = re.compile(r"[\x00-\x08\x0a-\x1f\x7f-\x9f]")
 #: What the interpreter prints: where it looks, as ``pipdeptree`` asks it.
 _PRINT_PATH: Final = "import json, sys; print(json.dumps([p for p in sys.path if p]))"
 
@@ -94,17 +92,19 @@ _PRINT_PATH: Final = "import json, sys; print(json.dumps([p for p in sys.path if
 def search_path(python: str) -> list[str]:
     """Where the interpreter *python* looks for installed packages: its own
     ``sys.path`` without the current directory, which ``pipdeptree`` leaves
-    out (4.2.23; 4.2.3 looks there too). ``[]`` when it cannot say."""
+    out (4.2.23; 4.2.3 looks there too). ``[]`` when it cannot say.
+
+    Raises:
+        pitloom.messages.CodedRuntimeError: It did not answer within the time
+            limit (``environment-unreadable``): what the listing leaves out
+            would not be known, and nothing would say so.
+    """
     try:
         with empty_dir() as cwd:
-            done = subprocess.run(  # nosec B603
-                [python, "-c", _PRINT_PATH],
-                capture_output=True,
-                check=True,
-                cwd=cwd,
-                env=child_environ(),
-            )
+            done = run_timed([python, "-c", _PRINT_PATH], cwd=cwd, env=child_environ())
         found = json.loads(done.stdout)
+    except subprocess.TimeoutExpired as exc:
+        raise environment_timed_out(python, LIMIT_SECONDS) from exc
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         reraise_internal(exc)
         log.debug("no search path of %s: %s", python, type(exc).__name__)
@@ -120,73 +120,23 @@ _REASONS: Final = {
 }
 
 
-class _Problem(NamedTuple):
-    """What keeps a package out of the list: a word of the ``WARNING:``, and
-    the outcome's note where that says more."""
-
-    why: str
-    note: str
-
-
-def _headers(path: Path) -> tuple[bytes, _Problem | None]:
-    """The header block of the metadata file *path*, and what is wrong with
-    the file when ``pipdeptree`` cannot read it. It reads no further. A
-    block over the cap is judged by its part up to there; with nothing wrong
-    in that, what is wrong is not known, and the note names the cap."""
-    over_cap = None
-    try:
-        with path.open("rb") as stream:
-            block = read_header_block(stream)
-    except FileNotFoundError:
-        return b"", _Problem(METADATA_ABSENT, METADATA_ABSENT)
-    except OSError:
-        return b"", _Problem(METADATA_REFUSED, METADATA_REFUSED)
-    except HeaderBlockOverCap as over:
-        block = over.read
-        over_cap = _Problem(METADATA_OVER_CAP, f"cause not known, {over}")
-    try:
-        block.decode("utf-8")
-    except UnicodeDecodeError:
-        return block, _Problem(METADATA_NOT_UTF8, METADATA_NOT_UTF8)
-    return block, over_cap
-
-
-def _given_name(headers: str) -> str:
-    """The ``Name`` as ``pipdeptree`` gives it (4.2.23): of the first line that
-    has one, whatever the lines before it are, up to an empty line; the lines
-    it is folded over trimmed and joined with a space, then any control
-    character but a tab as U+FFFD."""
-    found = _NAME.search(_EMPTY_LINE.split(headers, maxsplit=1)[0])
-    if found is None:
-        return ""
-    lines = (line.strip(_SPACE) for line in found[1].split("\n"))
-    return _CONTROL.sub(REPLACEMENT, " ".join(lines))
-
-
-def _left_out(path: Path, listed: set[str]) -> tuple[_Problem, str | None] | None:
+def _left_out(path: Path, listed: set[str]) -> tuple[HeaderProblem, str | None] | None:
     """Why the package of the metadata file *path* is not in *listed*, and the
     ``key`` ``pipdeptree`` gives it, ``None`` for a file it does not read;
     ``None`` when it is, or when nothing is wrong with the file. Its ``Name``
     says which package it is, else its folder does."""
-    block, problem = _headers(path)
+    block, problem = header_block(path)
     text = block.decode("utf-8", errors="replace")
     # A name on the first line, behind a byte-order mark, is none to pipdeptree.
-    name = _given_name(text)
+    name = given_name(text)
     if problem is None and (not name.strip() or REPLACEMENT in name):
-        problem = _Problem(METADATA_NO_NAME, METADATA_NO_NAME)
+        problem = HeaderProblem(METADATA_NO_NAME, METADATA_NO_NAME)
     if problem is None:
         return None
     if listed & {canonicalize_name(one) for one in (name, of_folder(path))}:
         return None
     read = problem.why in (METADATA_NO_NAME, METADATA_OVER_CAP)
     return problem, canonicalize_name(name) if read else None
-
-
-def _stated_name(block: bytes) -> str:
-    """The ``Name`` in the header *block* of a metadata file, ``""`` for none
-    that can be read."""
-    name = _given_name(block.decode("utf-8", errors="replace")).strip()
-    return "" if REPLACEMENT in name else name
 
 
 def _in_use(name: str) -> Path | None:
@@ -204,8 +154,8 @@ def _in_use(name: str) -> Path | None:
         return None
     found = []
     for path in files_named(folder, name):
-        block, problem = _headers(path)
-        if not is_other_name(_stated_name(block), name):
+        block, problem = header_block(path)
+        if not is_other_name(stated_name(block), name):
             is_bare = not block and (problem is None or problem.why == METADATA_ABSENT)
             found.append((is_bare, order.index(folder_name(path)), path))
     # Of two in one folder, the first listed that has metadata, as there.
@@ -222,7 +172,7 @@ def unread_metadata(name: str) -> tuple[Path, str] | None:
     path = _in_use(name)
     if path is None:
         return None
-    block, problem = _headers(path)
+    block, problem = header_block(path)
     if problem is None and not block:
         return path, METADATA_NO_NAME
     if problem is not None and problem.why in (METADATA_REFUSED, METADATA_ABSENT):
@@ -231,19 +181,30 @@ def unread_metadata(name: str) -> tuple[Path, str] | None:
 
 
 def refused_record(name: str) -> Path | None:
-    """The list of installed files (``RECORD``) of the package *name*, where
+    """The list of installed files (``RECORD``, or for one without any
+    text there, one of :data:`~pitloom.core.core_metadata_text.OLD_FILE_LISTS`)
+    of the package *name*, where
     :func:`~pitloom.core.installed_packages.installed_distribution` looks, when
-    the system refuses to open it; ``None`` otherwise."""
+    the system refuses to open it, or it is no regular file; ``None``
+    otherwise."""
     path = _in_use(name)
     if path is None or path.name == folder_name(path):
         return None
-    record = path.with_name("RECORD")
-    try:
-        record.open("rb").close()
-    except FileNotFoundError:
-        return None
-    except OSError:  # a looped link too
-        return record
+    is_listed = False
+    for one in ("RECORD", *OLD_FILE_LISTS):
+        record = path.with_name(one)
+        if is_special_file(record):  # then none of them is read
+            return record
+        try:
+            with record.open("rb") as opened:
+                is_listed = bool(opened.read(1))
+        except FileNotFoundError:
+            continue
+        except OSError:  # a looped link too
+            if not is_listed:
+                return record
+        if one == "RECORD" and is_listed:
+            break  # the others are not looked at
     return None
 
 
@@ -292,8 +253,8 @@ def _copies(folders: Iterable[str], names: Iterable[str]) -> dict[str, list[_Cop
     """The installed copies of each of *names*, PEP 503 names, in *folders*."""
     found: dict[str, list[_Copy]] = {name: [] for name in names}
     for path in metadata_files(folders):
-        block, problem = _headers(path)
-        name = canonicalize_name(_stated_name(block) or of_folder(path))
+        block, problem = header_block(path)
+        name = canonicalize_name(stated_name(block) or of_folder(path))
         # A folder with no metadata file holds no installed copy.
         absent = problem is not None and problem.why == METADATA_ABSENT
         if name in found and not absent:

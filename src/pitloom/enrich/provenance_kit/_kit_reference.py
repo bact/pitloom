@@ -29,6 +29,13 @@ catalogue's families and leaves a marker file,
   then the one the kit's version shipped, and the tool's version
   identifies it.
 
+:func:`holds_fingerprints` tells whether the database holds any weight
+fingerprint: a scan with none compares no weights. It looks for the files
+(``.parquet``, anywhere in the database), not for the marker.
+
+Both look at the database Pitloom's environment and the kit's installation
+name: a wrapper script that has the kit use another one is not seen through.
+
 A marker or a manifest that cannot be read, is no regular file (a FIFO
 is never waited on), or is not of that form, gives ``None``: no identity is
 better than a guessed one.
@@ -48,7 +55,7 @@ from typing import Final
 from pitloom.core.path_confine import open_regular_file
 from pitloom.enrich.provenance_kit._kit_version import installed_paths
 
-__all__ = ["DB_ROOT_VARIABLE", "db_root", "reference_set"]
+__all__ = ["DB_ROOT_VARIABLE", "db_root", "holds_fingerprints", "reference_set"]
 
 #: The variable that names another database than the kit's own.
 DB_ROOT_VARIABLE: Final = "PROVENANCEKIT_DB_ROOT"
@@ -64,6 +71,10 @@ _MANIFEST: Final = ("catalog", "manifest.json")
 _MARKER_BYTES: Final = 4096
 _MANIFEST_BYTES: Final = 16 * 1024 * 1024
 _CHUNK: Final = 64 * 1024
+#: The most names looked at of a database; a whole one holds some 400.
+_MAX_NAMES: Final = 20_000
+#: The suffix of a weight fingerprint's file.
+_FINGERPRINT_SUFFIX: Final = ".parquet"
 
 #: An archive's name, and a SHA-256, as a marker may state them.
 _NAME_RE: Final = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
@@ -143,3 +154,28 @@ def reference_set(
     if declared is not None or not named:
         return declared
     return _manifest_identity(database)
+
+
+def holds_fingerprints(
+    executable: str, source: Mapping[str, str] | None = None
+) -> bool | None:
+    """Whether the database of the kit behind *executable* holds a weight
+    fingerprint to compare with, in the environment *source* (default: this
+    process's); ``None`` when that cannot be told: no database found, a
+    directory of it that cannot be listed or is a link (not followed), or
+    more than :data:`_MAX_NAMES` names. Lists directories only; never
+    raises."""
+    database, _named = _database(executable, os.environ if source is None else source)
+    if database is None:
+        return None
+    unlisted: list[OSError] = []
+    names = 0
+    linked = False
+    for parent, folders, files in os.walk(database, onerror=unlisted.append):
+        if any(name.lower().endswith(_FINGERPRINT_SUFFIX) for name in files):
+            return True
+        names += len(folders) + len(files)
+        if names > _MAX_NAMES:
+            return None
+        linked |= any(os.path.islink(os.path.join(parent, name)) for name in folders)
+    return None if unlisted or linked else False

@@ -31,7 +31,7 @@ from pitloom._sbom_io import coded_write, write_text_lf
 from pitloom.assemble.spdx3.document import build as assemble_spdx3
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.config import PitloomConfig, read_pitloom_config
-from pitloom.core.file_names import sbom_file_name
+from pitloom.core.file_names import sbom_file_name, sbom_name_key
 from pitloom.core.inert_options import HOOK, settle_configured
 from pitloom.core.run_route import run_settings_of
 from pitloom.core.temp_dirs import check_frame, remove_temp_dir
@@ -55,7 +55,7 @@ from pitloom.messages.build import (
     HOOK_NO_EFFECT,
     HOOK_SBOM_STAGED,
 )
-from pitloom.messages.models import (
+from pitloom.messages.libraries import (
     HATCHLING_TOO_OLD_LINE,
     HATCHLING_VERSION_UNKNOWN_LINE,
     LIBRARY_UNUSABLE_HATCHLING,
@@ -67,6 +67,7 @@ from pitloom.plugins._hatch_document import (
     build_document_model,
     default_hook_sbom_basename,
 )
+from pitloom.plugins._hatch_failure import shown_failure
 
 log = logging.getLogger(__name__)
 
@@ -197,7 +198,10 @@ class PitloomBuildHook(PitloomBuildHookBase):
         :meth:`finalize`.  Any failure is reported once, on one line, as
         ``ERROR: Pitloom build hook: <reason>`` (`` [code]`` after it when
         the exception carries a catalogued one) and then raised, failing
-        the build.
+        the build, with no exception it is chained to and its text masked
+        (:func:`~pitloom.plugins._hatch_failure.shown_failure`); one whose
+        text had to be masked is of a built-in class, not of its own
+        (an ``InternalError`` keeps its class).
         The ``editable`` variant is skipped with an ``INFO:``.
 
         Args:
@@ -237,9 +241,12 @@ class PitloomBuildHook(PitloomBuildHookBase):
                 self._generate(version, build_data)
         except Exception as exc:
             # The one place a failure is reported, as the CLI's handler does;
-            # the re-raise fails the build, with Hatchling's own traceback.
+            # the raise fails the build, with Hatchling's own traceback, which
+            # shows no exception this one is chained to.
             _report_failure(exc)
-            raise
+            log.debug("Pitloom build hook: the failure as raised", exc_info=True)
+            shown = shown_failure(exc)
+            raise shown from None
 
     def _generate(self, version: str, build_data: dict[str, Any]) -> None:
         """:meth:`initialize` without its error report."""
@@ -295,7 +302,7 @@ class PitloomBuildHook(PitloomBuildHookBase):
             if used
             else f"{default_hook_sbom_basename(self.metadata)}{SPDX3_JSONLD_EXTENSION}"
         )
-        self._check_name_is_free(sbom_filename, build_data)
+        self._check_name_is_free(sbom_filename, build_data, chosen=bool(used))
 
         registry = resolve_registry(
             None,
@@ -360,13 +367,16 @@ class PitloomBuildHook(PitloomBuildHookBase):
         )
 
     def _check_name_is_free(
-        self, sbom_filename: str, build_data: dict[str, Any]
+        self, sbom_filename: str, build_data: dict[str, Any], *, chosen: bool
     ) -> None:
         """Raise unless no SBOM Hatchling will place under ``.dist-info/sboms/``
-        is already named *sbom_filename*, ignoring case (the entries of
-        ``sbom-files`` and of other hooks): two would be one archive name
-        twice, and a case-insensitive extraction (Windows, macOS) writes one
-        over the other.
+        is already named *sbom_filename* (the entries of ``sbom-files`` and of
+        other hooks), ignoring case: two would be one archive name twice, and
+        a case-insensitive extraction (Windows, macOS) writes one over the
+        other. A default name, not *chosen* in the configuration, is also
+        looked for in its other spellings
+        (:func:`~pitloom.core.file_names.sbom_name_key`): two SBOMs of one
+        project.
 
         Raises:
             pitloom.messages.CodedValueError: (a ``ValueError``)
@@ -378,10 +388,9 @@ class PitloomBuildHook(PitloomBuildHookBase):
             *cast(WheelBuilderConfig, self.build_config).sbom_files,
             *build_data.get("sbom_files", []),
         ]
-        wanted = sbom_filename.casefold()
-        clash = next(
-            (p for p in placed if os.path.basename(p).casefold() == wanted), None
-        )
+        key = str.casefold if chosen else sbom_name_key
+        wanted = key(sbom_filename)
+        clash = next((p for p in placed if key(os.path.basename(p)) == wanted), None)
         if clash is not None:
             raise sbom_name_conflict(sbom_filename, clash)
 

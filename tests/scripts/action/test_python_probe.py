@@ -170,3 +170,17 @@ def test_script_runs_under_the_current_interpreter(scripts_dir: Path) -> None:
     assert result.returncode in (0, 1)
     assert (result.returncode == 0) == (result.stdout == "")
     assert result.stderr == ""
+
+
+def test_reason_is_escaped_for_a_workflow_command(
+    probe: ModuleType,
+    setup: _Setup,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # Not the real one: setuptools' hook warns at a search for pip in a process
+    # that has loaded distutils (Python 3.10, 3.11), as a test before may have.
+    monkeypatch.setattr(probe.Interpreter, "current", lambda: setup.interpreter)
+    monkeypatch.setattr(probe, "unusable_reason", lambda *_: "a%0A\r\n::b")
+    assert probe.main() == 1
+    assert capsys.readouterr().out == "a%250A%0D%0A::b\n"
