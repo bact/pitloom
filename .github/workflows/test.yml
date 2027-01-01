@@ -158,7 +158,7 @@ jobs:
           # Fail open: a failed labels job (empty output) tests every OS.
           ALL_OS: ${{ github.event_name != 'pull_request' || needs.labels.outputs.all-os != 'false' }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
-          RECORD: shard-${{ matrix.os }}-py${{ matrix.python-version }}-${{ matrix.shard }}.json.gz
+          RECORD: shard-${{ matrix.os }}-py${{ matrix.python-version }}-${{ matrix.shard }}-a${{ github.run_attempt }}.json.gz
         run: |
           if [ "$RUNNER_OS" = "Windows" ]; then
             export TMP="$RUNNER_TEMP" TEMP="$RUNNER_TEMP"
@@ -167,6 +167,9 @@ jobs:
           if [ "$RUNNER_OS" != "Linux" ] && [ "$ALL_OS" != "true" ]; then
             expr="platform and not network"
           fi
+          # The commit that was tested: on a PR, its merge into the base.
+          SUITE_COMMIT=$(git rev-parse HEAD)
+          export SUITE_COMMIT
           cov=()
           if [ "${{ matrix.coverage }}" == "true" ]; then
             # Judged once, over all parts (job `coverage`).
@@ -181,39 +184,37 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: pytest-junit-${{ matrix.os }}-py${{ matrix.python-version }}-${{ matrix.shard }}
+          name: pytest-junit-${{ matrix.os }}-py${{ matrix.python-version }}-${{ matrix.shard }}-a${{ github.run_attempt }}
           path: pytest-junit.xml
           retention-days: 14
-          overwrite: true  # by a re-run
 
       - name: Upload the record of the tests run
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: shard-${{ matrix.os }}-py${{ matrix.python-version }}-${{ matrix.shard }}
+          name: shard-${{ matrix.os }}-py${{ matrix.python-version }}-${{ matrix.shard }}-a${{ github.run_attempt }}
           path: shard-*.json.gz
           if-no-files-found: error
           retention-days: 14
-          overwrite: true
 
       - name: Upload the coverage of this part
         if: matrix.coverage
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: coverage-part-${{ matrix.shard }}
+          name: coverage-part-${{ matrix.shard }}-a${{ github.run_attempt }}
           path: .coverage
           include-hidden-files: true
           if-no-files-found: error
-          retention-days: 1
-          overwrite: true
+          retention-days: 14  # for a later re-run of the failed jobs
 
   # The Linux 3.14 parts together: the floor of pyproject.toml, then one report
-  # to Codecov.
+  # to Codecov. Only when every part passed: of a part that failed in this
+  # attempt, the data would be an earlier attempt's.
   coverage:
     name: Coverage of all parts
     needs: [decide, plan, test]
     if: >-
-      ${{ !cancelled() && needs.plan.result == 'success'
+      ${{ !cancelled() && needs.test.result == 'success'
       && needs.decide.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     steps:
@@ -234,17 +235,9 @@ jobs:
           path: parts
 
       - name: Combine and judge
-        # A part that failed uploads nothing: no report rather than a low one.
-        env:
-          MATRIX: ${{ needs.plan.outputs.all }}
         run: |
-          expected=$(jq '[.include[] | select(.coverage)] | length' <<< "$MATRIX")
-          found=$(find parts -name .coverage | wc -l)
-          if [ "$found" -ne "$expected" ]; then
-            echo "ERROR: coverage of $found of $expected parts" >&2
-            exit 1
-          fi
-          coverage combine parts/*/.coverage
+          python scripts/ci/suite_parts.py coverage parts > files
+          xargs coverage combine < files
           coverage xml --fail-under=0
           coverage report
 
@@ -297,12 +290,13 @@ jobs:
           merge-multiple: true
 
       - name: Every test ran once
-        # After a re-run of the failed jobs alone this fails: re-run them all.
+        # After a re-run of the failed jobs, a part that passed before counts
+        # by its earlier record, when that is of the same commit.
         if: always()
         env:
           SKIP: ${{ needs.decide.outputs.skip }}
         run: |
-          args=(--attempt "$GITHUB_RUN_ATTEMPT")
+          args=(--commit "$(git rev-parse HEAD)")
           if [ "$SKIP" = "true" ]; then
             args+=(--no-linux)
           fi
