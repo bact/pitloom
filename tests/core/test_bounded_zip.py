@@ -12,12 +12,14 @@ what an archive states).
 
 from __future__ import annotations
 
+import bz2
 import io
 import tracemalloc
 import zipfile
 import zlib
 from collections.abc import Callable
 from pathlib import Path
+from typing import IO, Any, cast
 
 import pytest
 
@@ -46,6 +48,23 @@ def _archive(tmp_path: Path, kind: int, content: bytes = _CONTENT) -> Path:
         archive.writestr("a", content)
         archive.writestr("empty", b"")
     return path
+
+
+class _Strict(zipfile.ZipFile):
+    """:mod:`zipfile` as of Python 3.14.11, which refuses a member whose two
+    headers state two compressions."""
+
+    def open(self, name: Any, *args: Any, **kwargs: Any) -> IO[bytes]:
+        info = name if isinstance(name, zipfile.ZipInfo) else self.getinfo(name)
+        file = cast("IO[bytes]", self.fp)
+        file.seek(info.header_offset + 8)
+        if int.from_bytes(file.read(2), "little") != info.compress_type:
+            raise zipfile.BadZipFile("Compression method differs")
+        return super().open(name, *args, **kwargs)
+
+
+class _StrictBounded(BoundedZipFile, _Strict):
+    """:class:`BoundedZipFile` on that :mod:`zipfile`."""
 
 
 def _changed(path: Path, change: Callable[[zipfile.ZipInfo], None]) -> BoundedZipFile:
@@ -128,6 +147,120 @@ def test_a_damaged_member_fails_as_in_zipfile(
     with _changed(path, change) as archive:
         with pytest.raises(expected.type):
             archive.read("a")
+
+
+@_EACH
+def test_a_member_of_one_compression_reads_where_two_are_refused(
+    tmp_path: Path, kind: int
+) -> None:
+    with _StrictBounded(_archive(tmp_path, kind)) as archive:
+        assert archive.read("a") == _CONTENT
+
+
+@_LATER
+def test_a_member_of_two_compressions_fails_as_in_zipfile(
+    tmp_path: Path, kind: int
+) -> None:
+    """The index states *kind*, the local header that it is stored."""
+    path = _archive(tmp_path, kind)
+    data = path.read_bytes()
+    path.write_bytes(data[:8] + bytes(2) + data[10:])
+    with _StrictBounded(path) as strict, pytest.raises(zipfile.BadZipFile):
+        strict.read("a")
+
+    def read(of: type[zipfile.ZipFile]) -> object:
+        with of(path) as archive:
+            try:
+                return archive.read("a")
+            except zipfile.BadZipFile as error:
+                return str(error)
+
+    assert read(BoundedZipFile) == read(zipfile.ZipFile)
+
+
+@_LATER
+def test_two_members_are_read_in_turn(tmp_path: Path, kind: int) -> None:
+    """Also after bytes that are not of the archive, and once it is closed."""
+    other = _CONTENT[::-1]
+    path = _archive(tmp_path, kind)
+    with zipfile.ZipFile(path, "a", zipfile.ZIP_DEFLATED) as plain:
+        described = zipfile.ZipInfo("b")
+        described.extra = b"\xfe\xca\x04\x00more"
+        plain.writestr(described, other, kind)
+        plain.writestr("c", other)
+    path.write_bytes(b"#!/bin/sh\n" * 9 + path.read_bytes())
+    with BoundedZipFile(path) as archive:
+        members = [archive.open(name) for name in "abac"]
+        file = cast("IO[bytes]", archive.fp)
+    read = [b"", b"", b"", b""]
+    while any(pieces := [member.read(5000) for member in members]):
+        read = [whole + piece for whole, piece in zip(read, pieces, strict=True)]
+    assert read == [_CONTENT, other, _CONTENT, other]
+    members[0].seek(3)
+    assert members[0].read(4) == _CONTENT[3:7]
+    assert not file.closed
+    for member in members:
+        member.close()
+    assert file.closed
+
+
+@_LATER
+def test_an_archive_that_ends_within_a_member_fails_as_in_zipfile(
+    tmp_path: Path, kind: int
+) -> None:
+    path = _archive(tmp_path, kind)
+    with zipfile.ZipFile(path) as plain:
+        info = plain.getinfo("a")
+    for of in (zipfile.ZipFile, BoundedZipFile):
+        with of(io.BytesIO(path.read_bytes())) as archive:
+            cast("Any", archive.fp).truncate(info.compress_size // 2)
+            with pytest.raises(EOFError):
+                archive.read(info)
+
+
+def _encrypted(data: bytes, password: bytes) -> bytes:
+    """*data* in the encryption :mod:`zipfile` reads and does not write."""
+    keys = [0x12345678, 0x23456789, 0x34567890]
+
+    def crc(byte: int, key: int) -> int:
+        return zlib.crc32(bytes([byte]), key ^ 0xFFFFFFFF) ^ 0xFFFFFFFF
+
+    def update(byte: int) -> None:
+        keys[0] = crc(byte, keys[0])
+        keys[1] = ((keys[1] + (keys[0] & 0xFF)) * 134775813 + 1) & 0xFFFFFFFF
+        keys[2] = crc(keys[1] >> 24, keys[2])
+
+    for byte in password:
+        update(byte)
+    done = bytearray()
+    for byte in data:
+        key = keys[2] | 2
+        done.append(byte ^ (key * (key ^ 1) >> 8 & 0xFF))
+        update(byte)
+    return bytes(done)
+
+
+@pytest.mark.parametrize("default", [True, False], ids=["of-archive", "given"])
+def test_an_encrypted_member_is_read_with_its_password(
+    tmp_path: Path, default: bool
+) -> None:
+    content, crc = b"content", zlib.crc32(b"content")
+    head = bytes(11) + bytes([crc >> 24])  # its last byte tells the password
+    packed = _encrypted(head + bz2.compress(content), b"word")
+    path = _archive(tmp_path, zipfile.ZIP_STORED, packed)
+    data = path.read_bytes()
+    path.write_bytes(data[:8] + bytes([zipfile.ZIP_BZIP2, 0]) + data[10:])
+
+    def encrypt(info: zipfile.ZipInfo) -> None:
+        info.flag_bits |= 1
+        info.compress_type = zipfile.ZIP_BZIP2
+        info.file_size, info.CRC = len(content), crc
+
+    with _changed(path, encrypt) as archive:
+        with pytest.raises(RuntimeError, match="password"):
+            archive.read("a")
+        archive.setpassword(b"word" if default else b"other")
+        assert archive.read("a", None if default else b"word") == content
 
 
 def test_an_archive_is_written_as_zipfile_writes_it(tmp_path: Path) -> None:
