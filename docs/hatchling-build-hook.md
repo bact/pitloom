@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-12-31
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -15,8 +15,8 @@ SBOM embedded automatically -- no separate CLI step to remember.
 
 Pitloom embeds the SBOM at
 `.dist-info/sboms/<name>-<version>.spdx3.json` (e.g.
-`.dist-info/sboms/mypackage-1.0.0.spdx3.json`), per [PEP 770] (wheels
-only), as compact canonical JSON. The name and version are escaped as for
+`.dist-info/sboms/my_package-1.0.0.spdx3.json` for `My-Package`), per [PEP 770]
+(wheels only), as compact canonical JSON. The name and version are written as for
 `loom project`, so no project metadata can make the file name a path.
 
 [PEP 770]: https://peps.python.org/pep-0770/

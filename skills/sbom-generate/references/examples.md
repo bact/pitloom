@@ -15,8 +15,9 @@ adapted with minimal edits. Snippets are POSIX shell; on Windows use
 
 ## Where the output goes
 
-Without `-o`, `project` writes `<name>-<version>.spdx3.json`
-(`sbom.spdx3.json` for a project with no name), `wheel` and `model` write
+Without `-o`, `project` writes `<name>-<version>.spdx3.json`, the name as in
+the project's wheel (`My-Project`: `my_project`;
+`sbom.spdx3.json` for a project with no name), `wheel` and `model` write
 `<file name>.spdx3.json` (e.g. `model.onnx.spdx3.json`), `enrich`
 `<file name>.enrich.spdx3.json`, `env` `deployed-environment.spdx3.json` and
 `merge` `merged.spdx3.json`, all in the current directory; `generate`

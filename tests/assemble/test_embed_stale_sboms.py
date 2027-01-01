@@ -12,6 +12,7 @@ See also: test_embed_internals.py (the archive rewrite itself).
 from __future__ import annotations
 
 import io
+import json
 import logging
 import zipfile
 from pathlib import Path
@@ -232,3 +233,27 @@ def test_a_held_sbom_of_an_in_memory_archive_is_said_and_never_crashes(
     assert getattr(record, CODE_ATTR) == "wheel-sbom-conflict/held"
     assert record.getMessage().startswith(f"ARCHIVE={archive!r} ")
     assert f"ENTRY='{_DIST}first.spdx3.json'" in record.getMessage()
+
+
+@pytest.mark.parametrize("old", ["Stale-Pkg-1.0.0", "stale.pkg-1.0.0"])
+def test_an_sbom_under_the_name_as_written_is_replaced(
+    tmp_path: Path, old: str
+) -> None:
+    """One SBOM is left, named as the wheel is, where an earlier Pitloom named
+    its own with the project's name as written."""
+    subject = ("Stale-Pkg", "1.0.0")
+    wheel = _make_dummy_wheel(tmp_path, "stale_pkg", "1.0.0")
+    first, second = (
+        _spdx3_json_with_subject(*subject, pitloom_sbom_types=[kind])
+        for kind in ("build", "analyzed")
+    )
+    embed_sbom_in_wheel(wheel, first, sbom_filename=f"{old}.spdx3.json")
+    embed_sbom_in_wheel(wheel, second, identity=subject)
+    folder = "stale_pkg-1.0.0.dist-info/sboms/"
+    with zipfile.ZipFile(wheel) as zf:
+        held = [name for name in zf.namelist() if name.startswith(folder)]
+        assert held == [f"{folder}stale_pkg-1.0.0.spdx3.json"]
+        assert json.loads(zf.read(held[0])) == json.loads(second)
+        assert old not in zf.read("stale_pkg-1.0.0.dist-info/RECORD").decode("utf-8")
+    with WheelFile.open(wheel) as wf:
+        wf.validate_record()

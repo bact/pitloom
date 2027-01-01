@@ -141,7 +141,7 @@ Other flags:
   [`option-invalid`](message-codes-options.md#option-invalid) `ERROR:`, raised
   before the SBOM is generated (exit 1, nothing written); an empty name is
   refused by the option itself (exit 2), not read as the default. The default is
-  `<name>-<version>.spdx3.json` from the wheel's own name/version, with a
+  `<name>-<version>.spdx3.json` from the wheel's own name (`My-Package` is `my_package`) and version, with a
   control character, whitespace, `/`, `\`, `:` or `"<>|?*` becoming `_`; with
   no name or version in `METADATA` (a `Name` of `UNKNOWN`, the placeholder legacy
   setuptools writes, is no name; a `Version` of `UNKNOWN` is no version), or

@@ -96,6 +96,8 @@ and this project adheres to
   may be missing (`[sdist-unreadable/no-end]`) ([#1055])
 - A licence file outside the project, its archive or the model's folder (`../LICENSE`,
   a link out) is not read and has no effect on the licence, with a warning ([#1058])
+- The default SBOM file name has the project name as its wheel does: `My-Project` 1.0
+  gives `my_project-1.0.spdx3.json` ([#0000])
 
 ### Fixed
 
@@ -1156,6 +1158,7 @@ and this project adheres to
 [#1050]: https://github.com/bact/pitloom/pull/1050
 [#1051]: https://github.com/bact/pitloom/pull/1051
 [#1052]: https://github.com/bact/pitloom/pull/1052
+[#0000]: https://github.com/bact/pitloom/pull/0000
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063
 [#1053]: https://github.com/bact/pitloom/pull/1053
