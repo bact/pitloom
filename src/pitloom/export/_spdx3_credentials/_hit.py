@@ -14,7 +14,7 @@ import re
 from typing import TYPE_CHECKING, Final
 
 from pitloom.core.shown_address import shown_address
-from pitloom.core.unshown import UNSHOWN
+from pitloom.core.unshown import UNSHOWN, bare
 from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import (
     TOKEN_RE,
@@ -25,14 +25,21 @@ from pitloom.core.url_masking import (
     without_separator_spaces,
     without_url_spaces,
 )
-from pitloom.core.url_masking._tokens import TOKEN_PREFIXES
+from pitloom.core.url_masking._tokens import TOKEN_PREFIXES, token_prefix
 from pitloom.messages import cut_name
 
 if TYPE_CHECKING:
     from pitloom.core.url_masking import Finding
     from pitloom.export._spdx3_credentials._fields import Reading
 
-__all__ = ["bare_token", "holds_masks_alone", "quoted", "read_hit", "url_words"]
+__all__ = [
+    "bare_token",
+    "holds_masks_alone",
+    "quoted",
+    "read_hit",
+    "shows_token",
+    "url_words",
+]
 
 #: What a line says in place of a credential that cannot be shown alone in a
 #: statement read as text (``hit_only``), which it names; else ``UNSHOWN``.
@@ -117,6 +124,27 @@ def bare_token(text: str) -> str:
     format character; ``""`` for none."""
     found = TOKEN_RE.search(text) or TOKEN_RE.search(without_format(text))
     return "" if found is None else found[0]
+
+
+#: How many characters of either end of a token, its prefix aside, show it.
+_TOKEN_END: Final = 8
+
+
+def shows_token(shown: str, value: str) -> bool:
+    """Whether *shown*, a masked text made of *value*, shows a start or an end of
+    an access token of it (:func:`bare_token`): with a break or a format character
+    before it dropped, it is none to the masker. The time is linear."""
+    bodies = {
+        found[0].removeprefix(token_prefix(found))
+        for read in _readings(value)
+        for text in (read, without_format(read))
+        for found in TOKEN_RE.finditer(text)
+    }
+    if not bodies:
+        return False
+    ends = {end for one in bodies for end in (one[:_TOKEN_END], one[-_TOKEN_END:])}
+    left = bare(shown)
+    return any(left[at : at + _TOKEN_END] in ends for at in range(len(left)))
 
 
 #: What may be a part of a secret in a masked name: a token's prefix with no mask
