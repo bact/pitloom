@@ -15,6 +15,7 @@ import re
 import unicodedata
 from typing import Final
 
+from pitloom.extract._license_commons_clause import names_commons_clause
 from pitloom.extract._license_notice import without_copyright_lines
 
 __all__ = ["is_unread_script", "restricts"]
@@ -40,7 +41,7 @@ _RESTRICTING: Final = re.compile(
     r"|(?<!without )(?<!without any )(?:additional|extra|further|other|special)"
     r" (?:use )?(?:conditions|restrictions|terms)"
     r"|resell|resale|rental|proprietary|confidential"
-    r"|commons clause|commercial licen[cs]e"
+    r"|commercial licen[cs]e"
     r")\b"
 )
 #: What the notice of the Apache License says of the licence itself.
@@ -60,9 +61,12 @@ def is_unread_script(text: str) -> bool:
 
 
 def restricts(text: str) -> bool:
-    """Whether *text* has one of the phrases that restrict (:data:`_RESTRICTING`), or
-    words in a script that is not read, but in its copyright lines."""
+    """Whether *text* has one of the phrases that restrict (:data:`_RESTRICTING`), the
+    name of the Commons Clause, or words in a script that is not read, but in its
+    copyright lines."""
     words = " ".join(_WORDS.findall(text.casefold())).replace(_APACHE_NOTICE, "")
-    return _RESTRICTING.search(words) is not None or is_unread_script(
-        without_copyright_lines(text)
+    return (
+        _RESTRICTING.search(words) is not None
+        or names_commons_clause(text)
+        or is_unread_script(without_copyright_lines(text))
     )

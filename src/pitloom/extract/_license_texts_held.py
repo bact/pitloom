@@ -29,6 +29,7 @@ from licenseid import Detection, LicenseDetector
 
 from pitloom.core.internal_error import reraise_internal
 from pitloom.extract._license_changed_words import WordCheck, word_check
+from pitloom.extract._license_commons_clause import matches_but_clause
 from pitloom.extract._license_variant import listed_id, variant_twins
 from pitloom.extract._licenseid_relay import relay_licenseid_warnings
 from pitloom.messages.files import Cap
@@ -129,8 +130,12 @@ def _asked_once(
 
 def matches_of(detector: LicenseDetector, text: str) -> Sequence[Detection]:
     """LicenseID's matches for *text*, asked with no hint: the text of a licence in
-    the metadata is read for each question on it. Raises what LicenseID raises."""
-    return _asked_once(detector, text, "matches", lambda: detector.detect(text))
+    the metadata is read for each question on it. None for a text with the Commons
+    Clause (:func:`~pitloom.extract._license_commons_clause.matches_but_clause`).
+    Raises what LicenseID raises."""
+    return _asked_once(
+        detector, text, "matches", lambda: matches_but_clause(detector, text)
+    )
 
 
 def whole_texts(detector: LicenseDetector, text: str) -> list[str] | None:
