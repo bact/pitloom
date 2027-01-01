@@ -20,8 +20,10 @@ from typing import Any, Final
 
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.pep440 import parse_version
+from pitloom.core.project_file import read_project_file, say_over_cap
 from pitloom.extract.project.setup_calls import setup_calls
 from pitloom.extract.python_parse import parse_source
+from pitloom.messages.targets import is_input_file
 
 __all__ = [
     "dynamic_version_source",
@@ -124,11 +126,15 @@ def pyproject_version_setting(data: dict[str, object], backend: str | None) -> s
 
 def _uses_scm_keyword(setup_py: Path) -> bool:
     """Whether a ``setup()`` call of *setup_py* turns setuptools-scm on;
-    one that cannot be parsed was said by its reader."""
+    one that cannot be parsed was said by its reader, and one over its cap is
+    said here too."""
     try:
-        tree = parse_source(setup_py.read_bytes(), "setup.py")
+        if not is_input_file(setup_py):
+            return False
+        tree = parse_source(read_project_file(setup_py), "setup.py")
     except (OSError, SyntaxError, ValueError, RecursionError, MemoryError) as exc:
         reraise_internal(exc)
+        say_over_cap(exc)
         return False
     return any(
         keyword.arg == "use_scm_version"
