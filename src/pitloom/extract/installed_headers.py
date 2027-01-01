@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Final, NamedTuple
 
 from pitloom.core.core_metadata_text import REPLACEMENT
-from pitloom.core.path_confine import NotRegularFileError, open_regular_file
+from pitloom.core.path_confine import open_regular_file
 from pitloom.core.wheel_dist_info import HeaderBlockOverCap, read_header_block
 from pitloom.messages.metadata import (
     METADATA_ABSENT,
@@ -52,7 +52,7 @@ class HeaderProblem(NamedTuple):
 def header_block(path: Path) -> tuple[bytes, HeaderProblem | None]:
     """The header block of the metadata file *path*, and what is wrong with
     the file when ``pipdeptree`` cannot read it. It reads no further, and only
-    a regular file: a device or a FIFO is as an empty one. A
+    a regular file: a device or a FIFO is not opened, as one the system refuses. A
     block over the cap is judged by its part up to there; with nothing wrong
     in that, what is wrong is not known, and the note names the cap."""
     over_cap, cap = None, ""
@@ -61,9 +61,7 @@ def header_block(path: Path) -> tuple[bytes, HeaderProblem | None]:
             block = read_header_block(stream)
     except FileNotFoundError:
         return b"", HeaderProblem(METADATA_ABSENT, METADATA_ABSENT)
-    except OSError as exc:
-        if isinstance(exc, NotRegularFileError) and not path.is_dir():
-            return b"", None
+    except OSError:
         return b"", HeaderProblem(METADATA_REFUSED, METADATA_REFUSED)
     except HeaderBlockOverCap as over:
         block = over.read

@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -182,7 +182,8 @@ Other arguments that mirror a CLI flag or config key:
   (`refuse=True`), added to the config's `accept-url-credentials` and
   `url-credentials` (`PitloomConfig(url_credentials="refuse")`; `refuse=True`
   turns refusal on, never off). By default (the `warn` mode) an SBOM with a URL
-  field that holds a credential is written, and one `WARNING:` per value is
+  field that holds a credential is written, and one `WARNING:` per value
+  (file names past the first 10 are counted in one line) is
   logged, ending with `credentials=CredentialPolicy(refuse=True)`
   (`ConfigOverrides.credentials=CredentialPolicy(refuse=True)` from
   `embed_wheel_sbom()`). In the `refuse` mode it raises `ValueError`

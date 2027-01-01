@@ -202,6 +202,12 @@ NAME_LINE: Final = Line(
 DOWNLOAD_LINE: Final = Line(
     level="ERROR", template=f"FILE=%(file)s: {REASON}; not downloaded"
 )
+#: A wheel or sdist whose member names, or a tar's headers, are over a cap.
+ARCHIVE_LINE: Final = Line(
+    level="ERROR",
+    template=f"ARCHIVE=%(archive)s: {REASON}; archive refused",
+    since="0.26.1",
+)
 #: A Git URL's checkout over the ``max-download-bytes`` cap.
 CLONE_LINE: Final = Line(
     level="ERROR",
@@ -230,6 +236,7 @@ OVER_CAP: Final = Message(
         # Twinned: 'loom fragment list' says it as a WARNING and goes on.
         *warning_twins((NAME_LINE,)),
         DOWNLOAD_LINE,
+        ARCHIVE_LINE,
         CLONE_LINE,
         GIT_OUTPUT_LINE,
         # Said again when a run re-reads its ID registry file to save.

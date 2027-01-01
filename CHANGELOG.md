@@ -84,6 +84,16 @@ and this project adheres to
   30 s each; those left are named (`[over-cap]`) ([#1053])
 - A licence file is read up to 1 MiB, before 256 KiB; a text of over 400,000 characters
   or 50,000 words is matched with no licence, and none is concluded ([#1053])
+- An access token is looked for in every string of an SBOM, a name, a description
+  or a licence text too, and warned of; `refuse` refuses it ([#1054])
+- The line on a credential in a file's name shows the name, masked; file names past
+  the first 10 are counted in one line ([#1054])
+- Archive members past the first 10 with one problem are counted in one line
+  ([#1054])
+- A wheel or an sdist with members, a size or names, or a tar with headers, far
+  beyond any real one's is refused (`[over-cap]`) ([#1054], [#1055])
+- A tar sdist that breaks off, or has a damaged header, gets a warning that files
+  may be missing (`[sdist-unreadable/no-end]`) ([#1055])
 
 ### Fixed
 
@@ -176,6 +186,12 @@ and this project adheres to
   its PURL and registry key, and in a unification annotation ([#1051])
 - PT2 tags nested too deeply are kept as text, and the rest of the model is read
   ([#1051])
+- A tar sdist whose headers do not fit its content, or give every file one path or
+  size, is refused (`[sdist-unreadable]`) ([#1054])
+- A named pipe as the `METADATA`, `RECORD` or `SOURCES.txt` of an installed package no
+  longer blocks the run; it is said as one that cannot be opened ([#1055])
+- A bzip2 or LZMA member of a wheel, `.zip` sdist or model file is read a piece at a time
+  within the caps, on every Python ([#1055])
 - Listing a project's files, matching its `license-files` or a Hatch version
   `pattern` ends after 120 seconds a run: an `over-cap` `WARNING:`, no result
   ([#1056])
@@ -1124,6 +1140,8 @@ and this project adheres to
 [#1051]: https://github.com/bact/pitloom/pull/1051
 [#1052]: https://github.com/bact/pitloom/pull/1052
 [#1053]: https://github.com/bact/pitloom/pull/1053
+[#1054]: https://github.com/bact/pitloom/pull/1054
+[#1055]: https://github.com/bact/pitloom/pull/1055
 [#1056]: https://github.com/bact/pitloom/pull/1056
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014

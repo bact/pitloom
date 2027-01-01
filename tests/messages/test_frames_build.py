@@ -359,7 +359,12 @@ _MEMBER_LISTERS = frozenset({"archive_members", "file_members", "zip_file_member
 #: The codes a lister says.
 _MEMBER_CODES = frozenset(m.code for m, _, _ in MEMBER_KIND_ENTRIES.values())
 #: The lister module hands its own *frame* parameter on.
-_MEMBER_PASS_THROUGH = frozenset({("core/archive_member_names.py", "frame")})
+_MEMBER_PASS_THROUGH = frozenset(
+    {
+        ("core/archive_member_names.py", "frame"),
+        ("core/archive_member_names.py", "self._frame"),
+    }
+)
 
 
 def _member_said_at(node: ast.Call, rel: str) -> list[tuple[object, str]] | None:

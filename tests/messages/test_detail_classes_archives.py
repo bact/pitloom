@@ -5,11 +5,11 @@
 
 """``DETAIL_EXC`` cases said from a wheel or a model file: a member name
 given twice, a ``METADATA`` header block over its caps, a model member that
-cannot be read or copied, one over the extraction ceiling, a file whose
-header is no model, a tensor dimension that is no count, a setuptools
-without a private piece a Git URL clone's discovery calls; through ``loom
-verify-wheel``, ``loom wheel``, ``loom model`` and the setuptools
-discovery.
+cannot be read or copied, an sdist whose header is out of bounds, one over
+the extraction ceiling, a file whose header is no model, a tensor dimension
+that is no count, a setuptools without a private piece a Git URL clone's
+discovery calls; through ``loom verify-wheel``, ``loom wheel``, ``loom
+project``, ``loom model`` and the setuptools discovery.
 
 See also: tests/messages/test_detail_classes.py (the harness and the
 meta-tests).
@@ -18,6 +18,8 @@ meta-tests).
 from __future__ import annotations
 
 import errno
+import tarfile
+import zipfile
 from pathlib import Path
 from typing import Any, cast
 from unittest import mock
@@ -146,6 +148,29 @@ def _not_a_model_scan(env: Env) -> Outcome:
     return cli(env, "wheel", wheel, "-o", env.tmp / "out.spdx3.json")
 
 
+def _one_path_sdist(env: Env) -> Outcome:
+    sdist = env.tmp / "demo-1.tar.gz"
+    shared = {"path": "demo-1/a"}
+    with tarfile.open(sdist, "w:gz", pax_headers=shared) as archive:
+        archive.addfile(tarfile.TarInfo("demo-1/a"))
+    return cli(env, "project", sdist, "-o", env.tmp / "out.spdx3.json")
+
+
+def _bad_checksum(env: Env) -> Outcome:
+    """A bzip2 member whose content is not of the checksum stated."""
+    plain = make_wheel(env.tmp / "plain")
+    wheel = env.tmp / plain.name
+    with zipfile.ZipFile(plain) as read, zipfile.ZipFile(wheel, "w") as write:
+        for info in read.infolist():
+            kind = zipfile.ZIP_BZIP2 if info.file_size else zipfile.ZIP_STORED
+            write.writestr(info.filename, read.read(info), kind)
+        crc = write.getinfo(f"{DIST_INFO}/METADATA").CRC
+    content = wheel.read_bytes()
+    wrong = content.replace(crc.to_bytes(4, "little"), (crc ^ 1).to_bytes(4, "little"))
+    wheel.write_bytes(wrong)
+    return cli(env, "wheel", wheel, "-o", env.tmp / "out.spdx3.json")
+
+
 def _header_case(function: str, trigger: Trigger, tag: str) -> Case:
     return Case(
         "HeaderBlockOverCap",
@@ -205,6 +230,24 @@ _LONG_LINE = b"Metadata-Version: 2.1\nName: demo\nVersion: 1.0\nSummary: " + b"x
 _MANY = b"Metadata-Version: 2.1\nName: demo\nVersion: 1.0\nSummary: s\n\n"
 
 CASES = [
+    Case(
+        "zipfile.BadZipFile",
+        ("zipfile", "BadZipFile"),
+        ("src/pitloom/core/bounded_zip.py", "_damaged"),
+        "carrier",
+        _bad_checksum,
+        code="wheel-unreadable",
+        payload=lambda exc: f"zipfile.{type(exc).__name__}",
+    ),
+    Case(
+        "tarfile.ReadError",
+        ("tarfile", "ReadError"),
+        ("src/pitloom/extract/project/_sdist_tar.py", "_refuse"),
+        "carrier",
+        _one_path_sdist,
+        code="sdist-unreadable",
+        payload=lambda exc: f"tarfile.{type(exc).__name__}",
+    ),
     Case(
         "on_duplicate",
         ("pitloom.messages._wheels_say", "WheelRefused"),
