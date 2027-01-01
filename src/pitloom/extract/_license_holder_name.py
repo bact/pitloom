@@ -16,6 +16,8 @@ from typing import Final
 
 from licenseid.comparetypes import TextRun
 
+from pitloom.extract._license_optional_words import without_links
+
 __all__ = ["without_holder_name"]
 
 #: The words of limit or use that a holder may be named by (``Agent Paid Ltd``,
@@ -24,6 +26,8 @@ _NAME_WORDS: Final = frozenset(
     "charge commercial cost fee paid pay permit price purpose purposes resale sale "
     "sell use uses".split()
 )
+#: Capitalised words that start a term, not a name.
+_NO_NAME: Final = frozenset({"For", "No", "Non", "Not"})
 
 
 def without_holder_name(limits: set[str], run: TextRun) -> set[str]:
@@ -36,13 +40,15 @@ def without_holder_name(limits: set[str], run: TextRun) -> set[str]:
 
 def _is_name(run: TextRun, word: str) -> bool:
     """Whether *word*, of the copyright notice that *run* is, is part of a name
-    each time it stands there: capitalised, right after a capitalised word, and
-    not before ``use`` or ``licence``."""
-    text = run["file_text"] or ""
-    named = re.findall(
-        rf"(?<![\w&'-])[A-Z](?:\.|[\w&'-]*)[ \t]+{word.capitalize()}\b"
+    each time it stands there, links and e-mail addresses aside: capitalised, right
+    after a capitalised word that denies nothing (``No Resale``), and not before
+    ``use`` or ``licence``."""
+    text = without_links(run["file_text"] or "")
+    before = re.findall(
+        rf"(?<![\w&'-])([^\W\d_](?:\.|[\w&'-]*))[ \t]+{word.capitalize()}\b"
         r"(?![ \t]+(?i:use|licen[cs]e))",
         text,
     )
+    named = [one for one in before if one[0].isupper() and one not in _NO_NAME]
     everywhere = re.findall(rf"\b{word}\b", text, re.IGNORECASE)
     return bool(named) and len(named) == len(everywhere)
