@@ -28,7 +28,7 @@ from pitloom.core._models_wheel_types import (
 from pitloom.core._project_code import ProjectCode
 from pitloom.core.clone_mark import in_remote_clone
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.vcs_ask import ask_for_poetry
+from pitloom.core.vcs_ask import RepositoryUnansweredError, ask_for_poetry
 
 log = logging.getLogger(__name__)
 
@@ -139,6 +139,8 @@ def discover(
                 )
                 for included_file in builder.find_files_to_add()
             ]
+    except RepositoryUnansweredError:  # said; no other list takes its place
+        raise
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)

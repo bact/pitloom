@@ -11,6 +11,10 @@ for a text no memory holds. :class:`SetupCfgParser` follows them as it does,
 with its errors, and stops at a cap: that value is not known
 (:class:`OverlongValueError`), and no other value depends on what became of it.
 
+Before any reader parses the text, :func:`long_space_cap` bounds its long runs
+of white space: the time Python 3.10's ``configparser`` takes on a line grows
+with the square of such a run.
+
 See also: :mod:`pitloom.extract.project.setuptools_cfg` and
 :mod:`pitloom.core._models_wheel_setuptools_clone` (the readers).
 """
@@ -19,6 +23,7 @@ from __future__ import annotations
 
 import configparser
 import logging
+import re
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Final, Literal
@@ -33,6 +38,7 @@ __all__ = [
     "SetupCfgParser",
     "Share",
     "check_value",
+    "long_space_cap",
     "make_value",
     "refuse_overlong_values",
     "value_in_cap",
@@ -45,6 +51,16 @@ VALUE_CHARACTERS: Final = 65_536
 FILE_CHARACTERS: Final = 16 * VALUE_CHARACTERS
 
 
+#: The squared lengths of a file's long runs of white space may add up to no
+#: more than this, squared: the time to parse a line grows with the square of
+#: such a run.
+SPACE_CHARACTERS: Final = 16_384
+#: A run that is long: shorter ones cost time in proportion to the file.
+_LONG_RUN: Final = 64
+#: A run of white space within a line.
+_SPACES: Final = re.compile(r"[^\S\n]+")
+
+
 #: What a value is read for: the options of ``[metadata]`` and ``[options]``,
 #: the settings of ``[tool:pitloom]``, the keys of a section that takes any
 #: (extras, patterns), or only to check its ``%``. Each may have as much, so the
@@ -54,6 +70,9 @@ Share = Literal["options", "settings", "any key", "check"]
 #: The two caps as an ``over-cap`` line names them.
 _VALUE_CAP: Final = Cap(VALUE_CHARACTERS, "character", "setup-cfg-interpolation")
 _FILE_CAP: Final = Cap(FILE_CHARACTERS, "character", "setup-cfg-interpolation-total")
+
+
+_SPACE_CAP: Final = Cap(SPACE_CHARACTERS, "character", "setup-cfg-white-space")
 
 
 class OverlongValueError(Exception):
@@ -200,6 +219,14 @@ class _CappedInterpolation(configparser.BasicInterpolation):
         return super().before_get(parser, section, option, bad, defaults)
 
 
+def long_space_cap(text: str) -> Cap | None:
+    """The cap that the white space of *text*, a ``setup.cfg``, is over, or
+    ``None``: a reader parses it only then."""
+    runs = (len(run) for run in _SPACES.findall(text))
+    cost = sum(length * length for length in runs if length >= _LONG_RUN)
+    return _SPACE_CAP if cost > SPACE_CHARACTERS**2 else None
+
+
 class SetupCfgParser(configparser.ConfigParser):
     """A ``ConfigParser`` that raises :class:`OverlongValueError` for a value
     over a cap. With *raw* it follows no reference: each value is as written.
@@ -264,21 +291,28 @@ def check_value(cfg: SetupCfgParser, section: str, key: str) -> str | None:
 
 
 def refuse_overlong_values(log: logging.Logger, path: Path) -> None:
-    """Before setuptools reads the ``setup.cfg`` at *path*: it makes the value
-    of every option of every section, and holds them all.
+    """Before setuptools reads the ``setup.cfg`` at *path*: it parses it, then
+    makes the value of every option of every section, and holds them all.
 
     Raises:
-        pitloom.core.discovery_limit.FileListNotReadError: One is over a cap,
-            as an ``over-cap`` ``WARNING:`` said.
+        pitloom.core.discovery_limit.FileListNotReadError: The text or a
+            value is over a cap, as an ``over-cap`` ``WARNING:`` said.
     """
     cfg = SetupCfgParser()
     cfg.optionxform = str  # type: ignore[assignment,method-assign]  # as it does
     try:
-        cfg.read(path, encoding="utf-8")
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return  # setuptools says it
+    if (cap := long_space_cap(text)) is not None:
+        warn_over_cap(log, cap, str(path), NOT_READ)
+        raise FileListNotReadError(cap.note, pitloom_code=OVER_CAP.code)
+    try:
+        cfg.read_string(text, source=str(path))
         for section in cfg.sections():
             for key in cfg.options(section):  # the order it reads them in
                 cfg.get(section, key)
-    except (UnicodeDecodeError, configparser.Error):
+    except configparser.Error:
         return  # setuptools says it
     except OverlongValueError as exc:
         warn_over_cap(log, exc.cap, str(path), NOT_READ)

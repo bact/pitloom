@@ -18,7 +18,9 @@ the joined marker (``python_version >= "3.8"`` and ``python = ">=3.9"``
 become ``python_version >= "3.9"``), Pitloom keeps both terms. Nor does it
 simplify the marker of one key of many alternatives, which is costly for
 poetry-core (:data:`SIMPLIFIED_MARKER_CAP`): it keeps the text
-poetry-core simplifies, of the same meaning.
+poetry-core simplifies, of the same meaning. A constraint that excludes too
+many versions is not given to it at all (:data:`CONSTRAINT_CAP`): the
+dependency is written without that constraint or marker.
 
 The names used are poetry-core internals, not a public API: verified on
 poetry-core 2.4.1, the declared floor, with no upper bound. A release that
@@ -67,6 +69,17 @@ _SOURCE_KEYS = ("git", "url", "version")
 #: marker poetry-core simplifies: it multiplies the alternatives out. That
 #: many take about 0.05 s.
 SIMPLIFIED_MARKER_CAP: Final = Cap(1024, "part", "marker-simplification", "REQUIREMENT")
+
+
+#: The most exclusions (``!=``) of a constraint poetry-core parses. That many
+#: take a few seconds.
+CONSTRAINT_CAP: Final = Cap(1024, "part", "version-constraint", "REQUIREMENT")
+#: What the line of a constraint over it says was done, by its key.
+_LEFT_OUT: Final = {
+    "version": "its version constraint left out",
+    "python": "its python marker left out",
+    "platform": "its platform marker left out",
+}
 
 
 class _MarkersTypeError(TypeError):
@@ -149,11 +162,16 @@ def poetry_requirement(
 
     With *skipped*, the reason is added there and not said: the caller says
     it once it has every table (:func:`say_skipped_tables`). A marker over
-    :data:`SIMPLIFIED_MARKER_CAP` is said here unless *quiet*.
+    :data:`SIMPLIFIED_MARKER_CAP`, and a constraint over
+    :data:`CONSTRAINT_CAP`, is said here unless *quiet*.
     """
     reasons: list[SkippedTable] = []
     unsimplified: list[str] = []
+    constraint, over = _within_cap(constraint)
     found = _converted(name, constraint, reasons, unsimplified)
+    if found is not None and not quiet:
+        for key in over:
+            _say_over_cap(CONSTRAINT_CAP, name, _LEFT_OUT[key])
     if found is not None and unsimplified and not quiet:
         _say_over_cap(SIMPLIFIED_MARKER_CAP, name, "its marker kept as stated")
     if skipped is None:
@@ -218,6 +236,27 @@ def _converted(
         reasons.append(SkippedTable(failure=_plain_cause(constraint, exc)))
         return None
     return normalize_dependency_specifier(str(req))
+
+
+def _within_cap(constraint: Any) -> tuple[Any, list[str]]:
+    """*constraint* without what is over :data:`CONSTRAINT_CAP`, and the keys
+    of that: a version is then any version, a ``python`` or ``platform`` key
+    no marker. A version that a source overrides is never parsed."""
+
+    def over(value: Any) -> bool:
+        return isinstance(value, str) and value.count("!=") > CONSTRAINT_CAP.limit
+
+    if isinstance(constraint, str):
+        return ("*", ["version"]) if over(constraint) else (constraint, [])
+    if not isinstance(constraint, dict):
+        return constraint, []
+    found = [key for key in ("python", "platform") if over(constraint.get(key))]
+    kept = {key: value for key, value in constraint.items() if key not in found}
+    source = next((key for key in _SOURCE_KEYS if key in constraint), None)
+    if source == "version" and over(constraint["version"]):
+        kept["version"] = "*"
+        found.insert(0, "version")
+    return kept, found
 
 
 def _plain_cause(constraint: Any, exc: Exception) -> Exception:

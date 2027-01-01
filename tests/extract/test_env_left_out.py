@@ -243,7 +243,7 @@ def _env_graph(
     nodes: list[dict[str, Any]], stderr: bytes = b""
 ) -> list[dict[str, Any]]:
     result = subprocess.CompletedProcess(["x"], 0, json.dumps(nodes).encode(), stderr)
-    with patch("pitloom.extract.env.subprocess.run", return_value=result):
+    with patch("pitloom.extract.env.run_timed", return_value=result):
         graph: list[dict[str, Any]] = json.loads(generate_env_sbom(offline=True))[
             "@graph"
         ]
@@ -355,7 +355,7 @@ def test_the_environment_is_the_one_pipdeptree_names(
 ) -> None:
     """``VIRTUAL_ENV`` makes it describe another interpreter's."""
     result = subprocess.CompletedProcess(["x"], 0, b"[]", stderr)
-    with patch("pitloom.extract.env.subprocess.run", return_value=result):
+    with patch("pitloom.extract.env.run_timed", return_value=result):
         assert read_environment().python == python
 
 

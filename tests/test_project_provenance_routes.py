@@ -266,7 +266,7 @@ def test_the_environment_root_is_marked() -> None:
     result = subprocess.CompletedProcess(
         args=[], returncode=0, stdout=b"[]", stderr=b""
     )
-    with patch("subprocess.run", return_value=result):
+    with patch("pitloom.extract.env.run_timed", return_value=result):
         document = json.loads(
             generate_env_sbom(
                 offline=True,

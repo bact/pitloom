@@ -202,6 +202,15 @@ value in place of each `<name>`:
 A `needs-build` line is the one `--allow-build` answers: a real build lists
 the files exactly, or the backend lists them with its installed plugins.
 
+## The time limit on version control
+
+Git or Mercurial, asked about a local repository, may take 120 seconds a query.
+Past that it is stopped, one `over-cap` `WARNING:` names the limit, and nothing
+is taken from another source: where the file list needs the answer it is not
+read, and a PDM version from version control is not recorded. For a file list
+the limit on file discovery below, as long and started earlier, is normally the
+one that is reached and named.
+
 ## The time limit on file discovery
 
 Reading a project's file list from its static configuration takes a second or

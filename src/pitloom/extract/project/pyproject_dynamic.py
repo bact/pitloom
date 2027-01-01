@@ -48,7 +48,11 @@ from pitloom.extract.project._tool_tables import drop_wrong_tables
 from pitloom.extract.project._unresolved_version import hatch_own_pattern, table_at
 from pitloom.extract.project._version_beside import version_beside
 from pitloom.extract.project.flit import resolve_flit_dynamic_metadata
-from pitloom.extract.project.pdm import pattern_refused, resolve_pdm_dynamic_version
+from pitloom.extract.project.pdm import (
+    PDM_UNANSWERED,
+    pattern_refused,
+    resolve_pdm_dynamic_version,
+)
 from pitloom.extract.project.setuptools import detect_build_backend
 
 if TYPE_CHECKING:
@@ -145,6 +149,8 @@ def prepare_dynamic_version(
         version_source = entries.get("version")
         description_source = entries.get("description")
 
+    # A version that was asked of Git in vain is not guessed from a file.
+    unanswered = False
     if backend == "pdm" and "version" in dynamic_fields and version_used:
         version, source = resolve_pdm_dynamic_version(
             pyproject_path.parent,
@@ -161,6 +167,7 @@ def prepare_dynamic_version(
         )
         if version:
             version_source = source
+        unanswered = source == PDM_UNANSWERED
 
     if "version" in dynamic_fields:
         version, generic_source = _extract_dynamic_version(
@@ -170,6 +177,7 @@ def prepare_dynamic_version(
             guess=backend != "pdm"
             or (
                 version_used
+                and not unanswered
                 and not pattern_refused(pyproject_path.parent, data, allow_build)
             ),
             own_pattern=partial(

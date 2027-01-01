@@ -54,7 +54,9 @@ Every route describing a project lists its own extras: a directory (`loom
 project`), an sdist, a wheel, the Hatchling build hook and the GitHub
 Action; `loom env` describes an environment, not a project, and lists
 none. The sources are `[project.optional-dependencies]`, Poetry's
-`[tool.poetry.extras]` and setuptools' `extras_require`. Each requirement
+`[tool.poetry.extras]` and setuptools' `extras_require`. A Poetry
+`version`, `python` or `platform` constraint with more than 1,024 `!=` terms is
+left out, with an `over-cap` `WARNING:`, and the dependency kept. Each requirement
 is tagged `; extra == "x"`, as a built wheel writes it, which gives the
 `hasOptionalDependency` edge and its `extras:` comment. An extra's requirement on the project
 itself (`demo[dev]` in `all`) is replaced by the requirements of the extras

@@ -23,7 +23,7 @@ import pytest
 
 from pitloom.__main__ import main
 from pitloom.assemble import generate_env_sbom
-from pitloom.extract import env
+from pitloom.extract import env, env_left_out
 
 pytestmark = pytest.mark.platform
 
@@ -46,6 +46,12 @@ _GONE = (
     "ERROR: loom env: DIR={}: {} names it as the active environment, but {}; "
     "no environment described [environment-unreadable]"
 )
+
+
+def _patch_runs(monkeypatch: pytest.MonkeyPatch, run: object) -> None:
+    """Have *run* stand for every program the environment is asked by."""
+    monkeypatch.setattr(env, "run_timed", run)
+    monkeypatch.setattr(env_left_out, "run_timed", run)
 
 
 def _environment(folder: Path) -> str:
@@ -90,7 +96,7 @@ def _answers(
         assert isinstance(now, bytes)
         return subprocess.CompletedProcess(argv, 0, now, stderr)
 
-    monkeypatch.setattr(subprocess, "run", run)
+    _patch_runs(monkeypatch, run)
     return asked
 
 

@@ -218,13 +218,6 @@ entries come first; fixed entries stay in the last section for history.
   a wheel at `dist[1]/x.whl` is embedded while the Action warns `matches 0
   wheels` and sets no `sbom-path`. Read the count from loom's stdout.
   *Rechecked 2026-12-10 on `main`: still open, read (`action.yml:369,613`).*
-- [ ] **The Action's annotation escape is quadratic on bash 3.2 (S).** Found
-  in the 0.25.0 pre-release review (ACT-2). `line=${line//'%'/%25}`
-  (`action.yml:571`) took 18.5 s on one URL of 10,000 `%`; credential lines
-  print whole URLs. Escape with one `sed` or Python pass per stream.
-  *Rechecked 2026-12-10 on `main`: still open, read (`action.yml:571`; the
-  same `${x//'%'/%25}` form is at `scripts/action/url-credentials.sh:55`);
-  the 18.5 s timing was not re-run.*
 - [ ] **Empty library arguments, the leftovers (S).** Found in the 0.25.0
   pre-release review (deferred). `read_wheel("")` gives
   `target-wrong-format FILE=.` where the other readers give
@@ -275,6 +268,13 @@ entries come first; fixed entries stay in the last section for history.
   with no console may see one flash. *Found 2026-12-31, read from the code,
   not tried on Windows.*
 
+- [ ] **A file that a build hook lists from a temporary directory can be
+  missing (S, 0.26.2).** With `--allow-build`, a directory removed as the
+  listing process ends takes its files with it: each is warned of
+  (`file-unreadable`) and not in the SBOM, and the package has no hash. Fix:
+  keep the process until its files are read, or have it hash them.
+  *Found 2026-12-31.*
+
 ### Leads to verify
 
 Seen in past sessions, not reproduced on current `main`:
@@ -323,6 +323,14 @@ release ships.
   `-o`) and `wheel --embed -v -o -` printed the same line (#288 review).)
 
 ### Fixed, Found in review rounds, not yet prioritised
+
+- [x] **The Action's annotation escape could be slow on bash 3.2 (S).** Fixed by
+  #1057: `sed` escapes `%` in the pipeline. `scripts/action/url-credentials.sh`
+  escapes only the workflow author's own values, in the shell.
+
+- [x] **A PDM version from version control that gets no answer is asked twice
+  (S).** Fixed by #1057: what the first resolution gave is kept for the run.
+  *Found 2026-12-31, review.*
 
 - [x] **Code run while the files are listed writes to stdout (S).** Fixed by
   #1056: in the process that lists them, in Pitloom's own where that one does not

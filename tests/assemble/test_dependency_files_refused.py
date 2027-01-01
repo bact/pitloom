@@ -85,7 +85,7 @@ def test_a_refused_place_costs_what_it_holds_and_says_so(
     held: AbstractContextManager[Any] = nullcontext()
     if target is not None:
         held = refused(site / target, monkeypatch)
-    listed = patch("pitloom.extract.env.subprocess.run", _environment)
+    listed = patch("pitloom.extract.env.run_timed", _environment)
     with held, listed if command == "env" else nullcontext():
         done = run_cli(monkeypatch, capsys, *argv, "--offline", "-o", out)
     assert done.status == 0
@@ -156,7 +156,7 @@ def test_a_fifo_is_not_opened_and_is_said_as_refused(
         (site / INFO / other).write_text(text, encoding="utf-8")
     monkeypatch.syspath_prepend(str(site))
     argv = [command, *([demo_project(tmp_path)] if command == "project" else [])]
-    listed = patch("pitloom.extract.env.subprocess.run", _environment)
+    listed = patch("pitloom.extract.env.run_timed", _environment)
     asked = listed if command == "env" else nullcontext()
     with asked, _written_to(place) as read:
         out = tmp_path / "out.json"

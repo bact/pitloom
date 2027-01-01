@@ -12,6 +12,7 @@ See also: test_poetry_requirements.py (what is simplified, and how).
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 from typing import Any
 
@@ -59,6 +60,15 @@ def _asked(monkeypatch: pytest.MonkeyPatch) -> list[int]:
     return asked
 
 
+@pytest.fixture(name="wider_constraint_cap")
+def _wider_constraint_cap(monkeypatch: pytest.MonkeyPatch) -> None:
+    """One alternative over the marker cap is all "!=": the constraint cap,
+    as low, would leave it out."""
+    cap = dataclasses.replace(_poetry_requirements.CONSTRAINT_CAP, limit=2000)
+    monkeypatch.setattr(_poetry_requirements, "CONSTRAINT_CAP", cap)
+
+
+@pytest.mark.usefixtures("wider_constraint_cap")
 @pytest.mark.parametrize(
     ("key", "value", "count", "over"),
     [
@@ -68,6 +78,7 @@ def _asked(monkeypatch: pytest.MonkeyPatch) -> list[int]:
         ("python", _ranges(33), 33, True),
         ("platform", _unequal(10), 10, False),
         ("platform", _unequal(11), 11, True),
+        # Not all "!=", which the constraint cap counts.
         ("platform", ",".join(f"!=a{n}" for n in range(1026)), 1, True),
     ],
     ids=[

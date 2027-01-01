@@ -172,6 +172,12 @@ same rule. A project `name` past the cap, with no real one in `setup.py`, fails
 the run with an `over-cap` `ERROR:`, as Pitloom makes up no name. As setuptools
 makes the value of every key, the file list is not read when any is past a cap.
 
+A `setup.cfg` is not parsed at all when the squared lengths of its runs of 64 or
+more white-space characters within a line add up to more than 16,384 squared
+(one run of 16,385, or 257 runs of 1,024), with an `over-cap`
+line. Where it gives the project's metadata, the run fails with an `over-cap`
+`ERROR:`.
+
 **No key, on purpose:** running the Model Provenance Kit
 (`--provenance-scan`, [Model Provenance Kit](model-provenance-kit.md)) loads
 a model's weights, so only a flag or a library argument opts in. A

@@ -110,8 +110,7 @@ described there.
   [ai-models-readers-and-metadata.md](known-bugs/ai-models-readers-and-metadata.md).
 - [ ] `group_dependencies` is quadratic:
   [extraction-and-fragments.md](known-bugs/extraction-and-fragments.md).
-- [ ] The last SBOM parsed stays in memory, and the Action's annotation escape
-  is quadratic on bash 3.2:
+- [ ] The last SBOM parsed stays in memory:
   [surfaces-hook-and-wheel.md](known-bugs/surfaces-hook-and-wheel.md).
 - [x] Identical licence files are each matched again: 32 copies of a 260 KB
   file take about 44 s. Match each text once by its digest.
