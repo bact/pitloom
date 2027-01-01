@@ -60,6 +60,7 @@ _CUSTOM: Final = re.compile(r"LicenseRef-(?!loom-)|DocumentRef-", re.IGNORECASE)
 #: The id of a licence whose name has ``NonCommercial``, and such a name that is not
 #: of Creative Commons, or the page of it: no limit but the licence's own.
 _NON_COMMERCIAL: Final = re.compile(r"-(?:NC|Noncommercial)\b", re.IGNORECASE)
+_BY_NC: Final = re.compile(r"\bCC-BY-NC\b", re.IGNORECASE)
 _POLYFORM: Final = re.compile(
     r"\bpolyform(?:[\s*#/>-]{1,40}|project\.org/licenses/)non[\s-]?commercial\b",
     re.IGNORECASE,
@@ -154,8 +155,11 @@ def tells_licence_beside(
     stated beside it as they are, the licence files *paths* read as one of them:
     see the module's docstring."""
     said = with_own_names(text, licences)
+    as_ids = with_creative_commons_ids(said)
     if any(_NON_COMMERCIAL.search(one) for one in ids_of(licences)):
-        said = _POLYFORM.sub("", with_creative_commons_ids(said))
+        said = _POLYFORM.sub("", as_ids)
+    elif _BY_NC.search(as_ids):
+        return False
     if restricts(said):
         return False
     return (

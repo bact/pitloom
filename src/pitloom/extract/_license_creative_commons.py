@@ -36,7 +36,13 @@ _NAME: Final = re.compile(
 )
 #: A name in words, and the short one in brackets before the version.
 _TWICE: Final = re.compile(r"\b(CC-BY(?:-NC|-ND|-SA){0,3})\s{1,3}\(\1\)(?=\s)")
-_ZERO: Final = re.compile(rf"\bcreative{_GAP}commons{_GAP}(?=cc0\b)", re.IGNORECASE)
+#: CC0, as its notice has it: with its title, or by its page.
+_ZERO: Final = re.compile(
+    rf"(?<![\w./-])(?:creative{_GAP}commons{_GAP})?cc0(?:{_GAP}v?1\.0)?"
+    rf"(?:{_GAP}universal)?(?:{_GAP}public{_GAP}domain{_GAP}dedication)?(?![\w-]|\.\w)"
+    r"|https?://creativecommons\.org/publicdomain/zero/1\.0\b/?",
+    re.IGNORECASE,
+)
 #: The terms, by the letters that each starts with, in the order that an id has them.
 _TERMS: Final = (("NC", ("nc", "non")), ("ND", ("nd", "no")), ("SA", ("sa", "sh")))
 
@@ -57,6 +63,6 @@ def _as_id(name: re.Match[str]) -> str:
 
 def with_creative_commons_ids(text: str) -> str:
     """*text* with each name of a Creative Commons licence as its id
-    (``CC-BY-NC-SA-4.0``; ``CC-BY`` where no version is told; ``CC0``)."""
-    text = _NAME.sub(_as_id, _ZERO.sub("", text))
+    (``CC-BY-NC-SA-4.0``; ``CC-BY`` where no version is told; ``CC0-1.0``)."""
+    text = _NAME.sub(_as_id, _ZERO.sub("CC0-1.0", text))
     return _NAME.sub(_as_id, _TWICE.sub(r"\1", text))

@@ -299,7 +299,9 @@ entries are in
   Clause.` beside `Apache-2.0` (the clause waits, as above); `MIT, free for
   non-profit use`; `Apache-2.0 WITH LLVM-exception. Ask.` beside `Apache-2.0`.
   A variant too: `MIT Festival Variant` beside `MIT`, `Creative Commons Attribution
-  3.0 Austria` beside `CC-BY-3.0`. Lost though named: `(c) 2019, Ann. BSD-licensed.`
+  3.0 Austria` beside `CC-BY-3.0`. Lost though named: `(c) 2019, Ann. BSD-licensed.`;
+  `governed by a BSD-style license`; the notice of `LPPL-1.3c` (`or any later version`);
+  a value `MIT, no warranty` or `MIT License 2020`; GFDL names with `no invariants`.
   *Found 2026-12-31.*
 - [ ] **"Or later" said of something else leaves a GNU licence open (low).** `GNU GPL v3
   for the newer files` beside the text: none concluded. *Found 2026-12-31.*

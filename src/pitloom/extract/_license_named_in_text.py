@@ -48,6 +48,15 @@ _DENIES: Final = re.compile(
     r"(?<![^\W_]-)\b(?:cannot|except|neither|never|no|nor|not|unlike|without)\b|n't\b",
     re.IGNORECASE,
 )
+#: What is denied in a notice and is no licence: a warranty, or what is noted.
+_DISCLAIMS: Final = re.compile(
+    r"(?<![\w-])(?:with(?:out)?\s{1,9})?(?:absolutely\s{1,9})?(?:(?:any|no|not)\s{1,9})?"
+    r"(?:implied\s{1,9})?warrant(?:y|ies)\b"
+    r"|\bexcept\s{1,9}(?:as|when|where)\s{1,9}(?:otherwise\s{1,9})?"
+    r"(?:indicated|noted|specified|stated)\b"
+    r"|\b(?:in\s{1,9}no\s{1,9}way|not)\s{1,9}(?:affiliated|associated|endorsed)\b",
+    re.IGNORECASE,
+)
 _WORD: Final = re.compile(r"[a-z]+?(?=v?\d)|[a-z]+|\d+")
 #: Spellings in the licence list, of words in small letters.
 _LISTED: Final = {
@@ -68,6 +77,7 @@ _VERSION_AFTER: Final = (
 #: The variant of a GNU licence, in so many characters after its name.
 _AFTER_CHARACTERS: Final = 120
 _LATER: Final = re.compile(r" or (?:at your option )?(?:any )?(?:higher|later|newer)\b")
+_ABBREVIATED: Final = re.compile(r"(AGPL|EUPL|GPL|LGPL)-(\d\.\d)", re.IGNORECASE)
 _ONLY: Final = re.compile(r" only\b")
 #: A count of clauses, or the word that is used for it.
 _CLAUSES: Final = re.compile(r"\b([2-4]) clauses?\b|\b(simplified)\b|\b(new|revised)\b")
@@ -146,6 +156,20 @@ def _is_told_apart(licence_id: str, name: ListedName | None, sentence: str) -> b
     )
 
 
+def _has_short_name(licence_id: str, sentence: str) -> bool:
+    """Whether *sentence*, in words, has the abbreviation and the version of
+    *licence_id*, a GNU licence or the EUPL, with the later ones where it has them
+    (``gpl v 3 or later``): no other licence has such a name."""
+    found = _ABBREVIATED.match(licence_id)
+    if found is None:
+        return False
+    version = " ".join(_version_of(found[2].replace(".", " ")))
+    later = _LATER.pattern if licence_id.endswith(("+", "-or-later")) else ""
+    name = rf"(?<!lesser )(?<!library )(?<!affero )\b{found[1].lower()}"
+    words = rf"{name}(?: (?:v|ver|version))? {version}(?: 0)?{later}"
+    return re.search(words, sentence) is not None
+
+
 def names_one_of_licences(text: str, licences: Sequence[str]) -> bool:
     """Whether *text* names one of *licences*, or of the ids of an expression: it is
     a name of it, or has its id or its name among other words, or a name in use. A
@@ -157,6 +181,7 @@ def names_one_of_licences(text: str, licences: Sequence[str]) -> bool:
     )
     listed = listed or dict.fromkeys(ids_of(licences))
     text = with_creative_commons_ids(with_own_names(text, licences))
+    text = _DISCLAIMS.sub("", text)
     sentences = _SENTENCE.split(_VERSION_TOLD.sub(" v", text))
     said = [one for one in sentences if not _DENIES.search(one)]
     words = list(dict.fromkeys(map(_words_of, said)))
@@ -173,5 +198,6 @@ def names_one_of_licences(text: str, licences: Sequence[str]) -> bool:
         names_one_of(text, licences)
         or not names.keys().isdisjoint(ID.findall(beside))
         or any(f" {stem} " in sentence for stem in stems for sentence in words)
+        or any(_has_short_name(one, sentence) for one in names for sentence in words)
         or _named_in_use(beside, sorted(names), names)
     )

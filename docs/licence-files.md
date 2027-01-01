@@ -107,7 +107,7 @@ The conclusion stands only when the file does both:
    the SPDX licence list or, alone in its part of a sentence, a name in use (`Released
    under the BSD license`), with no other version, count of clauses or variant of a GNU
    licence (`or later`) beside that name, and in no sentence that denies (`not`, `no
-   longer`, ...); or it points to the licence file read as that licence
+   longer`, ...; `no warranty` denies no licence); or it points to the licence file read as that licence
    (`the licenses found in LICENSE.APACHE or LICENSE.MIT`, `see LICENSE`, also with
    its path: `LICENSES/MIT.txt`);
    or it holds copyright lines, a heading and `All rights reserved.` only;
@@ -124,7 +124,8 @@ The conclusion stands only when the file does both:
    with the License`) is none. The phrases are English: words in another script than
    the Latin one, but in copyright lines, are taken to restrict; those in another
    language in Latin letters are not seen. The `NonCommercial` in the stated licence's
-   own name is none.
+   own name is none; the id or the short name of another such licence
+   (`CC BY-NC 4.0`) is one.
 
 | The `LICENSE` beside a stated `MIT` | Concluded |
 | --- | --- |
