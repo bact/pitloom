@@ -166,7 +166,7 @@ values pages.
   INFO: ARCHIVE='<archive>' ENTRY='<member>': an earlier Pitloom SBOM of this wheel; removed [wheel-sbom-conflict/held]
   ```
 
-- **Since**: 0.25.0; lines 2-4: 0.26.0
+- **Since**: 0.25.0; lines 2, 4: 0.26.0; line 3: 0.26.1
 
 ### `wheel-sbom-missing`
 
