@@ -95,7 +95,7 @@ Source: LICENSE-FONTS | Kind: pointer | Outcome: refused | Reason: lfs-pointer |
 | `refused` | `lfs-pointer` | is a Git LFS pointer; its `Kind` is `pointer` |
 | `failed` | `tool-missing` | had to be matched and could not be: the LicenseID database is missing or cannot be used |
 | `failed` | `format-unsupported` | is no plain UTF-8 text (a PDF, an RTF) |
-| `failed` | `file-unreadable` | could not be opened; is a link that leads to nothing (in an sdist or a wheel, to nothing in it); or is a dependency's, imported from a ZIP archive |
+| `failed` | `file-unreadable` | could not be opened; is a link that leads to nothing (in an sdist or a wheel, to nothing that would be in its `name-version/` directory or in the wheel); or is a dependency's, imported from a ZIP archive |
 
 - The record says what the [line of the same file](licence-files.md) says, and
   is written whether the line is shown or not (a dependency's needs `-v`).
