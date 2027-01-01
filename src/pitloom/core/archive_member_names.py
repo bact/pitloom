@@ -19,17 +19,22 @@ from __future__ import annotations
 import logging
 import re
 import zipfile
+from collections import Counter
 from collections.abc import Callable, Iterable
-from typing import TYPE_CHECKING, Literal, NamedTuple, TypeVar
+from typing import TYPE_CHECKING, Final, Literal, NamedTuple, TypeVar
 
 from pitloom.core._models_wheel_types import to_posix_distribution_path
+from pitloom.messages.files import Cap
 from pitloom.messages.wheels import (
     MEMBER_DIRECTORY_DATA,
     MEMBER_NORMALISED,
     MEMBER_OVERWRITTEN,
     MEMBER_SHADOWED,
     MEMBER_UNSAFE,
+    NAMED_MEMBERS,
+    refuse_archive_over_cap,
     warn_archive_member,
+    warn_more_members,
 )
 
 if TYPE_CHECKING:
@@ -38,6 +43,15 @@ if TYPE_CHECKING:
 MemberNameStatus = Literal["ok", "normalized", "unsafe"]
 
 T = TypeVar("T")
+
+#: Most characters of a member's name: Linux's own limit on a path, the
+#: largest of any system.
+MAX_NAME_CHARS: Final = 4096
+#: Most directories the names of an archive need, and most characters of
+#: their names in all: at least ten times the most of 801 wheels and 88
+#: sdists of PyPI (10,673 and 892,600, both of ``msgraph-sdk``).
+MAX_DIRECTORIES: Final = 110_000
+MAX_DIRECTORY_CHARS: Final = 10_000_000
 
 _DRIVE_PREFIX = re.compile(r"^[A-Za-z]:")
 
@@ -87,20 +101,84 @@ def _classify(raw: str, dot_prefix_ok: bool) -> MemberName:
     return member
 
 
-def ancestors(names: Iterable[str]) -> set[str]:
-    """Every proper ``/``-prefix directory of *names*.
+def checked_name(raw: str, archive_name: str) -> str:
+    """*raw*, a member's name or a link's target.
 
-    Walks up from each name and stops at a prefix already found, whose own
-    ancestors are then found too: linear in the names, not in their depth
-    squared.
+    Raises:
+        pitloom.messages.CodedValueError: It is over :data:`MAX_NAME_CHARS`
+            (``over-cap``).
+    """
+    if len(raw) > MAX_NAME_CHARS:
+        cap = Cap(MAX_NAME_CHARS, "character", "archive-member-name")
+        raise refuse_archive_over_cap(archive_name, cap)
+    return raw
+
+
+def checked_directories(names: Iterable[str], archive_name: str) -> set[str]:
+    """Every parent directory of *names*, which the SBOM lists each by its
+    whole name.
+
+    Raises:
+        pitloom.messages.CodedValueError: They, or their names, are over
+            their cap (``over-cap``).
     """
     found: set[str] = set()
+    characters = 0
     for name in names:
         end = name.rfind("/")
+        # A known directory's own parents are known too.
         while end >= 0 and name[:end] not in found:
             found.add(name[:end])
+            characters += end
             end = name.rfind("/", 0, end)
+        if len(found) > MAX_DIRECTORIES:
+            cap = Cap(MAX_DIRECTORIES, "directory", "archive-directories")
+            raise refuse_archive_over_cap(archive_name, cap)
+        if characters > MAX_DIRECTORY_CHARS:
+            cap = Cap(MAX_DIRECTORY_CHARS, "character", "archive-directory-names")
+            raise refuse_archive_over_cap(archive_name, cap)
     return found
+
+
+class _Said:
+    """The ``WARNING:`` lines of one listing of an archive: per kind, one for
+    each of the first :data:`~pitloom.messages.wheels.NAMED_MEMBERS` members,
+    and one that counts the rest (:meth:`rest`); none without a *logger*."""
+
+    def __init__(
+        self, logger: logging.Logger | None, archive_name: str, frame: Frame | None
+    ) -> None:
+        self._logger = logger
+        self._archive_name = archive_name
+        self._frame = frame
+        self._counts: Counter[str] = Counter()
+
+    def member(self, kind: str, raw: str, other: str | None = None) -> None:
+        """Say or count the member *raw* of *kind*; *other* is the raw name
+        of the one that overwrites it, or its own install name, where *kind*
+        has one."""
+        self._counts[kind] += 1
+        if self._logger is None or self._counts[kind] > NAMED_MEMBERS:
+            return
+        warn_archive_member(
+            self._logger,
+            kind,
+            self._archive_name,
+            raw,
+            frame=self._frame,
+            later=other if kind == MEMBER_OVERWRITTEN else None,
+            listed_as=other if kind == MEMBER_NORMALISED else None,
+        )
+
+    def rest(self) -> None:
+        """Say how many of each kind were not named, in the order met."""
+        for kind, count in self._counts.items():
+            if self._logger is not None and count > NAMED_MEMBERS:
+                more = count - NAMED_MEMBERS
+                frame = self._frame
+                warn_more_members(
+                    self._logger, kind, self._archive_name, more, frame=frame
+                )
 
 
 def _refuse_duplicate(
@@ -128,8 +206,8 @@ def archive_members(
     """*entries* (raw member name, payload) as (install-location name,
     payload), in archive order.
 
-    Exactly one ``WARNING:`` per member, quoting its raw name
-    (:func:`pitloom.messages.wheels.warn_archive_member`; *frame* is
+    One ``WARNING:`` for each of the first members of a kind, quoting its raw
+    name, and one for the rest, counted (:class:`_Said`; *frame* is
     :data:`~pitloom.messages.BUILD_FRAME` on the ``--allow-build`` route,
     whose lines say ``not copied`` where a read says ``not listed``), that is:
 
@@ -150,39 +228,36 @@ def archive_members(
     called with the raw name of the first member whose normalised name a
     later one repeats and that of the last such one, it returns the
     exception to raise, before anything is logged.
+
+    Raises:
+        pitloom.messages.CodedValueError: A name, the directories they need,
+            or the names of those are over their cap (``over-cap``).
     """
     classified = [
-        (raw, _classify(raw, dot_prefix_ok), payload) for raw, payload in entries
+        (checked_name(raw, archive_name), _classify(raw, dot_prefix_ok), payload)
+        for raw, payload in entries
     ]
     last = {m.name: i for i, (_, m, _) in enumerate(classified) if m.status != "unsafe"}
     if on_duplicate is not None:
         _refuse_duplicate(classified, last, on_duplicate)
-    directories = ancestors(last)
+    directories = checked_directories(last, archive_name)
     members: list[tuple[str, T]] = []
+    said = _Said(logger, archive_name, frame)
     for index, (raw, member, payload) in enumerate(classified):
-        later: str | None = None
-        listed_as: str | None = None
+        other: str | None = None
         if member.status == "unsafe":
             kind = MEMBER_UNSAFE
         elif last[member.name] != index:
-            kind, later = MEMBER_OVERWRITTEN, classified[last[member.name]][0]
+            kind, other = MEMBER_OVERWRITTEN, classified[last[member.name]][0]
         elif member.name in directories:
             kind = MEMBER_SHADOWED
         else:
             members.append((member.name, payload))
             if member.status == "ok":
                 continue
-            kind, listed_as = MEMBER_NORMALISED, member.name
-        if logger is not None:
-            warn_archive_member(
-                logger,
-                kind,
-                archive_name,
-                raw,
-                frame=frame,
-                later=later,
-                listed_as=listed_as,
-            )
+            kind, other = MEMBER_NORMALISED, member.name
+        said.member(kind, raw, other)
+    said.rest()
     return members
 
 
@@ -211,13 +286,13 @@ def file_members(
     directory (:func:`is_directory_name`); one that carries data gets a
     ``WARNING:`` too, since its bytes are dropped."""
     files: list[tuple[str, T]] = []
+    said = _Said(logger, archive_name, frame)
     for raw, size, payload in entries:
         if not is_directory_name(raw):
             files.append((raw, payload))
-        elif size and logger is not None:
-            warn_archive_member(
-                logger, MEMBER_DIRECTORY_DATA, archive_name, raw, frame=frame
-            )
+        elif size:
+            said.member(MEMBER_DIRECTORY_DATA, raw)
+    said.rest()
     return archive_members(
         files,
         archive_name,

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-26
-Last-Modified: 2026-12-30
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -90,6 +90,12 @@ described there.
 - [x] A model kit scan that compared nothing says `no-reference`:
   [no-reference.md](provenance-taxonomy/no-reference.md). *Done 2026-12-30
   (#1025).*
+- [x] Limits on the member names and tar headers of an archive:
+  [archive-member-names.md](../implementation/archive-member-names.md).
+  *Built 2026-12-31 (#0000).*
+- [x] An access token is told of in every string of an SBOM:
+  [credential-leak-fixes-pr3-detector.md](../implementation/credential-leak-fixes-pr3-detector.md#access-tokens-in-every-string-0261).
+  *Built 2026-12-31 (#0000).*
 
 ## 0.26.2: performance, optimisation, resources
 

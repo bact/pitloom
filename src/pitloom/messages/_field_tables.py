@@ -79,10 +79,12 @@ CAP_KEYS: Final = frozenset(
 #: What a cap counts, singular.
 CAP_UNITS: Final = frozenset(
     {
+        "block",
         "byte",
         "character",
         "dataset",
         "digit",
+        "directory",
         "element",
         "entry",
         "file",

@@ -82,6 +82,7 @@ DETAIL_EXC = frozenset(
         "NotJsonNumber",
         "DocumentsNotLoadedError",
         "PackageNotFoundError",
+        "tarfile.ReadError",
     }
 )
 #: Exception classes that are programming errors or process control.

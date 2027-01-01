@@ -15,11 +15,11 @@ Only the fields of :data:`URL_FIELDS`, every string of a JSON statement
 Pitloom writes (an annotation whose ``schema`` is under
 :data:`PITLOOM_SCHEMA_PREFIX`: its field provenance, the artifact metadata it
 copies from a model, a conflict's candidates, an enrichment's changes)
-and every segment of a provenance comment line are read, each
-as a whole value (a string that is not a URL holds no finding); a name, a
-description, any other comment line or other prose is not (a README example
-must not block a build; finding secrets in prose is a secret scanner's
-job). Any other statement is text of another tool, read for a URL in it.
+and every segment of a provenance comment line are read for a credential in a
+URL, each as a whole value; a name, a version, any other string and any other
+statement (text of another tool) by the URLs in them; prose (a description, a
+licence's text) for none: a README example must not block a build. An access
+token on its own is looked for in every string, prose included.
 
 Split into :mod:`._fields` (what is read), :mod:`._mask` (the masking;
 :mod:`._conflicts` of a conflict record),

@@ -5,11 +5,11 @@
 
 """``DETAIL_EXC`` cases said from a wheel or a model file: a member name
 given twice, a ``METADATA`` header block over its caps, a model member that
-cannot be read or copied, one over the extraction ceiling, a file whose
-header is no model, a tensor dimension that is no count, a setuptools
-without a private piece a Git URL clone's discovery calls; through ``loom
-verify-wheel``, ``loom wheel``, ``loom model`` and the setuptools
-discovery.
+cannot be read or copied, an sdist whose header is out of bounds, one over
+the extraction ceiling, a file whose header is no model, a tensor dimension
+that is no count, a setuptools without a private piece a Git URL clone's
+discovery calls; through ``loom verify-wheel``, ``loom wheel``, ``loom
+project``, ``loom model`` and the setuptools discovery.
 
 See also: tests/messages/test_detail_classes.py (the harness and the
 meta-tests).
@@ -18,6 +18,7 @@ meta-tests).
 from __future__ import annotations
 
 import errno
+import tarfile
 from pathlib import Path
 from typing import Any, cast
 from unittest import mock
@@ -146,6 +147,14 @@ def _not_a_model_scan(env: Env) -> Outcome:
     return cli(env, "wheel", wheel, "-o", env.tmp / "out.spdx3.json")
 
 
+def _one_path_sdist(env: Env) -> Outcome:
+    sdist = env.tmp / "demo-1.tar.gz"
+    shared = {"path": "demo-1/a"}
+    with tarfile.open(sdist, "w:gz", pax_headers=shared) as archive:
+        archive.addfile(tarfile.TarInfo("demo-1/a"))
+    return cli(env, "project", sdist, "-o", env.tmp / "out.spdx3.json")
+
+
 def _header_case(function: str, trigger: Trigger, tag: str) -> Case:
     return Case(
         "HeaderBlockOverCap",
@@ -205,6 +214,15 @@ _LONG_LINE = b"Metadata-Version: 2.1\nName: demo\nVersion: 1.0\nSummary: " + b"x
 _MANY = b"Metadata-Version: 2.1\nName: demo\nVersion: 1.0\nSummary: s\n\n"
 
 CASES = [
+    Case(
+        "tarfile.ReadError",
+        ("tarfile", "ReadError"),
+        ("src/pitloom/extract/project/_sdist_tar.py", "_refuse"),
+        "carrier",
+        _one_path_sdist,
+        code="sdist-unreadable",
+        payload=lambda exc: f"tarfile.{type(exc).__name__}",
+    ),
     Case(
         "on_duplicate",
         ("pitloom.messages._wheels_say", "WheelRefused"),
