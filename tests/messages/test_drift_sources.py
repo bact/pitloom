@@ -118,23 +118,56 @@ def _says(node: ast.Call) -> bool:
     return bool(families_said_by(texts, whole=True))
 
 
+def _bare_calls(tree: ast.AST) -> list[str]:
+    """The names of the log calls (above ``DEBUG``) and ``print_error`` calls
+    in *tree* that say a family's text without its code. The name and the
+    keywords are read first: :func:`_says` matches each text with each
+    family, and few calls come that far."""
+    bare = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        name = getattr(node.func, "attr", getattr(node.func, "id", ""))
+        if name not in _LOG_METHODS | {"print_error"}:
+            continue
+        key = "code" if name == "print_error" else "extra"
+        if not any(kw.arg == key for kw in node.keywords) and _says(node):
+            bare.append(name)
+    return bare
+
+
 def test_every_call_saying_a_family_text_carries_its_code() -> None:
-    """A log call (above ``DEBUG``) or ``print_error`` whose own strings
-    hold a family's text says it through the catalogue instead (``emit``,
+    """Each says it through the catalogue instead (``emit``,
     ``CodedValueError``), or at least carries the code; a sibling message
     sharing a tail (``not listed as an AI model``) is not one."""
-    bare = []
-    for path, tree in source_modules():
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.Call) or not _says(node):
-                continue
-            name = getattr(node.func, "attr", getattr(node.func, "id", ""))
-            key = {"print_error": "code"}.get(name, "extra")
-            if (name in _LOG_METHODS or name == "print_error") and not any(
-                kw.arg == key for kw in node.keywords
-            ):
-                bare.append(f"{path}: {name}")
+    bare = [
+        f"{path}: {n}" for path, tree in source_modules() for n in _bare_calls(tree)
+    ]
     assert not bare, bare
+
+
+@pytest.mark.parametrize(
+    ("call", "bare"),
+    [
+        ("log.warning({text})", ["warning"]),
+        ("log.log(level, {text}, name)", ["log"]),
+        ("print_error({text})", ["print_error"]),
+        ("warning({text})", ["warning"]),
+        ("log.warning({text}, extra=coded)", []),
+        ("print_error({text}, code=code)", []),
+        ("log.warning({text}, code=code)", ["warning"]),
+        ("print_error({text}, extra=coded)", ["print_error"]),
+        ("log.debug({text})", []),
+        ("log.warning('own words')", []),
+        ("log.warning(prefix + {text})", ["warning"]),
+        ("log.warning(shown(log.error({text})))", ["warning", "error"]),
+    ],
+)
+def test_a_planted_bare_call_is_found(call: str, bare: list[str]) -> None:
+    text = (
+        "FILE=%s: Git LFS pointer, content not read; run 'git lfs pull' for the content"
+    )
+    assert _bare_calls(ast.parse(call.format(text=repr(text)))) == bare
 
 
 def _trusted_after(head: str, text: str, message: Message, level: str) -> bool:
