@@ -58,3 +58,30 @@ def test_the_count_is_after_the_note(
     source = cm.SourceRef(label="a")
     claim = cm.Claim(field="f", source=source, basis=cm.DECLARED, note=note)
     assert rooms.with_count(claim, over, "it").note == found
+
+
+@pytest.mark.parametrize(
+    ("text", "chars"),
+    [
+        ("", 0),
+        ("word", 4),
+        ("\u00e9", 1),
+        ('"', 4),
+        ("\\", 4),
+        ("\n", 3),
+        ("\x01", 9),
+        ("\udcff", 9),
+    ],
+    ids=[
+        "empty",
+        "word",
+        "accent",
+        "quote",
+        "backslash",
+        "line-break",
+        "control",
+        "surrogate",
+    ],
+)
+def test_the_length_of_a_value_is_that_written(text: str, chars: int) -> None:
+    assert rooms.written_chars(text) == chars

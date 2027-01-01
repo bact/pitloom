@@ -62,7 +62,11 @@ def write_wheel(
 
 
 def file_element(
-    name: str, *, content_type: bool = True, empty: bool = False
+    name: str,
+    *,
+    content_type: bool = True,
+    empty: bool = False,
+    kind: str | None = None,
 ) -> dict[str, Any]:
     element: dict[str, Any] = {
         "type": "software_File",
@@ -71,6 +75,8 @@ def file_element(
     }
     if content_type:
         element["contentType"] = "text/x-python"
+    if kind:
+        element["software_fileKind"] = kind
     if empty:
         element["verifiedUsing"] = [
             {"type": "Hash", "algorithm": "sha256", "hashValue": EMPTY_SHA256}
@@ -95,7 +101,7 @@ def sbom_bytes(*elements: dict[str, Any]) -> bytes:
 
 def magika_sbom() -> bytes:
     return sbom_bytes(
-        file_element("dir", content_type=False),
+        file_element("dir", content_type=False, kind="directory"),
         file_element("a.py"),
         annotation_element("a.py", MAGIKA),
         file_element("b.py"),

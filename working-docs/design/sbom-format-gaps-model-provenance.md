@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-17
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -92,9 +92,8 @@ model claims replay that land first.
   `vocab_size`) and the weights show another, as the kit lists under
   `config_inconsistent`
 - Pitloom today: one `WARNING:` (`model-config-conflict`) naming the keys;
-  nothing in the document. Slice 8 writes no claim for a `config.json`
-  value (slice 4 does), so there is no kept claim for a conflict record
-  to stand beside
+  nothing in the document. The `config.json` value has a claim (#759), the
+  other side has none of Pitloom's own, so no conflict record is written
 - Why imprecise: the finding is on stderr only
 - Proposal: a `conflict` record per key, the stated value kept, once
   both sides are claims: the `config.json` value and a claim Pitloom

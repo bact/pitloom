@@ -23,7 +23,6 @@ from pitloom.core.file_hash import DigestHasher, digest_fields
 from pitloom.core.given_file import require_readable
 from pitloom.core.placeholder_words import noted_version
 from pitloom.core.project import FilesOrigin, ProjectFile, ProjectMetadata
-from pitloom.core.stated_licence import LicenceFilesTried
 from pitloom.core.wheel_dist_info import (
     open_wheel_zip,
     refuse_unreadable,
@@ -45,23 +44,13 @@ from pitloom.extract._core_metadata_license import (
     core_metadata_licences,
     core_metadata_license_with_source,
 )
-from pitloom.extract._license_detect import (
-    LICENSE_FILE_CAP,
-    LICENSE_FILE_MAX_BYTES,
-    files_past_cap,
-    within_files_cap,
-)
-from pitloom.extract._license_file_name import pick_license_names
-from pitloom.extract._license_link import (
-    is_zip_link,
-    say_unread,
-    zip_links,
-)
-from pitloom.extract._license_outcomes import Unread, over_cap, tried_files
+from pitloom.extract._license import apply_in_package_license_files
 from pitloom.extract._wheel_container import say_name, wheel_container
+from pitloom.extract._wheel_license_files import wheel_license_files
 from pitloom.extract.authors import AuthorSplit
-from pitloom.extract.copyright_notices import apply_in_package_copyright
-from pitloom.messages.files import SBOM_USE, warn_archive_member_over_cap
+from pitloom.messages import emit
+from pitloom.messages.files import SBOM_USE
+from pitloom.messages.metadata import PROJECT_NAME_MISSING, WHEEL_NAME_LINE
 from pitloom.messages.wheels import warn_dist_info
 
 log = logging.getLogger(__name__)
@@ -92,76 +81,6 @@ def _hash_wheel_entry(
         distribution_path=name,
         **digest_fields(hasher.digests(), bytes_as_is=True),
     )
-
-
-def _license_members(
-    zf: zipfile.ZipFile,
-    members: list[tuple[str, zipfile.ZipInfo]],
-    prefix: str,
-    wheel: Path,
-    container: str,
-) -> tuple[dict[str, bytes], LicenceFilesTried]:
-    """The licence files of the own ``.dist-info`` *prefix*, basename to
-    bytes: the names
-    :func:`~pitloom.extract._license_file_name.pick_license_names` picks among the
-    files right in its ``licenses/`` (PEP 639), then right in it (an older
-    wheel), a name in ``licenses/`` winning, up to the cap
-    (:func:`~pitloom.extract._license_detect.within_files_cap`). One over the
-    size cap is warned about, as *wheel*'s file name:name, and left out. Also
-    the files tried, by their names in the wheel, *container* in a claim."""
-    picked: dict[str, list[tuple[str, zipfile.ZipInfo]]] = {}
-    for folder in (f"{prefix}licenses/", prefix):
-        # A nested name ("vendor/LICENSE") is no licence-file name.
-        here = {
-            name[len(folder) :]: info
-            for name, info in members
-            if name.startswith(folder)
-        }
-        for base in pick_license_names(here):
-            picked.setdefault(base, []).append((folder, here[base]))
-    found: dict[str, bytes] = {}
-    kept = within_files_cap(list(picked), wheel.name, key=str(wheel))
-    unread: dict[str, Unread] = {}
-    for base in kept:
-        for folder, info in picked[base]:
-            # Read whole above (hashed): a damaged member refused the wheel.
-            with zf.open(info) as fh:
-                raw = fh.read(LICENSE_FILE_MAX_BYTES + 1)
-            if len(raw) <= LICENSE_FILE_MAX_BYTES:
-                found[base] = raw
-                break
-            warn_archive_member_over_cap(
-                log, LICENSE_FILE_CAP, wheel, f"{folder}{base}"
-            )
-            unread[f"{folder}{base}"] = over_cap(LICENSE_FILE_CAP)
-    named = [f"{picked[base][0][0]}{base}" for base in kept]
-    named = [name for name in named if name not in unread]
-    unread.update(_unread_links(zf, members, named, wheel))
-    past = files_past_cap(list(picked), kept)
-    if past is not None:
-        past = past.renamed(lambda base: f"{picked[base][0][0]}{base}")
-    return found, tried_files((), unread, container, past=past)
-
-
-def _unread_links(
-    zf: zipfile.ZipFile,
-    members: list[tuple[str, zipfile.ZipInfo]],
-    names: list[str],
-    wheel: Path,
-) -> dict[str, Unread]:
-    """Those of *names*, licence files of *wheel*, that are a link to none of
-    its *members*, each said
-    (:func:`~pitloom.extract._license_link.say_unread`), with why."""
-    archive = zip_links(zf)
-    files = {name for name, info in members if not is_zip_link(info)}
-    found: dict[str, Unread] = {}
-    for name in names:
-        try:
-            archive.follow(name, files)
-        except OSError as failure:
-            shown = f"{wheel.name}:{name}"
-            found[name] = say_unread(failure, shown, f"{wheel}:{name}")
-    return found
 
 
 def _parse_metadata_urls(msg: email.message.Message) -> dict[str, str]:
@@ -327,8 +246,8 @@ def read_wheel(
         ValueError: The wheel is refused as a whole
             (:class:`~pitloom.core.wheel_dist_info.WheelRefused`): not a ZIP
             archive, a member cannot be read (damaged, encrypted,
-            unsupported, badly named), two members have one name or one
-            holds a NUL.
+            unsupported, badly named), two members have one name, one
+            holds a NUL, or the names are over a cap (``over-cap``).
         FileNotFoundError: Nothing is at *wheel_path*, or a directory
             (``input-not-found``, carrying the code).
         pitloom.messages.CodedOSError: *wheel_path* cannot be opened
@@ -346,7 +265,6 @@ def read_wheel(
         named = wheel_container(zf, members, archive)
         if describe:
             say_name(archive, named, "the SBOM names it")
-        container = named.name
         choice = resolve_own_dist_info(archive, [name for name, _ in members])
         if choice.problem:
             warn_dist_info(log, archive, choice.problem, chosen=choice.prefix)
@@ -363,16 +281,27 @@ def read_wheel(
             if choice.prefix
             else None
         )
+        listed = frozenset(() if msg is None else msg.get_all("License-File") or ())
         licences, tried = (
-            _license_members(zf, members, choice.prefix, wheel_path_obj, container)
+            wheel_license_files(
+                zf, members, choice.prefix, wheel_path_obj, named.name, listed
+            )
             if choice.prefix and describe
             else ({}, None)
         )
 
     if msg is not None:
-        source = archive_metadata_source("METADATA", container)
+        source = archive_metadata_source("METADATA", named.name)
         _populate_identity(metadata, provenance, msg, source)
         if describe:
+            if "name" not in provenance:
+                emit(
+                    log,
+                    PROJECT_NAME_MISSING,
+                    logging.WARNING,
+                    line=WHEEL_NAME_LINE,
+                    archive=archive,
+                )
             _populate_metadata_from_email(
                 metadata, provenance, msg, source, author_splits
             )
@@ -381,8 +310,14 @@ def read_wheel(
             for file in metadata.version_placeholder_files
         )
     metadata.provenance = provenance
-    metadata.licence_files_tried = tried
-    apply_in_package_copyright(metadata, licences, container)
+    apply_in_package_license_files(
+        metadata,
+        licences,
+        named.name,
+        project=wheel_path_obj,
+        tried=tried,
+        listed=listed,
+    )
     # Archive order is the writer's; SPDX ids are minted in file order.
     project_files.sort(key=lambda f: f.distribution_path)
     metadata.files = project_files

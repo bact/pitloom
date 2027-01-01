@@ -38,7 +38,8 @@ See also: tests/messages/test_detail_classes_text.py (the command line,
 requirements and markers), tests/messages/test_detail_classes_files.py
 (files, fragments, registries, lock files) and
 tests/messages/test_detail_classes_archives.py (wheels and models) and
-tests/messages/test_detail_classes_kit.py (the Model Provenance Kit);
+tests/messages/test_detail_classes_kit.py (the Model Provenance Kit) and
+tests/messages/test_detail_classes_process.py (Pitloom's own process);
 tests/scripts/message_inventory/test_scope_detail.py (the scope rule).
 """
 
@@ -69,14 +70,21 @@ CASE_MODULES = (
     "tests.messages.test_detail_classes_files",
     "tests.messages.test_detail_classes_archives",
     "tests.messages.test_detail_classes_kit",
+    "tests.messages.test_detail_classes_process",
 )
 #: The model readers' package: a raise there is detail by where it is.
 _READERS = "src/pitloom/extract/ai_model/"
 _READER_DISPATCH = "src/pitloom/extract/ai_model/reader.py"
-#: Names that are no class of Pitloom's: ``argparse``'s, and a factory
-#: parameter (``archive_members(on_duplicate=...)``).
+#: Names that are no class of Pitloom's: ``argparse``'s, ``tarfile``'s,
+#: ``zipfile``'s, and a factory parameter (``archive_members(on_duplicate=...)``).
 NOT_CLASSES = frozenset(
-    {"argparse.ArgumentError", "argparse.ArgumentTypeError", "on_duplicate"}
+    {
+        "argparse.ArgumentError",
+        "argparse.ArgumentTypeError",
+        "on_duplicate",
+        "tarfile.ReadError",
+        "zipfile.BadZipFile",
+    }
 )
 _SHOWN = 40
 

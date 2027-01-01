@@ -1,12 +1,14 @@
 ---
 Created: 2026-09-13
-Last-Modified: 2026-12-25
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Performance optimisations
+
+Status: open; each entry is a known cost that is not fixed unless it says so.
 
 Known, non-blocking optimisation opportunities — analysed and deferred,
 not rejected. Each entry records the bottleneck, expected impact, what

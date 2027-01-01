@@ -33,7 +33,7 @@ from pitloom.extract._model_named_check import named_candidate
 from pitloom.extract.model_target import model_files_in, resolve_sbom_target
 from pitloom.extract.project import _sdist_scan
 from pitloom.extract.project._readable import refuse_unreadable_project
-from pitloom.messages import CodedOSError, code_of
+from pitloom.messages import CodedOSError, CodedValueError, code_of
 from pitloom.messages.files import SBOM_USE
 from tests._code_records import coded
 from tests._model_fixtures import copy_directory_fixture
@@ -97,7 +97,7 @@ def test_a_project_file_that_cannot_be_looked_at_is_named(
 
 
 @pytest.mark.parametrize("broken", [False, True], ids=["refused", "damaged"])
-def test_an_archive_opened_late_says_a_refusal_only(
+def test_an_archive_opened_late_says_a_refusal_or_the_damage(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, broken: bool
 ) -> None:
     path = tmp_path / "demo-1.0.zip"
@@ -106,9 +106,9 @@ def test_an_archive_opened_late_says_a_refusal_only(
     if broken:
         path = tmp_path / "demo-1.0.tar.gz"
         path.write_bytes(b"\x1f\x8b\x08\x00damaged")
-        with pytest.raises(Exception) as caught:
+        with pytest.raises(CodedValueError) as caught:
             _sdist_scan.read_named_member(path, "LICENSE")
-        assert code_of(caught.value) is None
+        assert code_of(caught.value) == "sdist-unreadable"
         return
     with refused(path, monkeypatch), pytest.raises(CodedOSError) as denied:
         _sdist_scan.read_named_member(path, "LICENSE")
@@ -130,9 +130,9 @@ def test_an_error_is_the_archives_only_where_it_is_read(
     step: str,
     number: int | None,
 ) -> None:
-    """A bad disk at each step is the archive's, coded; what the caller does
-    while it is open is not, nor is an archive that is gone, or one that is
-    damaged (``gzip.BadGzipFile``: no errno) refused."""
+    """A bad disk at each step is the archive's, coded, and so is damage
+    (``gzip.BadGzipFile``: no errno), by its own code; what the caller does
+    while it is open is not, nor is an archive that is gone."""
     path = tmp_path / f"demo-1.0{suffix}"
     (tmp_path / "LICENSE").write_bytes(b"MIT")
     if suffix == ".zip":
@@ -154,15 +154,18 @@ def test_an_error_is_the_archives_only_where_it_is_read(
         "caller": (_sdist_scan, "_warn_shared_paths"),
     }[step]
     monkeypatch.setattr(owner, name, fails)
-    with pytest.raises(OSError) as caught:
+    with pytest.raises((OSError, CodedValueError)) as caught:
         _sdist_scan.scan_archive(path)
     if step == "caller":
         # pylint: disable-next=protected-access
         with pytest.raises(OSError) as own, _sdist_scan._opened(path, None):
             raise failed
         assert own.value is failed
-    if step == "caller" or number != errno.EIO:
+    if step == "caller" or number == errno.ENOENT:
         assert caught.value is failed
+        return
+    if number is None:
+        assert code_of(caught.value) == "sdist-unreadable"
         return
     assert isinstance(caught.value, CodedOSError)
     assert caught.value.errno == errno.EIO

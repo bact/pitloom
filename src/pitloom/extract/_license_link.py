@@ -25,7 +25,7 @@ from collections.abc import Callable, Collection, Mapping
 from functools import partial
 from itertools import chain
 from pathlib import Path
-from typing import Final, NamedTuple
+from typing import BinaryIO, Final, NamedTuple, TypeAlias
 
 from pitloom.core.archive_member_names import (
     is_directory_name,
@@ -38,11 +38,18 @@ from pitloom.core.path_confine import (
     OutsideRootError,
 )
 from pitloom.core.path_probe import is_missing_errno
+from pitloom.extract._beside import LeftFolderError
 from pitloom.extract._license_outcomes import Unread, not_opened
-from pitloom.messages.files import warn_file_unreadable
+from pitloom.messages import emit
+from pitloom.messages.files import (
+    FILE_UNREADABLE_OUTSIDE_MODEL,
+    OUTSIDE_MODEL_LINE,
+    warn_file_unreadable,
+)
 
 __all__ = [
     "ArchiveLinks",
+    "Opener",
     "is_zip_link",
     "link_failure",
     "link_failures",
@@ -62,15 +69,35 @@ _LINKS_MAX: Final = 40
 _WINDOWS_LOOP: Final = 1921
 
 
-def say_unread(failure: OSError, shown: str, key: str) -> Unread:
+#: What opens a licence file, or raises the :class:`OSError` that says why not.
+Opener: TypeAlias = Callable[[Path], BinaryIO]
+
+
+def say_unread(
+    failure: OSError, shown: str, key: str, *, licence_open: bool = False
+) -> Unread:
     """Why the licence file *shown* was not read, which *failure* stopped: said
-    in its one ``WARNING:`` (``file-unreadable``), once per *key*, its path."""
+    in its one ``WARNING:`` (``file-unreadable``, or
+    ``file-unreadable/outside-model`` for a link out of a model's folder), once
+    per *key*, its path; *licence_open*: with what it does to the licence of the
+    package or model, which is nothing where the file is outside."""
+    if isinstance(failure, LeftFolderError):
+        emit(
+            log,
+            FILE_UNREADABLE_OUTSIDE_MODEL,
+            logging.WARNING,
+            line=OUTSIDE_MODEL_LINE,
+            once=f"outside-model:{key}",
+            file=shown,
+        )
+        return not_opened(failure)
     warn_file_unreadable(
         log,
         failure,
         file=shown,
         use="for license files",
         once=f"license-unreadable:{key}",
+        licence_open=licence_open,
     )
     return not_opened(failure)
 
@@ -112,10 +139,12 @@ class _Link(NamedTuple):
 
 
 class ArchiveLinks(NamedTuple):
-    """The links of an archive by member name, and its directory members."""
+    """The links of an archive by member name, and its directory members; *top*, of
+    an sdist, is its project directory."""
 
     links: Mapping[str, _Link]
     directories: Collection[str]
+    top: str = ""
 
     def follow(self, name: str, files: Collection[str]) -> str | None:
         """The one of *files*, the archive's, that the link *name* leads to, by
@@ -125,7 +154,7 @@ class ArchiveLinks(NamedTuple):
         Raises:
             OSError: It leads to neither (an
                 :class:`~pitloom.core.path_confine.UnreadLinkError`), or out of
-                the archive (an
+                the archive, or to no member out of *top* (an
                 :class:`~pitloom.core.path_confine.OutsideRootError`).
         """
         done: list[str] = []
@@ -164,6 +193,8 @@ class ArchiveLinks(NamedTuple):
         held = chain(files, self.links)
         if end in self.directories or any(one.startswith(within) for one in held):
             return None
+        if self.top and not end.startswith(f"{self.top}/"):
+            raise OutsideRootError
         raise DanglingLinkError
 
 

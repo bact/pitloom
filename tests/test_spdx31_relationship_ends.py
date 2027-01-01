@@ -33,6 +33,7 @@ import pytest
 from pitloom import loom
 from pitloom.assemble import generate, generate_env_sbom
 from pitloom.core.creation import CreationMetadata
+from pitloom.extract import env, env_left_out
 from tests._spdx31_relationship_ends import (
     MODEL,
     relationship_end_findings,
@@ -50,6 +51,12 @@ _METADATA = (
     "Metadata-Version: 2.4\nName: demo\nVersion: 1.0\n"
     "License-Expression: MIT\nRequires-Dist: pl-absent-one\n"
 )
+
+
+def _patch_runs(monkeypatch: pytest.MonkeyPatch, run: object) -> None:
+    """Have *run* stand for every program the environment is asked by."""
+    monkeypatch.setattr(env, "run_timed", run)
+    monkeypatch.setattr(env_left_out, "run_timed", run)
 
 
 def _wheel(tmp_path: Path, metadata: str) -> str:
@@ -95,7 +102,7 @@ def _env(_: Path, monkeypatch: pytest.MonkeyPatch) -> str:
         {"package": two, "dependencies": []},
     ]
     done = subprocess.CompletedProcess([], 0, json.dumps(tree).encode(), b"")
-    monkeypatch.setattr(subprocess, "run", lambda *_a, **_k: done)
+    _patch_runs(monkeypatch, lambda *_a, **_k: done)
     return generate_env_sbom(creation_metadata=_CREATED, offline=True)
 
 

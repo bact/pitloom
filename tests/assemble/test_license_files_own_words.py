@@ -68,9 +68,13 @@ _NAMES = "licence file names licences but holds the text of none; none read from
 _OPEN = "no known licence's text; none read from it, and none concluded beside {}"
 _DECLARED = f"no known licence's text; declared as {_REF}"
 _CUSTOM = f"{_DECLARED}, none concluded"
-_NOT_TEXT = "licence file is not plain UTF-8 text; no licence read from it"
+_NOT_TEXT = (
+    "licence file is not plain UTF-8 text; no licence read from it, "
+    "so Pitloom concludes no licence"
+)
 _POINTER = (
-    "Git LFS pointer, not the licence text; no licence read from it; "
+    "Git LFS pointer, not the licence text; no licence read from it, "
+    "so Pitloom concludes no licence; "
     "run 'git lfs pull' and generate again"
 )
 

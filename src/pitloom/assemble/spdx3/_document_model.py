@@ -20,7 +20,10 @@ from collections.abc import Mapping
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._ai_base_model_identity import name_key
-from pitloom.assemble.spdx3._ai_conflicts import add_base_model_conflicts
+from pitloom.assemble.spdx3._ai_conflicts import (
+    add_base_model_conflicts,
+    add_file_conflicts,
+)
 from pitloom.assemble.spdx3._ai_member_files import add_member_files
 from pitloom.assemble.spdx3._ai_originators import add_model_originators
 from pitloom.assemble.spdx3._ai_package import package_provenance
@@ -31,6 +34,7 @@ from pitloom.assemble.spdx3._display_text import StatementEscapes
 from pitloom.assemble.spdx3._document_finish import finish_built_document
 from pitloom.assemble.spdx3._given_provenance import with_model_claims
 from pitloom.assemble.spdx3._licensing_profiles import apply_licensing_profiles
+from pitloom.assemble.spdx3._model_licences import model_licences
 from pitloom.assemble.spdx3._reserved_ids import model_dataset_keys, reserve_held_ids
 from pitloom.assemble.spdx3._run_record import add_run_record
 from pitloom.assemble.spdx3.ai import (
@@ -59,6 +63,7 @@ from pitloom.core.base_model_caller import with_caller_bases
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.git_state import GitState
+from pitloom.core.licence_settings import DEFAULT_LICENCE_SETTINGS, LicenceSettings
 from pitloom.core.models import (
     _clear_doc_counters,
     compute_doc_uuid,
@@ -193,6 +198,7 @@ def build_model(
     run_settings: RunSettings,
     git_state: GitState | None = None,
     asked: Mapping[str, str] | None = None,
+    licence_settings: LicenceSettings = DEFAULT_LICENCE_SETTINGS,
 ) -> Spdx3JsonExporter:
     """Assemble a standalone SPDX 3 SBOM for a single AI model file, with
     the run record of *run_settings* (what was in force, no default) last.
@@ -205,7 +211,8 @@ def build_model(
     *digest*, the model file's SHA-256 and SHA-512 when known, is the
     package's ``verifiedUsing``, and its SHA-256 is part of the document's
     id (:func:`_ai_model_identity`). *git_state* is written on the model;
-    *asked* is the run record's for a target with none."""
+    *asked* is the run record's for a target with none. *licence_settings*
+    steers the licence concluded."""
     prov_cfg = provenance or ProvenanceConfig()
     encoder: ProvenanceEncoder = resolve_encoder(prov_cfg.schema)
 
@@ -241,11 +248,13 @@ def build_model(
         ai_pkg, model, (spdx_ci, doc_name, doc_uuid), exporter
     )
     escapes = StatementEscapes()
+    licences = model_licences(model, licence_settings.variant)
     named = (require_spdx_id(ai_pkg), name_key(ai_pkg))
     related += add_weight_matches(*named, model, lineage_ctx)
     entries = add_base_model_conflicts(
-        *named, model, lineage_ctx, package_provenance(model), escapes=escapes
+        *named, model, lineage_ctx, package_provenance(model, licences), escapes=escapes
     )
+    entries = add_file_conflicts(named[0], model, lineage_ctx, entries, escapes=escapes)
     emit_provenance(
         subject=ai_pkg,
         provenance=entries,
@@ -256,7 +265,7 @@ def build_model(
         provenance_config=prov_cfg,
         encoder=encoder,
         escapes=escapes,
-        source_outcome=model.source_outcome,
+        source_outcome=(*model.source_outcome, *licences.outcomes),
     )
     _emit_source_metadata(
         model,
@@ -312,7 +321,7 @@ def build_model(
             )
         )
     related += add_model_license(
-        model,
+        licences,
         (require_spdx_id(ai_pkg), str(ai_pkg.name)),
         (spdx_ci, doc_name, doc_uuid),
         exporter,

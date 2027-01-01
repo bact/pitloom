@@ -27,7 +27,7 @@ from typing import Final
 from pitloom.core.internal_error import InternalError
 from pitloom.messages._fields import FIELDS
 from pitloom.messages._templates import render
-from pitloom.messages._types import ASK_FIRST, Line, Message
+from pitloom.messages._types import ASK_FIRST, Line, Message, warning_twins
 
 #: What an input over a cap is, in every line and in an error's text.
 REASON: Final = "larger than the %(limit)s-%(unit)s %(purpose)s cap"
@@ -136,6 +136,21 @@ PACKAGE_KEY_LINE: Final = Line(
     since="0.25.0",
 )
 
+#: A licence file whose texts would take more comparing than a cap allows: a
+#: file within the size cap that holds many texts, or one of many such files.
+COMPARISON_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: comparing its texts with that of %(expression)s goes "
+    "over the %(limit)s-%(unit)s %(purpose)s cap; not compared, none concluded",
+    since="0.26.1",
+)
+#: The same of a dependency.
+PACKAGE_COMPARISON_LINE: Final = Line(
+    level="WARNING",
+    template=f"PACKAGE=%(package)s {COMPARISON_LINE.template}",
+    since="0.26.1",
+)
+
 #: What the metadata-budget lines name the cap by: its size in bytes and
 #: its setting.
 _BUDGET_CAP: Final = "the %(limit)s-byte %(purpose)s cap"
@@ -173,11 +188,25 @@ FILE_BUDGET_NO_KEY_LINE: Final = Line(
 SOURCE_LINE: Final = Line(
     level="ERROR", template=f"FILE=%(file)s: {REASON} %(use)s; not read"
 )
+#: The project name in ``setup.cfg``, its references followed, over a cap: no
+#: other is made up for it.
+NAME_LINE: Final = Line(
+    level="ERROR",
+    template=f"FILE=%(file)s: [metadata] name is {REASON}; not read, so the "
+    "project has no name",
+    since="0.26.1",
+)
 #: A file Pitloom downloads (from PyPI, or a Hugging Face file) over the
 #: download cap: it is not downloaded. A Hugging Face file is said as
 #: :data:`KEY_LINE` (``FILE=``), its outcome naming what was not read.
 DOWNLOAD_LINE: Final = Line(
     level="ERROR", template=f"FILE=%(file)s: {REASON}; not downloaded"
+)
+#: A wheel or sdist whose member names, or a tar's headers, are over a cap.
+ARCHIVE_LINE: Final = Line(
+    level="ERROR",
+    template=f"ARCHIVE=%(archive)s: {REASON}; archive refused",
+    since="0.26.1",
 )
 #: A Git URL's checkout over the ``max-download-bytes`` cap.
 CLONE_LINE: Final = Line(
@@ -197,12 +226,17 @@ OVER_CAP: Final = Message(
         KEY_LINE,
         MODEL_LINE,
         PACKAGE_KEY_LINE,
+        COMPARISON_LINE,
+        PACKAGE_COMPARISON_LINE,
         BUDGET_NO_FIT_LINE,
         BUDGET_NO_KEY_LINE,
         FILE_BUDGET_NO_FIT_LINE,
         FILE_BUDGET_NO_KEY_LINE,
         SOURCE_LINE,
+        # Twinned: 'loom fragment list' says it as a WARNING and goes on.
+        *warning_twins((NAME_LINE,)),
         DOWNLOAD_LINE,
+        ARCHIVE_LINE,
         CLONE_LINE,
         GIT_OUTPUT_LINE,
         # Said again when a run re-reads its ID registry file to save.

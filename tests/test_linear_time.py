@@ -16,6 +16,7 @@ from __future__ import annotations
 import gc
 import time
 from collections.abc import Callable
+from pathlib import Path
 
 import pytest
 
@@ -397,3 +398,24 @@ def test_a_run_is_timed_with_the_collector_paused(before: bool, fails: bool) -> 
         (gc.enable if was else gc.disable)()
     assert seen
     assert not any(seen)
+
+
+#: The test files that read the processor clock themselves, each knowing that
+#: its step is 16 ms on Windows, so that a short run can take no time at all.
+_OWN_CLOCK = {
+    "_linear_time.py",
+    "test_linear_time.py",
+    "test_spdx3_credentials_linear_time.py",
+    "test_spdx3_credentials_unreadable.py",
+}
+
+
+def test_a_growth_is_measured_by_the_helper() -> None:
+    """A ratio of two times taken by hand divides by zero, or is compared with
+    it, on a coarse clock: use :func:`tests._linear_time.assert_linear_time`."""
+    found = {
+        path.name
+        for path in Path(__file__).parent.rglob("*.py")
+        if "process_time" in path.read_text(encoding="utf-8")
+    }
+    assert found <= _OWN_CLOCK

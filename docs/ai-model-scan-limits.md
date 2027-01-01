@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-01
-Last-Modified: 2026-12-23
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -279,9 +279,10 @@ filter, then the header), so it matches the files a scan lists.
 ## What cannot be recorded
 
 **Whatever the cause.** Which field each value lands in, which fields have
-no SPDX property of their own (framework, format version), and when a licence
-is declared or concluded: [Where each field
-goes](ai-model-formats-fields.md#where-each-field-goes). Properties that fit no field
+no SPDX property of their own (framework, format version): [Where each field
+goes](ai-model-formats-fields.md#where-each-field-goes). When a licence is declared
+or concluded: [What Pitloom concludes for a
+model](licence-decision-rules.md#what-pitloom-concludes-for-a-model). Properties that fit no field
 are kept only in the verbatim artifact-metadata annotation.
 
 **Fields a format never carries**, even when fully read: see

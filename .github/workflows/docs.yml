@@ -9,6 +9,7 @@ on:
     branches: [main]
     paths:
       - "docs/**"
+      - "docs-theme/**"
       - "mkdocs.yml"
       - "src/pitloom/**"
       - "pyproject.toml"

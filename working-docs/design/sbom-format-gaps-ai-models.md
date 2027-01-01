@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-16
-Last-Modified: 2026-12-24
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -11,7 +11,7 @@ SPDX-License-Identifier: CC0-1.0
 See also: [sbom-format-gaps.md](sbom-format-gaps.md) (the ledger, its
 rules for an entry, and FG-1 to FG-20) and
 [sbom-format-gaps-provenance.md](sbom-format-gaps-provenance.md) (FG-21 to
-FG-31).
+FG-31, FG-46 to FG-50).
 
 The ledger's entries from FG-32 on, about the files and directories of an
 AI model, kept here because the ledger's other pages are near their size
@@ -206,8 +206,8 @@ limit. The rules of an entry are the ledger's.
   to train on device (`trainingInput`, `isUpdatable`), and the named
   functions of a multi-function model, each with its own inputs and
   outputs, one of them the default
-- Pitloom today: properties `states`, `training_inputs`, `is_updatable`,
-  `functions` and `default_function_name` in the artifact-metadata
+- Pitloom today: properties `state`, `training_input`, `is_updatable`,
+  `function` and `default_function_name` in the artifact-metadata
   annotation, each with its claim; `ai_informationAboutApplication` holds
   the top level's inputs and outputs, else the default function's (FG-3)
 - Why imprecise: `ai_informationAboutApplication` is free text with no

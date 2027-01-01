@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-04
-Last-Modified: 2026-11-26
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -20,20 +20,10 @@ resolution) and may change direction there. Group C is housekeeping.
 
 ## A. To fix
 
-- **A wheel runs no in-package licence detection.** A directory, the
-  library, the Hatchling hook and (since the sdist licence-detection PR) an
-  sdist read the project's `LICENSE`; `loom wheel` records the METADATA
-  `License:` text only. Needs `License-File:` selection (not built; carried
-  over from 0.21.0).
-- **A licence text in `PKG-INFO` stays text.** For `license = {file =
-  "LICENSE"}` (a centred Apache header, checked live with a Hatchling
-  sdist) the directory and the hook declare `Apache-2.0` (LicenseID
-  identifies `license.text`); the sdist declares the `License:` text. The
-  concluded value agrees now. Running `stated_license()` on `PKG-INFO`'s
-  `License:` would align them, but a setuptools directory keeps a
-  `setup.cfg` `license =` text as written, and an sdist cannot tell the
-  backends apart: a content decision
-  ([metadata-quality.md](metadata-quality.md)).
+- **A wheel runs no in-package licence detection:** fixed for 0.26.1 (#1042):
+  a wheel's own licence files are read as a project's are.
+- **A licence text in `PKG-INFO` stays text:** fixed. An sdist whose
+  `License:` holds the Apache text declares `Apache-2.0` (run 2027-01-01).
 - **sdist vs directory, smaller gaps** (found with the sdist fix): with no
   `PKG-INFO`, a `license = {file = ...}` naming a file that is not a root
   licence candidate (`LICENSES/MIT.txt`) states nothing from an sdist
@@ -42,10 +32,9 @@ resolution) and may change direction there. Group C is housekeeping.
   (`pyproject-metadata`); `CITATION.cff`/`codemeta.json` match their
   exact name in an archive but any case on a case-insensitive file
   system.
-- **`embed-wheel --project-dir`** records no licence for a silent manifest
-  plus a `LICENSE` file; `loom project` and the hook declare it
-  (`_add_concluded_license` detects only when a licence is already
-  declared). With an sdist as `--project-dir` it reads no licence files
+- **`embed-wheel --project-dir`** declares the licence of a silent manifest
+  plus a `LICENSE` file now, as `loom project` does (run 2027-01-01). Not
+  checked again: with an sdist as `--project-dir` it reads no licence files
   at all, where `loom project <sdist>` now does (plan Q7: left as is).
 - **Merge:** fixed (licences unify across a merge; the four merge bugs
   found beside it), see

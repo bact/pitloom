@@ -13,7 +13,8 @@ to another page, as the docs splits do, breaks those silently. Checked here:
 * a relative link to a file resolves; one with an ``#anchor`` into a Markdown
   file finds a heading with that slug;
 * a GitHub ``blob/main`` link to a Markdown file of this repository does too;
-* every page in the ``mkdocs.yml`` nav exists, and every docs page is in it.
+* every page in the ``mkdocs.yml`` nav exists, and every docs page is in it;
+* no group of that nav has grown too long to look through.
 
 See also: :mod:`tests.test_docs_examples` for the code examples.
 """
@@ -25,6 +26,7 @@ import unicodedata
 from collections.abc import Iterator
 from functools import cache
 from pathlib import Path
+from typing import Any
 from urllib.parse import unquote
 
 import pytest
@@ -116,6 +118,23 @@ def _nav_files(node: object) -> Iterator[str]:
     elif isinstance(node, list):
         for item in node:
             yield from _nav_files(item)
+
+
+def _nav_groups(name: str, items: list[Any]) -> Iterator[tuple[str, int]]:
+    yield name, len(items)
+    for item in items:
+        for title, value in item.items() if isinstance(item, dict) else ():
+            if isinstance(value, list):
+                yield from _nav_groups(f"{name} > {title}", value)
+
+
+def test_no_group_of_the_nav_is_too_long() -> None:
+    """A reader sees one tab's groups, and the pages of the open one: a group that
+    grows past this is to be split."""
+    config = yaml.safe_load((REPO_ROOT / "mkdocs.yml").read_text(encoding="utf-8"))
+    groups = dict(_nav_groups("tabs", config["nav"]))
+    assert groups["tabs"] <= 7
+    assert {name: size for name, size in groups.items() if size > 13} == {}
 
 
 def test_nav_and_docs_pages_agree() -> None:

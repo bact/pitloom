@@ -5,7 +5,8 @@
 
 """Saying the archive member lines: :func:`warn_archive_member` for one
 member a read leaves out or lists under another name, by its kind
-(:data:`MEMBER_KINDS`), and :func:`warn_shared_paths` for members of an
+(:data:`MEMBER_KINDS`), :func:`warn_more_members` for the rest of a kind,
+:func:`refuse_archive_over_cap`, and :func:`warn_shared_paths` for members of an
 sdist that share a project path.
 
 The route is the frame: no frame is a read of a wheel or an sdist (``;
@@ -19,6 +20,7 @@ See also: :mod:`pitloom.messages._archive_members` (the entries),
 from __future__ import annotations
 
 import logging
+import os
 from collections.abc import Mapping, Sequence
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Final
@@ -30,6 +32,16 @@ from pitloom.messages._archive_members import (
     ARCHIVE_MEMBER_UNSAFE,
     DIRECTORY_DATA_COPY_LINE,
     DIRECTORY_DATA_LINE,
+    MORE_DIRECTORY_DATA_COPY_LINE,
+    MORE_DIRECTORY_DATA_LINE,
+    MORE_NORMALISED_COPY_LINE,
+    MORE_NORMALISED_LINE,
+    MORE_OVERWRITTEN_COPY_LINE,
+    MORE_OVERWRITTEN_LINE,
+    MORE_SHADOWED_COPY_LINE,
+    MORE_SHADOWED_LINE,
+    MORE_UNSAFE_COPY_LINE,
+    MORE_UNSAFE_LINE,
     NORMALISED_COPY_LINE,
     NORMALISED_LINE,
     OUTSIDE_LINE,
@@ -41,9 +53,11 @@ from pitloom.messages._archive_members import (
     UNSAFE_COPY_LINE,
     UNSAFE_LINE,
 )
-from pitloom.messages._emit import emit
+from pitloom.messages._emit import CodedValueError, emit
 from pitloom.messages._frames import BUILD_FRAME, Frame
+from pitloom.messages._over_cap import ARCHIVE_LINE, OVER_CAP, Cap
 from pitloom.messages._types import Line, Message
+from pitloom.messages._wheels_say import WheelRefused
 
 if TYPE_CHECKING:
     from pitloom.messages._wheels_say import Archive
@@ -83,6 +97,21 @@ _KINDS: Final[Mapping[str, tuple[Message, Line | None, Line]]] = MappingProxyTyp
             DIRECTORY_DATA_COPY_LINE,
         ),
         MEMBER_OUTSIDE: (ARCHIVE_MEMBER_UNSAFE, None, OUTSIDE_LINE),
+    }
+)
+
+#: The lines that count a kind's members past the ones named. None for
+#: :data:`MEMBER_OUTSIDE`: no archive Pitloom built has many.
+_MORE: Final[Mapping[str, tuple[Line, Line]]] = MappingProxyType(
+    {
+        MEMBER_UNSAFE: (MORE_UNSAFE_LINE, MORE_UNSAFE_COPY_LINE),
+        MEMBER_OVERWRITTEN: (MORE_OVERWRITTEN_LINE, MORE_OVERWRITTEN_COPY_LINE),
+        MEMBER_SHADOWED: (MORE_SHADOWED_LINE, MORE_SHADOWED_COPY_LINE),
+        MEMBER_NORMALISED: (MORE_NORMALISED_LINE, MORE_NORMALISED_COPY_LINE),
+        MEMBER_DIRECTORY_DATA: (
+            MORE_DIRECTORY_DATA_LINE,
+            MORE_DIRECTORY_DATA_COPY_LINE,
+        ),
     }
 )
 
@@ -137,6 +166,39 @@ def warn_archive_member(
     if listed_as is not None:
         values["install_name"] = listed_as
     emit(log, message, logging.WARNING, line=line, frame=frame, **values)
+
+
+def warn_more_members(
+    log: logging.Logger,
+    kind: str,
+    archive: Archive,
+    more: int,
+    *,
+    frame: Frame | None = None,
+) -> None:
+    """The one ``WARNING:`` on *log* for the *more* members of *archive* of
+    *kind* past the :data:`~pitloom.messages._archive_members.NAMED_MEMBERS`
+    that :func:`warn_archive_member` named; *frame* as there."""
+    line = _MORE[kind][0 if frame is None else 1]
+    message = _KINDS[kind][0]
+    emit(
+        log,
+        message,
+        logging.WARNING,
+        line=line,
+        frame=frame,
+        archive=archive,
+        more=more,
+    )
+
+
+def refuse_archive_over_cap(archive: Archive, cap: Cap) -> CodedValueError:
+    """The names or headers of *archive* are over *cap* (``over-cap``): a
+    :class:`~pitloom.messages.wheels.WheelRefused` for a wheel, which its
+    name tells."""
+    wheel = os.fspath(archive).lower().endswith(".whl")
+    refused = WheelRefused if wheel else CodedValueError
+    return refused(OVER_CAP, line=ARCHIVE_LINE, archive=archive, **cap.reason_values())
 
 
 def warn_shared_paths(

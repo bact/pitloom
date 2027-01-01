@@ -276,13 +276,19 @@ def test_a_text_that_agrees_lists_no_other_licence_of_its_tie() -> None:
 
 
 def test_several_texts_beside_a_value_list_the_other_licence() -> None:
+    """A value that names one the file has no text of (``MIT AND ISC``) has the
+    texts leave the licence open; one that names ``MIT`` agrees with them."""
     several = _made(typed.SEVERAL_TEXTS, candidates=("Apache-2.0", "MIT"))
-    record = record_of(stated("MIT"), several)
-    assert facets(record, "value status reason") == [
-        ("MIT", cm.COEXISTING, None),
-        ("Apache-2.0", cm.PASSED_OVER, cm.NO_CLAIM_SEVERAL_TEXTS),
-    ]
-    assert record is not None and record.no_conclusion == cm.NO_CLAIM_SEVERAL_TEXTS
+    for value, reason in (
+        ("ISC AND MIT", cm.NO_CLAIM_SEVERAL_TEXTS),
+        ("MIT", cm.NO_CONCLUSION_NOT_COMBINED),
+    ):
+        record = record_of(stated(value), several)
+        assert facets(record, "value status reason") == [
+            (value, cm.COEXISTING, None),
+            ("Apache-2.0", cm.PASSED_OVER, cm.NO_CLAIM_SEVERAL_TEXTS),
+        ]
+        assert record is not None and record.no_conclusion == reason
 
 
 def test_a_tie_a_stated_id_settles_lists_the_tied_licence_that_lost() -> None:

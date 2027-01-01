@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import functools
+import time
 from pathlib import Path
 from typing import Any
 
@@ -26,7 +27,7 @@ from pitloom.extract._license_statement import (
     StatementSource,
     read_statement,
 )
-from pitloom.extract._license_words import _names
+from pitloom.extract._license_words import _names, listed_in
 
 
 def _read(text: str) -> LicenseStatement:
@@ -143,3 +144,10 @@ def test_an_exception_is_more_than_an_expression_only(
     """``GPL`` has no expression, so nothing to say that it lacks one."""
     words = _read("GPL with a linking exception")
     assert tells_another_licence(words, [_read(declared)]) is another
+
+
+def test_a_long_word_takes_no_long_time() -> None:
+    """One word as long as a licence text may be, where a URL is looked for."""
+    started = time.monotonic()
+    assert not list(listed_in("x" * 200_000))
+    assert time.monotonic() - started < 5

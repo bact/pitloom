@@ -47,10 +47,10 @@ jobs:
         # that touch only docs/working-docs/.github/markdown/metadata
         # files, so a pure CI or internal-notes change never gets here.
         run: |
-          changed=$(git diff --name-only \
-            "${{ github.event.pull_request.base.sha }}" \
-            "${{ github.event.pull_request.head.sha }}")
-          if echo "${changed}" | grep -qx "CHANGELOG.md"; then
+          # HEAD is GitHub's merge of the PR into the main that is its first
+          # parent, so this is only what the PR changes.
+          changed=$(git diff --name-only HEAD^1 HEAD)
+          if grep -qx "CHANGELOG.md" <<< "${changed}"; then
             echo "OK: CHANGELOG.md is part of this PR."
           else
             echo "ERROR: this PR changes non-exempt files but doesn't touch CHANGELOG.md." >&2

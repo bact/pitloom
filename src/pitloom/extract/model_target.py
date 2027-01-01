@@ -136,11 +136,20 @@ class SbomTarget:
         kind: :data:`PROJECT` or :data:`MODEL`.
         folder: The folder that was resolved.
         model: The model file, for :data:`MODEL`; else ``None``.
+        is_named: Whether *model* is a file the target names, not the one
+            model of a folder.
     """
 
     kind: str
     folder: Path
     model: ModelFile | None = None
+    is_named: bool = False
+
+    @property
+    def licence_folder(self) -> Path | None:
+        """The folder whose licence files are the model's own: that of a target
+        that is a folder; ``None`` for a file named, or a project."""
+        return None if self.is_named or self.model is None else self.folder
 
 
 def say_reading_folder(shown: str) -> None:
@@ -292,7 +301,7 @@ def _named_target(
     strict = mode == MODEL or has_model_suffix(file)
     model = named_file(where / file, shown, strict=strict, root=where)
     if model is not None:
-        return SbomTarget(MODEL, where, model)
+        return SbomTarget(MODEL, where, model, is_named=True)
     say_reading_folder(shown)
     return None
 

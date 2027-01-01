@@ -66,6 +66,21 @@ def test_build_unification_annotation_shape_and_determinism() -> None:
     assert sorted(statement) == ["criterion", "fragment", "kind", "schema", "unified"]
 
 
+def test_unification_annotation_is_display_escaped() -> None:
+    ann = build_unification_annotation(
+        subject_spdx_id="urn:doc#File-1",
+        criterion="sha256",
+        unified_ids=["urn:doc#a\u202eb"],
+        fragments=["c\x1bd.json"],
+        creation_info=_make_ci(),
+        annotation_spdx_id="urn:doc#Annotation-unification-1",
+    )
+    assert ann.statement is not None
+    statement = json.loads(ann.statement)
+    assert statement["unified"] == [r"urn:doc#a\u202eb"]
+    assert statement["fragment"] == [r"c\u001bd.json"]
+
+
 # ---------------------------------------------------------------------------
 # build_enrichment_annotation (E1/E2, N3's Annotation residual)
 # ---------------------------------------------------------------------------

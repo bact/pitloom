@@ -55,7 +55,7 @@ _LEFT = (
 def _url(tmp_path: Path) -> Iterator[str]:
     """The URL of a repository holding one project, on a local server."""
     root = tmp_path / "srv"
-    make_repo(root, "g/p", {"main": {"pyproject.toml": _DEMO}})
+    make_repo(root, "g/p", {"main": {"pyproject.toml": _DEMO, "demo.py": ""}})
     with serve_git(root) as base:
         yield base + "/g/p.git"
 

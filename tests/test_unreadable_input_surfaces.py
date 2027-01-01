@@ -233,10 +233,10 @@ def test_a_file_that_is_no_project_is_one_whether_or_not_it_opens(
     for name in ("pyproject.toml", make_wheel(tmp_path).name):
         with refused(tmp_path / name, monkeypatch):
             run = run_cli(monkeypatch, capsys, "project", name, "-o", "o.json")
-            assert (run.status, run.codes) == (1, ["project-not-found"])
+            assert (run.status, run.codes) == (1, ["input-not-found"])
             with pytest.raises(FileNotFoundError) as caught:
                 read_project(tmp_path / name)
-        assert code_of(caught.value) == "project-not-found"
+        assert code_of(caught.value) == "input-not-found"
 
 
 def test_a_link_that_loops_is_as_one_that_dangles(

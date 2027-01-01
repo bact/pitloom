@@ -20,12 +20,14 @@ from typing import Any
 import pytest
 
 from pitloom import logging_config
+from pitloom.core import _discovery_run
 from pitloom.core.installed_tool import clear_version_cache
 from pitloom.extract._license import clear_resolution_cache
 from pitloom.extract._license_text_match import _get_detector
 from pitloom.logging_config import _WARNED_ONCE, CODE_ATTR
 from pitloom.messages import strict_surfaces
 from tests._environ import environ_restored
+from tests._finder_archives import finder_archives_closed
 from tests._logger_state import pitloom_logger_unconfigured
 from tests._message_drift import record_problem
 
@@ -48,6 +50,9 @@ from tests._strict_uncoded import (
     note_call_report,
     strict_finding,
 )
+
+# pylint: disable-next=unused-import
+from tests._suite_parts import pytest_addoption, pytest_sessionstart  # noqa: F401
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
@@ -301,6 +306,24 @@ def _catalogued_records_are_valid(request: pytest.FixtureRequest) -> Iterator[No
     problems += [f"uncoded output: {f}" for f in unallowed]
     if problems:
         pytest.fail("; ".join(problems), pytrace=False)
+
+
+@pytest.fixture(autouse=True)
+def _list_in_this_process(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """List a project's files in the test's own process, where its patches of
+    a backend reach and coverage counts. ``own_process`` marks a test of the
+    process the product starts; a command a test starts always has it."""
+    if request.node.get_closest_marker("own_process") is None:
+        monkeypatch.setattr(_discovery_run, "needs_process", lambda _code: False)
+
+
+@pytest.fixture(autouse=True)
+def _finder_archives_closed() -> Iterator[None]:
+    """Leave no archive that a test put on ``sys.path`` open."""
+    with finder_archives_closed():
+        yield
 
 
 @pytest.fixture(autouse=True)

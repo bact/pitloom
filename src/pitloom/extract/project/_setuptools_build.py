@@ -19,7 +19,7 @@ and their claims), :mod:`pitloom.extract.project._setuptools_conflicts`
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from dataclasses import replace
 from typing import NamedTuple
 
@@ -29,7 +29,7 @@ from pitloom.core.field_origin import FieldOrigin, table_entry
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.requirements import flatten_optional_dependencies
 from pitloom.core.stated_licence import StatedLicence, stated_licences
-from pitloom.core.value_strength import is_claim, overrides
+from pitloom.core.value_strength import FieldType, is_claim, is_placeholder, overrides
 from pitloom.extract._core_metadata import stated_licence_classifiers
 from pitloom.extract.authors import (
     AuthorField,
@@ -47,14 +47,18 @@ from pitloom.extract.project._setuptools_claims import (
     option_entry,
 )
 from pitloom.extract.project._setuptools_options import (
+    LICENCE_OPTIONS,
     PRESENCE_GATED,
     VALUE_GATED,
     SetupOption,
     SetupOptions,
     extras_complete,
+    known_options,
+    licence_unread,
     merge_setup_options,
     option_located,
     option_value,
+    overlong_options,
     read_listed_requirements,
     resolve_setuptools_licence,
     split_extras,
@@ -64,6 +68,14 @@ from pitloom.extract.project._setuptools_options import (
 _AUTHOR_OPTIONS: tuple[tuple[str, AuthorField], ...] = (
     ("author", "author"),
     ("author_email", "email"),
+)
+
+#: An option, its field type, and the options of ``setup.cfg`` that a
+#: placeholder there gives way to.
+_GIVING_WAY: tuple[tuple[str, FieldType, frozenset[str]], ...] = (
+    ("name", "name", frozenset({"name"})),
+    ("license", "licence", frozenset({"license", "classifiers"})),
+    ("url", "url", frozenset({"url"})),
 )
 
 __all__ = [
@@ -111,6 +123,20 @@ def _dependencies(
     return flat, requirement_claims(
         zip((option.claim_of("dependencies") for option in stated), lists, strict=True)
     )
+
+
+def _less_placeholders(
+    options: SetupOptions, overlong: Collection[str]
+) -> SetupOptions:
+    """*options* less each placeholder where ``setup.cfg`` states a value that is
+    not known, as it is over a cap (*overlong*): it gives way to that one too,
+    so it is no name, licence or URL of the project."""
+    less = dict(options)
+    for key, field, stated in _GIVING_WAY:
+        option = options.get(key)
+        if option and is_placeholder(field, option.value) and stated & set(overlong):
+            del less[key]
+    return less
 
 
 def _stated_options(merged: SetupOptions, cfg: SetupOptions) -> SetupOptions:
@@ -265,15 +291,13 @@ class SetuptoolsProject(NamedTuple):
 
 
 def _stated_by_file(options: SetupOptions) -> tuple[StatedLicence, ...]:
-    """What the ``license`` and the ``License ::`` classifiers of one file
-    each say of the licence, whether or not the other file's or the other
-    option's is kept."""
-    field, classifiers = options.get("license"), options.get("classifiers")
+    """What the ``license_expression``, the ``license`` and the ``License ::``
+    classifiers of one file each say of the licence, whether or not the other
+    file's or another option's is kept."""
+    *fields, classifiers = (options.get(key) for key in LICENCE_OPTIONS)
     listed = [] if classifiers is None else classifiers.value
-    values = (
-        (field, None if field is None else field.value),
-        (classifiers, stated_licence_classifiers(listed)),
-    )
+    values = [(field, None if field is None else field.value) for field in fields]
+    values.append((classifiers, stated_licence_classifiers(listed)))
     return stated_licences(
         *(
             (value, option.claim.source)
@@ -298,7 +322,12 @@ def build_setuptools_project(
     :func:`~pitloom.extract.project._setuptools_options.merge_setup_options`;
     name ``""`` when neither file names the project. *quiet* silences the
     ``WARNING:`` for an ``extras_require`` entry that cannot be used and for
-    the authors."""
+    the authors. *py* holds the options whose value is not known, for
+    :attr:`~pitloom.core.project.ProjectMetadata.licence_unread`."""
+    unread = licence_unread(py)
+    cfg, py = known_options(cfg, py)
+    overlong = overlong_options(cfg)
+    cfg, py = _less_placeholders(cfg, overlong), _less_placeholders(py, overlong)
     merged = _stated_options(merge_setup_options(cfg, py), cfg)
     merged, files = read_listed_requirements(merged, quiet=quiet)
     authors, authors_split = _authors(merged, quiet)
@@ -315,6 +344,7 @@ def build_setuptools_project(
         dependencies=dependencies,
         dependency_claims=dependency_claims,
         dependency_files=files,
+        licence_unread=unread,
     )
     metadata.provenance = _provenance(merged, cfg, authors_split)
     metadata.version_placeholder_files = tuple(

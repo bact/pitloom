@@ -103,6 +103,7 @@ def _project_setup_cfg(
 ) -> tuple[list[str], list[str]]:
     project = tmp_path / "proj"
     project.mkdir()
+    (project / "demo.py").write_bytes(b"")
     (project / "setup.cfg").write_text(
         f"[metadata]\nname = demo\nversion = 1.0\n"
         f"[tool:pitloom]\nsbom-basename = {base}\n",

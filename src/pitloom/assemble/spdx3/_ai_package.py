@@ -24,7 +24,7 @@ from pitloom.assemble.spdx3._display_text import (
     StatementEscapes,
     escaped_properties,
 )
-from pitloom.assemble.spdx3._license_package_claims import with_stated_licences
+from pitloom.assemble.spdx3._license_package_claims import with_licence_claims
 from pitloom.assemble.spdx3._provenance_artifact_metadata import (
     build_source_metadata_annotation,
 )
@@ -65,6 +65,7 @@ from pitloom.export.spdx3_json import (
     file_hashes,
     require_spdx_id,
 )
+from pitloom.extract._license_root import RootLicences
 from pitloom.extract.ai_model.parameter_count import warn_parameter_count
 from pitloom.messages import emit
 from pitloom.messages.files import warn_over_cap
@@ -231,8 +232,14 @@ def cap_related_name(name: str, label: str, ai_model: AiModelMetadata) -> str:
 def warn_related_name_cut(label: str, ai_model: AiModelMetadata) -> None:
     """Say that a *label* (e.g. ``"model originator name"``) of *ai_model*
     was cut to the name cap."""
+    warn_related_over_cap(f"{label} cut", ai_model)
+
+
+def warn_related_over_cap(outcome: str, ai_model: AiModelMetadata) -> None:
+    """Say that a text *ai_model* brings in is over the name cap, and what
+    came of it (*outcome*)."""
     fmt, where = _model_where(ai_model)
-    warn_over_cap(log, model_cap(MODEL_NAME_CAP, fmt), where, f"{label} cut")
+    warn_over_cap(log, model_cap(MODEL_NAME_CAP, fmt), where, outcome)
 
 
 def _checked_parameter_count(ai_model: AiModelMetadata) -> int | None:
@@ -370,15 +377,17 @@ def _is_the_callers(entry: str | None) -> bool:
     return any(not is_readers_format_claim(one) for one in claims)
 
 
-def package_provenance(ai_model: AiModelMetadata) -> dict[str, str]:
+def package_provenance(
+    ai_model: AiModelMetadata, licences: RootLicences
+) -> dict[str, str]:
     """The provenance of *ai_model*'s package: its own entries with the
     name shown (:meth:`~pitloom.core.ai_metadata.AiModelMetadata.
     resolve_name`) and the claim of how Pitloom recognised its file's format
     (:func:`~pitloom.core.model_format_entry.format_entries`), unless a
     reader recorded its own claim of the format and the format still is that
-    one, or a library caller gave theirs, and the claim of each licence
+    one, or a library caller gave theirs, and the claim of each of its *licences*
     (:func:`~pitloom.assemble.spdx3._license_package_claims.\
-with_stated_licences`). The one provenance every
+with_licence_claims`). The one provenance every
     surface writes for the package."""
     provenance = ai_model.resolve_name()[1]
     recorded = provenance.get(MODEL_FORMAT_KEY)
@@ -386,12 +395,9 @@ with_stated_licences`). The one provenance every
         provenance.pop(MODEL_FORMAT_KEY, None)
     for key, entry in format_entries(ai_model.format_info).items():
         provenance.setdefault(key, entry)
-    return with_stated_licences(
-        provenance,
-        ai_model.license,
-        ai_model.further_licenses,
-        ai_model.beside_licences,
-    )
+    if licences.declared and not any(one.entry for one in licences.declared):
+        return provenance  # with no source to name
+    return with_licence_claims(provenance, licences)
 
 
 def _release_time(ai_model: AiModelMetadata) -> datetime | None:

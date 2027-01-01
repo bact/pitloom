@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -20,7 +20,8 @@ its measurement in
 [method-model-techniques.md](method-model-techniques.md)),
 [basis.md](basis.md) (with [basis-mappings.md](basis-mappings.md) and
 [basis-open-points.md](basis-open-points.md)),
-[reason.md](reason.md) (why a source gave nothing),
+[reason.md](reason.md) (why a source gave nothing; the latest reason:
+[no-reference.md](no-reference.md)),
 [value-strength.md](value-strength.md), [change.md](change.md),
 [conflict.md](conflict.md),
 [wiring-step-3/model-readers.md](wiring-step-3/model-readers.md) (the
@@ -70,7 +71,7 @@ its earlier looks in
 [examples/](examples/README.md) (the Asserter and Basis matrix on real
 inputs),
 [mappings/](mappings/pitloom-provenance.sssom.tsv) (SSSOM), and what this
-replaces: [provenance-enrichment-vocabulary.md](../provenance-enrichment-vocabulary.md),
+replaces: [provenance-enrichment-vocabulary.md](../../archive/provenance-enrichment-vocabulary.md),
 [role-vocabulary.md](../../implementation/provenance/role-vocabulary.md),
 [evidence-levels.md](../evidence-levels.md),
 [license-rules.md](../license-rules.md) (sections 1, 2, 4; questions 5, 13,
@@ -83,11 +84,10 @@ writes the claim form, conflicts are typed records
 (`.../conflict/1` on the present host, not the 0.25.2 shape of that name),
 every marker is at version 1, and 0.26.0 reads no provenance form of 0.25.2
 or earlier, the credential check included
-([removal.md](wiring-step-9/removal.md#nothing-reads-0252)). Left: a
-conflict record at the other selections of
-[step 8](wiring-step-8/pull-requests.md) (8.4; only `loom merge`'s
-`fragment-conflict` and the several versions of a locked package have one),
-and release 0.26.0. Step table:
+([removal.md](wiring-step-9/removal.md#nothing-reads-0252)). Released in
+0.26.0 (2026-12-30); the last conflict records of
+[step 8](../../implementation/provenance-taxonomy/wiring-step-8/tie-sites-as-built.md) (8.4) are built for 0.26.1. What is
+open: [steps-8-and-9-remaining.md](steps-8-and-9-remaining.md). Step table:
 [content-facts.md](wiring-step-2/content-facts.md). Ten rulings of
 2026-11-28 changed the draft; their open points are in
 [resweep-rulings.md](resweep-rulings.md#open-under-these-rulings).

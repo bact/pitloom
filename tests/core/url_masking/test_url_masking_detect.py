@@ -23,7 +23,6 @@ from collections.abc import Callable
 import pytest
 
 from pitloom.core.url_masking import (
-    Finding,
     find_url_credentials,
     holds_url_credentials,
     masked_given_path,
@@ -113,7 +112,53 @@ def test_a_finding_never_shows_its_view() -> None:
     assert found and found[0].view == "https://u:S3CRET@h.example/x"
     for text in (repr(found), str(found), repr(found[0]), str(found[0])):
         assert "S3CRET" not in text
-    assert Finding("secret", "S3CRET", "***") == Finding("secret", "S3CRET", "***")
+    assert found == find_url_credentials("https://u:S3CRET@h.example/x")
+
+
+_TOKEN = "ghp_" + "a1B2" * 9
+
+
+@pytest.mark.parametrize(
+    ("text", "url"),
+    [
+        ("https://a/x https://u:p@h/y", "https://u:p@h/y"),
+        ("https://a/?r=https://u:p@h/y", "https://a/?r=https://u:p@h/y"),
+        ("//u:p://q@h/y", "//u:p://q@h/y"),
+        ("//a/b https://u:p@h/y", "https://u:p@h/y"),
+        ("pkg:pypi/x@1?u=https://u:p@h/y", "pkg:pypi/x@1?u=https://u:p@h/y"),
+        ("n @ https://u:p@h/y", "https://u:p@h/y"),
+        (
+            "https://a/?n=https%3A%2F%2Fu%3Ap%40h",
+            "https://a/?n=https%3A%2F%2Fu%3Ap%40h",
+        ),
+        ("https:%2F%2Fu:p@h", ""),
+        # A list's delimiter parts two URLs, but not in an open password.
+        ("https://a/x,https://u:p@h/y", "https://u:p@h/y"),
+        ("https://a:80/x|https://u:p@h/y", "https://u:p@h/y"),
+        ("https://[::1]/x;https://u:p@h/y", "https://u:p@h/y"),
+        ("https://v:q,https://u:p@h/y", "https://v:q,https://u:p@h/y"),
+        ("https://a/x-https://u:p@h/y", "https://a/x-https://u:p@h/y"),
+        # A relative address whose parameter holds what looks like a URL.
+        ("https://a/x o/m?code=q://u:p@h/y", "o/m?code=q://u:p@h/y"),
+        ("o/m=q://u:p@h/y", "q://u:p@h/y"),
+        ("o/m?r=1&code=q://u:p@h/y", "o/m?r=1&code=q://u:p@h/y"),
+        ("o/m?next=q://u:p@h/y", "q://u:p@h/y"),
+        # What stands before it may be another secret.
+        ("v:S3?code=q://u:p@h/y", "q://u:p@h/y"),
+        ("v:S<3?code=q://u:p@h/y", "q://u:p@h/y"),
+        ("K=S3//S4,x:https://u:p@h/y", "https://u:p@h/y"),
+        ("{a:b//c,x:https://u:p@h/y}", "https://u:p@h/y}"),
+        ("//c,x:https://u:p@h/y", "https://u:p@h/y"),
+        ("https://v@a/x,https://u:p@h/y", "https://v@a/x,https://u:p@h/y"),
+        ("https://a/?n=u:p@h:o/r", "https://a/?n=u:p@h:o/r"),
+        (f"https://a/?n={_TOKEN}", f"https://a/?n={_TOKEN}"),
+        (f"https://a/x {_TOKEN}", f"https://a/x {_TOKEN}"),
+    ],
+)
+def test_a_finding_names_its_url_as_written(text: str, url: str) -> None:
+    """The run of URLs around the credential; none that only a decode shows."""
+    found = find_url_credentials(text, embedded=True)
+    assert next(one for one in found if not one.weak).url == url
 
 
 @pytest.mark.parametrize(

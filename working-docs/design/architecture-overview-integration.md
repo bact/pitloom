@@ -1,12 +1,15 @@
 ---
 Created: 2026-10-15
-Last-Modified: 2026-11-05
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Architecture overview -- integration and data flow
+
+Status: partly built; each source and integration below says which. Checked
+against the code on 2027-01-01.
 
 See also: [architecture-overview.md](architecture-overview.md) (the
 overview and map of the parts) and
@@ -39,10 +42,13 @@ standards, and the roadmap for new integrations.
 | Python environment | `pitloom.extract.env` | Deployed environment dependency graph |
 | Built wheel (`.whl`) | `pitloom.extract.wheel` / `binary` | Analyzed wheel metadata, files, and phantom dependencies |
 | AI model files (GGUF, ONNX, SafeTensors, etc.) | `pitloom.extract.ai_model` | Model architecture, format, hyperparameters, framework |
+| Git, PyPI and Hugging Face Hub addresses | `pitloom.extract.remote` | A project, wheel, sdist or model read from a URL or a Hub id |
+| Lock and pin files | `pitloom.extract.lock` | Exact versions, hashes and transitive dependencies |
 | Dataset files (Croissant JSON-LD) | `pitloom.extract.dataset` | Dataset identity, schema, licence, provenance |
 | MLflow tracking server | `pitloom.extract.mlflow` [planned] | Training run tags, params, metrics, dataset inputs |
 | W&B Weave | `pitloom.extract.weave` [planned] | Versioned model objects, dataset objects, evaluation traces |
 | DVC repository | `pitloom.extract.dvc` [planned] | Content-hashed data/model files, pipeline stage provenance |
+| A training or processing script | `pitloom.loom` (`loom.run`) | Models and datasets the script declares, as a fragment |
 | Jupyter notebooks | `pitloom.loom` session API [planned] | Incrementally recorded model/dataset metadata, cell provenance |
 | Pre-generated fragments | `pitloom.assemble.spdx3.fragments` | SBOM elements from external teams, binary vendors, or earlier builds |
 | Build backend (Hatchling) | `pitloom.plugins.hatch` | Wheel file set, Merkle root, build timestamp |
@@ -217,7 +223,7 @@ Build time (zero extra commands)
 ─────────────────────────────────
 hatch build  /  python -m build
   └── PitloomBuildHook.initialize()
-        ├── read_pyproject()         (reads pyproject.toml)
+        ├── metadata_from_hatchling() (Hatchling's own resolved metadata)
         ├── merkle_root_of_files()   (WheelBuilder file set -> deterministic UUID)
         ├── DocumentModel -> build(merkle_root) -> Spdx3JsonExporter
         ├── merge fragments/run.spdx3.json    (AI provenance)

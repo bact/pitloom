@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -161,6 +161,21 @@ A value derived from several things is no stronger than the weakest of
 them. So `Basis: measured` marks only what Pitloom saw of the file
 itself; a parameter count is as right as the shapes the file states.
 
+## A key an ONNX file states twice
+
+An ONNX file can hold one `metadata_props` key several times. The last value
+stands, as protobuf keeps it, for the property and for a field read from it (the
+licence of `model_license`). When the values differ, one
+[`conflict/1` record](metadata-provenance-project.md#conflicts) of the property
+(`property.metadata_props.model_license`) lists them: the last `selected` by
+`source-order`, each other one `passed-over`, with its own `Location`. An empty
+value left out is not listed. A file's records list 1,000 other values
+together, up to 1,048,576 characters with the keys and the values that stand; a
+`WARNING:` says when there were more. The `note` of the value that stands counts
+those of its key that are not listed. A key with none listed has no record and no
+note, and nor has one past the limit on a model's properties: the warnings alone
+tell of it.
+
 ## Where in the file: `Location`
 
 | Format | What | Notation | Example |
@@ -273,12 +288,14 @@ property.tokenizer_vocabulary_size: Source: tokenizer.json | Kind: companion-fil
 A model file read whose weights Pitloom does not count has a parameter
 count claim `Basis: not-measured` and a [source
 outcome](metadata-provenance-source-outcomes.md) `partial` with the same
-`Reason` and `Note`, one of these two.
+`Reason` and `Note`, one of these two. A count not summed because the file
+contradicts itself or a tensor dimension cannot be a size has the claim only,
+`Reason: source-malformed`, and no outcome.
 
 | Key | Word | Meaning |
 | --- | --- | --- |
 | `Reason` | `weights-undecoded` | The model file was read and gave entries, and the stored bytes of its weights are not the weights yet: an operation Pitloom does not perform (decompression, de-quantisation, a lookup-table expansion) stands between, so nothing was counted from them (a Core ML ML Program with compressed weights, `Note: mlProgram: compressed weights`). Only for a model type whose weights Pitloom has a rule to count; for another type the reason is `format-unsupported`. |
-| `Reason` | `format-unsupported` | On `partial`: the file was read and gave entries, and one part of it, named in `Note`, is in a form Pitloom does not interpret (a Core ML model type whose weights Pitloom has no rule to count: `Note: neuralNetwork`). On `failed` it keeps its meaning: the reader could not read the file. |
+| `Reason` | `format-unsupported` | On `partial`: the file was read and gave entries, and one part of it, named in `Note`, is in a form Pitloom does not interpret (a Core ML model type whose weights Pitloom has no rule to count: `Note: neuralNetwork`; a tensor dimension that is unknown or symbolic: `Note: a tensor dimension has no fixed size`). On `failed` it keeps its meaning: the reader could not read the file. |
 
 A model type that holds no weights (a Core ML `identity` or `normalizer`)
 has no parameter count claim and no outcome: there is nothing to count.

@@ -140,7 +140,7 @@ so). Today's check refuses a candidate with a rule and a reason
 - B. Both allowed.
 
 **Recommended: A.** No real input with both is known. **Review: A; taken**
-and built ([as built](../wiring-step-8/candidate-holds-claim-as-built.md)), the code
+and built ([as built](../../../implementation/provenance-taxonomy/wiring-step-8/candidate-holds-claim-as-built.md)), the code
 now `eligibility-rule-and-reason`.
 Allowing both later refuses nothing that was valid; the reverse would.
 
@@ -321,7 +321,7 @@ The state of each id of step 9's [inventory](../wiring-step-9/inventory.md),
 | --- | --- |
 | L1 to L8, V1 to V6, C1, C2, C4 to C6, K1, K2, K4 | left, slice 14. Readers of the old form added since the plan: `_fragments_flip_project.py`, `_provenance_agrees.py`, `core/legacy_licence_entry.py`, `_fragments_outcomes.py` |
 | K3 `GENERATED_METHODS`; C3's claim branch | done (`core/claim/technique_names.py:61`); C3's old branch left |
-| U1 | not taken by 7.1; built in 9.1 ([as built](../wiring-step-9/file-headers-as-built.md)) |
+| U1 | not taken by 7.1; built in 9.1 ([as built](../../../implementation/provenance-taxonomy/wiring-step-9/file-headers-as-built.md)) |
 | N5 (the skill's marker lines) | left, 9.2a |
 | M1 to M4, M6 to M8 | left (9.4c, 9.5a, 9.0c); M5 stays |
 | X1 to X3 | done, #712 |

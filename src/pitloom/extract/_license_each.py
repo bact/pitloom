@@ -20,6 +20,7 @@ from itertools import chain
 from typing import Final
 
 from pitloom.extract._license_declared import DeclaredLicences
+from pitloom.extract._license_gnu_names import respelled
 from pitloom.extract._license_relation import (
     DIFFERS,
     SAME,
@@ -33,7 +34,6 @@ from pitloom.extract._license_relation import (
 from pitloom.extract._license_statement import LicenseStatement
 from pitloom.extract._license_words import (
     listed_in,
-    respelled,
     told_by_value,
     versions_of,
     words_that_name,

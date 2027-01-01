@@ -70,10 +70,10 @@ class (section 4):
 - **In-package files.** `license:` in `CITATION.cff`, then
   `codemeta.json`, then the text of `LICENSE`/`LICENCE`/`COPYING`/
   `COPYRIGHT` (with `""`/`.txt`/`.rst`/`.md`) identified by LicenseID
-  (threshold 0.85, file cap 256 KiB). One rule:
+  (threshold 0.85, file cap 1 MiB). One rule:
   `apply_in_package_license()` over `license_from_candidates()`. Read on
-  a directory, by the hook and in an sdist; not in a wheel or installed
-  metadata.
+  a directory, by the hook, in an sdist and, but for `CITATION.cff` and
+  `codemeta.json`, in a wheel's `.dist-info`; not in installed metadata.
 - **Installed metadata.** Core Metadata of an installed distribution.
   Three uses: the project's own in-tree `.egg-info`/`.dist-info`
   (reconciled into a directory read; label: the directory name); a
@@ -431,7 +431,7 @@ leaning (2026-10-04).
    licenseid_detection` for a lone `license_concluded`, and in G2 the
    declared label for a concluded value with none): overclaimed. Open:
    the keys every value must carry; the `method` vocabulary
-   ([provenance-enrichment-vocabulary.md](provenance-enrichment-vocabulary.md)).
+   ([provenance-enrichment-vocabulary.md](../archive/provenance-enrichment-vocabulary.md)).
 10. **Text equivalence.** Moved to canonical output [C11][c11].
 11. **Classifier or licence name to id.** Moved to canonical output [C12][c12].
 12. **Detected text by surface.** A `license.file` text LicenseID

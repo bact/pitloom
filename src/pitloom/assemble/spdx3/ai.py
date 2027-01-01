@@ -17,7 +17,10 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._ai_base_model import _add_base_model_lineage
 from pitloom.assemble.spdx3._ai_base_model_identity import name_key
-from pitloom.assemble.spdx3._ai_conflicts import add_base_model_conflicts
+from pitloom.assemble.spdx3._ai_conflicts import (
+    add_base_model_conflicts,
+    add_file_conflicts,
+)
 from pitloom.assemble.spdx3._ai_licence import add_model_license
 from pitloom.assemble.spdx3._ai_member_files import add_member_files
 from pitloom.assemble.spdx3._ai_originators import add_model_originators
@@ -44,6 +47,7 @@ from pitloom.assemble.spdx3._ai_registry_hits import (
 from pitloom.assemble.spdx3._ai_variants import add_variant_relationships
 from pitloom.assemble.spdx3._ai_weight_match import add_weight_matches
 from pitloom.assemble.spdx3._display_text import StatementEscapes
+from pitloom.assemble.spdx3._model_licences import model_licences
 from pitloom.assemble.spdx3.creation_info import build_enrichment_elements
 from pitloom.assemble.spdx3.dataset import add_datasets_for_model
 from pitloom.assemble.spdx3.provenance import (
@@ -53,6 +57,7 @@ from pitloom.assemble.spdx3.provenance import (
 )
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.annotation_id import annotation_id
+from pitloom.core.licence_settings import DEFAULT_LICENCE_SETTINGS, LicenceSettings
 from pitloom.core.models import build_relationship
 from pitloom.core.provenance import ProvenanceConfig
 from pitloom.enrich.base import EnrichmentResult
@@ -137,6 +142,7 @@ def _add_single_ai_model(
     config: ProvenanceConfig,
     encoder: ProvenanceEncoder | None,
     lineage_ctx: _LineageContext,
+    licence_settings: LicenceSettings,
 ) -> str:
     """Assemble elements and relationships for a single AI model; return
     its package's spdxId.
@@ -165,6 +171,7 @@ def _add_single_ai_model(
         ai_pkg, ai_model, (creation_info, doc_name, doc_uuid), exporter
     )
     escapes = StatementEscapes()
+    licences = model_licences(ai_model, licence_settings.variant)
     own_key = name_key(ai_pkg)
     related += add_weight_matches(ai_pkg_id, own_key, ai_model, lineage_ctx)
     provenance = add_base_model_conflicts(
@@ -172,8 +179,11 @@ def _add_single_ai_model(
         own_key,
         ai_model,
         lineage_ctx,
-        package_provenance(ai_model),
+        package_provenance(ai_model, licences),
         escapes=escapes,
+    )
+    provenance = add_file_conflicts(
+        ai_pkg_id, ai_model, lineage_ctx, provenance, escapes=escapes
     )
 
     emit_provenance(
@@ -186,7 +196,7 @@ def _add_single_ai_model(
         provenance_config=config,
         encoder=encoder,
         escapes=escapes,
-        source_outcome=ai_model.source_outcome,
+        source_outcome=(*ai_model.source_outcome, *licences.outcomes),
     )
     _emit_source_metadata(
         ai_model,
@@ -232,7 +242,7 @@ def _add_single_ai_model(
             )
         )
     related += add_model_license(
-        ai_model,
+        licences,
         (ai_pkg_id, str(ai_pkg.name)),
         (creation_info, doc_name, doc_uuid),
         exporter,
@@ -285,6 +295,7 @@ def add_ai_models(
     provenance_config: ProvenanceConfig | None = None,
     encoder: ProvenanceEncoder | None = None,
     enrichment_results_by_model: list[list[EnrichmentResult]] | None = None,
+    licence_settings: LicenceSettings = DEFAULT_LICENCE_SETTINGS,
 ) -> list[str]:
     """Build ``ai_AIPackage`` and ``contains`` relationship elements for AI
     models, and a ``hasVariant`` from a primary to each of its variants
@@ -294,7 +305,8 @@ def add_ai_models(
     *resolved_entity_ids*, when given, is one pre-resolved registry hit
     (or ``None``) per ``ai_models`` element, same order -- see
     :func:`resolve_ai_model_entity_hits`. A missing or ``None`` entry is a
-    miss: a fresh id is minted.
+    miss: a fresh id is minted. *licence_settings* steers the licence
+    concluded for each model.
     """
     config = provenance_config or ProvenanceConfig()
     lineage_ctx = _LineageContext(
@@ -332,6 +344,7 @@ def add_ai_models(
                 config,
                 encoder,
                 lineage_ctx,
+                licence_settings,
             )
         )
     add_variant_relationships(

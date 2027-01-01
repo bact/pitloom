@@ -35,10 +35,9 @@ from pitloom.messages import (
     emit,
 )
 from pitloom.messages.files import Cap, over_cap_of, reached_cap_of, warn_over_cap
+from pitloom.messages.libraries import LIBRARY_MISSING, LIBRARY_UNUSABLE
 from pitloom.messages.models import (
     LFS_POINTER_MALFORMED,
-    LIBRARY_MISSING,
-    LIBRARY_UNUSABLE,
     MODEL_UNREADABLE,
     MODEL_WRONG_FORMAT,
 )

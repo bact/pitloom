@@ -24,7 +24,8 @@ case "$1" in
   -c)
     [ "${3:-}" = pip ] || exit 0
     shift 2
-    echo "$*" >> "${STUB_LOG}"; exit "${STUB_PIP_EXIT:-0}" ;;
+    echo "$*" >> "${STUB_LOG}"
+    printf '%s' "${STUB_PIP_OUTPUT:-}" >&2; exit "${STUB_PIP_EXIT:-0}" ;;
   *check_version_consistency.py)
     [ "${STUB_VERSION_EXIT:-0}" = 0 ] || exit 1
     if [ -n "${STUB_CRLF:-}" ]; then
@@ -174,3 +175,24 @@ def test_no_python_fails(run_install: Callable[..., _Run]) -> None:
     assert result.returncode == 1
     assert "::error::" in result.stdout
     assert result.pip_calls == []
+
+
+@pytest.mark.parametrize("pip_exit", ["0", "1"])
+def test_pip_output_is_fenced_from_workflow_commands(
+    run_install: Callable[..., _Run], pip_exit: str
+) -> None:
+    result = run_install(
+        "",
+        "",
+        STUB_PIP_EXIT=pip_exit,
+        STUB_PIP_OUTPUT="::error::from-pip\nno line end",
+    )
+    lines = result.stdout.splitlines()
+    opening = next(line for line in lines if line.startswith("::stop-commands::"))
+    start = lines.index(opening)
+    end = lines.index(f"::{opening.removeprefix('::stop-commands::')}::")
+    assert start < lines.index("::error::from-pip") < end
+    assert lines.index("no line end") < end
+    hint = [n for n, line in enumerate(lines) if "Cannot install" in line]
+    assert bool(hint) == (pip_exit == "1")
+    assert all(n > end for n in hint)

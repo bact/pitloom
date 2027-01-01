@@ -53,7 +53,8 @@ _BESIDE_A_FIELD = re.compile(
 _ALLOWED = {
     ("assemble/spdx3/_dep_name.py", "_gate_marker"): "conditions of a marker",
     ("extract/_license_resolve.py", "_ambiguous"): "one id or its successor",
-    ("extract/_model_folder.py", "names_text"): _PROSE,
+    ("extract/project/_poetry_requirements.py", "_is_too_wide"): "parts of a marker",
+    ("extract/project/setup_cfg_interpolation.py", "say_overlong"): _PROSE,
     ("extract/remote/_git_folder.py", "folders_text"): _PROSE,
     ("extract/remote/git_target.py", "_refuse_no_project"): _PROSE,
     ("extract/remote/_pypi_pick.py", "_names"): _PROSE,
@@ -89,8 +90,10 @@ _FIELDS_OF: dict[str, tuple[str, ...]] = {
     "extract/dataset/licence.py": ("huggingface-dataset-license-name",),
     "assemble/spdx3/_deps_license_files.py": ("dependency-licence-files",),
     "assemble/spdx3/deps_pypi.py": ("core-metadata-license", "trove-classifiers"),
-    "enrich/readme.py": ("huggingface-model-card",),
-    "extract/card_licence.py": ("huggingface-model-card",),
+    "extract/card_licence.py": (
+        "huggingface-model-card",
+        "huggingface-model-license-name",
+    ),
     "extract/_core_metadata_license.py": (
         "core-metadata-license-expression",
         "core-metadata-license",
@@ -117,14 +120,11 @@ _FIELDS_OF: dict[str, tuple[str, ...]] = {
     "extract/project/hatchling.py": ("project-license", "trove-classifiers"),
     "extract/project/poetry.py": ("poetry-license",),
     "extract/remote/huggingface_dataset.py": _DATASET_CARD,
-    "extract/remote/huggingface_fetch.py": (
-        "huggingface-model-card",
-        "huggingface-licence-files",
-    ),
 }
 #: The module -> why no row is asked of it.
 _NO_ROW = {
-    "assemble/spdx3/_ai_licence.py": "writes what a reader recorded",
+    "assemble/spdx3/_model_licences.py": "compares what a reader recorded",
+    "assemble/spdx3/_dataset_conflicts.py": "writes what a reader recorded",
     "enrich/_readme_licence.py": "adds what extract/card_licence.py reads",
     "core/_config_parse_scan.py": "reads the setting of a variant, no licence",
     "core/dataset_merge.py": "merges what a reader recorded",

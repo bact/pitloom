@@ -69,6 +69,12 @@ INPUT_NOT_DIR_LINE: Final = Line(
     template="%(input)s not found: %(path)s is not a directory",
     since=_SINCE,
 )
+#: The same for a project, where something else than either is there.
+INPUT_NOT_PROJECT_LINE: Final = Line(
+    level="ERROR",
+    template="%(input)s not found: %(path)s is not a directory or an sdist archive",
+    since="0.26.1",
+)
 #: A wheel pattern (a glob) that matches no wheel file.
 NO_WHEEL_MATCH_LINE: Final = Line(
     level="ERROR",
@@ -107,6 +113,7 @@ INPUT_NOT_FOUND: Final = Message(
         INPUT_LINE,
         INPUT_NOT_FILE_LINE,
         INPUT_NOT_DIR_LINE,
+        INPUT_NOT_PROJECT_LINE,
         NO_WHEEL_MATCH_LINE,
         WHEEL_PATTERN_TOO_DEEP_LINE,
         NO_FRAGMENT_FILE_LINE,
@@ -118,8 +125,9 @@ INPUT_NOT_FOUND: Final = Message(
     summary="A path named for Pitloom to read does not exist: a model file, "
     "wheel, sdist, project directory, configuration, ID registry or SBOM file, "
     "or a PATH given to 'loom id generate' to index, on disk "
-    "(or something else is there: the line says it is not a file, or not a "
-    "directory), the file or directory a Git URL names in the repository at its "
+    "(or something else is there: the line says it is not a file, not a "
+    "directory, or, for a project, not a directory or an sdist archive), "
+    "the file or directory a Git URL names in the repository at its "
     "branch (a symbolic link there is not followed, so it counts as absent: "
     "its line says it is a link), or a pattern or directory that holds "
     "nothing of what was asked for (or a wheel pattern nested too deeply to "

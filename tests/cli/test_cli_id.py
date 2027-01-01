@@ -51,7 +51,7 @@ version = "1.0.0"
     (tmp_path / "pyproject.toml").write_text(pyproject_content, encoding="utf-8")
     monkeypatch.chdir(tmp_path)
 
-    sbom_path = tmp_path / "importable-pkg-1.0.0.spdx3.json"
+    sbom_path = tmp_path / "importable_pkg-1.0.0.spdx3.json"
     monkeypatch.setattr(sys, "argv", ["loom", "project", str(tmp_path)])
     assert __main__.main() == 0
     assert sbom_path.exists()
@@ -397,7 +397,7 @@ def test_id_generate_entity_flag_hits_env_lookup(
     assert entry is not None
     registered_id = entry.spdx_id
 
-    with patch("subprocess.run", return_value=fake_result):
+    with patch("pitloom.extract.env.run_timed", return_value=fake_result):
         sbom = generate_env_sbom(
             id_registry=registry_path,
             creation_metadata=CreationMetadata(

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-28
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -47,9 +47,10 @@ are not detected, so keep such credentials out of URLs:
   (`https%3A%2F%2Fu%3Ap%40host%2Fx`).
 - A `user:password@host:path` address in a comment, a name or a licence
   expression (`MIT OR u:p@host:o/r`).
-- A licence that states a URL inside a sentence (`See https://u:p@host/x`): it
-  is prose. A licence that is a URL, or an expression with one
-  (`MIT OR https://u:p@host/x`), is found.
+- A URL inside the text of a licence of several lines, or of one line of more
+  than 500 characters: it is prose. One in a shorter licence of one line
+  (`See https://u:p@host/x`, `Acme (https://u:p@host/x)`) or in an expression
+  (`MIT OR https://u:p@host/x`) is found.
 - The form with no `//` of any other scheme (`svn:u:p@host`), one with a tab or
   a line break in it, and a user name alone before a host with no `.`
   (`https:TOKEN@host`, as in `http:parser@2.9`). `https:u:p@host` is found.
@@ -58,7 +59,12 @@ are not detected, so keep such credentials out of URLs:
   as a host and a wrong port.
 - A `setup.cfg` extras line that starts with an scp-style address
   (`u:p@host:o/r = foo`): `configparser` reads it as an extra `u`.
-- An scp-style address whose user is a bare token (`TOKEN@host:o/r`).
+- An scp-style address whose user is a bare token (`TOKEN@host:o/r`), or whose
+  password holds a `/`, or a `:` after letters, digits, `.`, `-` or `_` only
+  (`user:a:b@host:o/r`).
+- What follows an `@` as written in a password with a `/`, `:`, quote or space
+  after it (`https://user:P@ss/word@host/x`): `ss` reads as the host. Write the
+  `@` as `%40`.
 - A credential in a query value or fragment percent-encoded more than five
   times (a redirect chain may encode an ordinary URL that often, so it is not
   flagged); a message prints such a value as `***`.
@@ -77,20 +83,24 @@ are not detected, so keep such credentials out of URLs:
   found.
 - An scp-style address after a direct reference's `@`
   (`foo @ alice:pw@host:o/r`); a URL or a PURL there is found.
-- An access token followed by `;` or `#` in a PURL qualifier, and a token with
-  a variation selector (U+FE0F) inside it.
+- An access token with a variation selector (U+FE0F) inside it.
 - An old Slack workspace or bot token without the digit groups (`xoxa-`,
   `xoxr-`): a word fits its shape.
 - A GitLab (`glpat-`) or Google (`AIza`) key that lacks a digit, an upper-case
-  or a lower-case letter: a word fits the shape otherwise. A
-  legacy OpenAI key (`sk-` without `proj-`, `svcacct-` or `admin-`).
+  or a lower-case letter: a word fits the shape otherwise. A legacy
+  OpenAI key (`sk-` without `proj-`, `svcacct-` or `admin-`).
 - In a provenance note, an scp-style address that starts after the first white
   space of the value (`! user:pw@host:o/r`). Log lines mask it.
-- A token inside prose, a README or a description: see [What is not
-  read](url-credentials.md#what-is-not-read). In a string that is read but is
-  no URL field (a name, a version, a `hashValue`, a `DictionaryEntry` value, a
-  model's metadata, a statement or comment that is not Pitloom's), only a URL
-  with a credential is found, no access token that stands alone.
+- A credential in prose (a README, a description), but for an access token: see
+  [What is not read](url-credentials.md#what-is-not-read). In another string
+  that is no URL field (a name, a version, a `hashValue`, a `DictionaryEntry`
+  value, a model's metadata, a statement or comment that is not Pitloom's), only
+  a URL with a credential and an access token are found.
+- A URL with a space inside its `://` whose scheme is not one of the web, FTP,
+  `ssh` or a repository, unless it is longer than one letter and a user and a
+  password follow in one word; for those schemes, one whose user information also
+  holds white space, unless it starts with a user, a colon and a password that is
+  not all digits.
 - An `ssh` user name that looks like a value (`ssh://abcdeftokenvalue@host`) is
   only warned of, as a weak value.
 - A file name in a URL field that is scp-shaped (`meet-10:30@ab:c.txt`) is
@@ -112,9 +122,9 @@ are not detected, so keep such credentials out of URLs:
   scp-style address (`u:`, a tab, `p@h:o/r`): the cells of a table look the
   same. One inside a token (`g`, a tab, `hp_...`) is masked in a log line.
 - Logs that are not Pitloom's own: a third-party library's warning or log line
-  and a Hatchling traceback are not masked (`urllib3` and `requests` log lines
-  are, once Pitloom has set up its logging), and a line break in a password can
-  split a traceback line so its parts are not recognised.
+  is not masked (`urllib3` and `requests` log lines are, once Pitloom has set up
+  its logging), nor is a traceback of a failure outside Pitloom's build hook (one
+  of the hook's own ends with a masked text, without the exception it came from).
 - The GitHub Action prints `::add-mask::` for the credential-shaped parts of a
   URL in its `project-path`, `model`, `args` and `accept-url-credentials`
   inputs (user information, password, query and fragment; a piece under 6
@@ -149,3 +159,19 @@ line as its value (`https://h/x?token=` then `fatal: repository not found`
 prints `https://h/x?token=***`), since that line may be the secret wrapped.
 Prose quoting a listed header name before another quoted word loses that word
 (`the "X-Api-Key", "Accept" headers` prints `"X-Api-Key", "***"`).
+
+In an SBOM, a PURL whose URL is written masked (`...=https://***:***%40host/x`) is no
+credential. If the URL has a later `@` too (`.../@scope/x`), which could end a
+password, the PURL is still warned of, or refused, after its original value is
+accepted.
+
+## A value it shortens
+
+A value over a length limit is stated by its start: the name of a model or of
+what a model brings in (1024 characters), a CRFsuite label in the model's
+description (64), the name of a licence stated as a text (60), the description
+from a Hugging Face model card (500), a Keras configuration kept as text (500)
+and an author field (65536); so is the header of a file by its first 4096
+bytes. A URL credential the cut would split no longer reads as one: the start
+ends before it, with `***` in its place. One that stands before the cut is
+stated as its source states it, and treated as in any other value.

@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-17
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -307,7 +307,7 @@ read 2026-11-23):
   (owner, 2026-12-17, slice 8 of the model claims replay): the Model
   Provenance Kit's fingerprint database ships apart from the kit and has
   no SPDX 3.0.1 property, so `Reference` is a claim key again; the
-  licence case keeps its property. Its value: [slice-8.md](../implementation/model-claims-replay/slice-8.md).
+  licence case keeps its property. Its value: [slice-8.md](../../implementation/model-claims-replay/slice-8.md).
 - The state of a source, for the routes that write none
   ([source.md](source.md), code stage list).
 

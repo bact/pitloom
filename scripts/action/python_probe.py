@@ -121,6 +121,9 @@ def main() -> int:
     )
     if reason is None:
         return 0
+    # action.yml puts it into a workflow command: the runner decodes these.
+    for char, code in (("%", "%25"), ("\r", "%0D"), ("\n", "%0A")):
+        reason = reason.replace(char, code)
     print(reason)
     return 1
 

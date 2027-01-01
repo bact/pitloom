@@ -25,6 +25,7 @@ from urllib.parse import urlsplit
 from packaging.utils import canonicalize_name
 from packaging.version import Version
 
+from pitloom.core.masked_cut import masked_start
 from pitloom.core.pep440 import parse_version
 from pitloom.extract.remote._http_fetch import (
     NotFoundError,
@@ -135,7 +136,7 @@ def _answer(
             NAME_MISMATCH_LINE,
             name=target.canonical,
             # Escaped when not ASCII, so a look-alike letter shows as such.
-            answered=_shown_name(answered[:NAME_SHOWN]),
+            answered=_shown_name(masked_start(answered, NAME_SHOWN)),
         )
     return data, info
 

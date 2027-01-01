@@ -50,6 +50,7 @@ from pitloom.extract.project._licence_family import settle_family
 from pitloom.extract.project._setuptools_build import option_urls, url_parts
 from pitloom.extract.project._setuptools_claims import SETUP_PY
 from pitloom.extract.project._setuptools_options import (
+    LICENCE_OPTIONS,
     SetupOption,
     SetupOptions,
     merge_setup_options,
@@ -102,17 +103,19 @@ def _record(
 
 def own_licence(options: SetupOptions) -> tuple[str | None, SetupOption | None]:
     """``(licence, the option stating it)`` one file states on its own: its
-    ``license``, else its ``License ::`` classifier, a placeholder giving
-    way. Never warns, unlike the cascade the metadata is built with."""
-    field, classifiers = options.get("license"), options.get("classifiers")
+    ``license_expression``, else its ``license``, else its ``License ::``
+    classifier, a placeholder giving way. Never warns, unlike the cascade the
+    metadata is built with."""
+    stating = [options.get(key) for key in LICENCE_OPTIONS]
+    *fields, classifiers = stating
     candidates = [
-        None if field is None else field.value,
+        *(None if field is None else field.value for field in fields),
         license_from_classifiers([] if classifiers is None else classifiers.value),
     ]
     index = first_license(candidates)
     if index is None:
         return None, None
-    return candidates[index], field if index == 0 else classifiers
+    return candidates[index], stating[index]
 
 
 #: ProjectMetadata field -> option, checked for a real value overridden
@@ -191,16 +194,14 @@ def _record_description(
     py: SetupOptions,
     report: ConflictReport,
 ) -> None:
-    """Two descriptions that differ beyond their white space. ``setup.cfg``'s
-    ``file:`` directive is not compared: Pitloom does not read the file, so
-    the text the option states is not known."""
+    """Two descriptions that differ beyond their white space."""
     py_option, cfg_option = py.get("description"), cfg.get("description")
     if not (py_option and cfg_option and py_option.given):
         return
     py_value, cfg_value = py_option.value, cfg_option.value
     if not (is_real("description", py_value) and is_real("description", cfg_value)):
         return
-    if cfg_value.startswith("file:") or py_value.split() == cfg_value.split():
+    if py_value.split() == cfg_value.split():
         return
     sides = _option_sides(py_option, cfg_option)
     _record(metadata, "description", sides, True, report)

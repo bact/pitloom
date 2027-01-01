@@ -23,6 +23,7 @@ from pitloom.core.claim import SourceOutcome, SourceRef
 from pitloom.core.lfs_pointer import is_pointer_text
 
 __all__ = [
+    "LicenceFilesRead",
     "LicenceFilesTried",
     "StatedLicence",
     "joined_licences",
@@ -46,14 +47,26 @@ class StatedLicence(NamedTuple):
 
 class LicenceFilesTried(NamedTuple):
     """The licence files a reader went to: the *labels* of all, in the order
-    read; the *outcomes* of those that gave nothing to read; and the refusal
-    of each *past* the cap on their count, of the *listed* ones it counts
+    read; the *outcomes* of those that gave nothing to read; the refusal
+    of each *past* the cap on their count, of the *listed* ones it counts; and
+    whether the licence *is_open*, one of those not read being the package's own
     (:func:`~pitloom.extract._license_outcomes.tried_files`)."""
 
     labels: tuple[str, ...] = ()
     outcomes: tuple[SourceOutcome, ...] = ()
     past: tuple[SourceOutcome, ...] = ()
     listed: int = 0
+    is_open: bool = False
+
+
+class LicenceFilesRead(NamedTuple):
+    """The licence files of a model's folder: what each one read *stated*, and
+    every one *tried*; the *rule* that chose the revision they are of, if one
+    did (a Hub repository's ``default-branch``)."""
+
+    stated: tuple[StatedLicence, ...] = ()
+    tried: LicenceFilesTried = LicenceFilesTried()
+    rule: str | None = None
 
 
 def joined_tried(*groups: LicenceFilesTried | None) -> LicenceFilesTried | None:
@@ -66,7 +79,13 @@ def joined_tried(*groups: LicenceFilesTried | None) -> LicenceFilesTried | None:
     outcomes = dict.fromkeys(one for group in found for one in group.outcomes)
     past = dict.fromkeys(one for group in found for one in group.past)
     listed = max(group.listed for group in found)
-    return LicenceFilesTried(tuple(labels), tuple(outcomes), tuple(past), listed)
+    return LicenceFilesTried(
+        tuple(labels),
+        tuple(outcomes),
+        tuple(past),
+        listed,
+        any(group.is_open for group in found),
+    )
 
 
 def _states(text: str | tuple[str, ...] | None) -> bool:

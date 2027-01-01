@@ -79,10 +79,12 @@ CAP_KEYS: Final = frozenset(
 #: What a cap counts, singular.
 CAP_UNITS: Final = frozenset(
     {
+        "block",
         "byte",
         "character",
         "dataset",
         "digit",
+        "directory",
         "element",
         "entry",
         "file",
@@ -91,10 +93,12 @@ CAP_UNITS: Final = frozenset(
         "label",
         "level",
         "marker",
+        "member",
         "opcode",
         "part",
         "second",
         "unit",
+        "word",
     }
 )
 #: One word of a cap's name (``GGUF-header``, ``.npy-header``).
@@ -106,6 +110,11 @@ SBOM_USE: Final = "for the SBOM"
 #: What a licence file (``LICENSE``, ``CITATION.cff``, ``codemeta.json``) is
 #: read for: one of :data:`READ_USES`.
 LICENSE_USE: Final = "for license files"
+#: What a licence file of the package that was not read does to its licence, as
+#: its line says it last.
+NO_LICENCE: Final = "so Pitloom concludes no licence"
+#: What a line ends in when the content is outside the project.
+OUTSIDE: Final = "outside the project directory"
 #: What an ID registry file is read for, as its ``file-unreadable`` and
 #: ``json-malformed`` lines say it: one of :data:`READ_USES`.
 REGISTRY_USE: Final = "for the ID registry"
@@ -184,6 +193,7 @@ INPUT_KINDS: Final = (
     "Croissant document",
     "fragments directory",
     "ID registry file",
+    "model directory",
     "model file",
     "PATH",
     "provenance kit command",

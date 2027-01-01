@@ -25,10 +25,12 @@ values pages.
 | [`dist-info-ambiguous`](#dist-info-ambiguous) | ERROR, WARNING | A wheel has several top-level .dist-info directories and its file name does not pick one: several match the name and version it names (PEP 503 names, PEP 440 versions), the file name is not a PEP 427 wheel name, or none matches it. Pitloom does not guess which is the wheel's own. | 0.25.0 |
 | [`dist-info-conflict`](#dist-info-conflict) | WARNING | A wheel's PEP 427 file name names a package and version whose .dist-info directory the wheel does not hold; it holds exactly one other top-level .dist-info, which Pitloom reads as the wheel's own (a renamed file, or a wheel built under another name). | 0.25.0 |
 | [`dist-info-missing`](#dist-info-missing) | ERROR, WARNING | A wheel has no top-level .dist-info directory (one vendored under a package is never the wheel's own), or its own .dist-info has no METADATA member (the line names the member looked for). A conforming wheel has both. | 0.25.0 |
+| [`sdist-unreadable`](#sdist-unreadable) | ERROR | An sdist given as a project could not be read: the file is not an archive of the kind its name says (.zip is a ZIP, any other a tar) that Python can open (damaged, cut short, another format), or one of its members could not be read (damaged, encrypted, a compression Python cannot read). The line names the exception's type only. | 0.26.1 |
+| [`sdist-unreadable/no-end`](#sdist-unreadableno-end) | WARNING | What follows the last member that could be read in a tar sdist is not the block of zeros a tar ends with: the file is cut short, or the next member's header is damaged. A few tools write a complete tar with no such block, so it is not refused. | 0.26.1 |
 | [`wheel-invalid`](#wheel-invalid) | ERROR | A wheel's member names do not let an installer tell its files apart: two members have one name, exactly or once read as an installer on Windows reads it (a/M and a\M), or a name holds a NUL, where Python's zipfile cuts the name, so the member installs under a shorter name that may be another member's. No reader can tell which member is meant. | 0.25.0 |
 | [`wheel-name-conflict`](#wheel-name-conflict) | INFO | A wheel's file name, as given, names another wheel than the PEP 427 name its own METADATA and WHEEL give (another name, version, build or set of tags: a renamed file). Tags in another order or case, and build tags of the same number, are the same name. | 0.26.0 |
 | [`wheel-name-conflict/sdist`](#wheel-name-conflictsdist) | INFO | An sdist's file name, as given, names another sdist than the PEP 625 name its own PKG-INFO (else its pyproject.toml) gives (another name or version: a renamed file). | 0.26.0 |
-| [`wheel-unreadable`](#wheel-unreadable) | ERROR | A wheel could not be read: the file is not a ZIP archive Python can open (damaged, cut short, another format named .whl, a member name flagged UTF-8 that is not), or one of its members could not be read (damaged, encrypted, a compression Python cannot read, a RECORD that is not UTF-8). The line names the exception's type only, never its text, which quotes member names. | 0.25.0 |
+| [`wheel-unreadable`](#wheel-unreadable) | ERROR | A wheel could not be read: the file is not a ZIP archive Python can open (damaged, cut short, another format named .whl, a member name flagged UTF-8 that is not), or one of its members could not be read (damaged, encrypted, a compression Python cannot read, a RECORD that is not UTF-8 or not CSV it reads). The line names the exception's type only, never its text, which quotes member names. | 0.25.0 |
 | [`wheel-unusable`](#wheel-unusable) | ERROR | A wheel to embed an SBOM in stores a member of its own .dist-info directory under a name that is not its install name (a backslash, a ./ or an empty segment): the embed rewrites RECORD by install name, so it could not tell which entry it rewrites. Or it has no RECORD, the list of its files and their hashes: one written by the embed would list the SBOM alone. Only an embed refuses such a wheel ('embed-wheel', 'wheel --embed'). | 0.25.0 |
 | [`wheel-unusable/signed`](#wheel-unusablesigned) | ERROR, INFO | A wheel to embed an SBOM in carries a signature of its RECORD (RECORD.jws or RECORD.p7s, PEP 427). The embed rewrites RECORD, so the signature would no longer verify. The ERROR line names --allow-signed-wheel on the command line, allow_signed_wheel=True in the library. As an INFO line, it was given and the embed removed the signature. | 0.25.0 |
 
@@ -45,8 +47,9 @@ values pages.
 - **Pitloom did**: Left the member out of the SBOM (not listed); on the
   --allow-build route, did not extract it from the built wheel (not copied), so
   no file of the SBOM comes from it. The archive is not changed: an embed
-  rewrites the wheel with every member it had. Members sharing a project path
-  are all listed, under that path; an ID registry would give them one id.
+  rewrites the wheel with every member it had. Of the members with one problem,
+  named the first 10, then counted the rest. Members sharing a project path are
+  all listed, under that path; an ID registry would give them one id.
 - **Tell the user**: which members collide, as the line says; a conforming build
   tool does not write such an archive. If the archive is theirs, they rebuild it
   with a conforming build tool; else they ask whoever published it. Do not
@@ -62,7 +65,13 @@ values pages.
   WARNING: ARCHIVE='<archive>' ENTRY='<member>': also a directory of other entries; not listed [archive-member-conflict]
   WARNING: ARCHIVE='<archive>' ENTRY='<member>': also a directory of other entries; not copied [archive-member-conflict]
   WARNING: ARCHIVE='<archive>': members share a project path (<project-paths>); they would share one ID registry key [archive-member-conflict]
+  WARNING: ARCHIVE='<archive>': overwritten by a later entry: <more> more; not listed [archive-member-conflict]
+  WARNING: ARCHIVE='<archive>': overwritten by a later entry: <more> more; not copied [archive-member-conflict]
+  WARNING: ARCHIVE='<archive>': also a directory of other entries: <more> more; not listed [archive-member-conflict]
+  WARNING: ARCHIVE='<archive>': also a directory of other entries: <more> more; not copied [archive-member-conflict]
   ```
+
+- **Since**: 0.25.0; lines 6-9: 0.26.1
 
 ### `archive-member-invalid`
 
@@ -74,7 +83,8 @@ values pages.
 - **SBOM effect**: none: the SBOM states what the input holds.
 - **Pitloom did**: Listed a non-conforming member under its install name (on the
   --allow-build route, copied it there), as the line says. Left a directory
-  entry's bytes out (not listed, not copied). The archive is not changed.
+  entry's bytes out (not listed, not copied). The archive is not changed. Of the
+  members with one problem, named the first 10, then counted the rest.
 - **Tell the user**: what the line says only if they asked about the archive's
   members: the SBOM names each file as it installs. If the archive is theirs,
   they rebuild it with a conforming build tool; else they ask whoever published
@@ -89,7 +99,13 @@ values pages.
   WARNING: ARCHIVE='<archive>' ENTRY='<member>': non-conforming name; copied as '<install-name>' [archive-member-invalid]
   WARNING: ARCHIVE='<archive>' ENTRY='<member>': directory entry carries data; not listed [archive-member-invalid]
   WARNING: ARCHIVE='<archive>' ENTRY='<member>': directory entry carries data; not copied [archive-member-invalid]
+  WARNING: ARCHIVE='<archive>': non-conforming name: <more> more; each listed under its install name [archive-member-invalid]
+  WARNING: ARCHIVE='<archive>': non-conforming name: <more> more; each copied under its install name [archive-member-invalid]
+  WARNING: ARCHIVE='<archive>': directory entry carries data: <more> more; not listed [archive-member-invalid]
+  WARNING: ARCHIVE='<archive>': directory entry carries data: <more> more; not copied [archive-member-invalid]
   ```
+
+- **Since**: 0.25.0; lines 5-8: 0.26.1
 
 ### `archive-member-unsafe`
 
@@ -103,7 +119,8 @@ values pages.
 - **Pitloom did**: Left the member out of the SBOM (not listed); on the
   --allow-build route, did not extract it from the built wheel (not copied), so
   no file of the SBOM comes from it. The archive is not changed: an embed
-  rewrites the wheel with every member it had.
+  rewrites the wheel with every member it had. Of the members with one problem,
+  named the first 10, then counted the rest.
 - **Tell the user**: which member was left out and why, as the line says: such a
   name can write outside an install directory, and a conforming build tool does
   not write one. If the archive is theirs, they rebuild it with a conforming
@@ -117,7 +134,11 @@ values pages.
   WARNING: ARCHIVE='<archive>' ENTRY='<member>': no safe install location; not listed [archive-member-unsafe]
   WARNING: ARCHIVE='<archive>' ENTRY='<member>': no safe install location; not copied [archive-member-unsafe]
   WARNING: ARCHIVE='<archive>' ENTRY='<member>': resolves outside the extraction directory; not copied [archive-member-unsafe]
+  WARNING: ARCHIVE='<archive>': no safe install location: <more> more; not listed [archive-member-unsafe]
+  WARNING: ARCHIVE='<archive>': no safe install location: <more> more; not copied [archive-member-unsafe]
   ```
+
+- **Since**: 0.25.0; lines 4-5: 0.26.1
 
 ### `dist-info-ambiguous`
 
@@ -200,6 +221,50 @@ values pages.
   WARNING: ARCHIVE='<archive>' ENTRY='<member>': not in the wheel; identity unknown [dist-info-missing]
   ```
 
+### `sdist-unreadable`
+
+- **Level**: ERROR. As an ERROR, the command stops for that input and writes
+  nothing for it (exit 1).
+- **Means**: An sdist given as a project could not be read: the file is not an
+  archive of the kind its name says (.zip is a ZIP, any other a tar) that Python
+  can open (damaged, cut short, another format), or one of its members could not
+  be read (damaged, encrypted, a compression Python cannot read). The line names
+  the exception's type only.
+- **SBOM effect**: not-written: no SBOM is written for the input.
+- **Pitloom did**: Refused the sdist as a whole: no SBOM is written, the command
+  exits 1, and the library raises ValueError carrying the code.
+- **Tell the user**: Pitloom cannot read the sdist, as the line says: it is
+  damaged, or (RuntimeError, NotImplementedError) it is encrypted or uses a
+  compression this Python cannot read. They build or download the sdist again,
+  and run again. Do not repair the archive for them; ask first, and with nobody
+  to ask, report it only.
+- **Lines**:
+
+  ```text
+  ERROR: ARCHIVE='<archive>': could not open as a ZIP or tar archive (<exception-type>); sdist refused [sdist-unreadable]
+  ERROR: ARCHIVE='<archive>' ENTRY='<member>': could not read (<exception-type>); sdist refused [sdist-unreadable]
+  ```
+
+### `sdist-unreadable/no-end`
+
+- **Level**: WARNING.
+- **Means**: What follows the last member that could be read in a tar sdist is
+  not the block of zeros a tar ends with: the file is cut short, or the next
+  member's header is damaged. A few tools write a complete tar with no such
+  block, so it is not refused.
+- **SBOM effect**: thinner: the SBOM says less than reading the input would.
+- **Pitloom did**: Read the members before that place, and none after it: the
+  SBOM is written, the command exits 0.
+- **Tell the user**: the SBOM may lack files of the sdist. They build or
+  download the sdist again, or compare it with the digest its publisher states,
+  and run again. Do not repair the archive for them; ask first, and with nobody
+  to ask, report it only.
+- **Lines**:
+
+  ```text
+  WARNING: ARCHIVE='<archive>': no end-of-archive mark after the last member read; members after it, if any, not listed [sdist-unreadable/no-end]
+  ```
+
 ### `wheel-invalid`
 
 - **Level**: ERROR. As an ERROR, the command stops for that input and writes
@@ -274,9 +339,9 @@ values pages.
 - **Means**: A wheel could not be read: the file is not a ZIP archive Python can
   open (damaged, cut short, another format named .whl, a member name flagged
   UTF-8 that is not), or one of its members could not be read (damaged,
-  encrypted, a compression Python cannot read, a RECORD that is not UTF-8). The
-  line names the exception's type only, never its text, which quotes member
-  names.
+  encrypted, a compression Python cannot read, a RECORD that is not UTF-8 or not
+  CSV it reads). The line names the exception's type only, never its text, which
+  quotes member names.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Refused the wheel as a whole: no SBOM is written and no wheel
   is changed; the command exits 1 (a batch goes on with the next wheel and exits

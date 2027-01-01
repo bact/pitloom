@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-23
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -427,7 +427,7 @@ silent; each line once per file.
 **Risks.** The name rule is the part that moves most declared licences; if the
 slice grows, it goes alone. New `INFO:` lines on every run.
 
-**Built**, with the review rulings: [licence-file-outcomes.md](licence-file-outcomes.md).
+**Built**, with the review rulings: [licence-file-outcomes.md](../../../implementation/provenance-taxonomy/wiring-step-7/licence-file-outcomes.md).
 
 **Needs:** 7.2b.
 
@@ -449,6 +449,8 @@ licence today (recorded in the plan inputs, not run again); **expected**
 declared `MIT`, `sole-statement`. A folder with a GGUF file stating `apache-2.0`
 and the Apache text: **expected** `statements-agree`.
 
+**Built**, with a model in a project: [model-licence-files.md](model-licence-files.md).
+
 **Messages.** The per-file line of 7.2e. **Settings:** none. **Docs and
 skills:** `docs/licence-decision-rules.md`, the wheel and model pages, the model
 part of `skills/sbom-generate/references/`, and
@@ -468,8 +470,8 @@ folder with two models has one licence statement for each.
 
 ## 7.2g: a Hub model's licence files (about 350)
 
-**What.** The licence files are read beside a card that states a licence; today
-only when the card is silent or vague. A file that cannot be fetched leaves the
+**Built**: [model-licence-files.md](model-licence-files.md#built-for-the-hub-72g).
+**What.** The licence files are read beside a card that states a licence. A file that cannot be fetched leaves the
 card's licence standing, with a `WARNING:`.
 
 **Files.** `extract/remote/huggingface_fetch.py` (`_resolve_license`,

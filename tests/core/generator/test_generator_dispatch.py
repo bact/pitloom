@@ -195,7 +195,8 @@ def _model_folder_target(tmp_path: Path) -> str:
 # project_metadata, an acquisition record or a Git state;
 # generate_project_sbom() reads the metadata from the target (a download or a
 # Git fetch sets its record itself), and
-# a model file is named in messages as given (no shown=). The first
+# a model file is named in messages as given (no shown=), and the folder of
+# its licence files is the target's own (test_model_licences.py). The first
 # positional parameter of each delegate is the target itself.
 _BRANCHES = [
     pytest.param(
@@ -209,21 +210,21 @@ _BRANCHES = [
         _model_file_target,
         "generate_model_sbom",
         generate_model_sbom,
-        {"source", "shown", "git_state"},
+        {"source", "shown", "git_state", "licence_folder"},
         id="model-file",
     ),
     pytest.param(
         _model_folder_target,
         "generate_model_sbom",
         generate_model_sbom,
-        {"source", "shown", "git_state"},
+        {"source", "shown", "git_state", "licence_folder"},
         id="model-folder",
     ),
     pytest.param(
         lambda _tmp: "https://huggingface.co/example-org/example-model",
         "generate_model_sbom",
         generate_model_sbom,
-        {"source", "shown", "git_state"},
+        {"source", "shown", "git_state", "licence_folder"},
         id="huggingface",
     ),
 ]

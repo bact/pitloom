@@ -127,11 +127,14 @@ METADATA_NO_EFFECT_NO_LICENSE_NAMED: Final = Message(
     summary="The project, or a dependency's metadata, states a licence "
     "that is no SPDX licence and no family of licences (Dual, see "
     "LICENSE), and another statement of it, such as its LICENSE file or its "
-    "License :: classifiers, declares one or several. The line names the file "
-    "that states the value (PACKAGE= for a dependency), the value, and what is "
-    "declared.",
+    "License :: classifiers, declares one or several; or a model file states a "
+    "placeholder (other, unknown) and a licence file of its directory a licence. "
+    "The line names the file that states the value (PACKAGE= for a "
+    "dependency), the value, and what is declared.",
     did="Left the value out of the declared licences; what is concluded, if "
-    "anything, comes from the statements that name a licence. With nothing "
+    "anything, comes from the statements that name a licence. One that speaks of "
+    "later versions of a GNU licence in words that are not read (GPL v3 or later, "
+    "see the site) leaves none concluded. With nothing "
     "beside it, the value is the declared licence, as text, with no line. "
     "Said once per project, file and value.",
     effect="thinner",

@@ -19,16 +19,16 @@ from unittest.mock import Mock, create_autospec
 
 import pytest
 from licenseid import Detection, LicenseDetector
+from licenseid.comparetypes import TextRun
 
 from pitloom.extract._license_statement import (
     ID,
     READ,
-    RULED_THRESHOLDS,
     LicenseStatement,
-    ReadingThresholds,
     StatementSource,
     read_statement,
 )
+from pitloom.extract._license_thresholds import RULED_THRESHOLDS, ReadingThresholds
 
 #: A text long enough to be matched, of no licence.
 TEXT = "the text of a licence file\n" * 8
@@ -146,13 +146,20 @@ def stated(expression: str) -> LicenseStatement:
     return found
 
 
+def comparison(
+    runs: Sequence[object] | None, status: str = "compared"
+) -> dict[str, object]:
+    """What ``compare`` gives, in the keys that are read, with no place."""
+    return {"status": status, "start": None, "end": None, "runs": runs}
+
+
 def detector_of(rows: Sequence[Detection], held: object = None) -> LicenseDetector:
     """A detector that answers *rows* for any text, and *held* when asked
     for the texts a text holds."""
     detector = create_autospec(LicenseDetector, instance=True)
     detector.detect.return_value = list(rows)
     detector.texts.return_value = held
-    detector.compare.return_value = {"status": "compared", "runs": []}
+    detector.compare.return_value = comparison([])
     detector.db = Mock(spec=["get_license_details"])
     detector.db.get_license_details.side_effect = lambda licence_id: (
         {"norm_name": NAMES[licence_id]} if licence_id in NAMES else None
@@ -179,3 +186,25 @@ def read_rows(
     if found is None:
         raise AssertionError("no statement")
     return found
+
+
+def text_run(licence: str = "", file: str = "", **fields: object) -> TextRun:
+    """A difference among the terms, unless *fields* say otherwise."""
+    kind = "replaced" if licence and file else "missing" if licence else "added"
+    found: dict[str, object] = {
+        "kind": kind,
+        "place": "inside",
+        "start": 0,
+        "end": len(file),
+        "file_text": file,
+        "file_words": file.lower() or None,
+        "license_text": licence or None,
+        "copyright": False,
+        "accepted": None,
+        "open": None,
+    }
+    return cast("TextRun", {**found, **fields})
+
+
+def filled_run(licence: str, file: str, **fields: object) -> TextRun:
+    return text_run(licence, file, kind="filled", place="variable", **fields)

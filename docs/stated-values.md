@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-22
-Last-Modified: 2026-12-29
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -233,10 +233,9 @@ versions or platforms.
 | dataset licence | not the same licence once both are read (`mit` and `MIT` agree) |
 | other dataset field | the two texts are not identical (`Alice` and `alice` differ) |
 
-Between `setup.py` and `setup.cfg`, a `file:` description of `setup.cfg` is
-not compared, as Pitloom does not read the file. Only the `Homepage` and
-`Source` URLs, which the package holds, are compared, under the same label
-spelling; the record's field is `project_url.Homepage` or
+Between `setup.py` and `setup.cfg`, only the `Homepage` and `Source` URLs,
+which the package holds, are compared, under the same label spelling; the
+record's field is `project_url.Homepage` or
 `project_url.Source`. A record holds each option's text, which can name no
 author the SBOM holds (an invalid address). `embed-wheel --project-dir` takes only the authors
 from the project, so only the `authors` record reaches its SBOM, though the
@@ -260,7 +259,7 @@ warnings for the project's other fields are printed too.
 | exact pin, lock | the declared pin | a conflict annotation and one `WARNING:` (`dependency-pin-conflict`) |
 | range, lock | the locked version | the same |
 | exact pin whose marker is false here, lock | the locked version | one `INFO:` (`dependency-pin-conflict/marker`) |
-| dataset references | the first | one `WARNING:` (`dataset-conflict`) |
+| dataset references | the first | one `WARNING:` (`dataset-conflict`) and a [conflict record](metadata-provenance-project.md#conflicts) |
 | lock file entries | neither: the package is left out of the transitive list | one `WARNING:` (`lock-entry-conflict`) |
 | lock file entries, another version installed, no pin | none | a conflict annotation and one `WARNING:` (`dependency-pin-conflict/not-locked`) |
 

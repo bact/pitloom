@@ -41,6 +41,18 @@ def test_a_lookalike_path_is_printed_as_given(value: str) -> None:
     assert kv_line(PATH=value) == f"PATH={value}"
 
 
+def test_a_path_with_a_token_is_printed_as_given(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """On stdout, which names the file written; a ``-v`` detail masks it."""
+    token = "ghp_" + "a1B2" * 9
+    path = f"out/{token}.json"
+    assert kv_line(PATH=path) == f"PATH={path}"
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        log_kv(PATH=path)
+    assert caplog.messages == ["PATH=out/ghp_***.json"]
+
+
 @pytest.mark.parametrize(
     ("value", "shown"),
     [

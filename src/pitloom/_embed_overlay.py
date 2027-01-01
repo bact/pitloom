@@ -36,8 +36,11 @@ from pitloom.extract._license_detect import (
     license_candidates_from_members,
     read_license_sources,
 )
+from pitloom.extract._license_root_read import is_project_file, same_words
+from pitloom.extract._license_unread import is_unread_name
 from pitloom.extract.authors import warn_project_authors_unread
 from pitloom.extract.project import read_project
+from pitloom.extract.project._pyproject_license import unread_license_file
 from pitloom.messages import emit
 from pitloom.messages.files import warn_file_unreadable
 from pitloom.messages.metadata import METADATA_CONFLICT
@@ -124,13 +127,25 @@ def add_project_licences(metadata: ProjectMetadata, project_dir: Path) -> None:
     (:func:`~pitloom.extract._license.apply_in_package_license`): beside
     the licence the wheel's ``METADATA`` states they are statements of
     their own; where it states none, or a placeholder, the first that
-    declares a licence is the declared one. An sdist *project_dir* gives
+    declares a licence is the declared one. One whose text a file of the wheel
+    has is that file, not another statement. An sdist *project_dir* gives
     none, though ``loom project`` on that sdist reads its licence files.
     """
     if project_dir.is_dir():
         found = read_license_sources(project_dir)
         candidates = license_candidates_from_members(found.members, project=project_dir)
-        apply_in_package_license(metadata, candidates, project_dir, found.tried)
+        # a file that the wheel holds too is one with it
+        held = {
+            same_words(str(one.text))
+            for one in metadata.stated_licences
+            if one.is_file and is_project_file(one)
+        }
+        apart = [
+            one
+            for one in candidates
+            if one.origin.ref.location or same_words(one.value) not in held
+        ]
+        apply_in_package_license(metadata, apart, project_dir, found.tried)
 
 
 def adopt_project_authors(
@@ -145,7 +160,8 @@ def adopt_project_authors(
     has every author in declared order, as ``loom project`` reads it. The
     embed's one used read of the project, so it warns unless *quiet* (a
     batch's later wheels). A licence file the project names that is outside
-    it has its source outcome in *metadata* whatever is taken.
+    it, over the size cap or not to be opened, or is a Git LFS pointer, is noted
+    in *metadata* whatever is taken.
     """
     try:
         project, _, _ = read_project(
@@ -159,12 +175,19 @@ def adopt_project_authors(
         )
     except (OSError, ValueError) as exc:
         reraise_internal(exc)
-        warn_project_authors_unread(project_dir, exc)
+        if not quiet:
+            warn_project_authors_unread(project_dir, exc)
+        metadata.licence_files_tried = joined_tried(
+            metadata.licence_files_tried, unread_license_file(project_dir)
+        )
         return False
-    # the licence file the project names outside it, said by this read
+    # a licence file the project names and this read could not read
     metadata.licence_files_tried = joined_tried(
         metadata.licence_files_tried, project.licence_files_tried
     )
+    named = project.license_table_file
+    if is_unread_name(named):
+        metadata.license_table_file = named
     source = project.provenance.get("authors")
     if source is None:
         return False

@@ -63,7 +63,10 @@ _RTF = b"{\\rtf1\\ansi " + _OWN.replace(b"\n", b" ") + b"}"
 
 _READ = "licence file read as {}"
 _NONE = "licence file names no licence; none read from it"
-_NOT_TEXT = "licence file is not plain UTF-8 text; no licence read from it"
+_NOT_TEXT = (
+    "licence file is not plain UTF-8 text; no licence read from it, "
+    "so Pitloom concludes no licence"
+)
 _VALUE = "licence file holds '{}', no SPDX licence; declared as written"
 _TIE = "matches several licences alike (SHL-0.5, SHL-0.51); none read from it"
 _NEAR_MIT = (
@@ -224,11 +227,18 @@ _CASES: dict[
         {"LICENSE": _NEAR_MIT + _BESIDE.format("GPL-2.0")},
     ),
     "several-blocks": (
+        "ISC",
+        {"LICENSE": MIT_TEXT + b"\n\n" + APACHE_TEXT},
+        ["ISC"],
+        [],
+        {"LICENSE": f"{_SEVERAL}, nor beside ISC"},
+    ),
+    "several-holds-the-stated-one": (
         "MIT",
         {"LICENSE": MIT_TEXT + b"\n\n" + APACHE_TEXT},
         ["MIT"],
-        [],
-        {"LICENSE": f"{_SEVERAL}, nor beside MIT"},
+        ["MIT"],
+        {"LICENSE": _SEVERAL},
     ),
     # what applies is open: the own words are not all there is
     "own-text-beside-several": (
@@ -338,5 +348,6 @@ def test_a_pointer_shipped_in_an_sdist_is_said(
         found = said(ROUTES["sdist"](tmp_path, Sources("", "", {"LICENSE": pointer})))
     assert not found.declared
     assert _said_of_files(caplog) == {
-        "LICENSE": "Git LFS pointer, not the licence text; no licence read from it"
+        "LICENSE": "Git LFS pointer, not the licence text; no licence read from it, "
+        "so Pitloom concludes no licence"
     }

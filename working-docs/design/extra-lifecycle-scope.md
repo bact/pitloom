@@ -9,7 +9,7 @@ SPDX-License-Identifier: CC0-1.0
 # Lifecycle scope for Python extras
 
 See also: [roadmap.md](roadmap.md),
-[provenance-enrichment-vocabulary.md](provenance-enrichment-vocabulary.md)
+[provenance-enrichment-vocabulary.md](../archive/provenance-enrichment-vocabulary.md)
 (the provenance taxonomy this is meant to sit beside),
 [extras-parity.md](../implementation/extras-parity.md) (what was built),
 [sbom-generator-field-notes/spdx-modelling.md](../implementation/sbom-generator-field-notes/spdx-modelling.md)

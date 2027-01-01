@@ -3,7 +3,8 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""A ``[project]`` table without ``name`` is ``project-name-missing`` on every
+"""A project with no name its build needs (a ``[project]`` table, a Poetry
+project, a backend that reads no other) is ``project-name-missing`` on every
 route that reads a project directory for its SBOM (CLI, library); an sdist
 keeps its PKG-INFO name and the ``unknown`` placeholder. ``loom fragment
 list`` says it as a ``WARNING`` and goes on; a read of ``[tool.pitloom]``
@@ -94,6 +95,115 @@ def test_a_poetry_name_names_a_nameless_project_table(tmp_path: Path) -> None:
         _NAMELESS + '[tool.poetry]\nname = "poet"\n', encoding="utf-8"
     )
     assert read_project(root)[0].name == "poet"
+
+
+def _backend(name: str, extra: str = "") -> str:
+    return f'[build-system]\nrequires = ["x"]\nbuild-backend = "{name}"\n{extra}'
+
+
+_POETRY_TABLE = '[tool.poetry]\nversion = "1.0"\n'
+_NO_PACKAGE = "[tool.poetry]\npackage-mode = false\n"
+_FLIT_TABLE = '[tool.flit.metadata]\nmodule = "x"\n'
+_BACKEND_WHY = (
+    "no project name, which the build backend %s needs: it has no [project] "
+    "table and no [tool.poetry] settings"
+)
+_POETRY_WHY = "neither [tool.poetry] nor [project] has a project name"
+
+
+_CASES: list[tuple[str, str | None]] = [
+    *[
+        (_backend(name), _BACKEND_WHY % name)
+        for name in (
+            "hatchling.build",
+            "flit_core.buildapi",
+            "flit.buildapi",
+            "pdm.backend",
+            "poetry.core.masonry.api",
+            "poetry_dynamic_versioning.backend",
+            "scikit_build_core.build",
+            "uv_build",
+        )
+    ],
+    (
+        _backend("flit_core.buildapi", "[tool.flit.sdist]\n"),
+        _BACKEND_WHY % "flit_core.buildapi",
+    ),
+    (
+        _backend("hatchling.build", "[tool.poetry]\n"),
+        _BACKEND_WHY % "hatchling.build",
+    ),
+    (_backend("hatchling.build", _POETRY_TABLE), _POETRY_WHY),
+    (_POETRY_TABLE, _POETRY_WHY),
+    ("[tool.poetry]\npackage-mode = true\n", _POETRY_WHY),
+    # One that setuptools, or a backend with its own source, may name.
+    (_backend("setuptools.build_meta"), None),
+    (_backend("setuptools.build_meta", _POETRY_TABLE), None),
+    ('[build-system]\nrequires = ["x"]\n' + _POETRY_TABLE, None),
+    (_backend("scikit_build_core.setuptools.build_meta"), None),
+    (_backend("mesonpy"), None),
+    (_backend("mesonpy", _POETRY_TABLE), None),
+    (_backend("flit_core.buildapi", _FLIT_TABLE), None),
+    (_backend("hatchling.build", 'backend-path = ["."]\n'), None),
+    ("build-system = 1\n", None),
+    ("[tool]\npoetry = 1\n", None),
+    ("[tool.ruff]\n", None),
+    (_backend("poetry.core.masonry.api", _NO_PACKAGE), None),
+    (_backend("hatchling.build", _NO_PACKAGE), None),
+    (_NO_PACKAGE, None),
+]
+
+
+@pytest.mark.parametrize(
+    ("text", "why"), _CASES, ids=[str(i) for i in range(len(_CASES))]
+)
+def test_a_project_is_refused_where_its_build_is(
+    tmp_path: Path, text: str, why: str | None
+) -> None:
+    root = tmp_path / "p"
+    root.mkdir()
+    path = root / "pyproject.toml"
+    path.write_text(text, encoding="utf-8")
+    assert not read_project(root, require_name=False)[0].name
+    if why is None:
+        assert not read_project(root)[0].name
+        return
+    with pytest.raises(ValueError) as exc:
+        read_project(root)
+    assert code_of(exc.value) == "project-name-missing"
+    assert str(exc.value) == f"FILE={path}: {why}"
+
+
+def test_a_refused_poetry_project_is_said_once_with_its_lock(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    root = tmp_path / "p"
+    root.mkdir()
+    (root / "pyproject.toml").write_text(_POETRY_TABLE, encoding="utf-8")
+    (root / "poetry.lock").write_text(
+        '[[package]]\nname = "idna"\nversion = "3.7"\ngroups = ["main"]\n'
+        '[metadata]\nlock-version = "2.1"\n',
+        encoding="utf-8",
+    )
+    argv = ["project", root, "-o", tmp_path / "o.json", "--use-lockfile"]
+    run = run_cli(monkeypatch, capsys, *argv)
+    assert (run.status, run.codes) == (1, ["project-name-missing"])
+    assert not (tmp_path / "o.json").exists()
+
+
+def test_a_batch_embed_says_once_that_a_nameless_project_is_not_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = tmp_path / "p"
+    root.mkdir()
+    (root / "pyproject.toml").write_text(_POETRY_TABLE, encoding="utf-8")
+    wheels = [make_wheel(tmp_path / name) for name in ("a", "b")]
+    argv = ["embed-wheel", *wheels, "--project-dir", root]
+    run = run_cli(monkeypatch, capsys, *argv)
+    assert run.status == 0
+    assert run.codes.count("project-unreadable") == 1
 
 
 def test_an_sdist_of_a_nameless_pyproject_still_reads(tmp_path: Path) -> None:

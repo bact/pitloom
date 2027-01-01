@@ -37,7 +37,7 @@ from pitloom.messages.fragments import (
     say_validation_findings,
     say_validator_failure,
 )
-from pitloom.messages.models import (
+from pitloom.messages.libraries import (
     HATCHLING_TOO_OLD_LINE,
     HATCHLING_VERSION_UNKNOWN_LINE,
 )
@@ -329,6 +329,20 @@ def test_the_relay_drops_blank_lines_and_collapses_space(
         "ERROR: spdx3-validate: w.whl/a.json [shacl] V:",
         "ERROR: spdx3-validate: Severity: sh:Violation",
         "ERROR: spdx3-validate: end",
+    ]
+
+
+def test_a_line_break_in_a_relayed_name_starts_no_line_of_its_own(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Each line keeps the validator's name before it, so none reads as
+    Pitloom's, or as a workflow command, whatever a name in it holds."""
+    relay_validator_text("a.json: File 'x\nERROR: y\r::error::z\u2028WARNING: w'")
+    assert _stderr(capsys) == [
+        "ERROR: spdx3-validate: a.json: File 'x",
+        "ERROR: spdx3-validate: ERROR: y",
+        "ERROR: spdx3-validate: ::error::z",
+        "ERROR: spdx3-validate: WARNING: w'",
     ]
 
 

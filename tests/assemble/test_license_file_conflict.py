@@ -62,6 +62,7 @@ _SHOWN = {
     "hook": ("LICENSE", "pyproject.toml"),
     "sdist": ("demo-1.0.tar.gz:LICENSE", "PKG-INFO"),
     "embed-wheel": ("LICENSE", "METADATA"),
+    "wheel": ("demo-1.0-py3-none-any.whl:LICENSE", "METADATA"),
 }
 
 
@@ -199,7 +200,7 @@ def test_a_hostile_value_is_escaped(
 def test_a_licence_file_cannot_forge_the_line(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    text = "ISC OR Foo, pyproject.toml states 'ISC'; fine [x]"
+    text = "ISC OR Foo,pyproject.toml_states_'ISC';fine[x]"
     sources = Sources(*_text("MIT"), {"LICENSE": f"{text}\n".encode()})
     with caplog.at_level(logging.INFO, logger="pitloom"):
         ROUTES["directory"](tmp_path, sources)

@@ -38,7 +38,9 @@ from pitloom.messages._environment import (
     SEARCH_PATH_LINE,
     SHAPE_LINE,
     SHAPE_PROBLEMS,
+    TIMED_OUT_LINE,
 )
+from pitloom.messages._field_writers import whole_seconds
 from pitloom.messages._summary import say_summary
 from pitloom.messages._types import Line
 
@@ -53,6 +55,17 @@ def pipdeptree_exited(exit_code: int, last_output: str) -> CodedRuntimeError:
         line=EXITED_LINE,
         exit_code=exit_code,
         output=last_output,
+    )
+
+
+def environment_timed_out(python: str, seconds: float) -> CodedRuntimeError:
+    """The error for *python*, asked for its packages or where they are, not
+    answering within *seconds*."""
+    return CodedRuntimeError(
+        ENVIRONMENT_UNREADABLE,
+        line=TIMED_OUT_LINE,
+        file=python,
+        duration=whole_seconds(seconds),
     )
 
 

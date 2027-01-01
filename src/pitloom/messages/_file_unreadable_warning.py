@@ -41,6 +41,9 @@ from pitloom.messages._file_unreadable import (
     SBOM_ENCODING_LINE,
     SBOM_NOT_UTF8_LINE,
 )
+from pitloom.messages._file_unreadable_licence import (
+    LICENSE_LINE,
+)
 from pitloom.messages._file_unwritable import FILE_UNWRITABLE, WRITE_ERROR_LINE
 from pitloom.messages._types import Message
 
@@ -139,6 +142,7 @@ def warn_file_unreadable(
     model_format: str | None = None,
     once: str | None = None,
     by_cookie: bool = False,
+    licence_open: bool = False,
 ) -> None:
     """The one ``WARNING:`` on *log* for the file *file* (as the line names
     it) that *exc* stopped Pitloom reading, for exactly one of: *use* (one
@@ -153,7 +157,9 @@ def warn_file_unreadable(
     text, which quotes the path. *by_cookie*: the file is a Python script
     decoded as its coding cookie says, read for a *use*, so a
     :class:`UnicodeDecodeError` of a codec other than UTF-8 (the one the
-    cookie names) is ``file-unreadable/not-declared-encoding``. *once*: said
+    cookie names) is ``file-unreadable/not-declared-encoding``. *licence_open*:
+    it is a licence file of the package whose SBOM is made, which then has no
+    concluded licence, as the line says; one outside has no effect. *once*: said
     once per key and process (a repeat is ``DEBUG``); the key names the
     file, as one run may read it twice.
 
@@ -178,12 +184,16 @@ def warn_file_unreadable(
     values: dict[str, object] = {"file": file, **named}
     if entry is not FILE_UNREADABLE_OUTSIDE:
         values["failure"] = exc
+    line = None
+    if licence_open and entry is not FILE_UNREADABLE_OUTSIDE:
+        line = LICENSE_LINE
+        values.pop("use")  # the line says it
     # The keywords bound by name: no value can take their place.
     emit(
         log,
         entry,
         logging.WARNING,
-        line=None,
+        line=line,
         once=once,
         extra=None,
         frame=None,

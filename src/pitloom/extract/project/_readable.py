@@ -23,7 +23,12 @@ from pitloom.core.given_path import given_spelling
 from pitloom.core.path_probe import stat_if_present
 from pitloom.core.project import is_sdist_archive
 from pitloom.core.project_markers import PROJECT_MARKERS
-from pitloom.messages import CodedOSError, CodedValueError, recoded
+from pitloom.messages import (
+    CodedFileNotFoundError,
+    CodedOSError,
+    CodedValueError,
+    recoded,
+)
 from pitloom.messages.files import (
     DISCOVERY_USE,
     INPUT_USE,
@@ -32,30 +37,56 @@ from pitloom.messages.files import (
     file_unreadable_os_error,
 )
 from pitloom.messages.metadata import METADATA_USE
+from pitloom.messages.targets import (
+    INPUT_NOT_FOUND,
+    INPUT_NOT_PROJECT_LINE,
+    input_exists,
+    input_not_found,
+)
 
-__all__ = ["refuse_unreadable_project"]
+__all__ = ["refuse_other_file", "refuse_unreadable_project"]
+
+
+def refuse_other_file(
+    project_path: Path, *, shown: str | os.PathLike[str] | None = None
+) -> None:
+    """Refuse *project_path* (named *shown*, default itself) when it is no
+    directory and no sdist: a file that is no project, whether or not it opens.
+
+    Raises:
+        pitloom.messages.CodedFileNotFoundError: ``input-not-found``.
+    """
+    if os.path.isdir(project_path) or is_sdist_archive(project_path):
+        return
+    named = given_spelling(project_path if shown is None else shown)
+    if not input_exists(project_path, shown=named):  # gone since it was seen
+        raise input_not_found("project path", named)
+    raise CodedFileNotFoundError(
+        INPUT_NOT_FOUND, line=INPUT_NOT_PROJECT_LINE, input="project path", path=named
+    )
 
 
 def refuse_unreadable_project(
     project_path: Path, *, shown: str | os.PathLike[str] | None = None
 ) -> None:
-    """Refuse the project directory or sdist *project_path* (named *shown*,
-    default itself) when the system will not let Pitloom read it: an sdist
-    (any other file is no project, whether or not it opens) that does not
-    open, a directory whose project files cannot be looked at,
-    said as the directory where it cannot be listed either, or whose first
-    project file does not open.
+    """Refuse *project_path* (named *shown*, default itself) when it is no
+    project directory or sdist (:func:`refuse_other_file`), or when the system
+    will not let Pitloom read it: an sdist that does not open, a
+    directory whose project files cannot be looked at, said as the directory
+    where it cannot be listed either, or whose first project file does not open.
 
     Raises:
+        pitloom.messages.CodedFileNotFoundError: Neither a directory nor an
+            sdist (``input-not-found``).
         pitloom.messages.CodedOSError: ``file-unreadable`` or
             ``dir-unlistable``.
         pitloom.messages.CodedValueError: The project file does not open
             (``file-unreadable``).
     """
+    refuse_other_file(project_path, shown=shown)
     named = given_spelling(project_path if shown is None else shown)
     if not os.path.isdir(project_path):
-        if is_sdist_archive(project_path):
-            require_readable(project_path, use=SBOM_USE, shown=named)
+        require_readable(project_path, use=SBOM_USE, shown=named)
         return
     for marker in PROJECT_MARKERS:
         try:

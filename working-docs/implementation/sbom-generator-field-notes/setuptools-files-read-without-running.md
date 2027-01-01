@@ -263,7 +263,7 @@ How each item was checked is marked:
    `setup.cfg`'s, with no record and no line. Both corpora of the #732 proof
    had no such version: 151 and 312 runs showed no difference, so the
    hand-made table was the only evidence
-   ([placeholder-version-as-built.md](../../design/provenance-taxonomy/wiring-step-8/placeholder-version-as-built.md)).
+   ([placeholder-version-as-built.md](../provenance-taxonomy/wiring-step-8/placeholder-version-as-built.md)).
    Do: a sweep that shows no change proves nothing of a case the corpus does
    not hold.
 

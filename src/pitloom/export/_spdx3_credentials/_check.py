@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Any
 
 from pitloom.core.claim.memory import forget_claim_strings
 from pitloom.core.credential_policy import full_fingerprint
+from pitloom.core.shown_address import shown_address
 from pitloom.core.unkept_params import (
     SearchText,
     mask_unkept,
@@ -27,6 +28,7 @@ from pitloom.core.unkept_params import (
     strip_unkept,
     without_mint,
 )
+from pitloom.core.unshown import raw_start
 from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import (
     URL_AS_PATH_RE,
@@ -41,16 +43,19 @@ from pitloom.export._spdx3_credentials._find import (
 from pitloom.export._spdx3_credentials._hit import holds_masks_alone, url_words
 from pitloom.export._spdx3_credentials._mask import Stated
 from pitloom.export._spdx3_credentials._places import as_url
+from pitloom.export._spdx3_credentials._unshown import shown_or_hidden
 from pitloom.messages.url_credentials import (
     refused_error,
     say_accepted,
     say_conflict_masked,
+    say_more_file_names,
     say_refused,
     say_stale_fingerprint,
     say_weak,
     say_weak_masked,
     say_written,
 )
+from pitloom.messages.wheels import NAMED_MEMBERS
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
@@ -71,7 +76,8 @@ def check_graph_credentials(
     a credential *policy* does not accept by its fingerprint: in the
     ``warn`` mode (``policy.refuse`` false) one ``WARNING:`` per distinct
     value, the SBOM written as it is; in the ``refuse`` mode one ``ERROR:``
-    per distinct value, in graph order, then the error. A value accepted by
+    per distinct value, in graph order, then the error; many names of files
+    are counted (:func:`_counted`). A value accepted by
     its fingerprint is stated as written with a quieter ``WARNING:`` in
     either mode; a weak one (a parameter of a weak name, an ``ssh`` account
     name) is only warned of, once per address shown (two values masked
@@ -127,7 +133,12 @@ def _check(
         and (item.finding.weak or not holds_masks_alone(item.value))
     ]
     hidden = _masked_in_records(stated, {item.value for item in findings})
-    unaccepted: list[GraphFinding] = []
+    unaccepted = [
+        item
+        for item in (*(hidden if policy.refuse else ()), *findings)
+        if not item.finding.weak and not policy.accepts_value(item.value)
+    ]
+    counted = _counted(unaccepted)
     masked = [i.value for i in findings if _masked(i)] + list(stated.masked)
     raw = _raw_written(graph, masked)
     # An address that one value writes as it is: said as written.
@@ -136,28 +147,61 @@ def _check(
         _address(i.shown) for i in findings if i.finding.weak and not _masked(i)
     }
     # A strong finding's own line says its value is written.
-    weak_said = {_address(i.value) for i in findings if not i.finding.weak}
-    if policy.refuse:
-        unaccepted += [i for i in hidden if not policy.accepts_value(i.value)]
+    weak_said = {
+        _address(i.value)
+        for i in findings
+        if not i.finding.weak and i.value not in counted
+    }
     for item in findings:
         if item.finding.weak:
             _say_weak(item.shown, as_written, weak_said)
         elif policy.accepts_value(item.value):
-            say_accepted(item.shown, item.fingerprint)
-        else:
-            unaccepted.append(item)
+            say_accepted(_named(item)[0], item.fingerprint)
     for text in (*stated.masked, *stated.as_written):
         _say_weak(text, as_written, weak_said, cut=True)
-    _say_records(graph, stated, {i.value for i in (*findings, *unaccepted)})
+    own_line = {i.value for i in (*findings, *unaccepted)} - counted
+    _say_records(graph, stated, own_line)
     _warn_stale(policy, [*findings, *hidden], _document_name(graph))
-    if not policy.refuse:
-        for item in unaccepted:
-            say_written(item.shown, item.element, item.pointer, item.fingerprint)
-        return
-    if unaccepted:
-        for item in unaccepted:
-            say_refused(item.shown, item.element, item.pointer, item.fingerprint)
+    _say_unaccepted(unaccepted, counted, refuse=policy.refuse)
+    if policy.refuse and unaccepted:
         raise refused_error(len(unaccepted)) from None
+
+
+def _counted(unaccepted: list[GraphFinding]) -> set[str]:
+    """The values of *unaccepted* that no line of their own names: of those
+    that are the name of a file and stand nowhere else, which an archive can
+    hold any number of, the ones past the first
+    :data:`~pitloom.messages.wheels.NAMED_MEMBERS`. No value of another
+    field is one."""
+    names = [item.value for item in unaccepted if item.file_name]
+    return set(names[NAMED_MEMBERS:])
+
+
+def _say_unaccepted(
+    unaccepted: list[GraphFinding], counted: set[str], *, refuse: bool
+) -> None:
+    """The line of each finding of *unaccepted*, and one for the number of
+    those *counted*."""
+    say = say_refused if refuse else say_written
+    for item in unaccepted:
+        if item.value not in counted:
+            say(*_named(item), item.fingerprint)
+    if counted:
+        say_more_file_names(len(counted), refuse=refuse)
+
+
+def _named(item: GraphFinding) -> tuple[str, str, str]:
+    """What a line names *item*, a strong finding, by: its value, its element
+    and its field, each only when masking leaves no credential in it
+    (:func:`~pitloom.export._spdx3_credentials._unshown.shown_or_hidden`)."""
+    shown = shown_address(item.shown)
+    masked = shown if item.shown == item.value else shown_address(item.value)
+    start = raw_start(item.value, masked)
+    return (
+        shown_or_hidden(shown, start, item.value),
+        shown_or_hidden(item.element, start, item.value),
+        shown_or_hidden(item.pointer, start, item.value),
+    )
 
 
 def _masked_in_records(stated: Stated, written: set[str]) -> list[GraphFinding]:
@@ -228,10 +272,11 @@ def _say_weak(
     masked. It names no element: one address says it once; with *cut*, a
     long one is cut."""
     address = _address(text)
-    if address not in said:
-        said.add(address)
-        say = say_weak if address in as_written else say_weak_masked
+    say = say_weak if address in as_written else say_weak_masked
+    line = f"{say.__name__} {shown_address(text)}"  # two may be shown alike
+    if said.isdisjoint((address, line)):
         say(text, cut=cut)
+    said |= {address, line}
 
 
 def _address(text: str) -> str:

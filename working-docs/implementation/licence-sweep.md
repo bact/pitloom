@@ -59,7 +59,7 @@ with that environment. `connect`, `connect_ex`, `create_connection` and
 `getaddrinfo` fail there, and each attempt is written to a file the
 run counts (`network_attempts`). A worker without the guard stops.
 
-A file over Pitloom's cap of 256 KiB, or one that cannot be read, is not
+A file over Pitloom's cap of 1 MiB, or one that cannot be read, is not
 dropped: the manifest lists it as `skipped` with the reason and no
 digest, stdout counts it (`CORPUS_SKIPPED`) and stderr names it. A
 fixture that is no readable archive, a duplicate record id or a path
@@ -392,7 +392,7 @@ and the gate (D10).
   `read_statement`, `StatementSource`, `conclude`,
   `license_from_classifiers`, `dist_license_files` and
   `read_dist_info_text`. It keeps copies of five
-  private values (the 256 KiB cap, the 100-character floor, the 0.85
+  private values (the 1 MiB cap, the 100-character floor, the 0.85
   gate, the 0.8 fragment bound, the project route's file names) and of
   three private rules (the one-line statement, the `License-File`
   lookup, the search); a test compares each with its source. The corpus's name rule is wider than

@@ -209,8 +209,7 @@ def test_env_surface_reuses_dependency_id(
         }
     ]
     monkeypatch.setattr(
-        subprocess,
-        "run",
+        "pitloom.extract.env.run_timed",
         lambda *_a, **_k: subprocess.CompletedProcess(
             args=["pipdeptree"], returncode=0, stdout=json.dumps(tree), stderr=""
         ),

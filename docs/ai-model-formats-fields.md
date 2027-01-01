@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-30
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -99,11 +99,11 @@ of its folder (a trainer's `optimizer.pt` and the like do not):
    define); its elements are never read.
 8. The Keras class name (`Sequential`, `Functional`, ...).
 9. The scalar entries of the model `config` (Keras v3: all but `name`,
-   `layers` and `dtype`, a dtype policy). The number of layers is kept as
-   `properties` `layer_count`; an `InputLayer` counts as a layer.
+   `layers` and `dtype`, a dtype policy). `properties` `layer_count`
+   counts layers, an `InputLayer` too.
 10. The input shape only (a layer's `batch_input_shape` (Keras v1-v2), else
     its `batch_shape` (an `InputLayer`) or `build_config.input_shape`, else
-    the model's). No outputs.
+    the model's, else `config.build_input_shape`). No outputs.
 11. From `training_config`: the optimiser's class name, as `properties`
     `optimizer`; the loss and the metrics as given, as `loss` and `metrics`
     (a string as is, an object or a list as its canonical JSON text). A
@@ -170,7 +170,8 @@ of its folder (a trainer's `optimizer.pt` and the like do not):
     `opset.<domain>` and every `metadata_props` entry as
     `metadata_props.<key>`; a repeated key keeps its last value, with one
     `WARNING: ... ONNX metadata_props: <N> key(s) appear more than once;
-    kept the last value of each: <keys> [model-field-conflict]` per file.
+    kept the last value of each (a conflict record can list the others):
+    <keys> [model-field-conflict]` per file.
 19. The class of the object at the top of `data.pkl`, found by `fickling`
     without running the pickle: the module's class for a full-model save
     (`Linear`), `OrderedDict` for a state dict, none for a plain `dict`
@@ -201,13 +202,11 @@ of its folder (a trainer's `optimizer.pt` and the like do not):
     writes its 21 KB licence agreement there). The format itself defines no
     such key; the provenance names the key read.
 23. Tensor names are weights, not a model's inputs: not recorded.
-24. Model card `license`, or a licence file detected when the card has none
-    or a vague one (`other`, `custom`, `unlicensed`, `N/A`,
-    `unknown`). Also from the Hub: DOI, arXiv IDs, page URL, base model,
+24. Model card `license`, and the licence files at the top of the
+    repository. Also from the Hub: DOI, arXiv IDs, page URL, base model,
     datasets, domains (pipeline tag). A licence file matched to an id is the
     model's own statement, as on `loom project` (asserter `originator`, basis
-    `declared`); one beside a local model file is not read (`loom model`,
-    `loom enrich`).
+    `declared`); a model folder's is read [too](licence-decision-examples.md#sources-per-subject).
 25. Selected values of `config.json` and `generation_config.json`.
 26. The model card's `model-index` evaluation results, as read.
 27. Properties, as text: `date_saved` (`metadata.json`, as written; it has no
@@ -234,7 +233,8 @@ of its folder (a trainer's `optimizer.pt` and the like do not):
     way. For an entry whose `repo_url` has that form and whose `name` is
     that title of its name part, the made-up organisation and version are
     not read, and it is named by the Hub id and located at its dataset page
-    (unless `<a>` is a reserved Hub name, below). A card's id with no
+    (unless `<a>` is a [reserved Hub
+    name](ai-model-formats-hugging-face.md#reserved-hub-names)). A card's id with no
     owner gets no `repo_url`; its titled name and guessed version are read
     as stated. Otherwise `name`, else `repo_url`, names the dataset;
     `repo_url` is its download location as written, `version` and
@@ -242,8 +242,8 @@ of its folder (a trainer's `optimizer.pt` and the like do not):
     The numbered entries come first; a dataset named in both is one
     dataset, a Hub id in any case (an array element is the first numbered
     entry of its name). Two numbered entries of one name and version are
-    one dataset, the first's values kept, with a `WARNING:` per field
-    they state differently; one name at two versions is two datasets,
+    one dataset, the first's values kept, with a `WARNING:` and a
+    conflict record per field they state differently; one name at two versions is two datasets,
     which the SBOM still shows as one package, the first version kept,
     with a `WARNING:`. At most
     1000, with one `WARNING:` past them. `quantize.imatrix.dataset`
@@ -330,7 +330,7 @@ the Hugging Face Hub, "card" a README or model card read with `--enrich`.
 | `description` | GGUF, ONNX, PT2, Safetensors, TensorFlow Lite, Core ML, CRFsuite, HF | `ai_AIPackage.description` |
 | `version` | GGUF, ONNX, PT2, Safetensors, TensorFlow Lite, Core ML, HF (the revision's 40-digit commit hash) | `ai_AIPackage.software_packageVersion` |
 | `release_time` | HF (the revision's last-modified time) | `ai_AIPackage.releaseTime`, in UTC; a time that is not ISO 8601 is left out with a `WARNING:` |
-| `license` | GGUF, ONNX, PT2, Safetensors, TensorFlow Lite, Core ML, HF, card | licence element plus `hasDeclaredLicense` (the model's own statement, or a library caller's); see [How a licence value is recorded](metadata-provenance-licences.md#how-a-licence-value-is-recorded) |
+| `license` | GGUF, ONNX, PT2, Safetensors, TensorFlow Lite, Core ML, HF, card | licence element plus `hasDeclaredLicense`, and `hasConcludedLicense` when [Pitloom concludes one](licence-decision-rules.md#what-pitloom-concludes-for-a-model) |
 | `originators` | GGUF, ONNX, PT2, Safetensors, TensorFlow Lite, Core ML, HF | `ai_AIPackage.originatedBy`: one generic `Agent` per name; see [Producer and parameter count](ai-model-formats.md#producer-and-parameter-count) |
 | `supplier` | HF | `ai_AIPackage.suppliedBy`: the repository owner's generic `Agent`, the one in `originatedBy` when the name is the same; no file format fills it |
 | `type_of_model` | CRFsuite, fastText, HDF5, Keras, ONNX (ONNX-ML operators only, note 17), PyTorch, Core ML (note 34), HF | `ai_typeOfModel`, first entry |

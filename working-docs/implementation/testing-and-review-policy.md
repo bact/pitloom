@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-30
-Last-Modified: 2026-12-21
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -24,6 +24,10 @@ Hatchling hook, library, GitHub Action, skills, Claude Code plugin), a
 byte-level determinism rule and slower checks of its own.
 
 ## The problem
+
+Figures of 2026-10-30, kept as the grounds of the policy; the suite has grown
+since (61,000 tests on 2027-01-01), and a PR now runs only part of it on
+Windows and macOS ([What runs where](#what-runs-where)).
 
 Measured on 2026-10-30 from `.github/workflows/`, `gh run list` and the
 first-parent history of `main`:
@@ -87,7 +91,7 @@ medians in seconds, step times at 1 s resolution):
 
 The slow checks run at two gates only, not in every loop.
 
-- **Gate A, once before the first push.** Full suite (`pytest -n 2`; see below),
+- **Gate A, once the reviews have converged.** Full suite (`pytest -n 2`; see below),
   every CI linter (the list in CLAUDE.md, pyrefly and bandit included),
   each new regression test failing on the base tree, branch coverage of
   the changed files, the area's manual CLI checks (`--only`, see
@@ -131,7 +135,7 @@ After a merge of `main` into the branch:
   `tests/test_skill_frontmatter.py`, `tests/test_message_ratchet.py`;
   `grep -rl <file> tests/` for others) and the generator's check
   (`scripts/generate_message_reference.py --check`), then push: CI runs
-  the full suite on every OS.
+  the full suite (on every OS with the label `test-all-os`).
 - **Not when a code or test file changed on both sides**, conflicting or
   not: two PRs' code can fail only once combined, which the doc checks do
   not see (2026-12-21: two merges each pushed a module over the 500-line
@@ -255,7 +259,7 @@ stays in.
 | Check | Tier 1 | Between gates | Gate A | Gate B | CI per push | CI on `main` | Release gate | Nightly / live |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Touched tests | yes | yes | (full) | (full) | (full) | (full) | (full) | no |
-| Full suite, not network | no | no | yes | if code changed | 4 legs | 4 legs | 4 legs | no |
+| Full suite, not network | no | no | yes | if code changed | 4 legs [1] | 4 legs [2] | 4 legs [3] | no |
 | Network tests | no | no | if network code | if network code | no | no | yes | weekly |
 | ruff, mypy | yes | touched | all | all | yes | yes | yes | no |
 | pylint, pyright, pyrefly, flake8, bandit | no | touched | all | all | yes | yes | yes | no |
@@ -270,13 +274,26 @@ stays in.
 | Fuzzing | no | no | no | no | no | no | no | on dispatch |
 
 "Slice" is what `tests/scripts/test_manual_cli_checks.py` runs inside
-pytest. "Weekly" is `live-tests.yml` (Mondays); the release gate is
-`pypi-publish.yml`, which also runs the network tests strictly.
+pytest. [1] The two Linux legs run it all; Windows and macOS run only the
+`platform` tests unless the PR has the label `test-all-os`
+([rationale](agents-md-rationale.md#tests-platform-and-ci)). [2] Windows and
+macOS alone when the push repeats a green PR run
+([CI trim candidates](#ci-trim-candidates)). [3] The release PR, with the label
+`test-all-os`. `bandit.yaml` starts only when `src/pitloom/`, `pyproject.toml`
+or the workflow changes. "Weekly" is `live-tests.yml` (Mondays). The release
+gate is the [pre-release review](#pre-release-review), the release PR's CI and
+then `pypi-publish.yml`, which builds the wheel, checks and validates its SBOM
+and runs the network tests strictly.
 
 ## What does not change
 
-- The CI matrix keeps its four legs and runs on every push to a PR and
-  to `main`; it is the release gate's cross-platform evidence.
+- The CI matrix keeps its four legs, each in parts
+  ([ci-test-speed.md](ci-test-speed.md#the-suite-in-parts)), on every push to a
+  PR, and on a push to `main` unless it repeats a green PR run (then Windows and
+  macOS only); the
+  full run on all four is the release gate's cross-platform evidence. A red
+  leg stops no other (`fail-fast: false`): in the last 14 failed runs to
+  2027-01-01 it had cut off 27 legs, each close to its own end.
 - No test is dropped, skipped or marked slow to save time. A slow test
   is made faster or moved to a gate, never removed.
 - Every rule in CLAUDE.md's "Testing" section still holds: a regression
@@ -304,12 +321,9 @@ after measurement. From the measurement above, largest first:
   target). A fork PR run lists no `pull_requests`: unknown, so it runs.
   Anything else (tag, `workflow_dispatch`, schedule, release, PR, other
   branch, squash or rebase merge, octopus merge, git or API error)
-  runs the matrix: it fails open. The `test` job has `needs: decide` and
-  `if: !cancelled() && needs.decide.outputs.skip != 'true'`, so the PR
-  path is unchanged (`decide` is skipped there and adds no latency).
-  A skipped matrix reports "skipped" under its unexpanded name; that
-  only shows on the push run, which no merge waits for, so required PR
-  checks keep matching. `pypi-publish.yml` is untouched.
+  runs the matrix: it fails open. A skip leaves out the two Linux legs only:
+  Windows and macOS still run in full, as the PR may have run only the
+  `platform` tests there. `decide` is skipped on a PR. `pypi-publish.yml` is untouched.
   Known residual risk: the PR run tested the PR merge ref (head plus
   `main` at that time), not the head tree alone; if `main` changed and
   then reverted that change before the merge, the equal-tree test cannot
@@ -318,10 +332,10 @@ after measurement. From the measurement above, largest first:
   (same action, one more `decide` job each, if the experiment holds).
   Observe: after the next merge to `main`, the "Unit tests" push run
   should show `Decide whether to run` green with `INFO: duplicate-push
-  check: skip: ...` in its log and the four `Test on Python` jobs
-  skipped; after a merge where `main` moved, or a direct push, the
-  matrix must run. Revert by deleting the `decide` job and the `needs`
-  and `if` lines of `test`.
+  check: skip: ...` in its log and only the Windows and macOS `Test on
+  Python` jobs; after a merge where `main` moved, or a direct push, the
+  matrix must run. Revert by deleting the `decide` job and what
+  reads it in `test`.
 - **Skip the test and build workflows for a PR commit that changes only
   Markdown.** Not implemented. `paths-ignore` on `pull_request` is
   evaluated against the whole PR diff, so a CHANGELOG-only commit
@@ -344,7 +358,8 @@ after measurement. From the measurement above, largest first:
 - **Fewer PR legs** (Windows and macOS on `main` only) saves about half
   of `test.yml`'s runner minutes and about 50 s of PR wall time, but 2
   of the 3 PR failures seen were Windows-only: it would move those
-  findings after the merge. Not recommended for now.
+  findings after the merge. Done in part since: a PR runs the
+  `platform` tests there, and everything with the label `test-all-os`.
 - **Suite volume** is the only lever on the 400 s critical path: the
   licence-corpus cases (6-19 s each) and `test_import_order` (10-20 s)
   lead `--durations=20`; a `--durations=0` run aggregated by file comes
@@ -357,6 +372,8 @@ after measurement. From the measurement above, largest first:
   merge tree equals a green PR head's tree.
 - 2026-11-02: the skip now needs the newest run of the head to be green on
   base `main`, not any green run (PR #428).
+- By 2026-11-26: a PR runs only the `platform` tests on Windows and macOS,
+  unless it has the label `test-all-os`.
 - 2026-12-21: a merge of `main` where every file both sides changed is a
   doc runs only the checks of those files, then pushes; a code or test
   file changed on both sides keeps the targeted local run.

@@ -29,6 +29,7 @@ from pitloom.extract.remote.huggingface_fetch import _fetch_all_hf_data
 from tests.extract.remote.hf_patches._hf_patches_base import (
     _patch_hf_calls,
     fake_hub,
+    patch_hub_fetch,
 )
 
 
@@ -124,18 +125,15 @@ def test_a_model_is_read_from_the_repository_as_the_hub_names_it(
 
 
 def test_licence_files_are_read_from_the_repository_the_hub_names() -> None:
-    """A vague card licence falls back to the licence files: those of the
-    repository the Hub names, as every other file is, while the model keeps
-    the id given."""
-    info = {"id": "org-b/llama", "sha": "a" * 40}
-    with (
-        _patch_hf_calls(hub_info=info, card_data={"license": "other"}),
-        patch(
-            "pitloom.extract.remote.huggingface_fetch._detect_license_from_hf_files",
-            return_value=(None, None),
-        ) as detect,
-    ):
+    """Those of the repository the Hub names, as every other file is, while
+    the model keeps the id given."""
+    info = {"id": "org-b/llama", "sha": "a" * 40, "license_files": ["LICENSE"]}
+    asked: list[str] = []
+
+    def serve(repo_id: str, filename: str, **_kwargs: object) -> None:
+        asked.append(f"{repo_id}/{filename}")
+
+    with _patch_hf_calls(hub_info=info), patch_hub_fetch(serve):
         model = read_huggingface(f"{_HUB}org-a/llama/tree/main")
-    detect.assert_called_once()
-    assert detect.call_args.args[1] == "org-b/llama"
+    assert asked == ["org-b/llama/LICENSE"]
     assert model.resolve_name()[0] == "org-a/llama"

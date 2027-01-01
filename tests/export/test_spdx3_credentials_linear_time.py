@@ -26,13 +26,12 @@ import pytest
 from pitloom.core.claim import SCHEMA_BASE
 from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.export._spdx3_credentials import (
-    _find,
     _statements,
     check_graph_credentials,
     find_graph_credentials,
 )
 from pitloom.export._spdx3_credentials._fields import KeyPath
-from pitloom.export._spdx3_credentials._places import At, json_nodes
+from pitloom.export._spdx3_credentials._places import At, Pointers, json_nodes
 from pitloom.export._spdx3_credentials._statements import statement_values
 from tests._linear_time import assert_linear_time
 
@@ -135,6 +134,24 @@ def test_strings_under_one_long_key_are_read_in_linear_time() -> None:
 
 
 @pytest.mark.usefixtures("uncollected")
+def test_the_pointers_of_deep_places_are_made_in_linear_time() -> None:
+    def make(n: int) -> Callable[[], object]:
+        above = At(None, "statement")
+        for _ in range(n):
+            above = At(above, "k")
+        places = [At(above, str(at)) for at in range(n)]
+
+        def run() -> None:
+            pointers = Pointers()
+            for place in places:
+                pointers.text(place)
+
+        return run
+
+    _assert_grows_linearly(make, 2_000)
+
+
+@pytest.mark.usefixtures("uncollected")
 def test_a_deep_statement_is_read_in_linear_time() -> None:
     """As many strings as levels above them. Decoded here: the depth the JSON
     reader takes differs between versions."""
@@ -192,7 +209,7 @@ def test_a_pointer_is_made_for_a_finding_only() -> None:
         "comment": "Metadata provenance/1: name: Source: x.py | Method: y",
     }
     held = {"software_homePage": "https://u:p@h.example/"}
-    with mock.patch.object(_find, "pointer_text", autospec=True) as made:
+    with mock.patch.object(Pointers, "text", autospec=True) as made:
         assert not find_graph_credentials([element] * 5, every_string=True)
         assert not made.called
         assert len(find_graph_credentials([element, held])) == made.call_count == 1

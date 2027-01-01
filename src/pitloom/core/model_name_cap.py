@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 
+from pitloom.core.masked_cut import masked_start, masked_window
 from pitloom.messages.files import Cap
 
 #: Most code points of the name shown for a model
@@ -33,18 +34,28 @@ MODEL_NAME_CUT_MARK = "..."
 #: ``~``: two long names sharing their first characters still differ.
 MODEL_NAME_DIGEST_CHARS = 8
 
+#: Most characters of a cut name kept before its mark and digest.
+_KEPT_CHARS = (
+    MAX_MODEL_NAME_CHARS - len(MODEL_NAME_CUT_MARK) - len("~") - MODEL_NAME_DIGEST_CHARS
+)
+
 
 def cap_model_name(name: str) -> str:
     """*name* as is when it has at most :data:`MAX_MODEL_NAME_CHARS` code
-    points, else its start, :data:`MODEL_NAME_CUT_MARK`, ``~`` and the first
+    points, else its start (:func:`~pitloom.core.masked_cut.masked_start`),
+    :data:`MODEL_NAME_CUT_MARK`, ``~`` and the first
     :data:`MODEL_NAME_DIGEST_CHARS` hex digits of the SHA-256 of the whole
-    *name* in UTF-8: that many code points in all, and different for two
-    names that differ anywhere. Every identity built from a model's name
-    (its document, its ``spdxId``, the registry key, an enrichment's
-    target) sees the same cut name. The display escape comes after, so
-    the name shown can be longer than :data:`MAX_MODEL_NAME_CHARS`."""
+    *name* in UTF-8 (masked, when the cut would split a credential): at most
+    that many code points in all, and different for two names that differ
+    anywhere (but in what is masked). Every identity built from a model's
+    name (its document, its ``spdxId``, the registry key, an enrichment's
+    target) sees the same cut name. The display escape comes after, so the
+    name shown can be longer than :data:`MAX_MODEL_NAME_CHARS`."""
     if len(name) <= MAX_MODEL_NAME_CHARS:
         return name
-    digest = hashlib.sha256(name.encode("utf-8", "surrogatepass")).hexdigest()
-    tail = f"{MODEL_NAME_CUT_MARK}~{digest[:MODEL_NAME_DIGEST_CHARS]}"
-    return name[: MAX_MODEL_NAME_CHARS - len(tail)] + tail
+    start = masked_start(name, _KEPT_CHARS)
+    whole = name
+    if not name.startswith(start):
+        whole = "".join(masked_window(name, _KEPT_CHARS))
+    digest = hashlib.sha256(whole.encode("utf-8", "surrogatepass")).hexdigest()
+    return f"{start}{MODEL_NAME_CUT_MARK}~{digest[:MODEL_NAME_DIGEST_CHARS]}"

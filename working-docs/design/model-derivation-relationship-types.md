@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-20
-Last-Modified: 2026-12-21
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -98,10 +98,10 @@ Distillation, pruning and continued pretraining have no value.
   ([user docs](../../docs/ai-model-formats-fields.md)).
 - Datasets: `src/pitloom/assemble/spdx3/dataset.py` maps a dataset's
   recorded role to a relationship type. The owner's rulings of 2026-12-20,
-  being implemented on other branches:
+  built in 0.26.0:
   - SPDX 3.0.1 output writes `finetunedOn` and `pretrainedOn` as
     `trainedOn`, and `validatedOn` as `testedOn`, each with a comment naming
-    the precise role (today they become `other` with a comment);
+    the precise role;
   - the role of a dataset a card lists follows each base's own relation:
     `finetune` and `adapter` give `finetunedOn`; `quantized` and `merge`
     give `trainedOn`. A role implied this way stays provisional.

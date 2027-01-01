@@ -25,6 +25,7 @@ from pitloom.messages._field_tables import (
     INPUT_USE,
     LICENSE_USE,
     METADATA_USE,
+    NO_LICENCE,
     REGISTRY_USE,
     SBOM_USE,
 )
@@ -66,6 +67,7 @@ from pitloom.messages._over_cap import (
     DOWNLOAD_LINE,
     GIT_OUTPUT_LINE,
     METADATA_NOT_READ,
+    NAME_LINE,
     OVER_CAP,
     OVER_CAP_DATASET_HASH_SIZE,
     OVER_CAP_MODEL_EXTRACT_SIZE,
@@ -76,12 +78,14 @@ from pitloom.messages._over_cap import (
     Cap,
 )
 from pitloom.messages._over_cap_warning import (
+    licence_cap_outcome,
     over_cap_of,
     reached_cap,
     reached_cap_of,
     warn_archive_member_over_cap,
     warn_metadata_budget,
     warn_over_cap,
+    warn_over_comparison,
 )
 
 __all__ = [
@@ -118,6 +122,8 @@ __all__ = [
     "CONFIG_USE",
     "INPUT_USE",
     "LICENSE_USE",
+    "NO_LICENCE",
+    "licence_cap_outcome",
     "METADATA_USE",
     "REGISTRY_USE",
     "AGAIN_EMBED",
@@ -127,6 +133,7 @@ __all__ = [
     "SBOM_USE",
     "sbom_not_utf8_error",
     "sbom_not_utf8_text",
+    "NAME_LINE",
     "SOURCE_LINE",
     "current_dir_error",
     "dir_unlistable_error",
@@ -140,6 +147,7 @@ __all__ = [
     "system_failure",
     "warn_archive_member_over_cap",
     "warn_metadata_budget",
+    "warn_over_comparison",
     "warn_payload_unreadable",
     "warn_file_unreadable",
     "warn_over_cap",

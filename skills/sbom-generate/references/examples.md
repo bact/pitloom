@@ -1,6 +1,6 @@
 ---
 Created: 2026-07-05
-Last-Modified: 2026-12-28
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -15,8 +15,11 @@ adapted with minimal edits. Snippets are POSIX shell; on Windows use
 
 ## Where the output goes
 
-Without `-o`, `project` writes `<name>-<version>.spdx3.json`
-(`sbom.spdx3.json` for a project with no name), `wheel` and `model` write
+Without `-o`, `project` writes `<name>-<version>.spdx3.json`, the name as in
+the project's wheel (`My-Project`: `my_project`;
+`<name>.spdx3.json` with no version; `sbom.spdx3.json` for a project that may
+have no name, `unknown.spdx3.json` for such an sdist; most projects without a
+name are an `ERROR:`, `[project-name-missing]`), `wheel` and `model` write
 `<file name>.spdx3.json` (e.g. `model.onnx.spdx3.json`), `enrich`
 `<file name>.enrich.spdx3.json`, `env` `deployed-environment.spdx3.json` and
 `merge` `merged.spdx3.json`, all in the current directory; `generate`
@@ -29,9 +32,9 @@ or the config key `sbom-basename` changes it).
 ## Project SBOM (directory or sdist), ephemeral run
 
 ```bash
-uvx --from "pitloom>=0.26.0" loom project . -o sbom.spdx3.json --pretty
+uvx --from "pitloom>=0.26.1" loom project . -o sbom.spdx3.json --pretty
 # or sdist archive
-uvx --from "pitloom>=0.26.0" loom project dist/mypackage-1.0.0.tar.gz -o sbom.spdx3.json
+uvx --from "pitloom>=0.26.1" loom project dist/mypackage-1.0.0.tar.gz -o sbom.spdx3.json
 ```
 
 ## Project SBOM from a Git URL
@@ -64,11 +67,11 @@ loom model https://gitlab.com/group/project/-/tree/main/models
 ```bash
 # The release's wheel for this Python and platform (Analyzed SBOM); a URL
 # without a version reads the latest release
-uvx --from "pitloom>=0.26.0" loom wheel https://pypi.org/project/demo/1.0/ -o sbom.spdx3.json
+uvx --from "pitloom>=0.26.1" loom wheel https://pypi.org/project/demo/1.0/ -o sbom.spdx3.json
 # The release's sdist (Source SBOM): the command, not the URL, picks the file
-uvx --from "pitloom>=0.26.0" loom project https://pypi.org/project/demo/1.0/ -o sbom.spdx3.json
+uvx --from "pitloom>=0.26.1" loom project https://pypi.org/project/demo/1.0/ -o sbom.spdx3.json
 # generate reads the wheel and needs -o
-uvx --from "pitloom>=0.26.0" loom generate https://pypi.org/project/demo/1.0/ -o sbom.spdx3.json
+uvx --from "pitloom>=0.26.1" loom generate https://pypi.org/project/demo/1.0/ -o sbom.spdx3.json
 ```
 
 Without `-o`, `wheel` writes `<wheel file name>.spdx3.json` and `project`
@@ -87,7 +90,7 @@ loom project . -o sbom.spdx3.json --pretty
 ## Project SBOM, already-installed Pitloom
 
 ```bash
-pip install "pitloom>=0.26.0"
+pip install "pitloom>=0.26.1"
 loom project /path/to/project -o sbom.spdx3.json
 ```
 
@@ -102,7 +105,7 @@ is an empty, invalid or unreadable one (`known-limitations-licences.md`):
 
 ```bash
 licenseid update --source packaged   # from an install of pitloom
-uvx --from "licenseid>=0.11.1,<0.12" licenseid update --source packaged  # no install
+uvx --from "licenseid>=0.11.3,<0.12" licenseid update --source packaged  # no install
 loom project . -o sbom.spdx3.json    # then generate
 ```
 
@@ -148,13 +151,13 @@ with zipfile.ZipFile(sys.argv[1]) as zf:
 ## AI model SBOM, local file
 
 ```bash
-uvx --from "pitloom[ai]>=0.26.0" loom model model.safetensors -o model.spdx3.json
+uvx --from "pitloom[ai]>=0.26.1" loom model model.safetensors -o model.spdx3.json
 ```
 
 ## AI model SBOM, Hugging Face Hub model
 
 ```bash
-uvx --from "pitloom[huggingface_hub]>=0.26.0" loom model mistralai/Mistral-7B-v0.1 \
+uvx --from "pitloom[huggingface_hub]>=0.26.1" loom model mistralai/Mistral-7B-v0.1 \
   -o mistral.spdx3.json --pretty
 ```
 
@@ -243,7 +246,7 @@ print("@graph present:", len(d["@graph"]), "nodes (not validated)")
 - `../SKILL.md` -- operating instructions for this skill.
   <https://github.com/bact/pitloom/blob/main/skills/sbom-generate/SKILL.md>
 - The sibling `sbom-validate` skill -- schema/SHACL conformance check
-  (minimal: `pip install "pitloom[validate]>=0.26.0"` then
+  (minimal: `pip install "pitloom[validate]>=0.26.1"` then
   `loom fragment validate sbom.spdx3.json`).
   <https://github.com/bact/pitloom/blob/main/skills/sbom-validate/SKILL.md>
 - `docs/resources.md` -- SPDX 3 spec, ontology, and JSON Schema links.

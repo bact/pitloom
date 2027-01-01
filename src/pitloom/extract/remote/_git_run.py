@@ -16,10 +16,10 @@ import shlex
 import subprocess  # nosec B404
 import threading
 import time
-from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import IO, cast
 
+from pitloom.core._bounded_read import Head, Sink
 from pitloom.core.bounded_run import REFUSED_KILL_WAIT_SECONDS
 from pitloom.core.child_cwd import child_environ, empty_dir
 from pitloom.core.model_extract_limit import MAX_DOWNLOAD_BYTES_KEY
@@ -37,6 +37,7 @@ from pitloom.extract.remote._git_credentials import (
     credential_config,
     split_credentials,
 )
+from pitloom.extract.remote._git_dirs import noted
 from pitloom.extract.remote._git_settings import (
     SAFE_CONFIG,
     no_redirect_environment,
@@ -85,8 +86,6 @@ GIT_TIMEOUT_SECONDS = 600.0
 
 #: Bytes of output one call may produce (a server listing a million refs).
 MAX_OUTPUT_BYTES = 8 * 1024 * 1024
-
-_READ_CHUNK = 64 * 1024
 
 #: Seconds between looks at how much a running call has written.
 _SIZE_POLL_SECONDS = 0.25
@@ -364,52 +363,63 @@ def _environment(
     return env
 
 
-def _blocks(stream: IO[bytes] | None) -> Iterator[bytes]:
-    """The bytes of *stream*, a pipe ``subprocess.PIPE`` set, to its end."""
-    pipe = cast(IO[bytes], stream)
-    while block := pipe.read(_READ_CHUNK):
-        yield block
-
-
-def _drain(stream: IO[bytes], keep: list[bytes]) -> None:
-    """Read *stream* to its end and close it, keeping the first
-    :data:`MAX_OUTPUT_BYTES` bytes: a server cannot fill the disk or memory
-    with its messages."""
-    kept = 0
+def _collect(stream: IO[bytes], out: Head) -> None:
+    """Read *stream*, git's standard output, into *out*, and close it."""
     with stream:
-        for block in _blocks(stream):
-            if kept < MAX_OUTPUT_BYTES:
-                keep.append(block[: MAX_OUTPUT_BYTES - kept])
-                kept += len(block)
+        out.read(stream)
 
 
-def _watch_size(
-    proc: subprocess.Popen[bytes], cap: SizeCap, done: threading.Event
-) -> None:
-    """Kill *proc* once more than ``cap.limit`` bytes are below ``cap.path``;
-    return when *done* is set."""
-    while not done.wait(_SIZE_POLL_SECONDS):
-        if tree_bytes(cap.path) > cap.limit:
-            cap.exceeded = True
-            kill_tree(proc)
-            return
+def _drain(stream: IO[bytes], err: Sink) -> None:
+    """Read *stream* to its end into *err* and close it: a server cannot fill
+    the disk or memory with its messages."""
+    with stream:
+        err.drain(stream)
 
 
-@contextlib.contextmanager
-def _size_watch(proc: subprocess.Popen[bytes], cap: SizeCap | None) -> Iterator[None]:
-    """Watch the size of *cap*'s directory while *proc* runs (nothing when
-    *cap* is ``None``)."""
-    if cap is None:
-        yield
-        return
-    done = threading.Event()
-    watcher = threading.Thread(target=_watch_size, args=(proc, cap, done), daemon=True)
-    watcher.start()
-    try:
-        yield
-    finally:
-        done.set()
-        watcher.join()
+def _await(
+    proc: subprocess.Popen[bytes],
+    readers: tuple[threading.Thread, ...],
+    out: Head,
+    cap: SizeCap | None,
+    deadline: float,
+) -> int | None:
+    """Wait until *deadline* for *proc* to exit and *readers* to reach the end
+    of its outputs: its exit status, or ``None`` when the time passed first,
+    its output passed its limit or the directory of *cap* did. It is reaped
+    only once both ends are reached: until then its id names no other process
+    group to the kill."""
+    look = time.monotonic()
+    while not out.over:
+        now = time.monotonic()
+        if cap is not None and now >= look:
+            if tree_bytes(cap.path) > cap.limit:
+                cap.exceeded = True
+                return None
+            look = now + _SIZE_POLL_SECONDS
+        left = deadline - now
+        if left <= 0:
+            return None
+        step = min(left, _SIZE_POLL_SECONDS)
+        reading = [reader for reader in readers if reader.is_alive()]
+        if reading:
+            reading[0].join(step)
+            continue
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            return proc.wait(step)
+    return None
+
+
+def _kill(proc: subprocess.Popen[bytes], readers: tuple[threading.Thread, ...]) -> None:
+    """Kill *proc* and what it started, and wait, not for long, for its exit
+    and for *readers*: what left its process group may hold a pipe open, and
+    is left to it."""
+    kill_tree(proc)
+    deadline = time.monotonic() + REFUSED_KILL_WAIT_SECONDS
+    with contextlib.suppress(subprocess.TimeoutExpired):
+        proc.wait(REFUSED_KILL_WAIT_SECONDS)
+    for reader in readers:
+        if reader.is_alive():
+            reader.join(max(deadline - time.monotonic(), 0.0))
 
 
 def _capture(
@@ -423,16 +433,20 @@ def _capture(
     started holds its output: its exit status (``None`` when killed for
     time), its standard output (``None`` when over
     :data:`MAX_OUTPUT_BYTES`, then killed) and its standard error. With *cap*,
-    it is killed when it passes it (``cap.exceeded``). *credentials* go to
-    its environment, and no ask-pass program when *command* resets the
-    credential helpers (one rule for its settings and its environment);
-    *server* is the URL it asks. It runs in an empty directory: the settings
-    of a repository in the current one can name a program (a credential
-    helper), and are not its."""
-    # An argv list, run without a shell.
-    with (
-        empty_dir() as cwd,
-        subprocess.Popen(  # nosec B603
+    it is killed when it passes it (``cap.exceeded``). Past a kill its output
+    is waited for a few seconds more at most. *credentials* go to its
+    environment, and no ask-pass program when *command* resets the credential
+    helpers (one rule for its settings and its environment); *server* is the
+    URL it asks. It runs in an empty directory: the settings of a repository
+    in the current one can name a program (a credential helper), and are not
+    its."""
+    out = Head(MAX_OUTPUT_BYTES)
+    err = Sink(MAX_OUTPUT_BYTES)
+    with empty_dir() as cwd:
+        # An argv list, run without a shell. Not a with block: its exit would
+        # wait for a pipe a reader thread still holds.
+        # pylint: disable-next=consider-using-with
+        proc = subprocess.Popen(  # nosec B603
             command,
             cwd=cwd,
             stdout=subprocess.PIPE,
@@ -447,52 +461,36 @@ def _capture(
             # Its own process group (Windows: its job), so a kill reaches what
             # git started (git-remote-https holds the pipe open).
             start_new_session=POSIX,
-        ) as proc,
-        contained(proc),
-    ):
-        timed_out = threading.Event()
-
-        def expire() -> None:
-            timed_out.set()
-            kill_tree(proc)
-
-        timer = threading.Timer(seconds, expire)
-        err_chunks: list[bytes] = []
-        drain = threading.Thread(
-            target=_drain, args=(proc.stderr, err_chunks), daemon=True
         )
-        chunks: list[bytes] = []
-        size = 0
+        streams = cast(tuple[IO[bytes], IO[bytes]], (proc.stdout, proc.stderr))
+        readers = (
+            threading.Thread(target=_collect, args=(streams[0], out), daemon=True),
+            threading.Thread(target=_drain, args=(streams[1], err), daemon=True),
+        )
         try:
-            # Started inside the try: a Ctrl-C landing in start() must kill git.
-            timer.start()
-            drain.start()
-            with _size_watch(proc, cap):
-                for block in _blocks(proc.stdout):
-                    size += len(block)
-                    if size > MAX_OUTPUT_BYTES:
-                        kill_tree(proc)
-                        break
-                    chunks.append(block)
-            # Inside the try: git may close its output and run on. Reaped
-            # last: until then its id names no other process to the timer.
-            drain.join()
-            status = proc.wait()
-        except BaseException:  # Ctrl-C must not leave git running
-            if drain.ident is not None:
-                # Left to the thread that reads it: closing it on the way out
-                # would break that read, or wait for it. Asked by ident: after
-                # an interrupted join, is_alive() is false on Python 3.10-3.12.
-                proc.stderr = None
-            kill_tree(proc)
-            with contextlib.suppress(subprocess.TimeoutExpired):
-                proc.wait(REFUSED_KILL_WAIT_SECONDS)
-            raise
+            with contained(proc), noted(proc, cwd):
+                try:
+                    # Started inside the try: a Ctrl-C landing here kills git.
+                    for reader in readers:
+                        reader.start()
+                    deadline = time.monotonic() + seconds
+                    status = _await(proc, readers, out, cap, deadline)
+                    if status is None:
+                        _kill(proc, readers)
+                except BaseException:  # Ctrl-C must not leave git running
+                    kill_tree(proc)
+                    with contextlib.suppress(subprocess.TimeoutExpired):
+                        proc.wait(REFUSED_KILL_WAIT_SECONDS)
+                    raise
         finally:
-            timer.cancel()
-    err = b"".join(err_chunks).decode("utf-8", "replace")
-    if timed_out.is_set():
-        return None, None, err
-    if size > MAX_OUTPUT_BYTES:
-        return status, None, err
-    return status, b"".join(chunks).decode("utf-8", "replace"), err
+            # A pipe a thread was started for is that thread's to close: asked
+            # by ident, as is_alive() is false after an interrupted join.
+            for reader, stream in zip(readers, streams, strict=True):
+                if reader.ident is None:
+                    stream.close()
+    text = err.data().decode("utf-8", "replace")
+    if out.over:
+        return proc.returncode, None, text
+    if status is None:
+        return None, None, text
+    return status, out.data().decode("utf-8", "replace"), text

@@ -47,10 +47,7 @@ from pitloom.messages import (
     code_of,
     trusted_message,
 )
-from pitloom.messages.models import (
-    LIBRARY_MISSING,
-    LIBRARY_UNUSABLE,
-)
+from pitloom.messages.libraries import LIBRARY_MISSING, LIBRARY_UNUSABLE
 from tests._message_drift import raised_as
 
 _FAKE = Requirement("pitloom_fake_lib", "fake")
