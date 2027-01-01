@@ -11,9 +11,9 @@ See also: :mod:`pitloom.core.unshown` (why, and what shows a value),
 
 from __future__ import annotations
 
-from pitloom.core.unshown import UNSHOWN, bare
+from pitloom.core.unshown import UNSHOWN, bare, shows_token
 from pitloom.core.url_masking import find_url_credentials
-from pitloom.export._spdx3_credentials._hit import holds_masks_alone, shows_token
+from pitloom.export._spdx3_credentials._hit import holds_masks_alone
 
 __all__ = ["shown_or_hidden"]
 
@@ -23,7 +23,7 @@ def shown_or_hidden(shown: str, start: str, value: str) -> str:
     cut to its start) of a line that says *value* holds a credential, when
     neither *start* (:func:`~pitloom.core.unshown.raw_start` of *value*), a
     part of an access token of *value*
-    (:func:`~pitloom.export._spdx3_credentials._hit.shows_token`) nor a
+    (:func:`~pitloom.core.unshown.shows_token`) nor a
     credential the detector finds is left in it; else
     :data:`~pitloom.core.unshown.UNSHOWN`. The time is linear."""
     if start in bare(shown) or shows_token(shown, value):

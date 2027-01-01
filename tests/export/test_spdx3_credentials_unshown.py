@@ -12,16 +12,22 @@ See also: test_spdx3_credentials_quoted.py (a credential in a statement).
 from __future__ import annotations
 
 import itertools
+import json
+import logging
 from collections.abc import Callable
 from typing import Any
 from urllib.parse import quote
 
 import pytest
 
+from pitloom.core.claim import SCHEMA_BASE
 from pitloom.core.credential_policy import CredentialPolicy, fingerprint
 from pitloom.core.shown_address import shown_address
-from pitloom.core.unshown import UNSHOWN, raw_start
-from pitloom.export._spdx3_credentials import check_graph_credentials
+from pitloom.core.unshown import UNSHOWN, bare, raw_start, shows_token
+from pitloom.export._spdx3_credentials import (
+    check_graph_credentials,
+    mask_graph_values,
+)
 from pitloom.export._spdx3_credentials._unshown import shown_or_hidden
 from pitloom.logging_config import configure_logging
 from pitloom.messages.url_credentials import registry_key_credentials_error
@@ -36,6 +42,21 @@ _POLICIES: dict[str, Callable[[str], CredentialPolicy]] = {
     "refuse": lambda _value: CredentialPolicy(refuse=True),
     "accept": lambda value: CredentialPolicy(accepted=frozenset({fingerprint(value)})),
 }
+
+
+#: A made-up token whose parts no line may show, in texts that break it or hold
+#: a masked value beside it.
+_BODY = "Ab3cDe5fGh7jKl9mNp2q"
+_MORE = "?token=made-up"
+_BROKEN = {
+    "escape-in-it": f"glpat-{_BODY[:9]}\\u200b{_BODY[9:]}{_MORE}",
+    "escape-in-its-prefix": f"gl\\u200bpat-{_BODY} {_MORE}",
+    "escaped-letter": f"glpat-{_BODY[:9]}\\u0068{_BODY[10:]}{_MORE}",
+    "character-before-it": f"x\u200bglpat-{_BODY}{_MORE}",
+    "character-before-and-in-it": f"x\u200bglpat-{_BODY[:9]}\n{_BODY[9:]}{_MORE}",
+    "line-break-in-it": f"glpat-{_BODY[:9]}\n{_BODY[9:]}{_MORE}",
+}
+_PARTS = (_BODY[:8], _BODY[-8:])
 
 
 def _graph(value: str) -> list[dict[str, Any]]:
@@ -111,3 +132,66 @@ def test_a_text_is_hidden_when_masking_leaves_it(
 )
 def test_a_registry_line_hides_a_key_masking_leaves(key: str, shown: str) -> None:
     assert f"URL={shown}:" in str(registry_key_credentials_error(key))
+
+
+@pytest.mark.parametrize("key", _BROKEN.values(), ids=list(_BROKEN))
+def test_a_registry_line_shows_no_part_of_a_token(key: str) -> None:
+    line = bare(str(registry_key_credentials_error(key)))
+    assert not [part for part in _PARTS if part in line]
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        f"glpat-{_BODY}",
+        f"glpat-{_BODY[:4]}\u200b{_BODY[4:]}",
+        f"ghp_{_BODY[:8]}{'x' * 20}{_BODY[-8:]}\u200bx",
+    ],
+    ids=["as-written", "broken", "word-after-it"],
+)
+@pytest.mark.parametrize(
+    ("shown", "shows"), [(_PARTS[0], True), (_PARTS[1], True), ("glpat-***", False)]
+)
+def test_a_start_or_an_end_of_a_token_shows_it(
+    shown: str, shows: bool, value: str
+) -> None:
+    assert shows_token(f"see {shown}", value) is shows
+
+
+@pytest.mark.parametrize(("rounds", "shows"), [(1, True), (3, True), (4, False)])
+def test_a_token_is_read_as_often_encoded_as_a_line_is(
+    rounds: int, shows: bool
+) -> None:
+    value = f"glpat-{_BODY}".replace("D", "%" + "25" * (rounds - 1) + "44")
+    assert shows_token(_PARTS[0], value) is shows
+
+
+def _candidate(value: str) -> list[dict[str, Any]]:
+    """A conflict record that states *value*."""
+    values = [{"source": "a", "value": value}, {"source": "b", "value": "2"}]
+    record = {"field": "version", "candidate": values, "kind": "conflict"}
+    text = json.dumps({"schema": f"{SCHEMA_BASE}conflict/1", **record})
+    return [
+        {"type": "Annotation", "contentType": "application/json", "statement": text}
+    ]
+
+
+@pytest.mark.parametrize("value", _BROKEN.values(), ids=list(_BROKEN))
+@pytest.mark.parametrize("made", [_graph, _candidate], ids=["name", "conflict"])
+@pytest.mark.parametrize("policy", _POLICIES)
+def test_no_line_of_any_kind_shows_a_part_of_a_token(
+    caplog: pytest.LogCaptureFixture,
+    policy: str,
+    made: Callable[[str], list[dict[str, Any]]],
+    value: str,
+) -> None:
+    graph = made(value)
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        stated = mask_graph_values(graph)
+        try:
+            check_graph_credentials(graph, _POLICIES[policy](value), stated=stated)
+        except ValueError:
+            assert policy == "refuse"
+    said = bare(" ".join(record.getMessage() for record in caplog.records))
+    assert "credential" in said
+    assert not [part for part in _PARTS if part in said]

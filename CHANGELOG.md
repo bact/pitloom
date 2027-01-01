@@ -38,6 +38,8 @@ and this project adheres to
   an unnamed element, such as a `CreationInfo`, of another one ([#1073])
 - `loom id generate -o` and `id import -o` no longer advise adding `id-registry` to a
   configuration that could not be read: a `WARNING:` says so ([#1080], [#1082])
+- A log line about a value that holds a credential shows no part of an access token
+  in it ([#0000])
 
 ## [0.26.1] - 2027-01-01
 
