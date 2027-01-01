@@ -17,9 +17,11 @@ import re
 from collections.abc import Collection, Sequence
 from typing import Final
 
-from licenseid import LicenseDetector
-
-from pitloom.extract._license_notice import listed_name, without_copyright_lines
+from pitloom.extract._license_notice import (
+    ListedName,
+    listed_name,
+    without_copyright_lines,
+)
 from pitloom.extract._license_text_match import ask_detector
 from pitloom.extract._license_value_names import names_one_of
 
@@ -47,20 +49,31 @@ _DENIES: Final = re.compile(
     r"\b(?:cannot|except|neither|never|no|nor|not|unlike|without)\b|n't\b",
     re.IGNORECASE,
 )
-_WORD: Final = re.compile(r"[a-z0-9]+")
-#: The version before a name (``version 2 of the GNU ...``) and after it (``License,
-#: Version 2.0``), in words; a year is none.
-_NUMBER: Final = r"((?!(?:19|20)\d\d\b)\d+(?: \d+)*)"
-_BEFORE_CHARACTERS: Final = 40
-_VERSION_BEFORE: Final = re.compile(rf"\b(?:v|ver|version) ?{_NUMBER} of (?:the )?\Z")
-_VERSION_AFTER: Final = re.compile(
+_WORD: Final = re.compile(r"[a-z]+?(?=v?\d)|[a-z]+|\d+")
+#: Spellings in the licence list, of words in small letters.
+_LISTED: Final = {
+    "licence": "license",
+    "noderivatives": "no derivatives",
+    "sharealike": "share alike",
+    "three": "3",
+    "two": "2",
+}
+#: The words of a version (``version 2``, ``v3``); a year is none.
+_NUMBER: Final = r"((?!(?:19|20)\d\d\b)\d+(?: \d+){0,3})\b"
+_VERSION_BEFORE: Final = (
+    rf"\b(?:v|ver|version) {_NUMBER} of (?:(?:the|this|gnu) ){{0,3}}"
+)
+_VERSION_AFTER: Final = (
     r"(?: as published by the free software foundation)?"
-    rf" (?:(?:either|gpl|lgpl|agpl|licen[cs]e|public|version|ver|v) )*v?{_NUMBER}"
+    r"(?: (?:either|[al]?gpl|epl|mpl|license|public|version|ver|v)){0,6}"
+    rf" {_NUMBER}"
 )
 #: The variant of a GNU licence, in so many characters after its name.
 _AFTER_CHARACTERS: Final = 120
-_LATER: Final = re.compile(r" or (?:at your option )?(?:any )?(?:higher|later|newer) ")
-_ONLY: Final = re.compile(r" only ")
+_LATER: Final = re.compile(r" or (?:at your option )?(?:any )?(?:higher|later|newer)\b")
+_ONLY: Final = re.compile(r" only\b")
+#: A count of clauses, or the word that is used for it.
+_CLAUSES: Final = re.compile(r"\b([2-4]) clauses?\b|\b(simplified)\b|\b(new|revised)\b")
 #: A version as it follows a name, the abbreviation of that aside (``, version 2``,
 #: ``(GPL) ver. 2``): one part of a sentence with it.
 _VERSION_TOLD: Final = re.compile(
@@ -69,7 +82,7 @@ _VERSION_TOLD: Final = re.compile(
 )
 #: What goes on with the name of another licence (``Attribution-NoDerivatives``).
 _ANOTHER: Final = re.compile(
-    r" (?:no ?derivatives|non ?commercial|share ?alike|nc|nd|sa)\b"
+    r" (?:no derivatives|noncommercial|share alike|nc|nd|sa)\b"
 )
 
 
@@ -94,6 +107,12 @@ def _named_in_use(text: str, licences: Sequence[str], ids: Collection[str]) -> b
     return any(names_one_of(part, licences) for part in asked)
 
 
+def _words_of(text: str) -> str:
+    """The words and numbers of *text*, as the licence list spells them."""
+    words = (_LISTED.get(word, word) for word in _WORD.findall(text.lower()))
+    return f" {' '.join(words)} ".replace(" non commercial ", " noncommercial ")
+
+
 def _version_of(words: str) -> list[str]:
     """The numbers of a version in *words*, with no zero at the end."""
     numbers = words.split()
@@ -102,44 +121,74 @@ def _version_of(words: str) -> list[str]:
     return numbers
 
 
-def _has_name(detector: LicenseDetector, licence_id: str, text: str) -> bool:
-    """Whether *text* has the name of *licence_id* in the licence list, its version
-    the same or not told, and no other variant of a GNU licence beside it."""
-    name = listed_name(detector, licence_id)
-    if name is None:
+def _clauses_of(licence_id: str) -> str | None:
+    """How many clauses *licence_id*, one of the BSD licences, has by its name."""
+    found = re.match(r"BSD-([2-4])-Clause", licence_id, re.IGNORECASE)
+    return found[1] if found else None
+
+
+def _is_told_apart(licence_id: str, name: ListedName | None, sentence: str) -> bool:
+    """Whether *sentence*, in words, gives the licence *licence_id* another version or
+    variant than its own, after a name of it or before (``version 2 of the GNU ...``,
+    ``version 2 of the License``)."""
+    clauses = _clauses_of(licence_id)
+    if clauses is not None:
+        told = {
+            number or ("2" if simplified else "3")
+            for number, simplified, _ in _CLAUSES.findall(sentence)
+        }
+        return " bsd " in sentence and bool(told - {clauses})
+    version = re.search(r"-v?(\d+(?:\.\d+)*)", licence_id)
+    if version is None:
         return False
-    words = f" {' '.join(_WORD.findall(text.lower()))} "
-    for found in re.finditer(rf"(?<= ){re.escape(name.stem)}(?= )", words):
-        start, end = found.span()
-        if _ANOTHER.match(words, end):
-            continue
-        before = words[max(0, start - _BEFORE_CHARACTERS) : start]
-        other = _ONLY if licence_id.endswith(("+", "-or-later")) else _LATER
-        if other.search(words[end : end + _AFTER_CHARACTERS]):
-            continue
-        told = _VERSION_BEFORE.search(before) or _VERSION_AFTER.match(words, end)
-        if not told or _version_of(told[1]) == _version_of(name.version):
-            return True
-    return False
+    own = _version_of(version[1].replace(".", " "))
+    short = re.escape(licence_id.partition("-")[0].lower())
+    names = [short, *([re.escape(name.stem)] if name else [])]
+    if short == "lgpl":
+        names += ["(?:lesser|library) gpl"]
+    any_name = f"(?:{'|'.join(names)})\\b"
+    other = _ONLY if licence_id.endswith(("+", "-or-later")) else _LATER
+    places = [
+        *re.finditer(rf"\b{any_name}(?:{_VERSION_AFTER})?", sentence),
+        *re.finditer(rf"{_VERSION_BEFORE}(?:{any_name}|license\b)", sentence),
+    ]
+    return any(
+        (found[1] and _version_of(found[1]) != own)
+        or other.search(sentence[found.end() : found.end() + _AFTER_CHARACTERS])
+        for found in places
+    )
+
+
+def _has_name(name: ListedName, sentence: str) -> bool:
+    """Whether *sentence*, in words, has the *name*, and not as the start of that of
+    another licence."""
+    places = re.finditer(rf"\b{re.escape(name.stem)}\b", sentence)
+    return any(not _ANOTHER.match(sentence, found.end()) for found in places)
 
 
 def names_one_of_licences(text: str, licences: Sequence[str]) -> bool:
     """Whether *text* names one of *licences*, or of the ids of an expression: it is
     a name of it, or has its id or its name among other words, or a name in use. A
-    sentence that denies something names none."""
-    ids = ids_of(licences)
-    if names_one_of(text, licences):
-        return True
+    sentence that denies something names none, and a licence that a sentence gives
+    another version or variant is not named."""
     sentences = _SENTENCE.split(_VERSION_TOLD.sub(" v", text))
     said = [one for one in sentences if not _DENIES.search(one)]
-    if not ids.isdisjoint(_ID.findall("\n".join(said))):
-        return True
-    found = ask_detector(
-        lambda detector: any(
-            _has_name(detector, one, sentence)
-            for sentence in said
-            for one in sorted(ids)
-        ),
+    words = list(dict.fromkeys(map(_words_of, said)))
+    listed = ask_detector(
+        lambda detector: {one: listed_name(detector, one) for one in ids_of(licences)},
         declared=True,
     )
-    return bool(found) or _named_in_use("\n".join(said), licences, ids)
+    names = {
+        one: name
+        for one, name in (listed or dict.fromkeys(ids_of(licences))).items()
+        if not any(_is_told_apart(one, name, sentence) for sentence in words)
+    }
+    if not names:
+        return False
+    beside = "\n".join(said)
+    return (
+        names_one_of(text, licences)
+        or not names.keys().isdisjoint(_ID.findall(beside))
+        or any(_has_name(name, one) for name in names.values() if name for one in words)
+        or _named_in_use(beside, sorted(names), names)
+    )

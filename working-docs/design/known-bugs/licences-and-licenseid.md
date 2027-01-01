@@ -293,7 +293,9 @@ entries are in
   values stated on PyPI. *Found 2026-12-31, review.*
 - [ ] **A file that names the licence stated and another keeps the conclusion (S).**
   `Most of this code is under the Apache License. Parts are under the GPL.` beside a
-  stated `Apache-2.0`: it names the one stated and restricts nothing.
+  stated `Apache-2.0`: it names the one stated and restricts nothing. So do
+  `Previously MIT licensed`, `Everything but the logo is MIT` and `Modified MIT
+  License` beside `MIT`.
   *Found 2026-12-31.*
 - [ ] **"Or later" said of something else leaves a GNU licence open (low).** `GNU GPL v3
   for the newer files` beside the text: none concluded. *Found 2026-12-31.*
@@ -343,7 +345,8 @@ entries are in
   (`only for Linux`, `for non-commercial organisations`; in an HTML file a word), and a
   limit in other words is not seen (`commercial use requires a paid licence`, `do not
   resell`, `version 2 only if you are a student`). A holder whose name starts with such
-  a word (`Cost Plus Inc`) is a near miss. None in 9,443 real texts. *Found 2026-12-31, review.*
+  a word (`Cost Plus Inc`) is a near miss, and so is `There is NO WARRANTY, to the
+  extent permitted by law.` None in 9,443 real texts. *Found 2026-12-31, review.*
 - [ ] **In an HTML licence file, words added in the `how to apply` are read by other
   rules (low).** `For academic use only.` in a paragraph of its own is not found; a
   notice given for two holders (LGPL-2.1), or `a tool for use in web servers`, is a near

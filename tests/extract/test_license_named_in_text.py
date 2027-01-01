@@ -28,6 +28,29 @@ _NOTICE_GPL2 = (
 
 #: The licence, and texts that name it.
 _NAMES: list[tuple[str, str]] = [
+    ("LGPL-3.0-only", "Acme is under the GNU Lesser GPL v3. Ask Ann."),
+    ("GPL-3.0-only", "GPLv3 only, no later version"),
+    ("BSD-3-Clause", "A simplified parser. Released under the BSD license."),
+    ("CC-BY-NC-4.0", "Under Creative Commons Attribution Non-Commercial 4.0. Ask."),
+    ("BSD-2-Clause", "Under the BSD license (Simplified)."),
+    ("BSD-3-Clause", "Under the BSD license (three-clause)."),
+    (
+        "CC-BY-SA-4.0",
+        "This work is licensed under the Creative Commons "
+        "Attribution-ShareAlike 4.0 International License. To view a copy, "
+        "visit http://creativecommons.org/licenses/by-sa/4.0/.",
+    ),
+    (
+        "EPL-1.0 OR GPL-2.0-only",
+        "Under the Eclipse Public License 1.0 or the GNU General Public License 2.0.",
+    ),
+    ("Apache-2.0", "Acme version 3.1 is under the Apache License 2.0."),
+    ("Apache-2.0", "Acme 3 is licensed under Apache-2.0."),
+    (
+        "LGPL-2.1-or-later",
+        "Under the GNU Lesser General Public License, version 2.1 or later.",
+    ),
+    ("GPL-3.0-only", "Under the GPL, version 3, all of it."),
     ("LGPL-3.0-only", "Released under the GNU Lesser GPL v3."),
     ("Apache-2.0", "Licensed under the Apache License, Version 2.0."),
     ("Apache-2.0", "Licensed under version 2.0 of the Apache License."),
@@ -55,10 +78,7 @@ _NAMES: list[tuple[str, str]] = [
         "Licensed under the GNU General Public License version 3 or later.",
     ),
     ("GPL-2.0-only", "Licensed under the GNU General Public License version 2 only."),
-    (
-        "GPL-2.0-or-later",
-        _NOTICE_GPL2,
-    ),
+    ("GPL-2.0-or-later", _NOTICE_GPL2),
     ("GPL-3.0", "Licensed under the GNU GPL, version 3."),
     (
         "AGPL-3.0-only",
@@ -68,6 +88,56 @@ _NAMES: list[tuple[str, str]] = [
 ]
 #: The licence, and texts that deny it, or name another or another version of it.
 _NAMES_ANOTHER: list[tuple[str, str]] = [
+    (
+        "GPL-3.0-only",
+        "Under the GNU General Public License v3 of the Free Software Foundation, or "
+        "any later version.",
+    ),
+    (
+        "LGPL-3.0-only",
+        "Under the GNU Lesser General Public License. That is the Lesser GPL v2.1.",
+    ),
+    ("MIT", "It is licensed without MIT."),
+    ("MIT", "Neither MIT applies."),
+    (
+        "GPL-3.0-only",
+        "Acme is under the GNU General Public License (version 2). Ask Ann.",
+    ),
+    ("GPL-3.0-only", "Under the GNU General Public License (v2). Ask."),
+    ("GPL-3.0-only", "Under the GNU General Public License (GPLv2). Ask."),
+    ("GPL-3.0-only", "Under the GNU General Public License, v2. Ask."),
+    ("GPL-3.0-only", "Under the GPL (version 2). Ask."),
+    ("Apache-2.0", "Apache License, v1.1"),
+    ("MPL-2.0", "Mozilla Public License (MPL) v1.1"),
+    ("EPL-2.0", "Under the EPL, v1.0."),
+    ("BSD-3-Clause", "Under the BSD license (2-clause)."),
+    ("BSD-3-Clause", "Under the BSD license (Simplified)."),
+    ("BSD-2-Clause", "Under the new BSD license."),
+    ("GPL-3.0-only", "Under the GPL v3 (or later)."),
+    ("GPL-3.0-only", "Under the GPLv3 or, at your option, any later version."),
+    (
+        "GPL-3.0-only",
+        "Under the GNU General Public License, version 3, or (at your option) "
+        "any later version.",
+    ),
+    ("GPL-3.0-only", "Under GPL-3.0, or any later version."),
+    ("GPL-3.0-or-later", "Under the GPLv3, only."),
+    (
+        "GPL-3.0-only",
+        "Acme is distributed under the GNU General Public License, version 2. "
+        "See the GNU General Public License for more details.",
+    ),
+    (
+        "GPL-3.0-only",
+        "It is under the GNU General Public License as published by the FSF; "
+        "either version 2 of the License, or any later version.",
+    ),
+    (
+        "CC-BY-SA-4.0",
+        "This work is licensed under the Creative Commons "
+        "Attribution-ShareAlike 3.0 Unported License.",
+    ),
+    ("LGPL-3.0-only", "Under the GNU Lesser GPL v2.1."),
     ("Apache-2.0", "Copyright (c) 2020 Ann Example, Apache\n\nAsk."),
     ("MIT", "This is not under the MIT license."),
     ("MIT", "This software is not MIT licensed."),
@@ -109,10 +179,7 @@ _NAMES_ANOTHER: list[tuple[str, str]] = [
         "GPL-3.0-or-later",
         "Licensed under the GNU General Public License version 3 only.",
     ),
-    (
-        "GPL-3.0-or-later",
-        _NOTICE_GPL2,
-    ),
+    ("GPL-3.0-or-later", _NOTICE_GPL2),
     (
         "GPL-3.0-only",
         "Licensed under the GNU Affero General Public License (AGPL), ver. 3.",
@@ -149,11 +216,21 @@ def test_the_bounds_of_what_is_asked() -> None:
 
 
 @pytest.mark.parametrize(
-    "unit", ["apache license ", "v 1 1 ", "a.", "\n", "\n ", ", version ", "not "]
+    "unit",
+    [
+        "apache license ",
+        "v 1 1 ",
+        "a.",
+        "\n",
+        "\n ",
+        ", version ",
+        "; ",
+        "gpl or later ",
+    ],
 )
 def test_a_long_text_takes_no_longer(unit: str) -> None:
     """A bound far above what it takes, and far below what a second scan from each
     of its places does."""
     start = time.monotonic()
-    names_one_of_licences(unit * (200_000 // len(unit)), ["Apache-2.0"])
+    names_one_of_licences(unit * (200_000 // len(unit)), ["Apache-2.0", "GPL-3.0-only"])
     assert time.monotonic() - start < 10

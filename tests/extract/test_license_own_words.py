@@ -47,6 +47,7 @@ pytestmark = pytest.mark.platform
 _EITHER = "This software is made available under the terms of *either* of {}."
 _FILES = ("LICENSE.APACHE", "LICENSE.MIT")
 
+_BY_NC = "Creative Commons Attribution-NonCommercial"
 _IN_USE = [
     ("Copyright (c) 2020 Ann\n\nReleased under the BSD license.", ["BSD-3-Clause"]),
     ("This project is BSD licensed.", ["BSD-3-Clause"]),
@@ -177,6 +178,10 @@ def test_words_that_restrict_nothing(text: str) -> None:
         ("Copyright (c) 2020 Ann Example\n", ["Zlib"], [], True),
         ("Copyright (c) 2020 Ann Example\nPay her.\n", ["Zlib"], [], False),
         ("Acme Licence", ["Zlib"], ["LICENSE"], False),
+        # the limit of the licence's own name, and another
+        (f"Under {_BY_NC} 4.0 International.", ["CC-BY-NC-4.0"], [], True),
+        (f"Under {_BY_NC} 4.0, for research only.", ["CC-BY-NC-4.0"], [], False),
+        (f"Under {_BY_NC} 4.0 or MIT.", ["MIT"], [], False),
     ],
 )
 def test_what_tells_the_licence_stated_beside_it(
