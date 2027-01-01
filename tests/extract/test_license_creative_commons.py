@@ -60,6 +60,12 @@ def test_a_spelling_names_one_licence_of_the_family(licence: str) -> None:
         ("a copy (cc) by Ann", "a copy (cc) by Ann"),
         ("CC BY-Acme", "CC-BY-Acme"),
         ("CC0 1.0", "CC0 1.0"),
+        (f"{_CC} CC0 1.0 Universal", "CC0 1.0 Universal"),
+        (f"{_CC} Attribution-No Derivative Works 3.0", "CC-BY-ND-3.0"),
+        (
+            " * Creative\n *     Commons\n * Attribution-\n * ShareAlike 4.0",
+            " * CC-BY-SA-4.0",
+        ),
     ],
 )
 def test_the_id_of_a_name(text: str, expected: str) -> None:

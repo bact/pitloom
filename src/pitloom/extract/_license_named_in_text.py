@@ -154,22 +154,33 @@ def _is_told_apart(licence_id: str, name: ListedName | None, sentence: str) -> b
     )
 
 
+def _with_ids_that_deny(text: str, listed: dict[str, ListedName | None]) -> str:
+    """*text* with each of the names *listed* that has a word that denies
+    (``MIT No Attribution``) as its id, which has none."""
+    for one, name in listed.items():
+        if name is not None and _DENIES.search(name.stem):
+            words = r"\W{1,40}".join(map(re.escape, name.stem.split()))
+            text = re.sub(rf"\b{words}\b", one, text, flags=re.IGNORECASE)
+    return text
+
+
 def names_one_of_licences(text: str, licences: Sequence[str]) -> bool:
     """Whether *text* names one of *licences*, or of the ids of an expression: it is
     a name of it, or has its id or its name among other words, or a name in use. A
     sentence that denies something names none, and a licence that a sentence gives
     another version or variant is not named."""
-    text = with_creative_commons_ids(text)
-    sentences = _SENTENCE.split(_VERSION_TOLD.sub(" v", text))
-    said = [one for one in sentences if not _DENIES.search(one)]
-    words = list(dict.fromkeys(map(_words_of, said)))
     listed = ask_detector(
         lambda detector: {one: listed_name(detector, one) for one in ids_of(licences)},
         declared=True,
     )
+    listed = listed or dict.fromkeys(ids_of(licences))
+    text = _with_ids_that_deny(with_creative_commons_ids(text), listed)
+    sentences = _SENTENCE.split(_VERSION_TOLD.sub(" v", text))
+    said = [one for one in sentences if not _DENIES.search(one)]
+    words = list(dict.fromkeys(map(_words_of, said)))
     names = {
         one: name
-        for one, name in (listed or dict.fromkeys(ids_of(licences))).items()
+        for one, name in listed.items()
         if not any(_is_told_apart(one, name, sentence) for sentence in words)
     }
     if not names:
