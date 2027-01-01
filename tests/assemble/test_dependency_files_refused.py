@@ -156,7 +156,7 @@ def test_a_fifo_is_not_opened_and_is_said_as_refused(
         (site / INFO / other).write_text(text, encoding="utf-8")
     monkeypatch.syspath_prepend(str(site))
     argv = [command, *([demo_project(tmp_path)] if command == "project" else [])]
-    listed = patch("pitloom.extract.env.subprocess.run", _environment)
+    listed = patch("pitloom.extract.env.run_timed", _environment)
     asked = listed if command == "env" else nullcontext()
     with asked, _written_to(place) as read:
         out = tmp_path / "out.json"
