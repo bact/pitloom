@@ -19,6 +19,8 @@ from typing import Final
 
 from licenseid import Detection, LicenseDetector
 
+from pitloom.extract._license_html_text import parseable
+
 __all__ = ["matches_but_clause", "names_commons_clause"]
 
 #: The name, over the end of a line of a comment or a tag of HTML too; not a clause of
@@ -41,6 +43,7 @@ def matches_but_clause(
     """LicenseID's matches for *text*, without the licences *exclude*: none for a text
     that names the Commons Clause, but for an ``SPDX-License-Identifier`` tag that names
     it too (``MIT AND LicenseRef-Commons-Clause``). Raises what LicenseID raises."""
+    text = parseable(text)
     if exclude:
         found: Sequence[Detection] = detector.detect(text, exclude=list(exclude))
     else:

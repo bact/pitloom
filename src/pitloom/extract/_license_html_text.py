@@ -17,7 +17,7 @@ import re
 from html.parser import HTMLParser
 from typing import Final
 
-__all__ = ["plain_text"]
+__all__ = ["parseable", "plain_text"]
 
 #: The elements that stand in a line of text, and part no words.
 _IN_LINE: Final = frozenset(
@@ -28,6 +28,9 @@ _IN_LINE: Final = frozenset(
 _NOT_SHOWN: Final = frozenset({"script", "style"})
 #: A ``<`` that no ``>`` ends before the next one: a parser may drop what follows it.
 _NO_TAG: Final = re.compile(r"<(?![a-z/!?][^<>]*>)", re.IGNORECASE)
+#: The number of a character, of more digits than any has: of over 4,300 of them Python
+#: makes no number, and a parser raises.
+_NO_CHARACTER: Final = re.compile(r"&(?=#\d{20})")
 _NAME: Final = re.compile(r"[a-z][a-z0-9]*(?:[:-][a-z0-9]+)*")
 
 
@@ -79,9 +82,14 @@ class _Words(HTMLParser):
         self.handle_comment(data)
 
 
+def parseable(text: str) -> str:
+    """*text*, as long as it was, with no ``&#`` that makes a parser of HTML raise."""
+    return _NO_CHARACTER.sub(" ", text)
+
+
 def plain_text(page: str) -> str:
     """The words of *page* with no tag, and an empty line between two paragraphs."""
     words = _Words()
-    words.feed(_NO_TAG.sub("&lt;", page))
+    words.feed(_NO_TAG.sub("&lt;", parseable(page)))
     words.close()
     return "".join(words.parts)

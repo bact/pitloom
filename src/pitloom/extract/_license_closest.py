@@ -17,6 +17,7 @@ from typing import Final, NamedTuple
 from licenseid import LicenseDetector
 
 from pitloom.extract._license_changed_words import WordCheck
+from pitloom.extract._license_html_text import parseable
 from pitloom.extract._license_texts_held import checked_words
 from pitloom.extract._license_variant import listed_id
 from pitloom.extract._licenseid_relay import relay_licenseid_warnings
@@ -76,7 +77,7 @@ def if_closest(
     with relay_licenseid_warnings(guesses=False):
         # as far again is read: another licence may have terms there, and the texts
         # after it would be ranked before it
-        rows = detector.detect(text[: 2 * end])[:RIVALS]
+        rows = detector.detect(parseable(text[: 2 * end]))[:RIVALS]
     for rival in dict.fromkeys(listed_id(str(row["expression"])) for row in rows):
         found = checked_words(detector, text, rival)
         if found.place is None:

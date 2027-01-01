@@ -282,8 +282,9 @@ A word added, left out or changed counts. These do not:
   `except`, `price`, `shall` and `unless`, which harmless sentences have; words that
   say which versions may be used (`version 3 only`, `GPLv2 only`; but `you may not use
   any later version` counts); the line of a GNU notice that says what the program does
-  (`a tool for use in web servers`, but not `for academic use only`); and the licence's
-  own notice given once more;
+  (`a tool for use in web servers`, but not with a plain phrase of limit: `for academic
+  use only`, `no resale`, `free for personal use`); and the licence's own notice given
+  once more;
 - the address of the Free Software Foundation, old or new, a link, whatever it
   says (with a scheme, `www.` or a path; not `commercial.acme.example` alone), and
   years added; in a part that may be left out, an e-mail address too.
@@ -299,6 +300,12 @@ A word added, left out or changed counts. These do not:
   found, nor is `Academic Use` with capitals in a holder's name, a limit in or before
   the name of such a product (`for use in the evaluation server`, `for use in the
   home or a school project`), nor a number left out;
+- a term with no word of limit, use or purpose, where a name or a part that may be left
+  out stands (`Companies excluded.`, `Not licensed in Europe.`, `No modifications.`,
+  `Evaluation version.`, `You must send Acme your changes.`), or such a word in the line that says what the
+  program does, in other phrases (`Foo, academic users pay`);
+- a term in a `how to apply` with many words added to it: some 750 in that of
+  Apache-2.0, 2,500 in that of GPL-3.0;
 - a term taken away or in other words in a part that may be left out (`makes
   representations` for `makes no representations` in HPND, `you can only redistribute
   it` or `you cannot redistribute it` in a GNU `how to apply`);
@@ -335,6 +342,8 @@ A near miss may also have the licence's own terms:
   (`Includes code of Bar, used with permission.` in the notice of a GNU licence);
 - in an HTML file, or one with a closing tag of HTML (`<h1>Foo</h1>`), a holder's name
   with a word of limit, use or purpose (`Acme Commercial Software Ltd`, `Browser Use`);
+- a text of another edition: Unicode-DFS-2016 whose `See Terms of Use` lost its link,
+  bzip2's with the paragraph on patents that bzip2 gives with it;
 - a licence of under 40 words (`Fair`) with any other line, such as a copyright line.
 
 Or the file holds another version, another licence too, or a list of notices. Pitloom

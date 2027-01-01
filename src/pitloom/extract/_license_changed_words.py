@@ -34,7 +34,7 @@ from licenseid.comparetypes import TextRun
 from licenseid.errors import InvalidInputError
 
 from pitloom.extract._license_holder_name import without_holder_name
-from pitloom.extract._license_html_text import plain_text
+from pitloom.extract._license_html_text import parseable, plain_text
 from pitloom.extract._license_optional_words import (
     with_appendix,
     without_harmless,
@@ -379,7 +379,7 @@ def word_check(detector: LicenseDetector, text: str, licence: str) -> WordCheck:
     """Compare *text* with the List text of *licence*, an id LicenseID matched
     it with. Raises what LicenseID raises but for an expression, which has no
     one text (``Apache-2.0 WITH LLVM-exception``)."""
-    given = text
+    given = text = parseable(text)
     try:
         found = detector.compare(text, licence)
         if found["status"] == "too long":  # so many characters, perhaps spaces

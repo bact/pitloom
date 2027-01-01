@@ -271,6 +271,9 @@ entries are in
 - [ ] **`MIT License` and a copyright line as the `license` text, beside an MIT file,
   differs in an sdist or a wheel (low).** None concluded there; a project directory
   concludes `MIT`. *Found 2027-01-01, review.*
+- [ ] **A listed `LICENSE.html` is read in a wheel only (low).** In a project, an sdist or a
+  model folder `.html` is no suffix of a licence file, and no line says that the file
+  that `license-files` names was passed over. *Found 2027-01-01, review.*
 - [ ] **A listed `COMMONS-CLAUSE.txt` beside an MIT `LICENSE` is not read in a project or
   an sdist (low).** `license-files` names it; only a wheel leaves the licence open, by its
   `License-File`. The name is not a licence file's. *Found 2027-01-01, review.*

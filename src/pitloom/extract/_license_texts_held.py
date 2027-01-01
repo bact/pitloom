@@ -33,6 +33,7 @@ from pitloom.extract._license_commons_clause import (
     matches_but_clause,
     names_commons_clause,
 )
+from pitloom.extract._license_html_text import parseable
 from pitloom.extract._license_variant import listed_id, variant_twins
 from pitloom.extract._licenseid_relay import relay_licenseid_warnings
 from pitloom.messages.files import Cap
@@ -149,7 +150,7 @@ def whole_texts(detector: LicenseDetector, text: str) -> list[str] | None:
         return None
 
     def ask() -> tuple[str, ...] | None:
-        held: object = detector.texts(text)
+        held: object = detector.texts(parseable(text))
         return tuple(held) if isinstance(held, list) else None
 
     answer = _asked_once(detector, text, "texts", ask)

@@ -21,7 +21,12 @@ from licenseid.comparetypes import TextComparison
 from licenseid.errors import InvalidInputError
 
 from pitloom.extract._license_changed_words import word_check
-from pitloom.extract._license_html_text import plain_text
+from pitloom.extract._license_html_text import parseable, plain_text
+from pitloom.extract._license_statement import (
+    NEAR_MISS,
+    StatementSource,
+    read_statement,
+)
 from tests._root_licence import MIT_TEXT
 
 pytestmark = pytest.mark.platform
@@ -148,3 +153,23 @@ def test_a_page_whose_plain_text_cannot_be_compared(
     monkeypatch.setattr(detector, "compare", answer)
     assert not word_check(detector, _page(_PAGE, _MIT), "MIT").is_changed
     assert len(asked) == 2
+
+
+@pytest.mark.parametrize(
+    ("limit", "expression", "outcome"),
+    [("", "MIT", "id"), ("for students only,", None, NEAR_MISS)],
+)
+def test_a_character_number_of_too_many_digits(
+    limit: str, expression: str | None, outcome: str
+) -> None:
+    """A parser of HTML raises on it: the file is read as one without it is."""
+    text = MIT_TEXT.decode().replace("to deal", f"{limit} to deal", 1)
+    number = f"&#{'1' * 5000};"
+    page = f"<p>{text}</p><p>{number}</p>"
+    assert len(parseable(page)) == len(page)
+    assert parseable("&#169; &#x41;") == "&#169; &#x41;"
+    assert "1" * 5000 in plain_text(page)
+    for given in (page, f"{text}\n\n{number}\n"):
+        found = read_statement(given, StatementSource("LICENSE", "LICENSE"))
+        assert found is not None
+        assert (found.expression, found.outcome) == (expression, outcome)
