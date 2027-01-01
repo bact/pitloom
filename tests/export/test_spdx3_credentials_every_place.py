@@ -20,6 +20,7 @@ import pytest
 
 from pitloom.core.claim import SCHEMA_BASE
 from pitloom.core.credential_policy import CredentialPolicy
+from pitloom.core.unshown import UNSHOWN
 from pitloom.export._spdx3_credentials import (
     check_graph_credentials,
     find_graph_credentials,
@@ -35,10 +36,11 @@ _MASKED = (
     "git+ssh://***:***@h/x",
     "ghp_***",
 )
+_URL = "https://u:Pw4Sx9Kq@h.org/x"
 _BESIDE = (
     *_MASKED,
     *("see", "1.0", "MIT", "(", "C:\\x", "pkg:pypi/a@1", "https://h.org/p"),
-    *("https://h.org/x?code=abc", "https://u:Pw4Sx9Kq@h.org/x"),
+    *("https://h.org/x?code=abc", _URL),
 )
 #: What stands between two parts: nothing that is of a word, so that a token
 #: stands as written.
@@ -167,6 +169,24 @@ def test_no_line_shows_a_token_after_a_dropped_character(
     check_graph_credentials(graph, CredentialPolicy())
     assert "holds a credential" in caplog.text
     assert not [end for end in _ENDS if end in caplog.text]
+
+
+@pytest.mark.parametrize(
+    "element",
+    [
+        {"spdxId": "ssh://git@h.org/o\u200bAKIAT2KENABCDEFGHIJK", "y": _URL},
+        {"spdxId": "urn:0", "x": {"AKIAT2KENABCDEFGHIJK\u200bssh://git@h.org/o": _URL}},
+    ],
+    ids=["id", "key"],
+)
+def test_the_place_of_another_value_shows_no_token(
+    element: dict[str, Any], caplog: pytest.LogCaptureFixture
+) -> None:
+    """An account name is not masked, so its address goes on to the token."""
+    check_graph_credentials([element], CredentialPolicy())
+    assert "https://***:***@h.org/x: holds a credential" in caplog.text
+    assert UNSHOWN in caplog.text
+    assert "T2KENABC" not in caplog.text
 
 
 @pytest.mark.parametrize("every", [False, True], ids=["own", "given"])
