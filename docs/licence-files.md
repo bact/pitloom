@@ -139,11 +139,17 @@ The conclusion stands only when the file does all three:
 | `This is not under the MIT license.` | none |
 | `Licensed under the Apache License.` | none |
 | `Pay the author.` | none |
-| `Commercial`, or any other one word | none |
+| `Commercial`, `Dual`, or any other one word | none |
+| `GPL`, `BSD License` | none: a conflict, both declared |
 | `Licensed under the MIT license, for research only.` | none |
 | `MIT License with the Commons Clause` | none |
 | `Most is under the MIT License, part is under the GPL.` | none |
 | `See the web site.` | none |
+
+A file that is the name of another licence and no more (`GPL`, `Apache`, `Mozilla Public
+License`), with no version, is that licence, as `GPLv3` is: it is declared beside the one
+stated, with the `WARNING:` and the record of a [conflict](licence-decision-rules.md).
+`Commercial` or `Dual` names none, so there is no conflict.
 
 One text is taken as that of the licence stated, whatever its words are: where each
 licence stated is a custom one (`LicenseRef-Acme`, `LicenseRef-A OR LicenseRef-B`) and
