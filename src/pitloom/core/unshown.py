@@ -117,16 +117,17 @@ def _decoded(value: str) -> Iterator[str]:
 
 def _token_ends(text: str) -> Iterator[str]:
     """The first characters after the prefix of each access token of *text*, and
-    its last ones; of one that a control character is in, or that stands after
-    a dropped character or the ``-`` an id puts before a name, the first ones."""
+    its last ones; of one that a control character is in or ends, or that stands
+    after a dropped character or the ``-`` an id puts before a name, the first ones."""
     plain = without_format(text)
     for read in (text, plain):
         for found in TOKEN_RE.finditer(read):
             yield found[0].removeprefix(token_prefix(found))[:_TOKEN_END]
             yield found[0][-_TOKEN_END:]
-    joined = without_format(_GLUED_RE.sub(" ", text)).translate(_CONTROLS)
-    for found in TOKEN_RE.finditer(_GLUED_RE.sub(" ", joined)):
-        yield found[0].removeprefix(token_prefix(found))[:_TOKEN_END]
+    spaced = without_format(_GLUED_RE.sub(" ", text))
+    for read in (spaced, spaced.translate(_CONTROLS)):
+        for found in TOKEN_RE.finditer(_GLUED_RE.sub(" ", read)):
+            yield found[0].removeprefix(token_prefix(found))[:_TOKEN_END]
 
 
 def shows_token(shown: str, value: str) -> bool:

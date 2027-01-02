@@ -47,6 +47,7 @@ _POLICIES: dict[str, Callable[[str], CredentialPolicy]] = {
 #: A made-up token whose parts no line may show, in texts that break it or hold
 #: a masked value beside it.
 _BODY = "Ab3cDe5fGh7jKl9mNp2q"
+_FIXED = f"ghp_{_BODY[:8]}{'x' * 20}{_BODY[-8:]}"  # of a kind with one length
 _MORE = "?token=made-up"
 _WEAK = "?code=made-up"
 _BROKEN = {
@@ -59,6 +60,10 @@ _BROKEN = {
     "return-in-it": f"glpat-{_BODY[:9]}\r{_BODY[9:]}{_MORE}",
     "backslash-before-it": f"\\npm_{_BODY}\\u200b{_BODY[:16]}{_MORE}",
     "control-in-it": f"glpat-{_BODY[:9]}\x01{_BODY[9:]}{_MORE}",
+    "delete-in-it": f"glpat-{_BODY[:9]}\x7f{_BODY[9:]}{_MORE}",
+    "control-after-it": f"x-{_FIXED}\x01MIT{_MORE}",
+    "line-break-after-it": f"x-{_FIXED}\nMIT{_MORE}",
+    "in-a-word-too": f"glpat-{_BODY} xglpat-{_BODY}{_MORE}",
 }
 #: The same beside what may be a credential only.
 _WEAKLY = {
@@ -66,6 +71,7 @@ _WEAKLY = {
     "weak-beside-it": f"x-glpat-{_BODY}{_WEAK}",
     "weak-beside-a-broken-one": f"glpat-{_BODY[:9]}\n{_BODY[9:]}{_WEAK}",
     "masked-weak-beside-it": f"x-glpat-{_BODY}-&code=***",
+    "weak-beside-an-ended-one": f"x-{_FIXED}\x01MIT{_WEAK}",
 }
 _PARTS = (_BODY[:8], _BODY[-8:])
 
@@ -156,7 +162,7 @@ def test_a_registry_line_shows_no_part_of_a_token(key: str) -> None:
     [
         f"glpat-{_BODY}",
         f"glpat-{_BODY[:4]}\u200b{_BODY[4:]}",
-        f"ghp_{_BODY[:8]}{'x' * 20}{_BODY[-8:]}\u200bx",
+        f"{_FIXED}\u200bx",
     ],
     ids=["as-written", "broken", "word-after-it"],
 )
@@ -234,15 +240,30 @@ def test_no_line_of_a_weak_value_shows_a_part_of_a_token(
     assert not [part for part in _PARTS if part in bare(" ".join(said))]
 
 
-def test_two_records_not_shown_are_said_once(caplog: pytest.LogCaptureFixture) -> None:
-    texts = [f"x-glpat-{_BODY[:9]}\x01{_BODY[9:]}{_MORE}{end}" for end in ("", "&a=1")]
-    graph = [*_candidate(texts[0]), *_candidate(texts[1])]
+@pytest.mark.parametrize(
+    ("made", "text", "ends", "shown"),
+    [
+        (_candidate, f"x-{_BROKEN['control-in-it']}", ("", "&a=1"), UNSHOWN),
+        (_comment, _WEAKLY["weak-beside-it"], ("", "&a=1"), UNSHOWN),
+        (_candidate, "see https://u:made-up@h.example/x y", ("", "\n"), None),
+    ],
+    ids=["records", "weak", "last-line-break"],
+)
+def test_two_values_shown_alike_are_said_once(
+    caplog: pytest.LogCaptureFixture,
+    made: Callable[[str], list[dict[str, Any]]],
+    text: str,
+    ends: tuple[str, str],
+    shown: str | None,
+) -> None:
+    graph = [*made(text + ends[0]), *made(text + ends[1])]
     with caplog.at_level(logging.INFO, logger="pitloom"):
         check_graph_credentials(
             graph, CredentialPolicy(), stated=mask_graph_values(graph)
         )
     said = [record.getMessage() for record in caplog.records]
-    assert len(said) == 1 and said[0].startswith(f"URL={UNSHOWN}: ")
+    assert len(said) == 1
+    assert said[0].startswith(f"URL={shown or 'see https://***:***@h.example/x y'}: ")
 
 
 def test_an_address_is_shown_unless_a_text_it_was_made_of_is_in_it() -> None:
