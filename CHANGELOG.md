@@ -59,6 +59,15 @@ and this project adheres to
   outcome of the models it may use ([#1124])
 - PyPI is not asked about a dependency that the lock file and the installed copy
   describe in full: 2 requests for 100 such packages, before 100 ([#1125])
+- A licence file of unknown words, or one word, that may be further terms leaves a
+  project, wheel or dependency none concluded ([#1127])
+- A licence file with the Commons Clause, beside the whole text of a licence or not, is
+  read as no listed licence, and none is concluded ([#1127])
+- An AI model beside a file that names its licence or points to its text, and restricts
+  nothing, keeps its conclusion ([#1127])
+- A value with more than a licence's name (`MIT non-commercial`), or several lines that
+  may be further terms, is its own licence, and none is concluded ([#1127])
+- The values `PSFL` and `GPL, v. 3 or later` are read ([#1127])
 - A wheel or a `.zip` sdist whose ZIP index is over 64 MiB is refused ([#1133])
 
 ### Fixed
@@ -1314,6 +1323,7 @@ and this project adheres to
 [#1124]: https://github.com/bact/pitloom/pull/1124
 [#1125]: https://github.com/bact/pitloom/pull/1125
 [#1126]: https://github.com/bact/pitloom/pull/1126
+[#1127]: https://github.com/bact/pitloom/pull/1127
 [#1130]: https://github.com/bact/pitloom/pull/1130
 [#1132]: https://github.com/bact/pitloom/pull/1132
 [#1133]: https://github.com/bact/pitloom/pull/1133

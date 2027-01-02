@@ -13,9 +13,9 @@ Face Hub model, of its repository.
   that differs from the model file: each is declared and none concluded. So is
   the licence of a file that agrees with none of them, said in one
   ``WARNING:``.
-- A file in words of its own beside any other licence: that licence is
-  declared and none concluded, for the words may be the model's licence
-  (:func:`_beside_own_words`).
+- A file in words of its own beside any other licence, which it neither names nor
+  points to: that licence is declared and none concluded, for the words may be the
+  model's licence (:func:`_beside_own_words`).
 - A licence file, or the model's card, that is there and was not read: none is
   concluded, for it may state another licence.
 
@@ -26,10 +26,7 @@ See also: :mod:`pitloom.extract._model_licence_files` (which files are read),
 from __future__ import annotations
 
 import logging
-import re
-from collections.abc import Sequence
 from dataclasses import replace
-from typing import Final
 
 from pitloom.assemble.spdx3._license_package_claims import (
     licence_claim_value,
@@ -40,7 +37,7 @@ from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim_entry import claims_entry
 from pitloom.core.invocation import called_by_script
 from pitloom.core.licence_claims import licence_claims
-from pitloom.core.license_text_ref import is_plain_text, reading_key
+from pitloom.core.license_text_ref import reading_key, same_words
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import LicenceFilesRead
 from pitloom.extract._license_conclude import (
@@ -48,7 +45,12 @@ from pitloom.extract._license_conclude import (
     NO_CONVENTION,
     Convention,
 )
-from pitloom.extract._license_notice import without_copyright_lines
+from pitloom.extract._license_family_word import as_named, is_named_alone
+from pitloom.extract._license_own_words import (
+    is_custom_licence_text,
+    is_unrecognised,
+    say_own_words,
+)
 from pitloom.extract._license_root import (
     DECLARED_KEY,
     RootLicence,
@@ -64,25 +66,24 @@ from pitloom.extract._license_root_files import (
     say_passed_over,
 )
 from pitloom.extract._license_root_outcomes import licence_outcomes
-from pitloom.extract._license_root_read import RootRead, read_alone, same_words
-from pitloom.extract._license_statement import NO_MATCH, NOT_READ
+from pitloom.extract._license_root_read import RootRead, read_alone
+from pitloom.extract._license_statement import StatementSource, read_statement
+from pitloom.extract._license_value_beside import is_of_lines, names_of_files
+from pitloom.extract._license_value_names import (
+    names_no_licence_value,
+    read_value,
+    states_another_licence,
+)
+from pitloom.extract._license_words_beside import tells_licence_beside
 from pitloom.extract._model_licence_conflict import (
     differing_licences,
     model_licence_record,
-    names_no_licence_value,
     record_of_none,
     stated_read,
 )
-from pitloom.extract._model_licence_names import (
-    names_one_of,
-    states_another_licence,
-)
-from pitloom.messages import emit, say_summary
+from pitloom.messages import say_summary
 from pitloom.messages.licences import (
     LICENSE_CARD_NOT_READ,
-    LICENSE_CUSTOM_TEXT,
-    LICENSE_CUSTOM_TEXT_BLOCKS_LINE,
-    LICENSE_CUSTOM_TEXT_BLOCKS_OPEN_LINE,
 )
 
 __all__ = ["model_licences", "own_licences"]
@@ -154,63 +155,55 @@ def _is_apart(value: str, files: LicenceFilesRead) -> bool:
     reads = (read_alone(one, beside_stated=True) for one in files.stated)
     found = [read.licence.value for read in reads if read and read.declares]
     names = [one.source.label.rpartition("/")[2] for one in files.stated]
+    if found and is_of_lines(value) and read_value(value).expression is None:
+        return not tells_licence_beside(value, found, names_of_files(value))
     return states_another_licence(value, found, names)
+
+
+def _reads_of(model: AiModelMetadata, files: LicenceFilesRead) -> list[RootRead]:
+    """What each of *files* says, beside what the *model* states: one that is the name
+    of another licence alone (``GPL`` beside MIT) as such a value is
+    (:func:`~pitloom.extract._license_family_word.as_named`)."""
+    found = (read_alone(one, beside_stated=True) for one in files.stated)
+    texts = [text for text, _ in _own_claims(model)]
+    beside = (read_statement(one, StatementSource(cm.LICENSE_FIELD)) for one in texts)
+    return as_named(
+        [one for one in found if one is not None], [one for one in beside if one]
+    )
+
+
+def _as_read(value: str) -> str:
+    """The expression that *value*, a licence stated, is read as (``MIT`` for ``mit``),
+    or itself."""
+    found = read_statement(value, StatementSource(cm.LICENSE_FIELD))
+    return (found.expression if found else None) or value
 
 
 def _in_own_words(model: AiModelMetadata, files: LicenceFilesRead) -> list[RootRead]:
     """Those of *files* whose text is no known licence's, one too short to be
     any (``Acme Model Licence``) too; not one that declares a licence, or names
     one that the *model* or another file states (``GPL`` beside GPL-3.0-only), nor
-    the text that the model itself holds, a placeholder, a file with copyright
-    lines only, nor one that is not read as text or was not compared."""
-    found = (read_alone(one, beside_stated=True) for one in files.stated)
-    reads = [read for read in found if read is not None]
+    the text that the model itself holds or of the custom licence that it states
+    (:func:`~pitloom.extract._license_own_words.is_custom_licence_text`), a
+    placeholder, a file with copyright lines only, nor one that is not read as text
+    or was not compared."""
+    reads = [read for read in _reads_of(model, files) if not is_named_alone(read)]
     beside = model.beside_licences
     stated = [model.license or "", *_further(model)]
     stated += [text for text, _ in beside.differing_claims] if beside else []
     words = {same_words(text) for text in stated}
-    named = [one for one in stated if one.strip()]
-    named += [read.licence.value for read in reads if read.declares]
-    return [
+    named = [_as_read(one) for one in stated if one.strip()]
+    told = [read for read in reads if read.declares]
+    named += [read.licence.value for read in told]
+    paths = [read.shown for read in told if read.source]
+    own = [
         read
         for read in reads
-        if _is_unrecognised(read)
-        and same_words(read.text) not in words
-        and not names_one_of(read.text, named)
+        if is_unrecognised(read) and same_words(read.text) not in words
     ]
-
-
-#: What a line is set off by in Markdown, or a comment is written with.
-_DECORATION: Final = " \t#*-_=<>!/"
-_RESERVED: Final = re.compile(r"all rights reserved\W*", re.IGNORECASE)
-
-
-def _is_notice_alone(text: str) -> bool:
-    """Whether *text* holds copyright lines and nothing else, a heading, a rule or
-    ``All rights reserved.`` on a line of its own aside."""
-    lines = (line.strip(_DECORATION) for line in text.splitlines())
-    kept = [line for line in lines if line and not _RESERVED.fullmatch(line)]
-    return not (kept and without_copyright_lines("\n".join(kept)).strip())
-
-
-def _is_unrecognised(read: RootRead) -> bool:
-    """Whether the text of *read*, a licence file, is no known licence's."""
-    if (
-        read.declares
-        or read.is_broken
-        or read.over_cap
-        or names_no_licence_value(read.text.strip())
-    ):
-        return False
-    if read.is_value:
-        return True
-    found = read.statement
-    is_short = found.outcome == NOT_READ and found.method != cm.MATCHED
-    return (
-        (found.outcome == NO_MATCH or is_short)
-        and is_plain_text(read.text)
-        and not _is_notice_alone(read.text)
-    )
+    if is_custom_licence_text(named, len(own)):
+        return []
+    return [r for r in own if not tells_licence_beside(r.text, named, paths)]
 
 
 def _beside_own_words(
@@ -235,29 +228,14 @@ def _beside_own_words(
     record = record_of_none(rest.record)
     # a list of licences, or a difference, leaves the licence open already
     is_open = rest.concluded is not None or not (record or model.further_licenses)
-    _say_own_words(own, beside, is_open=is_open)
+    for read in own:
+        key = reading_key(read.shown, read.text)
+        say_own_words(read.shown, key, beside, is_open=is_open)
     held = Outcome(blocking=tuple(own), without_them=beside)
     outcomes = licence_outcomes((), own, held, None)
     return rest._replace(
         concluded=None, record=record, outcomes=(*rest.outcomes, *outcomes)
     )
-
-
-def _say_own_words(own: Sequence[RootRead], beside: str, *, is_open: bool) -> None:
-    """The line of each file of *own*, with the licence declared *beside* it: a
-    ``WARNING:`` when nothing else leaves the conclusion open (*is_open*)."""
-    for read in own:
-        emit(
-            log,
-            LICENSE_CUSTOM_TEXT,
-            logging.WARNING if is_open else logging.INFO,
-            line=LICENSE_CUSTOM_TEXT_BLOCKS_OPEN_LINE
-            if is_open
-            else LICENSE_CUSTOM_TEXT_BLOCKS_LINE,
-            once=f"{reading_key(read.shown, read.text)}|{beside}|{is_open}",
-            file=read.shown,
-            expression=beside,
-        )
 
 
 def _by_the_rules(
@@ -289,9 +267,9 @@ def _beside_several(model: AiModelMetadata, files: LicenceFilesRead) -> RootLice
     """The licences of a *model* that states several, or one that is none of its
     *files*', and those of its *files* that agree with none of them."""
     own = own_licences(model)
-    reads = [r for one in files.stated if (r := read_alone(one, beside_stated=True))]
+    reads = _reads_of(model, files)
     texts = [one.value for one in own.declared]
-    stated = [r for r in reads if r.declares]
+    stated = [r for r in reads if r.declares or is_named_alone(r)]
     differing = differing_licences(texts, [r.licence.value for r in stated])
     apart: dict[str, RootRead] = {}
     for read in stated:

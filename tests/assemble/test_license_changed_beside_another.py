@@ -160,13 +160,14 @@ def test_another_licence_s_text_is_no_near_miss_of_the_one_stated(
 
 
 @pytest.mark.parametrize("route", ROUTES)
-def test_a_changed_text_of_a_like_licence_keeps_the_conclusion(
+def test_a_changed_text_of_a_like_licence_leaves_no_conclusion(
     tmp_path: Path, route: str
 ) -> None:
-    """It is of code the package bundles, whose own text is whole."""
+    """It has words that restrict, and may be of the package or of code it bundles,
+    whose own text is whole."""
     bundled = _with(BSD2, b"must retain", b"must not retain") + b"\n\n" + ISC
     sources = _stated("BSD-3-Clause", {"LICENSE": BSD3, "LICENSE-libs": bundled})
-    assert said(ROUTES[route](tmp_path, sources)).concluded == ["BSD-3-Clause"]
+    assert said(ROUTES[route](tmp_path, sources)).concluded == []
 
 
 @pytest.mark.parametrize("route", ROUTES)

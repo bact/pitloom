@@ -23,6 +23,7 @@ from pitloom.core import claim as cm
 from pitloom.core.claim.entry import ReadEntry
 from pitloom.core.claim_entry import claims_entry
 from pitloom.core.invocation import caller_claim
+from pitloom.core.license_text_ref import same_words
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license import stating_file
@@ -41,8 +42,12 @@ from pitloom.extract._license_entries import (
     stated_licence_entry,
     with_match,
 )
+from pitloom.extract._license_family_name import is_name_alone
+from pitloom.extract._license_further_terms import read_with_terms
+from pitloom.extract._license_gnu_names import respelled
 from pitloom.extract._license_reading import (
     is_classifier_list,
+    is_of_file_table,
     licence_text,
     statement_of,
 )
@@ -60,6 +65,7 @@ from pitloom.extract._license_statement import (
     read_statement,
 )
 from pitloom.extract._license_text_length import matching_cap
+from pitloom.extract._license_words import tells_a_licence
 from pitloom.extract._license_written_id import looks_like_license_id
 from pitloom.messages.files import Cap
 
@@ -72,12 +78,12 @@ __all__ = [
     "apart_from",
     "is_project_file",
     "agrees_by_texts",
+    "expression_of",
     "leaving_open",
     "licence_of",
     "metadata_read",
     "other_metadata",
     "read_alone",
-    "same_words",
     "settled_licence",
     "subject_of",
     "read_beside",
@@ -111,7 +117,7 @@ class RootLicence(NamedTuple):
             return False
         source = _claim_source(self.entry)
         if source is None or source.kind != cm.KIND_PACKAGE_FILE:
-            return _location(source).endswith(_TABLE_KEY)
+            return is_of_file_table(source)
         return source.location is None
 
 
@@ -138,9 +144,9 @@ class RootRead:
     classified: bool = False
     #: The dependency it is of; ``None`` for the main package.
     package: str | None = None
-    #: Whether it is a file's text by the project's metadata: that of a
-    #: ``license.file`` table, or a file's own in a ``License`` header.
-    is_file_text: bool = False
+    #: Whether it is the lines of a ``License`` header of the main package, where a
+    #: build backend writes the text of a file.
+    is_of_header: bool = False
     #: The statement as it was first read, when it reads otherwise beside
     #: another (:meth:`beside`); ``None`` when it does not.
     first: LicenseStatement | None = None
@@ -209,13 +215,14 @@ class RootRead:
     @property
     def is_of_table(self) -> bool:
         """Whether it is the text of the file a ``license.file`` table names."""
-        return _location(self.source).endswith(_TABLE_KEY)
+        return is_of_file_table(self.source)
 
     @property
     def is_named_text(self) -> bool:
         """Whether it is the text of a file the metadata names as the licence,
-        in words of its own (:attr:`is_file_text`); not one too long to tell."""
-        return self.is_file_text and self.statement.outcome == NO_MATCH
+        in words of its own; not one too long to tell."""
+        is_text = self.statement.is_file_text or self.is_of_header
+        return is_text and self.statement.outcome == NO_MATCH
 
 
 def subject_of(read: RootRead) -> dict[str, Any]:
@@ -224,13 +231,6 @@ def subject_of(read: RootRead) -> dict[str, Any]:
     if read.package is None:
         return {"file": read.shown}
     return {"package": read.package}
-
-
-def same_words(text: str) -> str:
-    """*text* without what a header fold or a line end changes: the text of
-    a licence file as a manifest's ``file`` table or a ``License`` header
-    holds it is the file's own, one source and not two."""
-    return " ".join(text.replace("\ufeff", "").split())
 
 
 def is_project_file(licence: StatedLicence) -> bool:
@@ -292,7 +292,7 @@ def metadata_read(metadata: ProjectMetadata) -> RootRead | None:
     with no provenance is a library caller's own."""
     name = metadata.license_name
     place = StatementSource("license")
-    statement = read_statement(name, place)
+    statement = read_with_terms(name, place)
     if name is None or statement is None or classify_license(name, warn=False) is None:
         return None
     entry = metadata.provenance.get(DECLARED_KEY)
@@ -306,7 +306,7 @@ def metadata_read(metadata: ProjectMetadata) -> RootRead | None:
     if carried is not None and isinstance(carried.text, str):
         text = carried.text
         if isinstance(entry, ReadEntry) and entry.claim.method == cm.MATCHED:
-            statement = read_statement(text, place) or statement
+            statement = read_with_terms(text, place) or statement
     value = name
     # a licence text carried as written: its licence, as a file's
     matched = statement.written is None and statement.expression and text == name
@@ -321,28 +321,35 @@ def metadata_read(metadata: ProjectMetadata) -> RootRead | None:
     licence = RootLicence(value, entry)
     package = None if carried is None else carried.package
     read = RootRead(statement, licence, shown, text, source, classified, package)
-    return _with_cap(replace(read, is_file_text=_is_file_text(read, metadata)))
+    of_file = replace(statement, is_file_text=_is_file_text(read, metadata))
+    of_header = _is_of_header(read)
+    return _with_cap(replace(read, statement=of_file, is_of_header=of_header))
 
 
-#: The end of the key of a table that names a licence file.
-_TABLE_KEY: Final = "license.file"
+def _is_of_header(read: RootRead) -> bool:
+    is_header = _location(read.source) == "License" and read.package is None
+    return is_header and "\n" in read.text.strip()
 
 
 def _is_file_text(read: RootRead, metadata: ProjectMetadata) -> bool:
     """Whether *read*, the settled licence of *metadata*, holds a file's text:
-    a ``license.file`` table's, that of a file of the package, or the lines
-    a build backend wrote in ``License``."""
-    words, lines = same_words(read.text), "\n" in read.text.strip()
-    place = _location(read.source)
-    if place.endswith(_TABLE_KEY) or (
-        lines and place == "License" and not read.package
-    ):
+    a ``license.file`` table's, or that of a file of the package. The name of a
+    licence alone (``GPL``) is read as a value."""
+    if is_name_alone(read.statement):
+        return False
+    if is_of_file_table(read.source):
         return True
-    return any(
-        same_words(licence_text(one) or "") == words
+    words = same_words(read.text)
+    same = [
+        one
         for one in metadata.stated_licences
-        if (lines and is_project_file(one))
-        or _location(one.source).endswith(_TABLE_KEY)
+        if same_words(licence_text(one) or "") == words
+    ]
+    if any(is_of_file_table(one.source) for one in same):
+        return True
+    # a line that tells of no licence (``Dual``) is a value, which gives way
+    return any(map(is_project_file, same)) and (
+        "\n" in read.text.strip() or tells_a_licence(read.statement)
     )
 
 
@@ -399,6 +406,16 @@ def read_beside(
     return [one.beside(told) for one in stated]
 
 
+def expression_of(read: RootRead) -> str | None:
+    """The licence that *read* names, also as a value in a spelling of a GNU name that
+    is read once it is abbreviated (``GNU GPLv3``): each rule that asks which licences
+    are stated asks for it so."""
+    if read.statement.expression is not None or not read.is_value:
+        return read.statement.expression
+    again = respelled(read.statement)
+    return None if again is None else again.expression
+
+
 def agrees_by_texts(read: RootRead, named: Collection[str]) -> bool:
     """Whether *read*, a file, holds several licences, among them the text or
     notice of every licence *named* by the metadata, all compared
@@ -416,8 +433,8 @@ def leaving_open(stated: Sequence[RootRead]) -> list[RootRead]:
     among them the text or notice of every licence the metadata states: it agrees
     with the metadata, and its other texts are of code the package bundles."""
     named = [
-        r.statement.expression
+        one
         for r in stated
-        if not r.is_of_file and r.statement.expression is not None
+        if not r.is_of_file and (one := expression_of(r)) is not None
     ]
     return [r for r in stated if not r.is_of_file or not agrees_by_texts(r, named)]

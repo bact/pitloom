@@ -120,14 +120,14 @@ def test_a_dependency_whose_licence_pypi_states(tmp_path: Path, case: str) -> No
     assert (found.declared, found.concluded) == (["MIT"], [] if is_open else ["MIT"])
 
 
-@pytest.mark.parametrize("is_open", [True, False])
-def test_pypi_beside_own_words_and_a_pointer(tmp_path: Path, is_open: bool) -> None:
+@pytest.mark.parametrize("pointer", [True, False])
+def test_pypi_beside_own_words_and_a_pointer(tmp_path: Path, pointer: bool) -> None:
     files = {"LICENSE": b"The terms of Acme for this product.\n" * 9}
-    if is_open:
+    if pointer:
         files["COPYING"] = _POINTER
     found = _with_pypi(tmp_path, files)
     assert "MIT" in found.declared
-    assert found.concluded == ([] if is_open else ["MIT"])
+    assert found.concluded == []
 
 
 @pytest.mark.skipif(not CAN_SYMLINK, reason="needs a symlink")

@@ -80,7 +80,7 @@ def test_several_licences_are_read_beside_one_another(
     asked: list[Any] = []
     monkeypatch.setattr(
         reading,
-        "read_statement",
+        "read_with_terms",
         lambda *_a, beside_stated: asked.append(beside_stated),
     )
     given = [StatedLicence("MIT", SourceRef(label=str(n))) for n in range(count)]

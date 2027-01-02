@@ -46,7 +46,6 @@ from pitloom.extract._license_words import (
 __all__ = [
     "DeclaredLicences",
     "is_name_of",
-    "names_another_licence",
     "tells_another_licence",
 ]
 
@@ -75,13 +74,6 @@ def _may_be(statement: LicenseStatement, licence: LicenseStatement) -> bool:
     if kind == UNKNOWN and statement.expression is None:
         return names_licence_of(statement.written or "", licence)
     return kind != DIFFERS
-
-
-def names_another_licence(
-    statement: LicenseStatement, declared: Iterable[LicenseStatement]
-) -> bool:
-    """:meth:`DeclaredLicences.has_not` of those *declared*."""
-    return DeclaredLicences(declared).has_not(statement)
 
 
 # pylint: disable-next=too-few-public-methods

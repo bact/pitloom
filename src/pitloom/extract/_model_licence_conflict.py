@@ -8,7 +8,7 @@ licences of the card the file does not state (:func:`differing_licences`), and
 the conflict record of both (:func:`model_licence_record`), each of which is
 declared.
 
-See also: :mod:`pitloom.extract._model_licence_names` (names that are no SPDX id),
+See also: :mod:`pitloom.extract._license_value_names` (names that are no SPDX id),
 :mod:`pitloom.enrich._readme_licence` (which reads the card),
 :mod:`pitloom.extract._license_root_record` (the record of a package).
 """
@@ -18,79 +18,37 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 from dataclasses import replace
-from typing import Final, cast
+from typing import Final
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.claim.outcome_names import REASON_OUTSIDE_PROJECT
 from pitloom.core.claim_entry import claims_entry
 from pitloom.extract._license import stating_file
-from pitloom.extract._license_classify import is_vague_license_value, is_weak_licence
-from pitloom.extract._license_declared import is_name_of
 from pitloom.extract._license_gnu_names import (
-    is_variant_unread,
     names_gnu_licence,
-    respelled,
     says_later,
 )
-from pitloom.extract._license_relation import relate
-from pitloom.extract._license_root_read import (
-    DECLARED_KEY,
-    RootLicence,
-    RootRead,
-    same_words,
-)
+from pitloom.extract._license_root_read import RootLicence, RootRead
 from pitloom.extract._license_root_record import Group, Statements, licence_record
-from pitloom.extract._license_root_sides import licence_key
-from pitloom.extract._license_statement import (
-    LicenseStatement,
-    StatementSource,
-    read_statement,
-)
 from pitloom.extract._license_texts_held import FILE_CAP, PACKAGE_CAP
+from pitloom.extract._license_value_names import (
+    licence_key,
+    licences_agree,
+    names_no_licence_value,
+    read_name,
+    read_value,
+)
 
 __all__ = [
     "allows_later_alone",
     "declared_licences_record",
     "differing_licences",
     "leaves_open",
-    "licences_agree",
     "model_licence_record",
-    "names_no_licence_value",
-    "read_value",
     "record_of_none",
-    "spelling",
     "stated_read",
 ]
-
-
-def names_no_licence_value(text: str) -> bool:
-    """Whether *text* is a placeholder (``unknown``, ``other``): no claim."""
-    return is_vague_license_value(text) or is_weak_licence(text)
-
-
-def read_value(text: str) -> LicenseStatement:
-    """*text*, a licence value, as it is read beside another."""
-    # a text, as opposed to no text, always has a statement
-    source = StatementSource(DECLARED_KEY)
-    return cast(LicenseStatement, read_statement(text, source, beside_stated=True))
-
-
-_LAST_WORD = re.compile(r"(?<=[^\w+])licen[cs]e$")
-#: What two spellings of one name may differ in: all but a letter, a digit,
-#: a ``+`` and the point inside a version.
-_FILLER = re.compile(r"[^\w+.]|_|(?<!\d)\.|\.(?!\d)")
-
-
-def spelling(text: str) -> str:
-    """The name *text* with no spaces, signs, case and last word *License*:
-    ``CreativeML Open RAIL-M`` is the card's ``creativeml-openrail-m``."""
-    words = same_words(text).casefold()
-    end = len(words)
-    while end and not (words[end - 1].isalnum() or words[end - 1] == "_"):
-        end -= 1
-    last = _LAST_WORD.search(words[:end])
-    return _FILLER.sub("", words[: last.start()] if last else words) or words
 
 
 #: One id of a licence expression, and the end of one that allows later versions.
@@ -98,40 +56,15 @@ _ID: Final = re.compile(r"[A-Za-z0-9.+-]+")
 _LATER: Final = "-or-later"
 
 
-def _read_name(text: str) -> LicenseStatement:
-    """*text* as :func:`read_value` reads it, a GNU name in full by its words too
-    (:func:`~pitloom.extract._license_gnu_names.respelled`)."""
-    read = read_value(text)
-    return read if read.expression else respelled(read) or read
-
-
-def licences_agree(left: str, right: str) -> bool:
-    """Whether the licence texts *left* and *right* state one licence, in any
-    spelling, or one a more exact form, or a term, of the other."""
-    if licence_key(left) == licence_key(right):
-        return True
-    if spelling(left) == spelling(right):
-        return True
-    first, second = _read_name(left), _read_name(right)
-    if not relate(first, second).conflict:
-        return True
-    return any(
-        one.expression is None
-        and is_name_of(one.written or "", other)
-        and not is_variant_unread([one], other.expression or "")
-        for one, other in ((first, second), (second, first))
-    )
-
-
 def _versions_of(text: str, ending: str) -> set[str]:
     """The ids of *text*, a licence value, that end with *ending*, without it."""
-    ids = _ID.findall(_read_name(text).expression or "")
+    ids = _ID.findall(read_name(text).expression or "")
     return {one.removesuffix(ending) for one in ids if one.endswith(ending)}
 
 
 def _allows_later(text: str) -> bool:
     """Whether *text*, a licence value, allows the later versions of a GNU licence."""
-    if _read_name(text).expression:
+    if read_name(text).expression:
         return bool(_versions_of(text, _LATER))
     return names_gnu_licence(text) and says_later(text)
 
@@ -145,7 +78,7 @@ def allows_later_alone(text: str, own: Sequence[str]) -> bool:
     later = _versions_of(text, _LATER)
     return any(
         not later.isdisjoint(_versions_of(one, "-only") | _versions_of(one, ""))
-        or (not _read_name(one).expression and names_gnu_licence(one))
+        or (not read_name(one).expression and names_gnu_licence(one))
         for one in own
     )
 

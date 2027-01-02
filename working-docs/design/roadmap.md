@@ -86,8 +86,8 @@ Planned after 0.25.2 and still open, whatever the release.
 - [ ] **An exception text beside a licence text**: read LicenseID's `exceptions` and name
   the exception; today the text is declared as a custom one. See
   [licenseid-0-10-2-adoption.md](licenseid-0-10-2-adoption.md).
-- [ ] **Named add-on clauses** ("Commons Clause"; owner, 2027-01-01): 0.26.2 concludes no licence beside a short file that names one.
-  One added to a full licence text waits for LicenseID to name the clause it finds.
+- [ ] **Named add-on clauses** ("Commons Clause"; owner, 2027-01-01): a licence file that names one is read as no listed licence.
+  Left: name the clause in the message, once LicenseID tells which one a text holds.
 - [ ] **The PSF-2.0 text with another holder's name is PSF-2.0** (matplotlib; owner, 2027-01-01): a rule of Pitloom's in 0.26.2, LicenseID's once it can be asked.
 - [ ] **Unify datasets across fragments in `loom merge`** by name or purl, not only by
   `spdxId` or hash (#650). See

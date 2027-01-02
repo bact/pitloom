@@ -20,21 +20,23 @@ from collections.abc import Callable, Collection, Iterator, Sequence
 from itertools import combinations
 from typing import Any, Final
 
+from pitloom.core.license_text_ref import same_words
 from pitloom.extract._license_classify import is_broken_expression
-from pitloom.extract._license_declared import names_another_licence
+from pitloom.extract._license_family_word import is_named_alone
 from pitloom.extract._license_relation import (
     SAME,
     SILENT,
     each_term,
     relate,
 )
-from pitloom.extract._license_root_read import DECLARED_KEY, RootRead, same_words
+from pitloom.extract._license_root_read import DECLARED_KEY, RootRead
 from pitloom.extract._license_root_record import conflict_grade
 from pitloom.extract._license_statement import (
     LicenseStatement,
     StatementSource,
     read_statement,
 )
+from pitloom.extract._license_value_beside import names_another_licence
 from pitloom.extract._license_words import names_licence_of
 from pitloom.messages import emit
 from pitloom.messages.licence_conflicts import (
@@ -190,16 +192,18 @@ def say_differing_files(
 ) -> None:
     """One ``WARNING:`` (``license-conflict/license-file``) that names the
     first two files of *project* whose licences are *declared* and differ, by
-    the grade the conflict record gives them (:func:`conflict_grade`); of the
+    the grade the conflict record gives them (:func:`conflict_grade`), or as one is the
+    name of another licence alone (``GPL``); of the
     files *held*, as :func:`say_differing_file`. For a package whose record
     says that nothing is concluded as its licences differ, and of which no
     line named a statement of the metadata. Nothing of the ``COPYING`` and
     ``COPYING.LESSER`` of the LGPL, nor of two that each state a licence
     of *listed*, the classifiers that ``license-ambiguous`` names."""
     for left, right in combinations(_files_among(declared, held), 2):
-        if conflict_grade(left.statement, right.statement) is None:
-            continue
         both = (left, right)
+        is_graded = conflict_grade(left.statement, right.statement) is not None
+        if not is_graded and not any(map(is_named_alone, both)):
+            continue
         if _is_gnu_pair(*both) or (listed and all(_is_listed(r, listed) for r in both)):
             continue
         line = FILES_DIFFER_LINE

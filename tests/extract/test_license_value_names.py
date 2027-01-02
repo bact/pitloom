@@ -16,8 +16,12 @@ import time
 
 import pytest
 
-from pitloom.extract._model_licence_conflict import licences_agree, spelling
-from pitloom.extract._model_licence_names import names_one_of, states_another_licence
+from pitloom.extract._license_value_names import (
+    licences_agree,
+    names_one_of,
+    spelling,
+    states_another_licence,
+)
 
 _GPL = "GNU General Public License, version 3"
 _HUB = "llama2 llama3.1 gemma openrail++ creativeml-openrail-m proprietary"
@@ -81,6 +85,8 @@ _CC = "Creative Commons Attribution"
         ),
         ("https://www.apache.org/licenses/", "Apache-2.0"),
         ("https://mit-license.org", "MIT"),
+        ("MIT License, http://www.opensource.org/licenses/mit-license.php", "MIT"),
+        ("http://www.opensource.org/licenses/bsd-license.php", "BSD-3-Clause"),
         ("https://www.gnu.org/licenses/gpl-3.0.en.html", "GPL-3.0-only"),
         ("\uff08MIT\uff09", "MIT"),
         ("Custom Terms", "MIT"),
@@ -119,10 +125,10 @@ def test_more_than_the_licence_found_is_another(stated: str, found: str) -> None
 def test_with_no_database_a_name_of_the_list_is_not_known(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    for module in ("_license_words", "_model_licence_names"):
+    for module in ("_license_words", "_license_value_names"):
         name = f"pitloom.extract.{module}.ask_detector"
         monkeypatch.setattr(name, lambda *_, **__: None)
-    assert states_another_licence(_CC, ["CC-BY-4.0"], ["LICENSE"])
+    assert states_another_licence("Academic Free License", ["AFL-3.0"], ["LICENSE"])
 
 
 @pytest.mark.parametrize("join", [" and ", " & ", ", ", " or ", "/"])
@@ -262,3 +268,20 @@ def test_a_name_is_compared_without_its_last_word_license(text: str, name: str) 
 
 def test_with_no_licence_found_there_is_none_to_differ_from() -> None:
     assert not states_another_licence("llama3", [], ["LICENSE"])
+
+
+@pytest.mark.parametrize(
+    ("text", "licence"),
+    [
+        ("Creative Commons Attribution 3.0 Austria (see LICENSE)", "CC-BY-3.0-AT"),
+        ("The BSD 3-Clause No Nuclear License", "BSD-3-Clause-No-Nuclear-License"),
+        (
+            "Mozilla Public Licence 2.0 (no copyleft exception)",
+            "MPL-2.0-no-copyleft-exception",
+        ),
+    ],
+)
+def test_no_word_of_the_listed_name_denies(text: str, licence: str) -> None:
+    assert names_one_of(text, [licence])
+    assert not states_another_licence(text, [licence], ["LICENSE"])
+    assert not names_one_of(text, ["MIT"])

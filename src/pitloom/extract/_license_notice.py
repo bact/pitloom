@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from typing import Final
+from typing import Final, NamedTuple
 
 from licenseid import Detection, LicenseDetector
 
@@ -140,10 +140,24 @@ def _holds_licence_token(tokens: Sequence[str]) -> bool:
     return False
 
 
+def holds_condition(text: str) -> bool:
+    """Whether *text* has a word of a condition or a licensing statement, or a token
+    shaped like a licence id."""
+    words = (word.casefold() for word in re.findall(r"[^\W\d_]+", text))
+    return not _CONDITION_WORDS.isdisjoint(words) or _holds_licence_token(text.split())
+
+
+#: A name that is that of a host (``H2O.ai``).
+_HOST_NAME: Final = re.compile(
+    r"[(]?[a-z0-9][\w-]*\.(?:ai|app|co|com|dev|edu|eu|gov|io|net|org)[,;.)]*",
+    re.IGNORECASE,
+)
+
+
 def is_plain_notice(line: str) -> bool:
     """Whether the copyright notice *line* holds a notice and nothing
-    else. An e-mail address (``x@y.z``) and a URL of a host alone are not
-    read, nor an ``All rights reserved`` at the end. It is plain when: it
+    else. An e-mail address (``x@y.z``), a URL of a host alone and a host (``H2O.ai``)
+    are not read, nor an ``All rights reserved`` at the end. It is plain when: it
     is no longer than 300 characters and has a letter; it has no other
     URL; after its first year (in the whole line when it has none) no
     sentence goes on after a ``;``, ``:``, ``|``, a ``/`` or a dash after
@@ -166,7 +180,8 @@ def is_plain_notice(line: str) -> bool:
     if len(line) > _MAX_NOTICE_LINE or not _LETTERS.search(line):
         return False
     tokens = [token for token in line.split() if not _is_email(token)]
-    kept = [token for token in tokens if not _HOST_URL.match(token)]
+    hosts = (_HOST_URL.match, _HOST_NAME.fullmatch)
+    kept = [token for token in tokens if not any(is_one(token) for is_one in hosts)]
     if any("://" in token for token in kept):
         return False
     read = _RESERVED.sub("", " ".join(kept))
@@ -195,18 +210,37 @@ def without_copyright_lines(text: str) -> str:
     return text if len(kept) == len(lines) else "\n".join(kept) + "\n"
 
 
+class ListedName(NamedTuple):
+    """The name of a licence in the licence list, in small letters with no marks:
+    its words up to its version (``apache license``), and the numbers of that
+    (``2 0``; empty for none)."""
+
+    stem: str
+    version: str
+
+
+def listed_name(detector: LicenseDetector, licence_id: str) -> ListedName | None:
+    """The name of *licence_id*; ``None`` for one of one word, or an id that the
+    list does not know."""
+    details = detector.db.get_license_details(licence_id)
+    name = details.get("norm_name") if isinstance(details, dict) else None
+    if not isinstance(name, str):
+        return None
+    stem = _VERSION.split(name, maxsplit=1)[0].strip()
+    if " " not in stem:
+        return None
+    version = re.match(r"(?: |version|v)*(\d+(?: \d+)*)", name[len(stem) :])
+    return ListedName(stem, version[1] if version else "")
+
+
 def names_licence(detector: LicenseDetector, licence_id: str, text: str) -> bool:
     """Whether *text* names the licence *licence_id*: the words of its name
     in the licence list, up to its version (``apache license``, ``gnu
     lesser general public license``), stand in *text* in that order. A
     name of one word, and an id the list does not know, name nothing."""
-    details = detector.db.get_license_details(licence_id)
-    name = details.get("norm_name") if isinstance(details, dict) else None
-    if not isinstance(name, str):
-        return False
-    stem = _VERSION.split(name, maxsplit=1)[0].strip()
+    name = listed_name(detector, licence_id)
     words = " ".join(_WORDS.findall(text.lower()))
-    return " " in stem and f" {stem} " in f" {words} "
+    return name is not None and f" {name.stem} " in f" {words} "
 
 
 def named_among(
@@ -222,8 +256,11 @@ def named_among(
 
 
 __all__ = [
+    "ListedName",
     "is_long_offer",
+    "holds_condition",
     "is_plain_notice",
+    "listed_name",
     "named_among",
     "names_licence",
     "without_copyright_lines",

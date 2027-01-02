@@ -78,6 +78,12 @@ What `loom merge` and a build with fragments do with elements of one id.
   later merge that adds another source for one of them (a second card that
   agrees) leaves the record as it is, so its `agrees` depends on how the merges
   were grouped. *Found 2027-01-02, review.*
+- [ ] **A stale fragment that restates a model passes silently (low).** With the
+  weights unchanged it keeps the model's digest and id, so it adds the licence
+  and datasets of an older card; stated under another id with no digest, it is a
+  second model of that name. Nothing in the documents proves which is newer, or
+  that two models of one name are one, so no line is said: it would also warn of
+  honest merges. *Found 2027-01-02.*
 
 ## Fixed
 

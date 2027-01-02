@@ -35,10 +35,10 @@ from pitloom.enrich._readme_claims import card_claim
 from pitloom.enrich.base import EnrichedField
 from pitloom.extract._license import stating_file
 from pitloom.extract._license_ungraded import ungraded_card
+from pitloom.extract._license_value_names import names_no_licence_value
 from pitloom.extract._model_licence_conflict import (
     allows_later_alone,
     differing_licences,
-    names_no_licence_value,
 )
 from pitloom.extract.card_licence import (
     CARD_LICENSE_LISTER,

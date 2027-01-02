@@ -48,7 +48,11 @@ _LIMITS_USE: Final = re.compile(
     r"\bnon[- ]?commercial(?:ly)?\b|\bno commercial\b|\bonly for\b|\bnot for\b"
     r"|\b(?:purposes?|use) only\b(?! (?:the|what)\b)"
     r"|\b(?:can|may|must|shall) ?not (?:be )?(?:cop(?:ied|y)|sell|share|sold|used?)\b"
-    r"|\bforbidden\b|\bprohibited\b|\bnever (?:to )?be\b",
+    r"|\bforbidden\b|\bprohibited\b|\bnever (?:to )?be\b"
+    r"|\bfor (?:\S{1,40} ){1,3}only\b|\bmust pay\b"
+    r"|\bno (?:fees?|sale)\b|\bre(?:sale|sell)\b"
+    r"|\bfree for (?:\S{1,40} ){1,2}(?:purposes?|use)\b"
+    r"|\bcommercial(?:ly)? use (?:is|must|needs?|requires?)\b",
     re.IGNORECASE,
 )
 

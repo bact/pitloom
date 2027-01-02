@@ -17,15 +17,10 @@ from collections.abc import Iterable, Mapping
 from types import MappingProxyType
 from typing import Any, Final
 
-from pitloom.core.license_text_ref import reading_key, text_ref
+from pitloom.core.license_text_ref import reading_key, same_words, text_ref
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license_root_files import Outcome, leaves_open, nearest_of
-from pitloom.extract._license_root_read import (
-    DECLARED_KEY,
-    RootRead,
-    same_words,
-    subject_of,
-)
+from pitloom.extract._license_root_read import DECLARED_KEY, RootRead, subject_of
 from pitloom.extract._license_statement import NEAR_MISS, NOTICE, SEVERAL_TEXTS, TIE
 from pitloom.extract._license_text_length import MATCH_CAPS, say_over_long
 from pitloom.logging_config import details_wanted

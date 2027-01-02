@@ -24,10 +24,7 @@ from typing import Final, NamedTuple
 from pitloom.core.claim import SourceRef
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license_classify import is_broken_expression, is_weak_licence
-from pitloom.extract._license_declared import (
-    names_another_licence,
-    tells_another_licence,
-)
+from pitloom.extract._license_declared import tells_another_licence
 from pitloom.extract._license_reading import is_expression_field, statement_of
 from pitloom.extract._license_relation import (
     DIFFERS,
@@ -49,6 +46,7 @@ from pitloom.extract._license_statement import (
     StatementSource,
     read_statement,
 )
+from pitloom.extract._license_value_beside import names_another_licence
 from pitloom.extract._license_words import names_licence_of, operands_of, plain_words
 
 __all__ = [
