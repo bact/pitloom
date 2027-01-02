@@ -42,7 +42,7 @@ bugs it fixed. User-facing documentation is in `docs/`
 | - | - | - |
 | 0.26.2 | Performance and resources; licence values that are misread | Next |
 | 0.26.3 | Reorganisation; the foundation for more metadata; one time limit for a whole run | After it |
-| 0.27.0 | Own readers for ONNX and fastText; Core ML and OpenVINO | After 0.26.3 |
+| 0.27.0 | Own readers for ONNX and fastText; Core ML and OpenVINO; perhaps [network access](network-access.md) | After 0.26.3 |
 | 1.0 | [G7 coverage, openness checks and a compatibility policy](#10) | No date |
 
 0.26.1 was released on 2027-01-01. The items of 0.26.1 to 0.27.0 (owner, 2026-12-29,
