@@ -166,7 +166,7 @@ _ALLOWED = {
     "core/claim/numbered_keys.py:_MAX_NUMBER_DIGITS": (
         "over it: the parser gives a problem"
     ),
-    "core/canonical_json.py:MAX_SAFE_INTEGER": _NOT_INPUT,
+    "core/rfc8785_text.py:MAX_SAFE_INTEGER": _NOT_INPUT,
     "extract/ai_model/coreml_package.py:_MAX_PARTS": (
         "over it: the path is refused, said by model-unreadable"
     ),

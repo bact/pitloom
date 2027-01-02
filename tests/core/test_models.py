@@ -196,10 +196,9 @@ def test_clear_doc_counters_clears_reservations() -> None:
     """_clear_doc_counters() also drops any reservation for that doc_uuid --
     a caller must reserve *after* clearing, never before (see build()).
 
-    Asserted through observable minting behaviour only (never by poking
-    the internal ``_RESERVED`` dict): if the reservation survived the
-    clear, this mint would skip ``#File-1`` and land on ``#File-2``
-    instead."""
+    Asserted through observable minting behaviour only (never by poking an
+    internal table): if the reservation survived the clear, this mint would
+    skip ``#File-1`` and land on ``#File-2`` instead."""
     doc_uuid = compute_doc_uuid("clearpkg", "1.0", [])
     _clear_doc_counters(doc_uuid)
     namespace = f"https://spdx.org/spdxdocs/clearpkg-{doc_uuid}"

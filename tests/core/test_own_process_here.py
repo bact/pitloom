@@ -27,6 +27,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from unittest import mock
 
 import pytest
 
@@ -42,6 +43,7 @@ from pitloom.core import (
 from pitloom.core._models_wheel import get_wheel_files
 from pitloom.core._models_wheel_types import take_discovery_failure
 from pitloom.core._own_process_records import log_levels, say_again
+from pitloom.core._package_on_first_use import run_packages_on_first_use
 from pitloom.core._project_code import ProjectCode
 from pitloom.core.clone_mark import reading_remote_clone, remote_clone_root
 from pitloom.core.discovery_limit import FileListNotReadError
@@ -329,6 +331,7 @@ def _asked(**argument: str) -> _own_process_child.Asked:
         surface="cli",
         levels=(logging.INFO, logging.INFO, True),
         seconds=600.0,
+        runs_project_code=True,
     )
 
 
@@ -357,14 +360,17 @@ def test_the_answer_is_alone_on_stdout(
         # pylint: disable-next=consider-using-with
         stdout: Any = open(1, "w", encoding="utf-8", closefd=False)  # noqa: SIM115
         monkeypatch.setattr(sys, "stdout", stdout if text else io.StringIO())
+        light = mock.Mock(spec=run_packages_on_first_use)
+        monkeypatch.setattr(_own_process_child, "run_packages_on_first_use", light)
         try:
             with warnings.catch_warnings():
                 # The file that a process at its limit writes to stays open.
                 warnings.simplefilter("ignore", ResourceWarning)
-                _own_process_child.main(_asked(x="said"))
+                _own_process_child.main(_asked(x="said"), light=text)
                 faulthandler.cancel_dump_traceback_later()
         finally:
             stdout.close()
+    assert light.call_count == int(text)
     out = (tmp_path / "out").read_bytes()
     assert out.startswith(_own_process_child.READY)
     found = json.loads(out[len(_own_process_child.READY) :])

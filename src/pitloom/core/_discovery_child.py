@@ -26,7 +26,7 @@ import sys
 from collections.abc import Callable, Mapping
 from contextlib import nullcontext
 from pathlib import Path
-from typing import Any, TypedDict, cast
+from typing import Any, Final, TypedDict, cast
 
 from pitloom.core._models_wheel_types import (
     IncludedFile,
@@ -39,6 +39,25 @@ from pitloom.core.discovery_limit import FileListNotReadError, file_list_limit
 from pitloom.core.unseen_payload import UnseenPayload, collecting
 
 __all__ = ["Asked", "Listed", "list_asked"]
+
+
+#: What a listing by a backend imports of Pitloom's only once it runs: imported
+#: before, as it runs with parts of the standard library replaced (what
+#: ``entry_points()`` finds), which an import must not meet.
+_IMPORTED_FIRST: Final[Mapping[str, tuple[str, ...]]] = {
+    "flit": (
+        "pitloom.extract.project._listed_file",
+        "pitloom.extract.python_parse",
+    ),
+    "poetry": ("pitloom.extract.stderr_capture",),
+    "setuptools": (
+        "pitloom.extract.project.setup_calls",
+        "pitloom.extract.project.setup_cfg_interpolation",
+        "pitloom.extract.project.setuptools",
+        "pitloom.extract.python_parse",
+        "pitloom.extract.stderr_capture",
+    ),
+}
 
 
 class Asked(TypedDict):
@@ -78,6 +97,8 @@ class Listed(TypedDict):
 
 def _lister(asked: Asked) -> Callable[[], list[IncludedFile] | None]:
     """The listing *asked* for, by the backend's own module."""
+    for name in _IMPORTED_FIRST.get(asked["backend"], ()):
+        importlib.import_module(name)
     module = importlib.import_module(f"pitloom.core._models_wheel_{asked['backend']}")
     project_dir, code = Path(asked["project_dir"]), ProjectCode(asked["code"])
     if asked["backend"] == "hatchling":

@@ -50,7 +50,7 @@ def _flit_files(project_dir: Path) -> list[IncludedFile]:
 
     # Imported here: pitloom.extract imports this package's modules.
     # pylint: disable-next=import-outside-toplevel
-    from pitloom.extract.project.flit import version_files_inside
+    from pitloom.extract.project._listed_file import version_files_inside
 
     # pylint: disable-next=import-outside-toplevel
     from pitloom.extract.python_parse import with_room_to_parse_files

@@ -25,7 +25,7 @@ import pytest
 
 from pitloom.core.path_confine import open_inside
 from pitloom.extract.project import (
-    _setup_cfg_directives,
+    _listed_file,
     read_project,
     resolve_project_with_lockfile,
 )
@@ -104,7 +104,7 @@ def _unreadable(
                 raise PermissionError(errno.EACCES, "Permission denied", str(written))
             return real(written, root)
 
-        monkeypatch.setattr(_setup_cfg_directives, "open_inside", denied)
+        monkeypatch.setattr(_listed_file, "open_inside", denied)
     with _stat_denied(bad, monkeypatch) if kind == "stat-denied" else nullcontext():
         yield
 
@@ -317,7 +317,7 @@ def test_a_version_file_is_read_only_inside_the_project_and_under_the_cap(
     """The ``file`` version directive follows the dynamic requirements reader's
     limits: outside the project (``..``, absolute, symlink) or over the cap,
     no version and one ``WARNING:`` naming the file as written."""
-    monkeypatch.setattr(_setup_cfg_directives, "MAX_LISTED_FILE_BYTES", 3)
+    monkeypatch.setattr(_listed_file, "MAX_LISTED_FILE_BYTES", 3)
     project = tmp_path / "p"
     (project / "s").mkdir(parents=True)
     (project / "VER").write_bytes(b"2.0")

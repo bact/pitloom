@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-17
-Last-Modified: 2026-12-03
+Last-Modified: 2026-12-30
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -79,9 +79,10 @@ A2" below).
 
 `pitloom.core.models.reserve_spdx_ids(doc_name, doc_uuid, spdx_ids)`
 parses each id against the document's own namespace and records its
-`(prefix, n)` in a `_RESERVED` map; `generate_spdx_id()` skips any
-reserved `n` instead of re-minting it. `_clear_doc_counters()` clears
-`_RESERVED` too, so a caller must reserve *after* clearing, never
+`(prefix, n)` with the document's numbers (`_Numbers.reserved`);
+`generate_spdx_id()` skips any reserved `n` instead of re-minting it.
+`_clear_doc_counters()` begins the document anew in the calling thread,
+with none reserved, so a caller must reserve *after* clearing, never
 before. `document.py build()` reserves the union of all its
 resolvers' hits via one `reserve_spdx_ids()` call, then passes the
 resolved dicts/lists down instead of the registry itself:
@@ -109,8 +110,8 @@ collision, breaking output byte-stability.
 registry beyond its caller-pre-resolved `ai_AIPackage` id, so no
 reservation call applies there. `pitloom.loom` (`_loom_active_run.py`)
 resolves a registry too, but each `Run` mints under a fresh `uuid4()`
-`doc_uuid` that is never revisited, so its own `_ID_COUNTERS`/
-`_RESERVED` can never collide with a prior run's -- reservation would
+`doc_uuid` that is never revisited, so its own numbers (in
+`_SHARED`, one table for all its threads) can never collide with a prior run's -- reservation would
 be a structural no-op there, so it was left alone; only its
 name-only-entities check uses `IdRegistry.has_entity_named()`.
 

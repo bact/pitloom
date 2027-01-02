@@ -254,7 +254,7 @@ def escape_display_controls_in_json(text: str) -> str:
     try:
         data = json.loads(text, parse_int=json_int)
         shown = _escape_strings(data)
-        if shown == data:
+        if shown is data or shown == data:  # NaN is not equal to itself.
             return text
         return canonical_json(escape_lone_surrogates_in(shown)[0])
     except (ValueError, RecursionError) as exc:
