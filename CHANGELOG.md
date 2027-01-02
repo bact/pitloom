@@ -1295,24 +1295,6 @@ and this project adheres to
 [#1118]: https://github.com/bact/pitloom/pull/1118
 [#1119]: https://github.com/bact/pitloom/pull/1119
 [#0000]: https://github.com/bact/pitloom/pull/0000
-[#1067]: https://github.com/bact/pitloom/pull/1067
-[#1058]: https://github.com/bact/pitloom/pull/1058
-[#1063]: https://github.com/bact/pitloom/pull/1063
-[#1053]: https://github.com/bact/pitloom/pull/1053
-[#1054]: https://github.com/bact/pitloom/pull/1054
-[#1055]: https://github.com/bact/pitloom/pull/1055
-[#1056]: https://github.com/bact/pitloom/pull/1056
-[#1057]: https://github.com/bact/pitloom/pull/1057
-[#1015]: https://github.com/bact/pitloom/pull/1015
-[#1014]: https://github.com/bact/pitloom/pull/1014
-[#1029]: https://github.com/bact/pitloom/pull/1029
-[#1017]: https://github.com/bact/pitloom/pull/1017
-[#1036]: https://github.com/bact/pitloom/pull/1036
-[#1021]: https://github.com/bact/pitloom/pull/1021
-[#1024]: https://github.com/bact/pitloom/pull/1024
-[#1025]: https://github.com/bact/pitloom/pull/1025
-[#1026]: https://github.com/bact/pitloom/pull/1026
-[#1030]: https://github.com/bact/pitloom/pull/1030
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
