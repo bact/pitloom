@@ -149,9 +149,9 @@ def _ai_model_identity(
 
     Clears the resolved ``doc_uuid``'s id counters immediately before
     minting ``ai_package_spdx_id`` (skipped when ``entity_spdx_id`` makes
-    that unnecessary) -- ``generate_spdx_id``'s per-prefix counters are a
-    process-wide side effect, so without this, a second call for the same
-    model/project in the same process (e.g. an ``enrich_model()`` call
+    that unnecessary) -- ``generate_spdx_id``'s per-prefix counters stay in
+    the thread between calls, so without this, a second call for the same
+    model/project in the same thread (e.g. an ``enrich_model()`` call
     followed by a ``generate_model_sbom()`` call, or simply two
     ``enrich_model()`` calls in a row) would silently mint a *different*,
     stale-incremented id instead of the deterministic first one. Callers

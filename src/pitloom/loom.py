@@ -20,7 +20,7 @@ from pitloom._loom_args import check_sdk_arguments
 from pitloom.core.config import PitloomConfig
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.credential_policy import CredentialPolicy
-from pitloom.core.models import _clear_doc_counters
+from pitloom.core.models import _forget_shared_counters
 from pitloom.id_registry import IdRegistry
 
 # Global state holding the active run
@@ -186,10 +186,9 @@ class Run(contextlib.ContextDecorator):
                 current.finalize()
         finally:
             # The doc_uuid is a fresh uuid4 no later run reuses, so nothing
-            # else would clear its _ID_COUNTERS entries (unlike a deterministic
-            # doc_uuid's build() call): clear on every path.
+            # else would drop its id counters: do so on every path.
             if current is not None:
-                _clear_doc_counters(current.doc_uuid)
+                _forget_shared_counters(current.doc_uuid)
             _active_run = self._outer_runs.pop() if self._outer_runs else None
 
 
