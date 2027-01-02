@@ -80,6 +80,8 @@ and this project adheres to
   its description; headers over the cap are said ([#1112])
 - A masked value of a Package URL, or one that holds another URL, is masked to its
   end in every message ([#1115])
+- A URL with a credential in the copyright notices of a file or a package is told of,
+  or refused with `--refuse-url-credentials`, as in any other field ([#0000])
 
 ## [0.26.1] - 2027-01-01
 
