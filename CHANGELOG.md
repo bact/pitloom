@@ -91,8 +91,6 @@ and this project adheres to
 - The metadata of an installed package, also in a ZIP archive, and that of a project's
   own `.egg-info` or `.dist-info` is read up to the end of its headers, not its
   description; headers over the cap are said ([#1112], [#1116])
-- The metadata of an installed package is read up to the end of its headers, not
-  its description; headers over the cap are said ([#1112])
 - A merge keeps the line of a source outcome whole when its note holds a semicolon
   ([#1124])
 - Hatchling projects: the `[version]` table of `hatch.toml` counts. With no `path`, a
