@@ -19,15 +19,24 @@ from collections.abc import Callable, Iterable, Sequence
 from typing import Any, Final, NamedTuple
 
 from pitloom.core.lfs_pointer import is_pointer_text, say_license_pointer
-from pitloom.core.license_text_ref import is_plain_text, reading_key, text_ref
+from pitloom.core.license_text_ref import (
+    is_plain_text,
+    reading_key,
+    same_words,
+    text_ref,
+)
 from pitloom.core.stated_licence import LicenceFilesTried, StatedLicence
 from pitloom.extract._license_classify import is_weak_licence
 from pitloom.extract._license_detect import member_file
 from pitloom.extract._license_file_name import (
     holds_the_licence,
-    is_licence_file_name,
 )
-from pitloom.extract._license_notice import without_copyright_lines
+from pitloom.extract._license_named_in_text import names_one_of_licences
+from pitloom.extract._license_own_words import (
+    is_in_own_words,
+    is_own_text,
+    say_own_words,
+)
 from pitloom.extract._license_relation import holds_licence
 from pitloom.extract._license_root_read import (
     DECLARED_KEY,
@@ -35,7 +44,6 @@ from pitloom.extract._license_root_read import (
     RootRead,
     agrees_by_texts,
     read_alone,
-    same_words,
     subject_of,
 )
 from pitloom.extract._license_statement import (
@@ -54,7 +62,6 @@ from pitloom.logging_config import details_wanted
 from pitloom.messages import emit, say_summary
 from pitloom.messages.licences import (
     LICENSE_CUSTOM_TEXT,
-    LICENSE_CUSTOM_TEXT_BLOCKS_LINE,
     LICENSE_CUSTOM_TEXT_CONCLUDED_LINE,
     LICENSE_CUSTOM_TEXT_LINE,
     LICENSE_FILE_AS_ANOTHER,
@@ -87,7 +94,6 @@ __all__ = [
     "NOTHING_HELD",
     "Outcome",
     "custom_texts",
-    "is_own_text",
     "leaves_open",
     "nearest_of",
     "outcome_of",
@@ -176,32 +182,23 @@ def with_blocking(
     them none. With no licence *stated* beside them, each is, one whose words
     are too few to match (``Released under the MIT license.``) too, and none
     would be concluded without them (:attr:`Outcome.without_them`)."""
-    unread = tuple(filter(_is_unclear, stated))
     if not any(map(_states_a_licence, stated)):
         return given._replace(
-            blocking=tuple(r for r in stated if r in unread or _names_one(r))
+            blocking=tuple(r for r in stated if _is_unclear(r) or _names_one(r))
         )
+    unread = tuple(r for r in stated if _is_unclear(r) or is_in_own_words(r))
     rest = [r for r in stated if r not in unread]
     without = conclude(rest) if unread else None
     if without is None:
         return given
     blocking = tuple(r for r in unread if conclude([*rest, r]) is None)
+    others = [r for r in unread if r not in blocking]
+    if others and conclude([*rest, *others]) is None:
+        # each of them would leave it alone, and together they do not
+        blocking = unread
     # as stated (``GPL-2.0``), whichever variant would be concluded
     beside = given.stated[0] if len(set(given.stated)) == 1 else without.value
     return given._replace(blocking=blocking, without_them=beside)
-
-
-def is_own_text(read: RootRead) -> bool:
-    """Whether *read* is a licence in words of its own: a file named as a
-    licence file, of plain text, matching no known licence, and more than
-    copyright lines."""
-    return (
-        is_licence_file(read)
-        and read.statement.outcome == NO_MATCH
-        and is_licence_file_name(str(read.statement.path))
-        and is_plain_text(read.text)
-        and bool(without_copyright_lines(read.text).strip())
-    )
 
 
 def custom_texts(
@@ -321,8 +318,11 @@ def _say_no_licence(read: RootRead, given: Outcome, once: str) -> None:
         emit(log, LICENSE_UNREADABLE, logging.WARNING, once=once, file=file)
     elif not is_plain_text(read.text):
         say_summary(log, LICENSE_FILE_NOT_TEXT, once=once, file=file)
-    elif names_a_licence(read.text) and (
-        given.concluded is not None or read.package is not None
+    elif beside is not None:
+        say_own_words(file, once, beside, is_open=leaves_open(read, given))
+    elif _names_what_is_concluded(read.text, given) or (
+        names_a_licence(read.text)
+        and (given.concluded is not None or read.package is not None)
     ):
         # of a dependency, another source may be asked yet
         once += "|names"
@@ -330,18 +330,16 @@ def _say_no_licence(read: RootRead, given: Outcome, once: str) -> None:
     elif names_a_licence(read.text):
         once += "|names, open"
         say_summary(log, LICENSE_FILE_NAMES_LICENSES_OPEN, once=once, file=file)
-    elif beside is not None:
-        emit(
-            log,
-            LICENSE_CUSTOM_TEXT,
-            logging.INFO,
-            line=LICENSE_CUSTOM_TEXT_BLOCKS_LINE,
-            once=f"{once}|{beside}",
-            file=file,
-            expression=beside,
-        )
     else:
         say_summary(log, LICENSE_FILE_NO_LICENSE, once=once, file=file)
+
+
+def _names_what_is_concluded(text: str, given: Outcome) -> bool:
+    """Whether *text*, in words of its own, names the licence concluded, in any of
+    the spellings that keep it so (``CC BY-SA 4.0``, ``AGPLv3``)."""
+    return given.concluded is not None and names_one_of_licences(
+        text, [given.concluded]
+    )
 
 
 def leaves_open(read: RootRead, given: Outcome) -> bool:

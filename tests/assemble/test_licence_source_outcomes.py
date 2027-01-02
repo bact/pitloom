@@ -56,7 +56,6 @@ _GRANT = (
     b"you may not use this file except in compliance with the License.\n"
     b"You may obtain a copy of the License at the usual place.\n"
 )
-#: The Apache 2.0 notice, a part of the file only.
 _NOTICE = (
     b'Licensed under the Apache License, Version 2.0 (the "License");\n'
     b"you may not use this file except in compliance with the License.\n"
@@ -76,6 +75,7 @@ _NEAR = b" ".join(
     for n, word in enumerate(MIT_TEXT.split(b" "))
 )
 _PDF = b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n" + bytes(range(256)) * 4
+_NAMES_NONE = "names-no-license"
 _READ = "Kind: package-file | Outcome: inconclusive | Reason: "
 _MIT = Sources('license = {text = "MIT"}\n', "License: MIT\n")
 
@@ -113,24 +113,23 @@ _CASES = {
     "no-match": _Case(
         _OWN,
         f"{_READ}no-match | Reason-Class: inconclusive",
-        "licence file names no licence",
+        "no known licence's text",
     ),
-    # it names two and is the text of none
+    # it names the one stated and is the text of none
     "no-match-short": _Case(
-        b"Terms\n\nLicensed under either of Apache-2.0 or MIT, at your option.\n"
-        b"\nEach file says which.\n",
+        b"Terms\n\nLicensed under the MIT license.\n\nEach file says which.\n",
         f"{_READ}no-match | Reason-Class: inconclusive",
         "names licences",
     ),
     "names-no-license": _Case(
         b"See the web site.\n",
         f"{_READ}names-no-license | Reason-Class: inconclusive",
-        "licence file names no licence",
+        "no known licence's text",
     ),
     "a-value": _Case(
         b"Dual\n",
         f"{_READ}names-no-license | Reason-Class: inconclusive",
-        "licence file names no licence",
+        "no known licence's text; none read from it, and none concluded",
     ),
     "a-placeholder": _Case(
         b"UNKNOWN\n",
@@ -181,9 +180,9 @@ def test_a_file_of_the_project_that_gave_no_claim(
     assert said(graph).declared == ["MIT"]
 
 
-#: The files read that leave the licence open beside ``MIT``; the others read
-#: agree with it or name none, and stop nothing.
-_BLOCKING = {"partial-notice", "near-miss", "tie-unbroken"}
+#: The files read that leave the licence open beside ``MIT``; the others do not.
+_BLOCKING = {"partial-notice", "near-miss", "tie-unbroken", "no-match", _NAMES_NONE}
+_BLOCKING |= {"a-value"}
 
 
 @pytest.mark.parametrize("case", _CASES)

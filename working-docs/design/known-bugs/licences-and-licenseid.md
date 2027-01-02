@@ -209,10 +209,8 @@ entries are in
 - [ ] **A licence text with a term added is read as the licence (S, upstream).**
   A changed word is a near miss (#1016), also in a file of several texts and
   after an offer. Left: a term added before or after the text (MIT, then a
-  no-commercial-use sentence; the Commons Clause: named clauses wait for LicenseID, its
-  roadmap item 99, no date); an offered text
-  cut short, which LicenseID does not locate; a Hub model's licence files (slice
-  7.2g). Measured, no general rule:
+  no-commercial-use sentence); an offered text cut short, which LicenseID does not
+  locate; a Hub model's licence files (slice 7.2g). Measured, no general rule:
   [licence-text-added-words.md](../licence-text-added-words.md). *Found 2026-12-28, message review.*
 - [ ] **An exception beside a GNU licence is not in the licence read (S-M).**
   `offlineimap` 8.0.3 (folder and sdist) is concluded `GPL-2.0-or-later`, without
@@ -267,30 +265,92 @@ entries are in
 - [ ] **A model's `MIT and Apache 2.0` beside both files is said to differ from the
   Apache one (low).** None is concluded, as for any two files that differ; the
   `WARNING:` names one file. *Found 2026-12-31, review.*
-- [ ] **A project's `MIT non-commercial` beside an MIT file is concluded `MIT` (S,
-  0.26.2).**
-  The value names no SPDX licence and is passed over, with an `INFO:`, so its other
-  words are lost, in any script (so in `Proprietary, see https://acme.com/LICENSE`,
-  as the text of `license`). A model's differs. *Found 2026-12-31.*
-- [ ] **A Creative Commons licence named without its version, or in words, beside
-  the text of another is passed over (S, 0.26.2).** `CC BY`, `CC BY-SA` or
-  `Creative Commons Attribution 4.0` beside the text of CC-BY-NC-4.0,
-  CC-BY-4.0 or CC-BY-SA-4.0: the file's licence is declared and concluded, with
-  an `INFO:` (`metadata-no-effect/no-license-named`) and no `WARNING:`. So for
-  the licence a model file states. `CC BY 4.0`, `CC-BY-4.0`, and `CC-BY` beside
-  the MIT text, are said to differ, and none is concluded.
-  *Found 2027-01-01, run for a project and a model folder.*
-- [ ] **Some ways to say "or later" of a GNU licence are not read (S, 0.26.2).** None
-  is concluded for `v3 plus`, `gplv3-plus`, `or posterior`, `v3 (GPLv3) or later`,
-  `(GPLv3+)`, `GPL, v. 3 or later` or `GNU/GPL v3 or later` beside the text; nor for
-  words on something else (`GNU GPL v3 for the newer files`). `not GPL v3` beside the
-  text is concluded `GPL-3.0-only`: only a "not" with "or later" is read. *Found 2026-12-31.*
+- [ ] **A value that names another licence, not listed, is passed over (S).** `Acme
+  License` or `Proprietary, see https://acme.com/LICENSE` as the `license` of a project,
+  beside an MIT file: `MIT` is concluded, with an `INFO:`. A model's differs. *Found 2026-12-31.*
+- [ ] **`MIT License` and a copyright line, or `See the LICENSE file` over two lines, as the
+  `license` text beside an MIT file differs in an sdist or a wheel (low).** None concluded there; a project directory
+  concludes `MIT`. *Found 2027-01-01, review.*
+- [ ] **A file of just the texts that the metadata states can be a near miss (S).**
+  simplejson 4.3.0 (`MIT OR AFL-2.1`): both texts are whole, but the file is called
+  closest to AFL-2.0 (repaired in LicenseID, not yet released). cchardet 2.5.0 (MPL-1.1, GPL, LGPL): a row of list numbers that the
+  MPL text lacks (`3 2 3 3 3 4 and`) counts as words. None concluded, in a wheel or with
+  `--read-dependency-license-files`. Repair before that option is on by default.
+  *Found 2027-01-01.*
+- [ ] **The Commons Clause in the `license` text alone has no line (low).** With no file and
+  no classifier the text is declared as a custom licence and none is concluded, on every
+  route, unsaid; the same text in a `LICENSE` file has an `INFO:`. *Found 2027-01-01, review.*
+- [ ] **A listed `LICENSE.html` is read in a wheel only (low).** In a project, an sdist or a
+  model folder `.html` is no suffix of a licence file, and no line says that the file
+  that `license-files` names was passed over. *Found 2027-01-01, review.*
+- [ ] **A listed `COMMONS-CLAUSE.txt` beside an MIT `LICENSE` is not read in a project or
+  an sdist (low).** `license-files` names it; only a wheel leaves the licence open, by its
+  `License-File`. The name is not a licence file's. *Found 2027-01-01, review.*
+- [ ] **Of two licence files whose names differ only in case only the first is read,
+  and nothing says so (low).** `LICENSE` and `license` in an archive or on a
+  case-sensitive file system. *Found 2026-12-31, review.*
+- [ ] **A limit in another language than English is not seen in Latin letters (low).**
+  `Licence MIT, usage commercial interdit.` as the `LICENSE` beside a stated `MIT` keeps
+  the conclusion; one in Chinese does not. And `free for personal use and commercial
+  use` is taken to restrict. *Found 2026-12-31, review.*
+- [ ] **A few harmless files and values leave no conclusion (low).** A file of one
+  copyright line whose holder is in small letters or that has a URL with a path; the
+  values `Copyright 2020 Acme, MIT`, `Unlicense (Public Domain)`, `BSD-style`, `MIT (2020)`,
+  `MIT, Ann Example`, `MIT, free for commercial use`, `Permissive (MIT)`, `BSD-like`, `MIT License v1` and
+  `Apache Public License 2.0`; a file `The BSD License applies.`; an LGPL 2.1 notice beside
+  the classifier `LGPLv2`, as there is none for 2.1. None in 2,844 values stated on PyPI.
+  *Found 2026-12-31, review.*
+- [ ] **A file that names the licence stated, of a part or a time, keeps the conclusion
+  (S).** `Most is GPL, parts are Apache` beside a GPL (one word, not in capitals, with no
+  `license` after it, is not read as a name); `Previously MIT licensed`, `Everything but the logo is MIT` and `Modified MIT
+  License` beside `MIT`; `MIT, free for
+  non-profit use`; `Apache-2.0 WITH LLVM-exception. Ask.` beside `Apache-2.0`.
+  So does `Developed at MIT. Contact the author for the terms.` (the institute).
+  A variant too: `MIT Festival Variant` beside `MIT`, `Creative Commons Attribution
+  3.0 Austria` beside `CC-BY-3.0`. Lost though named: `(c) 2019, Ann. BSD-licensed.`;
+  `governed by a BSD-style license`; the notice of `LPPL-1.3c` (`or any later version`);
+  a value `MIT, no warranty` or `MIT License 2020`; GFDL names with `no invariants`.
+  Kept too: `Apache 2.0 (modified)`; `GPL v2, v3` beside GPL-2.0; `version 2, or any later
+  version, of the GNU ...`; `the BSD license (four clauses)`; `part is under the Acme
+  License` (no listed name). Lost too: `steht unter der MIT-Lizenz`, a file `Public
+  domain` beside `Unlicense`, a MulanPSL text in Chinese, and the `DISCLAIMER` that an
+  Apache incubator project lists as a `License-File`. In conflict though the same: the
+  values `MIT (Massachusetts Institute of Technology)` and `Copyright (c) 2020 Ann. MIT
+  License.` beside an MIT file. *Found 2026-12-31, review.*
+- [ ] **Five rarer forms of a file in its own words (low).** Lost though harmless:
+  `CC-BY-NC 4.0 ... may be used for non-commercial purposes` beside that licence, and
+  the value `CC-BY-NC 4.0 (non-commercial)`. Kept though not named: `not associated
+  with MIT License`, `Creative Commons License` alone beside `CC-BY-4.0`. `Free for
+  non-commercial use` as a value beside an MIT file is passed over in a project, and
+  differs for a model. *Found 2027-01-01, review.*
+- [ ] **Harmless words beside the licence stated that leave none concluded (low).** An
+  Apache notice for `these files` or `any part of this project`, or `in compliance with
+  the terms of the License`; `the OSI-approved BSD 3-Clause License`; `No additional
+  restrictions.`; a `COPYING` that names the licence of test files (testresources). In
+  conflict: the values `MIT License (c) Ann Example`, `3-clause (aka 'new') BSD license`,
+  `MIT Public License`, `AWS Apache 2.0`, `BSD-derived (http://...)` (colander),
+  `OpenSource, BSD-style` (opentype-sanitizer). Three of 8,989 wheels. And `a personal
+  finance application` in the head of a GPL notice, `free for commercial and
+  non-commercial use` after an MIT line, CC0's waiver sentence alone, a `COPYRIGHT` that
+  ends `See AUTHORS.` beside the MIT text. *Found 2027-01-02, review.*
+- [ ] **A listed `LICENSE.docs` leaves the licence open in a wheel only (low).** It names
+  CC-BY-4.0 beside an MIT `LICENSE`; a project or an sdist does not read it, for its
+  suffix. *Found 2027-01-02, review.*
+- [ ] **Limits in other words than those of the list are not seen (low).** Beside `MIT`:
+  `Commercial customers need a paid license`, `For commercial use, contact ...`, `trial
+  version, 30 days`, `The weights are for research`. An `SPDX-License-Identifier: MIT` tag
+  decides, whatever follows it. None in 11,000 wheels. Nor is `Not for commercial use.`
+  in a short file that is not UTF-8 or holds a control character (Ctrl-Z), nor with a
+  zero-width space in a word, in full-width letters or hyphenated over a line end.
+  *Found 2027-01-02, review.*
+- [ ] **"Or later" said of something else leaves a GNU licence open (low).** `GNU GPL v3
+  for the newer files` beside the text: none concluded. *Found 2026-12-31.*
 - [ ] **A model's licence name with a word for "licence" or "see" in another script
   is said to differ (low).** `MIT` and the Chinese for "licence" or "(see LICENSE)",
   beside an MIT file: both declared, none concluded, a false `WARNING:`.
   *Found 2026-12-31, review.*
-- [ ] **Some names of a model's licence are said to differ from its own file (low).**
-  `ASLv2` and `three-clause BSD` beside the licence's text: none concluded.
+- [ ] **A name of a licence that is not known is said to differ from its own file
+  (low).** `ASLv2` beside the licence's text: none concluded.
   *Found 2026-12-31, review.*
 - [ ] **With no LicenseID database a model's `MIT 2.0` is taken for `MIT` (low).** So
   is `BSD 2` for `BSD-3-Clause`: the versions are not compared.
@@ -330,8 +390,10 @@ entries are in
   there, not a phrase. In the line that says what the program does a phrase does
   (`only for Linux`, `for non-commercial organisations`), and a
   limit in other words is not seen (`commercial use requires a paid licence`, `do not
-  resell`, `version 2 only if you are a student`). A holder whose name starts with such
-  a word (`Cost Plus Inc`) is a near miss. None in 9,443 real texts. *Found 2026-12-31, review.*
+  resell`, `version 2 only if you are a student`, `No redistribution.`, `Solely for
+  research.`, `Purchase required.`, `Subject to the Acme EULA.`). A holder whose name starts with such
+  a word (`Cost Plus Inc`) is a near miss, and so is `There is NO WARRANTY, to the
+  extent permitted by law.` None in 9,443 real texts. *Found 2026-12-31, review.*
 - [ ] **In an HTML licence file, a holder's name with a word of limit or use is a near
   miss (low).** LicenseID gives no places there, so `Acme Commercial Software Ltd` or
   `Browser Use` is not told as a name. Only what is added in a part that may be left out

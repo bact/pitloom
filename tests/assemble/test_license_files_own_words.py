@@ -66,6 +66,7 @@ _READ = "licence file read as {}"
 _NONE = "licence file names no licence; none read from it"
 _NAMES = "licence file names licences but holds the text of none; none read from it"
 _OPEN = "no known licence's text; none read from it, and none concluded beside {}"
+_BLOCKS = _OPEN.format("MIT")
 _DECLARED = f"no known licence's text; declared as {_REF}"
 _CUSTOM = f"{_DECLARED}, none concluded"
 _NOT_TEXT = (
@@ -120,13 +121,16 @@ def _lines(caplog: pytest.LogCaptureFixture) -> dict[str, str]:
                 "LICENSE-APACHE": _READ.format("Apache-2.0"),
             },
         ),
-        # a stated licence is not left open by a file it does not name
+        # it may be further terms of the licence stated
         (
             _text("Apache-2.0"),
             {"LICENSE": _OWN, "LICENSE-APACHE": APACHE_TEXT},
             ["Apache-2.0"],
-            ["Apache-2.0"],
-            {"LICENSE": _NONE, "LICENSE-APACHE": _READ.format("Apache-2.0")},
+            [],
+            {
+                "LICENSE": _OPEN.format("Apache-2.0"),
+                "LICENSE-APACHE": _READ.format("Apache-2.0"),
+            },
         ),
         (
             ("", ""),
@@ -182,6 +186,28 @@ def test_own_words_beside_other_files(
         found = said(ROUTES[route](tmp_path, Sources(*stated, files)))
     assert (found.declared, found.concluded) == (declared, concluded)
     assert _lines(caplog) == lines
+
+
+@pytest.mark.parametrize(
+    ("stated", "text", "line"),
+    [
+        ("AGPL-3.0-only", b"Released under the AGPLv3.\n", _NAMES),
+        ("CC-BY-SA-4.0", b"Under CC BY-SA 4.0. Ask Ann.\n", _NAMES),
+        ("MIT", b"Copyright (c) 2020 Ann Example\n", _NONE),
+    ],
+)
+def test_the_line_of_a_file_that_names_the_licence_concluded(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    stated: str,
+    text: bytes,
+    line: str,
+) -> None:
+    sources = Sources(f'license = "{stated}"\n', "", {"LICENSE": text})
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        found = said(ROUTES["directory"](tmp_path, sources))
+    assert found.concluded == [stated]
+    assert _lines(caplog) == {"LICENSE": line}
 
 
 @pytest.mark.parametrize("route", ["directory", "hook", "sdist"])
@@ -295,7 +321,7 @@ def test_each_project_has_the_line_of_its_own_outcome(
             ROUTES["directory"](tmp_path / str(number), sources)
     messages = [r.getMessage() for r in caplog.records]
     of_file = [m for m in messages if m.startswith("FILE=LICENSE: ")]
-    assert of_file == [f"FILE=LICENSE: {_CUSTOM}", f"FILE=LICENSE: {_NONE}"]
+    assert of_file == [f"FILE=LICENSE: {_CUSTOM}", f"FILE=LICENSE: {_BLOCKS}"]
 
 
 def _licences(
@@ -400,12 +426,12 @@ def test_the_file_an_sdist_names_is_read_from_it(
 def test_a_named_file_in_its_own_words_beside_a_classifier(
     tmp_path: Path, route: str, file: str
 ) -> None:
-    """The licence that the metadata names itself is taken, the file's text
-    not declared beside it."""
+    """The licence that the metadata names itself is declared, the file's text
+    not beside it; none is concluded, as it may be further terms."""
     trove = 'classifiers = ["License :: OSI Approved :: MIT License"]\n'
     table = _table(file) + trove
     found = said(ROUTES[route](tmp_path, Sources(table, "", {file: _OWN})))
-    assert found == Said(["MIT"], ["MIT"], "sole-statement", [])
+    assert found == Said(["MIT"], [], None, [])
 
 
 def test_a_named_file_of_a_placeholder_gives_way(tmp_path: Path) -> None:

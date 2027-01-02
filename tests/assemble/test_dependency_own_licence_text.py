@@ -42,6 +42,8 @@ _FILE = "FILE=loomdep-1.0.dist-info/licenses/LICENSE: "
 _CUSTOM = f"no known licence's text; declared as {text_ref(_OWN_TEXT)}, none concluded"
 _NONE = "licence file names no licence; none read from it"
 _OPEN = ", so Pitloom concludes no licence"
+_OPEN_MIT = Said(["MIT"], [], None, [])
+_BLOCKS = "no known licence's text; none read from it, and none concluded beside MIT"
 _MIT = Said(["MIT"], ["MIT"], "sole-statement", [])
 _OWN_ONLY = Said([_OWN_TEXT], [], None, [])
 
@@ -71,7 +73,7 @@ def _dependency(
 @pytest.mark.parametrize(
     ("info", "expected", "line"),
     [
-        ({"license_expression": "MIT"}, _MIT, _NONE),
+        ({"license_expression": "MIT"}, _OPEN_MIT, _BLOCKS),
         (
             {"classifiers": ["License :: OSI Approved :: BSD License"]},
             Said(["BSD License"], [], None, []),
@@ -83,8 +85,8 @@ def _dependency(
                 "license": "Dual",
                 "classifiers": ["License :: OSI Approved :: MIT License"],
             },
-            _MIT,
-            _NONE,
+            _OPEN_MIT,
+            _BLOCKS,
         ),
         ({"license": "Dual"}, _OWN_ONLY, _CUSTOM),
         ({"license": "UNKNOWN"}, _OWN_ONLY, _CUSTOM),
@@ -159,7 +161,7 @@ def test_a_line_does_not_say_none_is_concluded_before_pypi_is_asked(
     files = {"licenses/COPYING": names, **({"licenses/LICENSE": _OWN} if own else {})}
     with caplog.at_level(logging.INFO, logger="pitloom"), detail_lines(True):
         found = _dependency(tmp_path, "", files, {"license_expression": "MIT"})
-    assert found == _MIT
+    assert found == (_OPEN_MIT if own else _MIT)
     assert [m for m in caplog.messages if "COPYING" in m] == [
         "FILE=loomdep-1.0.dist-info/licenses/COPYING: licence file names licences "
         "but holds the text of none; none read from it"
@@ -216,11 +218,15 @@ def test_a_value_that_tells_of_a_licence_keeps_pypi_out(
             {"licenses/LICENSE": _OWN, "licenses/FONT-LICENSE.txt": MIT_TEXT},
             Said([_OWN_TEXT, "MIT"], [], None, [[_OWN_TEXT, "MIT"]]),
         ),
-        (_HEADER, {"licenses/LICENSE": MIT_TEXT}, _MIT),
+        (
+            _HEADER,
+            {"licenses/LICENSE": MIT_TEXT},
+            Said([_OWN_TEXT, "MIT"], [], None, [[_OWN_TEXT, "MIT"]]),
+        ),
         (
             "License: Dual\n",
             {"licenses/LICENSE": b"Dual\n", "licenses/LICENSE-MIT": MIT_TEXT},
-            _MIT,
+            _OPEN_MIT,
         ),
         # a listed file is the package's own terms by its name only
         ("", {"licenses/TERMS.txt": _OWN}, Said([], [], None, [])),

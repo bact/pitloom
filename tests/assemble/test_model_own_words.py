@@ -178,7 +178,7 @@ _LONG = _OWN.decode().strip()
             ["Apache-2.0"],
             None,
         ),
-        ("MIT", b"GPL", ["MIT"], [], _BLOCKED),
+        ("MIT", b"GPL", ["GPL", "MIT"], [], _DIFFERS),
         # its name and more, in another script
         ("MIT", _MORE.encode(), ["MIT"], [], _BLOCKED),
         (_MORE, MIT_TEXT, ["MIT", _MORE], [], _DIFFERS),

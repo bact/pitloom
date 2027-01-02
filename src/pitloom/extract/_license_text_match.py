@@ -36,6 +36,7 @@ from licenseid import DatabaseNotReadyError, Detection, LicenseDetector
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.license_text_ref import reading_key
 from pitloom.extract._license_classify import classify_license
+from pitloom.extract._license_commons_clause import matches_but_clause
 from pitloom.extract._license_rules import (
     SINGLE_TEXT,
     STATED_AGREES,
@@ -354,7 +355,7 @@ def _beside_held(
     List texts it finds whole there (*held*) left out: the licence
     whose notice stands beside them, if any."""
     with relay_licenseid_warnings(guesses=False):
-        return detector.detect(text, exclude=sorted(held))
+        return matches_but_clause(detector, text, exclude=sorted(held))
 
 
 def _several_licences(
@@ -448,7 +449,7 @@ def read_license_text(
 
     def read(detector: LicenseDetector) -> LicenseTextReading:
         with relay_licenseid_warnings(guesses=False) as guesses:
-            results = detector.detect(text)
+            results = matches_but_clause(detector, text)
         several = _several_licences(detector, text, results, threshold)
         if several:
             return LicenseTextReading(None, several=several)

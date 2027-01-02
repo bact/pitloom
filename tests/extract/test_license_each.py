@@ -22,10 +22,7 @@ from itertools import combinations
 import pytest
 
 from pitloom.extract import _license_each, _license_words
-from pitloom.extract._license_declared import (
-    DeclaredLicences,
-    names_another_licence,
-)
+from pitloom.extract._license_declared import DeclaredLicences
 from pitloom.extract._license_each import EachLicence
 from pitloom.extract._license_relation import DIFFERS, names_no_licence, relate
 from pitloom.extract._license_statement import (
@@ -33,6 +30,7 @@ from pitloom.extract._license_statement import (
     LicenseStatement,
     read_statement,
 )
+from pitloom.extract._license_value_beside import names_another_licence
 from tests.extract._license_counts import counted
 from tests.extract.license_statement_rows import MANIFEST
 
@@ -176,7 +174,7 @@ def test_with_no_database_no_value_names_another(
 def test_of_many_the_last_one_is_told_too() -> None:
     """In a list too long for one word of bits, and at its ends."""
     many = [f"GPL-2.0-only WITH AdditionRef-e{i}" for i in range(70)]
-    value = _value("GPL version 3 for foo")
+    value = _value("GPL version 3, see the website")
     each = EachLicence(map(_value, many))
     # the second answer is of the places kept from the first
     for _ in range(2):
@@ -184,6 +182,10 @@ def test_of_many_the_last_one_is_told_too() -> None:
     assert EachLicence(map(_value, many)).is_none_of(value)
     assert not EachLicence(map(_value, [*many, "GPL-3.0-only"])).is_none_of(value)
     assert not EachLicence(map(_value, ["GPL-3.0-only", *many])).is_none_of(value)
+    # a few that are left are asked for the words beside the name too
+    for few, more in ((16, True), (17, False)):
+        each = EachLicence(map(_value, many[:few]))
+        assert each.is_none_of(_value("GPL version 2 for foo")) is more
 
 
 @pytest.mark.parametrize("database", [True, False], ids=["database", "none"])

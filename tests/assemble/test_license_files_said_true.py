@@ -73,6 +73,7 @@ _NEAR_MIT = (
     "closest to MIT, whose whole text was not found in it; no licence read from it"
 )
 _SEVERAL = "holds several licences (Apache-2.0, MIT); none concluded from it"
+_UNKNOWN = "no known licence's text; none read from it"
 _BESIDE = ", and none concluded beside {}"
 
 #: By case: the licence stated, the files, what is declared and concluded, and
@@ -95,12 +96,12 @@ _CASES: dict[
         [],
         {"LICENSE": _VALUE.format("Dual")},
     ),
-    "value-passed-over": (
+    "one-word": (
         "MIT",
         {"LICENSE": b"Dual\n"},
         ["MIT"],
-        ["MIT"],
-        {"LICENSE": _NONE},
+        [],
+        {"LICENSE": _UNKNOWN + _BESIDE.format("MIT")},
     ),
     "placeholder": (
         "",

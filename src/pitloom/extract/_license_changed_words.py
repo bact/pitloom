@@ -34,7 +34,7 @@ from licenseid.comparetypes import TextRun
 from licenseid.errors import InvalidInputError
 
 from pitloom.extract._license_holder_name import without_holder_name
-from pitloom.extract._license_html_text import plain_text
+from pitloom.extract._license_html_text import parseable, plain_text
 from pitloom.extract._license_optional_words import (
     with_appendix,
     without_harmless,
@@ -45,7 +45,7 @@ from pitloom.extract._license_version_words import without_versions
 
 _logger = logging.getLogger(__name__)
 
-__all__ = ["WordCheck", "is_changed_run", "word_check"]
+__all__ = ["TERM_WORDS", "WordCheck", "is_changed_run", "word_check"]
 
 #: Words that carry no term. Not ``or``, ``and`` nor ``to``: ``with or without
 #: fee`` is another term without its first two.
@@ -63,10 +63,11 @@ _HARMLESS_ADDED: Final = frozenset(
 
 #: Words of negation, fee, permission or limit: one of them where a name or a
 #: copyright notice may stand is no part of a name.
-_TERM_WORDS: Final = frozenset(
+TERM_WORDS: Final = frozenset(
     "charge charges commercial commercially cost except fee fees forbidden must "
-    "never no noncommercial nor only paid pay permission permit permitted price "
-    "prohibit prohibited resale restricted sale sell shall sold unless".split()
+    "never no noncommercial noncommercially nor only paid pay permission permit "
+    "permitted price prohibit prohibited rental resale resell restricted sale sell "
+    "shall sold unless".split()
 )
 #: Words of use, purpose and time: where a name may stand, one of them in small
 #: letters, or in capitals, is no part of it (``academic use``, ``ACADEMIC USE``;
@@ -77,23 +78,24 @@ _USE_WORDS: Final = frozenset("days purpose purposes use uses within".split())
 #: nothing. The words of the name are judged as the others are.
 _FOR_A_PRODUCT: Final = re.compile(
     r"\bfor{gap}use{gap}(?:in|with)(?={gap}the(?:{gap}[^\W_]+){{1,6}}?{gap}"
-    r"(?:framework|kernel|library|package|project|server|toolkit)(?![^\W_]))".format(
+    r"(?:framework|kernel|kit|library|module|package|project|server|software|system"
+    r"|toolkit)(?![^\W_]))".format(
         # no end of a sentence: the full stop of ``X.org`` has a letter after it
         gap=r"(?:[^\w.;]|_|\.(?=\w))+"
     ),
     re.IGNORECASE,
 )
-#: :data:`_TERM_WORDS`, and those that a template's own words around a name may
+#: :data:`TERM_WORDS`, and those that a template's own words around a name may
 #: hold (``may not`` of a BSD clause), or a company's (``limited``): they count
 #: only where the template does not take the words.
-_TERM_WORDS_NOT_TAKEN: Final = _TERM_WORDS | {"limited", "may", "non", "not"}
+_TERM_WORDS_NOT_TAKEN: Final = TERM_WORDS | {"limited", "may", "non", "not"}
 #: Those of a copyright notice, where a company and a month (``May 2024``) stand.
-_TERM_WORDS_OF_NOTICE: Final = _TERM_WORDS | {"non", "not"}
+_TERM_WORDS_OF_NOTICE: Final = TERM_WORDS | {"non", "not"}
 #: Those that a text may add where the template marks a part optional (the ``how to
 #: apply`` of a GNU licence): not those that a company, a notice or the statement of
 #: a holder has there (``Acme Limited``, ``does not waive``, ``unless required by``,
 #: ``in no event shall``).
-_TERM_WORDS_OPTIONAL: Final = (_TERM_WORDS | {"purpose", "purposes", "use"}) - set(
+_TERM_WORDS_OPTIONAL: Final = (TERM_WORDS | {"purpose", "purposes", "use"}) - set(
     "except must no price shall unless".split()
 )
 #: A term of limit in two words, each of which says nothing alone.
@@ -239,7 +241,7 @@ def _limits(run: TextRun) -> set[str]:
             limits -= {"except", "unless"}
     else:
         taken = run["accepted"] is True
-        limits = new & (_TERM_WORDS if taken else _TERM_WORDS_NOT_TAKEN)
+        limits = new & (TERM_WORDS if taken else _TERM_WORDS_NOT_TAKEN)
         text = run["file_text"] or run["file_words"] or ""
         words = re.findall(r"[^\W_]+", _FOR_A_PRODUCT.sub(" ", text))
         limits |= new & _USE_WORDS & {w.lower() for w in words if not w.istitle()}
@@ -377,7 +379,7 @@ def word_check(detector: LicenseDetector, text: str, licence: str) -> WordCheck:
     """Compare *text* with the List text of *licence*, an id LicenseID matched
     it with. Raises what LicenseID raises but for an expression, which has no
     one text (``Apache-2.0 WITH LLVM-exception``)."""
-    given = text
+    given = text = parseable(text)
     try:
         found = detector.compare(text, licence)
         if found["status"] == "too long":  # so many characters, perhaps spaces

@@ -262,7 +262,7 @@ _STATED: dict[str, tuple[Sources, Said]] = {
     ),
     "file-names-none": (
         Sources(*_expression("MIT"), {"LICENSE": b"Commercial\n"}),
-        Said(["MIT"], ["MIT"], "sole-statement", []),
+        Said(["MIT"], [], None, []),
     ),
     "two-name-none": (
         Sources(
@@ -466,11 +466,14 @@ def test_a_broken_expression_beside_a_file_is_still_warned(
     assert "metadata-no-effect/no-license-named" not in codes
 
 
-def test_a_one_line_file_that_names_none_is_said(
+def test_a_file_of_a_copyright_line_is_said_to_name_none(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
+    released = Sources(
+        *_expression("MIT"), {"LICENSE": b"Copyright 2020 Ann Example\n"}
+    )
     with caplog.at_level(logging.INFO, logger="pitloom"):
-        ROUTES["directory"](tmp_path, _STATED["file-names-none"][0])
+        ROUTES["directory"](tmp_path, released)
     assert "FILE=LICENSE: licence file names no licence; none read from it" in [
         r.getMessage() for r in caplog.records
     ]
