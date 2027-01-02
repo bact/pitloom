@@ -71,7 +71,8 @@ _OWN = "license-ambiguous/custom-text"
         ("mit", {}, ["MIT"], ["MIT"], []),
         ("mit", _APACHE, ["Apache-2.0", "MIT"], [], [_CONFLICT]),
         (["mit", "isc"], _APACHE, ["Apache-2.0", "ISC", "MIT"], [], [_CONFLICT]),
-        (["mit", "isc"], _MIT, ["ISC", "MIT"], [], []),
+        (["mit", "isc"], _MIT, ["ISC", "MIT"], [], [_CONFLICT]),
+        (["mit", "apache-2.0"], _TWO, ["Apache-2.0", "MIT"], [], []),
         (None, _MIT, ["MIT"], ["MIT"], []),
         (None, {}, [], [], []),
         ("other", _MIT, ["MIT"], ["MIT"], [_PASSED]),
@@ -102,8 +103,8 @@ _OWN = "license-ambiguous/custom-text"
         (_ACME, {"LICENSE": _OWN_WORDS}, [_ACME], [_ACME], []),
         (_ACME, {"LICENSE": _OWN_WORDS, "COPYING": b"Pay."}, [_ACME], [], [_OWN] * 2),
     ],
-    ids="agree card-only differ list-differs list-agrees file-only silent other "
-    "other-only other-pointer unknown unknown-only two-files notice notice-only "
+    ids="agree card-only differ list-differs list-part list-agrees file-only silent "
+    "other other-only other-pointer unknown unknown-only two-files notice notice-only "
     "nested pointer blank own-words named-differs spelling named-own-words "
     "agree-own-words other-own-words one-of-two more-words short-name proprietary name "
     "bare-name old-id list-own-words custom-own-words custom-two-own-words".split(),

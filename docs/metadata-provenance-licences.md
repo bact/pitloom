@@ -170,6 +170,8 @@ claim, and one `conflict/1` record of `license` lists them all as `coexisting`,
 with the `grade` of each pair that Pitloom can compare and `no_conclusion:
 differs`: none is concluded. One `WARNING:` names the card and the file
 ([`license-conflict/license-file`](message-codes-licence-conflicts.md#license-conflictlicense-file)).
+So it is for a card that lists two licences (`[mit, isc]`) beside a model file or a
+licence file that states one of them.
 
 The two do not differ when they are spellings of one licence (`CreativeML Open
 RAIL-M` and `creativeml-openrail-m`), when the file states the card's
