@@ -37,6 +37,18 @@ _MASKED = "https://***:***@h.example/x"
         (f"{_URL};v:made-up-2@10.0.0.1", UNSHOWN),
         (f"v:made-up-2@k.example;{_URL}", UNSHOWN),
         ("ann:made-up-1@k:o/r;x://u: made-up-2@h", UNSHOWN),
+        (f"{_MASKED} v:made-up-2@3com.example", UNSHOWN),
+        (f"{_MASKED} v:made-up-2@1-host", UNSHOWN),
+        (f"{_MASKED} v:made-up-2@2fa.corp", UNSHOWN),
+        (f"{_URL};v:made-up-2@1-host", UNSHOWN),
+        (f"{_MASKED} v:made-up-2@1.0", UNSHOWN),
+        (f"{_MASKED} made-up-2@1:22", UNSHOWN),
+        (f"{_MASKED} x://made-up-2@1.0", UNSHOWN),
+        (f"{_MASKED}v:made-up-2@k.example", UNSHOWN),
+        (f"{_MASKED}v%3Amade-up-2%40k.example", UNSHOWN),
+        (f"{_MASKED} v%3Amade-up-2%40k.example", UNSHOWN),
+        (f"{_MASKED} v:made-up-2@sha256:x", UNSHOWN),
+        (f"{_MASKED} v:made-up-2@sha256:2222", UNSHOWN),
     ],
     ids=[
         "one",
@@ -49,6 +61,18 @@ _MASKED = "https://***:***@h.example/x"
         "address",
         "before",
         "colon",
+        "host-3com",
+        "host-1",
+        "host-2fa",
+        "host-after",
+        "host-number",
+        "host-port",
+        "other-url",
+        "glued",
+        "glued-encoded",
+        "masked-encoded",
+        "host-sha",
+        "host-sha-port",
     ],
 )
 def test_a_registry_name_is_shown_by_one_rule(key: str, shown: str) -> None:
@@ -60,14 +84,12 @@ def test_a_registry_name_is_shown_by_one_rule(key: str, shown: str) -> None:
     "text",
     [
         "{}/p@1.0",
+        "{}/p@1.0?a=b",
+        "{} a@1.0 b@v2",
         "{}/r.git@v1:sub",
-        "{}/img:1.0@k",
-        "{}/img:tag@sha256:0a1b",
-        "v:***@k.example {}",
+        "{}/img:tag@sha256:0a1b2c3d4e5f",
         "{}?token=***",
-        "npm:a@1.0 {}",
-        "npm:a@v1.2.3 {}",
-        "img:tag@sha256:0a1b {}",
+        "img:tag@sha256:0a1b2c3d4e5f {}",
         "{}#port:8080",
         "git+{}?token=***&v=1@2",
     ],
@@ -76,6 +98,26 @@ def test_an_ordinary_name_keeps_its_line(text: str) -> None:
     """A version, a port, a tag or a digest beside a mask is none."""
     masked = text.format(_MASKED)
     assert key_shown(text.format(_URL)) == key_shown(masked) == masked
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "{}/img:1.0@k",
+        "npm:a@1.0 {}",
+        "npm:a@v1.2.3 {}",
+        "npm:a@1.0/b {}",
+        "npm:@scope/p {}",
+        "{} mailto:a@b",
+        "v:***@k.example {}",
+    ],
+)
+def test_a_name_that_may_be_a_user_is_shown_when_its_url_is_masked_here(
+    text: str,
+) -> None:
+    """Beside a mask written before, what it is cannot be told."""
+    assert key_shown(text.format(_URL)) == text.format(_MASKED)
+    assert key_shown(text.format(_MASKED)) == UNSHOWN
 
 
 @pytest.mark.parametrize("debug", [False, True], ids=["info", "debug"])

@@ -61,11 +61,18 @@ _UNPRINTABLE_RE: Final = re.compile(
 _NESTED_RE: Final = re.compile(r"[\w+.-]+:[/\\]+(?=(?P<user>[^/\\?#]*@)?)")
 #: What a JSON pointer writes for a character.
 _POINTER: Final = (("~1", "/"), ("~0", "~"))
+#: A whole version, and a digest, after the ``@`` of a name. What only starts as one
+#: may be a host (``3com.example``, ``sha256:22``).
+_ENDS: Final = r"(?:[\s/#?]|:(?!\d)|\Z)"
+_VERSION_RE: Final = re.compile(rf"v?\d+(?:\.\d+){{0,2}}{_ENDS}")
+_DIGEST_RE: Final = re.compile(rf"sha\d+:[0-9A-Fa-f]{{12,}}{_ENDS}")
 #: A user information with no mask, not in the middle of a path, nor a version or
-#: digest after a name (``npm:a@1.0``, ``img:tag@sha256:...``). Linear.
+#: digest after a name (``npm:a@1.0``, ``img:tag@sha256:...``), a mail address or an
+#: npm scope. Linear.
 _USER_RE: Final = re.compile(
-    r"(?:(?<![\w.+%*/\\-])|(?<=[\s/:][/\\]))[\w.+%-]+\s*:[^@/:]*(?<!\*)@"
-    r"(?!v?\d+(?:\.\d+)?(?:\.\d+)?(?![\d.])|sha\d+:)"
+    r"(?:(?<![\w.+%*/\\-])|(?<=[\s/:][/\\]))(?!mailto:|npm:@)"
+    r"[\w.+%-]+\s*:[^@/:]*(?<!\*)@"
+    rf"(?!{_VERSION_RE.pattern}|{_DIGEST_RE.pattern})"
 )
 #: A mask as Pitloom writes it: a whole user information, where one starts (its
 #: ``@`` may be percent-encoded, as in a PURL, once or more, with no ``@`` after it),
@@ -181,6 +188,13 @@ def raw_start(value: str, masked: str) -> str:
     return raw if same < _LEAST_START else raw[: same + _SECRET_START]
 
 
+def _without_masks(value: str) -> str:
+    """*value* without the masks Pitloom wrote in it."""
+    return _WRITTEN_MASK_RE.sub(
+        lambda m: (m["name"] or "") + ("" if m["text"] is None else "&"), value
+    )
+
+
 def holds_masks_alone(value: str) -> bool:
     """Whether each credential the detector finds in *value* is a mask
     Pitloom wrote (``***:***@``, ``token=***``), as in an SBOM merged again:
@@ -189,12 +203,28 @@ def holds_masks_alone(value: str) -> bool:
     comparison of *value* with its mask would not show; so is one in the name
     of a parameter, which stays. An access token is looked for first, in *value*
     in its :func:`readings`: the detector drops its line breaks."""
-    plain = _WRITTEN_MASK_RE.sub(
-        lambda m: (m["name"] or "") + ("" if m["text"] is None else "&"), value
-    )
+    plain = _without_masks(value)
     if plain == value or any(map(bare_token, readings(value))):
         return False
     return not holds_url_credentials(plain, account=True, embedded=True)
+
+
+def _is_masked_name(key: str) -> bool:
+    """Whether *key* :func:`holds_masks_alone`, and no ``@`` beside them that may
+    end a user information the detector does not know: only one before a digest, or
+    before a version after a name with no colon (``/p@1.0``)."""
+    if not holds_masks_alone(key):
+        return False
+    rest = unquote(_without_masks(key))
+    start = 0
+    for at in re.finditer("@", rest):
+        name = re.split(r"[\s/]", rest[start : at.start()])[-1]
+        start = at.end()
+        if not _DIGEST_RE.match(rest, start) and (
+            ":" in name or not _VERSION_RE.match(rest, start)
+        ):
+            return False
+    return True
 
 
 def key_shown(key: str) -> str:
@@ -203,7 +233,7 @@ def key_shown(key: str) -> str:
     an access token of it (:func:`shows_token`) or a user information."""
     shown = shown_masked(key)
     left = shows_token(shown, key) or (
-        raw_start(key, shown) in bare(shown) and not holds_masks_alone(key)
+        raw_start(key, shown) in bare(shown) and not _is_masked_name(key)
     )
     return UNSHOWN if left or _USER_RE.search(unquote(shown)) else shown
 
