@@ -22,7 +22,12 @@ import pytest
 from pitloom.core.unshown import UNSHOWN, key_shown
 from pitloom.id_registry import PACKAGE_TYPE, IdRegistry
 from pitloom.id_registry._ambiguous import WrittenKey, say_ambiguous_keys
-from pitloom.id_registry._harvest import _harvest_elements, _log_r_kept
+from pitloom.id_registry._harvest import (
+    _harvest_elements,
+    _import_sbom_element,
+    _log_r_kept,
+)
+from pitloom.id_registry._harvest._skip import without_base_stubs
 from pitloom.messages._field_writers import (
     cut_entity_text,
     entities_text,
@@ -197,3 +202,45 @@ def test_a_debug_line_shows_a_name_by_the_same_rule(
     kept, same = caplog.messages
     assert f"{PACKAGE_TYPE} {UNSHOWN} not" in kept and kept.endswith(f"under {UNSHOWN}")
     assert f"{PACKAGE_TYPE} {UNSHOWN}: element id {twin.spdxId}" in same
+
+
+def test_a_debug_line_shows_an_id_by_the_same_rule(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The ids of an element left out, and a name with no type of a key."""
+    registry = IdRegistry.new("https://spdx.example/m")
+    plain, masked, held = (
+        SimpleNamespace(spdxId=f"{start}k.example/m#a", name=name)
+        for start, name in (
+            ("https://", "a\nb"),
+            ("https://u:made-up-1@", "https://u:made-up-2@k.example/b"),
+            ("x://u: made-up-3@", "x://u: made-up-4@h"),
+        )
+    )
+    other = (PACKAGE_TYPE, "b"), held.spdxId
+    with (
+        caplog.at_level(logging.DEBUG, "pitloom.id_registry"),
+        patch(
+            "pitloom.id_registry._harvest.pointer_twins",
+            return_value={masked.spdxId: other},
+        ),
+        patch("pitloom.id_registry._harvest._written_key", return_value=None),
+    ):
+        _harvest_elements(registry, [masked], imported=False)
+        with patch("pitloom.id_registry._harvest._skip.is_base_model_stub", bool):
+            without_base_stubs([plain, masked, held], registry.reserve_id)
+        for obj in (plain, masked, held):
+            _import_sbom_element(registry, obj)
+    shown = "https://***:***@k.example/m#a"
+    assert caplog.messages == [
+        f"ID registry: {PACKAGE_TYPE} 'b': element id {shown} not harvested: same oid"
+        f" as {UNSHOWN}",
+        *(
+            f"ID registry: base-model stub {text} not harvested: no model of its own"
+            for text in (plain.spdxId, shown, UNSHOWN)
+        ),
+        *(
+            f"Import: skipping {text} (no SPDX 3 compact type)"
+            for text in (r"'a\nb'", "'https://***:***@k.example/b'", UNSHOWN)
+        ),
+    ]
