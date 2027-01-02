@@ -263,6 +263,7 @@ def test_another_spelling_of_the_name(
     for needs, versions in (
         (["Loom_A"], ["unknown"]),
         (["Loom_A==5.0", "loom-a"], ["5.0"]),
+        (["loom-a==5.0", "Loom_A>=4"], ["5.0"]),
     ):
         groups = group_dependencies(needs, "demo", several=several).groups
         assert [group.version for group in groups] == versions
