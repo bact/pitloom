@@ -26,6 +26,7 @@ from tests._root_licence import (
     ROUTES,
     Said,
     Sources,
+    folded,
     said,
 )
 
@@ -148,3 +149,16 @@ def test_a_text_in_the_metadata_that_is_the_licence_file(
     assert bool(found.conflicts) is expected
     if not expected:
         assert found == Said(["MIT"], [], None, [])
+
+
+def test_two_other_statements_beside_the_text_of_the_file(tmp_path: Path) -> None:
+    """The classifiers of an sdist's two files differ, whatever the text says."""
+    text = "Ask us first.\nThen wait for the answer.\nThat is all."
+    sources = Sources(
+        f'license = {{text = """{text}"""}}\nclassifiers = ["{_APACHE}"]\n',
+        folded(text.encode()) + f"Classifier: {_MIT}\n",
+        {"LICENSE": text.encode()},
+    )
+    found = said(ROUTES["sdist"](tmp_path, sources))
+    assert (found.declared, found.concluded) == (["MIT"], [])
+    assert found.conflicts == [["Apache Software License", text, "MIT"]]
