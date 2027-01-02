@@ -46,10 +46,10 @@ _THIS = "tests.core.test_package_on_first_use"
 _HEAVY = {
     *("pitloom.assemble", "pitloom.cli", "pitloom.enrich", "pitloom.id_registry"),
     *("pitloom.extract.ai_model", "pitloom.extract.dataset", "pitloom.loom"),
-    *("numpy", "onnx"),
+    *("numpy", "onnx", "pitloom.export", "rdflib", "spdx_python_model"),
 }
-#: And these, but where reading the settings of setuptools imports them.
-_SPDX = {"licenseid", "pitloom.export", "rdflib", "spdx_python_model"}
+#: And this, but where reading the settings of setuptools imports it.
+_LICENSES = {"licenseid"}
 _PROJECT = """
 [project]
 name = "pkg"
@@ -126,7 +126,9 @@ def test_a_listing_imports_no_more_than_it_needs_and_first(
     assert files == ["pkg/__init__.py"]
     assert not late
     assert f"pitloom.core._models_wheel_{backend}" in imported
-    assert not (_HEAVY | (_SPDX if backend != "setuptools" else set())) & set(imported)
+    assert not (_HEAVY | (_LICENSES if backend != "setuptools" else set())) & set(
+        imported
+    )
 
 
 def test_no_package_binds_the_name_of_its_module_to_another_thing() -> None:
