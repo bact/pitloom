@@ -292,14 +292,15 @@ ones in [licences-and-licenseid-fixed.md](licences-and-licenseid-fixed.md).
   finance application` in the head of a GPL notice, `free for commercial and
   non-commercial use` after an MIT line, CC0's waiver sentence alone, a `COPYRIGHT` that
   ends `See AUTHORS.` beside the MIT text. *Found 2027-01-02, review.*
-- [ ] **A limit in one file with the texts of several licences is passed over (S).**
-  `MIT OR Apache-2.0` stated, both texts and `Not for commercial use.` in one
-  `LICENSE`: concluded. Of 175 such files in 8,989 wheels 33 have words of limit
-  outside the texts, many plain lists of bundled licences. *Found 2027-01-02.*
+- [ ] **The terms of a bundled part in a file of its own are not asked (S).** NVIDIA's
+  in `licenses/cuda-LICENSE.txt` beside `Apache-2.0` stated (warp-lang): concluded, as
+  such a file is not taken as the package's. For 0.26.3. *Found 2027-01-02.*
 - [ ] **Words that do not limit the licence, outside its text, leave none concluded
   (low).** GNU text and `A commercial license is also available` (yake, tetgen); a
   second, slightly different BSD text (cxxheaderparser); Microsoft's terms for the
-  runtime files in the wheel (scikit-learn 1.10.0). *Found 2027-01-02.*
+  runtime files in the wheel (scikit-learn 1.10.0). Beside several texts: `except where
+  prohibited` (minari), an article `not for commercial purposes` (simplejpeg), a
+  bundled text with names of its own (minikerberos, manimpango). *Found 2027-01-02.*
 - [ ] **A listed `LICENSE.docs` leaves the licence open in a wheel only (low).** It names
   CC-BY-4.0 beside an MIT `LICENSE`; a project or an sdist does not read it, for its
   suffix. *Found 2027-01-02, review.*

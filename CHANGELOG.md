@@ -82,6 +82,8 @@ and this project adheres to
   stays good, one built before it must be built again ([#1145])
 - A licence's whole text with a limit before or after it (`Not for commercial use.`), in
   a licence file or the metadata, is read as no listed licence ([#1146])
+- Such a limit beside the texts of several licences in one file leaves none concluded
+  ([#1147])
 
 ### Fixed
 
@@ -1355,6 +1357,7 @@ and this project adheres to
 [#1143]: https://github.com/bact/pitloom/pull/1143
 [#1145]: https://github.com/bact/pitloom/pull/1145
 [#1146]: https://github.com/bact/pitloom/pull/1146
+[#1147]: https://github.com/bact/pitloom/pull/1147
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

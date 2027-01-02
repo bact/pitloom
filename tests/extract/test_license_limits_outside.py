@@ -119,8 +119,17 @@ def test_a_licence_text_in_the_metadata() -> None:
         "You cannot use the name of the IJG or The libjpeg-turbo Project or the"
         " contributors thereof in advertising, publicity, etc.",
         "JDH SHALL NOT BE LIABLE TO LICENSEE OR ANY OTHER USERS OF MATPLOTLIB",
+        "The name of the author may not be used to endorse or promote products derived"
+        " from this software without specific prior written permission.",
+        "The name of Ann shall not be used in advertising or publicity pertaining to"
+        " distribution of the software without specific, written prior permission.",
+        "Permission to use, copy, modify, and distribute this software for"
+        " non-commercial or commercial purposes and without fee is hereby granted",
     ],
-    ids="swig proj vnc reserved reuse summary domain ijg-text ijg-name liable".split(),
+    ids=(
+        "swig proj vnc reserved reuse summary domain ijg-text ijg-name liable"
+        " endorse publicity both-uses"
+    ).split(),
 )
 def test_words_that_restrict_nothing(words: str) -> None:
     """Each as it is written; a limit beside it is seen, and so is one in like words."""
@@ -131,14 +140,56 @@ def test_words_that_restrict_nothing(words: str) -> None:
 @pytest.mark.parametrize(
     "words",
     [
+        "permission is hereby granted, without written agreement and without license or"
+        " royalty fees, to use, copy, modify, and distribute this software",
+        "allowing anyone to use the code as they wish, including making proprietary"
+        " derivatives",
+        "you're free to use it for commercial and noncommercial application, modify and"
+        " redistribute it",
+        "all rights not covered below are reserved",
+        "it allows reuse within proprietary software, provided all copies keep this",
+        "Permissions: commercial use, modifications, distribution, private use",
+        "in jurisdictions that may not recognize the public domain",
+        "Permission to use, copy, modify, and distribute this software for"
+        " non-commercial or commercial purposes and without fee is hereby granted",
+    ],
+    ids="swig proj vnc reserved reuse summary domain both-uses".split(),
+)
+def test_words_that_allow_in_a_sentence_that_denies(words: str) -> None:
+    """They count as harmless only where no word of their sentence denies."""
+    assert not restricts(f"Nobody is liable. {words}.\n\nNone.")
+    for denial in ("Nobody may say that", "It is never true that", "Except for Acme,"):
+        assert restricts(f"{denial} {words}.")
+    assert restricts(f"{words}, unless Acme objects.")
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
         "A licence is needed for commercial and noncommercial application.",
         "You must not alter any of the files.",
         "You shall not be paid for it.",
+        "It may not be used to endorse or promote products.",
+        "It may not be used in publicity without permission.",
+        "It is not for non-commercial or commercial purposes.",
         "You cannot use the name of the IJG or the software.",
         "Use without written agreement is a breach.",
         "All rights not covered by this license are reserved.",
         "Making proprietary derivatives needs a fee.",
         "Modifications, private use",
+        # what allows, denied
+        "You are not free to use it for commercial and noncommercial application,"
+        " modify and redistribute.",
+        "No permission is hereby granted without written agreement and without license"
+        " or royalty fees, to use, copy, modify, and distribute this software.",
+        "No permission to use, copy, modify, and distribute this software for"
+        " non-commercial or commercial purposes and without fee is hereby granted",
+        "No one may distribute this software for non-commercial or commercial purposes"
+        " and without fee.",
+        "Nobody may use the code as they wish, including making proprietary"
+        " derivatives.",
+        "This is not allowing anyone to use the code as they wish, including making"
+        " proprietary derivatives.",
     ],
 )
 def test_like_words_that_do(words: str) -> None:
@@ -165,7 +216,7 @@ def _limited(
     monkeypatch.setattr(held, "whole_texts", lambda *_: whole)
     monkeypatch.setattr(held, "checked_words", words)
     detector = cast(LicenseDetector, _Detector())
-    return held.is_limited_outside(detector, text, ["MIT"], lambda one: "!" in one)
+    return held.is_limited_outside(detector, text, ["MIT"], lambda one, _: "!" in one)
 
 
 _FIRST = WordCheck(place=(0, 1))
@@ -179,7 +230,7 @@ _CHANGED = WordCheck(file="!", place=(0, 2))
         ("ab", {"a:MIT": _FIRST}, [], False),  # no limit at all
         ("a!", {}, [], False),  # no place told
         ("a!b", {"a:MIT": _CHANGED}, [], False),  # read as MIT, so its words are
-        ("a!", {"a:ISC": WordCheck(file="!", place=(0, 2))}, ["ISC"], False),
+        ("a!", {"a:ISC": _CHANGED}, ["ISC"], True),
         ("a!", {"a:MIT": _FIRST, "a:ISC": _CHANGED}, ["ISC"], True),
         (
             "a!",

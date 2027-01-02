@@ -43,6 +43,7 @@ from pitloom.extract._license_root_read import (
     RootLicence,
     RootRead,
     agrees_by_texts,
+    holds_all_named,
     read_alone,
     subject_of,
 )
@@ -293,6 +294,7 @@ def _say_file(read: RootRead, files: Sequence[RootRead], given: Outcome) -> None
         beside = _blocked_by(read, given)
         licences = ", ".join(found.candidates)
         agrees = agrees_by_texts(read, given.stated)
+        is_limited = not agrees and holds_all_named(read, given.stated)
         is_open = leaves_open(read, given) and not agrees
         say_license_several_texts(
             log,
@@ -301,6 +303,7 @@ def _say_file(read: RootRead, files: Sequence[RootRead], given: Outcome) -> None
             file=file,
             licences=licences,
             beside=beside,
+            is_limited=is_limited,
         )
     elif found.outcome in NAMING:
         _say_naming(read, files, given, once)
