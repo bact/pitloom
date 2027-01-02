@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-29
-Last-Modified: 2026-12-30
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -52,9 +52,9 @@ fixture, and is useful even if the next one is never done.
 
 | Step | What | Release | Why here |
 | :--- | :--- | :--- | :--- |
-| 0 | Test ground: a parity helper (old library against new reader, field by field) and one hostile-file helper (time and memory bound) | 0.26.2 | every later step needs both |
-| 1 | ONNX | 0.26.2 | closes the known bug that the whole protobuf goes into memory; the walker is there |
-| 2 | fastText | 0.26.2 | closes the memory item (3.8 GB measured for a hostile file) by dropping the native load, rather than by tuning a cap |
+| 0 | Test ground: a parity helper (old library against new reader, field by field) and one hostile-file helper (time and memory bound) | 0.26.3 | every later step needs both |
+| 1 | ONNX | 0.27.0 | closes the known bug that the whole protobuf goes into memory; the walker is there |
+| 2 | fastText | 0.27.0 | closes the memory item (3.8 GB measured for a hostile file) by dropping the native load, rather than by tuning a cap |
 | 3 | Safetensors | 0.26.3 | smallest; settles the shape of a reader's result |
 | 4 | GGUF tables, NumPy | 0.26.3 | small; `gguf` goes, and `numpy` as far as HDF5 allows |
 | 5 | PyTorch `.pt` | 0.26.3 | `fickling` goes; "top-level class" must match it on every fixture |
@@ -62,11 +62,11 @@ fixture, and is useful even if the next one is never done.
 | 7 | One public call | 0.26.3 | see below; only now are there enough formats to shape it well |
 | 8 | HDF5: decide | after 0.26.3 | own reader, `pyfive`, a subprocess, or stay as it is |
 | 9 | A package of its own: decide | after a release with step 7 in it | see below |
-| 10 | New formats, one at a time | from step 7 on | Core ML and OpenVINO first (owner, 2026-12-30: [next-formats-coreml-openvino.md](next-formats-coreml-openvino.md)), then SavedModel, Flax; each starts in `formats/` |
+| 10 | New formats, one at a time | 0.27.0, then one by one | Core ML and OpenVINO first (owner, 2026-12-30: [next-formats-coreml-openvino.md](next-formats-coreml-openvino.md)), then SavedModel, Flax; each starts in `formats/` |
 | 11 | Changing a file | last | another kind of risk; rules in [model-metadata-readers.md](model-metadata-readers.md#its-own-package-owner-2026-12-29) |
 
-Steps 1 and 2 are in 0.26.2 since the own reader is the fix for two of its
-performance items.
+Steps 1 and 2 come with Core ML and OpenVINO in 0.27.0 (owner, 2027-01-02),
+after steps 3 to 7.
 
 A library leaves the `ai` extra and its own extra in the step that replaces
 it, and stays in a test group for the parity test. That changes what users
@@ -144,7 +144,8 @@ Three points of that research are design rules here already:
 
 ## Ruled by the owner (2026-12-29)
 
-1. ONNX and fastText (steps 1 and 2) go into 0.26.2.
+1. ONNX and fastText (steps 1 and 2) go into 0.27.0, together with Core ML and
+   OpenVINO (2027-01-02; 0.26.2 before).
 2. Users outside the SBOM path: not sure yet, probably scanners and
    researchers. A paper may come of it:
    [model-metadata-mining-paper.md](model-metadata-mining-paper.md).

@@ -41,11 +41,12 @@ bugs it fixed. User-facing documentation is in `docs/`
 | Release | What it takes | State |
 | - | - | - |
 | 0.26.2 | Performance and resources; licence values that are misread | Next |
-| 0.26.3 | Reorganisation; the foundation for more metadata; Core ML and OpenVINO | After it |
+| 0.26.3 | Reorganisation; the foundation for more metadata; one time limit for a whole run | After it |
+| 0.27.0 | Own readers for ONNX and fastText; Core ML and OpenVINO | After 0.26.3 |
 | 1.0 | [G7 coverage, openness checks and a compatibility policy](#10) | No date |
 
-0.26.1 was released on 2027-01-01. The items of 0.26.1 to 0.26.3 (owner, 2026-12-29)
-are in
+0.26.1 was released on 2027-01-01. The items of 0.26.1 to 0.27.0 (owner, 2026-12-29,
+2027-01-02) are in
 [releases-after-0-26-0.md](releases-after-0-26-0.md), and only there when nothing
 more is to be said. The procedure is in
 [release-checklist.md](../implementation/release-checklist.md).
@@ -152,7 +153,7 @@ Not built in 0.21.0 (decided 2026-10-23):
   [model-sbom-from-git.md](../implementation/model-sbom-from-git.md).
 - [ ] **Metadata-only AI model readers**: bounded pure-Python header readers
   replacing library reads, parity-tested; HDF5 last. TensorFlow Lite (#764)
-  and Core ML (#765) are read this way from the start; the rest from 0.26.2 on. See
+  and Core ML (#765) are read this way from the start; the rest from 0.26.3 on. See
   [model-metadata-readers.md](model-metadata-readers.md); order of
   work: [model-readers-plan.md](model-readers-plan.md).
 - [ ] **#514 leftovers** (built in #517): the open items of
