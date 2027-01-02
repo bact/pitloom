@@ -18,8 +18,8 @@ from __future__ import annotations
 
 import re
 
-from pitloom.core.canonical_json import MAX_SAFE_INTEGER
 from pitloom.core.iri import is_iri_segment
+from pitloom.core.rfc8785_text import MAX_SAFE_INTEGER
 
 __all__ = [
     "MAX_ID_NUMBER",

@@ -306,7 +306,7 @@ def test_memory_and_internal_errors_are_never_wrapped(
     if where == "json":
         monkeypatch.setattr(_fragments_read, "escape_lone_surrogates_in", boom)
     else:
-        monkeypatch.setattr("rfc8785.dumps", boom)
+        monkeypatch.setattr(_fragments_read, "rfc8785_text", boom)
     with pytest.raises(type(error)):
         parse_fragment(json.dumps(_fragment()).encode(), file="f.json")
 

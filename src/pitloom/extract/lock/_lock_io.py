@@ -43,10 +43,20 @@ log = logging.getLogger(__name__)
 #: (path, mtime_ns, size) -> parsed lock data. A pin extractor and its hash
 #: companion parse the same file back to back; a changed or vanished file
 #: has a different key, so it is never served stale. Callers only read the
-#: dict. Only the most recent ``_LOCK_FILE_CACHE_SIZE`` files are kept.
+#: dict. Only the most recent ``_LOCK_FILE_CACHE_SIZE`` files are kept, the
+#: latest last. Never changed, only replaced, as threads may read it.
 _LockFileCacheKey = tuple[Path, int, int]
 _LOCK_FILE_CACHE: dict[_LockFileCacheKey, dict[str, Any]] = {}
 _LOCK_FILE_CACHE_SIZE = 2
+
+
+def _keep(key: _LockFileCacheKey, data: dict[str, Any]) -> None:
+    """Keep *data* for *key* as the most recent. Of two threads that do so at
+    once, one's file may not be kept: it is read again."""
+    # pylint: disable-next=global-statement
+    global _LOCK_FILE_CACHE
+    others = [item for item in _LOCK_FILE_CACHE.items() if item[0] != key]
+    _LOCK_FILE_CACHE = dict([*others, (key, data)][-_LOCK_FILE_CACHE_SIZE:])
 
 
 def _lock_file_cache_key(lock_path: Path) -> _LockFileCacheKey | None:
@@ -160,10 +170,11 @@ def _load_lock(
     for one that is refused, unreadable, unparseable or not a table/object.
     """
     cache_key = _lock_file_cache_key(lock_path)
-    if cache_key is not None and cache_key in _LOCK_FILE_CACHE:
-        data = _LOCK_FILE_CACHE.pop(cache_key)
-        _LOCK_FILE_CACHE[cache_key] = data  # most recent last
-        return data
+    if cache_key is not None:
+        cached = _LOCK_FILE_CACHE.get(cache_key)
+        if cached is not None:
+            _keep(cache_key, cached)
+            return cached
     try:
         data = parse((read or read_lock_bytes)(lock_path))
     except FileNotFoundError:
@@ -178,9 +189,7 @@ def _load_lock(
         say_lock_file(log, TOP_LEVEL_LINE, file=lock_path, value_type=data)
         return None
     if cache_key is not None:
-        if len(_LOCK_FILE_CACHE) >= _LOCK_FILE_CACHE_SIZE:
-            del _LOCK_FILE_CACHE[next(iter(_LOCK_FILE_CACHE))]
-        _LOCK_FILE_CACHE[cache_key] = data
+        _keep(cache_key, data)
     return data
 
 

@@ -75,6 +75,7 @@ from pitloom.messages._over_cap import (
     OVER_CAP_READER_MODEL_LIMIT,
     OVER_CAP_SIZE_NUMBER_LIMIT,
     SOURCE_LINE,
+    STAGED_SBOM_LINE,
     Cap,
 )
 from pitloom.messages._over_cap_warning import (
@@ -135,6 +136,7 @@ __all__ = [
     "sbom_not_utf8_text",
     "NAME_LINE",
     "SOURCE_LINE",
+    "STAGED_SBOM_LINE",
     "current_dir_error",
     "dir_unlistable_error",
     "dir_unlistable_os_error",

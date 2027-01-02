@@ -16,9 +16,10 @@ and :mod:`pitloom.extract.project.setuptools` (facade).
 from __future__ import annotations
 
 import configparser
+import re
 from collections.abc import Collection
 from pathlib import Path
-from typing import Any
+from typing import Any, Final
 
 from pitloom.core.config import (
     _MOVED_CREATION_KEYS,
@@ -79,6 +80,9 @@ from pitloom.messages.metadata import (
     SETUP_CFG_NAME_LINE,
 )
 from pitloom.messages.targets import input_not_found, is_input_file
+
+#: The header of a section of Pitloom settings.
+_CONFIG_RE: Final = re.compile(r"^\[tool:pitloom[]:]", re.MULTILINE)
 
 
 class _NoProjectNameError(CodedValueError):
@@ -308,6 +312,13 @@ def _config_if_read(cfg: SetupCfgParser, read: bool, path: Path) -> PitloomConfi
     if not read:
         return PitloomConfig()
     return _read_pitloom_config_from_cfg(cfg, str(path), path)
+
+
+def setup_cfg_has_config(project_dir: Path) -> bool:
+    """Whether the ``setup.cfg`` of *project_dir*, a file that was parsed, has a
+    ``[tool:pitloom]`` section or one below it; ``False`` for no file."""
+    path = project_dir / "setup.cfg"
+    return is_input_file(path) and bool(_CONFIG_RE.search(read_project_text(path)))
 
 
 def setup_cfg_pitloom_config(text: str, source: str | None = None) -> PitloomConfig:

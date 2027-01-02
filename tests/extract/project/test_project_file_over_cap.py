@@ -14,6 +14,7 @@ tests/core/test_project_file.py (the cap).
 from __future__ import annotations
 
 import logging
+import os
 from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
@@ -274,13 +275,37 @@ def test_a_lock_file_over_its_own_cap_is_said_once_in_a_run(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(_lock_io, "FETCH_MAX_BYTES", 400)
-    for name in ("uv.lock", "pdm.lock"):
-        (tmp_path / name).write_bytes(_FILL.encode())
+    (tmp_path / "other").mkdir()
+    locks = [tmp_path / name for name in ("uv.lock", "pdm.lock", "other/uv.lock")]
+    for lock in locks:
+        lock.write_bytes(_FILL.encode())
     monkeypatch.chdir(tmp_path)
     with one_run():
-        for path in (tmp_path / "uv.lock", Path("uv.lock"), tmp_path / "pdm.lock"):
+        for path in (*locks, Path("uv.lock")):
             assert _lock_io.load_lock_toml(path) is None
-    assert _codes(caplog) == ["over-cap"] * 2
+    assert _codes(caplog) == ["over-cap"] * 3
+
+
+def test_each_use_of_each_file_is_said(
+    write: _Write, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Of two files over the cap, read for a version and then for the files."""
+    project = write({"pyproject.toml": _SETUPTOOLS + _DYNAMIC})
+    (project / "setup.cfg").write_text(_CFG + _FILL, encoding="utf-8")
+    (project / "setup.py").write_text(_PY + _FILL, encoding="utf-8")
+    with one_run():
+        read_project(project)
+        (project / "setup.cfg").unlink()  # one over the cap ends the listing
+        models_wheel.get_wheel_files(project)
+    said = [
+        record.getMessage().split(f"{project}{os.sep}")[1] for record in caplog.records
+    ]
+    cap = f"larger than the {_CAP}-byte project-file cap"
+    assert said == [
+        f"setup.cfg: {cap} for the project metadata; not read",
+        f"setup.py: {cap} for the project metadata; not read",
+        f"setup.py: {cap} for file discovery; not read",
+    ]
 
 
 def test_a_lock_asks_for_no_more_of_it_than_tells_it_is_over(
@@ -296,6 +321,10 @@ def test_a_lock_asks_for_no_more_of_it_than_tells_it_is_over(
     monkeypatch.setattr(_lock_io, "read_lock_bytes", read)
     assert _lock_io.load_pyproject_beside(project) is not None
     assert asked == [_CAP]
+    monkeypatch.undo()
+    (project / "pyproject.toml").write_bytes(b"#" * 3 * _CAP)
+    raw = _lock_io.read_lock_bytes(project / "pyproject.toml", most=_CAP)
+    assert len(raw) == _CAP + 1
 
 
 @pytest.mark.parametrize("quiet", [False, True])

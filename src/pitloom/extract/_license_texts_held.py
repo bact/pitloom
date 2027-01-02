@@ -97,6 +97,8 @@ class CompareBudget:
 _Answer = TypeVar("_Answer")
 _Key = tuple[str, bytes, str, int, int, int]
 _kept: OrderedDict[_Key, object] = OrderedDict()
+#: What :data:`_kept` gives for a question it has no answer to.
+_NOT_KEPT: Final = object()
 
 
 def _key(detector: LicenseDetector, text: str, question: str) -> _Key | None:
@@ -114,21 +116,29 @@ def _key(detector: LicenseDetector, text: str, question: str) -> _Key | None:
     return question, digest, str(path), found.st_ino, found.st_size, found.st_mtime_ns
 
 
+def _keep(key: _Key, answer: object) -> None:
+    """Keep *answer* as the one used last."""
+    _kept[key] = answer
+    while len(_kept) > KEPT_ANSWERS:
+        _kept.popitem(last=False)
+
+
 def _asked_once(
     detector: LicenseDetector, text: str, question: str, ask: Callable[[], _Answer]
 ) -> _Answer:
     """The answer of *ask* to *question* on *text*, kept. Raises what it
     raises; a failure is not kept."""
     key = _key(detector, text, question)
-    if key is not None and key in _kept:
-        _kept.move_to_end(key)
-        return cast(_Answer, _kept[key])
+    if key is not None:
+        # Taken out in one step: another thread may drop it at any time.
+        kept = _kept.pop(key, _NOT_KEPT)
+        if kept is not _NOT_KEPT:
+            _keep(key, kept)
+            return cast(_Answer, kept)
     with relay_licenseid_warnings(guesses=False):
         answer = ask()
     if key is not None:
-        _kept[key] = answer
-        while len(_kept) > KEPT_ANSWERS:
-            _kept.popitem(last=False)
+        _keep(key, answer)
     return answer
 
 

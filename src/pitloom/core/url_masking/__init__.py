@@ -66,7 +66,7 @@ from pitloom.core.url_masking._spaces import (
     without_spaces,
     without_url_spaces,
 )
-from pitloom.core.url_masking._tokens import TOKEN_RE
+from pitloom.core.url_masking._tokens import TOKEN_PREFIXES, TOKEN_RE, token_prefix
 from pitloom.core.url_masking._userinfo import (
     is_account_name,
     mask_scp,
@@ -81,6 +81,7 @@ __all__ = [
     "DOWNLOAD_PLACEHOLDER",
     "Finding",
     "HUB_DIR_PREFIX",
+    "TOKEN_PREFIXES",
     "TOKEN_RE",
     "URL_AS_PATH_RE",
     "cut_urls",
@@ -99,6 +100,7 @@ __all__ = [
     "sanitize_url_credentials",
     "split_userinfo",
     "strip_secret_params",
+    "token_prefix",
     "userinfo_end",
     "without_format",
     "without_separator_spaces",

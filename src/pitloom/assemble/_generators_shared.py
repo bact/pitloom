@@ -17,14 +17,13 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from spdx_python_model.bindings import v3_0_1 as spdx3_bindings
-
 from pitloom.core.acquisition import Acquisition, ArchiveFile
 from pitloom.core.config import PitloomConfig
 from pitloom.core.file_hash import sha256_digest
 from pitloom.core.given_path import TypedPath
 from pitloom.core.no_effect import warn_no_effect
 from pitloom.core.option_names import option_name
+from pitloom.core.spdx_object_set import PitloomObjectSet
 from pitloom.core.spdx_type import compact_type
 from pitloom.core.wheel_canonical_name import SDIST_KIND, WHEEL_KIND
 from pitloom.core.wheel_dist_info import is_wheel_path
@@ -155,7 +154,7 @@ def _sync_registry(
     """
     if registry is None or not update_id_registry:
         return
-    filtered = spdx3_bindings.SHACLObjectSet()
+    filtered = PitloomObjectSet()
     non_readers = exporter.registry_non_readers
     for obj in exporter.object_set.objects:
         if _harvestable(obj) and getattr(obj, "spdxId", None) not in non_readers:

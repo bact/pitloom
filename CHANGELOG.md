@@ -27,13 +27,16 @@ and this project adheres to
 - A `pyproject.toml`, `setup.cfg` or `setup.py` over 1 MiB is not read (`[over-cap]`): an
   error where the metadata comes from it, else a `WARNING:`, as now for a `setup.cfg`
   over its white-space cap. So for an SBOM fragment over 50 MiB and a `PKG-INFO` or
-  `METADATA` over 16 MiB in a project's folder ([#1074], [#1080], [#1082])
+  `METADATA` over 16 MiB in a project's folder; an embedded SBOM over 256 MiB is not
+  read: an error ([#1074], [#1080], [#1082], [#1083])
 - A word of limit added in an optional part of a licence's text (the `how to apply`), or
   another licence's text there, leaves none concluded ([#1077])
 - `loom project` starts up to 0.6 s sooner: the process that lists the files imports
   only what it needs ([#1079])
 - A large packaged file is read in pieces, not held whole: 124 MB of memory for one
   of 400 MB, before 505 MB ([#1081])
+- SBOMs are written sooner: 3 to 11 % less CPU time for the large projects, environments
+  and merges measured ([#1086])
 - A licence file of unknown words, or one word, that may be further terms leaves a
   project, wheel or dependency none concluded ([#000])
 - A licence file with the Commons Clause, the whole text of a licence beside it or not,
@@ -49,7 +52,18 @@ and this project adheres to
 - Validation of several files or wheels in one run: a finding no longer describes
   an unnamed element, such as a `CreationInfo`, of another one ([#1073])
 - `loom id generate -o` and `id import -o` no longer advise adding `id-registry` to a
-  configuration that could not be read: a `WARNING:` says so ([#1080], [#1082])
+  configuration that could not be read: a `WARNING:` says so ([#1080], [#1082],
+  [#1084])
+- Lines about a credential in the SBOM, the ID registry or an address: one check for
+  access tokens in place of three ([#1085])
+- A merged `ai_informationAboutApplication` of `NaN` stays as it is, with no
+  false warning about invisible characters ([#1087])
+- Library: threads that generate the SBOM of one project, environment, wheel or
+  model at the same time no longer get shifted or duplicate ids ([#1090])
+- Library: generating SBOMs of several projects in threads no longer fails now
+  and then with `KeyError` or `RuntimeError` on their lock files ([#1090])
+- `loom.run()`: threads that add datasets to one run no longer make it fail with
+  `Duplicate spdxId` ([#1090])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1211,11 +1225,17 @@ and this project adheres to
 [#1079]: https://github.com/bact/pitloom/pull/1079
 [#000]: https://github.com/bact/pitloom/pull/000
 [#1077]: https://github.com/bact/pitloom/pull/1077
+[#1084]: https://github.com/bact/pitloom/pull/1084
+[#1085]: https://github.com/bact/pitloom/pull/1085
 [#1074]: https://github.com/bact/pitloom/pull/1074
 [#1073]: https://github.com/bact/pitloom/pull/1073
 [#1081]: https://github.com/bact/pitloom/pull/1081
 [#1080]: https://github.com/bact/pitloom/pull/1080
 [#1082]: https://github.com/bact/pitloom/pull/1082
+[#1083]: https://github.com/bact/pitloom/pull/1083
+[#1086]: https://github.com/bact/pitloom/pull/1086
+[#1087]: https://github.com/bact/pitloom/pull/1087
+[#1090]: https://github.com/bact/pitloom/pull/1090
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063

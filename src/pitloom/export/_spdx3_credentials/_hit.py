@@ -14,18 +14,16 @@ import re
 from typing import TYPE_CHECKING, Final
 
 from pitloom.core.shown_address import shown_address
-from pitloom.core.unshown import UNSHOWN, bare
-from pitloom.core.untrusted_text import unescape_display_controls_any
+from pitloom.core.unshown import UNSHOWN, bare_token, readings
 from pitloom.core.url_masking import (
+    TOKEN_PREFIXES,
     TOKEN_RE,
     cut_urls,
     find_url_credentials,
     holds_url_credentials,
-    without_format,
     without_separator_spaces,
     without_url_spaces,
 )
-from pitloom.core.url_masking._tokens import TOKEN_PREFIXES, token_prefix
 from pitloom.messages import cut_name
 
 if TYPE_CHECKING:
@@ -33,11 +31,9 @@ if TYPE_CHECKING:
     from pitloom.export._spdx3_credentials._fields import Reading
 
 __all__ = [
-    "bare_token",
     "holds_masks_alone",
     "quoted",
     "read_hit",
-    "shows_token",
     "url_words",
 ]
 
@@ -80,11 +76,6 @@ _WRITTEN_MASK_RE: Final = re.compile(
 _WORD_END_RE: Final = re.compile(r"""[\s"'`<>]+""")
 
 
-def _readings(value: str) -> dict[str, None]:
-    """*value* as written, and with every display escape written back."""
-    return dict.fromkeys((value, unescape_display_controls_any(value)))
-
-
 def holds_masks_alone(value: str) -> bool:
     """Whether each credential the detector finds in *value* is a mask
     Pitloom wrote (``***:***@``, ``token=***``), as in an SBOM merged again:
@@ -96,7 +87,7 @@ def holds_masks_alone(value: str) -> bool:
     plain = _WRITTEN_MASK_RE.sub(
         lambda m: (m["name"] or "") + ("" if m["text"] is None else "&"), value
     )
-    if plain == value or any(map(bare_token, _readings(value))):
+    if plain == value or any(map(bare_token, readings(value))):
         return False
     return not holds_url_credentials(plain, account=True, embedded=True)
 
@@ -117,37 +108,6 @@ def _may_hold(text: str) -> bool:
 #: escape, or one a reader drops: a string with none may hold an access
 #: token's shape only.
 _MARK_RE: Final = re.compile(r"[^ -$&-<>?A-\[\]-~]")
-
-
-def bare_token(text: str) -> str:
-    """The first access token in *text* as written, else in *text* with no
-    format character; ``""`` for none."""
-    found = TOKEN_RE.search(text) or TOKEN_RE.search(without_format(text))
-    return "" if found is None else found[0]
-
-
-#: How many characters show a token: the first after its prefix, or the last.
-_TOKEN_END: Final = 8
-
-
-def shows_token(shown: str, value: str) -> bool:
-    """Whether *shown*, a masked text made of *value*, shows a start or an end of
-    an access token of it (:func:`bare_token`): with a break or a format character
-    before it dropped, it is none to the masker. The time is linear."""
-    ends = {
-        end
-        for read in _readings(value)
-        for text in (read, without_format(read))
-        for found in TOKEN_RE.finditer(text)
-        for end in (
-            found[0].removeprefix(token_prefix(found))[:_TOKEN_END],
-            found[0][-_TOKEN_END:],
-        )
-    }
-    if not ends:
-        return False
-    left = bare(shown)
-    return any(left[at : at + _TOKEN_END] in ends for at in range(len(left)))
 
 
 #: What may be a part of a secret in a masked name: a token's prefix with no mask
@@ -229,7 +189,7 @@ def read_hit(value: str, reading: Reading) -> tuple[str, Finding] | None:
     if _MARK_RE.search(value) is None and TOKEN_RE.search(value) is None:
         return None
     weak = None
-    for read in _readings(value):
+    for read in readings(value):
         found = _first_hit(read, reading)
         if found is not None and not found[1].weak:
             return found

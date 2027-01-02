@@ -68,8 +68,9 @@ def says_more(
     (:func:`~pitloom.extract._license_value_names.states_another_licence`). A
     classifier is a category of a fixed list and has none of its own; a GNU name is
     compared by its own rules (:func:`~pitloom.extract._license_gnu_names.respelled`).
-    A value of several lines, each not the name of one, is read as a licence file in words
-    of its own is (:func:`~pitloom.extract._license_words_beside.tells_licence_beside`)."""
+    A value of several lines, unless each is the name of one, is read as a licence file
+    in words of its own is
+    (:func:`~pitloom.extract._license_words_beside.tells_licence_beside`)."""
     text = (statement.written or "").strip()
     if _CLASSIFIER.search(statement.label):
         return False

@@ -20,6 +20,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom._sbom_format import read_given_sbom
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.spdx_object_set import PitloomObjectSet
 from pitloom.id_registry._harvest import _sorted_by_spdx_id
 from pitloom.messages import CodedValueError, emit
 from pitloom.messages.files import AGAIN_IMPORT
@@ -49,7 +50,7 @@ def read_sbom_objects(sbom_path: Path) -> list[Any]:
     with one ``WARNING:`` (``json-malformed/bom``), as ``embed-wheel --sbom``
     reads it.
     """
-    object_set = spdx3.SHACLObjectSet()
+    object_set = PitloomObjectSet()
     given = read_given_sbom(sbom_path, again=AGAIN_IMPORT)
     if given.dropped_bom:
         emit(log, JSON_MALFORMED_BOM, logging.WARNING, file=sbom_path)
