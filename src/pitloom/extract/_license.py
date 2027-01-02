@@ -60,6 +60,7 @@ from pitloom.extract._license_entries import (
     matched_licence_entry,
     stated_licence_entry,
 )
+from pitloom.extract._license_further_terms import read_with_terms
 from pitloom.extract._license_resolve import (
     clear_resolution_cache,
     resolve_declared_value,
@@ -122,7 +123,7 @@ def _licence_and_file(
     weak: tuple[str, str, str] | None = None
     for candidate in candidates:
         value, origin = candidate.value, candidate.origin
-        read = read_statement(value, StatementSource(origin.ref.label, candidate.file))
+        read = read_with_terms(value, StatementSource(origin.ref.label, candidate.file))
         if read is not None and read.expression is not None:
             if read.written is not None:
                 return value, stated_licence_entry(origin), candidate.file
@@ -282,7 +283,7 @@ def stated_license_entry(
         return None, None
     if looks_like_license_id(hint) or looks_like_license_expression(hint):
         return hint, None
-    read = read_statement(hint, StatementSource("license"))
+    read = read_with_terms(hint, StatementSource("license"))
     if read is not None and read.written is None and read.expression is not None:
         return read.expression, matched_licence_entry(origin)
     return license_hint, None

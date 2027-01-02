@@ -3,7 +3,7 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Whether a licence value of an AI model that is no SPDX id (``llama3``,
+"""Whether a licence value, of a project or an AI model, that is no SPDX id (``llama3``,
 ``Apache License Version 2.0, January 2004``) names the licence found in its
 licence files, or another.
 
@@ -162,6 +162,12 @@ _OTHER_PAGES: Final = {
     "https://opensource.org/licenses/bsd-license.php": "BSD-",
     "https://opensource.org/licenses/mit-license.php": "MIT",
     "https://www.gnu.org/licenses/agpl-3.0.html": "AGPL-3.0",
+    "https://www.gnu.org/licenses/gpl-2.0.html": "GPL-2.0",
+    "https://www.gnu.org/licenses/gpl-3.0.html": "GPL-3.0",
+    "https://www.gnu.org/licenses/gpl.html": "GPL-3.0",
+    "https://www.gnu.org/licenses/lgpl-2.1.html": "LGPL-2.1",
+    "https://www.gnu.org/licenses/lgpl-3.0.html": "LGPL-3.0",
+    "https://www.gnu.org/licenses/lgpl.html": "LGPL-3.0",
     "https://www.mozilla.org/en-US/MPL/2.0/": "MPL-2.0",
     "http://www.wtfpl.net/": "WTFPL",
 }

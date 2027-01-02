@@ -43,6 +43,7 @@ from pitloom.extract._license_entries import (
     with_match,
 )
 from pitloom.extract._license_family_name import is_name_alone
+from pitloom.extract._license_further_terms import read_with_terms
 from pitloom.extract._license_reading import (
     is_classifier_list,
     is_of_file_table,
@@ -289,7 +290,7 @@ def metadata_read(metadata: ProjectMetadata) -> RootRead | None:
     with no provenance is a library caller's own."""
     name = metadata.license_name
     place = StatementSource("license")
-    statement = read_statement(name, place)
+    statement = read_with_terms(name, place)
     if name is None or statement is None or classify_license(name, warn=False) is None:
         return None
     entry = metadata.provenance.get(DECLARED_KEY)
@@ -303,7 +304,7 @@ def metadata_read(metadata: ProjectMetadata) -> RootRead | None:
     if carried is not None and isinstance(carried.text, str):
         text = carried.text
         if isinstance(entry, ReadEntry) and entry.claim.method == cm.MATCHED:
-            statement = read_statement(text, place) or statement
+            statement = read_with_terms(text, place) or statement
     value = name
     # a licence text carried as written: its licence, as a file's
     matched = statement.written is None and statement.expression and text == name

@@ -28,12 +28,12 @@ from pitloom.extract._core_metadata import (
     license_from_classifiers,
 )
 from pitloom.extract._license_family_name import is_name_alone
+from pitloom.extract._license_further_terms import read_with_terms
 from pitloom.extract._license_statement import (
     NO_MATCH,
     READ,
     LicenseStatement,
     StatementSource,
-    read_statement,
 )
 
 __all__ = [
@@ -110,7 +110,7 @@ def statement_of(
         # No one licence, and no text to read: "or later" of one name beside
         # another licence is no operator between them.
         return LicenseStatement(source.label, READ, NO_MATCH)
-    read = read_statement(text, source, beside_stated=beside_stated)
+    read = read_with_terms(text, source, beside_stated=beside_stated)
     if read is None or not is_of_file_table(licence.source):
         return read
     # the name of a licence alone (``GPL``) is read as a value

@@ -248,8 +248,8 @@ from what its installed copy states:
   [outside](licence-files.md#a-licence-file-that-is-not-read), may be the licence, so
   no folder is looked at in its place, and [none is
   concluded](licence-files.md#a-licence-file-that-is-not-read).
-- A file that speaks of others (`NOTICE`, `AUTHORS`, `CONTRIBUTORS`, `CREDITS`,
-  `ACKNOWLEDGEMENTS`, `THANKS`, `README`, `CHANGES`, `CHANGELOG`,
+- A file that speaks of others (`NOTICE`, `AUTHORS`, `CONTRIBUTORS`, `CONTRIBUTING`,
+  `CREDITS`, `ACKNOWLEDGEMENTS`, `THANKS`, `README`, `CHANGES`, `CHANGELOG`, `HISTORY`,
   `CODE_OF_CONDUCT`, `OPEN_SOURCE_LICENSES`) or of bundled code (a path with
   `vendor`, `bundled`, `dependencies`, `third party` or `3rd party`) never
   counts.

@@ -292,7 +292,7 @@ entries are in
 - [ ] **A limit in another language than English is not seen in Latin letters (low).**
   `Licence MIT, usage commercial interdit.` as the `LICENSE` beside a stated `MIT` keeps
   the conclusion; one in Chinese does not. And `free for personal use and commercial
-  use`, or `you must not remove this notice`, is taken to restrict. *Found 2026-12-31, review.*
+  use` is taken to restrict. *Found 2026-12-31, review.*
 - [ ] **A few harmless files and values leave no conclusion (low).** A file of one
   copyright line whose holder is in small letters or that has a URL with a path; the
   values `Copyright 2020 Acme, MIT`, `Unlicense (Public Domain)`, `BSD-style`, `MIT (2020)`,
@@ -323,6 +323,10 @@ entries are in
   with MIT License`, `Creative Commons License` alone beside `CC-BY-4.0`. `Free for
   non-commercial use` as a value beside an MIT file is passed over in a project, and
   differs for a model. *Found 2027-01-01, review.*
+- [ ] **Limits in other words than those of the list are not seen (low).** Beside `MIT`:
+  `Commercial customers need a paid license`, `For commercial use, contact ...`, `trial
+  version, 30 days`, `The weights are for research`. An `SPDX-License-Identifier: MIT` tag
+  decides, whatever follows it. None in 11,000 wheels. *Found 2027-01-02, review.*
 - [ ] **"Or later" said of something else leaves a GNU licence open (low).** `GNU GPL v3
   for the newer files` beside the text: none concluded. *Found 2026-12-31.*
 - [ ] **A model's licence name with a word for "licence" or "see" in another script

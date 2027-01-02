@@ -24,11 +24,14 @@ from pitloom.extract._license_limits import restricts
 from pitloom.extract._license_named_in_text import (
     names_another_than,
     names_one_of_licences,
+    sentences_said,
 )
 from pitloom.extract._license_notice import is_plain_notice, without_copyright_lines
 from pitloom.extract._license_own_name import ids_of, with_own_names
+from pitloom.extract._license_text_match import ask_detector
+from pitloom.extract._license_texts_held import beside_whole_texts
 
-__all__ = ["is_notice_alone", "tells_licence_beside"]
+__all__ = ["is_notice_alone", "limits_beside", "tells_licence_beside"]
 
 #: What a line is set off by in Markdown, or a comment is written with.
 _DECORATION: Final = " \t#*-_=<>!/"
@@ -105,7 +108,9 @@ def is_notice_alone(text: str) -> bool:
 def _points_to(text: str, paths: Collection[str]) -> bool:
     """Whether *text* points to one of the files *paths*, by its path or the end of it:
     a name with a mark in it (``LICENSE.MIT``, ``../LICENSE``) anywhere, another
-    (``LICENSE``) where the words beside it say that it is a file."""
+    (``LICENSE``) where the words beside it say that it is a file; not in a sentence
+    that denies (``LICENSE.core applies to all files except``)."""
+    text = "\n".join(sentences_said(text))
     parted = [path.split("/") for path in paths]
     ends = {"/".join(parts[at:]) for parts in parted for at in range(len(parts))}
     for found in _PATH.finditer(text):
@@ -136,19 +141,31 @@ def _has_part_apart(text: str, licences: Sequence[str]) -> bool:
     )
 
 
-def tells_licence_beside(
-    text: str, licences: Sequence[str], paths: Collection[str]
-) -> bool:
-    """Whether *text*, in words of its own, leaves the *licences* stated beside it
-    as they are, the licence files *paths* read as one of them: see the module's
-    docstring."""
+def limits_beside(text: str, licences: Sequence[str]) -> bool:
+    """Whether *text* restricts, but for words in the names of *licences*."""
     said = with_own_names(text, licences)
     as_ids = with_creative_commons_ids(said)
     if any(_NON_COMMERCIAL.search(one) for one in ids_of(licences)):
         said = _POLYFORM.sub("", as_ids)
     elif _BY_NC.search(as_ids):
-        return False
-    if restricts(said) or names_another_than(text, licences):
+        return True
+    return restricts(said)
+
+
+def tells_licence_beside(
+    text: str, licences: Sequence[str], paths: Collection[str]
+) -> bool:
+    """Whether *text*, in words of its own, leaves the *licences* stated beside it
+    as they are, the licence files *paths* read as one of them: see the module's
+    docstring. Beside the whole text of one, only words that restrict count: a notice
+    of another licence is of code the package bundles."""
+    beside = ask_detector(
+        lambda detector: beside_whole_texts(detector, text, sorted(ids_of(licences))),
+        declared=True,
+    )
+    if beside is not None:
+        return not limits_beside(beside, licences)
+    if limits_beside(text, licences) or names_another_than(text, licences):
         return False
     if _has_part_apart(text, licences):
         return False

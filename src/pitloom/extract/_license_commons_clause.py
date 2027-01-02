@@ -24,8 +24,11 @@ from pitloom.extract._license_html_text import parseable
 __all__ = ["matches_but_clause", "names_commons_clause"]
 
 #: What may stand between two words of the name: the end of a line of a comment, a tag
-#: or a comment of HTML.
-_BETWEEN: Final = r"(?:</?[a-z][^<>]{0,40}>|<!--[^<>]{0,40}-->|&#?\w{2,6};|[\W_]){0,20}"
+#: or a comment of HTML. No character is read in two ways, or the time grows with the
+#: power of their number.
+_TAG: Final = r"<(?:/?[a-z][^<>]{0,40}|!--[^<>]{0,40}--)>"
+_ENTITY: Final = r"&#?\w{2,6};"
+_BETWEEN: Final = rf"(?:{_TAG}|(?!{_TAG})<|{_ENTITY}|(?!{_ENTITY})&|[^\w<&]|_){{0,20}}"
 #: The name, and with *creative* a clause of Creative Commons, which is another.
 _CLAUSE: Final = re.compile(
     rf"(?P<creative>\bcreative{_BETWEEN})?\bcommons{_BETWEEN}clause\b", re.IGNORECASE

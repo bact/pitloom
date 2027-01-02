@@ -137,9 +137,7 @@ The conclusion stands only when the file does all three:
 | --- | --- |
 | `Licensed under the MIT license.` | `MIT` |
 | `Copyright (c) 2020 Ann Example` | `MIT` |
-| `This is MIT software.` | `MIT` |
 | `This is not under the MIT license.` | none |
-| `Licensed under the Apache License.` | none |
 | `Pay the author.` | none |
 | `Commercial`, `Dual`, or any other one word | none |
 | `GPL`, `BSD License` | none: a conflict, both declared |
@@ -147,12 +145,14 @@ The conclusion stands only when the file does all three:
 | `MIT License with the Commons Clause`, or the text of MIT and the clause | none |
 | `Most is under the MIT License, part is under the GPL.` | none |
 | `Code: MIT. Weights: https://creativecommons.org/licenses/by-nc/4.0/` | none |
-| `See the web site.` | none |
 
 A file with the Commons Clause, or its name, is in words of its own even where it holds
 the whole text of a licence: the clause takes the right to sell away. An
 `SPDX-License-Identifier` tag that names the clause (`MIT AND
 LicenseRef-Commons-Clause`) is read; one that names `MIT` alone does not undo the clause.
+Any other file with the whole text of the licence stated is not: a bundled part's notice
+beside it changes nothing, a phrase that restricts leaves none concluded, as it does in a
+file that LicenseID reads by a licence's name or notice alone.
 
 A file that is the name of another licence and no more (`GPL`, `Apache`, `Mozilla Public
 License`), with no version, is that licence, as `GPLv3` is: it is declared beside the one

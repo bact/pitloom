@@ -43,10 +43,12 @@ _ZERO: Final = re.compile(
     r"|https?://creativecommons\.org/publicdomain/zero/1\.0\b/?",
     re.IGNORECASE,
 )
-#: The page of one of the licences, its text or summary too.
+#: The page of one of the licences, its text or summary too, that of a country
+#: (``/3.0/us/``) and in a language (``deed.pt-br``).
 _PAGE: Final = re.compile(
     r"https?://(?:www\.)?creativecommons\.org/licenses/(by(?:-(?:nc|nd|sa)){0,2})"
-    r"/([1-4]\.\d)\b(?:/(?:deed|legalcode)?(?:\.[a-z]{2,5}){0,2})?",
+    r"/([1-4]\.\d)\b(?:/[a-z]{2,3}(?![\w.-]))?"
+    r"(?:/(?:(?:deed|legalcode)(?:\.[a-z]{2,5}(?:[_-][a-z]{2,4})?){0,2})?(?![\w-]))?",
     re.IGNORECASE,
 )
 #: The terms, by the letters that each starts with, in the order that an id has them.

@@ -45,6 +45,7 @@ __all__ = [
     "PACKAGE_CAP",
     "TOO_MUCH_TEXT",
     "CompareBudget",
+    "beside_whole_texts",
     "checked_among",
     "checked_apart",
     "checked_words",
@@ -183,6 +184,24 @@ def _without(text: str, places: Iterable[tuple[int, int]]) -> str:
         rest.append(text[end : place[0]])
         end = max(end, place[1])
     return "\n\n".join((*rest, text[end:]))
+
+
+#: Fewer characters than the text of a licence has.
+_SHORTER: Final = 300
+
+
+def beside_whole_texts(
+    detector: LicenseDetector, text: str, licences: Iterable[str]
+) -> str | None:
+    """*text* without the texts of *licences* that it holds whole; ``None`` when it
+    holds none of them, or LicenseID tells no place. Raises what LicenseID raises."""
+    if len(text) < _SHORTER:
+        return None
+    held = {listed_id(one) for one in whole_texts(detector, text) or ()}
+    held |= {twin for one in held for twin in variant_twins(one)}
+    found = [checked_words(detector, text, one) for one in licences if one in held]
+    places = [one.place for one in found if one.place and not one.is_changed]
+    return _without(text, places) if places else None
 
 
 class _SpentError(Exception):

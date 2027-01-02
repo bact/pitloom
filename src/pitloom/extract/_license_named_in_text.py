@@ -28,7 +28,7 @@ from pitloom.extract._license_text_match import ask_detector
 from pitloom.extract._license_value_names import names_one_of, starts_by_page
 from pitloom.extract._license_words import named_firmly
 
-__all__ = ["names_another_than", "names_one_of_licences"]
+__all__ = ["names_another_than", "names_one_of_licences", "sentences_said"]
 
 #: Where a part of a sentence ends, and what stands before the name of a licence in it.
 _PART: Final = re.compile(r"[\n,;:()]|\s(?:that|which)\s|\.(?=\s|$)")
@@ -88,9 +88,10 @@ _FILE: Final = re.compile(
 )
 #: What parts a version from a number after it (``Version 3, 29 June 2007``).
 _APART: Final = re.compile(r"(?<=\d)(?:\s{0,9}[,;:(]\s{0,9}|\s{1,9})(?=\d)")
-#: The version in the name of a page or a file, with no point: ``epl-v20.html``.
+#: The version in the name of a page or a file, with no point: ``epl-v20.html``,
+#: ``epl-20.html``, ``epl-v20``.
 _NO_POINT: Final = re.compile(
-    r"(?<=[a-z][_-])v?([1-9])(\d)(?=\.(?:html?|md|php|rst|txt)\b)"
+    r"(?<=[a-z][_-])(?:v|(?=\d\d\.(?:html?|md|php|rst|txt)\b))([1-9])(\d)\b(?!\.\d)"
 )
 _WORD: Final = re.compile(r"[a-z]+?(?=v?\d)|[a-z]+|\d+")
 #: Spellings in the licence list, of words in small letters.
@@ -214,12 +215,16 @@ def _has_short_name(licence_id: str, sentence: str) -> bool:
     return re.search(words, sentence) is not None
 
 
-def _said_in(text: str, licences: Sequence[str]) -> list[str]:
-    """The sentences of *text* that deny nothing, with the names of *licences* and of
-    Creative Commons licences as ids."""
-    text = with_creative_commons_ids(with_own_names(text, licences))
+def sentences_said(text: str) -> list[str]:
+    """The sentences of *text* that deny nothing."""
     sentences = _SENTENCE.split(_VERSION_TOLD.sub(" v", _DISCLAIMS.sub("", text)))
     return [one for one in sentences if not _DENIES.search(one)]
+
+
+def _said_in(text: str, licences: Sequence[str]) -> list[str]:
+    """:func:`sentences_said`, with the names of *licences* and of Creative Commons
+    licences as ids."""
+    return sentences_said(with_creative_commons_ids(with_own_names(text, licences)))
 
 
 def _family_of(licence_id: str) -> str:

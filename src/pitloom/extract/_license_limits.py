@@ -46,10 +46,18 @@ _RESTRICTING: Final = re.compile(
     r"|commercial licen[cs]e"
     r")\b"
 )
-#: What the notice of the Apache License says of the licence itself.
-_APACHE_NOTICE: Final = re.compile(
+#: What restricts nothing: the notice of the Apache License on the licence itself, the
+#: LLVM exception to it, the end of the GPL on programs of others, and what keeps the
+#: names and notices of the authors (zlib).
+_HARMLESS: Final = re.compile(
     r"\byou may not use (?:this|the) (?:\w+ ){1,2}except in compliance with"
-    r" (?:the|this) (?:\w+ ){0,2}licen[cs]e\b"
+    r" (?:(?:the|this) (?:\w+ ){0,2}licen[cs]e"
+    r"|one of (?:the|these) (?:two )?licen[cs]es)\b"
+    r"|\bonly in their entirety and only with respect to the combined software\b"
+    r"|\bpermit (?:incorporating your program into|linking) proprietary\b"
+    r"|\bmust not (?:be misrepresented|claim that you wrote)\b"
+    r"|\b(?:may|must|shall) not (?:be removed or altered|be used (?:for|in) advertising"
+    r"|remove (?:any|the|this) (?:copyright )?notices?)\b"
 )
 _WORDS: Final = re.compile(r"[^\W_]+")
 #: A letter of another script than the Latin one, whose words are not read.
@@ -67,7 +75,7 @@ def is_unread_script(text: str) -> bool:
 
 
 def _has_limit(text: str) -> bool:
-    words = _APACHE_NOTICE.sub("", " ".join(_WORDS.findall(text.casefold())))
+    words = _HARMLESS.sub("", " ".join(_WORDS.findall(text.casefold())))
     return _RESTRICTING.search(words) is not None
 
 
