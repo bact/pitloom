@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any, Final
 
 from pitloom.core.discovery_limit import NOT_READ, FileListNotReadError
+from pitloom.core.internal_error import reraise_internal
 from pitloom.messages.files import OVER_CAP, Cap, warn_over_cap
 
 __all__ = ["DIRECTIVE_FILES_BYTES", "cfg_files", "pyproject_files", "refuse_large"]
@@ -68,7 +69,8 @@ def _size(path: str) -> int:
     """The bytes of the regular file *path*; 0 for what setuptools passes over."""
     try:
         found = os.stat(path)
-    except (OSError, ValueError):
+    except (OSError, ValueError) as exc:
+        reraise_internal(exc)
         return 0
     return found.st_size if stat.S_ISREG(found.st_mode) else 0
 
