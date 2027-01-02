@@ -18,12 +18,14 @@ Ruled by the owner:
   2026-12-29).
 - **0.26.3**: reorganisation, and the foundation to extract more metadata, also
   what tools such as Magika and the Model Provenance Kit give (2026-12-29).
+- **0.27.0**: Pitloom's own readers for ONNX and fastText, and the next formats,
+  Core ML and OpenVINO (2027-01-02).
 
 0.26.1 and 0.26.2 are finished before SBOM-MinBench and the data of the LLMSC
 paper are run again (2026-12-30).
 
-Core ML and OpenVINO are for 0.26.3
-(2026-12-31). Which other item goes to 0.26.3 is a proposal. See also:
+Which item goes to 0.26.3 is a proposal, but for the time limit of a whole run
+(2027-01-02). See also:
 [roadmap.md](roadmap.md). An item with a link is described there.
 
 ## 0.26.0: security
@@ -120,9 +122,6 @@ Released 2027-01-01. Kept as the record; what a user sees of it: `CHANGELOG.md`.
 - [ ] The PyPI prefetch asks for what is already filled locally (a merge is no
   longer quadratic in the elements that take a later id, #1105):
   [performance-optimizations.md](performance-optimizations.md).
-- [ ] ONNX loads the whole protobuf into memory; fixed by an own reader (owner,
-  2026-12-29; [model-readers-plan.md](model-readers-plan.md), step 1):
-  [ai-models-readers-and-metadata.md](known-bugs/ai-models-readers-and-metadata.md).
 - [x] `group_dependencies` is quadratic. *Done 2027-01-02 (#1110):* see
   [extraction-and-fragments-fixed.md](known-bugs/extraction-and-fragments-fixed.md).
 - [x] The last SBOM parsed stays in memory. *Done 2027-01-02 (#1111):* see
@@ -142,8 +141,8 @@ Released 2027-01-01. Kept as the record; what a user sees of it: `CHANGELOG.md`.
   took 259 s in a project, 84 s as broken expressions in a card.
   *Done 2026-12-28 (#974), in 0.26.0: found by licence id
   (`_license_many.py`).*
-- [ ] Each licence of a project's classifiers is read several times: about 5 ms
-  each, and more past the 4,096 answers of LicenseID that are kept.
+- [x] Each licence of a project's classifiers is read several times. *Closed
+  2027-01-02, measured: the repeats take 4 ms for all 60 OSI classifiers.*
 - [x] The usage scan reads a long template once (#1106):
   [extraction-and-fragments.md](known-bugs/extraction-and-fragments.md).
 - [ ] LicenseID keeps no answer over 64 KB, so such a text held by several
@@ -151,10 +150,14 @@ Released 2027-01-01. Kept as the record; what a user sees of it: `CHANGELOG.md`.
 - [ ] Lower the memory a hostile fastText file can take in fastText's own
   loader: 3.8 GB measured at 10 million entries, about 11 GB at the cap of 30
   million (extrapolated), and up to about 17 GB at the subword cap. Bound the
-  vocabulary and the subwords together, or drop that loader: an own reader (owner,
-  2026-12-29; [model-readers-plan.md](model-readers-plan.md), step 2).
-- [ ] One time limit for a whole run, over everything external, in place of one
-  for each step (owner, 2026-12-30).
+  vocabulary and the subwords together; an own reader replaces the loader in
+  0.27.0.
+- [ ] Time limits, the first part (owner, 2027-01-02); the one for a whole run is
+  in 0.26.3.
+- [ ] An installed dependency's own licence files are read by default, and compared
+  with what its metadata states (owner, 2027-01-02);
+  `--no-read-dependency-license-files` turns it off. About 14 s of CPU for 457
+  packages.
 - [ ] The licence of a text no licence matches: declared, not concluded, on every
   route (owner, 2026-12-31). `MIT` followed by a line that limits its use is
   concluded `MIT` today.
@@ -167,6 +170,12 @@ Released 2027-01-01. Kept as the record; what a user sees of it: `CHANGELOG.md`.
 - [ ] On Python 3.10 a package can lose its list of installed files with no
   line:
   [extraction-and-fragments.md](known-bugs/extraction-and-fragments.md).
+- [ ] Small points that can make an SBOM wrong or leave a fact out (owner,
+  2027-01-02): Hatchling's version settings in `hatch.toml`, or without a path;
+  the version in the file name `embed-wheel` writes; the name of a `.tgz` or `.zip`
+  sdist; licence wordings, placeholders and `license_name`; `LICENSE.html` on every
+  route; licence files whose names differ only in case; the file list on
+  Python 3.10 (above). The other small points are for 0.26.3.
 - [ ] This repository follows REUSE (owner, 2027-01-02), last, as it touches many
   files: [reuse.md](reuse.md).
 
@@ -177,6 +186,22 @@ Reorganisation:
 - [ ] Functions and files over the complexity and size targets:
   [complexity-and-file-size-roadmap.md](complexity-and-file-size-roadmap.md).
 - [ ] The mutation-test backfill, before code moves.
+
+Small points moved here (owner, 2027-01-02):
+
+- [ ] `import pitloom` loads its parts when they are needed (about 0.7 s).
+- [ ] Wording of messages on damaged or Zstandard members of a wheel, and on an
+  SBOM too big to embed; the advice of `loom id` for a project with no name.
+- [ ] Two `loom.run()` in two threads; another Pitloom version already loaded; a
+  folder without search permission.
+- [ ] Slow only in extreme cases: a very large merge, a Poetry dependency with
+  many Python variants, a very long licence text.
+- [ ] Upkeep: a CI input, a Dependabot setting, the PR template, built plan pages.
+
+Limits:
+
+- [ ] One time limit for a whole run, over everything external, in place of one
+  for each step (owner, 2026-12-30; moved here 2027-01-02).
 
 Foundation. To design first: one way for a tool or library to add what it finds
 about a file or model (a claim naming the tool and its version, what it could
@@ -190,9 +215,18 @@ for each tool. The Model Provenance Kit and Magika are its first two users.
   model's header, with no import from the rest, in place of whole-library reads.
   They may become a package of their own (owner, 2026-12-29):
   plan and order in [model-readers-plan.md](model-readers-plan.md).
-- [ ] Core ML and OpenVINO, the next formats to support (owner, 2026-12-30):
-  [next-formats-coreml-openvino.md](next-formats-coreml-openvino.md), with
-  slices 2 to 4 of [coreml-mlpackage-reader.md](coreml-mlpackage-reader.md).
 - [ ] A check on model type words: [model-family-check.md](model-family-check.md);
   the base models of a base model, asked of the Hub:
   [base-model-lineage-fetch.md](base-model-lineage-fetch.md).
+
+## 0.27.0: own readers for ONNX and fastText, and two new formats
+
+Ruled by the owner on 2027-01-02: these four come together.
+
+- [ ] ONNX loads the whole protobuf into memory; fixed by an own reader
+  ([model-readers-plan.md](model-readers-plan.md), step 1):
+  [ai-models-readers-and-metadata.md](known-bugs/ai-models-readers-and-metadata.md).
+- [ ] fastText read without its native loader (the same plan, step 2).
+- [ ] Core ML and OpenVINO, the next formats to support (owner, 2026-12-30):
+  [next-formats-coreml-openvino.md](next-formats-coreml-openvino.md), with
+  slices 2 to 4 of [coreml-mlpackage-reader.md](coreml-mlpackage-reader.md).
