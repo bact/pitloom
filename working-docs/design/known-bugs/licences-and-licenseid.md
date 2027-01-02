@@ -325,7 +325,7 @@ entries are in
   differs for a model. *Found 2027-01-01, review.*
 - [ ] **Harmless words beside the licence stated that leave none concluded (low).** An
   Apache notice for `these files` or `any part of this project`, or `in compliance with
-  the terms of the License`, `the Apache License, Version 2.0`; `the OSI-approved BSD 3-Clause License`; `No additional
+  the terms of the License`; `the OSI-approved BSD 3-Clause License`; `No additional
   restrictions.`; a `COPYING` that names the licence of test files (testresources). In
   conflict: the values `MIT License (c) Ann Example`, `3-clause (aka 'new') BSD license`,
   `MIT Public License`, `AWS Apache 2.0`, `BSD-derived (http://...)` (colander),
