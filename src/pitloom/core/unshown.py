@@ -74,6 +74,9 @@ _USER_RE: Final = re.compile(
     r"[\w.+%-]+\s*:[^@/:]*(?<!\*)@"
     rf"(?!{_VERSION_RE.pattern}|{_DIGEST_RE.pattern})"
 )
+#: A user information with a ``/`` in its password: after ``//`` and a name, a colon
+#: that starts no port.
+_SLASHED_RE: Final = re.compile(r"//[^\s/]*:(?!\d*/)")
 #: A mask as Pitloom writes it: a whole user information, where one starts (its
 #: ``@`` may be percent-encoded, as in a PURL, once or more, with no ``@`` after it),
 #: or the whole value of a parameter (its delimiters may be percent-encoded),
@@ -212,16 +215,17 @@ def holds_masks_alone(value: str) -> bool:
 def _is_masked_name(key: str) -> bool:
     """Whether *key* :func:`holds_masks_alone`, and no ``@`` beside them that may
     end a user information the detector does not know: only one before a digest, or
-    before a version after a name with no colon (``/p@1.0``)."""
+    before a version after a name with no colon (``/p@1.0``), in no password."""
     if not holds_masks_alone(key):
         return False
     rest = unquote(_without_masks(key))
     start = 0
     for at in re.finditer("@", rest):
-        name = re.split(r"[\s/]", rest[start : at.start()])[-1]
-        start = at.end()
-        if not _DIGEST_RE.match(rest, start) and (
-            ":" in name or not _VERSION_RE.match(rest, start)
+        before, start = rest[start : at.start()], at.end()
+        name = re.split(r"[\s/]", before)[-1]
+        if _SLASHED_RE.search(before) or not (
+            _DIGEST_RE.match(rest, start)
+            or (":" not in name and _VERSION_RE.match(rest, start))
         ):
             return False
     return True
