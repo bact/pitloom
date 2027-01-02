@@ -158,10 +158,11 @@ values pages.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: With a fallback, listed the files the Hatchling heuristic
   finds, which may miss or add some; with none (no [project] table), listed no
-  package files. A file list that was not read has no fallback: the SBOM says
-  that the files are not known. Where reading the project found none, the SBOM
-  lists no file of the project's: Pitloom runs no setup.py, and does not count
-  what a build makes or adds (an extension module, a script, a data file).
+  package files. A file list that was not read has no fallback but the build of
+  --allow-build: without one the SBOM says that the files are not known. Where
+  reading the project found none, the SBOM lists no file of the project's:
+  Pitloom runs no setup.py, and does not count what a build makes or adds (an
+  extension module, a script, a data file).
 - **Tell the user**: that the SBOM's file list comes from a fallback, or lists
   no package files, and the discoverer's failure, as the line says. A file list
   not read for lack of memory: a run on a machine with more. No file found: the
@@ -185,6 +186,7 @@ values pages.
   WARNING: DIR=<dir>: license-files patterns not checked; <error> [file-discovery-unusable]
   WARNING: DIR=<dir>: file list not read; <error> [file-discovery-unusable]
   INFO: DIR=<dir>: no file found by reading the project; its build may add some [file-discovery-unusable]
+  INFO: DIR=<dir>: file list read from the build [file-discovery-unusable]
   ```
 
-- **Since**: 0.25.0; lines 6-8: 0.26.1
+- **Since**: 0.25.0; lines 6-8: 0.26.1; line 9: 0.26.2

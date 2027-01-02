@@ -196,8 +196,8 @@ user name, in prose or under another key is not seen, and stays.
 
 In a statement Pitloom writes a URL is found anywhere
 in a string (a note's `see https://...` too), but in text copied from a source,
-a description or a model's metadata say, only when it is the whole value, or in
-a licence of one line of up to 500 characters.
+a description or a model's metadata say, only when it is the whole value, in a
+copyright notice, or in a licence of one line of up to 500 characters.
 
 An access token on its own is found in every string and key: a name (of a file, a
 package, a person), a description, a licence text, a model's metadata, Pitloom's
@@ -259,7 +259,7 @@ read for a URL's user information, an access token and an scp-style password.
 | `locationHint` | The same, but a value that is only scp-shaped is a file path (`meet-10:30@ab:c.json`), not a credential |
 | `spdxId`, `@id`, `externalSpdxId`, `namespace`, and each field that refers to an element, an agent or other object by id (`createdBy`, `suppliedBy`, `creationInfo`, `from`, `to`, `subject`, `rootElement`, `element`, ...) when it holds an id and not the object | An identifier Pitloom or a merged document stores: a URL or an access token anywhere in it counts; an `ssh` or `git` user name alone is warned of, as in a URL field (a model named `ssh://git@github.com/o/m`). An id is also read percent-decoded, each depth as a client reads it (a dataset or model name that is a URL is part of its id, encoded) |
 | Every string of a JSON statement Pitloom writes (an annotation whose `schema` starts `https://bact.github.io/pitloom/provenance/`: field provenance (`fields/1`), the run record, metadata copied from a model, a conflict's candidates, each value of a repeated key), and each segment of a `Metadata provenance/1:` or `Source outcome/1:` comment line | A URL, a PURL or an scp-style address. A dataset name in a claim key starting with `/` or `\` is one too |
-| Any other string: a name (of a package, a file or a folder), a version, a comment (of a package or a relationship), a key of a statement, a statement of another tool, a field a later SPDX version adds | Text: a URL with a credential, an access token; in a version, an scp-style address |
+| Any other string: a name (of a package, a file or a folder), a version, the copyright notices of a file or a package, a comment (of a package or a relationship), a key of a statement, a statement of another tool, a field a later SPDX version adds | Text: a URL with a credential, an access token; in a version, an scp-style address |
 
 A credential in a requirement is not written, so it refuses no SBOM: see
 [`requirement-invalid`](message-codes-dependencies.md#requirement-invalid).
@@ -270,10 +270,10 @@ masked (see [Values of a conflict record](#values-of-a-conflict-record)).
 
 ## What is not read
 
-Prose. A README, a description, a summary, a licence, copyright or attribution
-text (and a licence named by its text), the source information, and what a model
-or dataset card says of its use, limits, training and preparation, and a copy of
-one in a Pitloom statement, are read for an access token only, even when they
+Prose. A README, a description, a summary, a licence or attribution text (and
+a licence named by its text), the source information, and what a model or dataset
+card says of its use, limits, training and preparation, and a copy of one in a
+Pitloom statement, are read for an access token only, even when they
 show a password (a copy that is one URL as a whole, a licence expression and a
 declared licence of one line of up to 500 characters are read for a URL that
 holds one, a harmless `https://host/x?key=mit` too, as in any field); they are

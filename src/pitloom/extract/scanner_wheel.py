@@ -30,7 +30,7 @@ from pathlib import Path, PurePosixPath
 from typing import IO, NoReturn
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelMetadata
-from pitloom.core.bounded_zip import BoundedZipFile
+from pitloom.core.archive_zip import ArchiveZipFile
 from pitloom.core.build_signals import MODEL_SCAN_ACTIVITY, TerminationGuard
 from pitloom.core.lfs_pointer import (
     LFS_POINTER_MAX_BYTES,
@@ -457,7 +457,7 @@ def scan_wheel_for_ai_models(
     require_max_model_extract_bytes(
         max_bytes, Parameter("PitloomConfig.max_model_extract_bytes")
     )
-    with BoundedZipFile(wheel_path) as zf, TerminationGuard() as guard:
+    with ArchiveZipFile(wheel_path) as zf, TerminationGuard() as guard:
         # No logger: read_wheel() already reported every member name.
         all_members = wheel_members(zf, wheel_path.name)
         own = _own_dist_info(wheel_path.name, all_members)
