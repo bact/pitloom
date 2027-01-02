@@ -26,7 +26,8 @@ and this project adheres to
 
 - A `pyproject.toml`, `setup.cfg` or `setup.py` over 1 MiB is not read (`[over-cap]`): an
   error where the metadata comes from it, else a `WARNING:`, as now for a `setup.cfg`
-  over its white-space cap ([#1074], [#1080])
+  over its white-space cap. So for an SBOM fragment over 50 MiB and a `PKG-INFO` or
+  `METADATA` over 16 MiB in a project's folder ([#1074], [#1080], [#1082])
 - A word of limit added in an optional part of a licence's text (the `how to apply`), or
   another licence's text there, leaves none concluded ([#1077])
 - `loom project` starts up to 0.6 s sooner: the process that lists the files imports
@@ -39,7 +40,7 @@ and this project adheres to
 - Validation of several files or wheels in one run: a finding no longer describes
   an unnamed element, such as a `CreationInfo`, of another one ([#1073])
 - `loom id generate -o` and `id import -o` no longer advise adding `id-registry` to a
-  configuration that could not be read ([#1080])
+  configuration that could not be read: a `WARNING:` says so ([#1080], [#1082])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1204,6 +1205,7 @@ and this project adheres to
 [#1073]: https://github.com/bact/pitloom/pull/1073
 [#1081]: https://github.com/bact/pitloom/pull/1081
 [#1080]: https://github.com/bact/pitloom/pull/1080
+[#1082]: https://github.com/bact/pitloom/pull/1082
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063

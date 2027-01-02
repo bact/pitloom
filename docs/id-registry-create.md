@@ -170,3 +170,5 @@ traceback, and takes precedence over that error.
   key is invalid TOML). For `setup.cfg` it names `[tool:pitloom] in
   setup.cfg` and the path is unquoted, as INI values are not unquoted on
   read. Paste the `id-registry = ...` part verbatim.
+- With `-o`, a project configuration that cannot be read stops neither command:
+  one `WARNING:` (`[option-no-effect]`) says its settings are not applied.

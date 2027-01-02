@@ -43,7 +43,7 @@ from pitloom.messages.dynamic_fields import DYNAMIC_FIELD_UNUSABLE, FLIT_FAILED_
 log = logging.getLogger(__name__)
 
 
-def _version_files_inside(files: list[Path], project_dir: Path) -> bool:
+def version_files_inside(files: list[Path], project_dir: Path) -> bool:
     """Whether flit-core may read each of *files* (under *project_dir*,
     named relative to it): none that exists is outside it, not a regular
     file or over the cap
@@ -183,7 +183,7 @@ def resolve_flit_dynamic_metadata(
         module = common.Module(
             cast("str", _flit_module(pyproject_path, data, refused)), project_dir
         )
-        if not _version_files_inside(module.version_files, project_dir):
+        if not version_files_inside(module.version_files, project_dir):
             return {}
         docstring, version = with_room_to_parse_files(
             partial(common.get_docstring_and_version_via_ast, module),
