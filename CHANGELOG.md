@@ -51,6 +51,7 @@ and this project adheres to
   script; the rest are not read (`[over-cap]`) ([#1114])
 - The files setuptools' `file` directives name are not read when they are over 16 MiB
   together: a `WARNING:` says so, and the SBOM has no file list ([#1117])
+- An ONNX model with very many metadata entries is read in less time ([#1118])
 
 ### Fixed
 
@@ -1287,6 +1288,7 @@ and this project adheres to
 [#1114]: https://github.com/bact/pitloom/pull/1114
 [#1116]: https://github.com/bact/pitloom/pull/1116
 [#1117]: https://github.com/bact/pitloom/pull/1117
+[#1118]: https://github.com/bact/pitloom/pull/1118
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
