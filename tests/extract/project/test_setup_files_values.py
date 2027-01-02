@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 
 from pitloom.core.project import ProjectMetadata
-from pitloom.extract.project import _setup_cfg_directives, read_project
+from pitloom.extract.project import _listed_file, _setup_cfg_directives, read_project
 from pitloom.extract.project._requirements_files import setup_cfg_requirement_lines
 from tests._code_records import coded
 
@@ -215,7 +215,7 @@ def test_a_joined_version_over_the_cap_is_not_built(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Two copies and their newline are at the cap, three are over it."""
-    monkeypatch.setattr(_setup_cfg_directives, "MAX_LISTED_FILE_BYTES", 7)
+    monkeypatch.setattr(_listed_file, "MAX_LISTED_FILE_BYTES", 7)
     (tmp_path / "V").write_bytes(b"1.2")
     held: list[str] = []
     _setup_cfg_directives.resolve_version_files(

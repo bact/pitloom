@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 from pitloom.core._models_wheel_flit import discover
-from pitloom.extract.project._setup_cfg_directives import MAX_LISTED_FILE_BYTES
+from pitloom.extract.project._listed_file import MAX_LISTED_FILE_BYTES
 
 FIXTURES = Path(__file__).parent.parent.parent / "fixtures" / "projects"
 SRC_LAYOUT_FIXTURE = (FIXTURES / "sampleproject-flit").resolve()

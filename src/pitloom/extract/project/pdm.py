@@ -66,9 +66,9 @@ from pitloom.core.vcs_ask import (
     ask_for_pdm,
     say_unanswered,
 )
+from pitloom.extract.project._listed_file import listed_file_readable
 from pitloom.extract.project._pdm_version_process import resolved_once
 from pitloom.extract.project._setup_cfg_directives import (
-    listed_file_readable,
     project_file_source,
     read_listed_file,
 )
@@ -172,7 +172,7 @@ def _version_file_inside(project_dir: Path, version_config: dict[str, Any]) -> b
     """Whether pdm-backend may read the ``source = "file"`` *path*: not
     when it is present but outside *project_dir*, not a regular file or
     over the cap
-    (:func:`~pitloom.extract.project._setup_cfg_directives.listed_file_readable`,
+    (:func:`~pitloom.extract.project._listed_file.listed_file_readable`,
     which warns about it). A missing or non-string one is left to
     pdm-backend to report, as is its encoding."""
     path = version_config.get("path")
