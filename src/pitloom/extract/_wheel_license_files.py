@@ -58,16 +58,18 @@ def _picked(
 ) -> dict[str, list[str]]:
     """The licence files among *names*, in the order they are read: basename to
     the paths that have it, ``licenses/`` first (:func:`wheel_license_files`)."""
-    # one name whatever its case, as in one folder
     picked: dict[str, list[str]] = {}
     for folder in (f"{prefix}licenses/", prefix):
+        # one name whatever its case is one file in the two folders, two in one
+        held = {base.lower(): base for base in reversed(picked)}
         # A nested name ("vendor/LICENSE") is no licence-file name.
         here = [name[len(folder) :] for name in names if name.startswith(folder)]
         if folder == prefix:
             here = [name for name in here if name not in _RECORDS]
         for base in pick_license_names(here, listed):
-            picked.setdefault(base.lower(), []).append(f"{folder}{base}")
-    return {_base(paths[0]): paths for paths in picked.values()}
+            key = held.get(base.lower(), base)
+            picked.setdefault(key, []).append(f"{folder}{base}")
+    return picked
 
 
 def wheel_license_files(

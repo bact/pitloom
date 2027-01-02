@@ -212,7 +212,21 @@ def test_a_dependencys_file_beside_its_stated_licence(
         on: _both(generate_project_sbom(project, read_dependency_license_files=on))[1]
         for on in (None, False, True)
     }
-    assert given == {None: _UNREAD, False: _UNREAD, True: read}
+    assert given == {None: read, False: _UNREAD, True: read}
+
+
+def test_a_stated_none_is_final_only_with_the_files_unread(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _installed(tmp_path, monkeypatch, "License: NONE\n", LICENSE=MIT_TEXT)
+    project = _project(tmp_path)
+    off, on = (
+        _both(generate_project_sbom(project, read_dependency_license_files=given))[1]
+        for given in (False, None)
+    )
+    none = "expandedlicensing_NoneLicense"
+    assert off == Said([none], [none], "sole-statement", [])
+    assert (on.declared, on.concluded) == (["MIT", none], [])
 
 
 def test_several_classifiers_that_each_name_a_licence(
@@ -300,7 +314,7 @@ def _override(values: tuple[str, bool] | None) -> tuple[dict[str, Any], list[str
 
 _ORDER = {
     # id -> (the project's keys, the named config's, the override), the outcome
-    "default": (("", None, None), ("only", False)),
+    "default": (("", None, None), ("only", True)),
     "project": ((_KEYS, None, None), ("or-later", True)),
     "named-config": ((_KEYS, _CONTRARY, None), ("none", False)),
     "override-project": ((_KEYS, None, ("only", False)), ("only", False)),
@@ -346,7 +360,8 @@ def test_the_order_of_precedence(
 
 
 @pytest.mark.parametrize(
-    ("keys", "expected"), [("", ("only", False)), (_KEYS, ("or-later", True))]
+    ("keys", "expected"),
+    [("", ("only", True)), (_KEYS, ("or-later", True)), (_CONTRARY, ("none", False))],
 )
 def test_the_build_hook_reads_both_keys(
     keys: str,

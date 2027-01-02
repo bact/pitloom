@@ -37,17 +37,11 @@ def test_openthaigpt_multilingual_in_extra_lists() -> None:
 
 
 def test_openthaigpt_vague_license() -> None:
-    # "other" is a vague HF sentinel - not surfaced as the license field.
+    # license=other: the licence is what license_name names.
     with _patch_openthaigpt():
         meta = read_huggingface("openthaigpt/openthaigpt-r1-32b-instruct")
-    assert meta.license == "other"
-
-
-def test_openthaigpt_vague_license_preserved_in_extra_data() -> None:
-    # Raw "other" is stored in extra_data for consumer reference.
-    with _patch_openthaigpt():
-        meta = read_huggingface("openthaigpt/openthaigpt-r1-32b-instruct")
-    assert meta.extra_data.get("hf.license_raw") == "other"
+    assert meta.license == "qwen"
+    assert "hf.license_raw" not in meta.extra_data
 
 
 def test_openthaigpt_secondary_license_name_in_extra_data() -> None:

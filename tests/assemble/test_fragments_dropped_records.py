@@ -106,15 +106,19 @@ def test_the_record_keeps_a_licence_as_written(tmp_path: Path) -> None:
 
 
 def test_several_licences_of_a_card_are_recorded(tmp_path: Path) -> None:
-    """One run concludes none and writes no record; the merge had a conclusion
-    to drop."""
+    """As one run does, but that MIT is the licence file's claim first: that is what
+    the SBOM of the model alone declares."""
     sbom, fragment, package = _parts(tmp_path, "[mit, isc]")
-    assert not _one_run(tmp_path, package)
-    for files in itertools.permutations([sbom, fragment]):
-        found = _records(merge_files(tmp_path, files), package)
-        assert len(found) == 1
-        said = found[0]
-        assert sorted(c["value"] for c in said["candidate"]) == ["ISC", "MIT"]
+    sources = [["README.md"], ["LICENSE", "README.md"]]
+    merged = [merge_files(tmp_path, [sbom, fragment])]
+    merged.append(merge_files(tmp_path, [fragment, sbom]))
+    for found in (_one_run(tmp_path, package), *(_records(g, package) for g in merged)):
+        assert _values(found) == ["ISC", "MIT"]
+        assert found[0]["no_conclusion"] == "differs"
+        assert sources == [
+            sorted(one["source"] for one in (said, *said.get("agrees", ())))
+            for said in found[0]["candidate"]
+        ]
 
 
 @pytest.mark.parametrize(

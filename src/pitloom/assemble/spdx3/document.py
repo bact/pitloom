@@ -31,7 +31,7 @@ from pitloom.assemble.spdx3._archive_hash import add_archive_hash
 from pitloom.assemble.spdx3._dep_conflicts import attach_dependency_conflicts
 from pitloom.assemble.spdx3._dep_groups import project_dependencies
 from pitloom.assemble.spdx3._dep_name import named_dependencies
-from pitloom.assemble.spdx3._deps_authors_file import one_authors_run
+from pitloom.assemble.spdx3._dep_open_licences import one_run
 from pitloom.assemble.spdx3._document_conflicts import attach_metadata_field_conflicts
 from pitloom.assemble.spdx3._document_deployed import build_deployed
 from pitloom.assemble.spdx3._document_enrichment import build_enrichment_fragment
@@ -165,7 +165,7 @@ def _prepared(doc: DocumentModel) -> DocumentModel:
     return _with_canonical_dependencies(dataclasses.replace(doc, ai_models=models))
 
 
-@run_within(one_authors_run)
+@run_within(one_run)
 # pylint: disable-next=too-many-arguments,too-many-locals,too-many-statements
 def build(
     doc: DocumentModel,

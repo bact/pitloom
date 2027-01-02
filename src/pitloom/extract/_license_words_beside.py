@@ -141,15 +141,19 @@ def _has_part_apart(text: str, licences: Sequence[str]) -> bool:
     )
 
 
-def limits_beside(text: str, licences: Sequence[str]) -> bool:
-    """Whether *text* restricts, but for words in the names of *licences*."""
+def limits_beside(
+    text: str, licences: Sequence[str], texts: Collection[str] = ()
+) -> bool:
+    """Whether *text* restricts, but for words in the names of *licences* and the
+    phrases of the licence *texts* (:func:`~pitloom.extract._license_limits.restricts`).
+    """
     said = with_own_names(text, licences)
     as_ids = with_creative_commons_ids(said)
     if any(_NON_COMMERCIAL.search(one) for one in ids_of(licences)):
         said = _POLYFORM.sub("", as_ids)
     elif _BY_NC.search(as_ids):
         return True
-    return restricts(said)
+    return restricts(said, texts)
 
 
 def tells_licence_beside(

@@ -214,8 +214,9 @@ declared nor in a conflict, and names more, is named in an `INFO:`
 Each licence of a model card's `license` list is declared and none is
 concluded; the package's comment says that the card does not tell AND from OR.
 Items that name none ([`other`](licence-lists.md), `unknown`, `NOASSERTION`) are
-left out beside one that does, with an `INFO:`, and kept in the provenance; an
-`other` with a `license_name` is declared by that and its `license_link`.
+left out beside one that does, with an `INFO:`, and kept in the provenance. An
+`other` is declared by its `license_name` and `license_link`, or a licence
+file's own words.
 
 ## What Pitloom concludes for a dependency
 
@@ -225,22 +226,20 @@ from what its installed copy states:
 - Its `METADATA` headers (`License-Expression`, `License`, the `License ::`
   classifiers) are one statement, compared by [the rule
   above](#a-licence-field-and-classifiers).
-- Its installed licence files are each another, but are read only when the
+- Its installed licence files are each another, and each is compared with the
+  headers: `MIT` and an MIT file conclude `MIT` by `statements-agree`; `MIT` and an
+  Apache 2.0 file are two declared licences, with a `conflict` and none concluded. A
+  package that lists the licence files of its bundled libraries at the top loses its
+  conclusion so, in `loom env` as in `loom wheel` on its own wheel. The build hook sees what
+  is installed where the build runs: in an isolated build, the build requirements alone.
+- With `read-dependency-license-files` off (`--no-read-dependency-license-files`),
+  which saves about 0.05 s of CPU time for each, the files are read only when the
   first of those headers names no SPDX licence. Several classifiers count
   before the text of a `License` header: the files are read when one of them
   names only a family (`BSD License`) that the header does not name, and not
   when each names an SPDX licence
-  ([Sources per subject](licence-decision-examples.md#sources-per-subject)). So most conclusions rest on
-  the headers alone (`sole-statement`).
-- With `read-dependency-license-files` on
-  (`--read-dependency-license-files`), the files are read whatever the headers
-  name, and each is compared with them: `MIT` and an MIT file conclude `MIT`
-  by `statements-agree`; `MIT` and an Apache 2.0 file are two declared
-  licences, with a `conflict` and none concluded. A package that lists the
-  licence files of its bundled libraries at the top loses its conclusion so.
-  They are not read by default, as an environment has many packages: `loom env`
-  can so conclude a licence that `loom wheel` on the package's own wheel, whose
-  files are always read, leaves open.
+  ([Sources per subject](licence-decision-examples.md#sources-per-subject)). So most
+  conclusions rest on the headers alone then (`sole-statement`).
 - Of the files it lists, those at the top count. With none there, or when each
   of them only points elsewhere (a line or two that name no other licence),
   those in a `LICENSES` folder count. Files in any other folder are taken for
@@ -260,9 +259,13 @@ from what its installed copy states:
   record is not asked. Beside a licence file that is not read, a licence that the
   record states is declared, and none is concluded.
 
+One `INFO:` line counts the dependencies left with a declared licence and none
+concluded ([its words](message-codes-licence-conflicts.md)): with `-v`, a line names
+each.
+
 | Dependency | Declared | Concluded | `Rule` |
 | --- | --- | --- | --- |
-| packaging: `Apache-2.0 OR BSD-2-Clause` | it | the same | `sole-statement` |
+| packaging: `Apache-2.0 OR BSD-2-Clause`, an Apache 2.0 and a BSD-2-Clause file | the three | `Apache-2.0 OR BSD-2-Clause` | `statements-agree` |
 | colorama: `BSD License`, a BSD-3-Clause file | both | `BSD-3-Clause` | `narrowed` |
 | mccabe: `Expat license`, the `MIT License` classifier, an MIT file | `MIT` | `MIT`; an `INFO:` names the value passed over | `statements-agree` |
 | `MIT License` and `Apache-2.0` in two headers | the first | none, with a `conflict` and a `WARNING:` | |
@@ -317,7 +320,7 @@ the model's own folder is another
 - a licence file, or a card, that is there and
   [was not read](licence-files.md#a-licence-file-that-is-not-read): what is stated is
   declared, and none is concluded; a licence file outside the folder has no effect;
-- a placeholder (`other`, `unknown`) gives way to the licence that the files
+- a placeholder (`other`, `TBD`, `see LICENSE`) gives way to the licence that the files
   declare, with one `INFO:`.
 
 A Hugging Face Hub model's card and the licence files at the top of its

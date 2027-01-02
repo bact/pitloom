@@ -21,7 +21,8 @@ A licence file's name is `LICENSE`, `LICENCE`, `COPYING` or `COPYRIGHT` (or
 `LICENSES`, `LICENCES`), in any case, alone or set off by `-`, `_` or `.`:
 `LICENSE-MIT`, `LICENSE.APACHE`, `COPYING.LESSER`, `MIT-LICENSE.txt`. The bare
 names and those with `.txt`, `.rst` or `.md` come first, then the others in
-alphabetical order. No other suffix counts but a licence (`LICENSE.MIT`) or a
+alphabetical order; of names that differ only in case, each is read. No other suffix counts
+but `.html`, `.htm`, a licence (`LICENSE.MIT`) or a
 version (`LICENSE-2.0`): not code, data, a signature, a PDF or a copy
 (`license.py`, `LICENSE.asc`, `LICENSE.old`). These are none either:
 
@@ -120,7 +121,8 @@ The conclusion stands only when the file does all three:
    `restricted to` (not `not limited to`), `only for`, `only with`, `only if`, `not to
    be sold`, `commercial use requires`, `no sale`, `resale`, `rental`,
    `without the consent` (agreement, permission, ...), `additional terms` (but not `without any
-   additional terms`), `commercial license`, `Commons Clause`, `proprietary`, `confidential`. The
+   additional terms`), `commercial license`, `Commons Clause`, `proprietary`, `confidential`,
+   `monthly active users`, `annual revenue`, `shall prominently display`. The
    notice of the Apache License (`you may not use this file except in compliance
    with the License`) is none. The phrases are English: words in another script than
    the Latin one, but in copyright lines, are taken to restrict; those in another
@@ -150,9 +152,11 @@ A file with the Commons Clause, or its name, is in words of its own even where i
 the whole text of a licence: the clause takes the right to sell away. An
 `SPDX-License-Identifier` tag that names the clause (`MIT AND
 LicenseRef-Commons-Clause`) is read; one that names `MIT` alone does not undo the clause.
-A file read by a licence's name or notice alone is so too, where a phrase restricts;
-one with the whole text of the licence stated is not, with a bundled part's notice or
-not: a phrase before or after the text is [often not found](#a-changed-licence-text).
+A file read as one licence is so too, where a phrase of the list stands beside its name
+or notice, or outside its whole text (MIT, then `Not for commercial use.`); a bundled
+part's notice there changes nothing. [A file of several
+licences](#a-file-of-several-licences) with such a phrase leaves none concluded. Words
+that stand in one of the file's whole texts too are another copy's, and restrict nothing.
 
 A file that is the name of another licence and no more (`GPL`, `Apache`, `Mozilla Public
 License`), with no version, is that licence, as `GPLv3` is: it is declared beside the one
@@ -224,9 +228,9 @@ These leave the conclusion as it is:
 - a licence that a library caller concludes (`license_concluded=`): it stands, for
   the warning tells what Pitloom itself concludes.
 
-For a dependency the rule holds where its licence files are read: when its headers
-name no SPDX licence, or with
-[`--read-dependency-license-files`](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency).
+For a dependency the rule holds where its licence files are read: always, unless
+[`--no-read-dependency-license-files`](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency)
+is given and its headers name an SPDX licence.
 A licence its PyPI record states is then declared and not concluded. Its lines are
 as for any other file of a dependency. Of an installed package whose metadata names an
 SPDX licence, in `loom env` too, the files are not read without that option, so changed
@@ -295,10 +299,10 @@ A word added, left out or changed counts. These do not:
 
 **This does not find every changed text**:
 
-- a term added before or after the text is often not found: in its title, in the
-  lines under the copyright line (`For academic use.`), after its end (for a GNU
-  licence, after the last words of its `how to apply` that are found), or as a last
-  clause just before "END OF TERMS AND CONDITIONS";
+- a term before or after the text is found by [the phrases that
+  restrict](#a-licence-file-in-words-of-its-own) only, not in other words (`Companies
+  excluded.`, `Ask us first.`); in the title or under the copyright line, not `For
+  academic use.` either;
 - a term in other words where a name may stand (`Neither the name of Acme
   (Germans excluded) nor`, `Evaluation use 30 days` in a copyright line) is not
   found, nor is `Academic Use` with capitals in a holder's name, a limit in or before
@@ -370,8 +374,7 @@ BSD-3-Clause text:
 - the declared licence is what the project states: `Apache-2.0 AND
   BSD-3-Clause` stays that expression, and is concluded, as the file names both;
 - as an installed dependency, python-dateutil 4.0.0 states
-  `License-Expression: BSD-3-Clause`, so its licence files are not read by
-  default.
+  `License-Expression: BSD-3-Clause`, which is concluded: its file holds that text.
   A release that states only the `BSD License` and `Apache Software
   License` classifiers declares each of the two, and its files are read: a
   file of several texts adds nothing, and none is concluded. Its line is the
@@ -383,8 +386,11 @@ bundled libraries (BSD-3-Clause-Open-MPI, GPL-3.0):
 - as a project's licence file it gives no licence, stated or not,
   `license-ambiguous/several-texts` naming the three. A stated `BSD-3-Clause` is
   concluded, as the file holds its text; a licence that it does not hold is not;
-- as an installed dependency, numpy states its `License-Expression`, so
-  its licence files are not read by default.
+- as an installed dependency, numpy states a `License-Expression` with licences
+  that the file does not hold (`0BSD`, `CC0-1.0`, `MIT`), so none is concluded.
+
+A phrase that restricts, before, between or after the texts, or in the terms of one
+bundled part, leaves none concluded: whose licence it limits is not told.
 
 The text of a licence stated is compared with the licence's own words without the
 other texts of the file, up to four copies of each. Beside more copies, or beside

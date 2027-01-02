@@ -16,11 +16,12 @@ from __future__ import annotations
 import html
 import re
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 import pytest
 from licenseid import LicenseDetector, get_default_db_path
 
+from pitloom.extract._license_changed_words import word_check
 from pitloom.extract._license_statement import (
     ID,
     NEAR_MISS,
@@ -30,6 +31,7 @@ from pitloom.extract._license_statement import (
 )
 from tests._root_licence import APACHE_TEXT, MIT_TEXT
 from tests.assemble._license_texts import BSD4
+from tests.extract.license_statement_rows import comparison, detector_of, row, text_run
 from tests.extract.license_word_edits import (
     CHANGED,
     CHANGED_UNSEEN,
@@ -80,6 +82,28 @@ def test_a_changed_term_is_not_the_licence(
 ) -> None:
     found = _edited(detector, edit)
     assert found.outcome != ID and found.expression is None
+
+
+@pytest.mark.parametrize(
+    ("given", "licence", "fields", "changed"),
+    [
+        ("3.1-3.5", "3 2 and", {}, False),
+        ("3.1-3.5", "3 2 or", {}, True),
+        ("3.1, 3.5", "3 2 and", {}, True),
+        ("3.a-3.5", "3 2 and", {}, True),
+        ("3.1-b.5", "3 2 and", {}, True),
+        ("3.1-3.5", "3 2 and", {"start": None}, True),
+        ("3.1-3.5", "3 2 and", {"kind": "replaced", "file_words": "not"}, True),
+    ],
+    ids="range word no-range no-first no-last no-place other-words".split(),
+)
+def test_a_range_of_numbers(
+    given: str, licence: str, fields: dict[str, Any], changed: bool
+) -> None:
+    detector: Any = detector_of([row("MIT")])
+    run = text_run(licence, **{"start": 3, "end": 3, **fields})
+    detector.compare.return_value = comparison([run])
+    assert word_check(detector, given, "MIT").is_changed is changed
 
 
 @pytest.mark.parametrize("edit", SAME, ids=_ids(SAME))

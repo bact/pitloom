@@ -35,7 +35,7 @@ from pitloom.extract._model_licence_conflict import leaves_open
 from pitloom.messages.files import Cap
 from tests._code_records import coded
 from tests._license_graph import license_targets
-from tests._root_licence import MIT_TEXT
+from tests._root_licence import MIT_TEXT, graph_of_sbom
 from tests._symlink import CAN_SYMLINK
 from tests._wheel_models import safetensors_bytes
 
@@ -102,6 +102,32 @@ def test_a_card_that_differs_leaves_none_concluded(
         # the claim of the conclusion goes with it
         rules = [e for e in graph if "sole-statement" in e.get("statement", "")]
         assert not (differs and rules)
+
+
+@pytest.mark.parametrize("own", [None, "MIT"], ids=["silent", "stating"])
+def test_one_run_records_what_a_merge_does(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, own: str | None
+) -> None:
+    """A card that lists two licences, one of them that of the licence file."""
+    sbom, fragment, _ = _parts(tmp_path, "[mit, isc]", own)
+    caplog.clear()
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        whole = graph_of_sbom(generate_model_sbom(tmp_path / "m", enrich=True))
+    if own is None:  # else the fragment has said it
+        assert "license-conflict/license-file" in [c for c, _ in coded(caplog)]
+    found = []
+    for graph in (whole, merge_files(tmp_path, [sbom, fragment])):
+        assert sorted(license_targets(graph, ("hasDeclaredLicense",))) == ["ISC", "MIT"]
+        assert not license_targets(graph, ("hasConcludedLicense",))
+        (record,) = (
+            said
+            for e in graph
+            if (said := json.loads(e.get("statement") or "{}")).get("kind")
+            == "conflict"
+        )
+        values = [(c["value"], c["status"]) for c in record["candidate"]]
+        found.append((values, record["grade"], record["no_conclusion"]))
+    assert found[0] == found[1]
 
 
 def test_the_authors_conclusion_stands_beside_a_card_that_differs(

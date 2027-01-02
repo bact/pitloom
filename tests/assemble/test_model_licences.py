@@ -467,27 +467,27 @@ def _file(text: bytes, name: str = "LICENSE") -> StatedLicence:
 @pytest.mark.parametrize(
     ("files", "declared", "recorded"),
     [
-        ((), ["MIT", "ISC"], False),
-        ((MIT_TEXT,), ["MIT", "ISC"], False),
+        *(((MIT_TEXT,) * n, ["MIT", "ISC"], bool(n)) for n in (0, 1)),
+        ((MIT_TEXT, b"ISC\n"), ["MIT", "ISC"], False),
         ((MIT_TEXT, APACHE_TEXT), ["MIT", "ISC", "Apache-2.0"], True),
-        ((APACHE_TEXT, APACHE_TEXT), ["MIT", "ISC", "Apache-2.0"], True),
+        ((APACHE_TEXT,) * 2, ["MIT", "ISC", "Apache-2.0"], True),
         ((_OWN,), ["MIT", "ISC"], False),
     ],
-    ids=["none", "agrees", "one-differs", "two-of-one-licence", "own-text"],
+    ids="none one-of-them agree one-differs two-of-one-licence own-text".split(),
 )
 def test_several_stated_licences_are_declared_and_none_concluded(
     files: tuple[bytes, ...], declared: list[str], *, recorded: bool
 ) -> None:
-    named = [_file(text, f"LICENSE-{at}") for at, text in enumerate(files)]
+    named = tuple(_file(text, f"LICENSE-{at}") for at, text in enumerate(files))
     model = AiModelMetadata(
         name="m",
         license="MIT",
         further_licenses=FurtherLicences(("ISC",), "a list"),
-        licence_files=LicenceFilesRead(tuple(named)),
+        licence_files=LicenceFilesRead(named),
     )
     found = model_licences(model)
     assert [one.value for one in found.declared] == declared
-    assert (found.concluded, found.record is not None) == (None, recorded)
+    assert (found.concluded, bool(found.record)) == (None, recorded)
 
 
 def test_a_licence_nobody_is_known_to_state_has_no_claim(

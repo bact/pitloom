@@ -52,19 +52,20 @@ LICENSE_FILE_CONFLICT: Final = Message(
         FILES_DIFFER_LINE,
         PACKAGE_FILES_DIFFER_LINE,
     ),
-    summary="The metadata of a project, or of a dependency (the PACKAGE= "
-    "line), states one licence and a file of the package (LICENSE, COPYING, "
-    "CITATION.cff, codemeta.json) another, neither a more precise form of the "
-    "other: Proprietary beside the MIT text; for a project also Apache-2.0 "
-    "beside it. The line names the first such file. When the metadata differs "
-    "from none, it names the first two files that differ from each other "
-    "(LICENSE-GPL, LICENSE-MIT); not the COPYING.LESSER (LGPL) and COPYING "
-    "(GPL) of one package, as the LGPL adds to the GPL, nor files that all state "
-    "licences a license-ambiguous line named. Or a model file states one licence "
-    "and a licence file of the model's own directory another, or the model card "
-    "beside it, read with --enrich or loom enrich: FILE= is that file "
-    "or card. The files of a dependency are read only when its metadata names "
-    "no SPDX licence, or a list of which one name is only a family's.",
+    summary="The metadata of a project, or of a dependency (the PACKAGE= line), states "
+    "one licence and a file of the package (LICENSE, COPYING, CITATION.cff, "
+    "codemeta.json) another, neither a more precise form of the other: "
+    "Proprietary or Apache-2.0 beside the MIT text. The line names the first "
+    "such file. When the metadata differs from none, it names the first two "
+    "files that differ from each other (LICENSE-GPL, LICENSE-MIT); not the "
+    "COPYING.LESSER (LGPL) and COPYING (GPL) of one package, as the LGPL adds "
+    "to the GPL, nor files that all state licences a license-ambiguous line "
+    "named. Or a model file states one licence and a licence file of the "
+    "model's own directory another, or the model card beside it, read with "
+    "--enrich or loom enrich: FILE= is that file or card. With "
+    "--no-read-dependency-license-files the files of a dependency are read only"
+    " when its metadata names no SPDX licence, or a list of which one name is "
+    "only a family's.",
     did="Declared each licence and recorded a conflict in the provenance (loom "
     "enrich: in the fragment); "
     "concluded none, unless a library caller concludes one. Two sources of "

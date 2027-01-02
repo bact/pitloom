@@ -20,12 +20,15 @@ from typing import Final
 
 from pitloom.core import claim as cm
 from pitloom.core.license_text_ref import is_plain_text
+from pitloom.extract._license_classify import (
+    is_vague_license_value,
+    is_weak_licence,
+)
 from pitloom.extract._license_file_name import is_licence_file_name
 from pitloom.extract._license_own_name import ids_of
 from pitloom.extract._license_root_read import RootRead
 from pitloom.extract._license_statement import NO_MATCH, NOT_READ
 from pitloom.extract._license_unread import is_licence_file
-from pitloom.extract._license_value_names import names_no_licence_value
 from pitloom.extract._license_words_beside import is_notice_alone
 from pitloom.messages import emit
 from pitloom.messages.licences import (
@@ -56,7 +59,8 @@ def is_unrecognised(read: RootRead) -> bool:
         read.declares
         or read.is_broken
         or read.over_cap
-        or names_no_licence_value(read.text.strip())
+        or is_vague_license_value(read.text)
+        or is_weak_licence(read.text)
     ):
         return False
     found = read.statement

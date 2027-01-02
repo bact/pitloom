@@ -58,9 +58,12 @@ _GNU_SPELLINGS: Final = (
         r" v\1 or later",
     ),
     (
-        re.compile(r"(?i)(?<=gpl|fdl)([ ,]*v?\.? ?\d+(?:\.\d+)*)(?: \+|[ -]plus\b)"),
+        re.compile(
+            r"(?i)(?<=gpl|fdl)([ ,-]*v?\.? ?\d+(?:\.\d+)*)(?: \+| ?\(\+\)|[ -]?plus\b)"
+        ),
         r"\1+",
     ),
+    (re.compile(r"(?i)(?<=gpl|fdl)([ ,v.\d-]*\d)orlater\b"), r"\1 or later"),
     (
         re.compile(
             r"(?i)(?<=gpl|fdl)([ ,v.\d]*)\b(?:or|and) (?:any |a )?"

@@ -22,7 +22,7 @@ from __future__ import annotations
 import hashlib
 import os
 from collections import OrderedDict
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Sequence
 from typing import Final, NamedTuple, TypeVar, cast
 
 from licenseid import Detection, LicenseDetector
@@ -33,7 +33,7 @@ from pitloom.extract._license_commons_clause import (
     matches_but_clause,
     names_commons_clause,
 )
-from pitloom.extract._license_html_text import parseable
+from pitloom.extract._license_html_text import parseable, plain_text
 from pitloom.extract._license_variant import listed_id, variant_twins
 from pitloom.extract._licenseid_relay import relay_licenseid_warnings
 from pitloom.messages.files import Cap
@@ -49,6 +49,7 @@ __all__ = [
     "checked_among",
     "checked_apart",
     "checked_words",
+    "is_limited_outside",
     "matches_of",
     "whole_texts",
 ]
@@ -59,6 +60,8 @@ KEPT_ANSWERS: Final = 256
 #: How many copies of the other texts of a file are cut out of it: each costs a
 #: comparison of every text.
 COPIES_CUT: Final = 4
+#: How many times the next copies are looked for outside the text of a licence.
+OUTSIDE_COPIES: Final = 2
 #: The most characters compared to tell the texts of one file apart, those of the
 #: text for each licence and round: about three seconds.
 FILE_CAP: Final = Cap(4_000_000, "character", "per-file-license-comparison")
@@ -219,6 +222,74 @@ class _Asked(NamedTuple):
         if not self.budget.take(len(text)):
             raise _SpentError
         return checked_words(self.detector, text, licence)
+
+
+class _Parted(NamedTuple):
+    """A text without the licence texts it holds, and those that are unchanged."""
+
+    rest: str
+    texts: tuple[str, ...]
+
+
+def _outside(
+    asked: _Asked, text: str, licences: Collection[str], *, is_first: bool
+) -> _Parted | None:
+    """*text* without the texts of *licences* and the others it holds whole; ``None``
+    when none has a place, of those that stay too. A text with words added stays, as
+    they may limit, but one of *licences* when *is_first*: LicenseID has read it as that
+    licence."""
+    others = [
+        one
+        for one in whole_texts(asked.detector, text) or ()
+        if not {one, *variant_twins(one)} & set(licences)
+    ]
+    found = [(one, asked.words(text, one)) for one in (*licences, *others)]
+    whole = [check.place for _, check in found if check.place and not check.is_changed]
+    places = [
+        check.place
+        for one, check in found
+        if check.place and (check.adds_none or (is_first and one in licences))
+    ]
+    if not any(check.place for _, check in found):
+        return None
+    texts = tuple(text[start:end] for start, end in whole)
+    return _Parted(_without(text, places), texts)
+
+
+def is_limited_outside(
+    detector: LicenseDetector,
+    text: str,
+    licences: Iterable[str],
+    limits: Callable[[str, Collection[str]], bool],
+) -> bool:
+    """Whether *limits* is true of what *text*, read as *licences*, holds beside their
+    texts, the other texts it holds whole and the next copies of those,
+    :data:`OUTSIDE_COPIES` at most, given with those texts; true too when the
+    :data:`FILE_CAP` is reached first. False when LicenseID tells no place, of the text
+    or of the words of a page. Raises what LicenseID raises."""
+    if not limits(text, ()):
+        return False
+    asked = _Asked(detector, CompareBudget())
+    listed = sorted({listed_id(one) for one in licences})
+    # of several, one may look changed by the words between them
+    is_one = len(listed) == 1
+    try:
+        parted = _outside(asked, text, listed, is_first=is_one)
+        if parted is None:
+            parted = _outside(asked, plain_text(text), listed, is_first=is_one)
+        if parted is None:
+            return False
+        rest, texts = parted
+        for _ in range(OUTSIDE_COPIES):
+            if not limits(rest, texts):
+                return False
+            parted = _outside(asked, rest, listed, is_first=False)
+            if parted is None:
+                break
+            rest, texts = parted.rest, (*texts, *parted.texts)
+    except _SpentError:
+        return True
+    return limits(rest, texts)
 
 
 def checked_among(

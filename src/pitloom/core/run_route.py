@@ -67,10 +67,10 @@ def run_settings_of(
     A setting is written as *config* has it, also one the route cannot act
     on (``use-lockfile`` for a wheel). An optional step, off unless asked
     for (enrichment, content types, the scan for model usage, relationship
-    descriptions, the provenance scan, a dependency's licence files), is off
-    on a kind that never takes it, whatever *config* says. An option left out
-    with a "has no effect" line never reached *config*, but ``offline`` on a
-    local model.
+    descriptions, the provenance scan), and the read of a dependency's licence
+    files, is off on a kind that never takes it, whatever *config* says. An
+    option left out with a "has no effect" line never reached *config*, but
+    ``offline`` on a local model.
 
     *has_registry* is whether the route resolved an ID registry;
     *build_options* those of the file discovery, settled, ``None`` for a

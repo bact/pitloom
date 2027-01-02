@@ -90,6 +90,8 @@ What `loom merge` and a build with fragments do with elements of one id.
   declares `ISC`, that record stays, as a new one would lose `MIT`, and no record
   names `ISC`; where the `ISC` SBOM is first merged with one that declares `NONE`
   alone, a second record does. *Found 2027-01-02, review of #1126.*
+- [ ] **A card's respelled Creative Commons name beside a CC licence file is one licence
+  in one run and two after `loom enrich` and a merge (low).** *Found 2027-01-02, review.*
 
 ## Fixed
 
@@ -99,8 +101,7 @@ What `loom merge` and a build with fragments do with elements of one id.
   not name them all, as a later merge leaves it
   (`_fragments_dropped_records.py`). None where one of them has no claim (a
   record names the source of each), so a fragment without provenance still has
-  the `WARNING:` alone. A card that lists several licences, one of them the
-  licence file's, gets the record from a merge and not from one run.
+  the `WARNING:` alone.
   *Found 2026-12-30, with the licence files of a model folder.*
 - [x] **A merged `ai_informationAboutApplication` of `NaN` was quoted, with a
   false `[text-unsafe]` line (S, 0.26.2).** Fixed by #1087:

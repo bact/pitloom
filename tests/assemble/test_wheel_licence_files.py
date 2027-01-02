@@ -78,7 +78,8 @@ def _listed(*names: str) -> str:
         (_listed("third_party.txt"), {"licenses/third_party.txt": MIT_TEXT}, []),
         (_listed("a.png.license"), {"licenses/a.png.license": MIT_TEXT}, []),
         (_listed("LICENSE"), {}, []),
-        # one name whatever its case: the listed one, that of licenses/
+        # names that differ in case in one folder are two files, and a file of no
+        # licence name is one only as listed; in two folders they are one name
         (
             _listed("legal.txt"),
             {"licenses/legal.txt": MIT_TEXT, "licenses/LEGAL.TXT": b"x"},
@@ -87,7 +88,7 @@ def _listed(*names: str) -> str:
         (
             _listed("License.txt"),
             {"licenses/License.txt": MIT_TEXT, "licenses/LICENSE.TXT": APACHE_TEXT},
-            ["MIT"],
+            ["Apache-2.0", "MIT"],
         ),
         ("", {"licenses/license": MIT_TEXT, "LICENSE": APACHE_TEXT}, ["MIT"]),
         (_listed("METADATA") + "\n" + APACHE_TEXT.decode(), {}, []),
@@ -115,7 +116,8 @@ def test_which_files_of_a_wheel_state_its_licence(
     tmp_path: Path, headers: str, files: Mapping[str, bytes], declared: list[str]
 ) -> None:
     found = _said(_wheel(tmp_path, headers, files))
-    assert (found.declared, found.concluded) == (declared, declared)
+    concluded = declared if len(declared) == 1 else []
+    assert (found.declared, found.concluded) == (declared, concluded)
 
 
 _LINK = 0o120777 << 16

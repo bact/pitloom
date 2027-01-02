@@ -121,11 +121,15 @@ def _model_license_name(tmp: Path) -> None:
         (["mit", "other"], spdx, ["MIT", "Apache-2.0"]),
         (["mit", "other"], other, ["MIT", f"isc ({page})"]),
         (["mit", "unknown"], named, ["MIT"]),
-        ("other", named, ["other"]),
+        ("other", named, ["Acme (LICENSE.md)"]),
     ]
     for number, (stated, keys, declared) in enumerate(cases):
         graph = _hub_graph(tmp / str(number), {"license": stated, **keys})
         assert sorted(_licences(graph, "ai_AIPackage")) == sorted(declared), number
+    words = "You may use this model for tea only.\n" * 5
+    files = {"LICENSE.md": words.encode()}
+    graph = _hub_graph(tmp / "text", {"license": "other", **named}, files)
+    assert _licences(graph, "ai_AIPackage") == [words.strip()]
 
 
 def _run_loom(tmp: Path, **arguments: Any) -> list[dict[str, Any]]:
@@ -235,10 +239,11 @@ CASES: Final[dict[str, Case]] = {
         _model_card,
     ),
     "huggingface-model-license-name": (
-        "read when the list of licences has an `other` beside a licence, in a card "
+        "read when the licence is `other`, alone or in a list, in a card "
         "read as above: the name with the link (`Acme (LICENSE.md)`), or the name "
-        "alone when it is an SPDX licence that the link does not contradict; an "
-        "`other` alone stays as it is",
+        "alone when it is an SPDX licence that the link does not contradict; "
+        "the text of a licence file in words of its own goes before the name of an "
+        "`other` alone",
         _model_license_name,
     ),
     "huggingface-dataset-card": (

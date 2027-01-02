@@ -516,12 +516,12 @@ def test_entities_take_a_list_or_tuple_only(value: object) -> None:
         entities_text(value)
 
 
-@pytest.mark.parametrize(
-    "name", sorted(LICENCE_FIELDS.keys() - {"other_path", "word_change"})
-)
-def test_a_licence_field_taking_any_text_is_free(name: str) -> None:
+def test_a_licence_field_taking_any_text_is_free() -> None:
     """No template starts with it or puts it beside another field."""
-    assert (LICENCE_FIELDS[name].pattern, LICENCE_FIELDS[name].free) == (r".+", True)
+    of_a_shape = {"dependencies_open", "other_path", "word_change"}
+    for name in LICENCE_FIELDS.keys() - of_a_shape:
+        field = LICENCE_FIELDS[name]
+        assert (field.pattern, field.free) == (r".+", True), name
 
 
 @pytest.mark.parametrize(

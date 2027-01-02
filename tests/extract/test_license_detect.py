@@ -52,12 +52,15 @@ def _rows(candidates: list[LicenseCandidate]) -> list[tuple[str, str, str]]:
 @pytest.mark.parametrize(
     ("names", "expected"),
     [
-        (["License", "LICENSE"], ["LICENSE"]),  # exact case wins
-        (["license", "License"], ["License"]),  # else first in str order
-        (["LICENSE.TXT", "LICENSE.txt"], ["LICENSE.txt"]),  # not str order
+        (["License", "LICENSE"], ["LICENSE", "License"]),  # exact case first
+        (["license", "License"], ["License", "license"]),  # else in str order
+        (
+            ["LICENSE.TXT", "LICENSE.txt"],
+            ["LICENSE.txt", "LICENSE.TXT"],
+        ),  # not str order
         (
             ["COPYING", "license.TXT", "License.txt", "LICENSE", "README"],
-            ["LICENSE", "License.txt", "COPYING"],
+            ["LICENSE", "License.txt", "license.TXT", "COPYING"],
         ),
         (["README", "NOTICE"], []),
         # the plain ones, then the others by name
@@ -104,7 +107,7 @@ def test_find_license_files_ignores_iterdir_order(
     ):
         found = find_license_files(tmp_path)
     # Names, not Paths: WindowsPath compares case-insensitively.
-    assert [p.name for p in found] == ["LICENSE"]
+    assert [p.name for p in found] == ["LICENSE", "License"]
 
 
 def test_find_license_files_on_a_case_sensitive_directory(tmp_path: Path) -> None:
@@ -113,7 +116,8 @@ def test_find_license_files_on_a_case_sensitive_directory(tmp_path: Path) -> Non
     (tmp_path / "License").write_text("other", encoding="utf-8")
     (tmp_path / "LICENSE").write_text("MIT", encoding="utf-8")
     (tmp_path / "license").write_text("other", encoding="utf-8")
-    assert [p.name for p in find_license_files(tmp_path)] == ["LICENSE"]
+    found = [p.name for p in find_license_files(tmp_path)]
+    assert found == ["LICENSE", "License", "license"]
 
 
 def _entry(name: str, location: str | None = None) -> str:

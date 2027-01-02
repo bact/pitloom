@@ -30,6 +30,7 @@ from pitloom.messages._field_writers import (
     cut_masked,
     free_text,
     masked,
+    number_text,
     path_text,
     plain_text,
 )
@@ -74,9 +75,31 @@ def word_change_text(value: object) -> str:
     return f"it reads {_quoted_words(text)} for {_quoted_words(licence)}"
 
 
+def dependencies_text(value: object) -> str:
+    """How many dependencies, and how many of them are in conflict.
+
+    Raises:
+        pitloom.core.internal_error.InternalError: *value* is no such pair.
+    """
+    if not isinstance(value, tuple) or len(value) != 2 or not 0 <= value[1] <= value[0]:
+        raise InternalError(f"not a count of dependencies: {value!r}")
+    number, conflicts = (number_text(one) for one in value)
+    if number == "1":
+        return "1 dependency" + (", in conflict" if conflicts == "1" else "")
+    some = "" if conflicts == "0" else f", {conflicts} of them in conflict"
+    return f"{number} dependencies{some}"
+
+
 #: The licence lines' fields.
 LICENCE_FIELDS: Final[Mapping[str, Field]] = MappingProxyType(
     {
+        "dependencies_open": Field(
+            r"1 dependency(?:, in conflict)?"
+            r"|[1-9][0-9]* dependencies(?:, [1-9][0-9]* of them in conflict)?",
+            dependencies_text,
+            "<number-of-dependencies>",
+            "how many dependencies, and how many of them have sources that differ",
+        ),
         "claimed_license": Field(
             r".+",
             excerpt_text,

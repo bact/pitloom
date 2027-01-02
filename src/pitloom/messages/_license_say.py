@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import logging
 import os
-from typing import Any
+from typing import Any, Final
 
 from pitloom.logging_config import log_once
 from pitloom.messages._emit import emit
@@ -36,6 +36,10 @@ from pitloom.messages._license_expression import (
     LICENSE_SEVERAL_TEXTS,
     NOTICE_BLOCKS_LINE,
     NOTICE_LINE,
+    SEVERAL_TEXTS_BLOCKS_LINE,
+    SEVERAL_TEXTS_BLOCKS_OPEN_LINE,
+    SEVERAL_TEXTS_LIMITED_LINE,
+    SEVERAL_TEXTS_LIMITED_OPEN_LINE,
 )
 
 
@@ -136,6 +140,13 @@ def say_license_notice(
     )
 
 
+#: The line of a file that leaves a stated licence open: of a dependency, and of a
+#: project or model.
+_BLOCKS: Final = (SEVERAL_TEXTS_BLOCKS_LINE, SEVERAL_TEXTS_BLOCKS_OPEN_LINE)
+_LIMITED: Final = (SEVERAL_TEXTS_LIMITED_LINE, SEVERAL_TEXTS_LIMITED_OPEN_LINE)
+
+
+# pylint: disable-next=too-many-arguments
 def say_license_several_texts(
     log: logging.Logger,
     *,
@@ -144,14 +155,17 @@ def say_license_several_texts(
     file: str,
     licences: str,
     beside: str | None = None,
+    is_limited: bool = False,
 ) -> None:
     """The one line on *log* that the licence *file* holds several *licences*
     (their ids, sorted, comma-separated), none concluded from it,
     ``license-ambiguous/several-texts``; nor at all, *beside* the licence the
-    package states. ``WARNING:`` when the project or model has no concluded
-    licence (*is_open*), else ``INFO:``."""
+    package states, for the words outside the texts when *is_limited*. ``WARNING:``
+    when the project or model has no concluded licence (*is_open*), else ``INFO:``."""
     level = logging.WARNING if is_open else logging.INFO
     named: dict[str, Any] = {"file": file, "licences": licences}
+    line = None
     if beside is not None:
         named["expression"] = beside
-    emit(log, LICENSE_SEVERAL_TEXTS, level, once=once, **named)
+        line = (_LIMITED if is_limited else _BLOCKS)[is_open]
+    emit(log, LICENSE_SEVERAL_TEXTS, level, line=line, once=once, **named)

@@ -107,10 +107,12 @@ Available on `project`/`generate`/`model`/`enrich`/`wheel`/`embed-wheel`/`env`
   rules](licence-decision-rules.md#the-variant-nothing-states).
 - `--read-dependency-license-files` / `--no-read-dependency-license-files` --
   read an installed dependency's own licence files also when its metadata
-  states an SPDX licence, declare what each names and compare them (off by
+  states an SPDX licence, declare what each names and compare them (on by
   default; no network access). A file that differs, such as that of a bundled
-  library, or one that cannot be read, leaves the dependency with no concluded
-  licence.
+  library, one of several licences that lacks one of those stated, or one that cannot be
+  read, leaves the dependency with no concluded licence. It takes about 0.05 s of CPU time for each
+  dependency (18 s for 509 packages); `--no-read-dependency-license-files` saves that,
+  and reads the files only when the metadata names no SPDX licence.
 - `--content-type` / `--no-content-type` -- detect each file's real content
   type via magika/mimetypes (off by default: real per-file cost; an HDF5
   model file found by a model scan has its registered type either way).
