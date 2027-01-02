@@ -47,6 +47,7 @@ src/pitloom/core/
 ├── ai_metadata.py  # AiModelMetadata; re-exports AiModelFormat
 ├── beside_licences.py  # The licences a model card states beside the file's
 ├── archive_member_names.py # zip_file_members()/archive_members(): member -> install location
+├── archive_zip.py  # ArchiveZipFile: a wheel or .zip sdist, its index bounded before it is loaded
 ├── base_model*.py  # Base models a model states: reading a card, key, fold, conflict, caller-given
 ├── bounded_calls.py, bounded_run.py, timed_run.py, process_kill.py  # Calls and programs run within a limit
 ├── bounded_zip.py # BoundedZipFile: a ZIP to read, each member unpacked a piece at a time

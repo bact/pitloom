@@ -20,8 +20,8 @@ that are no compressed set, a value that would make a path or a second
 line) gives ``None``; the caller writes :data:`WHEEL_KIND` instead.
 
 An sdist is named alike by the PEP 625 file name its own metadata gives
-(:func:`canonical_sdist_name`, ``{distribution}-{version}.tar.gz``), else
-:data:`SDIST_KIND`.
+(:func:`canonical_sdist_name`, ``{distribution}-{version}.tar.gz``, or with the
+suffix the file has), else :data:`SDIST_KIND`.
 
 See also: :mod:`pitloom.core.wheel_dist_info` (the wheel's own
 ``.dist-info`` and the bounded reader of its headers).
@@ -41,7 +41,7 @@ from packaging.version import Version
 
 from pitloom.core.document import stated_name
 from pitloom.core.pep440 import parse_version
-from pitloom.core.project import SDIST_EXTENSIONS
+from pitloom.core.project import sdist_extension
 from pitloom.core.wheel_dist_info import (
     HeaderBlockOverCap,
     read_header_block,
@@ -160,7 +160,7 @@ def same_sdist_name(given: str, canonical: str) -> bool:
     """Whether the file name *given* names the sdist *canonical* names
     (``{name}-{version}.tar.gz``), as the ecosystem compares them: the same
     PEP 503 name and PEP 440 version, whatever the archive's suffix
-    (:data:`~pitloom.core.project.SDIST_EXTENSIONS`: ``.tgz`` is ``.tar.gz``
+    (:func:`~pitloom.core.project.sdist_extension`: ``.tgz`` is ``.tar.gz``
     too)."""
     found = _sdist_parts(given)
     if found is None:
@@ -174,14 +174,14 @@ def _sdist_parts(file_name: str) -> tuple[str, Version] | None:
     in any case, as :func:`pitloom.core.project.is_sdist_archive` reads it."""
     if not file_name.isascii():
         return None
-    for suffix in SDIST_EXTENSIONS:
-        if file_name.lower().endswith(suffix):
-            name, _, version = file_name[: -len(suffix)].rpartition("-")
-            parsed = parse_version(version)
-            if _NAME.fullmatch(name) is None or parsed is None:
-                return None
-            return canonicalize_name(name), parsed
-    return None
+    suffix = sdist_extension(file_name)
+    if suffix is None:
+        return None
+    name, _, version = file_name[: -len(suffix)].rpartition("-")
+    parsed = parse_version(version)
+    if _NAME.fullmatch(name) is None or parsed is None:
+        return None
+    return canonicalize_name(name), parsed
 
 
 def _ascii_version(version: str) -> str | None:
@@ -231,14 +231,17 @@ def _stem(name: str | None, version: str | None) -> list[str] | None:
     return [canonicalize_name(name.strip()).replace("-", "_"), parsed]
 
 
-def canonical_sdist_name(name: str | None, version: str | None) -> str | None:
+def canonical_sdist_name(
+    name: str | None, version: str | None, archive: str = ""
+) -> str | None:
     """The PEP 625 file name of an sdist whose metadata states *name* and
-    *version* (``{distribution}-{version}.tar.gz``); ``None`` when they
-    cannot give one."""
+    *version* (``{distribution}-{version}.tar.gz``), with the suffix of the
+    file name *archive* where that is another one of an sdist (``.zip``,
+    ``.tgz``); ``None`` when they cannot give one."""
     stem = _stem(name, version)
     if stem is None:
         return None
-    return "-".join(stem) + ".tar.gz"
+    return "-".join(stem) + (sdist_extension(archive) or ".tar.gz")
 
 
 def _wheel_headers(

@@ -330,15 +330,15 @@ the one list.
 - [ ] **A FIFO as the `entry_points.txt` of a package in Pitloom's own environment
   blocks every run (low).** `rdflib` lists the entry points of all of them when
   it is imported. *Found 2026-12-31, work on archive limits.*
-- [ ] **On Python 3.10 an unreadable `SOURCES.txt` beside an `installed-files.txt`
-  costs a package its list of files, with no line (low).** Python 3.10 reads the
-  first alone. *Found 2026-12-31, review of the archive sizes.*
 
 ## Fixed
 
 Those of a release that is out are in
 [roadmap-completed-bugs.md](../../implementation/roadmap-completed-bugs.md).
 
+- [x] **On Python 3.10 an unreadable `SOURCES.txt` beside an `installed-files.txt`
+  costs a package its list of files, with no line (low).** Fixed by #1132: the
+  second is read on every version. *Found 2026-12-31, review of the archive sizes.*
 - [x] **A merge is quadratic in the elements that take a later id (S-M,
   0.26.2).** Fixed by #1105: only what names the element is rewritten
   ([performance-optimizations.md](../performance-optimizations.md)).
