@@ -54,7 +54,7 @@ and this project adheres to
 - An ONNX model with very many metadata entries is read in less time ([#1118])
 - An ONNX model of over 1,000,000 messages (nodes, tensors, metadata entries) or
   10,000,000 strings (or one for each 12 bytes of it, if more) is not read, with a
-  `WARNING:` ([#1119])
+  `WARNING:` ([#1119], [#1136])
 - A Python script the model-usage scan did not read, or not in full, is a source
   outcome of the models it may use ([#1124])
 - PyPI is not asked about a dependency that the lock file and the installed copy
@@ -1314,6 +1314,7 @@ and this project adheres to
 [#1130]: https://github.com/bact/pitloom/pull/1130
 [#1132]: https://github.com/bact/pitloom/pull/1132
 [#1133]: https://github.com/bact/pitloom/pull/1133
+[#1136]: https://github.com/bact/pitloom/pull/1136
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
