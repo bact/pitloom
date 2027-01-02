@@ -40,7 +40,8 @@ and this project adheres to
 - Validation of several files or wheels in one run: a finding no longer describes
   an unnamed element, such as a `CreationInfo`, of another one ([#1073])
 - `loom id generate -o` and `id import -o` no longer advise adding `id-registry` to a
-  configuration that could not be read: a `WARNING:` says so ([#1080], [#1082])
+  configuration that could not be read: a `WARNING:` says so ([#1080], [#1082],
+  [#1084])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1201,6 +1202,7 @@ and this project adheres to
 [#1065]: https://github.com/bact/pitloom/pull/1065
 [#1079]: https://github.com/bact/pitloom/pull/1079
 [#1077]: https://github.com/bact/pitloom/pull/1077
+[#1084]: https://github.com/bact/pitloom/pull/1084
 [#1074]: https://github.com/bact/pitloom/pull/1074
 [#1073]: https://github.com/bact/pitloom/pull/1073
 [#1081]: https://github.com/bact/pitloom/pull/1081

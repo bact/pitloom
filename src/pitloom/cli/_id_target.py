@@ -18,15 +18,22 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import NamedTuple
 
-from pitloom.core.config import PitloomConfig
+from pitloom.core.config import (
+    PitloomConfig,
+    pyproject_config_applies,
+    read_pitloom_config,
+)
 from pitloom.core.current_dir import absolute_path
 from pitloom.core.given_path import GivenPath, TypedPath, keep_spelling
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.walk_rules import PROJECT_FILES
 from pitloom.extract.project import read_project
+from pitloom.extract.project.setuptools import read_pyproject_toml
+from pitloom.extract.project.setuptools_cfg import setup_cfg_has_config
 from pitloom.id_registry import DATASET_PACKAGE_TYPE
-from pitloom.messages import CodedValueError, emit, say_summary
+from pitloom.messages import CodedValueError, code_of, emit, say_summary
 from pitloom.messages.id_registry import CONFIG_HINT_ADD, CONFIG_HINT_CHANGE
+from pitloom.messages.metadata import PROJECT_NAME_MISSING
 from pitloom.messages.options import (
     OPTION_MISSING,
     OPTION_NO_EFFECT,
@@ -159,6 +166,46 @@ def _no_id_registry_declared_error(table: str) -> ValueError:
     return CodedValueError(OPTION_MISSING, table=table)
 
 
+def _pyproject_holds_config(project_dir: Path) -> bool:
+    """Whether the settings of *project_dir*, a project with no name, are in its
+    ``pyproject.toml`` or would be added there: not where only its ``setup.cfg``
+    has some."""
+    data = read_pyproject_toml(project_dir)
+    if data is None:
+        return False
+    return pyproject_config_applies(data) or not setup_cfg_has_config(project_dir)
+
+
+def _configured_beside_flag(
+    project_dir: Path, *, mode_read: bool
+) -> tuple[str | None, str] | None:
+    """:func:`_project_configured_id_registry` for a run whose flag names the
+    registry, which a config that cannot be read must not fail: ``None`` for
+    one, said in a ``WARNING:`` unless *mode_read*. The settings of a
+    ``pyproject.toml`` are read also where the project has no name
+    (:func:`_pyproject_holds_config`)."""
+    try:
+        return _project_configured_id_registry(project_dir)
+    except (ValueError, OSError) as exc:
+        reraise_internal(exc)
+        nameless = code_of(exc) == PROJECT_NAME_MISSING.code
+        if nameless and _pyproject_holds_config(project_dir):
+            pyproject = project_dir / _TABLE_CONFIG_FILE[_PYPROJECT_TABLE]
+            return read_pitloom_config(pyproject).id_registry, _PYPROJECT_TABLE
+        if not any(is_input_file(project_dir / n) for n in _TABLE_CONFIG_FILE.values()):
+            return None, _PYPROJECT_TABLE
+        if not mode_read:
+            emit(
+                log,
+                OPTION_NO_EFFECT,
+                logging.WARNING,
+                line=SETTINGS_UNREAD_LINE,
+                dir=project_dir,
+                failure=exc,
+            )
+        return None
+
+
 def _resolve_id_registry_target(
     flag: Path | None, project_dir: Path, *, mode_read: bool
 ) -> tuple[Path, bool, _ConfigSlot | None]:
@@ -189,27 +236,10 @@ def _resolve_id_registry_target(
     if flag is not None:
         # The spelling typed rides along, for a message to name it.
         path = keep_spelling(_normalized_absolute(flag), flag)
-        # A broken/invalid config must not fail this call when a flag
-        # already names the target explicitly (see
-        # _project_configured_id_registry's own callers for the case where
-        # it must raise) -- only used here, best-effort, to decide whether
-        # *flag* happens to name the project's own declared file.
-        try:
-            configured, table = _project_configured_id_registry(project_dir)
-        except (ValueError, OSError) as exc:
-            reraise_internal(exc)
-            if any(is_input_file(project_dir / n) for n in _TABLE_CONFIG_FILE.values()):
-                if not mode_read:
-                    emit(
-                        log,
-                        OPTION_NO_EFFECT,
-                        logging.WARNING,
-                        line=SETTINGS_UNREAD_LINE,
-                        dir=project_dir,
-                        failure=exc,
-                    )
-                return path, False, None
-            configured, table = None, _PYPROJECT_TABLE
+        found = _configured_beside_flag(project_dir, mode_read=mode_read)
+        if found is None:
+            return path, False, None
+        configured, table = found
         configured_path = (
             _normalized_absolute(project_dir / configured)
             if configured is not None
