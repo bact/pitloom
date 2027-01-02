@@ -61,7 +61,7 @@ and this project adheres to
   describe in full: 2 requests for 100 such packages, before 100 ([#1125])
 - A wheel or a `.zip` sdist whose ZIP index is over 64 MiB is refused ([#1133])
 - A wheel or an sdist is refused when reading it takes over 120 seconds of processor
-  time ([#0000])
+  time ([#1137])
 
 ### Fixed
 
@@ -1316,7 +1316,7 @@ and this project adheres to
 [#1130]: https://github.com/bact/pitloom/pull/1130
 [#1132]: https://github.com/bact/pitloom/pull/1132
 [#1133]: https://github.com/bact/pitloom/pull/1133
-[#0000]: https://github.com/bact/pitloom/pull/0000
+[#1137]: https://github.com/bact/pitloom/pull/1137
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

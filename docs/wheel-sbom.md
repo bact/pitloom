@@ -258,9 +258,9 @@ with a file in more than 1300 parts with holes between them (`over-cap`), and on
 headers state one path, link target or size for every file
 ([`sdist-unreadable`](message-codes-wheels.md#sdist-unreadable)). A tar sdist cut short
 between two files, or with a damaged header, is read up to there, with a warning
-([`sdist-unreadable/no-end`](message-codes-wheels.md#sdist-unreadableno-end)). So is one
-that takes over 120 seconds of processor time to read (`over-cap`); waiting for a disk
-or a network is not counted, so a drive that does not answer is not stopped by it.
+([`sdist-unreadable/no-end`](message-codes-wheels.md#sdist-unreadableno-end)). A wheel
+or an sdist that takes over 120 seconds of processor time to read is refused
+(`over-cap`); waiting for a disk or a network is not counted.
 
 `verify-wheel` reads only the member names, the own `.dist-info`'s `METADATA`
 and the embedded SBOM; `validate-wheel` only the names and the embedded SBOM.
