@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """A licence file in words of its own where none is concluded: its source outcome says
-that it was seen and gave none, on each route and for a dependency.
+that it was seen and gave none, on each route, for a dependency
+and for an AI model.
 
 See also: tests/assemble/test_licence_source_outcomes.py (one per reason).
 """
@@ -17,9 +18,18 @@ from typing import Any
 
 import pytest
 
+from pitloom.assemble import generate_model_sbom
 from tests import _installed_dependency as dep
 from tests._licence_outcomes import outcomes_of
-from tests._root_licence import MIT_TEXT, ROUTES, Sources, main_package
+from tests._license_graph import license_targets
+from tests._root_licence import (
+    MIT_TEXT,
+    ROUTES,
+    Sources,
+    graph_of_sbom,
+    main_package,
+)
+from tests._wheel_models import safetensors_bytes
 
 pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")]
 
@@ -114,6 +124,26 @@ def test_a_file_in_own_words_is_recorded(
     (found,) = outcomes_of(graph, package)
     assert found.endswith(f"| {expected}")
     assert "LICENSE |" in found
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [(_COMMONS, _NO_MATCH), (_LIMITED, f"{_NO_MATCH} | Note: MIT, with further terms")],
+    ids=["commons-clause", "limited"],
+)
+def test_a_file_of_a_model_is_recorded(
+    tmp_path: Path, text: bytes, expected: str
+) -> None:
+    """Beside the licence of its card."""
+    (tmp_path / "m.safetensors").write_bytes(safetensors_bytes())
+    (tmp_path / "README.md").write_bytes(b"---\nlicense: isc\n---\n")
+    (tmp_path / "LICENSE").write_bytes(text)
+    graph = graph_of_sbom(generate_model_sbom(tmp_path, enrich=True))
+    (model,) = [e["spdxId"] for e in graph if e["type"] == "ai_AIPackage"]
+    (found,) = [one for one in outcomes_of(graph, model) if "LICENSE" in one]
+    assert found.endswith(f"| {expected}")
+    assert license_targets(graph, ("hasDeclaredLicense",)) == ["ISC"]
+    assert not license_targets(graph, ("hasConcludedLicense",))
 
 
 def test_a_dependency_with_a_licence_concluded_has_none(
