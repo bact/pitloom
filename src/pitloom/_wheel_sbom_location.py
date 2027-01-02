@@ -23,7 +23,9 @@ import logging
 import os
 import zipfile
 from pathlib import Path
+from typing import Final
 
+from pitloom.core.given_file import json_values_cap
 from pitloom.core.wheel_dist_info import (
     open_wheel_zip,
     refuse_unreadable,
@@ -38,11 +40,23 @@ from pitloom.messages.config import (
     invalid_value,
     require_path_argument,
 )
+from pitloom.messages.files import Cap
 from pitloom.messages.targets import refuse_empty_input
 from pitloom.messages.wheel_sboms import wheel_sbom_ambiguous
-from pitloom.messages.wheels import DIST_INFO_NONE, refuse_dist_info, warn_dist_info
+from pitloom.messages.wheels import (
+    DIST_INFO_NONE,
+    refuse_archive_over_cap,
+    refuse_dist_info,
+    warn_dist_info,
+)
 
 log = logging.getLogger(__name__)
+
+#: Largest member read whole, and the largest SBOM embedded (the ``RECORD`` has
+#: its own, lower cap).
+EMBEDDED_SBOM_MAX_BYTES: Final = 256 * 1024 * 1024
+#: How many bytes of a member are read at once.
+_PIECE: Final = 64 * 1024
 
 
 def find_dist_info_prefix(
@@ -82,10 +96,47 @@ def find_dist_info_prefix(
     raise refuse_dist_info(wheel_path.name, choice.problem or DIST_INFO_NONE)
 
 
+def embedded_sbom_cap() -> Cap:
+    """The cap of an embedded SBOM: on the read, and on what is embedded, so
+    that Pitloom reads every SBOM it embeds."""
+    return Cap(EMBEDDED_SBOM_MAX_BYTES, "byte", "embedded-SBOM-size")
+
+
+def check_embedded_sbom_size(size: int, archive: str, member: str) -> None:
+    """Refuse *member*, an SBOM of *size* bytes in the wheel *archive* or to be
+    written there, over :func:`embedded_sbom_cap`."""
+    cap = embedded_sbom_cap()
+    if size > cap.limit:
+        raise refuse_archive_over_cap(archive, cap, member=member)
+
+
+def check_embedded_sbom(data: bytes, archive: str, member: str) -> None:
+    """:func:`check_embedded_sbom_size` of *data*, the SBOM itself; refused also
+    over :func:`~pitloom.core.given_file.json_values_cap`."""
+    check_embedded_sbom_size(len(data), archive, member)
+    if (cap := json_values_cap(data)) is not None:
+        raise refuse_archive_over_cap(archive, cap, member=member)
+
+
+def read_wheel_sbom(zf: zipfile.ZipFile, info: zipfile.ZipInfo) -> bytes:
+    """:func:`read_wheel_member` of an SBOM, checked by
+    :func:`check_embedded_sbom`."""
+    data = read_wheel_member(zf, info)
+    check_embedded_sbom(data, os.path.basename(zf.filename or ""), info.orig_filename)
+    return data
+
+
 def read_wheel_member(zf: zipfile.ZipFile, info: zipfile.ZipInfo) -> bytes:
-    """Member *info*'s bytes; an unreadable one refuses the wheel."""
-    with refuse_unreadable(os.path.basename(zf.filename or ""), info.orig_filename):
-        return zf.read(info)
+    """Member *info*'s bytes, at most as many as the wheel's index states; an
+    unreadable one, or one the index states over :data:`EMBEDDED_SBOM_MAX_BYTES`,
+    refuses the wheel.
+
+    Read a piece at a time: :mod:`zipfile` unpacks all of a member it is asked
+    for whole, and only then cuts it to that size."""
+    archive = os.path.basename(zf.filename or "")
+    check_embedded_sbom_size(info.file_size, archive, info.orig_filename)
+    with refuse_unreadable(archive, info.orig_filename), zf.open(info) as member:
+        return b"".join(iter(lambda: member.read(_PIECE), b""))
 
 
 @dataclasses.dataclass(frozen=True)
@@ -214,7 +265,7 @@ def find_embedded_sbom(
             if arcname not in members:
                 return None
             return EmbeddedSbomLocation(
-                arcname=arcname, data=read_wheel_member(zf, members[arcname])
+                arcname=arcname, data=read_wheel_sbom(zf, members[arcname])
             )
 
         candidates = [
@@ -235,5 +286,5 @@ def find_embedded_sbom(
             raise wheel_sbom_ambiguous(wheel_path.name, names)
         arcname = candidates[0]
         return EmbeddedSbomLocation(
-            arcname=arcname, data=read_wheel_member(zf, members[arcname])
+            arcname=arcname, data=read_wheel_sbom(zf, members[arcname])
         )

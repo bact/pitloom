@@ -43,7 +43,6 @@ from pitloom.messages._file_unreadable import (
 )
 from pitloom.messages._file_unreadable_licence import (
     LICENSE_LINE,
-    OUTSIDE_LICENSE_LINE,
 )
 from pitloom.messages._file_unwritable import FILE_UNWRITABLE, WRITE_ERROR_LINE
 from pitloom.messages._types import Message
@@ -160,7 +159,7 @@ def warn_file_unreadable(
     :class:`UnicodeDecodeError` of a codec other than UTF-8 (the one the
     cookie names) is ``file-unreadable/not-declared-encoding``. *licence_open*:
     it is a licence file of the package whose SBOM is made, which then has no
-    concluded licence, as the line says. *once*: said
+    concluded licence, as the line says; one outside has no effect. *once*: said
     once per key and process (a repeat is ``DEBUG``); the key names the
     file, as one run may read it twice.
 
@@ -186,9 +185,8 @@ def warn_file_unreadable(
     if entry is not FILE_UNREADABLE_OUTSIDE:
         values["failure"] = exc
     line = None
-    if licence_open:
-        is_outside = entry is FILE_UNREADABLE_OUTSIDE
-        line = OUTSIDE_LICENSE_LINE if is_outside else LICENSE_LINE
+    if licence_open and entry is not FILE_UNREADABLE_OUTSIDE:
+        line = LICENSE_LINE
         values.pop("use")  # the line says it
     # The keywords bound by name: no value can take their place.
     emit(

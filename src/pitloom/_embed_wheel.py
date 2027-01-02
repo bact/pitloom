@@ -17,6 +17,7 @@ See also:
 from __future__ import annotations
 
 import contextlib
+import copy
 import dataclasses
 import logging
 import os
@@ -34,17 +35,24 @@ from pitloom._embed_wheel_checks import (
 )
 from pitloom._embed_wheel_record import (
     calculate_record_hash,
+    check_record_size,
     checked_creation_datetime,
     read_record,
     resolve_zip_timestamp,
     update_record_lines,
 )
-from pitloom._sbom_document import embedded_extension
+from pitloom._sbom_document import embedded_extension, one_sbom_check
 from pitloom._sbom_file_hashes import wheel_hash_before_embed
 from pitloom._sbom_io import coded_write
 from pitloom._wheel_sbom_location import (
+    check_embedded_sbom,
     find_dist_info_prefix,
     read_wheel_name_version,
+)
+from pitloom.core.archive_member_names import (
+    check_size,
+    checked_directories,
+    checked_name,
 )
 from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.document import stated_name
@@ -54,6 +62,8 @@ from pitloom.core.file_names import (
     escape_file_name_part,
     holds_no_credential,
 )
+from pitloom.core.invocation import run_within
+from pitloom.core.sbom_extension import SPDX3_JSONLD_EXTENSION
 from pitloom.core.wheel_dist_info import (
     MAX_NAME_CHARS,
     RefusingReader,
@@ -62,7 +72,6 @@ from pitloom.core.wheel_dist_info import (
     require_wheel_file,
     wheel_members,
 )
-from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
 from pitloom.logging_config import configure_logging
 from pitloom.messages import emit
 from pitloom.messages.build import FILE_UNWRITABLE_MODE
@@ -133,6 +142,17 @@ def _derive_wheel_sbom_filename(
     )
 
 
+def _check_new_size(
+    zf: zipfile.ZipFile, replaced: set[str], added: tuple[bytes, ...], archive: str
+) -> None:
+    """Refuse a wheel that would be over a cap
+    (:func:`~pitloom.core.archive_member_names.check_size`): *zf* without the
+    members *replaced*, with those of the contents *added*."""
+    kept = [info for info in zf.infolist() if info.orig_filename not in replaced]
+    size = sum(info.file_size for info in kept) + sum(map(len, added))
+    check_size(len(kept) + len(added), size, archive)
+
+
 # One keyword more than the ratchet: the name a message gives the wheel.
 # pylint: disable-next=too-many-arguments
 def _plan_embed(
@@ -157,7 +177,8 @@ def _plan_embed(
     it, which a message names it by; *created* the creation date the run pins.
 
     Raises:
-        ValueError: ``RECORD`` is not UTF-8.
+        ValueError: ``RECORD`` is not UTF-8 or not CSV, or the SBOM, its
+            name or its row puts the wheel over a cap (``over-cap``).
     """
     members_by_name = dict(members)
     target_name = (
@@ -170,6 +191,10 @@ def _plan_embed(
     )
     validate_sbom_filename(target_name)
     sbom_arcname = f"{dist_info}sboms/{target_name}"
+    # The wheel to write is one Pitloom reads again.
+    checked_name(sbom_arcname, archive)
+    checked_directories((*members_by_name, sbom_arcname), archive)
+    check_embedded_sbom(sbom_bytes, archive, sbom_arcname)
     record_arcname = f"{dist_info}RECORD"
     stale_arcnames = stale_sboms(
         original_zf, members_by_name, dist_info, sbom_arcname, identity, archive=archive
@@ -187,6 +212,13 @@ def _plan_embed(
         dist_info,
         stale_arcnames,
     ).encode("utf-8")
+    check_record_size(len(new_record), archive)
+    _check_new_size(
+        original_zf,
+        {*stale_arcnames, record_arcname, sbom_arcname},
+        (new_record, sbom_bytes),
+        archive,
+    )
     timestamp, timestamp_floored = resolve_zip_timestamp(record_info.date_time, created)
     if timestamp_floored and timestamp[0] > 2000:
         # Clamped to the ZIP ceiling, not raised to the 1980 floor.
@@ -203,6 +235,22 @@ def _plan_embed(
         timestamp=timestamp,
         timestamp_floored=timestamp_floored,
     )
+
+
+def _copy_member(
+    original_zf: zipfile.ZipFile,
+    new_zf: zipfile.ZipFile,
+    info: zipfile.ZipInfo,
+    name: str,
+) -> None:
+    """Copy the member *info* of *original_zf*, the wheel *name*, to *new_zf*."""
+    with refuse_unreadable(name, info.orig_filename):
+        source = original_zf.open(info, "r")
+    # A copy: opening a member to write resets the sizes and the CRC of its
+    # entry, which the reader of *source* checks.
+    entry = copy.copy(info)
+    with source, new_zf.open(entry, "w") as dst:
+        shutil.copyfileobj(RefusingReader(source, name, info.orig_filename), dst)
 
 
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
@@ -241,13 +289,7 @@ def _rewrite_wheel_archive(
                     continue
                 if info.filename in stale_arcnames:
                     continue
-                with refuse_unreadable(name, info.orig_filename):
-                    source = original_zf.open(info, "r")
-                with source, new_zf.open(info, "w") as dst:
-                    shutil.copyfileobj(
-                        RefusingReader(source, name, info.orig_filename),
-                        dst,
-                    )
+                _copy_member(original_zf, new_zf, info, name)
 
             sbom_info = zipfile.ZipInfo(sbom_arcname, date_time=timestamp)
             sbom_info.compress_type = zipfile.ZIP_DEFLATED
@@ -276,6 +318,7 @@ def _restore_mode(wheel_path: Path, mode: int, name: str) -> None:
 
 
 @checked_bools
+@run_within(one_sbom_check)
 def embed_sbom_in_wheel(
     wheel_path: Path | str,
     sbom_content: str | bytes,
@@ -329,8 +372,8 @@ def embed_sbom_in_wheel(
             archive, a member cannot be read (damaged, encrypted,
             unsupported, badly named), two members have one name or one
             holds a NUL, or a member of its own ``.dist-info`` has a
-            non-conforming name, or it has no ``RECORD``, or it is signed and
-            not *allow_signed_wheel*.
+            non-conforming name, or it has no ``RECORD`` or one over its
+            cap or not CSV, or it is signed and not *allow_signed_wheel*.
             The wheel is left as it was.
         pitloom.messages.CodedValueError: *wheel_path* cannot be looked at
             (``file-unreadable``: a directory on its way refuses search).

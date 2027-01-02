@@ -14,7 +14,7 @@ See also: [README.md](README.md) (the claim model),
 [resweep-rulings.md](resweep-rulings.md) (C3, ruled 2026-11-28),
 [conflict-mappings.md](conflict-mappings.md) (the loose mappings to
 other vocabularies),
-[wiring-step-8/questions.md](wiring-step-8/questions.md) and
+[questions.md](wiring-step-8/questions.md) and
 [questions-7-to-12.md](wiring-step-8/questions-7-to-12.md) (the
 record's words, ids and merge, ruled 2026-12-09). Revises
 [multi-source-conflict.md](../../implementation/provenance/multi-source-conflict.md)
@@ -88,13 +88,13 @@ whether it takes part in a comparison.
 | Status | Definition |
 | --- | --- |
 | `selected` | fills a slot that takes one value, or, by a rule, the declared one; when other candidates were passed over, the slot's rule says why |
-| `coexisting` | stands beside others in the declared licence slot, or in a list field ([as built](wiring-step-8/base-model-conflicts-as-built.md)); no rule chose between them |
+| `coexisting` | stands beside others in the declared licence slot, or in a list field ([built](wiring-step-8/base-model-conflicts-as-built.md)); no rule chose between them |
 | `passed-over` | fills no slot; kept in the record only: another candidate stood, or the claim's asserter has no slot |
 
 `passed-over` does not say the value is wrong, only that another stood.
 
 Step 8 Q14 (B): a declared licence kept by a rule is `selected`
-([as built](wiring-step-8/rulings-14-18-as-built.md)).
+([built](../../implementation/provenance-taxonomy/wiring-step-8/rulings-14-18-as-built.md)).
 
 **Ruled (owner, 2026-12-08): a licence that a source names without
 declaring it** (a near miss, a tie, a partial notice, several texts) is
@@ -116,7 +116,7 @@ source). So the shut-out rule
 (`not-comparable`) has its own key, `eligibility_rule` (one-line form `Eligibility-Rule`), never beside a
 `reason` (taken, owner to confirm). The candidate holds its `Claim` in the
 model (step 8 Q13, option b; the record stays flat). Built 2026-12-23
-([as built](wiring-step-8/candidate-holds-claim-as-built.md)).
+([built](../../implementation/provenance-taxonomy/wiring-step-8/candidate-holds-claim-as-built.md)).
 
 **Ruled (owner, 2026-12-08): a value that names no licence**
 (`BSD License`) beside a licence file: the declared licence holds only
@@ -284,7 +284,7 @@ met, a sort by file name) (ruled 2026-11-28,
 ### Sites of rules 9 and 10
 
 Read in the code at dfa11c14 (the catalogue's "did" text was not taken
-as evidence). For `fragment-conflict`: [as built](wiring-step-8/fragment-conflict-as-built.md).
+as evidence). For `fragment-conflict`: [as built][fc].
 
 | Site | What is selected | Rule, as read | Loser recorded today |
 | --- | --- | --- | --- |
@@ -350,7 +350,7 @@ them the same way.
    claim that states it (ruled 2026-11-19).
 6. **A conflict also warns** (`WARNING:`), with a catalogue code. Built
    for a licence (2026-12-24): `license-conflict/license-file`
-   ([as built](../../implementation/licence-lists-as-built.md)).
+   ([built](../../implementation/licence-lists-as-built.md)).
 7. **Differing declared licences are all written, and the record says they
    conflict** (ruled 2026-11-16). Pitloom may pick one, or combine them
    into one licence expression, as the concluded licence: an `sbom-tool`
@@ -424,7 +424,7 @@ two step 8 pages named at the top):
   gets `Annotation-<kind>-<n>` (Q4);
 - a candidate of a record the merge makes names its fragment under
   `fragment`, not `container`
-  ([built](wiring-step-8/fragment-conflict-as-built.md));
+  ([built][fc]);
   a 0.25.2 `conflict/1` passes a
   merge unchanged, not read and with no line (Q9, as superseded by
   [step 9, Q1](wiring-step-9/questions.md));
@@ -465,3 +465,5 @@ All three are ruled (owner, 2026-12-09; step 8, Q5 and Q12).
 3. Whether a clash of identifiers (`registry-key-ambiguous`) is in the
    scope of the conflict rules. Ruled: out of them (stderr, as today,
    no record).
+
+[fc]: ../../implementation/provenance-taxonomy/wiring-step-8/fragment-conflict-as-built.md

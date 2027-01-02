@@ -18,16 +18,27 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import NamedTuple
 
-from pitloom.core.config import PitloomConfig
+from pitloom.core.config import (
+    PitloomConfig,
+    pyproject_config_applies,
+    read_pitloom_config,
+)
 from pitloom.core.current_dir import absolute_path
 from pitloom.core.given_path import GivenPath, TypedPath, keep_spelling
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.walk_rules import PROJECT_FILES
 from pitloom.extract.project import read_project
+from pitloom.extract.project.setuptools import read_pyproject_toml
+from pitloom.extract.project.setuptools_cfg import setup_cfg_has_config
 from pitloom.id_registry import DATASET_PACKAGE_TYPE
-from pitloom.messages import CodedValueError, say_summary
+from pitloom.messages import CodedValueError, code_of, emit, say_summary
 from pitloom.messages.id_registry import CONFIG_HINT_ADD, CONFIG_HINT_CHANGE
-from pitloom.messages.options import OPTION_MISSING
+from pitloom.messages.metadata import PROJECT_NAME_MISSING
+from pitloom.messages.options import (
+    OPTION_MISSING,
+    OPTION_NO_EFFECT,
+    SETTINGS_UNREAD_LINE,
+)
 from pitloom.messages.targets import is_input_file
 from pitloom.messages.url_credentials import say_mode_unread
 
@@ -75,6 +86,7 @@ def _read_project_config(project_dir: Path) -> tuple[PitloomConfig, str]:
         include_installed_metadata=False,
         include_license_files=False,
         quiet=True,
+        version_used=False,
         require_name=False,
     )
     table = (
@@ -83,6 +95,24 @@ def _read_project_config(project_dir: Path) -> tuple[PitloomConfig, str]:
         else _PYPROJECT_TABLE
     )
     return pitloom_config, table
+
+
+def _settings_after_failure(
+    project_dir: Path, exc: ValueError | OSError
+) -> PitloomConfig | None:
+    """The settings of *project_dir*, a project whose read failed with *exc*,
+    where they are known all the same: the defaults where no file has any, or,
+    where all it lacks is a name, those of its ``pyproject.toml``. Else
+    ``None``, also where only the ``setup.cfg`` of one with no name has some, as
+    they need the name."""
+    if not any(is_input_file(project_dir / n) for n in _TABLE_CONFIG_FILE.values()):
+        return PitloomConfig()
+    if code_of(exc) != PROJECT_NAME_MISSING.code:
+        return None
+    data = read_pyproject_toml(project_dir)
+    if data is not None and pyproject_config_applies(data):
+        return read_pitloom_config(project_dir / _TABLE_CONFIG_FILE[_PYPROJECT_TABLE])
+    return None if setup_cfg_has_config(project_dir) else PitloomConfig()
 
 
 def resolve_id_refuse(
@@ -96,9 +126,9 @@ def resolve_id_refuse(
     ``False``. With ``-o`` and no ``--project-dir`` the working directory's
     config is not read, as for the registry's location; with ``-o`` and
     ``--project-dir`` (*best_effort*) a project whose config cannot be read
-    (a bare ``setup()``) does not fail the run, as
-    :func:`_resolve_id_registry_target` reads its ``id-registry`` then: a
-    ``WARNING:`` says the ``warn`` mode is used."""
+    does not fail the run, as :func:`_resolve_id_registry_target` reads its
+    ``id-registry`` then: a ``WARNING:`` says the ``warn`` mode is used, but
+    where :func:`_settings_after_failure` knows the settings."""
     if flag is True:
         return True
     if not read_config:
@@ -109,6 +139,8 @@ def resolve_id_refuse(
         reraise_internal(exc)
         if not best_effort:
             raise
+        if (config := _settings_after_failure(project_dir, exc)) is not None:
+            return config.credential_policy.refuse
         say_mode_unread(project_dir, exc)
         return False
 
@@ -154,9 +186,34 @@ def _no_id_registry_declared_error(table: str) -> ValueError:
     return CodedValueError(OPTION_MISSING, table=table)
 
 
+def _configured_beside_flag(
+    project_dir: Path, *, mode_read: bool
+) -> tuple[str | None, str] | None:
+    """:func:`_project_configured_id_registry` for a run whose flag names the
+    registry, which a config that cannot be read must not fail: ``None`` for
+    one, said in a ``WARNING:`` unless *mode_read*, but where
+    :func:`_settings_after_failure` knows the settings."""
+    try:
+        return _project_configured_id_registry(project_dir)
+    except (ValueError, OSError) as exc:
+        reraise_internal(exc)
+        if (config := _settings_after_failure(project_dir, exc)) is not None:
+            return config.id_registry, _PYPROJECT_TABLE
+        if not mode_read:
+            emit(
+                log,
+                OPTION_NO_EFFECT,
+                logging.WARNING,
+                line=SETTINGS_UNREAD_LINE,
+                dir=project_dir,
+                failure=exc,
+            )
+        return None
+
+
 def _resolve_id_registry_target(
-    flag: Path | None, project_dir: Path
-) -> tuple[Path, bool, _ConfigSlot]:
+    flag: Path | None, project_dir: Path, *, mode_read: bool
+) -> tuple[Path, bool, _ConfigSlot | None]:
     """Resolve the registry path `loom id generate`/`import` writes to.
 
     Precedence: *flag* (``--id-registry``/``-o``; a relative *flag*
@@ -171,7 +228,10 @@ def _resolve_id_registry_target(
     *flag* that happens to name the same file), i.e. exactly when a config
     hint (:func:`_log_config_hint`) is *not* worth printing afterwards;
     *slot* names the ``[tool.pitloom]``/``[tool:pitloom]`` table that hint
-    should point at, and whether it already declares another registry.
+    should point at, and whether it already declares another registry; ``None``
+    for one in a file that could not be read, which a ``WARNING:`` says, unless
+    the run reads the credential mode from it too (*mode_read*) and says so
+    (:func:`resolve_id_refuse`).
     """
     # .absolute() only, never .resolve(): resolving would follow a dangling
     # symlink at the final path component to its (nonexistent) target and
@@ -181,16 +241,10 @@ def _resolve_id_registry_target(
     if flag is not None:
         # The spelling typed rides along, for a message to name it.
         path = keep_spelling(_normalized_absolute(flag), flag)
-        # A broken/invalid config must not fail this call when a flag
-        # already names the target explicitly (see
-        # _project_configured_id_registry's own callers for the case where
-        # it must raise) -- only used here, best-effort, to decide whether
-        # *flag* happens to name the project's own declared file.
-        try:
-            configured, table = _project_configured_id_registry(project_dir)
-        except (ValueError, OSError) as exc:
-            reraise_internal(exc)
-            configured, table = None, _PYPROJECT_TABLE
+        found = _configured_beside_flag(project_dir, mode_read=mode_read)
+        if found is None:
+            return path, False, None
+        configured, table = found
         configured_path = (
             _normalized_absolute(project_dir / configured)
             if configured is not None
@@ -212,9 +266,12 @@ def _resolve_id_registry_target(
     raise _no_id_registry_declared_error(table)
 
 
-def _log_config_hint(registry_path: Path, project_dir: Path, slot: _ConfigSlot) -> None:
+def _log_config_hint(
+    registry_path: Path, project_dir: Path, slot: _ConfigSlot | None
+) -> None:
     """Log the ``id-registry = ...`` config hint after a fresh save, when
-    *registry_path* didn't already come from the project's own config.
+    *registry_path* didn't already come from the project's own config; none
+    without a *slot*, as the table may have the key or be in another file.
 
     When the table already declares another ``id-registry``, the hint says
     to change that key, never to add a second one (a duplicate TOML key
@@ -228,6 +285,8 @@ def _log_config_hint(registry_path: Path, project_dir: Path, slot: _ConfigSlot) 
     quotes, so a quoted hint pasted verbatim would become part of the
     value itself -- the value is emitted unquoted here instead.
     """
+    if slot is None:
+        return
     try:
         rel = registry_path.relative_to(project_dir).as_posix()
     except ValueError as exc:

@@ -17,7 +17,6 @@ import json
 import logging
 from typing import TYPE_CHECKING, Any, NamedTuple
 
-import rfc8785
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.core.canonical_json import canonical_json_indented
@@ -25,7 +24,9 @@ from pitloom.core.credential_policy import CredentialPolicy
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.internal_error import InternalError
 from pitloom.core.lfs_pointer import size_text
+from pitloom.core.rfc8785_text import rfc8785_text
 from pitloom.core.scalar_text import DECIMAL_PROPERTIES, decimal_text
+from pitloom.core.spdx_object_set import PitloomObjectSet
 from pitloom.core.unkept_params import mask_value
 from pitloom.core.untrusted_text import unescape_display_controls
 from pitloom.export._spdx3_credentials import (
@@ -47,11 +48,6 @@ if TYPE_CHECKING:
     from pitloom.core.lfs_pointer import LfsPointer
 
 log = logging.getLogger(__name__)
-
-# Pitloom's own file-naming convention for this exporter's output -- SPDX 3
-# itself doesn't mandate an extension. Canonical home for every module that
-# needs to name or recognise an SPDX3 JSON-LD SBOM file.
-SPDX3_JSONLD_EXTENSION = ".spdx3.json"
 
 #: The default of :meth:`Spdx3JsonExporter.to_json`: the ``warn`` mode, no
 #: credential accepted.
@@ -178,7 +174,7 @@ class Spdx3JsonExporter:
     """Exports SPDX 3 data structures to JSON-LD format using spdx-python-model."""
 
     def __init__(self) -> None:
-        self.object_set = spdx3.SHACLObjectSet()
+        self.object_set: spdx3.SHACLObjectSet = PitloomObjectSet()
         # Maps (kind, value) -> spdxId for licence deduplication: kind is
         # "expression", "text-body" or "text-ref", so the same string as each
         # stays apart.
@@ -408,4 +404,4 @@ class Spdx3JsonExporter:
         check_graph_credentials(graph, credentials, stated=stated)
         if pretty:
             return canonical_json_indented(data)
-        return rfc8785.dumps(data).decode("utf-8")
+        return rfc8785_text(data)

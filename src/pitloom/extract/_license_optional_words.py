@@ -35,6 +35,8 @@ _LINK: Final = re.compile(
 )
 #: What the notice of a GNU licence goes on with after its copyright lines.
 _NOTICE: Final = re.compile(r"\bis free software[:;,]?\s+you can redistribute\b")
+#: A letter or digit: a line with none is empty but for the signs of a comment.
+_HAS_WORD: Final = re.compile(r"[^\W_]")
 _COPYRIGHT: Final = re.compile(r"\bcopyright\b|\(c\)|\xa9", re.IGNORECASE)
 #: How many characters before it are read for them, and for the line above them.
 _BESIDE: Final = 2_000
@@ -46,7 +48,11 @@ _LIMITS_USE: Final = re.compile(
     r"\bnon[- ]?commercial(?:ly)?\b|\bno commercial\b|\bonly for\b|\bnot for\b"
     r"|\b(?:purposes?|use) only\b(?! (?:the|what)\b)"
     r"|\b(?:can|may|must|shall) ?not (?:be )?(?:cop(?:ied|y)|sell|share|sold|used?)\b"
-    r"|\bforbidden\b|\bprohibited\b|\bnever (?:to )?be\b",
+    r"|\bforbidden\b|\bprohibited\b|\bnever (?:to )?be\b"
+    r"|\bfor (?:\S{1,40} ){1,3}only\b|\bmust pay\b"
+    r"|\bno (?:fees?|sale)\b|\bre(?:sale|sell)\b"
+    r"|\bfree for (?:\S{1,40} ){1,2}(?:purposes?|use)\b"
+    r"|\bcommercial(?:ly)? use (?:is|must|needs?|requires?)\b",
     re.IGNORECASE,
 )
 
@@ -76,7 +82,7 @@ def _program_lines(text: str) -> list[tuple[int, int]]:
             continue
         end = first - sum(map(len, above[top:]))
         start = end
-        while top and above[top - 1].strip():
+        while top and _HAS_WORD.search(above[top - 1]):
             top -= 1
             start -= len(above[top])
         said = " ".join(text[start:end].split())
@@ -95,7 +101,7 @@ def _first_copyright_line(above: Sequence[str]) -> int | None:
     for place in range(len(above) - 1, -1, -1):
         if _COPYRIGHT.search(above[place]):
             top, between = place, 0
-        elif above[place].strip():
+        elif _HAS_WORD.search(above[place]):
             between += 1
         elif between and top is not None:
             break
@@ -103,19 +109,15 @@ def _first_copyright_line(above: Sequence[str]) -> int | None:
             break
     if top is None:
         return None
-    while top and not above[top - 1].strip():
+    while top and not _HAS_WORD.search(above[top - 1]):
         top -= 1
     return top
 
 
-def without_harmless(runs: Sequence[TextRun], text: str) -> list[TextRun]:
-    """*runs*, the differences of *text*, those of an optional part without the words of
-    a link, of the line that says what the program does (:func:`_program_lines`), and of
-    a passage that the text has elsewhere too, where words of the licence are: its
-    notice, or the whole of it, given once for each holder."""
-    words = list(_WORD.finditer(text))
-    said = [word[0].casefold() for word in words]
-    owner = _owners([word.start() for word in words], runs)
+def _given_again(said: Sequence[str], owner: Sequence[int | None]) -> list[bool]:
+    """For each of *said*, the words of a text, whether it is of a passage that the text
+    has elsewhere too, where the word is of the licence. *owner*: the difference each
+    word is of, or ``None`` for a word of the licence."""
     places: dict[tuple[str, ...], list[int]] = {}
     for place in range(len(said) - _PASSAGE + 1):
         places.setdefault(tuple(said[place : place + _PASSAGE]), []).append(place)
@@ -130,6 +132,18 @@ def without_harmless(runs: Sequence[TextRun], text: str) -> list[TextRun]:
             if any(owner[place + word] is None for place in found):
                 for place in found:
                     repeated[place + word] = True
+    return repeated
+
+
+def without_harmless(runs: Sequence[TextRun], text: str) -> list[TextRun]:
+    """*runs*, the differences of *text*, those of an optional part without the words of
+    a link, of the line that says what the program does (:func:`_program_lines`), and of
+    a passage that the text has elsewhere too, where words of the licence are: its
+    notice, or the whole of it, given once for each holder."""
+    words = list(_WORD.finditer(text))
+    said = [word[0].casefold() for word in words]
+    owner = _owners([word.start() for word in words], runs)
+    repeated = _given_again(said, owner)
     starts = [word.start() for word in words]
     links = [t.span() for t in _TOKEN.finditer(text) if _LINK.match(t[0])]
     for line in _program_lines(text) + links:

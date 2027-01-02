@@ -29,6 +29,11 @@ from licenseid import Detection, LicenseDetector
 
 from pitloom.core.internal_error import reraise_internal
 from pitloom.extract._license_changed_words import WordCheck, word_check
+from pitloom.extract._license_commons_clause import (
+    matches_but_clause,
+    names_commons_clause,
+)
+from pitloom.extract._license_html_text import parseable
 from pitloom.extract._license_variant import listed_id, variant_twins
 from pitloom.extract._licenseid_relay import relay_licenseid_warnings
 from pitloom.messages.files import Cap
@@ -40,6 +45,7 @@ __all__ = [
     "PACKAGE_CAP",
     "TOO_MUCH_TEXT",
     "CompareBudget",
+    "beside_whole_texts",
     "checked_among",
     "checked_apart",
     "checked_words",
@@ -92,6 +98,8 @@ class CompareBudget:
 _Answer = TypeVar("_Answer")
 _Key = tuple[str, bytes, str, int, int, int]
 _kept: OrderedDict[_Key, object] = OrderedDict()
+#: What :data:`_kept` gives for a question it has no answer to.
+_NOT_KEPT: Final = object()
 
 
 def _key(detector: LicenseDetector, text: str, question: str) -> _Key | None:
@@ -109,36 +117,51 @@ def _key(detector: LicenseDetector, text: str, question: str) -> _Key | None:
     return question, digest, str(path), found.st_ino, found.st_size, found.st_mtime_ns
 
 
+def _keep(key: _Key, answer: object) -> None:
+    """Keep *answer* as the one used last."""
+    _kept[key] = answer
+    while len(_kept) > KEPT_ANSWERS:
+        _kept.popitem(last=False)
+
+
 def _asked_once(
     detector: LicenseDetector, text: str, question: str, ask: Callable[[], _Answer]
 ) -> _Answer:
     """The answer of *ask* to *question* on *text*, kept. Raises what it
     raises; a failure is not kept."""
     key = _key(detector, text, question)
-    if key is not None and key in _kept:
-        _kept.move_to_end(key)
-        return cast(_Answer, _kept[key])
+    if key is not None:
+        # Taken out in one step: another thread may drop it at any time.
+        kept = _kept.pop(key, _NOT_KEPT)
+        if kept is not _NOT_KEPT:
+            _keep(key, kept)
+            return cast(_Answer, kept)
     with relay_licenseid_warnings(guesses=False):
         answer = ask()
     if key is not None:
-        _kept[key] = answer
-        while len(_kept) > KEPT_ANSWERS:
-            _kept.popitem(last=False)
+        _keep(key, answer)
     return answer
 
 
 def matches_of(detector: LicenseDetector, text: str) -> Sequence[Detection]:
     """LicenseID's matches for *text*, asked with no hint: the text of a licence in
-    the metadata is read for each question on it. Raises what LicenseID raises."""
-    return _asked_once(detector, text, "matches", lambda: detector.detect(text))
+    the metadata is read for each question on it. None for a text with the Commons
+    Clause (:func:`~pitloom.extract._license_commons_clause.matches_but_clause`).
+    Raises what LicenseID raises."""
+    return _asked_once(
+        detector, text, "matches", lambda: matches_but_clause(detector, text)
+    )
 
 
 def whole_texts(detector: LicenseDetector, text: str) -> list[str] | None:
     """The SPDX License List texts *text* holds whole, in file order, or
-    ``None`` when *detector* finds none. Raises what LicenseID raises."""
+    ``None`` when *detector* finds none, or the text has the Commons Clause, which makes
+    each text another licence. Raises what LicenseID raises."""
+    if names_commons_clause(text):
+        return None
 
     def ask() -> tuple[str, ...] | None:
-        held: object = detector.texts(text)
+        held: object = detector.texts(parseable(text))
         return tuple(held) if isinstance(held, list) else None
 
     answer = _asked_once(detector, text, "texts", ask)
@@ -161,6 +184,24 @@ def _without(text: str, places: Iterable[tuple[int, int]]) -> str:
         rest.append(text[end : place[0]])
         end = max(end, place[1])
     return "\n\n".join((*rest, text[end:]))
+
+
+#: Fewer characters than the text of a licence has.
+_SHORTER: Final = 300
+
+
+def beside_whole_texts(
+    detector: LicenseDetector, text: str, licences: Iterable[str]
+) -> str | None:
+    """*text* without the texts of *licences* that it holds whole; ``None`` when it
+    holds none of them, or LicenseID tells no place. Raises what LicenseID raises."""
+    if len(text) < _SHORTER:
+        return None
+    held = {listed_id(one) for one in whole_texts(detector, text) or ()}
+    held |= {twin for one in held for twin in variant_twins(one)}
+    found = [checked_words(detector, text, one) for one in licences if one in held]
+    places = [one.place for one in found if one.place and not one.is_changed]
+    return _without(text, places) if places else None
 
 
 class _SpentError(Exception):

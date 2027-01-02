@@ -21,7 +21,6 @@ from typing import Any
 
 import pytest
 
-from pitloom.core.canonical_json import MAX_SAFE_INTEGER
 from pitloom.core.claim import Basis, Claim, SourceRef
 from pitloom.core.claim_entry import claim_entry
 from pitloom.core.evidence import (
@@ -35,6 +34,7 @@ from pitloom.core.evidence import (
 )
 from pitloom.core.field_origin import stated_claim
 from pitloom.core.internal_error import InternalError
+from pitloom.core.rfc8785_text import MAX_SAFE_INTEGER
 
 
 @pytest.mark.parametrize("code", sorted(REASON_CODES))

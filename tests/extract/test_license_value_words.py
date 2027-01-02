@@ -173,8 +173,9 @@ def test_a_package_that_states_more_than_its_licence_file(
     ("value", "found", "label", "expected"),
     [
         ("MIT non-commercial", ["MIT"], "license", True),
-        # a text of two lines is read as one
-        ("MIT\nnon-commercial", ["MIT"], "license", False),
+        # a text of several lines is read as a licence file in words of its own
+        ("MIT\nnon-commercial", ["MIT"], "license", True),
+        ("MIT\nsee the file", ["MIT"], "license", False),
         # what a classifier says is of a fixed list
         (_PYTHON, ["PSF-2.0"], "classifiers", False),
         (_PYTHON, ["PSF-2.0"], "license", True),
@@ -182,7 +183,7 @@ def test_a_package_that_states_more_than_its_licence_file(
         ("MIT non-commercial", ["MIT", *_MANY[: FEW - 1]], "license", True),
         ("MIT non-commercial", ["MIT", *_MANY[:FEW]], "license", False),
     ],
-    ids="more lines classifier no-classifier few many".split(),
+    ids="more lines two-lines classifier no-classifier few many".split(),
 )
 def test_a_value_that_says_more_than_its_licence(
     value: str, found: list[str], label: str, expected: bool

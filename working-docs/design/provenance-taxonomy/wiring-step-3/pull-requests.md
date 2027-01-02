@@ -25,7 +25,7 @@ makes them singular at each output change.
 
 A plan, built: PR 3.3 merged (717; [output-change.md](output-change.md)), PR 3.4 (728) and PR 3.5 (726) merged; PR 3.0 (in part) and PR 3.1 built and merged (699; section
 "Built", below), PR 3.0a (in part) and PR 3.2 built and merged (706;
-[pull-requests-built.md](pull-requests-built.md)). The order follows step 2: every writer first builds
+[pull-requests-built.md](../../../implementation/provenance-taxonomy/wiring-step-3/pull-requests-built.md)). The order follows step 2: every writer first builds
 a typed `Claim` and prints today's exact string, proved by byte
 identity; then the output changes once, proved by the content sweep.
 No release from `main` in between, as for every step.
@@ -119,7 +119,7 @@ string forms of a list location and of each new word;
 
 ## Built: PR 3.0 to PR 3.2
 
-Moved to [pull-requests-built.md](pull-requests-built.md): what PR 3.0,
+Moved to [pull-requests-built.md](../../../implementation/provenance-taxonomy/wiring-step-3/pull-requests-built.md): what PR 3.0,
 3.0a, 3.1 and 3.2 built (merged as 699 and 706), the owner's rulings of
 2026-12-09 on the four model-reader questions, and what each deferred.
 
@@ -254,8 +254,8 @@ Before it: OP2, OP6 and OP8 answered (2026-12-09).
 
 **State (2026-12-09):** merged (#728): what
 was measured and built in
-[limits-built.md](limits-built.md), the open questions in [limits-questions.md](limits-questions.md); the proof in
-[limits-built-proof.md](limits-built-proof.md).
+[limits-built.md](../../../implementation/provenance-taxonomy/wiring-step-3/limits-built.md), the open questions in [limits-questions.md](limits-questions.md); the proof in
+[limits-built-proof.md](../../../implementation/provenance-taxonomy/wiring-step-3/limits-built-proof.md).
 
 - The run record lists `reader_field_limit` and `reader_model_limit`,
   value `fixed` (ruled; snake_case by O-14).
@@ -299,7 +299,7 @@ per E case, made the same way or by hand, outside the hostile folder.
 ## PR 3.5: the type of a model, only when observed
 
 Merged (726):
-[pull-requests-built.md](pull-requests-built.md#built-pr-35-2026-12-09).
+[pull-requests-built.md](../../../implementation/provenance-taxonomy/wiring-step-3/pull-requests-built.md#built-pr-35-2026-12-09).
 The plan:
 Before it: OP3 answered (2026-12-09); an ONNX fixture with an `ai.onnx.ml` node
 (none existed; made by `tests/fixtures/aimodels/onnx/generate_fixtures.py`).

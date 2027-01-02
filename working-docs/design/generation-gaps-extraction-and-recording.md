@@ -12,7 +12,7 @@ See also: [g7-honesty-and-non-recordable.md](g7-honesty-and-non-recordable.md)
 (the honesty rules and the G7 tables this page sorts),
 [sbom-format-gaps.md](sbom-format-gaps.md) (the ledger of recording gaps),
 [g7-ai-sbom-coverage.md](g7-ai-sbom-coverage.md),
-[provenance-enrichment-vocabulary.md](provenance-enrichment-vocabulary.md),
+[provenance-enrichment-vocabulary.md](../archive/provenance-enrichment-vocabulary.md),
 [roadmap.md](roadmap.md), issues
 [#110](https://github.com/bact/pitloom/issues/110) (a provenance profile) and
 [#147](https://github.com/bact/pitloom/issues/147) (SPDX 3.1).

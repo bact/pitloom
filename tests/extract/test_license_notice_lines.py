@@ -159,9 +159,9 @@ _LICENCE_TALK = {
 #: A holder that ends in a number, or has none of the letters a notice
 #: is read by, stays in the text: the cheap error.
 _HOLDERS_KEPT = {
+    "no-capital": "Copyright 2020 jane doe",
     "number-comma": "Copyright 2020 Studio 54, Inc.",
     "digit-last": "Copyright 2020 Web3",
-    "small-letters": "Copyright 2020 H2O.ai",
     "ordinal": "Copyright 2020 20th Century Fox",
     "no-letter-sign": f"{_SIGN} 2020",
     "no-letter-empty": "",
@@ -193,6 +193,7 @@ _HOLDERS = {
     "inc": "Copyright 2020 ACME Inc.",
     "psf": "Copyright 2020 Python Software Foundation",
     "boost": "Copyright 2020 Boost authors",
+    "host": "Copyright 2020 H2O.ai",
 }
 
 

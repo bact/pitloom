@@ -23,7 +23,12 @@ from pitloom.core.given_path import given_spelling
 from pitloom.core.internal_error import InternalError
 from pitloom.core.quote_source import given_path_text, quote_source
 from pitloom.core.unkept_params import mask_spaced_beside
-from pitloom.core.url_masking import mask_checkout, sanitize_url
+from pitloom.core.unshown import key_shown, shows_token
+from pitloom.core.url_masking import (
+    holds_url_credentials,
+    mask_checkout,
+    sanitize_url,
+)
 from pitloom.log_masking import masked_text
 from pitloom.logging_config import (
     escaped_literal,
@@ -336,16 +341,27 @@ def joined(value: object) -> str:
     return ", ".join(plain_text(item) for item in value)
 
 
+def _masked_entity(value: object) -> str:
+    """The text *value*, an element's name, key or id, masked; one that holds a
+    credential as :func:`~pitloom.core.unshown.key_shown` shows it."""
+    text = plain_text(value)
+    if holds_url_credentials(text, account=True, embedded=True) or shows_token(
+        text, text
+    ):
+        text = key_shown(text)
+    return mask_spaced_beside(given_path_text(text))
+
+
 def entity_text(value: object) -> str:
     """An element's name or registry key as given: the credentials of a URL
-    in it masked (a dataset may be named by its URL), masked again as a
-    line and escaped when it holds a control character
-    (:func:`~pitloom.logging_config.loggable`).
+    in it masked (a dataset may be named by its URL), or ``(not shown)`` for one
+    that masking does not cover, masked again as a line and escaped when it
+    holds a control character (:func:`~pitloom.logging_config.loggable`).
 
     Raises:
         pitloom.core.internal_error.InternalError: It is not a ``str``.
     """
-    return loggable(mask_spaced_beside(given_path_text(plain_text(value))))
+    return loggable(_masked_entity(value))
 
 
 def cut_entity_text(value: object) -> str:
@@ -358,7 +374,7 @@ def cut_entity_text(value: object) -> str:
     Raises:
         pitloom.core.internal_error.InternalError: It is not a ``str``.
     """
-    return cut_and_escaped(mask_spaced_beside(given_path_text(plain_text(value))))
+    return cut_and_escaped(_masked_entity(value))
 
 
 def entities_text(value: object) -> str:

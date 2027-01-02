@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-31
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -83,20 +83,19 @@ are not detected, so keep such credentials out of URLs:
   found.
 - An scp-style address after a direct reference's `@`
   (`foo @ alice:pw@host:o/r`); a URL or a PURL there is found.
-- An access token followed by `;` or `#` in a PURL qualifier, and a token with
-  a variation selector (U+FE0F) inside it.
+- An access token with a variation selector (U+FE0F) inside it.
 - An old Slack workspace or bot token without the digit groups (`xoxa-`,
   `xoxr-`): a word fits its shape.
 - A GitLab (`glpat-`) or Google (`AIza`) key that lacks a digit, an upper-case
-  or a lower-case letter: a word fits the shape otherwise. A
-  legacy OpenAI key (`sk-` without `proj-`, `svcacct-` or `admin-`).
+  or a lower-case letter: a word fits the shape otherwise. A legacy
+  OpenAI key (`sk-` without `proj-`, `svcacct-` or `admin-`).
 - In a provenance note, an scp-style address that starts after the first white
   space of the value (`! user:pw@host:o/r`). Log lines mask it.
-- A token inside prose, a README or a description: see [What is not
-  read](url-credentials.md#what-is-not-read). In a string that is read but is
-  no URL field (a name, a version, a `hashValue`, a `DictionaryEntry` value, a
-  model's metadata, a statement or comment that is not Pitloom's), only a URL
-  with a credential is found, no access token that stands alone.
+- A credential in prose (a README, a description), but for an access token: see
+  [What is not read](url-credentials.md#what-is-not-read). In another string
+  that is no URL field (a name, a version, a `hashValue`, a `DictionaryEntry`
+  value, a model's metadata, a statement or comment that is not Pitloom's), only
+  a URL with a credential and an access token are found.
 - A URL with a space inside its `://` whose scheme is not one of the web, FTP,
   `ssh` or a repository, unless it is longer than one letter and a user and a
   password follow in one word; for those schemes, one whose user information also
@@ -122,6 +121,8 @@ are not detected, so keep such credentials out of URLs:
 - In a log line or a statement read as text, a tab or line break inside an
   scp-style address (`u:`, a tab, `p@h:o/r`): the cells of a table look the
   same. One inside a token (`g`, a tab, `hp_...`) is masked in a log line.
+  Text that follows a whole token after a tab or line break is not part of it; a
+  conflict record still masks such text when it looks random.
 - Logs that are not Pitloom's own: a third-party library's warning or log line
   is not masked (`urllib3` and `requests` log lines are, once Pitloom has set up
   its logging), nor is a traceback of a failure outside Pitloom's build hook (one

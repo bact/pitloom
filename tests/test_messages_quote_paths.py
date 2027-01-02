@@ -66,6 +66,8 @@ _QUOTING_CALLS = frozenset(
         "dir_unlistable_error",
         "dir_unlistable_os_error",
         "environment_gone",
+        # Says its directory through the ``dir`` field; its text has none.
+        "file_list_not_read",
         "file_unreadable_error",
         "file_unreadable_os_error",
         "input_not_found",
@@ -79,6 +81,7 @@ _QUOTING_CALLS = frozenset(
         "refuse_unreadable_sdist",
         "refuse_nul_name",
         "refuse_duplicate_name",
+        "refuse_archive_over_cap",
         "refuse_no_record",
         "refuse_non_conforming",
         "refuse_signed",
@@ -95,7 +98,7 @@ _QUOTING_CALLS = frozenset(
         "name_key_reason",
         "detail",
         "detect_ai_model_format_from_name",
-        "_once_key",
+        "once_key",
         "len",
         # pitloom.messages.config: the refused value goes through the value
         # field writer (``got a string '...'``, ``a value of type bytes``).

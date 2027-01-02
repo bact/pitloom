@@ -31,7 +31,7 @@ import os
 from pitloom.core.internal_error import InternalError
 from pitloom.core.shown_address import shown_address
 from pitloom.core.unkept_params import shown_masked
-from pitloom.core.unshown import key_shown
+from pitloom.core.unshown import address_shown, key_shown
 from pitloom.messages._emit import CodedValueError, emit
 from pitloom.messages._field_writers import NAME_CHARACTERS, cut_masked, cut_name
 from pitloom.messages._options import (
@@ -69,6 +69,7 @@ from pitloom.messages._url_credentials import (
     REFUSED_COUNT_LINE,
     REFUSED_LIBRARY_LINE,
     REFUSED_LINE,
+    REFUSED_MORE_LINE,
     REFUSED_OVERRIDES_LINE,
     REGISTRY_FILE_KEPT_LINE,
     REGISTRY_FILE_REFUSED_LINE,
@@ -76,6 +77,7 @@ from pitloom.messages._url_credentials import (
     WRITTEN_CONFIG_LINE,
     WRITTEN_LIBRARY_LINE,
     WRITTEN_LINE,
+    WRITTEN_MORE_LINE,
     WRITTEN_OVERRIDES_LINE,
 )
 from pitloom.messages._url_credentials_git import (
@@ -107,6 +109,7 @@ __all__ = [
     "registry_namespace_credentials_error",
     "say_accepted",
     "say_conflict_masked",
+    "say_more_file_names",
     "say_refused",
     "say_stale_fingerprint",
     "say_weak",
@@ -301,6 +304,25 @@ def say_written(url: str, element: str, pointer: str, fingerprint: str) -> None:
         )
 
 
+def say_more_file_names(more: int, *, refuse: bool) -> None:
+    """The one line for the *more* names of files and directories that hold a
+    credential past the :data:`~pitloom.messages.wheels.NAMED_MEMBERS` that
+    :func:`say_written`, or with *refuse* :func:`say_refused`, named."""
+    if refuse:
+        entry, level, line = (
+            CREDENTIALS_UNSAFE_REFUSED,
+            logging.ERROR,
+            REFUSED_MORE_LINE,
+        )
+    else:
+        entry, level, line = (
+            CREDENTIALS_UNSAFE_WRITTEN,
+            logging.WARNING,
+            WRITTEN_MORE_LINE,
+        )
+    emit(_log, entry, level, line=line, more=more)
+
+
 def say_accepted(url: str, fingerprint: str) -> None:
     """The ``WARNING:`` that the SBOM states *url* (shown masked), which
     holds a credential, as written: accepted by *fingerprint*, in either
@@ -327,7 +349,7 @@ def say_weak(url: str, *, cut: bool = False) -> None:
         CREDENTIALS_UNSAFE,
         logging.WARNING,
         line=WEAK_LINE,
-        url=cut_name(shown_address(url)) if cut else shown_address(url),
+        url=cut_name(address_shown(url)) if cut else address_shown(url),
     )
 
 
@@ -342,7 +364,7 @@ def say_weak_masked(url: str, *, cut: bool = False) -> None:
         CREDENTIALS_UNSAFE_MASKED,
         logging.INFO,
         line=MASKED_LINE,
-        url=cut_name(shown_address(url)) if cut else shown_address(url),
+        url=cut_name(address_shown(url)) if cut else address_shown(url),
     )
 
 

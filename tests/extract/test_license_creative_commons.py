@@ -11,10 +11,10 @@ from __future__ import annotations
 import pytest
 
 from pitloom.extract._license_creative_commons import with_creative_commons_ids
-from pitloom.extract._license_own_words import tells_licence_beside
 from pitloom.extract._license_statement import StatementSource, read_statement
 from pitloom.extract._license_value_beside import says_more
 from pitloom.extract._license_value_names import names_one_of
+from pitloom.extract._license_words_beside import tells_licence_beside
 
 _CC = "Creative Commons"
 #: By licence: spellings of its name.

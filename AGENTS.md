@@ -114,7 +114,7 @@ Code shape:
 - **A context manager whose `__exit__` can be interrupted resets shared state in `__enter__`.**
 - **A version floor asserted in many places drifts unchecked**: keep it at the verified minimum; on change grep every spelling (requirement/example move; history stays).
 - **An undocumented third-party breaking change can be survived without an upper pin**: detect its runtime shape plus a `TYPE_CHECKING` branch.
-- **Linters**: read messages and exit code, not the score, with CI's exact command; compare an error count to HEAD with the same interpreter (`pyrefly --python-interpreter`); a `# type: ignore` that a library's type change flips becomes an `Any` view plus `cast`, checked on the lowest supported version. Build the licence database first (`licenseid update --source packaged`, `licenseid` >= 0.11.1; rebuild after an upgrade), else tests fail on `main`; in another degraded sandbox compare failing test-id sets against a baseline.
+- **Linters**: read messages and exit code, not the score, with CI's exact command; compare an error count to HEAD with the same interpreter (`pyrefly --python-interpreter`); a `# type: ignore` that a library's type change flips becomes an `Any` view plus `cast`, checked on the lowest supported version. Build the licence database first (`licenseid update --source packaged`, `licenseid` >= 0.11.3; rebuild after an upgrade), else tests fail on `main`; in another degraded sandbox compare failing test-id sets against a baseline.
 
 Tests, platform and CI:
 
@@ -132,7 +132,7 @@ Tests, platform and CI:
 - **OS traps in path tests**: build an absolute path from `tempfile.gettempdir()`; probe the file system before case-variant paths; spy `os.chmod` (assert the mode on POSIX); `write_bytes` when a digest is asserted (`write_text` writes CRLF on Windows); `os.path.isfile`/`isdir` for "never raises" (`Path.exists()` varies by version); a textual "under the project" check falls back to a `(st_dev, st_ino)` ancestor match.
 - **Coverage counts one leg (Linux, Python 3.14)**: a branch only another OS/Python reaches shows as missing; cover each `except` portably.
 - **Python 3.14 reports a temp file closed by `__del__` (`urllib.error.HTTPError`) as unraisable**: `with exc:`, `gc.collect()` in the test. **`os.killpg` on an exited, unreaped group is `ESRCH` (Linux) or `EPERM` (macOS)**: catch both. Wait for a condition, never a fixed sleep.
-- **Run the whole suite before a PR**; **fail-fast CI hides legs**: read the cancelled jobs.
+- **Run the whole suite before a PR**; read every red leg and the cancelled jobs.
 - **CI installs the newest release in a declared range, on another interpreter patch version**: compare the CI log's versions with yours before a push ([detail](working-docs/implementation/recurring-bug-patterns-ci-matrix.md)).
 - **Tool traps**: Actions substitutes `${{ }}` even in `run:` comments (put examples above `env:`); pip's `--no-build-isolation` is invocation-global (no self-referential local install beside other packages); never start a wrapped Markdown code-span line with `<` (an HTML block).
 - **Parallel agents**: fence file ownership in writing, announce a reversed rule, gate after all land, clean stray files.
@@ -171,16 +171,16 @@ Run and fix all errors before committing:
 ruff format examples/ src/ tests/
 ruff check --fix
 pylint examples/ src/ tests/ tests/*/
-mypy
-pyright
-pyrefly check
-bandit -r
-flake8
+mypy examples/ src/ tests/
+pyright examples/ src/ tests/
+pyrefly check examples/ src/ tests/
+bandit -r src/pitloom
+flake8 examples/ src/ tests/
 ```
 
-- pylint needs `tests/*/` too (it does not descend into subfolders without `__init__.py`); pass directories, not single files (a file loses its dotted name: false E0402).
+- pylint needs `tests/*/` (it skips subfolders without `__init__.py`); pass directories, not files (E0402).
 - No ambiguous names (E741). Lines <= 88 (prefer 80).
-- Complexity targets: Returns<=6, Args<=5, Locals<=15, Nesting<=5, Branches<=20, Statements<=80, McCabe<=10, Cognitive<=15. Enforced ceilings (`pyproject.toml`, `.flake8`) are interim ratchets; backlog: `working-docs/design/complexity-and-file-size-roadmap.md`.
+- Complexity targets: Returns<=6, Args<=5, Locals<=15, Nesting<=5, Branches<=20, Statements<=80, McCabe<=10, Cognitive<=15. Enforced ceilings are interim; backlog: `working-docs/design/complexity-and-file-size-roadmap.md`.
 - Pylint suppressions go on the preceding line as `# pylint: disable-next=<msg>`.
 
 ## File headers
@@ -209,7 +209,7 @@ SPDX-License-Identifier: Apache-2.0  # or CC0-1.0 for docs
 - **Drift-guard test for two independent implementations of one operation**: assert both agree on one shared fixture; keep both.
 - **Adversarial edge cases pay most on tri-state (None/empty/absent) and cascade/tie-break logic**: one test per boundary per new field or merge path.
 - **OS coverage in CI is partial on a PR**: Linux runs all tests, Windows/macOS only `-m platform` (`tests/_platform.py`). A new or changed test touching paths, files, processes, encodings, line ends, permissions or packaging: run `pytest <file> -m platform --collect-only -q`; nothing collected: add `pytestmark = pytest.mark.platform` (or extend `OS_USE`); unsure: mark it. Label such a PR `test-all-os`.
-- **Green CI is merge-ready only once the full tests ran on every OS**: the PR has `test-all-os` and the `Unit tests` and `Build wheels` runs for the head SHA started after the label (re-run if not), and each leg's test count is the full suite's; else report "green on the platform subset only", name the label, ask the user. Neither `Unit tests` alone nor the push-to-`main` run counts. Why: [rationale](working-docs/implementation/agents-md-rationale.md#tests-platform-and-ci).
+- **Green CI is merge-ready only once the full tests ran on every OS**: the PR has `test-all-os` and the `Unit tests` and `Build wheels` runs for the head SHA started after the label (else re-run), and its last job counts the full suite on each OS; else report "green on the platform subset only", name the label, ask the user. Neither `Unit tests` alone nor the push-to-`main` run counts. Why: [rationale](working-docs/implementation/agents-md-rationale.md#tests-platform-and-ci).
 - **Test tiers, two gates per PR** ([policy](working-docs/implementation/testing-and-review-policy.md)):
   - Tier 1, between gates and fix rounds: touched tests (`-k`, `--lf`), linters, an SBOM/stderr/`--json` diff vs main; never the full suite or coverage.
   - Gate A, once reviews converge: full suite (agents' workers <= `nproc`), every CI linter (pyrefly too), each new regression test failing on the base tree, branch coverage of changed files; timing tests use small inputs.

@@ -3,7 +3,7 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""Whether a licence value of an AI model that is no SPDX id (``llama3``,
+"""Whether a licence value, of a project or an AI model, that is no SPDX id (``llama3``,
 ``Apache License Version 2.0, January 2004``) names the licence found in its
 licence files, or another.
 
@@ -18,7 +18,7 @@ model's licence).
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Final, cast
 
 from licenseid.urlkey import url_key
@@ -59,8 +59,10 @@ __all__ = [
     "licences_agree",
     "names_no_licence_value",
     "names_one_of",
+    "without_version",
 ]
-__all__ += ["read_name", "read_value", "spelling", "states_another_licence"]
+__all__ += ["read_name", "read_value", "spelling", "starts_by_page"]
+__all__ += ["states_another_licence"]
 
 #: Words that name no licence: they point to one, or say that there is one.
 _NAMING_NONE: Final = frozenset(
@@ -77,6 +79,14 @@ _WORD: Final = re.compile(r"[^\s()\[\]{}<>\"',;:\uff08\uff09\u3001\uff0c\uff1b\u
 #: Two Latin letters, or one of a script whose words may be one character.
 _LETTERS: Final = re.compile(r"[^\W\d_]{2}|[^\W\d_a-zA-Z]")
 _FILE_NAME: Final = re.compile(r"(licen[cs]e|copying|readme)\.\w+", re.IGNORECASE)
+#: The version that a name ends with, and that or a count of clauses.
+_LAST_VERSION: Final = re.compile(
+    r"(?<=[a-z])[ -]?(?:v\.? ?)?([1-9]\d?(?:\.\d{1,2}){0,2})$", re.IGNORECASE
+)
+_COUNT_OR_VERSION: Final = re.compile(
+    r"(?<=[a-z])[ -]?(?:[2-4][ -]clause|(?:v\.? ?)?\d{1,2}(?:\.\d{1,2}){0,2})$",
+    re.IGNORECASE,
+)
 _VERSION_WORD: Final = re.compile(r",?\s+version\s+(?=\d)", re.IGNORECASE)
 _MONTHS: Final = (
     "january|february|march|april|may|june|july|august|september|october|november"
@@ -116,9 +126,11 @@ _ONWARDS: Final = re.compile(r"(?<=\d{4}) onwards?\b", re.IGNORECASE)
 _COPYRIGHT: Final = re.compile(
     r"[\s,;.]*(?:\bcopyright\b|\(c\)(?= ?\d)|\xa9)", re.IGNORECASE
 )
-#: What joins two licences; the full-width signs are those of Chinese, Japanese.
+#: What joins two licences (``LGPL+BSD``); the full-width signs are those of Chinese,
+#: Japanese.
 _CHOICE: Final = re.compile(
-    r"\s+(?:and|or)\s+|[/,;&\u3001\uff0c\uff1b\uff0f]", re.IGNORECASE
+    r"\s+-?(?:and|or)-?\s+|(?<=[a-z])\s?\+\s?(?=[a-z])|[/,;&\u3001\uff0c\uff1b\uff0f]",
+    re.IGNORECASE,
 )
 #: The end of an id that its bare name (``CC-BY-NC``, ``GPL``) does not have.
 _VERSION: Final = re.compile(r"-v?\d[\d.]*(-only|-or-later)?$")
@@ -130,8 +142,9 @@ _MORE_TERMS: Final = re.compile(
 )
 #: The date that the Apache licence's own heading ends with.
 _DATE: Final = re.compile(r",?\s*\bjanuary\s+2004\b", re.IGNORECASE)
-#: Names in use that the SPDX licence list does not give.
-_OTHER_NAMES: Final = {"asl": "apache", "expat": "mit"}
+#: Names in use that the SPDX licence list does not give; ``library`` was the word of
+#: the LGPL to version 2.0.
+_OTHER_NAMES: Final = {"asl": "apache", "expat": "mit", "library": "lesser"}
 #: The same, whole names only, each with the ids that it is of.
 _WHOLE_NAMES: Final = {
     "freebsd": ("BSD-2-Clause", "BSD-2-Clause-Views", "BSD-2-Clause-FreeBSD"),
@@ -142,10 +155,21 @@ _WHOLE_NAMES: Final = {
 #: Pages of a licence that the list does not give, by the start of its id.
 _OTHER_PAGES: Final = {
     "https://www.apache.org/licenses/": "Apache-",
+    "https://docs.python.org/3/license.html": "PSF-2.0",
+    "https://eupl.eu/1.2/en/": "EUPL-1.2",
     "https://mit-license.org": "MIT",
     "https://opensource.org/licenses/apache2.0.php": "Apache-2.0",
     "https://opensource.org/licenses/bsd-license.php": "BSD-",
     "https://opensource.org/licenses/mit-license.php": "MIT",
+    "https://www.gnu.org/licenses/agpl-3.0.html": "AGPL-3.0",
+    "https://www.gnu.org/licenses/gpl-2.0.html": "GPL-2.0",
+    "https://www.gnu.org/licenses/gpl-3.0.html": "GPL-3.0",
+    "https://www.gnu.org/licenses/gpl.html": "GPL-3.0",
+    "https://www.gnu.org/licenses/lgpl-2.1.html": "LGPL-2.1",
+    "https://www.gnu.org/licenses/lgpl-3.0.html": "LGPL-3.0",
+    "https://www.gnu.org/licenses/lgpl.html": "LGPL-3.0",
+    "https://www.mozilla.org/en-US/MPL/2.0/": "MPL-2.0",
+    "http://www.wtfpl.net/": "WTFPL",
 }
 _CREATIVE_COMMONS: Final = "creative commons "
 #: Words of a listed name that a value leaves out, those of the version aside.
@@ -316,27 +340,40 @@ def _has_listed_name(text: str, licence: str) -> bool:
     return bool(words) and words == name and stated in ("", version)
 
 
-def _is_page_of(text: str, licence: str) -> bool:
-    """Whether *text* is the URL of a page of *licence*, an id, by the SPDX
-    licence list, which may give one page to several, or by
+def starts_by_page(text: str) -> set[str]:
+    """The ids, or their starts (``BSD-``), of the licences that *text*, a URL, is a
+    page of, by the SPDX licence list, which may give one page to several, or by
     :data:`_OTHER_PAGES`; a page in one language is the page."""
 
-    def listed(detector: LicenseDetector) -> bool:
+    def listed(detector: LicenseDetector) -> set[str]:
         key = url_key(_LANGUAGE.sub("", text.strip()))
         pages = detector.db.get_ids_by_url(url_key) if key else {}
-        return any(one["id"] == licence for one in pages.get(key or "", ()))
+        return {str(one["id"]) for one in pages.get(key or "", ())}
 
-    if any(
-        url_key(page) == url_key(text) and licence.startswith(start)
-        for page, start in _OTHER_PAGES.items()
-    ):
-        return True
-    return bool(ask_detector(listed, declared=True))
+    found = {s for page, s in _OTHER_PAGES.items() if url_key(page) == url_key(text)}
+    return found | (ask_detector(listed, declared=True) or set())
+
+
+def _is_page_of(text: str, licence: str) -> bool:
+    return any(
+        licence == one or (one in _OTHER_PAGES.values() and licence.startswith(one))
+        for one in starts_by_page(text)
+    )
+
+
+def without_version(name: str) -> str:
+    """*name* less its version or count of clauses (``BSD 3-Clause``)."""
+    return _COUNT_OR_VERSION.sub("", name)
 
 
 def _is_named_by(name: str, found: str) -> bool:
     """Whether *name*, words of a value, is a name of the licence *found*, its
-    version stated or not."""
+    version stated or not, with a ``v`` or none, apart or not (``LGPLv2``)."""
+    forms = {_LAST_VERSION.sub(rf"{mark}\1", name) for mark in (" v", " ")}
+    return any(_is_name_of_one(form, found) for form in (name, *sorted(forms)))
+
+
+def _is_name_of_one(name: str, found: str) -> bool:
     if "://" in name:
         return licences_agree(name, found) or _is_page_of(name, found)
     name = _VERSION_WORD.sub(" v", name)
@@ -394,7 +431,10 @@ def names_one_of(text: str, found: Sequence[str]) -> bool:
 
 
 def states_another_licence(
-    text: str, found: Sequence[str], file_names: Sequence[str]
+    text: str,
+    found: Sequence[str],
+    file_names: Sequence[str],
+    is_known: Callable[[str], bool] = lambda _: False,
 ) -> bool:
     """Whether *text*, the licence a model states, is no SPDX id and names a
     licence (``llama3``) that is none of those *found* in its licence files, whose
@@ -403,7 +443,8 @@ def states_another_licence(
     terms (``MIT, other terms``). Not a value that names none (``other``, ``Dual``,
     ``Custom Terms``, ``see LICENSE``, a link to one of the files), nor one that
     names one found (``Apache``, ``MIT/X11``). A URL in *text* is a link to one of
-    the files, or a page of a licence found, else it is of another."""
+    the files, or a page of a licence found, else it is of another. Of several names,
+    one that *is_known*, a family declared with no id, is no other either."""
     if not found or names_no_licence_value(text) or read_value(text).expression:
         return False
     text = _plain(with_own_names(text, found))
@@ -422,5 +463,6 @@ def states_another_licence(
     parts = _CHOICE.split(_VERSION_WORD.sub(" v", text))
     names = [name for part in parts if (name := _name_in(part))]
     return not (
-        names_one_of(text, found) or all(names_one_of(name, found) for name in names)
+        names_one_of(text, found)
+        or all(names_one_of(name, found) or is_known(name) for name in names)
     )

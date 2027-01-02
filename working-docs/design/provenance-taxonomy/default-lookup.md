@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-25
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -17,7 +17,7 @@ ruled: RR-3, RR-8, O-15 to O-18), [flip.md](wiring-step-2/flip.md)
 (a value the tool composes),
 [wiring-step-6/questions-9-to-11.md](wiring-step-6/questions-9-to-11.md)
 (Q11), the user page
-[metadata-provenance.md](../../../docs/metadata-provenance.md#the-run-record)
+[metadata-provenance-run-record.md](../../../docs/metadata-provenance-run-record.md)
 (the run record as built).
 
 A shared principle for every area. The owner asked for it with Q11
@@ -217,7 +217,7 @@ item 6.
    element lies in at most one run-record scope; in two scopes that
    differ it leaves both, and its entries are written out on the
    element, with an `INFO:` line. Built (8.5,
-   [as built](wiring-step-8/one-run-record-scope-as-built.md)).
+   [as built](../../implementation/provenance-taxonomy/wiring-step-8/one-run-record-scope-as-built.md)).
 7. The comment form: the run record is only an Annotation, and the
    comment line holds what `minimal` keeps at every level (R-2s), so a
    read value's own entry can be missing from the line at `full` too,

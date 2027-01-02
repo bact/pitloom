@@ -38,9 +38,10 @@ from pitloom.extract._license_conclude import (
     DEFAULT_CONVENTION,
     Convention,
 )
-from pitloom.extract._license_family_word import as_named
+from pitloom.extract._license_family_word import as_named, is_named_alone
 from pitloom.extract._license_root_caller import (
     callers_own,
+    is_of_caller,
     named_for_caller,
     say_caller_unused,
     settled_entry,
@@ -178,10 +179,10 @@ def _first_named(stated: Sequence[RootRead]) -> str | None:
 
 
 def _declared_of(
-    heard: Heard, project: str, *, concluded: bool, recorded: set[str]
+    heard: Heard, metadata: ProjectMetadata, *, concluded: bool, recorded: set[str]
 ) -> tuple[list[RootRead], list[RootRead]]:
     """Those *heard* that are declared, the values passed over left out
-    and said, with those of the *project*'s other statements that are in no
+    and said, with the other statements of the *metadata* that are in no
     conflict (*recorded*); and all those said. Each of several classifiers
     is declared, whatever it names."""
     main, listed, stated = heard.main, heard.listed, heard.stated
@@ -189,7 +190,6 @@ def _declared_of(
     if listed:
         named = ", ".join(r.licence.value for r in listed)
     main_text = "" if main is None else same_words(main.text)
-    declared = [r for r in stated if r.declares]
     of_list = set(listed)
     kept = [r for r in stated if r.declares or r is main or r.is_value or r in of_list]
     # nothing gives way when none names a licence, but the value taken is said
@@ -215,12 +215,12 @@ def _declared_of(
         if r.is_value
         and same_words(r.text) != main_text
         and r.names not in recorded
-        and not is_unsettled(r, declared)
+        and not (r.is_broken or (is_of_caller(r, metadata) and is_unsettled(r, kept)))
     ]
     # a value one of the classifiers states too is declared by it
     values = {r.licence.value.casefold() for r in listed}
     said = [r for r in [*passed, *unheard] if r.licence.value.casefold() not in values]
-    say_passed_over(said, instead, project)
+    say_passed_over(said, instead, metadata.name)
     return apart_from(kept, passed), said
 
 
@@ -347,6 +347,7 @@ def _say_differing(
         return licences
     record = licences.record
     differ = record is not None and record.no_conclusion == NO_CONCLUSION_DIFFERS
+    differ = differ or any(r.is_of_file and is_named_alone(r) for r in own)
     if differ and not recorded:
         say_differing_files(own, held, metadata.name, heard.listed)
     return licences
@@ -435,7 +436,7 @@ def read_root_licences(
         convention,
     )
     declared, over = _declared_of(
-        heard, metadata.name, concluded=concluded is not None, recorded=recorded
+        heard, metadata, concluded=concluded is not None, recorded=recorded
     )
     concluded = caller or concluded
     custom = (

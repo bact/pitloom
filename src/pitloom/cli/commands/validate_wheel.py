@@ -15,6 +15,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from pitloom._sbom_document import one_sbom_check
 from pitloom.assemble import VALIDATED_FORMATS, EmbeddedSbomLocation
 from pitloom.cli._path_args import non_empty_name
 from pitloom.cli.commands.utils import (
@@ -24,6 +25,7 @@ from pitloom.cli.commands.utils import (
     cli_error_handler,
 )
 from pitloom.cli.kv_output import print_kv
+from pitloom.core.invocation import run_within
 from pitloom.messages import say_summary
 from pitloom.messages.wheel_sboms import (
     VALIDATE_WHEEL_SKIPPED,
@@ -84,6 +86,7 @@ def validate_sbom_data(data: bytes, shown: str, *, per_document: bool = True) ->
         os.unlink(tmp_path)
 
 
+@run_within(one_sbom_check)
 def _validate_one_wheel(wheel_path: Path, sbom_filename: str | None) -> bool | None:
     """Validate one wheel's embedded SBOM content.
 

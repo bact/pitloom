@@ -16,10 +16,12 @@ import hashlib
 import os
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest import mock
 
 import pytest
 
 from pitloom import __main__
+from pitloom.assemble.spdx3 import _fragments_read
 from pitloom.cli.commands.fragment import (
     _fragment_read_status,
     _report_fragment,
@@ -362,14 +364,12 @@ def test_fragment_read_status_os_error_on_read(
 ) -> None:
     """A fragment that exists but can't be read (e.g. a permission error
     hit after the is_file() check) is a distinct failure mode from a bad
-    parse -- covers _fragment_read_status's read_bytes() except branch."""
+    parse -- covers _fragment_read_status's OSError branch."""
     frag_path = tmp_path / "unreadable.spdx3.json"
     frag_path.write_text('{"@graph": []}')
 
-    def _raise_os_error(self: Path) -> bytes:
-        raise OSError("permission denied")
-
-    monkeypatch.setattr(Path, "read_bytes", _raise_os_error)
+    denied = mock.Mock(side_effect=OSError("permission denied"))
+    monkeypatch.setattr(_fragments_read, "open_regular_file", denied)
 
     with caplog.at_level("WARNING"):
         raw, read_ok, elements, _ = _fragment_read_status(

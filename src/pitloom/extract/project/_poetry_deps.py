@@ -90,7 +90,7 @@ def parse_poetry_deps(
             continue
         skipped: list[SkippedTable] = []
         every, required = requirements_per_table(
-            constraint, partial(poetry_requirement, pkg, skipped=skipped)
+            constraint, partial(poetry_requirement, pkg, quiet=quiet, skipped=skipped)
         )
         say_skipped_tables(pkg, skipped, listed=bool(every), quiet=quiet)
         if not every:

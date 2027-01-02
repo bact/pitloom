@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-04
-Last-Modified: 2026-12-30
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -17,10 +17,8 @@ Found in the PR #276 review rounds (R8), outside that PR's scope. All in
 
 - *(done 2026-12-30)* A non-UTF-8 `attr:` module without a coding line gives no
   version, as setuptools (which fails to parse it) has none; no crash.
-- **`file:` paths are not confined to the project.** setuptools refuses a
-  path outside the project root (`_assert_local`); Pitloom reads `../x`.
-  Only `License ::` lines of such a file reach the SBOM, and sdists never
-  resolve `file:`. Decide: refuse with one `WARNING:` as setuptools does.
+- *(done)* a `file:` path outside the project is refused with a `WARNING:`
+  (run 2027-01-01); the file list is then not read, with warnings of its own.
 - **setuptools' own `SetuptoolsWarning` lines reach stderr untagged**
   during file discovery (`core/_models_wheel_setuptools.py` drives
   `setuptools.config`). Capture them and re-emit as one `WARNING:` each,

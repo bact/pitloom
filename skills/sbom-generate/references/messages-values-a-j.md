@@ -19,7 +19,7 @@ prefix uses.
 
 | Value | What it is |
 | --- | --- |
-| `<activity>` | what was running when the signal came: `the build`, `the AI model file copy`, `the provenance scan`, `a guarded activity` |
+| `<activity>` | what was running when the signal came: `the build`, `the file discovery`, `the Git fetch`, `the AI model file copy`, `the provenance scan`, `a guarded activity` |
 | `<actual-type>` | the type of the object a property names: an SPDX 3 type (`software_Package`), else the IRI of a custom one |
 | `<again>` | what to do with an SBOM once it is saved as UTF-8: `embed` or `import` or `merge` or `validate` |
 | `<answered>` | the project name PyPI answered for, as its answer gives it; in quotes, escaped, when it holds a control character |
@@ -35,7 +35,7 @@ prefix uses.
 | `<cap>` | the cap's name as the user gives it, a flag's or key's name (`max-model-extract-bytes`), or a fixed cap's (`canonical-JSON-integer`); the code's variant names the run record's setting (`model-extract-size`) |
 | `<card>` | the kind of card: `model card`, `dataset card`, `Hugging Face dataset card` |
 | `<claim-field>` | the field a claim is about, as the claim names it (`base_model`, `hyperparameter.lr`); escaped when it holds a control character |
-| `<claimant>` | the other element, key or spelling that wants the same id or holds it (a path, a name, `name@version`), as given, a URL's credentials masked; in quotes, escaped, when it holds a control character |
+| `<claimant>` | the other element, key or spelling that wants the same id or holds it (a path, a name, `name@version`), as given, a URL's credentials masked, or `(not shown)`; in quotes, escaped, when it holds a control character |
 | `<claimed-license>` | the licence a library caller's claim states, on one line, a URL's credentials masked, cut to 120 characters (`...` after it when cut), in quotes, escaped when it holds a control character |
 | `<classifiers>` | the `License ::` classifiers, sorted, comma-separated, each on one line, a URL's credentials masked, cut to 120 characters (`...` after it when cut), in quotes, escaped when it holds a control character |
 | `<command>` | the git command that was stopped or failed (`clone`, `fetch`, `ls-remote`, `checkout`) |
@@ -60,8 +60,8 @@ prefix uses.
 | `<duration>` | the time allowed, in whole seconds (`1 second`, `N seconds`) |
 | `<element>` | the SBOM element that holds the value (for a fingerprint that matches nothing, the SBOM's SpdxDocument), by its spdxId, a URL's credentials masked; in quotes, escaped, when it holds a control character |
 | `<elements>` | G7 elements, comma-separated, each with where its value is written (`model-architecture (written in ai_typeOfModel)`) or `(not recorded)` |
-| `<entities>` | names or keys, comma-separated, each as given, a URL's credentials masked; in quotes, escaped, when it holds a control character |
-| `<entity>` | an element's name or ID registry key (a path, a dataset or model name, `name@version`), as given, a URL's credentials masked; in quotes, escaped, when it holds a control character, cut to 500 characters (`...` after it when cut) |
+| `<entities>` | names or keys, comma-separated, each as given, a URL's credentials masked, or `(not shown)`; in quotes, escaped, when it holds a control character |
+| `<entity>` | an element's name or ID registry key (a path, a dataset or model name, `name@version`), as given, a URL's credentials masked, or `(not shown)`; in quotes, escaped, when it holds a control character, cut to 500 characters (`...` after it when cut) |
 | `<entries>` | the unknown keys, settings or words, comma-separated, as the file names them; one in quotes, escaped, holds a control character |
 | `<entry>` | an archive member, a metadata key, a path in a wheel or an installed-metadata directory (`demo-1.0.dist-info`), as the file names it; in quotes, escaped, when it holds a control character |
 | `<entry-count>` | how many entries, `1 entry` or `N entries` |
@@ -83,7 +83,7 @@ prefix uses.
 | `<directories>` | the subdirectories that hold a Python project, comma-separated, `and N more` after the last one shown; a name in quotes, escaped, when it holds a control character |
 | `<format>` | the model format (`gguf`) |
 | `<formats>` | model formats, comma-separated (`gguf, onnx`) |
-| `<given-namespace>` | the namespace a command line or caller gives, a URL's credentials masked; in quotes, escaped, when it holds a control character |
+| `<given-namespace>` | the namespace a command line or caller gives, a URL's credentials masked, or `(not shown)`; in quotes, escaped, when it holds a control character |
 | `<got>` | what was found, by its TOML type (`a string`, `an integer`, `a float`, `a boolean`, `a date-time`, `a date`, `a time`, `an array`, `a table`), `nothing` for a missing key, from a library caller `None` or `a value of type X`; a boolean, a number and a string are shown after the type (a string in quotes, a URL's credentials masked, cut to 40 characters with `...` after it, escaped), never a table or an array, and never a value that may be a credential |
 | `<algorithm>` | a digest algorithm as the SPDX 3 vocabulary names it (`sha256`); escaped when it holds a control character |
 | `'<holder-type>'` | the SPDX 3 type of the element that already holds the id, in quotes (`'software_Package'`), escaped when it holds a control character |

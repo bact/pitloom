@@ -36,11 +36,12 @@ from pitloom.cli.commands.utils import (
 from pitloom.cli.kv_output import print_kv
 from pitloom.core.config import FragmentConfig, read_pitloom_config
 from pitloom.core.current_dir import absolute_path, current_dir
+from pitloom.core.given_file import read_given_bytes
 from pitloom.core.given_path import TypedPath
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.path_probe import is_missing_errno
-from pitloom.messages import CodedValueError, emit, say_summary
-from pitloom.messages.files import AGAIN_VALIDATE, SBOM_USE, file_unreadable_error
+from pitloom.messages import CodedFileNotFoundError, CodedValueError, emit, say_summary
+from pitloom.messages.files import AGAIN_VALIDATE, SBOM_USE
 from pitloom.messages.fragments import (
     FRAGMENT_DIGEST_INVALID,
     FRAGMENT_LIST_NONE,
@@ -60,23 +61,20 @@ from pitloom.messages.text import JSON_MALFORMED, json_failure
 log = logging.getLogger(__name__)
 
 
-def _is_json_or_say(path: Path) -> bool:
-    """Whether *path* is a file holding a JSON object, else print its one
-    ``ERROR:`` line: ``input-not-found``, ``file-unreadable`` (``/not-utf8``)
-    or ``json-malformed``. The validator words these as its own, and stops
-    at the first file."""
+def _json_or_say(path: Path) -> bytes | None:
+    """The bytes of the file at *path* when it holds a JSON object, else
+    ``None``, its one ``ERROR:`` line printed: ``input-not-found``,
+    ``file-unreadable`` (``/not-utf8``), ``over-cap`` or ``json-malformed``. The
+    validator words these as its own, and stops at the first file."""
     if not input_file_or_say(path, "SBOM file"):
-        return False
+        return None
     try:
-        raw = path.read_bytes()
+        raw = read_given_bytes(path, kind="SBOM file", use=SBOM_USE)
         refuse_not_utf8(path, raw, AGAIN_VALIDATE)
         data = json.loads(raw)
-    except OSError as exc:
-        report_error_line(file_unreadable_error(exc, file=path, use=SBOM_USE))
-        return False
-    except CodedValueError as exc:
+    except (CodedFileNotFoundError, CodedValueError) as exc:
         report_error_line(exc)
-        return False
+        return None
     except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
         report_error_line(
@@ -84,11 +82,11 @@ def _is_json_or_say(path: Path) -> bool:
                 JSON_MALFORMED, file=path, use=SBOM_USE, **json_failure(exc)
             )
         )
-        return False
+        return None
     if not isinstance(data, dict):
         report_error_line(CodedValueError(JSON_MALFORMED, file=path, use=SBOM_USE))
-        return False
-    return True
+        return None
+    return raw
 
 
 @cli_error_handler
@@ -100,19 +98,20 @@ def _run_fragment_validate(args: argparse.Namespace) -> int:
     dependency_ok = _import_spdx3_validate() is not None
 
     paths: list[Path] = args.paths
-    files_ok = True
-    for p in dict.fromkeys(paths):
-        # Every path is reported, an unreadable one included.
-        files_ok = _is_json_or_say(p) and files_ok
+    # Every path is reported, an unreadable one included, and read once.
+    read = {p: _json_or_say(p) for p in dict.fromkeys(paths)}
+    contents = {p: raw for p, raw in read.items() if raw is not None}
 
-    if not dependency_ok or not files_ok:
+    if not dependency_ok or len(contents) < len(read):
         return 1
 
     exit_code = _validate_spdx3_documents(
-        [str(p) for p in paths], check_merged=not args.no_merge
+        [str(p) for p in paths],
+        check_merged=not args.no_merge,
+        contents={str(p): raw for p, raw in contents.items()},
     )
-    for p in dict.fromkeys(paths):  # a path given twice is said once
-        warn_unread_claims(p)
+    for p, raw in contents.items():  # a path given twice is said once
+        warn_unread_claims(p, raw)
     if exit_code == 0:
         for p in paths:
             print_kv(FILE=p, STATUS="valid")

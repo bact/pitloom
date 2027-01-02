@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from pitloom.extract._license_own_words import tells_licence_beside
+from pitloom.extract._license_words_beside import tells_licence_beside
 
 _GPL = (
     "This program is free software: you can redistribute it and/or modify it under the "
@@ -32,7 +32,8 @@ _WTFPL = (
 )
 _EUPL = (
     "Licensed under the EUPL, Version 1.2 or - as soon they will be approved by the "
-    'European Commission - subsequent versions of the EUPL (the "Licence");'
+    'European Commission - subsequent versions of the EUPL (the "Licence"); '
+    "You may not use this work except in compliance with the Licence."
 )
 
 

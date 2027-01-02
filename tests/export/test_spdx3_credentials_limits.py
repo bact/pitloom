@@ -20,6 +20,7 @@ from typing import Any
 import pytest
 
 from pitloom.core.credential_policy import CredentialPolicy
+from pitloom.core.unshown import UNSHOWN
 from pitloom.export._spdx3_credentials import (
     Limits,
     check_graph_credentials,
@@ -80,6 +81,27 @@ def test_a_record_of_its_own_masks_no_other_copy(
     (line,) = _checked(graph, Limits(own={"#own"}), caplog, refuse=refuse)
     assert graph == [prose, _record("own", "MIT", _SHOWN)]
     assert line.startswith(f"URL={_SHOWN}: ") and _KEPT in line
+
+
+#: The body of a made-up token.
+_BODY = "Ab3cDe5fGh7jKl9mNp2q"
+
+
+@pytest.mark.parametrize(
+    ("text", "elsewhere", "says"),
+    [
+        ("x-glpat-Ab3cDe5fG\x01h7jKl9mNp2q?token=made-up", True, _KEPT),
+        (f"glpat-{_BODY} xglpat-{_BODY}", False, _GONE),
+    ],
+    ids=["control-in-it", "in-a-word-too"],
+)
+def test_a_record_of_its_own_shows_no_part_of_a_token(
+    text: str, elsewhere: bool, says: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    graph = [_licence(text, "description")] if elsewhere else []
+    graph.append(_record("own", "MIT", text))
+    (line,) = _checked(graph, Limits(own={"#own"}), caplog)
+    assert line.startswith(f"URL={UNSHOWN}: ") and says in line
 
 
 def test_a_licence_that_is_a_url_is_said_as_written_or_refused(

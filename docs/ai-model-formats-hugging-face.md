@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -121,6 +121,9 @@ This reads the model card, `config.json`, `tokenizer_config.json`,
 `generation_config.json` and the Hub's model information, and produces an
 `ai_AIPackage` as in the tables in
 [What each format holds](ai-model-formats-fields.md#what-each-format-holds).
+The card's licence is compared with the licence files at the top of the
+repository, and one is concluded unless what is stated differs
+([the rules](licence-decision-rules.md#what-pitloom-concludes-for-a-model)).
 What counts as a stated value in the three config files is the rule of the
 [files beside a local model](ai-model-formats-companion-files.md#what-is-recorded):
 a blank string, an object, an empty list and a list that holds anything but
@@ -228,8 +231,7 @@ Each dataset the model card lists (`datasets:`, else the Hub's
 `https://huggingface.co/datasets/<id>`; one listed as that page (on any
 Hub host, in any ASCII case: `hf.co`, `www.huggingface.co`) is named by
 its id. Any other entry (a plain name, `wikipedia + bookcorpus`, an id
-whose owner is a reserved Hub name (see
-[What each format holds](ai-model-formats-fields.md#what-each-format-holds)),
+whose owner is a [reserved Hub name](#reserved-hub-names),
 another URL) keeps its text as the name and gets no download location. A
 local model card's `datasets:` (`--enrich`, `loom enrich`; a list or one bare
 name, as on the Hub) names a dataset page by its id, located there, but locates no bare id: a local name may be
@@ -258,7 +260,7 @@ fields:
 | Dataset field | From | Provenance |
 | :------------ | :--- | :------------------ |
 | licence | the card's `license`; for `other`, its `license_name` and `license_link` (name first, as `name (link)`; a name that reads as an SPDX licence is used alone unless the link reads as a different one, so `apache-2.0` with the Apache link gives `Apache-2.0`; with no name, the link; a name that does not read, such as `Modified MIT License`, keeps its link); `unknown`, `N/A`, `NOASSERTION` or an `other` with no real name or link give none; a list of several gives one `hasDeclaredLicense` each, in order, and a package comment that the card does not say whether they combine as AND or OR | the dataset's `README.md`, `Kind: card`, `Location: #/license` |
-| description | the card's first prose paragraph; a table of contents, key lines (`**Paper:** [...]`), badges, HTML, tables and code blocks are passed over | the dataset's `README.md`, `Kind: card`, `Technique: first-paragraph` |
+| description | the card's first prose paragraph, cut to 500 characters; a table of contents, key lines (`**Paper:** [...]`), badges, HTML, tables and code blocks are passed over | the dataset's `README.md`, `Kind: card`, `Technique: first-paragraph` |
 | keywords (not written: SPDX 3.0.1 has no dataset keyword property) | the card's `tags` | none |
 | version | the repository's commit hash | `Hugging Face Hub API`, `Location: #/sha` |
 | creator (`originatedBy`) | the repository owner | `Hugging Face Hub API`, `Location: #/author`, `Asserter: other-party` |

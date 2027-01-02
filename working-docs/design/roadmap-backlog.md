@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2026-12-26
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -22,13 +22,10 @@ Highest priority first.
 - [ ] **JAX: Orbax checkpoints and Flax msgpack**: Orbax design checked
   against real output; a Flax file's layout checked on one Hub file. See
   [jax-orbax-support.md](jax-orbax-support.md).
-- [ ] **TensorFlow Lite** (and SavedModel): `TFL3` FlatBuffer checked on two
-  Hub files; design note with open questions. See
+- [ ] **TensorFlow SavedModel**: not read (TensorFlow Lite is, since #764). See
   [tensorflow-lite-savedmodel-support.md](tensorflow-lite-savedmodel-support.md).
-- [ ] **Fields the built model readers leave unread**: GGUF datasets, PT2
-  and CRFsuite counts built 2026-11-21; open: GGUF `general.base_model.*`/
-  `general.source.*` lineage, PT2 I/O dtypes, the Hub's declared per-file
-  LFS SHA-256. See
+- [ ] **Fields the built model readers leave unread**: PT2 I/O dtypes, the Hub's
+  declared per-file LFS SHA-256. See
   [model-metadata-extraction.md](model-metadata-extraction.md#fields-the-built-readers-could-read).
 - [ ] **Other model formats**: scikit-learn (pickle/joblib). See
   [model-metadata-extraction.md](model-metadata-extraction.md),
@@ -65,9 +62,6 @@ Highest priority first.
 - [ ] **ML framework and `transformers` use from the code** (#66, #68, #65):
   `--scan-model-usage` walks the AST for discovered local model files only, not
   remote Hub ids. See [ml-framework-from-code.md](ml-framework-from-code.md).
-- [x] **Split `license-resolution-categories.md`** (37 KB, over the hard limit):
-  done; sections 2 and 9 are in
-  [license-resolution-categories-licenseid.md](license-resolution-categories-licenseid.md).
 - Background research: [metadata-sources.md](metadata-sources.md) (how other
   tools read Python metadata), [sbom-enrichment.md](sbom-enrichment.md),
   [architecture-overview.md](architecture-overview.md).
@@ -102,26 +96,18 @@ unless the linked doc says so.
   [licence-resolution-provenance.md](licence-resolution-provenance.md), and
   Q4 (a cross-field indicator). See
   [license-resolution-categories.md](license-resolution-categories.md).
-- [ ] **Message catalogue as the contract between Pitloom and the skills**
-  (decided 2026-10-29): design done (#379); skill size cap built (#385);
-  catalogue in code, schema and ratchet; the `lfs-pointer`, `over-cap`,
-  model-stub and unreadable-file families built (#390, #396, #404, #408;
-  0.22.0); PRs 1b, 1c and 2b in 0.23.0; the other families, sweeps and
-  rescan merged for 0.25.0 (ratchet 0); `--report` open. See
-  [message-catalogue-and-skills.md](message-catalogue-and-skills.md).
+- [ ] **Message catalogue as the contract between Pitloom and the skills** (decided
+  2026-10-29): built, with a code for every line since 0.25.0; `--report` is open.
+  See [message-catalogue-and-skills.md](message-catalogue-and-skills.md).
 - [ ] **Evidence levels for recorded facts** (proposed 2026-10-29): caps bound
   reading, never reporting. Built: unit fix #382, merge drop #386, sizes under
   a cap #387. See [evidence-levels.md](evidence-levels.md).
-- [ ] **Provenance and enrichment vocabulary** (Method vs Role, source and role
-  taxonomy; parked draft). Redesign drafted from 2026-11-14, taxonomies
-  agreed 2026-11-23, not built (the code stage is not started): see
-  [provenance-taxonomy/](provenance-taxonomy/README.md). Earlier notes:
-  [provenance-enrichment-vocabulary.md](provenance-enrichment-vocabulary.md),
-  [docs/metadata-provenance.md](../../docs/metadata-provenance.md); issues
+- [x] **Provenance and enrichment vocabulary**: built as the claim model of 0.26.0, see
+  [provenance-taxonomy/](provenance-taxonomy/README.md); what it left is in
+  [roadmap.md](roadmap.md#after-0252). Issues still open:
   [#154](https://github.com/bact/pitloom/issues/154),
-  [#110](https://github.com/bact/pitloom/issues/110).
-  **Decided 2026-11-05:** no provenance annotation by default; a flag asks
-  for it (see the flags item under After 0.24.0 in [roadmap.md](roadmap.md)).
+  [#110](https://github.com/bact/pitloom/issues/110). Earlier notes:
+  [provenance-enrichment-vocabulary.md](../archive/provenance-enrichment-vocabulary.md).
 - [ ] **Dataset splits**: read Croissant `cr:Split` record sets; record each
   stated split as a `DatasetPackage` under the whole one. See
   [dataset-splits.md](dataset-splits.md).
@@ -144,14 +130,9 @@ unless the linked doc says so.
 - [ ] **Forge APIs and private repositories** (tokens, `ssh://`, forge archive
   tarballs, forge licence and VCS provenance). Git URLs are built (0.21.0). See
   [remote-source-ingestion.md](remote-source-ingestion.md).
-- [x] **PyPI URL targets, iteration 1** (built, 0.24.0): `loom wheel <pypi-url>`
-  reads the wheel matching the running environment, `loom project <pypi-url>`
-  the sdist; adds `--max-download-bytes`. See
-  [pypi-url-targets.md](../implementation/pypi-url-targets.md).
-- [ ] **PyPI URL targets, later iterations**: `--wheel-tag`/`--filename` first
-  (Lumina needs it), `--list`, `--all-wheels` (one SBOM per wheel), `--choose`
-  (interactive, TTY only), `name==version` and `files.pythonhosted.org`
-  targets, other indexes and credentials, a download cache. See
+- [ ] **PyPI URL targets, later iterations** (the first is built, 0.24.0):
+  `--wheel-tag`/`--filename` first, then `--list`, `--all-wheels`, `--choose`,
+  `name==version`, other indexes, a download cache. See
   [pypi-url-targets.md](../implementation/pypi-url-targets.md#deferred-after-iteration-1).
 - [ ] **VEX output format** (CSAF v2.0 vs OpenVEX), after the OSV lookup.
   See [osv-vulnerability-lookup.md](osv-vulnerability-lookup.md#relationship-to-csafvex).

@@ -37,6 +37,11 @@ from pitloom.assemble.spdx3._fragments_generated import GeneratedValues
 from pitloom.assemble.spdx3._fragments_hash_index import HASHABLE_TYPES, HashIndex
 from pitloom.assemble.spdx3._fragments_id_owners import IdOwners
 from pitloom.assemble.spdx3._fragments_ids import rename_id_clash
+from pitloom.assemble.spdx3._fragments_later_id import (
+    DroppedFor,
+    Referrers,
+    move_registry_records,
+)
 from pitloom.assemble.spdx3._fragments_licenses import (
     LICENSE_TYPES,
     LicenseObject,
@@ -56,7 +61,6 @@ from pitloom.assemble.spdx3._fragments_rewrite import (
     ENVELOPE_TYPES,
     envelope_roots,
     move_id,
-    rewrite_references,
 )
 from pitloom.assemble.spdx3._fragments_sources import RelationshipSources
 from pitloom.assemble.spdx3._run_record_merge import RunReach
@@ -141,6 +145,8 @@ class _MergeIndex:
         self.fragment_ids: set[str] = set()
         self.dropped: dict[str, str] = {}
         self.roots: list[str] = []
+        self.dropped_for = DroppedFor()
+        self.referrers = Referrers((), self.roots)
         for obj in canonical_order(exporter.object_set.objects):
             self._index(obj)
 
@@ -189,6 +195,7 @@ class _MergeIndex:
             for old, new in self._dropped_for_good().items()
             if old not in self.fragment_ids
         }
+        self.referrers = Referrers(self.exporter.object_set.objects, self.roots)
         self.sources_of.open_fragment(objects, self.id_map)
         self.conclusions.records.open_fragment(self.id_map)
 
@@ -196,6 +203,7 @@ class _MergeIndex:
         """Map *dropped_id*, of the current fragment, to the element it is
         folded into. Of two elements an id had, other fragments name the
         first, or one kept under the id, from then on."""
+        self.dropped_for.note(dropped_id, survivor_id)
         self.id_map[dropped_id] = survivor_id
         self.dropped.setdefault(dropped_id, survivor_id)
 
@@ -266,26 +274,16 @@ class _MergeIndex:
         old_id = require_spdx_id(survivor)
         self.owners.promoted(old_id, survivor)
         move_id(self.exporter.object_set, survivor, new_id)
-        rewrite_references(self.exporter.object_set.objects, {old_id: new_id})
-        for ids in (self.id_map, self.dropped):
-            ids.update({gone: new_id for gone, kept in ids.items() if kept == old_id})
+        self.referrers.rename(old_id, new_id)
+        self.dropped_for.follow(old_id, new_id, self.id_map, self.dropped)
+        self.dropped_for.note(old_id, new_id)
         self.dropped[old_id] = new_id
         if old_id not in self.fragment_ids:
             self.id_map[old_id] = new_id
-        self.roots = [new_id if root == old_id else root for root in self.roots]
         self.conflicts.ids.promoted(old_id, new_id)
         if old_id in events:
             events[new_id] = events.pop(old_id)
-        non_readers = self.exporter.registry_non_readers
-        if old_id in non_readers:
-            non_readers.discard(old_id)
-            non_readers.add(new_id)
-        keys = self.exporter.registry_keys
-        if old_id in keys:
-            keys.setdefault(new_id, keys.pop(old_id))
-        hashes = self.exporter.registry_hashes
-        if old_id in hashes:
-            hashes.setdefault(new_id, hashes.pop(old_id))
+        move_registry_records(self.exporter, old_id, new_id)
         return old_id
 
     def find_by_id(self, spdx_id: str) -> spdx3.SHACLObject | None:
@@ -338,6 +336,7 @@ class _MergeIndex:
         self.sources_of.renamed(str(spdx_id), obj)
         self.conclusions.records.renamed(str(spdx_id), new_id)
         if isinstance(obj, LICENSE_TYPES):  # an expression names it by a string
+            self.dropped_for.note(str(spdx_id), new_id)
             self.id_map[str(spdx_id)] = new_id
 
     def find_structural_duplicate(

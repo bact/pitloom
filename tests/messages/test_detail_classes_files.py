@@ -119,7 +119,7 @@ def _versions_differ(env: Env) -> Outcome:
     for name in versions:
         (env.tmp / name).write_bytes(b"{}")
 
-    def load(_core: object, path: str) -> SimpleNamespace:
+    def load(_core: object, path: str, _raw: bytes) -> SimpleNamespace:
         pretty = versions[Path(path).name]
         return SimpleNamespace(version=SimpleNamespace(pretty=pretty))
 
@@ -143,7 +143,7 @@ def _nested_too_deeply(env: Env) -> Outcome:
     module = "pitloom.cli.commands._spdx3_validation"
     document = SimpleNamespace(source="a.json", data={}, graph=(), version=None)
     rules = (SimpleNamespace(iter_errors=fail), None)
-    env.monkeypatch.setattr(f"{module}._load", lambda _core, _path: document)
+    env.monkeypatch.setattr(f"{module}._load", lambda _core, _path, _raw: document)
     env.monkeypatch.setattr(f"{module}._rules", lambda _core, _version: rules)
     return cli(env, "fragment", "validate", env.tmp / "a.json")
 

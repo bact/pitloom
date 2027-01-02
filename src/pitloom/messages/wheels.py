@@ -21,6 +21,7 @@ from pitloom.messages._archive_members import (
     ARCHIVE_MEMBER_UNSAFE,
     DIRECTORY_DATA_COPY_LINE,
     DIRECTORY_DATA_LINE,
+    NAMED_MEMBERS,
     NORMALISED_COPY_LINE,
     NORMALISED_LINE,
     NOT_COPIED,
@@ -42,16 +43,20 @@ from pitloom.messages._archive_members_say import (
     MEMBER_OVERWRITTEN,
     MEMBER_SHADOWED,
     MEMBER_UNSAFE,
+    refuse_archive_over_cap,
     warn_archive_member,
+    warn_more_members,
     warn_shared_paths,
 )
 from pitloom.messages._fields_wheels import SHOWN_NAMES, exception_label
 from pitloom.messages._sdists import (
     SDIST_MEMBER_LINE,
+    SDIST_NO_END,
+    SDIST_NO_END_LINE,
     SDIST_UNOPENABLE_LINE,
     SDIST_UNREADABLE,
 )
-from pitloom.messages._sdists_say import refuse_unreadable_sdist
+from pitloom.messages._sdists_say import refuse_unreadable_sdist, warn_sdist_no_end
 from pitloom.messages._wheels import (
     ALLOW_SIGNED_NAMES,
     DIST_INFO_AMBIGUOUS,
@@ -134,6 +139,7 @@ __all__ = [
     "MEMBER_SHADOWED",
     "MEMBER_UNREADABLE_LINE",
     "MEMBER_UNSAFE",
+    "NAMED_MEMBERS",
     "METADATA_MISSING_LINE",
     "NON_CONFORMING_LINE",
     "NORMALISED_COPY_LINE",
@@ -154,6 +160,8 @@ __all__ = [
     "SDIST_MEMBER_LINE",
     "SDIST_NAME_CONFLICT",
     "SDIST_NAME_LINE",
+    "SDIST_NO_END",
+    "SDIST_NO_END_LINE",
     "SDIST_UNOPENABLE_LINE",
     "SDIST_UNREADABLE",
     "SEVERAL_MATCH_LINE",
@@ -180,6 +188,7 @@ __all__ = [
     "exception_label",
     "refuse_dist_info",
     "refuse_duplicate_name",
+    "refuse_archive_over_cap",
     "refuse_no_record",
     "refuse_non_conforming",
     "refuse_nul_name",
@@ -189,7 +198,9 @@ __all__ = [
     "refuse_unreadable_sdist",
     "say_signature_removed",
     "warn_archive_member",
+    "warn_more_members",
     "warn_dist_info",
     "warn_metadata_missing",
+    "warn_sdist_no_end",
     "warn_shared_paths",
 ]

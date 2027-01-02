@@ -25,10 +25,13 @@ from unittest import mock
 import pytest
 
 from pitloom import generate_project_sbom
+from pitloom.core import core_metadata_text
 from pitloom.core.internal_error import InternalError
 from pitloom.core.path_confine import open_regular_file
+from pitloom.core.wheel_dist_info import MAX_METADATA_HEADERS
 from pitloom.extract import installed_headers
 from pitloom.messages.metadata import (
+    METADATA_HEADERS_OVER_CAP,
     METADATA_NO_NAME,
     METADATA_NOT_UTF8,
     warn_dependency_metadata_unread,
@@ -120,6 +123,7 @@ def _failing(file: Path, code: int) -> Iterator[None]:
     with (
         mock.patch.object(Path, "open", opened),
         mock.patch.object(installed_headers, "open_regular_file", opened_regular),
+        mock.patch.object(core_metadata_text, "open_regular_file", opened_regular),
     ):
         yield
 
@@ -132,6 +136,11 @@ _FILES: dict[str, tuple[bytes | None, int | None, str | None]] = {
     "bad-disk": (_WHOLE, errno.EIO, _REFUSED),
     "missing": (None, None, "no such file"),
     "empty": (b"", None, METADATA_NO_NAME),
+    "over-cap": (
+        _WHOLE + b"X: y\n" * MAX_METADATA_HEADERS,
+        None,
+        METADATA_HEADERS_OVER_CAP,
+    ),
     "blank-lines": (b"\n\n", None, None),
     "no-name": (_WHOLE.replace(b"Name: Loom.Dep", b"Summary: x"), None, None),
     "no-version": (_WHOLE.replace(b"Version: 1.0", b"Summary: x"), None, None),

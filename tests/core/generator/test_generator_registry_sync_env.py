@@ -83,7 +83,8 @@ def test_generate_env_sbom_grown_environment_never_duplicates_ids(
     creation_metadata = CreationMetadata(creation_datetime="2026-01-01T00:00:00+00:00")
 
     with patch(
-        "subprocess.run", return_value=_fake_pipdeptree_result([_node("requests")])
+        "pitloom.extract.env.run_timed",
+        return_value=_fake_pipdeptree_result([_node("requests")]),
     ):
         first_json = generate_env_sbom(
             id_registry=registry_path, creation_metadata=creation_metadata
@@ -92,7 +93,7 @@ def test_generate_env_sbom_grown_environment_never_duplicates_ids(
     assert IdRegistry.load(registry_path).elements
 
     with patch(
-        "subprocess.run",
+        "pitloom.extract.env.run_timed",
         return_value=_fake_pipdeptree_result([_node("aaa"), _node("requests")]),
     ):
         second_json = generate_env_sbom(
@@ -121,7 +122,8 @@ def test_generate_env_sbom_identical_env_rerun_is_byte_identical(
 
     def _run() -> str:
         with patch(
-            "subprocess.run", return_value=_fake_pipdeptree_result([_node("requests")])
+            "pitloom.extract.env.run_timed",
+            return_value=_fake_pipdeptree_result([_node("requests")]),
         ):
             return generate_env_sbom(
                 id_registry=registry_path, creation_metadata=creation_metadata
@@ -152,7 +154,9 @@ def test_generate_env_sbom_dep_added_then_removed_returns_to_original_bytes(
     creation_metadata = CreationMetadata(creation_datetime="2026-01-01T00:00:00+00:00")
 
     def _run(tree: list[dict[str, Any]]) -> str:
-        with patch("subprocess.run", return_value=_fake_pipdeptree_result(tree)):
+        with patch(
+            "pitloom.extract.env.run_timed", return_value=_fake_pipdeptree_result(tree)
+        ):
             return generate_env_sbom(
                 id_registry=registry_path, creation_metadata=creation_metadata
             )
@@ -185,7 +189,9 @@ def test_generate_env_sbom_reuses_package_id_despite_name_case_mismatch(
     tree = [_node_with_declared_name("pyyaml", "PyYAML", "6.0")]
 
     def _run() -> str:
-        with patch("subprocess.run", return_value=_fake_pipdeptree_result(tree)):
+        with patch(
+            "pitloom.extract.env.run_timed", return_value=_fake_pipdeptree_result(tree)
+        ):
             return generate_env_sbom(
                 id_registry=registry_path, creation_metadata=creation_metadata
             )

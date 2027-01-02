@@ -23,8 +23,9 @@ import pytest
 
 from pitloom.core import installed_folders, wheel_dist_info
 from pitloom.core.installed_folders import metadata_files
-from pitloom.extract.installed_headers import header_block
+from pitloom.extract.installed_headers import HeaderProblem, header_block
 from pitloom.extract.installed_misnamed import misnamed_in, say_misnamed
+from pitloom.messages.metadata import METADATA_REFUSED
 from tests._code_records import coded
 from tests._installed_dependencies import (
     Copy,
@@ -93,7 +94,7 @@ def test_a_folder_in_an_archive_is_named_in_the_outcome(
 
 @pytest.mark.skipif(not _HAS_FIFO, reason="needs a FIFO")
 def test_metadata_that_is_no_regular_file_is_not_waited_for(tmp_path: Path) -> None:
-    """Every installed package is read. It is as an empty file."""
+    """Every installed package is read. It is as one that cannot be opened."""
     fifo = tmp_path / "METADATA"
     if _HAS_FIFO:
         os.mkfifo(fifo)
@@ -103,7 +104,7 @@ def test_metadata_that_is_no_regular_file_is_not_waited_for(tmp_path: Path) -> N
     )
     reader.start()
     reader.join(30)
-    assert found == [(b"", None)]
+    assert found == [(b"", HeaderProblem(METADATA_REFUSED, METADATA_REFUSED))]
 
 
 def test_a_directory_is_listed_once_for_all(

@@ -14,7 +14,7 @@ for), [licence-sweep-thresholds.md](../implementation/licence-sweep-thresholds.m
 [license-rules.md](license-rules.md) (the licence rules).
 
 Status: a study of 0.26.0 as it stood. Check 1 is built for 0.26.1, with another rule:
-[changed-licence-words-plan.md](changed-licence-words-plan.md). Check 2 is not built.
+[changed-licence-words-plan.md](../implementation/changed-licence-words-plan.md). Check 2 is not built.
 
 ## The problem
 

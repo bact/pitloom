@@ -18,6 +18,7 @@ from pathlib import Path
 import pytest
 
 from pitloom.core._models_wheel_flit import discover
+from pitloom.extract.project._listed_file import MAX_LISTED_FILE_BYTES
 
 FIXTURES = Path(__file__).parent.parent.parent / "fixtures" / "projects"
 SRC_LAYOUT_FIXTURE = (FIXTURES / "sampleproject-flit").resolve()
@@ -165,3 +166,27 @@ def test_discover_returns_none_when_module_not_found(
 
     assert result is None
     assert "Flit file discovery failed" in caplog.text
+
+
+@pytest.mark.parametrize("over", [0, 1], ids=["at-the-cap", "over"])
+def test_a_module_over_its_cap_gives_no_version_for_the_external_data(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, over: int
+) -> None:
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "file.txt").write_bytes(b"hello")
+    text = b"__version__ = '1.5'\n#"
+    text += b"x" * (MAX_LISTED_FILE_BYTES - len(text) + over)
+    (tmp_path / "pkg" / "__init__.py").write_bytes(text)
+    (tmp_path / "pyproject.toml").write_bytes(
+        b"[build-system]\nrequires = ['flit_core']\n"
+        b"build-backend = 'flit_core.buildapi'\n"
+        b"[project]\nname = 'pkg'\ndynamic = ['version']\ndescription = 'd'\n"
+        b"[tool.flit.external-data]\ndirectory = 'data'\n"
+    )
+    files = discover(tmp_path)
+    assert files is not None
+    paths = [file.distribution_path for file in files]
+    assert paths == ["pkg/__init__.py"] + ["pkg-1.5.data/data/file.txt"] * (not over)
+    codes = [getattr(record, "pitloom_code", "") for record in caplog.records]
+    assert codes == ["over-cap", "file-discovery-needs-build"][: 2 * over]

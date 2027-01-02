@@ -50,7 +50,6 @@ from pitloom.extract._license_own_words import (
     is_custom_licence_text,
     is_unrecognised,
     say_own_words,
-    tells_licence_beside,
 )
 from pitloom.extract._license_root import (
     DECLARED_KEY,
@@ -69,10 +68,13 @@ from pitloom.extract._license_root_files import (
 from pitloom.extract._license_root_outcomes import licence_outcomes
 from pitloom.extract._license_root_read import RootRead, read_alone
 from pitloom.extract._license_statement import StatementSource, read_statement
+from pitloom.extract._license_value_beside import is_of_lines, names_of_files
 from pitloom.extract._license_value_names import (
     names_no_licence_value,
+    read_value,
     states_another_licence,
 )
+from pitloom.extract._license_words_beside import tells_licence_beside
 from pitloom.extract._model_licence_conflict import (
     differing_licences,
     model_licence_record,
@@ -153,6 +155,8 @@ def _is_apart(value: str, files: LicenceFilesRead) -> bool:
     reads = (read_alone(one, beside_stated=True) for one in files.stated)
     found = [read.licence.value for read in reads if read and read.declares]
     names = [one.source.label.rpartition("/")[2] for one in files.stated]
+    if found and is_of_lines(value) and read_value(value).expression is None:
+        return not tells_licence_beside(value, found, names_of_files(value))
     return states_another_licence(value, found, names)
 
 
@@ -168,6 +172,13 @@ def _reads_of(model: AiModelMetadata, files: LicenceFilesRead) -> list[RootRead]
     )
 
 
+def _as_read(value: str) -> str:
+    """The expression that *value*, a licence stated, is read as (``MIT`` for ``mit``),
+    or itself."""
+    found = read_statement(value, StatementSource(cm.LICENSE_FIELD))
+    return (found.expression if found else None) or value
+
+
 def _in_own_words(model: AiModelMetadata, files: LicenceFilesRead) -> list[RootRead]:
     """Those of *files* whose text is no known licence's, one too short to be
     any (``Acme Model Licence``) too; not one that declares a licence, or names
@@ -181,7 +192,7 @@ def _in_own_words(model: AiModelMetadata, files: LicenceFilesRead) -> list[RootR
     stated = [model.license or "", *_further(model)]
     stated += [text for text, _ in beside.differing_claims] if beside else []
     words = {same_words(text) for text in stated}
-    named = [one for one in stated if one.strip()]
+    named = [_as_read(one) for one in stated if one.strip()]
     told = [read for read in reads if read.declares]
     named += [read.licence.value for read in told]
     paths = [read.shown for read in told if read.source]

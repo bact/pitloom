@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import itertools
 import re
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Iterator, Sequence
 from typing import Final
 
 from pitloom.extract._license_creative_commons import with_creative_commons_ids
@@ -25,16 +25,21 @@ from pitloom.extract._license_notice import (
 )
 from pitloom.extract._license_own_name import ID, ids_of, with_own_names
 from pitloom.extract._license_text_match import ask_detector
-from pitloom.extract._license_value_names import names_one_of
+from pitloom.extract._license_value_names import names_one_of, starts_by_page
 from pitloom.extract._license_words import named_firmly
 
-__all__ = ["names_another_than", "names_one_of_licences"]
+__all__ = ["names_another_than", "names_one_of_licences", "sentences_said"]
 
 #: Where a part of a sentence ends, and what stands before the name of a licence in it.
-_PART: Final = re.compile(r"[\n,;:()]|\.(?=\s|$)")
+_PART: Final = re.compile(r"[\n,;:()]|\s(?:that|which)\s|\.(?=\s|$)")
 _BEFORE_NAME: Final = re.compile(
     r"^.*\b(?:is|are|under)\b(?: the terms of)?|^\W+", re.IGNORECASE
 )
+#: The same, which a name may hold too (``CC BY``).
+_ALSO_BEFORE: Final = re.compile(
+    r"^.*\b(?:by|in|of|to|uses?|using|with)\b", re.IGNORECASE
+)
+_LINK: Final = re.compile(r"\bhttps?://[^\s()<>\[\]\"']+", re.IGNORECASE)
 #: More characters than the part of a sentence that only names a licence has.
 _PART_CHARACTERS: Final = 100
 #: How many parts are asked, for their time (each asks LicenseID).
@@ -52,8 +57,8 @@ _DENIES: Final = re.compile(
 #: What is denied in a notice and is no licence: a warranty, or what is noted; and
 #: another licence that is only said to go with it.
 _DISCLAIMS: Final = re.compile(
-    r"(?<![\w-])(?:with(?:out)?\s{1,9})?(?:absolutely\s{1,9})?(?:(?:any|no|not)\s{1,9})?"
-    r"(?:implied\s{1,9})?warrant(?:y|ies)\b"
+    r"(?<![\w-])(?:with(?:out)?\s{1,9})?(?:absolutely\s{1,9})?"
+    r"(?:(?:any|no|not)\s{1,9})?(?:implied\s{1,9})?warrant(?:y|ies)\b"
     r"|\bexcept\s{1,9}(?:as|when|where)\s{1,9}(?:otherwise\s{1,9})?"
     r"(?:indicated|noted|specified|stated)\b"
     r"|\b(?:in\s{1,9}no\s{1,9}way|not)\s{1,9}(?:affiliated|associated|endorsed)\b"
@@ -73,7 +78,7 @@ _BY: Final = "CC-BY-"
 #: A holder's name after a copyright sign, and the name of a file, which name no
 #: licence by themselves.
 _HOLDER: Final = re.compile(
-    r"^\W*(?:copyright\b|\(c\)|\u00a9)(?!.*licen[cs])[^.\n]*",
+    r"^[^\w\n\u00a9]*(?:copyright\b|\(c\)|\u00a9)(?!.*licen[cs])[^.\n]*",
     re.IGNORECASE | re.MULTILINE,
 )
 _FILE: Final = re.compile(
@@ -81,9 +86,17 @@ _FILE: Final = re.compile(
     r"|(?<![\w./-])[\w/-]{1,80}\.(?:md|rst|txt)\b",
     re.IGNORECASE,
 )
+#: What parts a version from a number after it (``Version 3, 29 June 2007``).
+_APART: Final = re.compile(r"(?<=\d)(?:\s{0,9}[,;:(]\s{0,9}|\s{1,9})(?=\d)")
+#: The version in the name of a page or a file, with no point: ``epl-v20.html``,
+#: ``epl-20.html``, ``epl-v20``.
+_NO_POINT: Final = re.compile(
+    r"(?<=[a-z][_-])(?:v|(?=\d\d\.(?:html?|md|php|rst|txt)\b))([1-9])(\d)\b(?!\.\d)"
+)
 _WORD: Final = re.compile(r"[a-z]+?(?=v?\d)|[a-z]+|\d+")
 #: Spellings in the licence list, of words in small letters.
 _LISTED: Final = {
+    "library": "lesser",
     "licence": "license",
     "three": "3",
     "two": "2",
@@ -122,10 +135,11 @@ def _named_in_use(text: str, licences: Sequence[str], ids: Collection[str]) -> b
     the first word of one of the *ids*, or ``GNU``, are asked."""
     first = {one.partition("-")[0].casefold() for one in ids} | {"gnu"}
     parts = dict.fromkeys(
-        _BEFORE_NAME.sub("", part).strip()
+        before.sub("", part).strip()
         for part in _PART.split(without_copyright_lines(text))
         if len(part) <= _PART_CHARACTERS
         and any(word in part.casefold() for word in first)
+        for before in (_BEFORE_NAME, _ALSO_BEFORE)
     )
     asked = itertools.islice(filter(None, parts), _MOST_PARTS)
     return any(names_one_of(part, licences) for part in asked)
@@ -134,10 +148,11 @@ def _named_in_use(text: str, licences: Sequence[str], ids: Collection[str]) -> b
 def _words_of(text: str) -> str:
     """The words and numbers of *text*, as the licence list spells them, the signs for
     *or later* in words."""
-    text = _SIGN_BEFORE.sub(r"\1 or later", text.lower())
+    text = _NO_POINT.sub(r"\1.\2", text.lower())
+    text = _SIGN_BEFORE.sub(r"\1 or later", _APART.sub(" and ", text))
     text = _SIGN_AFTER.sub(" or later ", text)
-    words = (_LISTED.get(word, word) for word in _WORD.findall(text))
-    return f" {' '.join(words)} "
+    words: list[str] = _WORD.findall(text)
+    return f" {' '.join(_LISTED.get(word, word) for word in words)} "
 
 
 def _version_of(words: str) -> list[str]:
@@ -200,23 +215,41 @@ def _has_short_name(licence_id: str, sentence: str) -> bool:
     return re.search(words, sentence) is not None
 
 
-def _said_in(text: str, licences: Sequence[str]) -> list[str]:
-    """The sentences of *text* that deny nothing, with the names of *licences* and of
-    Creative Commons licences as ids."""
-    text = with_creative_commons_ids(with_own_names(text, licences))
+def sentences_said(text: str) -> list[str]:
+    """The sentences of *text* that deny nothing."""
     sentences = _SENTENCE.split(_VERSION_TOLD.sub(" v", _DISCLAIMS.sub("", text)))
     return [one for one in sentences if not _DENIES.search(one)]
 
 
+def _said_in(text: str, licences: Sequence[str]) -> list[str]:
+    """:func:`sentences_said`, with the names of *licences* and of Creative Commons
+    licences as ids."""
+    return sentences_said(with_creative_commons_ids(with_own_names(text, licences)))
+
+
+def _family_of(licence_id: str) -> str:
+    return licence_id.partition("-")[0].casefold()
+
+
+def _links_in(text: str) -> Iterator[str]:
+    """The first links of *text*."""
+    links = dict.fromkeys(one.rstrip(".,;") for one in _LINK.findall(text))
+    return itertools.islice(links, _MOST_PARTS)
+
+
 def names_another_than(text: str, licences: Sequence[str]) -> bool:
     """Whether *text* names a licence that is none of *licences*, nor of the ids of an
-    expression (``Most is under the MIT License, part is under the GPL``), in a
-    sentence that denies nothing: what applies to what is then open."""
+    expression (``Most is under the MIT License, part is under the GPL``), or has the
+    page of one, in a sentence that denies nothing: which applies to what is open."""
     ids = ids_of(licences)
-    own = {one.partition("-")[0].casefold() for one in ids}
+    own = set(map(_family_of, ids))
     for first, also in _ALSO.items():
         own |= also if first in own else set()
-    said = _FILE.sub(" ", _HOLDER.sub("", "\n".join(_said_in(text, licences))))
+    beside = "\n".join(_said_in(text, licences))
+    pages = (starts_by_page(link) for link in _links_in(beside))
+    if any(ids and own.isdisjoint(map(_family_of, ids)) for ids in pages):
+        return True
+    said = _FILE.sub(" ", _HOLDER.sub("", beside))
     return any(
         own.isdisjoint(parts) or (name.startswith(_BY) and not _is_of(name, ids))
         for name, parts in named_firmly(said).items()
@@ -237,7 +270,11 @@ def names_one_of_licences(text: str, licences: Sequence[str]) -> bool:
         lambda detector: {one: listed_name(detector, one) for one in ids_of(licences)},
         declared=True,
     )
-    listed = listed or dict.fromkeys(ids_of(licences))
+    listed = {
+        # the name of the LGPL was changed with version 2.1
+        one: name and name._replace(stem=name.stem.replace(" library ", " lesser "))
+        for one, name in (listed or dict.fromkeys(ids_of(licences))).items()
+    }
     said = _said_in(text, licences)
     text = with_creative_commons_ids(with_own_names(text, licences))
     words = list(dict.fromkeys(map(_words_of, said)))
@@ -256,4 +293,5 @@ def names_one_of_licences(text: str, licences: Sequence[str]) -> bool:
         or any(f" {stem} " in sentence for stem in stems for sentence in words)
         or any(_has_short_name(one, sentence) for one in names for sentence in words)
         or _named_in_use(beside, sorted(names), names)
+        or any(names_one_of(link, sorted(names)) for link in _links_in(beside))
     )

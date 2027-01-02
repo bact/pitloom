@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-07
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -11,8 +11,7 @@ SPDX-License-Identifier: CC0-1.0
 See also: [Command line](cli.md) for every other subcommand and the common
 flags, [Hatchling build hook](hatchling-build-hook.md) and
 [GitHub Action](github-action.md) for embedding at build time or in CI, and
-[Wheel SBOMs from Python](wheel-sbom-from-python.md) for the same operations
-from code.
+[Wheel SBOMs from Python](wheel-sbom-from-python.md) for the same operations from code.
 
 Commands that read or rewrite built `.whl` files: `loom wheel`,
 `embed-wheel`, `verify-wheel` and `validate-wheel`.
@@ -61,9 +60,9 @@ mismatch is an `ERROR:` that aborts the embed (exit 1, nothing written);
 best-effort CI). A Pitloom-generated SBOM (no `--sbom`) is never checked: it
 is built from the same metadata. An external SBOM is embedded verbatim, byte
 for byte (line endings included; `-o` writes the same bytes), and may list
-`.dist-info` files. It must be a regular file of at most 50 MiB: a
-directory, FIFO or device is `[input-not-found]` and a larger file
-`[over-cap]`. It must be UTF-8, as JSON is: other bytes are an `ERROR:`
+`.dist-info` files. It must be a regular file of at most 50 MiB and 20
+million JSON values: a directory, FIFO or device is `[input-not-found]` and a
+larger file `[over-cap]`. It must be UTF-8, as JSON is: other bytes are an `ERROR:`
 (`FILE=<file>: SBOM is UTF-16, not UTF-8 as JSON requires; save it as UTF-8 and
 embed it again [file-unreadable/not-utf8]`; the encoding is named, as UTF-16 or
 UTF-32, only when the first bytes prove it), and a UTF-8 byte order mark is dropped with a `WARNING:`
@@ -102,7 +101,8 @@ the SBOM is embedded. Files only one side has are not compared, nor is anything
 under the wheel's own `.dist-info`; `verify-wheel` compares no hash.
 
 An external SBOM is also checked for a credential in a URL field: it is
-embedded unchanged, with a `WARNING:` per value, or, with
+embedded unchanged, with a `WARNING:` per value (file names past the first 10 are
+counted in one line), or, with
 `--refuse-url-credentials`, refused (exit 1, no wheel written) unless
 `--accept-url-credential` accepts it; a `[tool.pitloom]` setting does not apply
 to a file Pitloom did not make. See
@@ -140,7 +140,7 @@ Other flags:
   [`option-invalid`](message-codes-options.md#option-invalid) `ERROR:`, raised
   before the SBOM is generated (exit 1, nothing written); an empty name is
   refused by the option itself (exit 2), not read as the default. The default is
-  `<name>-<version>.spdx3.json` from the wheel's own name/version, with a
+  `<name>-<version>.spdx3.json` from the wheel's own name (`My-Package` is `my_package`) and version, with a
   control character, whitespace, `/`, `\`, `:` or `"<>|?*` becoming `_`; with
   no name or version in `METADATA` (a `Name` of `UNKNOWN`, the placeholder legacy
   setuptools writes, is no name; a `Version` of `UNKNOWN` is no version), or
@@ -245,7 +245,22 @@ there, so an installer extracts it under another member's name:
 `embed-wheel` also refuse a wheel whose own `.dist-info` has a non-conforming
 member name, or no `RECORD`: one written by the embed would list the SBOM alone
 and no other file of the wheel
-([`wheel-unusable`](message-codes-wheels.md#wheel-unusable)).
+([`wheel-unusable`](message-codes-wheels.md#wheel-unusable)). They also refuse one
+whose `RECORD` is over 67108864 bytes (`over-cap`) or is not CSV that Python reads (`wheel-unreadable`).
+An SBOM over 256 MiB or 20 million JSON values is not embedded (the build hook fails
+the build), and a wheel with one that the embed has to read is refused (`over-cap`).
+
+An archive (a wheel or an sdist) far beyond any real one is refused too, before
+its files are read (a tar sdist is unpacked up to the limit to be measured,
+which can take about 20 seconds): more than 200000 members (files, directories
+and links), more than 8 GiB unpacked, a file name of more than 4096 characters,
+more than 110000 directories, or directory names of more than 10000000
+characters in all ([`over-cap`](message-codes-files.md#over-cap)). So is a tar sdist with a
+file in more than 1300 parts with holes between them (`over-cap`), and one
+whose headers state one path, link target or size for every file
+([`sdist-unreadable`](message-codes-wheels.md#sdist-unreadable)). A tar sdist
+cut short between two files, or with a damaged header, is read up to there, with a warning
+([`sdist-unreadable/no-end`](message-codes-wheels.md#sdist-unreadableno-end)).
 
 `verify-wheel` reads only the member names, the own `.dist-info`'s `METADATA`
 and the embedded SBOM; `validate-wheel` only the names and the embedded SBOM.
@@ -259,8 +274,7 @@ member name; wheel refused [wheel-invalid]`
 (a command's own prefix, such as `ERROR: loom wheel: ARCHIVE=...`, comes
 before the `ARCHIVE=`). Exit
 1, nothing written (not even the `-o` copy). With several wheels the others are
-still processed. The library raises `WheelRefused`, a `ValueError` that carries
-the code.
+still processed. The library raises `WheelRefused`, a `ValueError` that carries the code.
 
 A wheel's name and version come from its own top-level `.dist-info`. Where
 there is none, or several and the file name picks none, `loom wheel` and
@@ -316,6 +330,8 @@ loom verify-wheel dist/*.whl --fail-on-mismatch
   UTF-32, Latin-1), in the words `embed-wheel --sbom` uses
   ([`file-unreadable/not-utf8`](message-codes-files.md#file-unreadablenot-utf8)).
   An XML or tag-value entry is not held to JSON's rule.
+- An SBOM over 256 MiB or 20 million JSON values is not read, here and in
+  `validate-wheel`: an `ERROR:` and `STATUS=failed` (exit 1, [`over-cap`](message-codes-files.md#over-cap)).
 - A non-conventional extension is a `WARNING:` only (exit 0,
   [`wheel-sbom-wrong-format`](message-codes-wheel-sboms.md#wheel-sbom-wrong-format)).
 - Several `sboms/` entries need `--sbom-filename` to pick one, else an `ERROR:`

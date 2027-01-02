@@ -6,7 +6,8 @@
 """A word of limit that a licence file adds in a part which the licence lets be left
 out: the ``how to apply`` after the terms of a GNU licence or of Apache-2.0.
 
-See also: test_license_changed_words.py (the other bounds of the rule).
+See also: test_license_changed_words.py (the other bounds of the rule) and
+test_license_html_text.py (a licence file in HTML).
 """
 
 from __future__ import annotations
@@ -256,6 +257,11 @@ def _program(text: str, line: str) -> str:
         ("Foo, for research purposes only", True),
         ("Foo - commercial use is forbidden", True),
         ("Foo, resale prohibited", True),
+        ("Foo, for students only", True),
+        ("Foo. Free for personal use; others must pay a fee.", True),
+        ("Foo. Commercial use needs the permission of Acme.", True),
+        ("Foo. No resale. No fee may be charged.", True),
+        ("Foo, a free tool for evaluation and use of models", False),
         ("Foo, never to be sold", True),
         ("Foo\n    Copyright (C) 2020 Ann\n\n    Not for sale.", True),
     ],
@@ -265,6 +271,19 @@ def test_the_line_that_says_what_the_program_does(
 ) -> None:
     text = _program(_GNU[licence], line)
     assert word_check(detector, text, licence).is_changed is is_changed
+
+
+@pytest.mark.parametrize("sign", [" * ", "# "])
+@pytest.mark.parametrize(
+    ("line", "is_changed"),
+    [("Foo, a general purpose library", False), ("Foo, for academic use only", True)],
+)
+def test_the_line_of_the_program_in_a_comment(
+    detector: LicenseDetector, sign: str, line: str, is_changed: bool
+) -> None:
+    text = _program(_GNU["GPL-3.0-only"], line)
+    commented = "".join(f"{sign}{given}\n" for given in text.splitlines())
+    assert word_check(detector, commented, "GPL-3.0-only").is_changed is is_changed
 
 
 def test_a_line_above_a_notice_with_no_copyright_line(
@@ -393,3 +412,25 @@ def test_what_is_added_before_the_end_is_of_the_appendix(
     run = _run("", "never", start=4, end=end, place="after")
     assert with_appendix([run], 10)[0]["place"] == place
     assert with_appendix([run], None) == [run]
+
+
+@pytest.mark.parametrize(
+    ("above", "kept"),
+    [
+        # it is no added limit over a copyright line, and is not known without one
+        ("Acme, a parser.\nCopyright (C) 2020 Ann\n\n", ""),
+        ("Acme, a parser.\n", "acme a parser"),
+    ],
+)
+def test_the_line_of_the_program_at_the_start_of_the_file(
+    above: str, kept: str
+) -> None:
+    text = f"{above}This program is free software: you can redistribute it"
+    run = _run("", "acme a parser", start=0, end=15)
+    assert without_harmless([run], text)[0]["file_words"] == kept
+
+
+def test_a_run_of_no_known_place_is_as_it_was() -> None:
+    """LicenseID gives none for a text in HTML."""
+    run = _run("", "never", start=None, end=None)
+    assert without_harmless([run], "never use it") == [run]

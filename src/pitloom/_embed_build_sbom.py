@@ -33,8 +33,6 @@ from pitloom._embed_overlay import add_project_licences as _add_project_licences
 from pitloom._embed_overlay import adopt_project_authors as _adopt_project_authors
 from pitloom._embed_overlay import mark_other_bytes
 from pitloom._embed_overlay import merge_file_extras as _merge_file_extras
-from pitloom.assemble.spdx3.document import build as assemble_spdx3
-from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.build_options import BuildOptions
 from pitloom.core.build_signals import TerminationGuard
 from pitloom.core.config import PitloomConfig
@@ -46,6 +44,7 @@ from pitloom.core.internal_error import InternalError
 from pitloom.core.models import get_wheel_files, merkle_root_of_files
 from pitloom.core.project import ProjectFile, ProjectMetadata
 from pitloom.core.run_route import run_settings_of
+from pitloom.core.unseen_payload import UnseenPayload, list_noted_in
 from pitloom.core.walk_rules import warn_registry_left_out, without_registry_copies
 from pitloom.enrich import kit_runner, run_enrichers_for_models
 from pitloom.enrich.provenance_kit import KitRunner
@@ -106,6 +105,8 @@ class EmbedFileCache:
         self._resolved_from: tuple[object, ...] | None = None
         # Batch memo, key -> result; see once() and settle().
         self._settled: dict[Hashable, object] = {}
+        #: Whether the project's file list was read, set by :meth:`resolve`.
+        self.unseen = UnseenPayload(files_known=True)
         # The block's guard; None outside the block.
         self._guard: TerminationGuard | None = None
         # Threads sharing one batch get one discovery and one cleanup.
@@ -220,17 +221,19 @@ class EmbedFileCache:
             self._require_block("resolve")
             if self._resolved is None:
                 block = self._guard
-                _, project_files, cleanup = get_wheel_files(
-                    project_dir,
-                    scan_file_headers=pitloom_config.extract_file_header,
-                    detect_content_type=content_type.enabled,
-                    content_type_detector=content_type.detector,
-                    content_type_overrides=content_type.overrides,
-                    skip_merkle_root=True,
-                    build_options=build_options,
-                    exclude_path=exclude_path,
-                    on_left_out=functools.partial(_left_out, self._settled),
-                )
+                self.unseen = UnseenPayload(files_known=True)
+                with list_noted_in(self.unseen):
+                    _, project_files, cleanup = get_wheel_files(
+                        project_dir,
+                        scan_file_headers=pitloom_config.extract_file_header,
+                        detect_content_type=content_type.enabled,
+                        content_type_detector=content_type.detector,
+                        content_type_overrides=content_type.overrides,
+                        skip_merkle_root=True,
+                        build_options=build_options,
+                        exclude_path=exclude_path,
+                        on_left_out=functools.partial(_left_out, self._settled),
+                    )
                 if self._guard is not block:
                     # The block this discovery was started for closed
                     # while it held the lock (an interrupt in __exit__),
@@ -439,7 +442,7 @@ def build_sbom_from_project_and_wheel(
         # side effect of anything downstream mutating this SBOM's own
         # project_metadata.
         project_metadata = wheel_metadata.replace_with_fresh_containers(
-            files=merged_files
+            files=merged_files, unseen_payload=cache.unseen
         )
         _add_project_licences(project_metadata, Path(project_dir))
         if not _adopt_project_authors(
@@ -470,7 +473,11 @@ def build_sbom_from_project_and_wheel(
         phantom_dependencies=find_phantom_dependencies(merged_files),
         **wheel_document_identity(wheel_metadata, wheel_path, project_dir),
     )
-    exporter = assemble_spdx3(
+    # Here: pitloom.assemble imports pitloom.embed, which imports this module.
+    # pylint: disable-next=import-outside-toplevel,cyclic-import
+    from pitloom.assemble.spdx3 import document, fragments
+
+    exporter = document.build(
         doc,
         merkle_root=merkle_root,
         sbom_type=spdx3.software_SbomType.build,
@@ -487,9 +494,7 @@ def build_sbom_from_project_and_wheel(
             build_options=build_options,
         ),
     )
-    # Fragments merge only into a project directory's SBOM, as for
-    # `loom project` (assemble/_generators.py): not an sdist's, even from
-    # an explicit --config.
+    # As `loom project`: not for an sdist, even with an explicit --config.
     if Path(project_dir).is_dir():
-        merge_fragments(project_dir, pitloom_config.fragments, exporter)
+        fragments.merge_fragments(project_dir, pitloom_config.fragments, exporter)
     return exporter.to_json(pretty=False, credentials=pitloom_config.credential_policy)

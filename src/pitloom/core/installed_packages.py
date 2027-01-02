@@ -42,6 +42,7 @@ from pitloom.core.installed_folders import (
     files_named,
     of_folder,
 )
+from pitloom.core.path_probe import is_special_file
 from pitloom.core.placeholder_words import is_placeholder_word
 
 __all__ = [
@@ -112,7 +113,10 @@ def _by_folder(name: str) -> Iterator[tuple[Distribution, str | None]]:
 
 
 def _is_refused(path: Path) -> bool:
-    """Whether the file *path* is there and cannot be opened."""
+    """Whether the file *path* is there and cannot be opened, or is no regular
+    file, which is not."""
+    if is_special_file(path):
+        return True
     try:
         path.open("rb").close()
     except FileNotFoundError:

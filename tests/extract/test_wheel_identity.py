@@ -79,7 +79,7 @@ def test_an_overlong_top_level_dist_info_is_not_split_at_every_dash(
         tmp_path / _WHEEL,
         [
             ("demo-1.0.dist-info/METADATA", _REAL),
-            *((f"{'-' * 60_000}{i}.dist-info/METADATA", _EVIL) for i in range(3)),
+            *((f"{'-' * 4_000}{i}.dist-info/METADATA", _EVIL) for i in range(200)),
         ],
     )
 

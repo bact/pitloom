@@ -51,14 +51,14 @@ ruling pages: corrections are made in place; what it added is marked
 | 8.1a project metadata, typed | done, #725; a licence by slices 1 and 10 | name, version and licence typed |
 | 8.1b dependency version, typed | done, #731 | the several-versions record (`core/locked_conflict.py`) is written since 7a |
 | 8.1c licences, typed | done (slice 10) | `extract/_license_root_record.py` |
-| 8.2a, 8.2b, 8.2c write `conflict/2` | built (slices 3b, 7a, 10) | as built: [8.2a](wiring-step-8/metadata-conflicts-as-built.md), [8.2b](wiring-step-8/dependency-conflicts-as-built.md), [8.2c](wiring-step-8/licence-conflicts-as-built.md) |
+| 8.2a, 8.2b, 8.2c write `conflict/2` | built (slices 3b, 7a, 10) | as built: [8.2a](../../implementation/provenance-taxonomy/wiring-step-8/metadata-conflicts-as-built.md), [8.2b](../../implementation/provenance-taxonomy/wiring-step-8/dependency-conflicts-as-built.md), [8.2c](../../implementation/provenance-taxonomy/wiring-step-8/licence-conflicts-as-built.md) |
 | 8.3a `unification/2` | done, #703 | `provenance.py:66` |
-| 8.3b `artifact-metadata/3` | built | [as built](wiring-step-8/artifact-metadata-as-built.md) |
-| 8.3c `enrichment/2` | built | [as built](wiring-step-8/enrichment-record-as-built.md); the card's licence and dataset keep their old entries on the element (7.3) |
-| 8.4 a record at selections with none | `fragment-conflict` built ([as built](wiring-step-8/fragment-conflict-as-built.md)), and three sites for 0.26.1; two get none (above) | `tie-break` is written by `loom merge` alone |
-| 8.5 one run-record scope per element | built | [as built](wiring-step-8/one-run-record-scope-as-built.md) |
-| Q13 b, key `eligibility_rule` | built (slice 2), held, not written | [as built](wiring-step-8/candidate-holds-claim-as-built.md) |
-| Q14 B, Q18 B | built and written (slices 1, 3b, 7a, 10) | [as built](wiring-step-8/rulings-14-18-as-built.md); `selected` in the declared slot where the record names a rule for it |
+| 8.3b `artifact-metadata/3` | built | [as built](../../implementation/provenance-taxonomy/wiring-step-8/artifact-metadata-as-built.md) |
+| 8.3c `enrichment/2` | built | [as built](../../implementation/provenance-taxonomy/wiring-step-8/enrichment-record-as-built.md); the card's licence and dataset keep their old entries on the element (7.3) |
+| 8.4 a record at selections with none | `fragment-conflict` built ([as built](../../implementation/provenance-taxonomy/wiring-step-8/fragment-conflict-as-built.md)), and three sites for 0.26.1; two get none (above) | `tie-break` is written by `loom merge` alone |
+| 8.5 one run-record scope per element | built | [as built](../../implementation/provenance-taxonomy/wiring-step-8/one-run-record-scope-as-built.md) |
+| Q13 b, key `eligibility_rule` | built (slice 2), held, not written | [as built](../../implementation/provenance-taxonomy/wiring-step-8/candidate-holds-claim-as-built.md) |
+| Q14 B, Q18 B | built and written (slices 1, 3b, 7a, 10) | [as built](../../implementation/provenance-taxonomy/wiring-step-8/rulings-14-18-as-built.md); `selected` in the declared slot where the record names a rule for it |
 | Q15; Q16; "UNKNOWN never conflicts" | done, #732; #795; #796, #797, #800 | Q15 c (a file name): A, as built ([question 10](steps-8-and-9-remaining/questions.md)) |
 | Q17 B | built with it (slice 2), written since 7a | the same page |
 | the role of a candidate from its claim | done, #775 | goes with `conflict/1`: `conflict/2` has no `role` |
@@ -75,14 +75,14 @@ ruling pages: corrections are made in place; what it added is marked
 | 9.0c schema and term pages | partly, #723 | Q19 B built: the `setting` map (slice 4a), the lists (slice 12a, [as built](../../implementation/claim-schema-generator.md#a-word-registered-later)); a schema for `enrichment` and `artifact-metadata` came with their slices (5, 6a) |
 | Q5 C: a reader skips an unknown setting or word with one `INFO:` ("this release must ship that skipping") | built (a setting: slice 4a; a word: slice 12b, part C) | a setting: `_setting_valid`, `_run_record_check.py`; a word: `reason-unknown`, `technique-unregistered`; slices 4a, 12b |
 | 9.1a, 9.1b loom library (U4) | built | [as built](wiring-step-9/loom-entries-as-built.md) |
-| 9.1a, 9.1b file headers (U1 to U3) | built | [as built](wiring-step-9/file-headers-as-built.md) |
+| 9.1a, 9.1b file headers (U1 to U3) | built | [as built](../../implementation/provenance-taxonomy/wiring-step-9/file-headers-as-built.md) |
 | 9.2a labels of no area | N2, N3, N5 (the skill writes claim strings; `loom fragment validate` warns, Q3 d), T1 built; N6 to N8 gone (ruled 2026-12-24) | N1 gone with U4 ([as built](wiring-step-9/loom-entries-as-built.md)); N2 `document.py:305`, `_dep_groups.py:169`, `:275`; N4 has no writer left |
 | 9.2b a `\|` kept | done, #736 | one leftover, question 8 |
 | 9.2c three renames | done, #712 | |
 | 9.2d reason class | built (slice 12b, part B) | [as ruled](reason.md#ruled-2026-12-24-a-no-claim-reason-has-the-class-inconclusive) |
 | 9.3a, 9.3b removal | built (`old-form-writers`, `old-form-removal`) | nothing reads the old form (owner, 2026-12-29) |
-| 9.4a id seed from typed facts | built, branch `document-id-lock-facts` | [ids-once.md](wiring-step-9/ids-once.md) |
-| 9.4b record ids | built, branch `annotation-ids-by-kind` | [ids-once.md](wiring-step-9/ids-once.md) |
+| 9.4a id seed from typed facts | built, branch `document-id-lock-facts` | [ids-once.md](../../implementation/provenance-taxonomy/wiring-step-9/ids-once.md) |
+| 9.4b record ids | built, branch `annotation-ids-by-kind` | [ids-once.md](../../implementation/provenance-taxonomy/wiring-step-9/ids-once.md) |
 | 9.4c markers to version 1 | built (`provenance-markers-at-one`) | [removal.md](wiring-step-9/removal.md#markers) |
 | 9.5a ledger, definitions, term namespace | built (branch `claim-schemas-published`) | RG-N3, RG-N4; the definitions' wording is taken, not ruled |
 | 9.5b P1, P4 | built (branch `run-record-points`) | what was taken: [deferred.md](wiring-step-9/deferred.md#built-in-pr-95b) |
@@ -104,24 +104,24 @@ letter marks a slice the review cut in two, each its own pull request.
 | # | Slice | Plan rows | Waits for |
 | --- | --- | --- | --- |
 | 1 | typed records: Q14 B, Q18 B | 8.1a | built on the branch `conflict-record-rulings` |
-| 2 | a candidate holds its claim: Q13 b, `eligibility_rule`, Q17 B | 8.2's groundwork | built, branch `conflict-candidate-claim` ([as built](wiring-step-8/candidate-holds-claim-as-built.md)); question 5 taken |
+| 2 | a candidate holds its claim: Q13 b, `eligibility_rule`, Q17 B | 8.2's groundwork | built, branch `conflict-candidate-claim` ([as built](../../implementation/provenance-taxonomy/wiring-step-8/candidate-holds-claim-as-built.md)); question 5 taken |
 | 3a | base-model conflicts typed, output-neutral | none (**review**) | built, branch `base-model-conflict-typed` ([as built](wiring-step-8/base-model-conflicts-as-built.md)); question 11 ruled A |
-| 3b | `conflict/2` for project metadata | 8.2a | built, branch `conflict-record-2-metadata` ([as built](wiring-step-8/metadata-conflicts-as-built.md)); question 1 ruled A |
+| 3b | `conflict/2` for project metadata | 8.2a | built, branch `conflict-record-2-metadata` ([as built](../../implementation/provenance-taxonomy/wiring-step-8/metadata-conflicts-as-built.md)); question 1 ruled A |
 | 3c | `conflict/2` for base models | none (**review**) | built, branch `base-model-conflict-record-2` ([as built](wiring-step-8/base-model-conflicts-as-built.md)); question 6 taken, 11 ruled A |
 | 4a | a merge skips a setting it does not know | step 9 Q5 C, RG-S3 | built |
 | 4b | output-shaping settings in the run record | C7 | built, branch `run-record-output-settings` (on 4a's); question 2 taken |
 | 5 | `enrichment/2`, with its schema | 8.3c | built; question 4 taken |
 | 6a | `artifact-metadata/3`, with its schema | 8.3b | built |
 | 6b | one run-record scope per element | 8.5 | built |
-| 7a | `conflict/2` for dependencies | 8.2b | built, branch `conflict-record-2-dependencies` ([as built](wiring-step-8/dependency-conflicts-as-built.md)); question 12 taken |
+| 7a | `conflict/2` for dependencies | 8.2b | built, branch `conflict-record-2-dependencies` ([as built](../../implementation/provenance-taxonomy/wiring-step-8/dependency-conflicts-as-built.md)); question 12 taken |
 | 7b | a record at each tie | 8.4 | 3b for `fragment-conflict`; else each site's area; question 14 |
 | 8 | probe corpus of old-form input | 9.0b | now |
 | 9 | file-header and loom entries | 9.1a, 9.1b | built |
-| 10 | `conflict/2` for licences | 8.1c, 8.2c | built, branch `conflict-record-2-licences` ([as built](wiring-step-8/licence-conflicts-as-built.md)); question 13 ruled A |
+| 10 | `conflict/2` for licences | 8.1c, 8.2c | built, branch `conflict-record-2-licences` ([as built](../../implementation/provenance-taxonomy/wiring-step-8/licence-conflicts-as-built.md)); question 13 ruled A |
 | 11 | labels of no area | 9.2a | 9, rest of 5.2, 7.3 |
 | 12a | schema lists opened | Q19 B | built |
 | 12b | reason class; an unknown word skipped; pairs in `agrees` | 9.2d, Q5 C, P13 | every area's reasons; question 7 taken |
-| 13 | ids, once | 9.4a, 9.4b | 3b, 3c, 5, 6a, 6b, 7a, 10, rest of 5.2; question 3 taken; [9.4a built, 9.4b prepared](wiring-step-9/ids-once.md) |
+| 13 | ids, once | 9.4a, 9.4b | 3b, 3c, 5, 6a, 6b, 7a, 10, rest of 5.2; question 3 taken; [9.4a built, 9.4b prepared](../../implementation/provenance-taxonomy/wiring-step-9/ids-once.md) |
 | 14 | removal; markers to 1 ([removal.md](wiring-step-9/removal.md)) | 9.3a, 9.3b, 9.4c | 8, 9, 11, 13; gates RG-E1 to E3; questions 8, 9 taken |
 | 15 | ledger; run-record points | 9.5a, 9.5b | script now; final run after 14 |
 | 16 | publish; release | 9.6, 9.7 | all |
@@ -180,7 +180,7 @@ case each: only the status wrong, only the rule missing); for slice 2 a
 candidate printed equals its claim printed for a claim with `written` and
 `change`, and `eligibility_rule` with a `reason` is refused (question 5).
 
-Slice 2 is built ([as built](wiring-step-8/candidate-holds-claim-as-built.md)), with the lock as an
+Slice 2 is built ([as built](../../implementation/provenance-taxonomy/wiring-step-8/candidate-holds-claim-as-built.md)), with the lock as an
 agreeing source of the pin's candidate (Q18).
 
 Left by slice 1 for output-changing slices: the entry's `Rule` in the Q18
@@ -194,7 +194,7 @@ from the model as the SBOM links it (question 11 is ruled A, 2026-12-24).
 
 ### Slice 3b: conflict/2 for project metadata
 
-Built: [as built](wiring-step-8/metadata-conflicts-as-built.md), with what is to confirm.
+Built: [as built](../../implementation/provenance-taxonomy/wiring-step-8/metadata-conflicts-as-built.md), with what is to confirm.
 
 The record's shape: [conflict.md](conflict.md#record-shape).
 
@@ -252,7 +252,7 @@ offline, though the SBOMs differ.
 
 ### Slices 6a and 6b: artifact-metadata/3; one scope per element
 
-6a is built: [as built](wiring-step-8/artifact-metadata-as-built.md).
+6a is built: [as built](../../implementation/provenance-taxonomy/wiring-step-8/artifact-metadata-as-built.md).
 
 - **6a, 8.3b.** Keys to `value_type`, `truncated`, `truncated_key_count`,
   `truncated_key`; `maxEntries` and `maxMetadataBytes` go. Measured, a
@@ -284,7 +284,7 @@ offline, though the SBOMs differ.
 
 ### Slices 7a and 7b: conflict/2 for dependencies; a record at each tie
 
-7a is built: [as built](wiring-step-8/dependency-conflicts-as-built.md), with what is to confirm.
+7a is built: [as built](../../implementation/provenance-taxonomy/wiring-step-8/dependency-conflicts-as-built.md), with what is to confirm.
 
 - **7a, 8.2b.** `deps.py:474` writes the typed record; the several versions
   of a locked package get their record on the main package's
@@ -306,9 +306,10 @@ offline, though the SBOMs differ.
   spelling of the element's entry. Proposed; no question. (3) The
   `selected` candidate names the lock in `agrees`, the element's entry does
   not (against Q3 and Q13 b): `agrees` on the entry too, or the exception
-  ruled ([as built](wiring-step-8/candidate-holds-claim-as-built.md), point 11).
+  ruled ([as built](../../implementation/provenance-taxonomy/wiring-step-8/candidate-holds-claim-as-built.md), point 11).
 - **7b, 8.4.** `fragment-conflict` first (`_fragments_props.py`; no area's
-  files), before the release ([built](wiring-step-8/fragment-conflict-as-built.md));
+  files), before the release
+  ([built](../../implementation/provenance-taxonomy/wiring-step-8/fragment-conflict-as-built.md));
   then `dataset-conflict`, ONNX's repeated key,
   `installed-metadata-ambiguous` (`file-discovery-conflict` and
   `dist-info-ambiguous` get no record: owner, 2026-12-30), and a measured value against a stated one: one PR per
@@ -334,7 +335,7 @@ RG-W5). This clone has no tags: fetch them.
 ### Slice 9: file-header and loom-library entries
 
 Built: the [loom library's half](wiring-step-9/loom-entries-as-built.md) and
-the [file half](wiring-step-9/file-headers-as-built.md). W19 in
+the [file half](../../implementation/provenance-taxonomy/wiring-step-9/file-headers-as-built.md). W19 in
 `_loom_dataset_meta.py` and W13, a file's licence tag, are step 7's.
 
 ### Slice 10: conflict/2 for licences

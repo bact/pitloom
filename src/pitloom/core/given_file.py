@@ -30,33 +30,72 @@ from pitloom.messages.files import (
 )
 from pitloom.messages.targets import input_not_found
 
-__all__ = ["FETCH_MAX_BYTES", "read_given_bytes", "require_readable"]
+__all__ = [
+    "FETCH_MAX_BYTES",
+    "JSON_MAX_VALUES",
+    "document_cap",
+    "exceeded_cap",
+    "json_values_cap",
+    "read_given_bytes",
+    "require_readable",
+]
 
 #: Largest file or response read whole for parsing (an SBOM, a JSON source,
 #: a lock or pin file); a caller over it fails with its own ``WARNING:`` or
 #: error.
 FETCH_MAX_BYTES = 50 * 1024 * 1024
+#: Most values of a JSON document that is parsed: what they take in memory is
+#: many times their size in the file.
+JSON_MAX_VALUES = 20_000_000
 #: The size of one read.
 _CHUNK_BYTES = 8192
 
 
+def document_cap() -> Cap:
+    """:data:`FETCH_MAX_BYTES`, looked up now (a test lowers it), as an
+    ``over-cap`` line names it."""
+    return Cap(FETCH_MAX_BYTES, "byte", "JSON-document")
+
+
+def exceeded_cap(document: bytes) -> Cap | None:
+    """The cap *document*, a JSON document, is over: :func:`document_cap`, else
+    :func:`json_values_cap`; ``None`` for none."""
+    cap = document_cap()
+    return cap if len(document) > cap.limit else json_values_cap(document)
+
+
+def json_values_cap(document: bytes | str) -> Cap | None:
+    """The cap *document*, a JSON text, is over by the number of its values, or
+    ``None``. Counted without a parse, by the characters that part them, also
+    those in a string: one of :data:`JSON_MAX_VALUES` bytes or fewer is never
+    over."""
+    cap = Cap(JSON_MAX_VALUES, "value", "JSON-document")
+    if len(document) <= cap.limit:
+        return None
+    if isinstance(document, str):
+        values = sum(map(document.count, ",:[{"))
+    else:
+        values = sum(map(document.count, (b",", b":", b"[", b"{")))
+    return cap if values > cap.limit else None
+
+
 def _read_capped(handle: IO[bytes], path: str | os.PathLike[str], use: str) -> bytes:
-    """The bytes of *handle*, read in chunks up to :data:`FETCH_MAX_BYTES`
-    (looked up now: a test lowers it).
+    """The bytes of *handle*, a JSON document, read in chunks up to
+    :data:`FETCH_MAX_BYTES`.
 
     Raises:
-        pitloom.messages.CodedValueError: There are more (``over-cap``).
+        pitloom.messages.CodedValueError: There are more, or too many values
+            (:func:`json_values_cap`; ``over-cap``).
     """
-    limit = FETCH_MAX_BYTES
     data = bytearray()
-    while chunk := handle.read(_CHUNK_BYTES):
+    while len(data) <= FETCH_MAX_BYTES and (chunk := handle.read(_CHUNK_BYTES)):
         data += chunk
-        if len(data) > limit:
-            cap = Cap(limit, "byte", "JSON-document")
-            raise CodedValueError(
-                OVER_CAP, line=SOURCE_LINE, file=path, use=use, **cap.reason_values()
-            )
-    return bytes(data)
+    document = bytes(data)
+    if (cap := exceeded_cap(document)) is not None:
+        raise CodedValueError(
+            OVER_CAP, line=SOURCE_LINE, file=path, use=use, **cap.reason_values()
+        )
+    return document
 
 
 def read_given_bytes(path: str | os.PathLike[str], *, kind: str, use: str) -> bytes:
@@ -71,8 +110,8 @@ def read_given_bytes(path: str | os.PathLike[str], *, kind: str, use: str) -> by
         pitloom.messages.CodedFileNotFoundError: Nothing is there, or it is
             not a regular file (``input-not-found``).
         pitloom.messages.CodedValueError: The system refused the read
-            (``file-unreadable``), or it is larger than
-            :data:`FETCH_MAX_BYTES` (``over-cap``).
+            (``file-unreadable``), or it is over a cap
+            (:func:`exceeded_cap`; ``over-cap``).
     """
     try:
         with open(path, "rb", opener=open_nonblocking) as handle:

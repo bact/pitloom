@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-27
-Last-Modified: 2026-12-30
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -62,6 +62,8 @@ def evaluate_model():
   with the comment `dataset role: validatedOn`: SPDX 3.0.1 has no
   validation type, and testedOn is the nearest true one.
 
+### What each call checks
+
 Each call checks its arguments first. A model or dataset name that is empty
 or blank raises `ValueError` (`option-invalid`). An argument of the wrong type (`None`
 for a model name, a number for a path, a string for `input_datasets=`, a
@@ -77,6 +79,8 @@ begins: a value of the wrong type raises `TypeError`, an integer below 1
 an `os.PathLike`, never `bytes`. A fragment the run cannot write raises
 `OSError` (`file-unwritable`), and a run started where the current directory
 no longer exists raises `ValueError` (`file-unreadable`).
+
+### The model's file, hash and id
 
 Pass `path=` (the model file, relative to the current directory at the call)
 to `set_model()` or `use_model()` to give the model a SHA-256 and a SHA-512
@@ -108,6 +112,8 @@ A `path=` holding a NUL is no file; a file that cannot be read gets the usual
 unreadable-file `WARNING:`. Leaving a block, by an exception too, restores
 the enclosing run, so a recursive `@loom.run` call is safe.
 
+### The script, its outputs and the hash of a dataset
+
 The run also records *which script produced what*: the calling script becomes a
 `software_File` (with SHA-256 and SHA-512 hashes; named as invoked, so a script
 run through a symbolic link keeps the link's name, unless the path it was run
@@ -137,6 +143,8 @@ no collision warning. A name that is no path is compared as a model card's
 repository id is case-insensitive (`Org/Data` is `org/data`), the package
 keeping the first spelling, which alone is looked up in the ID registry; an id
 pinned under a later spelling is not used, with one `WARNING:`.
+
+### Croissant files and dataset cards
 
 A dataset can carry what its own metadata states. Pass `croissant=` (a local
 [Croissant](https://docs.mlcommons.org/croissant/) JSON-LD file) to any of the
@@ -212,6 +220,8 @@ a model file at runtime -- that one is scoped `runtime`. Static detection of
 such scripts needs `scan_model_usage` (off by default); a `loom.run` that
 declares `use_model` emits it regardless.
 
+### One run with several outputs
+
 `loom.run` can also be used as a context manager instead of a decorator,
 which lets a single run cover more than one independent output batch
 without their lineage bleeding into each other. Pass `input_datasets=` on
@@ -241,6 +251,11 @@ resolved path: an input declared as `../data/t.txt` is not found by
 input_datasets=..., which no add_input_dataset of this run declared; not
 linked [reference-not-found/dataset]`), even though a registry keys
 both to one package.
+
+Have one run at a time in a process: a run opened in one thread while that of
+another is open mixes the two, and a fragment can be missing. Threads started
+inside a run may each add their own datasets to it; one dataset added by two
+threads at once can be recorded more than once.
 
 ### Provenance of a run
 

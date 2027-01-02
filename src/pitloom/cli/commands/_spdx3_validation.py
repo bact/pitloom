@@ -26,14 +26,17 @@ See also: :mod:`pitloom.messages._sbom_validation_say` (what is said),
 from __future__ import annotations
 
 import errno
+import itertools
 import json
 import logging
+import re
 import traceback
 import warnings
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from functools import partial
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any, Final
 
 from pitloom._log_text import loggable
@@ -81,6 +84,11 @@ _MACHINE_ERRNOS: Final = frozenset(
 #: What a mistake in a program raises; ``rdflib`` and ``jsonschema`` raise them
 #: too, on content they did not expect.
 _MISTAKES: Final = (AttributeError, NameError, TypeError)
+#: The ending :func:`_shape_texts` adds to a label: a number no other run in this
+#: process has, then the document's, or ``merged``.
+_ENDING: Final = "-loom-{}-{}"
+_RUN_OF_ENDING: Final = re.compile(r"-loom-(?=([0-9]+)-)")
+_RUNS: Final = itertools.count(1)
 _OWN_PACKAGES: Final = ("pitloom", "spdx3_validate")
 
 
@@ -195,16 +203,15 @@ def _known_context(core: Any, raw: bytes) -> str | None:
     return context if known else None
 
 
-def _load(core: Any, path: str) -> Any:
-    """The document at *path*. When it does not load, or has not the types it
-    names, the context alone is tried: a usable one leaves the fault with the
-    document, which is loaded once more and looked at again, as the context may
-    have been another one only the first time, or the second.
+def _load(core: Any, path: str, raw: bytes) -> Any:
+    """The document of the bytes *raw*, read from *path*. When it does not load, or
+    has not the types it names, the context alone is tried: a usable one leaves the
+    fault with the document, which is loaded once more and looked at again, as the
+    context may have been another one only the first time, or the second.
 
     Raises:
         ValidationFileReplacedError: The context is not the SPDX one.
         Exception: As :func:`_parsed`."""
-    raw = Path(path).read_bytes()
     context = _known_context(core, raw)
     loads = False
     try:
@@ -229,8 +236,10 @@ def _load(core: Any, path: str) -> Any:
     return document
 
 
-def _load_all(core: Any, paths: Iterable[str]) -> list[Any]:
-    """The documents at *paths*.
+def _load_all(
+    core: Any, paths: Iterable[str], contents: Mapping[str, bytes]
+) -> list[Any]:
+    """The documents at *paths*, of their bytes in *contents* where it has them.
 
     Raises:
         DocumentsNotLoadedError: One cannot be loaded, or they are not all of
@@ -238,7 +247,8 @@ def _load_all(core: Any, paths: Iterable[str]) -> list[Any]:
         Exception: As :func:`_load`."""
     documents: list[Any] = []
     for path in paths:
-        document = _load(core, path)
+        raw = contents[path] if path in contents else Path(path).read_bytes()
+        document = _load(core, path, raw)
         if documents and document.version != documents[0].version:
             raise DocumentsNotLoadedError(
                 f"{loggable(path)} has incompatible version {document.version.pretty}. "
@@ -337,6 +347,65 @@ def _rules(core: Any, version: Any) -> tuple[Any, Any]:
     return validator, shapes
 
 
+def _texts_of(term: Any) -> Iterator[str]:
+    """What a message may write of *term*: itself, and a literal's datatype and
+    language."""
+    yield term
+    for name in ("datatype", "language"):
+        if text := getattr(term, name, None):
+            yield text
+
+
+def _unused_run(documents: Iterable[Any]) -> int:
+    """A number for :data:`_ENDING` that no text of *documents* has there, so
+    that an added ending can be told from what a document states."""
+    used = {
+        found[1]
+        for document in documents
+        for triple in document.graph
+        for term in triple
+        for text in _texts_of(term)
+        for found in _RUN_OF_ENDING.finditer(text)
+    }
+    return next(run for run in _RUNS if str(run) not in used)
+
+
+def _relabel(graph: Any, label: Callable[[str], str]) -> None:
+    """Give each blank node of *graph* the *label* of its own."""
+    # pylint: disable-next=import-outside-toplevel
+    from rdflib import BNode
+
+    def own(term: Any) -> Any:
+        return BNode(label(term)) if isinstance(term, BNode) else term
+
+    # In place: a copy takes as much memory as the graph.
+    held = [
+        (s, p, o) for s, p, o in graph if isinstance(s, BNode) or isinstance(o, BNode)
+    ]
+    for s, p, o in held:
+        graph.remove((s, p, o))
+    for s, p, o in held:
+        graph.add((own(s), p, own(o)))
+
+
+def _shape_texts(
+    core: Any, graph: Any, shapes: Any, version: Any, ending: str, alone: bool
+) -> Iterator[str]:
+    """What *shapes* find in *graph*, one document's (*alone*) or the merged one,
+    with the labels it has.
+
+    ``pyshacl`` keeps the text of a blank node by its label and the address of
+    its graph, which Python gives to a later graph again. So *graph* is checked
+    with *ending* added to each label: with labels that no other graph has, a
+    message never describes a node of another document, or of one checked
+    earlier in the process."""
+    _relabel(graph, lambda label: label + ending)
+    for text in core.check_graph(graph, shapes, version, alone):
+        yield text.replace(ending, "")
+    if alone:  # It may be merged with others.
+        _relabel(graph, lambda label: label.removesuffix(ending))
+
+
 def _schema_text(error: Any) -> str:
     """The text of a schema finding, as the validator words it."""
     said = error.message if isinstance(error.instance, str) else "Is not valid"
@@ -344,11 +413,16 @@ def _schema_text(error: Any) -> str:
 
 
 def validate_documents(
-    core: Any, paths: Iterable[str], *, check_merged: bool
+    core: Any,
+    paths: Iterable[str],
+    *,
+    check_merged: bool,
+    contents: Mapping[str, bytes] = MappingProxyType({}),
 ) -> list[Finding]:
     """What ``spdx3_validate.validate`` finds in the documents at *paths*, by
     *core* (``spdx3_validate.core``): none when they are valid. With
-    *check_merged*, several that have no finding are checked merged too.
+    *check_merged*, several that have no finding are checked merged too. One in
+    *contents*, its bytes by path, is not read again.
 
     Raises:
         ValidationFileReplacedError: A file the check needs is not the SPDX
@@ -357,7 +431,7 @@ def validate_documents(
         Exception: What the validator raises: a download that failed
             (:func:`~pitloom.messages.fragments.was_not_downloaded`); any other
             is a fault of the program, not of a document."""
-    documents = _load_all(core, paths)
+    documents = _load_all(core, paths, contents)
     if not documents:
         return []
     version = documents[0].version
@@ -370,14 +444,20 @@ def validate_documents(
     def judge(source: str, kind: str, check: Callable[[], Iterable[str]]) -> None:
         findings.extend((source, kind, text) for text in _of_document(source, check))
 
-    for document in documents:
+    run = _unused_run(documents)
+    for number, document in enumerate(documents):
         judge(document.source, "schema", partial(schema_texts, document.data))
-        check = partial(core.check_graph, document.graph, shapes, version, True)
+        ending = _ENDING.format(run, number)
+        check = partial(
+            _shape_texts, core, document.graph, shapes, version, ending, True
+        )
         judge(document.source, "shacl", check)
     if check_merged and len(documents) > 1 and not findings:
+        # Joined on the labels as stated: documents that share one mean one node.
         merged = documents[0].graph
         for document in documents[1:]:
             merged += document.graph
-        check = partial(core.check_graph, merged, shapes, version, False)
+        ending = _ENDING.format(run, "merged")
+        check = partial(_shape_texts, core, merged, shapes, version, ending, False)
         judge("(merged)", "shacl", check)
     return findings

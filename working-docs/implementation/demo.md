@@ -1,6 +1,6 @@
 ---
 Created: 2026-02-06
-Last-Modified: 2026-11-05
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -10,8 +10,8 @@ SPDX-License-Identifier: CC0-1.0
 
 ## Prototype status: ✅ Complete and working
 
-This document demonstrates the successful implementation of a working SBOM
-generator prototype for Python projects using Hatchling.
+A record of the February 2026 prototype: a first working SBOM
+generator for Python projects using Hatchling.
 
 > **Snapshot.** The element counts and dependency versions below are from the
 > February 2026 prototype run and are not regenerated. Files, licence

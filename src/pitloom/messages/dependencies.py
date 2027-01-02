@@ -78,6 +78,7 @@ from pitloom.messages._environment import (
 )
 from pitloom.messages._environment_say import (
     environment_gone,
+    environment_timed_out,
     pipdeptree_exited,
     pipdeptree_not_installed,
     pipdeptree_not_json,
@@ -170,6 +171,7 @@ __all__ = [
     "TABLE_LOCAL_SOURCE_LINE",
     "TABLE_NOT_CONVERTIBLE_LINE",
     "environment_gone",
+    "environment_timed_out",
     "pipdeptree_exited",
     "pipdeptree_not_installed",
     "pipdeptree_not_json",

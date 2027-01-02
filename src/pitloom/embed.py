@@ -27,7 +27,7 @@ from pitloom._embed_generate import (
 from pitloom._embed_given_sbom import warn_mismatch_flag
 from pitloom._embed_wheel import embed_sbom_in_wheel
 from pitloom._embed_wheel_checks import RECORD_SIGNATURES, refuse_unembeddable_wheel
-from pitloom._sbom_document import embedded_extension
+from pitloom._sbom_document import embedded_extension, one_sbom_check
 from pitloom._sbom_file_hashes import files_with_other_hashes
 from pitloom._sbom_format import (
     RECOMMENDED_EXTENSIONS,
@@ -49,10 +49,12 @@ from pitloom.core.bool_arguments import checked_bools
 from pitloom.core.config import PitloomConfig
 from pitloom.core.config_cascade import ConfigOverrides
 from pitloom.core.creation import CreationMetadata
+from pitloom.core.discovery_limit import Run, one_run, renew_run
 from pitloom.core.file_names import is_plain_file_name, sbom_base_name, sbom_file_name
+from pitloom.core.invocation import run_within
 from pitloom.core.option_names import option_name
+from pitloom.core.sbom_extension import SPDX3_JSONLD_EXTENSION
 from pitloom.core.wheel_dist_info import require_wheel_file
-from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
 from pitloom.extract.authors import AuthorSplit
 from pitloom.extract.wheel import read_wheel, wheel_identity
 from pitloom.id_registry import IdRegistry
@@ -185,6 +187,7 @@ def _enforce_sbom_name_version(
 
 
 @checked_bools
+@run_within(one_sbom_check)
 # pylint: disable-next=too-many-arguments,too-many-locals
 def embed_wheel_sbom(
     wheel_path: Path | str,
@@ -250,7 +253,8 @@ def embed_wheel_sbom(
             (:class:`~pitloom.core.wheel_dist_info.WheelRefused`: not a ZIP
             archive, a member cannot be read, two members have one name or
             one holds a NUL, a member of its own ``.dist-info`` has a
-            non-conforming name),
+            non-conforming name, or it has no ``RECORD``, one over its cap or
+            not CSV, or is signed and not *allow_signed_wheel*),
             it has no single own ``.dist-info``, or the SBOM's name/version
             mismatches (see above). The wheel is left as it was.
         FileNotFoundError: Nothing is at *wheel_path*, or not a regular
@@ -289,14 +293,21 @@ def embed_wheel_sbom(
     eff_overrides = overrides if overrides is not None else ConfigOverrides()
     if allow_mismatch and sbom_path is None:
         warn_mismatch_flag(wheel_obj.name, file_cache)
+    # The reads of the project are one run, and so are those for each wheel of a
+    # batch: a loss is then the same for all, and said by the one that is not quiet.
+    run = Run()
     if sbom_path is None:
+        if file_cache is not None:
+            run = file_cache.once(("one-run",), Run)
         # Fails on a declared-but-bad registry before the wheel is read. An
         # external SBOM never touches the registry, so only without
         # *sbom_path*. The resolved registry replaces *id_registry*, so
         # _generate_embed_sbom_json() does not load the file again.
-        id_registry = _resolve_embed_registry(
-            project_dir, pitloom_config, id_registry, eff_overrides.credentials
-        )
+        with one_run(run):
+            renew_run()
+            id_registry = _resolve_embed_registry(
+                project_dir, pitloom_config, id_registry, eff_overrides.credentials
+            )
     # Before the SBOM is generated: that may run a build.
     refuse_unembeddable_wheel(wheel_obj, allow_signed_wheel)
     # The wheel's split Author-email is warned about only where its authors
@@ -306,19 +317,20 @@ def embed_wheel_sbom(
         wheel_obj, author_splits=author_splits, describe=sbom_path is None
     )
 
-    sbom_json, eff_basename, creation_datetime = _generate_embed_sbom_json(
-        wheel_metadata,
-        wheel_path=wheel_obj,
-        project_dir=project_dir,
-        pitloom_config=pitloom_config,
-        sbom_path=sbom_path,
-        sbom_basename=sbom_basename,
-        creation_metadata=creation_metadata,
-        id_registry=id_registry,
-        overrides=eff_overrides,
-        file_cache=file_cache,
-        author_splits=author_splits,
-    )
+    with one_run(run):
+        sbom_json, eff_basename, creation_datetime = _generate_embed_sbom_json(
+            wheel_metadata,
+            wheel_path=wheel_obj,
+            project_dir=project_dir,
+            pitloom_config=pitloom_config,
+            sbom_path=sbom_path,
+            sbom_basename=sbom_basename,
+            creation_metadata=creation_metadata,
+            id_registry=id_registry,
+            overrides=eff_overrides,
+            file_cache=file_cache,
+            author_splits=author_splits,
+        )
     if sbom_path is not None:
         # The headers as verify-wheel reads them (read_wheel() keeps no
         # placeholder name), so both judge one METADATA alike; not reported

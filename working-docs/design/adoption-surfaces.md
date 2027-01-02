@@ -1,12 +1,15 @@
 ---
 Created: 2026-07-05
-Last-Modified: 2026-11-05
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # Adoption surfaces: open governance and scope questions
+
+Status: product owners are proposed, not in place; the last section is out of
+scope.
 
 See [implementation/adoption-surfaces.md](../implementation/adoption-surfaces.md)
 for what's shipped: the philosophy behind Pitloom's surfaces, the surface

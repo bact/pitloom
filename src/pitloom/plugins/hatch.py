@@ -28,14 +28,16 @@ from packaging.version import Version
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom._sbom_io import coded_write, write_text_lf
+from pitloom._wheel_sbom_location import embedded_sbom_cap
 from pitloom.assemble.spdx3.document import build as assemble_spdx3
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.config import PitloomConfig, read_pitloom_config
-from pitloom.core.file_names import sbom_file_name
+from pitloom.core.file_names import sbom_file_name, sbom_name_key
+from pitloom.core.given_file import json_values_cap
 from pitloom.core.inert_options import HOOK, settle_configured
 from pitloom.core.run_route import run_settings_of
+from pitloom.core.sbom_extension import SPDX3_JSONLD_EXTENSION
 from pitloom.core.temp_dirs import check_frame, remove_temp_dir
-from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
 from pitloom.id_registry import resolve_registry
 from pitloom.logging_config import configure_logging, error_frame, print_error
 from pitloom.messages import (
@@ -55,6 +57,7 @@ from pitloom.messages.build import (
     HOOK_NO_EFFECT,
     HOOK_SBOM_STAGED,
 )
+from pitloom.messages.files import OVER_CAP, STAGED_SBOM_LINE
 from pitloom.messages.libraries import (
     HATCHLING_TOO_OLD_LINE,
     HATCHLING_VERSION_UNKNOWN_LINE,
@@ -135,6 +138,10 @@ def _stage_sbom_file(sbom_json: str, sbom_filename: str) -> tuple[Path, Path]:
     :func:`~pitloom.core.temp_dirs.remove_temp_dir`, which never raises
     (``TemporaryDirectory.cleanup()`` raises when a file is still held open
     on Windows, failing a build whose wheel is already written).
+
+    Raises:
+        CodedValueError: The SBOM is over the cap of an embedded one
+            (``over-cap``).
     """
     check_frame(HOOK_STEP_FRAME)
     staging_dir = Path(mkdtemp(prefix=_STAGING_PREFIX))
@@ -143,6 +150,17 @@ def _stage_sbom_file(sbom_json: str, sbom_filename: str) -> tuple[Path, Path]:
         # A refused write names the staged SBOM as the staged-SBOM line does.
         with coded_write(sbom_filename):
             write_text_lf(staging_path, sbom_json)
+            size = staging_path.stat().st_size
+        size_cap = embedded_sbom_cap()
+        over = size > size_cap.limit
+        cap = size_cap if over else json_values_cap(sbom_json)
+        if cap is not None:
+            raise CodedValueError(
+                OVER_CAP,
+                line=STAGED_SBOM_LINE,
+                file=sbom_filename,
+                **cap.reason_values(),
+            )
     except BaseException:
         remove_temp_dir(staging_dir, frame=HOOK_STEP_FRAME)
         raise
@@ -293,7 +311,7 @@ class PitloomBuildHook(PitloomBuildHookBase):
 
         project_dir = Path(self.root)
         pitloom_config: PitloomConfig = read_pitloom_config(
-            project_dir / "pyproject.toml", source="pyproject.toml"
+            project_dir / "pyproject.toml", source="pyproject.toml", whole=True
         )
         settle_configured(HOOK, project_dir, pitloom_config)
         used = pitloom_config.used_sbom_basename()
@@ -302,7 +320,7 @@ class PitloomBuildHook(PitloomBuildHookBase):
             if used
             else f"{default_hook_sbom_basename(self.metadata)}{SPDX3_JSONLD_EXTENSION}"
         )
-        self._check_name_is_free(sbom_filename, build_data)
+        self._check_name_is_free(sbom_filename, build_data, chosen=bool(used))
 
         registry = resolve_registry(
             None,
@@ -367,13 +385,16 @@ class PitloomBuildHook(PitloomBuildHookBase):
         )
 
     def _check_name_is_free(
-        self, sbom_filename: str, build_data: dict[str, Any]
+        self, sbom_filename: str, build_data: dict[str, Any], *, chosen: bool
     ) -> None:
         """Raise unless no SBOM Hatchling will place under ``.dist-info/sboms/``
-        is already named *sbom_filename*, ignoring case (the entries of
-        ``sbom-files`` and of other hooks): two would be one archive name
-        twice, and a case-insensitive extraction (Windows, macOS) writes one
-        over the other.
+        is already named *sbom_filename* (the entries of ``sbom-files`` and of
+        other hooks), ignoring case: two would be one archive name twice, and
+        a case-insensitive extraction (Windows, macOS) writes one over the
+        other. A default name, not *chosen* in the configuration, is also
+        looked for in its other spellings
+        (:func:`~pitloom.core.file_names.sbom_name_key`): two SBOMs of one
+        project.
 
         Raises:
             pitloom.messages.CodedValueError: (a ``ValueError``)
@@ -385,10 +406,9 @@ class PitloomBuildHook(PitloomBuildHookBase):
             *cast(WheelBuilderConfig, self.build_config).sbom_files,
             *build_data.get("sbom_files", []),
         ]
-        wanted = sbom_filename.casefold()
-        clash = next(
-            (p for p in placed if os.path.basename(p).casefold() == wanted), None
-        )
+        key = str.casefold if chosen else sbom_name_key
+        wanted = key(sbom_filename)
+        clash = next((p for p in placed if key(os.path.basename(p)) == wanted), None)
         if clash is not None:
             raise sbom_name_conflict(sbom_filename, clash)
 

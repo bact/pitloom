@@ -25,12 +25,12 @@ from __future__ import annotations
 import base64
 import json
 import math
+import re
 from collections.abc import Mapping
-from typing import Any, cast
-
-import rfc8785
+from typing import Any
 
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.rfc8785_text import MAX_SAFE_INTEGER, rfc8785_bytes, rfc8785_text
 from pitloom.core.scalar_text import (
     BOOLEAN,
     FLOAT,
@@ -41,8 +41,15 @@ from pitloom.core.scalar_text import (
     scalar_type,
 )
 
-#: Largest magnitude of an integer RFC 8785 serialises as a number.
-MAX_SAFE_INTEGER = 2**53 - 1
+#: A token of RFC 8785 text: a string, an empty object or array, a number or a
+#: literal, a mark. A string with escapes is several: up to the first one, then
+#: some escapes at a time, as the search holds memory for each until it ends. A
+#: backslash stands only in a string, and its part is tried before the last two.
+#: No two parts of a pattern take the same character, so a long string is read
+#: once.
+_TOKEN = re.compile(
+    r'"[^"\\]*"?|(?:\\.[^"\\]*){1,64}"?|\{\}|\[\]|[^"{}\[\],:]+|[{}\[\],:]'
+)
 
 
 def _json_safe_scalar(value: Any) -> object:
@@ -97,12 +104,12 @@ def json_safe(value: object) -> object:
 
 def canonical_json_bytes(value: object) -> bytes:
     """*value*, made :func:`json_safe`, as RFC 8785 UTF-8 bytes."""
-    return rfc8785.dumps(cast(Any, json_safe(value)))
+    return rfc8785_bytes(json_safe(value))
 
 
 def canonical_json(value: object) -> str:
     """*value*, made :func:`json_safe`, as RFC 8785 text."""
-    return canonical_json_bytes(value).decode("utf-8")
+    return rfc8785_text(json_safe(value))
 
 
 def json_int(text: str) -> int | float:
@@ -139,34 +146,20 @@ def indent_canonical(text: str, indent: int = 2) -> str:
     An empty object or array stays ``{}`` or ``[]``.
     """
     out: list[str] = []
-    depth = 0
-    in_string = False
-    escaped = False
-    for index, char in enumerate(text):
-        out.append(char)
-        if in_string:
-            if escaped:
-                escaped = False
-            elif char == "\\":
-                escaped = True
-            elif char == '"':
-                in_string = False
-        elif char == '"':
-            in_string = True
-        elif char in "{[":
-            if text[index + 1 : index + 2] in ("}", "]"):
-                continue
-            depth += 1
-            out.append("\n" + " " * (indent * depth))
-        elif char in "}]":
-            if text[index - 1 : index] in ("{", "["):
-                continue
-            depth -= 1
-            out.insert(-1, "\n" + " " * (indent * depth))
-        elif char == ",":
-            out.append("\n" + " " * (indent * depth))
-        elif char == ":":
-            out.append(" ")
+    line = "\n"
+    for piece in _TOKEN.findall(text):
+        if piece in ("{", "["):
+            line += " " * indent
+            out += (piece, line)
+        elif piece in ("}", "]"):
+            line = line[: len(line) - indent]
+            out += (line, piece)
+        elif piece == ",":
+            out += (piece, line)
+        elif piece == ":":
+            out.append(": ")
+        else:
+            out.append(piece)
     return "".join(out)
 
 

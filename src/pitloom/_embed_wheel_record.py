@@ -17,11 +17,18 @@ import hashlib
 import io
 import zipfile
 from datetime import datetime, timezone
+from typing import Final
 
 from pitloom._wheel_sbom_location import read_wheel_member
 from pitloom.core.creation import iso_datetime_or_none, resolve_source_date_epoch
 from pitloom.messages.config import Parameter, invalid_type, invalid_value
-from pitloom.messages.wheels import refuse_unreadable_member
+from pitloom.messages.files import Cap
+from pitloom.messages.wheels import refuse_archive_over_cap, refuse_unreadable_member
+
+#: Upper bound on the bytes of a ``RECORD`` an embed reads or writes: ten times
+#: the largest one seen, and room for 335 bytes for each of the
+#: :data:`~pitloom.core.archive_member_names.MAX_MEMBERS` members of a wheel.
+MAX_RECORD_BYTES: Final = 64 * 1024 * 1024
 
 _ZIP_EPOCH_FLOOR = datetime(1980, 1, 1, tzinfo=timezone.utc)
 # The last whole two-second step of 2107, the latest a ZIP DOS date holds.
@@ -83,20 +90,20 @@ def calculate_record_hash(content: bytes) -> str:
 
 
 def update_record_lines(
-    record_text: str,
+    record_rows: list[list[str]],
     sbom_arcname: str,
     sbom_hash: str,
     sbom_size: int,
     dist_info_prefix: str,
     stale_arcnames: frozenset[str] = frozenset(),
 ) -> str:
-    """Update or insert the SBOM entry in RECORD and ensure RECORD,, is intact."""
+    """The text of a RECORD of *record_rows* (:func:`read_record`) with the SBOM
+    entry updated or inserted, and RECORD,, intact."""
     rows: list[list[str]] = []
-    reader = csv.reader(io.StringIO(record_text))
     found_sbom = False
     record_arcname = f"{dist_info_prefix}RECORD"
 
-    for row in reader:
+    for row in record_rows:
         if not row:
             continue
         if row[0] == sbom_arcname:
@@ -118,13 +125,29 @@ def update_record_lines(
     return out.getvalue()
 
 
-def read_record(zf: zipfile.ZipFile, info: zipfile.ZipInfo, archive: str) -> str:
-    """The text of ``RECORD``.
+def check_record_size(size: int, archive: str) -> None:
+    """Refuse the wheel *archive* when its ``RECORD``, of *size* bytes, is over
+    :data:`MAX_RECORD_BYTES`.
 
     Raises:
-        ValueError: ``RECORD`` cannot be read, or is not UTF-8.
+        pitloom.messages.wheels.WheelRefused: It is (``over-cap``).
+    """
+    if size > MAX_RECORD_BYTES:
+        cap = Cap(MAX_RECORD_BYTES, "byte", "record-size")
+        raise refuse_archive_over_cap(archive, cap)
+
+
+def read_record(
+    zf: zipfile.ZipFile, info: zipfile.ZipInfo, archive: str
+) -> list[list[str]]:
+    """The rows of ``RECORD``, without its blank lines.
+
+    Raises:
+        ValueError: ``RECORD`` cannot be read, or is not UTF-8 or not CSV
+            :mod:`csv` reads.
     """
     try:
-        return read_wheel_member(zf, info).decode("utf-8")
-    except UnicodeDecodeError as exc:
+        text = read_wheel_member(zf, info).decode("utf-8")
+        return [row for row in csv.reader(io.StringIO(text)) if row]
+    except (UnicodeDecodeError, csv.Error) as exc:
         raise refuse_unreadable_member(archive, info.orig_filename, exc) from exc

@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-12
-Last-Modified: 2026-12-30
+Last-Modified: 2026-12-31
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -50,10 +50,10 @@ An sdist archive's own config is read as its unpacked directory's is: the
 `[tool.pitloom]` of the `pyproject.toml` at the archive's root, else the
 `[tool:pitloom]` of its root `setup.cfg`. An invalid one fails the run,
 as a directory's does; so does one that cannot be read (`not valid TOML; ...`,
-`TOML not parsed; ...`, not UTF-8, or over 1 MiB -- a limit for archive members only). The error
-names the archive and member, e.g. `FILE=dist/demo-1.0.0.tar.gz:pyproject.toml:
-...`; `--config` replaces it without
-reading it. Some keys cannot apply to an archive and are ignored without a
+`TOML not parsed; ...`, not UTF-8, or [over 1 MiB](#large-project-files)). The
+error names the archive and member, e.g.
+`FILE=dist/demo-1.0.0.tar.gz:pyproject.toml: ...`; `--config` replaces it
+without reading it. Some keys cannot apply to an archive and are ignored without a
 warning:
 
 - `id-registry` (it could only name a file inside the archive) and
@@ -100,6 +100,22 @@ See [Options with no effect](cli.md#options-with-no-effect) for which
 flags a target given for the wrong kind warns about instead of silently
 doing nothing.
 
+### Large project files
+
+A `pyproject.toml`, `setup.cfg` or `setup.py` over 1 MiB is not read
+([`over-cap`](message-codes-files.md#over-cap)), on disk or in an sdist
+archive, nor is a `--config` file:
+
+- where the project's metadata or settings come from that file, it is an error;
+- where the file only adds to them, or helps to list the project's files, it is
+  a `WARNING:`, and the run goes on without what the file says.
+
+With `--allow-build` too, it is an error, before the build, where only that file
+names the project.
+
+The Hatchling build hook reads `pyproject.toml` whatever its size, as Hatchling
+has read it by then.
+
 ## `[tool.pitloom]`
 
 A key Pitloom does not know -- in `[tool.pitloom]`, one of its sub-tables
@@ -138,7 +154,7 @@ and the hook's own `[tool.hatch.build.hooks.pitloom]` options.
 | `id-registry` | string | `null`: no registry; nothing is searched | `--id-registry` | `id-registry` | `id_registry` | Path to the Loom ID registry file, relative to the project directory (or to the `--config` file's own directory, when set there). Used only when declared here, via `--id-registry`, or via a `--config` file -- never auto-discovered. `loom.Run` reads only an explicit `pitloom_config=`, never a project's `[tool.pitloom]`: its own `id_registry=` argument wins and resolves relative to the current directory; a `pitloom_config=` file's `id-registry` resolves relative to that file's directory. A declared file that's missing raises `FileNotFoundError`, one that's unreadable or invalid `ValueError` (CLI: `ERROR:` and exit 1; hook: fails the build). |
 | `update-id-registry` | bool | `true` -- from the target's own `[tool.pitloom]` where one applies (see [Where settings come from](#where-settings-come-from)), else from `--config`/`pitloom_config=`, else the default | `--update-id-registry` / `--no-update-id-registry` | `update-id-registry` | `update_id_registry` | After generating, harvest newly-minted ids back into a *declared* registry and save it -- never creates one. Effective on `project`/`wheel`/`env`/`generate`, and on `loom.Run` (a model declared with `path=`); given for `model`/`enrich`/`embed-wheel`/`wheel --embed` it warns `WARNING: Options: ... has no effect` and is dropped; a key set to `true` in the configuration these commands or the Hatchling hook read (`--config`, or the `--project-dir` project's own for `enrich` and `embed-wheel`) gets one `INFO:`. No effect when no registry is declared -- see [Loom ID registry](id-registry.md). |
 | `accept-url-credentials` | array of strings | `[]` | `--accept-url-credential FINGERPRINT` (repeatable; adds to the list) | input `accept-url-credentials` (commas or line breaks), `args` or `config` | `credentials=CredentialPolicy(accepted=...)`; `PitloomConfig(accept_url_credentials=...)` | Fingerprints (`sha256:` and 16 to 64 lowercase hex digits) of URL field values that hold a credential and may stay in the SBOM, said with the quieter `accepted` warning; in the `refuse` mode any other such value is refused. A TOML array in `pyproject.toml` or a `--config` file; in `setup.cfg`, `[tool:pitloom] accept-url-credentials` with one fingerprint per line or separated by commas or spaces. `loom merge` and `embed-wheel --sbom` read only the flags. See [Credentials in URLs](url-credentials.md). |
-| `url-credentials` | string: `"warn"` or `"refuse"` | `"warn"` | `--refuse-url-credentials` (turns `refuse` on, never off) | input `url-credentials` (`warn` or `refuse`), `args` or `config` | `credentials=CredentialPolicy(refuse=True)`; `PitloomConfig(url_credentials="refuse")` | What a URL field value holding a credential does: `warn` writes the SBOM with one `WARNING:` per value (exit 0; the build hook does not fail the build); `refuse` writes no SBOM (exit 1; the hook fails the build) unless `accept-url-credentials` accepts each value. ID registry keys and file entries follow it too. Any other value is `config-invalid` (`option-invalid` from the library). `setup.cfg`: `[tool:pitloom] url-credentials`. `loom merge` and `embed-wheel --sbom` read only the flag. Recommended in CI: `"refuse"`. See [Credentials in URLs](url-credentials.md). |
+| `url-credentials` | string: `"warn"` or `"refuse"` | `"warn"` | `--refuse-url-credentials` (turns `refuse` on, never off) | input `url-credentials` (`warn` or `refuse`), `args` or `config` | `credentials=CredentialPolicy(refuse=True)`; `PitloomConfig(url_credentials="refuse")` | What a URL field value holding a credential does: `warn` writes the SBOM with one `WARNING:` per value (file names past the first 10 are counted in one line; exit 0; the build hook does not fail the build); `refuse` writes no SBOM (exit 1; the hook fails the build) unless `accept-url-credentials` accepts each value. ID registry keys and file entries follow it too. Any other value is `config-invalid` (`option-invalid` from the library). `setup.cfg`: `[tool:pitloom] url-credentials`. `loom merge` and `embed-wheel --sbom` read only the flag. Recommended in CI: `"refuse"`. See [Credentials in URLs](url-credentials.md). |
 
 **Invalid values / fallback behaviour:** every boolean above set to a
 non-boolean (e.g. the TOML string `"true"`) is
@@ -161,6 +177,22 @@ reads fails the run, as it fails a setuptools build, with one `ERROR:` naming
 the file, section and key. In a section Pitloom does not read (`[bdist_wheel]`),
 setuptools' file discovery fails on it: Pitloom warns, naming the section and
 key, and writes the SBOM without the file list.
+
+The `%(name)s` references of a value may put 65,536 characters into it, and
+1,048,576 into each of these together: the options of `[metadata]` and
+`[options]`, the settings of `[tool:pitloom]`, and the extras with the
+content-type patterns. A value past that is not read: one `over-cap` `WARNING:`
+for each of the two caps names it, and it is held as one that `setup.cfg` does
+not state; a value that refers to it, or to what it refers to, is read by the
+same rule. A project `name` past the cap, with no real one in `setup.py`, fails
+the run with an `over-cap` `ERROR:`, as Pitloom makes up no name. As setuptools
+makes the value of every key, the file list is not read when any is past a cap.
+
+A `setup.cfg` is not parsed at all when the squared lengths of its runs of 64 or
+more white-space characters within a line add up to more than 16,384 squared
+(one run of 16,385, or 257 runs of 1,024), with an `over-cap`
+line: an `ERROR:` where it gives the project's metadata, else a `WARNING:`, as
+for a [large project file](#large-project-files).
 
 **No key, on purpose:** running the Model Provenance Kit
 (`--provenance-scan`, [Model Provenance Kit](model-provenance-kit.md)) loads

@@ -217,10 +217,7 @@ def test_an_absent_codemeta_json_is_silent(
     assert not capsys.readouterr().err
 
 
-_OUTSIDE = (
-    "could not read the licence file; outside the project directory; "
-    "so Pitloom concludes no licence"
-)
+_OUTSIDE = "could not read for license files; outside the project directory"
 
 
 @pytest.mark.skipif(not CAN_SYMLINK, reason="needs a symlink")

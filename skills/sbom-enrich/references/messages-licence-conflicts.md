@@ -81,8 +81,6 @@ values pages.
   WARNING: Merge: ELEMENT=<spdx-id>: licence concluded by Pitloom dropped, as another document concludes none and says why; dropped <dropped> [license-conflict/fragment]
   ```
 
-- **Since**: 0.26.1; line 2: 0.26.2
-
 ### `license-conflict/license-file`
 
 - **Level**: WARNING.

@@ -147,10 +147,17 @@ def holds_condition(text: str) -> bool:
     return not _CONDITION_WORDS.isdisjoint(words) or _holds_licence_token(text.split())
 
 
+#: A name that is that of a host (``H2O.ai``).
+_HOST_NAME: Final = re.compile(
+    r"[(]?[a-z0-9][\w-]*\.(?:ai|app|co|com|dev|edu|eu|gov|io|net|org)[,;.)]*",
+    re.IGNORECASE,
+)
+
+
 def is_plain_notice(line: str) -> bool:
     """Whether the copyright notice *line* holds a notice and nothing
-    else. An e-mail address (``x@y.z``) and a URL of a host alone are not
-    read, nor an ``All rights reserved`` at the end. It is plain when: it
+    else. An e-mail address (``x@y.z``), a URL of a host alone and a host (``H2O.ai``)
+    are not read, nor an ``All rights reserved`` at the end. It is plain when: it
     is no longer than 300 characters and has a letter; it has no other
     URL; after its first year (in the whole line when it has none) no
     sentence goes on after a ``;``, ``:``, ``|``, a ``/`` or a dash after
@@ -173,7 +180,8 @@ def is_plain_notice(line: str) -> bool:
     if len(line) > _MAX_NOTICE_LINE or not _LETTERS.search(line):
         return False
     tokens = [token for token in line.split() if not _is_email(token)]
-    kept = [token for token in tokens if not _HOST_URL.match(token)]
+    hosts = (_HOST_URL.match, _HOST_NAME.fullmatch)
+    kept = [token for token in tokens if not any(is_one(token) for is_one in hosts)]
     if any("://" in token for token in kept):
         return False
     read = _RESERVED.sub("", " ".join(kept))

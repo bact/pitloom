@@ -39,7 +39,9 @@ def test_read_environment_provenance_distinguishes_synthetic_from_tool() -> None
     """name/version are Pitloom's own synthetic root, not something
     pipdeptree reported -- only dependencies is genuinely sourced from it."""
     tree = [{"package": {"key": "requests", "package_name": "requests"}}]
-    with patch("subprocess.run", return_value=_fake_pipdeptree_result(tree)):
+    with patch(
+        "pitloom.extract.env.run_timed", return_value=_fake_pipdeptree_result(tree)
+    ):
         metadata, returned_tree, *_ = read_environment()
 
     assert metadata.name == "deployed-environment"
@@ -53,7 +55,9 @@ def test_read_environment_provenance_distinguishes_synthetic_from_tool() -> None
 
 def test_read_environment_pipdeptree_missing_raises() -> None:
     """A missing pipdeptree executable surfaces as a clear RuntimeError."""
-    with patch("subprocess.run", side_effect=FileNotFoundError("pipdeptree")):
+    with patch(
+        "pitloom.extract.env.run_timed", side_effect=FileNotFoundError("pipdeptree")
+    ):
         try:
             read_environment()
         except RuntimeError as exc:
@@ -76,7 +80,8 @@ def _result_of(stdout: bytes | str) -> subprocess.CompletedProcess[Any]:
 def test_read_environment_runs_flat_json_not_json_tree() -> None:
     """The assembler consumes ``--json``; ``--json-tree`` is another shape."""
     with patch(
-        "subprocess.run", return_value=_result_of(_JSON_FIXTURE.read_bytes())
+        "pitloom.extract.env.run_timed",
+        return_value=_result_of(_JSON_FIXTURE.read_bytes()),
     ) as run:
         read_environment()
 
@@ -86,7 +91,10 @@ def test_read_environment_runs_flat_json_not_json_tree() -> None:
 
 def test_read_environment_real_json_output() -> None:
     """Captured real ``pipdeptree --json`` output is accepted as is."""
-    with patch("subprocess.run", return_value=_result_of(_JSON_FIXTURE.read_bytes())):
+    with patch(
+        "pitloom.extract.env.run_timed",
+        return_value=_result_of(_JSON_FIXTURE.read_bytes()),
+    ):
         tree = read_environment().tree
 
     assert [n["package"]["key"] for n in tree] == [
@@ -108,7 +116,8 @@ def test_read_environment_real_json_output() -> None:
 def test_read_environment_rejects_real_json_tree_output() -> None:
     """The old ``--json-tree`` shape is a read failure, not "unknown"."""
     with patch(
-        "subprocess.run", return_value=_result_of(_JSON_TREE_FIXTURE.read_bytes())
+        "pitloom.extract.env.run_timed",
+        return_value=_result_of(_JSON_TREE_FIXTURE.read_bytes()),
     ):
         with pytest.raises(RuntimeError, match="pipdeptree output is not its"):
             read_environment()
@@ -134,7 +143,7 @@ _MALFORMED = {
 def test_read_environment_malformed_output_raises(stdout: bytes) -> None:
     """``environment-unreadable``, a ``RuntimeError`` as before: not JSON, or
     JSON that is not the flat list."""
-    with patch("subprocess.run", return_value=_result_of(stdout)):
+    with patch("pitloom.extract.env.run_timed", return_value=_result_of(stdout)):
         with pytest.raises(RuntimeError, match="^pipdeptree output is not") as caught:
             read_environment()
     assert code_of(caught.value) == "environment-unreadable"
@@ -151,7 +160,7 @@ def test_read_environment_malformed_output_raises(stdout: bytes) -> None:
 def test_read_environment_output_over_a_parser_limit_is_coded(
     stdout: bytes, why: str
 ) -> None:
-    with patch("subprocess.run", return_value=_result_of(stdout)):
+    with patch("pitloom.extract.env.run_timed", return_value=_result_of(stdout)):
         with pytest.raises(RuntimeError) as caught:
             read_environment()
     assert str(caught.value) == f"pipdeptree output not parsed; {why}"
@@ -160,14 +169,16 @@ def test_read_environment_output_over_a_parser_limit_is_coded(
 
 def test_read_environment_empty_list_is_an_empty_environment() -> None:
     """Zero packages is a valid answer, not a read failure."""
-    with patch("subprocess.run", return_value=_result_of(b"[]")):
+    with patch("pitloom.extract.env.run_timed", return_value=_result_of(b"[]")):
         tree = read_environment().tree
 
     assert tree == []
 
 
 def test_read_environment_accepts_utf8_bom() -> None:
-    with patch("subprocess.run", return_value=_result_of(b"\xef\xbb\xbf[]")):
+    with patch(
+        "pitloom.extract.env.run_timed", return_value=_result_of(b"\xef\xbb\xbf[]")
+    ):
         tree = read_environment().tree
 
     assert tree == []
@@ -182,7 +193,7 @@ def test_read_environment_accepts_utf8_bom() -> None:
     ids=["nonzero-exit", "oserror"],
 )
 def test_read_environment_run_failure_raises(error: Exception) -> None:
-    with patch("subprocess.run", side_effect=error):
+    with patch("pitloom.extract.env.run_timed", side_effect=error):
         with pytest.raises(RuntimeError, match="run pipdeptree|pipdeptree exited"):
             read_environment()
 
@@ -191,7 +202,7 @@ def test_read_environment_run_failure_names_the_stderr_cause() -> None:
     error = subprocess.CalledProcessError(
         1, ["pipdeptree"], stderr=b"Traceback ...\nNo module named pipdeptree\n"
     )
-    with patch("subprocess.run", side_effect=error):
+    with patch("pitloom.extract.env.run_timed", side_effect=error):
         with pytest.raises(RuntimeError, match="No module named pipdeptree"):
             read_environment()
 
@@ -203,7 +214,7 @@ def test_read_environment_masks_the_stderr_before_it_picks_the_last_line(
     """Split first, the last line would hold the end of the password."""
     stderr = f"x\nsee https://u:S3cr{brk}3tPw99x@h/x\n".encode()
     error = subprocess.CalledProcessError(1, ["pipdeptree"], stderr=stderr)
-    with patch("subprocess.run", side_effect=error):
+    with patch("pitloom.extract.env.run_timed", side_effect=error):
         with pytest.raises(RuntimeError) as raised:
             read_environment()
     text = str(raised.value)
@@ -222,7 +233,8 @@ def test_read_environment_orders_packages_and_dependencies_by_key() -> None:
 
     shuffled = [pkg("zeta", ("y", "b")), pkg("alpha"), pkg("mid")]
     with patch(
-        "subprocess.run", return_value=_result_of(json.dumps(shuffled).encode())
+        "pitloom.extract.env.run_timed",
+        return_value=_result_of(json.dumps(shuffled).encode()),
     ):
         tree = read_environment().tree
 
@@ -249,7 +261,10 @@ def test_read_environment_breaks_key_ties_by_version_then_name() -> None:
         {"package": {"key": "a", "installed_version": "1", "package_name": "b"}},
         {"package": {"key": "a", "installed_version": "1", "package_name": "A"}},
     ]
-    with patch("subprocess.run", return_value=_result_of(json.dumps(nodes).encode())):
+    with patch(
+        "pitloom.extract.env.run_timed",
+        return_value=_result_of(json.dumps(nodes).encode()),
+    ):
         tree = read_environment().tree
 
     assert [
@@ -275,7 +290,9 @@ def test_the_tree_and_each_package_are_claims() -> None:
         {"package": {"key": "b", "package_name": "b", "installed_version": "1"}},
         {"package": {"key": "c", "installed_version": "1"}},
     ]
-    with patch("subprocess.run", return_value=_fake_pipdeptree_result(tree)):
+    with patch(
+        "pitloom.extract.env.run_timed", return_value=_fake_pipdeptree_result(tree)
+    ):
         metadata = read_environment().metadata
     exporter = build_deployed(make_doc(name="env"), tree, offline=True)
 

@@ -58,12 +58,14 @@ from pitloom.core._models_wheel_types import (
 from pitloom.core._project_code import ProjectCode
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_confine import is_inside
+from pitloom.core.project_file import read_project_file, say_over_cap
 from pitloom.messages.file_discovery import (
     IMPERATIVE_LINE,
     PACKAGES_AMBIGUOUS_LINE,
     WHEEL_PATH_LINE,
     warn_discovery,
 )
+from pitloom.messages.files import DISCOVERY_USE
 
 if TYPE_CHECKING:
     from setuptools.command.build_py import build_py as BuildPyCommand
@@ -324,7 +326,7 @@ def _setup_py_packaging_kwargs(
     means a ``setup()``-named call passing none of them; ``None`` means
     no readable ``setup.py`` or no ``setup()``-named call in it. Never
     raises (a ``setup.py`` this module can't even parse is not this
-    function's problem to report)."""
+    function's problem to report; one over its cap is said once)."""
     # pylint: disable-next=import-outside-toplevel
     from pitloom.extract.project.setup_calls import iter_setup_calls
 
@@ -332,13 +334,13 @@ def _setup_py_packaging_kwargs(
     from pitloom.extract.python_parse import parse_source
 
     try:
-        tree = parse_source(
-            setup_py_path.read_text(encoding="utf-8"), str(setup_py_path)
-        )
+        raw = read_project_file(setup_py_path, use=DISCOVERY_USE)
+        tree = parse_source(raw.decode("utf-8"), str(setup_py_path))
     # ValueError: not UTF-8, or a null byte before Python 3.12;
     # RecursionError and MemoryError: a too deeply nested expression.
     except (OSError, SyntaxError, ValueError, RecursionError, MemoryError) as exc:
         reraise_internal(exc)
+        say_over_cap(exc, setup_py_path, use=DISCOVERY_USE)
         return None
     calls = list(iter_setup_calls(tree))
     if not calls:

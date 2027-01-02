@@ -22,6 +22,7 @@ from typing import Final
 
 from pitloom.core import claim as cm
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.claim.outcome_names import REASON_OUTSIDE_PROJECT
 from pitloom.core.claim_entry import claims_entry
 from pitloom.extract._license import stating_file
 from pitloom.extract._license_gnu_names import (
@@ -97,7 +98,7 @@ def leaves_open(outcome: cm.SourceOutcome, *, declares: bool) -> bool:
     is concluded for a model whose document *declares* one and concludes none: read,
     and not settled, one whose comparison stops at a cap too. Where the document
     declares none, only a changed text of a licence is, or a file or card that was not
-    read, which leave any licence open."""
+    read, which leave any licence open. A file outside the model's folder never is."""
     is_unread = outcome.outcome in (cm.OUTCOME_FAILED, cm.OUTCOME_REFUSED)
     if outcome.source.kind == cm.KIND_CARD:
         return is_unread
@@ -108,7 +109,8 @@ def leaves_open(outcome: cm.SourceOutcome, *, declares: bool) -> bool:
     if outcome.note in (FILE_CAP.note, PACKAGE_CAP.note):
         return declares
     # with no LicenseID database, no file tells its licence
-    return is_unread and outcome.reason != cm.REASON_TOOL_MISSING
+    never_open = (cm.REASON_TOOL_MISSING, REASON_OUTSIDE_PROJECT)
+    return is_unread and outcome.reason not in never_open
 
 
 def record_of_none(record: cm.ConflictRecord | None) -> cm.ConflictRecord | None:

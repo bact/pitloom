@@ -30,19 +30,22 @@ import re
 from pathlib import Path
 from typing import Any, NamedTuple
 
-import rfc8785
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._display_text_elements import escape_fragment_display_text
 from pitloom.core.claim import SCHEMA_BASE
+from pitloom.core.given_file import document_cap, exceeded_cap
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.json_encoding import (
     encoded_as_utf8,
     parser_limit,
     proven_encoding,
 )
+from pitloom.core.path_confine import open_regular_file
 from pitloom.core.path_probe import is_missing_errno, is_regular_file
+from pitloom.core.rfc8785_text import rfc8785_text
 from pitloom.core.scalar_text import DECIMAL_PROPERTIES, scalar_text
+from pitloom.core.spdx_object_set import PitloomObjectSet
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
 from pitloom.messages.files import (
     AGAIN_MERGE,
@@ -109,19 +112,23 @@ def fragment_files(
 
 
 def read_fragment_bytes(fragment_path: Path) -> bytes:
-    """The bytes of the fragment at *fragment_path*.
+    """The bytes of the fragment at *fragment_path*, a regular file.
 
     Raises:
         pitloom.messages.fragments.FragmentReadError: Stage ``read``: the
             file could not be read (an :class:`OSError`, a path no file can
-            have).
+            have), or is over a cap (:func:`~pitloom.core.given_file.exceeded_cap`).
     """
     try:
-        return fragment_path.read_bytes()
+        with open_regular_file(fragment_path) as handle:
+            raw = handle.read(document_cap().limit + 1)
     except (InternalError, MemoryError):
         raise
     except Exception as exc:
         raise FragmentReadError("read", exc) from exc
+    if (cap := exceeded_cap(raw)) is not None:
+        raise FragmentReadError("read", ValueError(cap.reason))
+    return raw
 
 
 def _json_of(raw: bytes) -> tuple[Any, bool]:
@@ -232,10 +239,10 @@ def parse_fragment(raw: bytes, *, file: str | os.PathLike[str]) -> ParsedFragmen
     """
     data, lone = _json_of(raw)
     try:
-        rfc8785.dumps(data)
+        rfc8785_text(data)
         if lone:
             raw = json.dumps(data).encode("ascii")
-        objects = spdx3.SHACLObjectSet()
+        objects = PitloomObjectSet()
         spdx3.JSONLDDeserializer().read(io.BytesIO(raw), objects)
     except (InternalError, MemoryError):
         raise

@@ -10,7 +10,7 @@ SPDX-License-Identifier: CC0-1.0
 
 See also: [ai-dataset-linking.md](../implementation/ai-dataset-linking.md)
 (one dataset, several roles: built),
-[provenance-enrichment-vocabulary.md](provenance-enrichment-vocabulary.md)
+[provenance-enrichment-vocabulary.md](../archive/provenance-enrichment-vocabulary.md)
 (the role names are provisional and revised there).
 
 Unbuilt. Nothing here is emitted today.

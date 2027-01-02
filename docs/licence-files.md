@@ -66,7 +66,8 @@ is no plain text or is too long to compare and so leaves its licence open.
 | is a Git LFS pointer, in a directory, an sdist, a wheel or an installed dependency | [`license-lfs-pointer`](message-codes-licences.md#license-lfs-pointer), a `WARNING:`; an `INFO:` for one of a dependency that does not leave its licence open | nothing |
 | is over 1 MiB | [`over-cap`](message-codes-files.md#over-cap), a `WARNING:` | nothing |
 | is over 400,000 characters or 50,000 words | the same code: `...; not compared with any licence` | the text, as a custom licence, when nothing else is stated |
-| cannot be read, or is a link (symbolic, or hard in an archive) that leads to nothing, or in an sdist or a wheel to nothing in the archive, or is a file of a dependency imported from a ZIP archive | [`file-unreadable`](message-codes-files.md#file-unreadable), a `WARNING:` | nothing |
+| cannot be read, or is a link (symbolic, or hard in an archive) that leads to nothing (in an sdist or a wheel, to nothing that would be in its `name-version/` directory or in the wheel), or is a file of a dependency imported from a ZIP archive | [`file-unreadable`](message-codes-files.md#file-unreadable), a `WARNING:` | nothing |
+| is a link out of the project, its archive or the installed package, or a path out that `license = {file = "..."}` names | [`file-unreadable/outside-project`](message-codes-files.md#file-unreadableoutside-project), a `WARNING:`; for such a path in an sdist, none | nothing |
 | of a directory given as one AI model, is a link out of that directory, also to a file of the project around it | [`file-unreadable/outside-model`](message-codes-files.md#file-unreadableoutside-model), a `WARNING:`. In the SBOM of the project the link is read | nothing |
 | lies beside an AI model that is named as a file (`loom model m.gguf`), or that is a directory itself (`.mlpackage`, `.mlmodelc`, a SavedModel, an Orbax checkpoint) | `FILE=LICENSE: licence file beside the model named, not read; it is when the directory is named and holds one model` | nothing |
 | is blank | none | nothing |
@@ -115,10 +116,10 @@ The conclusion stands only when the file does all three:
    for`, `do not use` or `cannot use` (copy, sell, share, ...), `not permitted`
    (allowed, granted, covered, ...), `prohibited`, `forbidden`, `non-commercial`,
    `no commercial`, `research only`, `for academic use` (internal, personal, private,
-   ...), `for testing purposes only`, `only used`, `used solely`, `limited to` or
+   ...), `for testing purposes only`, `for students only`, `only used`, `used solely`, `limited to` or
    `restricted to` (not `not limited to`), `only for`, `only with`, `only if`, `not to
    be sold`, `commercial use requires`, `no sale`, `resale`, `rental`,
-   `without the consent` (agreement, permission, ...) `of`, `additional terms` (but not `without any
+   `without the consent` (agreement, permission, ...), `additional terms` (but not `without any
    additional terms`), `commercial license`, `Commons Clause`, `proprietary`, `confidential`. The
    notice of the Apache License (`you may not use this file except in compliance
    with the License`) is none. The phrases are English: words in another script than
@@ -127,24 +128,31 @@ The conclusion stands only when the file does all three:
    own name is none; the id or the short name of another such licence
    (`CC BY-NC 4.0`) is one;
 3. it names no other licence than those stated: which one applies to what is not known
-   (`Most is under the MIT License, part is under the GPL`). A name is an id, a name that
-   ends in `License`, an abbreviation in capitals, or a word before `license`; the GPL
-   in the notice of the LGPL or the AGPL is none, nor is a holder's name.
+   (`Most is under the MIT License, part is under the GPL`). A name is an id, a listed
+   name that ends in `License`, an abbreviation in capitals, a word before `license`, or
+   a licence's page; not the GPL in the notice of the LGPL or AGPL, nor a holder's name.
+   Nor does it give a model, its weights or data other terms (`Weights: Llama 2 License`).
 
 | The `LICENSE` beside a stated `MIT` | Concluded |
 | --- | --- |
 | `Licensed under the MIT license.` | `MIT` |
 | `Copyright (c) 2020 Ann Example` | `MIT` |
-| `This is MIT software.` | `MIT` |
 | `This is not under the MIT license.` | none |
-| `Licensed under the Apache License.` | none |
 | `Pay the author.` | none |
 | `Commercial`, `Dual`, or any other one word | none |
 | `GPL`, `BSD License` | none: a conflict, both declared |
 | `Licensed under the MIT license, for research only.` | none |
-| `MIT License with the Commons Clause` | none |
+| `MIT License with the Commons Clause`, or the text of MIT and the clause | none |
 | `Most is under the MIT License, part is under the GPL.` | none |
-| `See the web site.` | none |
+| `Code: MIT. Weights: https://creativecommons.org/licenses/by-nc/4.0/` | none |
+
+A file with the Commons Clause, or its name, is in words of its own even where it holds
+the whole text of a licence: the clause takes the right to sell away. An
+`SPDX-License-Identifier` tag that names the clause (`MIT AND
+LicenseRef-Commons-Clause`) is read; one that names `MIT` alone does not undo the clause.
+A file read by a licence's name or notice alone is so too, where a phrase restricts;
+one with the whole text of the licence stated is not, with a bundled part's notice or
+not: a phrase before or after the text is [often not found](#a-changed-licence-text).
 
 A file that is the name of another licence and no more (`GPL`, `Apache`, `Mozilla Public
 License`), with no version, is that licence, as `GPLv3` is: it is declared beside the one
@@ -157,13 +165,12 @@ one file only is in words of its own. The licence is concluded. Two such files, 
 listed licence stated too (`MIT AND LicenseRef-Acme`), leave none concluded. A file that
 holds a listed licence's text is another licence, and both are declared.
 
-The rule is the same for a project directory, the Hatchling hook, an sdist, a wheel,
+The rule is the same for a project directory, the hook, an sdist, a wheel,
 `loom embed-wheel`, a dependency (whose licence may be of its PyPI record; its line
 is an `INFO:` with `-v`) and an AI model. It is about the files that count as
 [licence files](#names-of-licence-files), not `NOTICE` or `AUTHORS`. Where files alone
-state a licence, no metadata, such a file always leaves none concluded in a project or
-a package, and so does one with a phrase that restricts beside a `LICENSE` of the stated
-licence's text and those of bundled code. The text of bundled code in a file of this kind is not told apart from the
+state a licence, with no metadata, such a file leaves none concluded in a project or
+a package. The text of bundled code in a file of this kind is not told apart from the
 package's own. A licence that a library caller concludes stands.
 
 ## A licence file that is not read
@@ -180,7 +187,9 @@ pointer of an sdist is also in the warning on files shipped as pointers:
   compares (`not compared with any licence`). It is then declared as it is written
   where nothing else is stated;
 - it is a Git LFS pointer;
-- it is a link that leads to nothing, or out of the project directory or archive;
+- it is a loop of links, or a link that leads to nothing: on disk wherever that would be
+  (`LICENSE -> ../gone`), in an sdist or a wheel only where that would not be outside
+  (see below);
 - the system refuses it, or the read fails;
 - it is no plain UTF-8 text (a `LICENSE` that is a PDF, UTF-16) and LicenseID finds no
   licence in it. One in Latin-1, or with a stray control character, is read when
@@ -206,6 +215,12 @@ These leave the conclusion as it is:
   count](#names-of-licence-files), such as a `LICENSE.pdf`, but in a wheel that
   lists it;
 - a `CITATION.cff` or `codemeta.json`, which is no licence file;
+- a licence file outside the project directory, the archive, the installed package's
+  `.dist-info` or the model's folder: a link that leads out, or a path such as
+  `license = {file = "../LICENSE"}`. It is not read, one `WARNING:` says so (not for
+  such a path in an sdist), and a licence stated elsewhere is declared and concluded as
+  if the file were not there. In an sdist, a link out of its `name-version/` directory
+  that leads to no file of the archive is outside too, as is one out of a wheel;
 - a licence that a library caller concludes (`license_concluded=`): it stands, for
   the warning tells what Pitloom itself concludes.
 
@@ -213,11 +228,13 @@ For a dependency the rule holds where its licence files are read: when its heade
 name no SPDX licence, or with
 [`--read-dependency-license-files`](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency).
 A licence its PyPI record states is then declared and not concluded. Its lines are
-as for any other file of a dependency.
+as for any other file of a dependency. Of an installed package whose metadata names an
+SPDX licence, in `loom env` too, the files are not read without that option, so changed
+terms in them are not seen.
 
 For an AI model, in a folder or on the Hugging Face Hub, it holds too, and for its
 model card as well: one that the Hub does not send (HTTP 500), or that is over its cap,
-a dead link or one out of the folder, a Git LFS pointer, in UTF-16 or of malformed
+a dead link or (the card only) one out of the folder, a Git LFS pointer, in UTF-16 or of malformed
 frontmatter (a local card: with `--enrich`). The card has its `WARNING:`, and one `INFO:` tells what follows:
 
 ```text
@@ -265,13 +282,13 @@ A word added, left out or changed counts. These do not:
   `library`, `package`, `project`, `server` or `toolkit`). In a part that may be left
   out (the `how to apply` after the terms of Apache-2.0 or a GNU licence), only a word
   of limit, use or purpose that is added counts (`for non-commercial use only`,
-  another licence's text). Not counted there are `no`, `must` and `except`, which
-  harmless sentences have; words that say which versions may be used (`version 3
-  only`, `GPLv2 only`; but `you may not use any later version` counts); the line of a
-  GNU notice that says what the program does (`a tool for use in web servers`, but not
-  `for academic use only`); and the licence's own notice given once more. In an HTML
-  file, where the place of a word is not known, neither of the last two is told apart,
-  and such words count; a sentence of its own there is not found;
+  another licence's text), in an HTML file too. Not counted there are `no`, `must`,
+  `except`, `price`, `shall` and `unless`, which harmless sentences have; words that
+  say which versions may be used (`version 3 only`, `GPLv2 only`; but `you may not use
+  any later version` counts); the line of a GNU notice that says what the program does
+  (`a tool for use in web servers`, but not with a plain phrase of limit: `for academic
+  use only`, `no resale`, `free for personal use`); and the licence's own notice given
+  once more;
 - the address of the Free Software Foundation, old or new, a link, whatever it
   says (with a scheme, `www.` or a path; not `commercial.acme.example` alone), and
   years added; in a part that may be left out, an e-mail address too.
@@ -287,6 +304,12 @@ A word added, left out or changed counts. These do not:
   found, nor is `Academic Use` with capitals in a holder's name, a limit in or before
   the name of such a product (`for use in the evaluation server`, `for use in the
   home or a school project`), nor a number left out;
+- a term with no word of limit, use or purpose, where a name or a part that may be left
+  out stands (`Companies excluded.`, `Not licensed in Europe.`, `No modifications.`,
+  `Evaluation version.`, `You must send Acme your changes.`), or such a word in the line that says what the
+  program does, in other phrases (`Foo, academic users pay`);
+- a term in a `how to apply` with many words added to it: some 750 in that of
+  Apache-2.0, 2,500 in that of GPL-3.0;
 - a term taken away or in other words in a part that may be left out (`makes
   representations` for `makes no representations` in HPND, `you can only redistribute
   it` or `you cannot redistribute it` in a GNU `how to apply`);
@@ -298,8 +321,8 @@ A word added, left out or changed counts. These do not:
 If the terms are changed, the licence is another one. The author states it with a
 [`LicenseRef-` id](https://spdx.github.io/spdx-spec/v3.0.1/annexes/spdx-license-expressions/)
 of their own (`LicenseRef-Acme`) in `project.license`, and in an
-`SPDX-License-Identifier:` line in the file, which decides alone: without it the
-file may still be read as `MIT`.
+`SPDX-License-Identifier:` line at the top of the file, which decides alone: without it
+the file may still be read as `MIT`.
 
 The text of `license = {file = "..."}` or `license = {text = "..."}`, or of a
 `License` header, is still declared when it is a near miss: as a custom licence
@@ -314,18 +337,23 @@ WARNING: FILE=pyproject.toml: license: closest to MIT, whose whole text was not 
 A near miss may also have the licence's own terms:
 
 - a word misspelt, `any` for `those` in Apache-2.0, or `program` for `software` in MIT;
-- a holder's name where the licence's text has no place for one (another's for the
-  Python Software Foundation's in `PSF-2.0`) or, with an older LicenseID, at its very
-  end (`BSD-2-Clause-Views`), or one that holds a word of limit (`Only Connect Ltd`,
-  `No Starch Press`) or, in small letters or in capitals, of use, purpose or time
-  (`browser-use`, `BROWSER USE`, `Acme for use in NetBSD`);
+- a holder's name where the licence's text has no place for one, or one that holds a
+  word of limit (`Only Connect Ltd`, `No Starch Press`) or, in small letters or in
+  capitals, of use, purpose or time (`browser-use`, `BROWSER USE`, `Acme for use in
+  NetBSD`);
 - a comment sign that is a word (`dnl`) before each line;
+- a word of limit, use or purpose in a harmless sentence of a `how to apply`
+  (`Includes code of Bar, used with permission.` in the notice of a GNU licence);
+- in an HTML file, or one with a closing tag of HTML (`<h1>Foo</h1>`), a holder's name
+  with a word of limit, use or purpose (`Acme Commercial Software Ltd`, `Browser Use`);
+- a text of another edition: Unicode-DFS-2016 whose `See Terms of Use` lost its link,
+  bzip2's with the paragraph on patents that bzip2 gives with it;
 - a licence of under 40 words (`Fair`) with any other line, such as a copyright line.
 
 Or the file holds another version, another licence too, or a list of notices. Pitloom
 does not judge whether the words change a term. When none is changed, an
-`SPDX-License-Identifier:` line with the licence's id makes it read as that
-licence.
+`SPDX-License-Identifier:` line with the licence's id at the top of the file makes it
+read as that licence.
 
 ## A file of several licences
 

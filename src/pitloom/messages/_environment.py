@@ -58,6 +58,15 @@ SHAPE_LINE: Final = Line(
     template=f"{_PIPDEPTREE} output is not its --json list: %(why)s",
 )
 
+#: ``pipdeptree``, or the described interpreter asked where its packages are,
+#: ran past the time limit and was killed. ``FILE=`` is the Python asked.
+TIMED_OUT_LINE: Final = Line(
+    level="ERROR",
+    template="FILE=%(file)s: no answer within %(duration)s, the "
+    "environment-listing limit; no environment described",
+    since="0.26.1",
+)
+
 #: Why a JSON output is not the flat list (:data:`SHAPE_LINE`'s ``why``):
 #: a closed table, one per check.
 NOT_A_LIST: Final = "expected a JSON list"
@@ -90,6 +99,7 @@ ENVIRONMENT_UNREADABLE: Final = Message(
         NOT_JSON_LINE,
         NOT_PARSED_LINE,
         SHAPE_LINE,
+        TIMED_OUT_LINE,
         *GONE_LINES.values(),
     ),
     summary="'loom env' (the library: generate_env_sbom) could not read the "
@@ -98,9 +108,9 @@ ENVIRONMENT_UNREADABLE: Final = Message(
     "shows its last line of output), could not be started, or printed what "
     "is not its flat --json "
     "list (a pipdeptree too old or too new, or a wrapper printing other "
-    "text). Or the directory VIRTUAL_ENV, else CONDA_PREFIX, names cannot "
-    "be used: it is not there (an environment deleted while active), is not "
-    "a directory, or cannot be looked at.",
+    "text); or it did not answer in time. Or the directory VIRTUAL_ENV, else "
+    "CONDA_PREFIX, names cannot be used: it is not there (an environment "
+    "deleted while active), is not a directory, or cannot be looked at.",
     did="Wrote no SBOM: the command exits 1; the library raises RuntimeError "
     "carrying the code. No other environment is described in place of one that "
     "cannot be used.",
@@ -109,7 +119,8 @@ ENVIRONMENT_UNREADABLE: Final = Message(
     advice="Tell the user what the line says. Where pipdeptree is not "
     "installed where Pitloom runs, they install it there (pip install "
     "pipdeptree) and run again. Where the environment cannot be used, they "
-    "activate the right one, or none (deactivate), and run again. Do not "
+    "activate the right one, or none (deactivate), and run again. Past the "
+    "time limit, they check that Python and its disk. Do not "
     "install or make anything for them; ask first, and with nobody to ask, "
     "report it only.",
     since="0.25.0",

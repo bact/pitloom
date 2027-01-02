@@ -16,7 +16,7 @@ import logging
 
 import pytest
 
-from pitloom.core.canonical_json import MAX_SAFE_INTEGER
+from pitloom.core.rfc8785_text import MAX_SAFE_INTEGER
 from pitloom.extract.dataset.values import (
     MAX_VERSION_DIGITS,
     is_stated_count,

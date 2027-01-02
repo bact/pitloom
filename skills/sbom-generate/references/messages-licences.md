@@ -86,7 +86,7 @@ values pages.
   WARNING: FILE=<file>: no known licence's text; none read from it, and none concluded beside <expression> [license-ambiguous/custom-text]
   ```
 
-- **Since**: 0.26.0; line 4: 0.26.2
+- **Since**: 0.26.0; line 4: 0.26.1
 
 ### `license-ambiguous/family`
 
@@ -134,12 +134,12 @@ values pages.
   the licence named, but not its text, with the words when the line names some,
   and that none is concluded. They compare the file with that licence's text:
   more words may differ. If no term differs, the author can add an
-  SPDX-License-Identifier: line with its id to the file, which decides alone. If
-  a change is not meant, they restore the original; if it is, the licence is
-  another one, stated with a LicenseRef- id in project.license and in such a
-  line. A text of the metadata is replaced by the id there. Do not judge whether
-  the words change a term, and do not choose a licence for them. For an INFO
-  there is nothing to do.
+  SPDX-License-Identifier: line with its id at the top of the file, which
+  decides alone. If a change is not meant, they restore the original; if it is,
+  the licence is another one, stated with a LicenseRef- id in project.license
+  and in such a line. A text of the metadata is replaced by the id there. Do not
+  judge whether the words change a term, and do not choose a licence for them.
+  For an INFO there is nothing to do.
 - **Lines**:
 
   ```text

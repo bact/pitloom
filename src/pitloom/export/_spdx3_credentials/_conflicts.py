@@ -32,6 +32,7 @@ from pitloom.core.canonical_json import canonical_json, json_int
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import (
+    TOKEN_RE,
     find_url_credentials,
     holds_url_credentials,
     masked_given_path,
@@ -130,6 +131,32 @@ def masked_record_value(text: str, field_name: str) -> str:
     return _secret_masked(text, pieces, prose=prose)
 
 
+#: The most characters of a line that is no credential where it stands alone.
+_SHORT_LINE: Final = 5
+
+
+def _line_masks(lines: list[str], shown: list[str]) -> Iterator[tuple[str, str]]:
+    """Each of *lines* that is not in *shown*, the same lines masked, and its
+    mask. Where a mask took a line break with it: for the first the line that
+    stands in its place, for each later one ``***``. One that may be a name or a
+    version has none: too short (:data:`_SHORT_LINE`), or after a whole token."""
+    if len(lines) == len(shown):
+        yield from (pair for pair in zip(lines, shown, strict=True) if len({*pair}) > 1)
+        return
+    before, after = frozenset(lines), frozenset(shown)
+    mask = next((line for line in shown if line not in before), "***")
+    rest = False  # of a token that is whole before the line
+    for line in lines:
+        text = line.strip()
+        taken = text != "" and line not in after
+        if taken:
+            if len(text) > _SHORT_LINE and not rest:
+                yield line, mask
+            mask = "***"
+        ends = {found.end() for found in TOKEN_RE.finditer(text)}
+        rest = len(text) in ends or (rest and (taken or not text))
+
+
 @dataclass
 class Records:
     """What the conflict records of one graph held a credential in."""
@@ -163,9 +190,8 @@ class Records:
             if _SPACE_RE.search(raw.strip()):
                 return  # each of its credentials is a piece
         self.masks[raw] = masked
-        for line, mask in zip(raw.split("\n"), masked.split("\n"), strict=False):
-            if line != mask:
-                self.lines[line.strip()] = mask.strip()
+        for line, mask in _line_masks(raw.split("\n"), masked.split("\n")):
+            self.lines[line.strip()] = mask.strip()
 
     def __bool__(self) -> bool:
         """Whether a record held a credential."""

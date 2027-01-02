@@ -24,11 +24,14 @@ import os
 import re
 from collections.abc import Iterable
 from importlib.metadata import Distribution, PackagePath
+from pathlib import Path
 from typing import Any, Final, NamedTuple
 
 from pitloom.core._models_wheel_types import is_dist_info_path
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.path_probe import stat_if_present
+from pitloom.core.path_confine import NotRegularFileError, open_regular_file
+from pitloom.core.path_probe import is_special_file, stat_if_present
+from pitloom.core.wheel_dist_info import HeaderBlockOverCap, read_header_block
 from pitloom.messages.text import (
     warn_identity_replaced,
     warn_metadata_no_headers,
@@ -37,6 +40,7 @@ from pitloom.messages.text import (
 
 __all__ = [
     "IDENTITY",
+    "OLD_FILE_LISTS",
     "REPLACEMENT",
     "CoreMetadataText",
     "decode_core_metadata",
@@ -169,20 +173,81 @@ def say_core_metadata(
         warn_identity_replaced(log, read.unstated, file=file, package=package)
 
 
+#: The lists of files :mod:`importlib.metadata` reads for one without a
+#: ``RECORD``, in its order: of an ``.egg-info``.
+OLD_FILE_LISTS: Final = ("installed-files.txt", "SOURCES.txt")
+
+
+#: The ``read_text`` of a distribution in a folder, by where it is defined:
+#: Python's, and that of the backport, whose finder is asked first once any package
+#: has imported it.
+_FOLDER_READERS: Final = tuple(
+    (module, "PathDistribution.read_text")
+    for module in ("importlib.metadata", "importlib_metadata")
+)
+
+
+def _folder(dist: Distribution) -> Path | None:
+    """The metadata folder of *dist* (its file, for an old ``.egg-info``), or
+    ``None`` for one in an archive or of a finder of its own."""
+    folder: object = getattr(dist, "_path", None)  # no public name (3.10 to 3.14)
+    return folder if isinstance(folder, Path) else None
+
+
+def _refuse_special(dist: Distribution, name: str) -> None:
+    """Refuse the file *name* of *dist* that is not one to read.
+
+    Raises:
+        pitloom.core.path_confine.NotRegularFileError: It is a FIFO, a socket
+            or a device, whose read may never end.
+    """
+    folder = _folder(dist)
+    if folder is not None and is_special_file(folder / name):
+        raise NotRegularFileError
+
+
 def _text(dist: Distribution, name: str) -> str | None:
     """The text of the file *name* of *dist*, ``""`` for none, ``None`` for what
-    a finder that is not Python's gives as text and is none."""
+    a finder that is not Python's gives as text and is none; as
+    :func:`_refuse_special` does for one whose read may never end."""
+    _refuse_special(dist, name)
     text: object = dist.read_text(name) or ""
     return text if isinstance(text, str) else None
 
 
+def _header_bytes(path: Path) -> bytes:
+    """The headers of the metadata file *path*, the description after them
+    left unread, with the line ends :meth:`Distribution.read_text` gives.
+
+    Raises:
+        OSError: It is not there, no regular file, or cannot be read.
+        pitloom.core.wheel_dist_info.HeaderBlockOverCap: They are over the cap.
+    """
+    with open_regular_file(path) as stream:
+        block = read_header_block(stream)
+    return block.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+
+
 def _raw(dist: Distribution, name: str) -> str | bytes | None:
-    """The file *name* of *dist*, as bytes when it did not decode; ``""`` when
-    it is not there or cannot be opened, ``None`` when it is not read for
+    """The headers in the file *name* of *dist*, as bytes, or the text of one in
+    an archive or of a finder of its own (bytes when it did not decode); ``""``
+    when it is not there or cannot be opened, ``None`` when it is not read for
     another reason: a member of a ZIP archive on ``sys.path`` that is damaged,
-    or an error of its finder, which may be any package's own."""
+    or an error of its finder, which may be any package's own.
+
+    Raises:
+        pitloom.core.wheel_dist_info.HeaderBlockOverCap: As
+            :func:`_header_bytes`.
+    """
+    reader = getattr(type(dist), "read_text", None)
+    where = (getattr(reader, one, None) for one in ("__module__", "__qualname__"))
+    folder = _folder(dist) if tuple(where) in _FOLDER_READERS else None
     try:
+        if folder is not None:
+            return _header_bytes(folder / name) or ""
         return _text(dist, name)
+    except HeaderBlockOverCap:
+        raise
     except OSError:  # what read_text() lets through: a looped link, an I/O error
         return ""
     except UnicodeDecodeError as exc:
@@ -202,9 +267,13 @@ def _first_raw(dist: Distribution) -> str | bytes | None:
 def distribution_metadata_text(dist: Distribution) -> CoreMetadataText:
     """The Core Metadata of the installed *dist*, as
     :func:`decode_core_metadata` gives it: its raw ``METADATA``, else
-    ``PKG-INFO``, else an old single-file ``.egg-info``; no text for none. One
-    that is not read (:func:`_raw`) has no header that can be read."""
-    raw = _first_raw(dist)
+    ``PKG-INFO``, else an old single-file ``.egg-info``; no text for none, or
+    for one whose headers are over the cap. One that is not read (:func:`_raw`)
+    has no header that can be read."""
+    try:
+        raw = _first_raw(dist)
+    except HeaderBlockOverCap:
+        return CoreMetadataText("")
     if raw is None:
         return CoreMetadataText("", no_headers=True)
     if isinstance(raw, bytes):
@@ -215,8 +284,11 @@ def distribution_metadata_text(dist: Distribution) -> CoreMetadataText:
 def distribution_name(dist: Distribution) -> str | None:
     """The ``Name`` that :func:`distribution_metadata_text` of *dist* states,
     ``""`` for none that can be read, from its headers alone; ``None`` when
-    there is no metadata at all."""
-    raw = _first_raw(dist)
+    there is no metadata at all. Of headers over the cap, those before it."""
+    try:
+        raw = _first_raw(dist)
+    except HeaderBlockOverCap as over:
+        raw = over.read
     if raw == "":
         return None
     if raw is None:
@@ -308,9 +380,12 @@ def _on_system(place: str | os.PathLike[str]) -> bool:
 def _files_by_row(dist: Distribution, record: str) -> tuple[list[PackagePath], bool]:
     """:func:`installed_files`, each row of the ``RECORD`` text on its own."""
     rows, partial = _rows(record)
-    found = []
+    found: list[PackagePath] = []
     unread = []
     for row in filter(None, rows):
+        doubtful = len(row) > _COLUMNS or REPLACEMENT in row[0] or "\n" in row[0]
+        if found and not doubtful and ".dist-info" not in row[0]:
+            continue  # its place on the disk would tell nothing more
         path = PackagePath(row[0])
         path.dist = dist
         if _is_there(dist, path):
@@ -325,7 +400,9 @@ def _files_by_row(dist: Distribution, record: str) -> tuple[list[PackagePath], b
 
 
 def installed_files(dist: Distribution) -> tuple[list[PackagePath], bool]:
-    """The files *dist* lists that are there, and whether its ``RECORD`` could
+    """The files *dist* lists that are there: of a ``RECORD``, those under a
+    ``.dist-info``, and of the others one at least when any is, since each is
+    looked for on the disk and a package may list many. And whether it could
     not be read, or not in full, so that one under its ``.dist-info`` may be
     missing. One the system refuses to open is as none: ``[]``, and not said
     here (:func:`~pitloom.extract.env_left_out.refused_record`).
@@ -344,6 +421,8 @@ def installed_files(dist: Distribution) -> tuple[list[PackagePath], bool]:
         # It lists its own .dist-info: one in UTF-16 decodes, with NULs.
         return found, partial or (not _names_dist_info(found) and "\0" in record)
     try:
+        for name in OLD_FILE_LISTS:  # dist.files would wait for one
+            _refuse_special(dist, name)
         return list(dist.files or ()), False
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:

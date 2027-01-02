@@ -47,6 +47,7 @@ from pitloom.extract.card_licence import CARD_LICENSE_POINTER, card_licences
 from pitloom.extract.remote._hub_api import repo_page_url
 from pitloom.extract.remote._hub_claims import HubRepo, card_claim
 from pitloom.extract.remote._hub_files import FileKind, HubFiles
+from pitloom.extract.remote._hub_outcomes import over_limit
 from pitloom.messages import names_text
 from pitloom.messages.files import NO_LICENCE, Cap, warn_over_cap
 
@@ -56,12 +57,14 @@ __all__ = ["HubLicence", "card_licence", "licence_file_names", "read_licence_fil
 
 #: Seconds for the licence files of one model together, and for one of them.
 _SECONDS: Final = 120
-_FILE_SECONDS: Final = 30.0
+_FILE_SECONDS: Final = 30
 _TIME_CAP: Final = Cap(_SECONDS, "second", "license-download")
 _LICENCE_FILE: Final = FileKind(
     LICENSE_FILE_CAP,
     f"license file not read, {NO_LICENCE}",
     source_kind=cm.KIND_PACKAGE_FILE,
+    deadline=_FILE_SECONDS,
+    over_time=over_limit(Cap(_FILE_SECONDS, "second", "Hub-license-file")),
 )
 
 
@@ -129,7 +132,9 @@ def _downloaded(
         if refused is not None:
             unread[name] = refused
             continue
-        kind = replace(_LICENCE_FILE, deadline=min(_FILE_SECONDS, left))
+        kind = _LICENCE_FILE
+        if left < _FILE_SECONDS:
+            kind = replace(kind, deadline=left, over_time=over_cap(_TIME_CAP))
         path = hub.read(repo_id, name, revision=revision, kind=kind)
         if path is None:
             continue

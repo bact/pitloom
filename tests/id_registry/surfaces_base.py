@@ -196,8 +196,7 @@ def _stub_pipdeptree(mp: pytest.MonkeyPatch) -> None:
         }
     ]
     mp.setattr(
-        subprocess,
-        "run",
+        "pitloom.extract.env.run_timed",
         lambda *_a, **_k: subprocess.CompletedProcess(
             args=["pipdeptree"], returncode=0, stdout=json.dumps(tree), stderr=""
         ),

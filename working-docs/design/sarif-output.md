@@ -1,12 +1,14 @@
 ---
 Created: 2026-09-02
-Last-Modified: 2026-11-26
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
 ---
 
 # SARIF output
+
+Status: not built.
 
 See also: [roadmap.md](roadmap.md) (After 0.24.0) and [roadmap-backlog.md](roadmap-backlog.md) (Backlog: "SARIF output"),
 [message-catalogue-and-skills.md](message-catalogue-and-skills.md) (`--report`).

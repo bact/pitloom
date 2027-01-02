@@ -107,8 +107,7 @@ def test_a_link_out_is_said_to_leave_the_model(
     with caplog.at_level(logging.WARNING), clone:
         assert not _labels(folder)
     assert [r.getMessage() for r in caplog.records] == [
-        "FILE=LICENSE: a link out of the model's directory; not read, "
-        "so Pitloom concludes no licence"
+        "FILE=LICENSE: a link out of the model's directory; not read"
     ]
 
 

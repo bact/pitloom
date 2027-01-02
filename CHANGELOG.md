@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2026-12-31
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -18,9 +18,79 @@ and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Full release notes: <https://github.com/bact/pitloom/releases>
-- Commit history: <https://github.com/bact/pitloom/compare/v0.26.0...HEAD>
+- Commit history: <https://github.com/bact/pitloom/compare/v0.26.1...HEAD>
 
 ## [Unreleased]
+
+### Changed
+
+- A `pyproject.toml`, `setup.cfg` or `setup.py` over 1 MiB is not read (`[over-cap]`): an
+  error where the metadata comes from it, else a `WARNING:`, as now for a `setup.cfg`
+  over its white-space cap. So for an SBOM fragment over 50 MiB and a `PKG-INFO` or
+  `METADATA` over 16 MiB in a project's folder; an embedded SBOM over 256 MiB is not
+  read: an error ([#1074], [#1080], [#1082], [#1083])
+- A word of limit added in an optional part of a licence's text (the `how to apply`), or
+  another licence's text there, leaves none concluded ([#1077])
+- `loom project` starts up to 0.6 s sooner: the process that lists the files imports
+  only what it needs ([#1079])
+- A large packaged file is read in pieces, not held whole: 124 MB of memory for one
+  of 400 MB, before 505 MB ([#1081])
+- SBOMs are written sooner: 3 to 11 % less CPU time for the large projects, environments
+  and merges measured ([#1086])
+- An SBOM, a fragment or an ID registry of more than 20 million JSON values is not
+  read, and no such SBOM is embedded (`[over-cap]`) ([#1096])
+- `loom merge` of inputs in which many files take the id of a later input: 5 s for
+  4,000 files in each of three, before 96 s ([#1105])
+- The model-usage scan reads a path template of a script once, not at each use: a
+  script that uses a long one 10,000 times takes 0.5 s, before 13 s ([#1106])
+- `loom env` looks for fewer installed files on the disk: 3.2 s for 165 packages,
+  before 3.7 s ([#1107])
+- A project of thousands of dependencies is described sooner: 7.8 s for 5,000, before
+  13.1 s ([#1110])
+- A licence file of unknown words, or one word, that may be further terms leaves a
+  project, wheel or dependency none concluded ([#000])
+- A licence file with the Commons Clause, beside the whole text of a licence or not, is
+  read as no listed licence, and none is concluded ([#000])
+- An AI model beside a file that names its licence or points to its text, and restricts
+  nothing, keeps its conclusion ([#000])
+- A value with more than a licence's name (`MIT non-commercial`), or several lines that
+  may be further terms, is its own licence, and none is concluded ([#000])
+- The values `PSFL` and `GPL, v. 3 or later` are read ([#000])
+- One line counts the dependencies that state a licence and have none concluded, and
+  those in conflict; `-v` names each ([#000])
+
+### Fixed
+
+- Validation of several files or wheels in one run: a finding no longer describes
+  an unnamed element, such as a `CreationInfo`, of another one ([#1073])
+- `loom id generate -o` and `id import -o` no longer advise adding `id-registry` to a
+  configuration that could not be read: a `WARNING:` says so ([#1080], [#1082],
+  [#1084])
+- Lines about a credential in the SBOM, the ID registry or an address: one check for
+  access tokens in place of three; the line of a parameter that may be a credential
+  and that of a conflict record ask it too ([#1085], [#1098])
+- A merged `ai_informationAboutApplication` of `NaN` stays as it is, with no
+  false warning about invisible characters ([#1087])
+- A masked text of several lines in a conflict record: a line no longer takes the
+  place of another ([#1088])
+- Library: threads that generate the SBOM of one project, environment, wheel or
+  model at the same time no longer get shifted or duplicate ids ([#1090])
+- Library: generating SBOMs of several projects in threads no longer fails now
+  and then with `KeyError` or `RuntimeError` on their lock files ([#1090])
+- `loom.run()`: threads that add datasets to one run no longer make it fail with
+  `Duplicate spdxId` ([#1090])
+- `loom id generate` and `id import` with `--project-dir` and `-o` read
+  `url-credentials` from the `pyproject.toml` of a project with no name ([#1092])
+- A Hugging Face Hub file that does not arrive in time has a source outcome in the
+  SBOM, which names the limit ([#1102])
+- Lines that name an element, an ID registry key or an id show it by one shared rule,
+  the line of `loom id import` about a name held by several included ([#1103])
+- Library: `embed_wheel_sbom()` and `embed_sbom_in_wheel()` no longer keep the last
+  SBOM in memory: 112 MiB after one of 30 MiB, before 316 MiB ([#1111])
+- The metadata of an installed package is read up to the end of its headers, not
+  its description; headers over the cap are said ([#1112])
+
+## [0.26.1] - 2027-01-01
 
 ### Added
 
@@ -32,8 +102,6 @@ and this project adheres to
   of each such field ([#1030])
 - An `other` in a model card's `license` list is declared by the card's
   `license_name` and `license_link`, on the Hub and with `--enrich` ([#1035])
-- One line counts the dependencies that state a licence and have none concluded, and
-  those in conflict; `-v` names each ([#000])
 
 ### Changed
 
@@ -59,8 +127,9 @@ and this project adheres to
   `unknown` as before ([#1036])
 - A file that is no sdist, given as a project, is `[input-not-found]`, no longer
   `[project-not-found]`, on the command line and in the library ([#1036])
-- A wheel's own licence files are read for its licence, as a project's are: one of
-  another licence than `METADATA` states leaves none concluded ([#1042])
+- A wheel's own licence files are read for its licence, as a project's are: one
+  beside a `METADATA` that states none can give it; one of another licence than it
+  states leaves none concluded ([#1042])
 - A licence file with the text or notice of every licence the metadata states, and
   those of bundled code, no longer stops the conclusion, in a project folder too ([#1042])
 - The GPL-3.0 text beside that of LGPL-3.0 no longer stops the conclusion of a
@@ -69,9 +138,10 @@ and this project adheres to
   lines; a changed text after an offer of licences is a near miss ([#1043])
 - A notice, a tie or several texts in `license.text` or a `License` header have one
   line; a file's own text has its file's line, no `license-expression-*` warning ([#1043])
-- A local model has a concluded licence when its file and the licence files of its
-  folder agree, or one alone states it; two that differ leave none ([#1046])
-- `--license-variant` applies to a local model too ([#1046])
+- A model folder, given by name, has a concluded licence when its model file and its
+  licence files agree, or one alone states it; two that differ leave none ([#1046])
+- `--license-variant` applies to a local model too; `generate_model_sbom()` has the
+  parameters `license_variant` and `licence_folder` ([#1046])
 - A merge drops the licence Pitloom concluded for a model when another document
   declares one that differs, or concludes none, with a warning ([#1046])
 - A Hugging Face Hub model's card is compared with the licence files of its
@@ -86,14 +156,35 @@ and this project adheres to
   30 s each; those left are named (`[over-cap]`) ([#1053])
 - A licence file is read up to 1 MiB, before 256 KiB; a text of over 400,000 characters
   or 50,000 words is matched with no licence, and none is concluded ([#1053])
-- A word of limit added in an optional part of a licence's text (the `how to apply`), or
-  another licence's text there, leaves none concluded ([#000])
-- A licence file of unknown words, or one word, that may be further terms leaves a
-  project, wheel or dependency none concluded; 0.26.1 concluded its licence ([#000])
-- An AI model beside a file that names its licence or points to its text, and restricts
-  nothing, keeps its conclusion ([#000])
-- A value with more than the licence's name (`MIT non-commercial`) beside that licence is
-  declared, and none is concluded; `PSFL`, `GPL, v. 3 or later` are read ([#000])
+- An access token is looked for in every string of an SBOM, a name, a description
+  or a licence text too, and warned of; `refuse` refuses it ([#1054])
+- The line on a credential in a file's name shows the name, masked; file names past
+  the first 10 are counted in one line ([#1054])
+- Archive members past the first 10 with one problem are counted in one line
+  ([#1054])
+- A wheel or an sdist with members, a size or names, or a tar with headers, far
+  beyond any real one's is refused (`[over-cap]`) ([#1054], [#1055])
+- A tar sdist that breaks off, or has a damaged header, gets a warning that files
+  may be missing (`[sdist-unreadable/no-end]`) ([#1055])
+- A licence file outside the project, its archive or the model's folder (`../LICENSE`,
+  a link out) is not read and has no effect on the licence, with a warning ([#1058])
+- LicenseID 0.11.3 is required (`licenseid>=0.11.3,<0.12`): run `licenseid
+  update --source packaged` after the upgrade, or no `LICENSE` file is matched
+  ([#1064])
+- The PSF-2.0 text with another holder's name (older matplotlib) is read as PSF-2.0
+  ([#1064])
+- A tag of a bundled part, deep in a long licence file, is not taken for the file's
+  licence ([#1064])
+- A licence file with only a copyright line and "Licensed under the Apache License,
+  Version 2.0 or the MIT license" is read as that choice ([#1064])
+- A licence file that names a licence "with Commons Clause", without its text, is not
+  read as that licence ([#1064])
+- The default SBOM file name has the project name as its wheel does: `My-Project` 1.0
+  gives `my_project-1.0.spdx3.json` ([#1065])
+- Under the old spelling of that name, a new embed removes only an SBOM it would
+  replace; another tool's stays, with a warning, and `verify-wheel` asks which one
+  to check ([#1065])
+- The agent skills need Pitloom 0.26.1 or later ([#1067])
 
 ### Fixed
 
@@ -170,8 +261,8 @@ and this project adheres to
   every file under `auto`: types come from extensions, with a warning ([#1045])
 - `--content-type-detector magika` without a working `magika` also stops
   `loom wheel` and `loom env` before they type an authors file ([#1045])
-- A licence text with a limit for a holder's name (`academic use`, `not for resale`) is
-  a near miss, also at the very end of the text ([#1048])
+- A licence text with a limit in place of a holder's name (`academic use`, `not for
+  resale`) is a near miss, also at the very end of the text ([#1048])
 - "Or later" is no longer lost where the metadata names a GNU licence in full (`GNU
   General Public License, version 3 or later`) beside its text; in words that are not
   read, no licence is concluded, not that version only ([#1050])
@@ -186,6 +277,46 @@ and this project adheres to
   its PURL and registry key, and in a unification annotation ([#1051])
 - PT2 tags nested too deeply are kept as text, and the rest of the model is read
   ([#1051])
+- A tar sdist whose headers do not fit its content, or give every file one path or
+  size, is refused (`[sdist-unreadable]`) ([#1054])
+- A named pipe as the `METADATA`, `RECORD` or `SOURCES.txt` of an installed package no
+  longer blocks the run; it is said as one that cannot be opened ([#1055])
+- A bzip2 or LZMA member of a wheel, `.zip` sdist or model file is read a piece at a time
+  within the caps, on every Python ([#1055])
+- Listing a project's files, matching its `license-files` or a Hatch version
+  `pattern` ends after 120 seconds a run: an `over-cap` `WARNING:`, no result
+  ([#1056])
+- A listing that the system ended (no memory) gives no fallback list ([#1056])
+- With `--allow-build`, a listed file that the build removes as its listing ends
+  gets a `file-unreadable` `WARNING:`, and the package no hash ([#1056])
+- A Poetry dependency whose `python` or `platform` has many alternatives keeps
+  its marker unsimplified, with an `over-cap` `WARNING:` ([#1056])
+- A `setup.cfg` value is not read, nor is the file list, past 65,536 characters
+  put in by its `%(name)s` references, with `over-cap` lines ([#1056])
+- An `INFO:` line, once per project, says when reading a project finds no file
+  for its list ([#1056])
+- With `--allow-build -o -`, what the project's code prints while its files are
+  listed or its PDM version is read goes to stderr, not before the SBOM ([#1056])
+- `SIGTERM` during the fetch or reading of a Git URL removes the checkout
+  ([#1056])
+- GitHub Action: annotations keep a line with a carriage return whole ([#1056])
+- `embed-wheel --project-dir` warns of no Poetry dependency of the project: the
+  SBOM has those of the wheel ([#1056])
+- GitHub Action: pip's install output and the Python check's reason are written
+  to the log as they are ([#1057])
+- GitHub Action: long annotations are written faster ([#1057])
+- Git and Mercurial asked about a local repository stop after 120 seconds, with a
+  warning; no version or file list is taken from elsewhere ([#1057])
+- `loom env` writes no SBOM when listing the environment takes over 120 seconds
+  ([#1057])
+- A remote source's time and output limits hold in more cases ([#1057])
+- A `setup.cfg` with very long runs of white space is not parsed, with a line
+  naming the cap; where it gives the metadata, the run fails ([#1057])
+- A Poetry constraint with over 1,024 `!=` terms is left out, with a warning; the
+  dependency is kept ([#1057])
+- An embed refuses a wheel whose `RECORD` is not CSV Python reads
+  (`[wheel-unreadable]`) or is over 64 MiB (`[over-cap]`), and leaves it as it was
+  ([#1063])
 
 ## [0.26.0] - 2026-12-30
 
@@ -1114,8 +1245,42 @@ and this project adheres to
 [#1050]: https://github.com/bact/pitloom/pull/1050
 [#1051]: https://github.com/bact/pitloom/pull/1051
 [#1052]: https://github.com/bact/pitloom/pull/1052
-[#1053]: https://github.com/bact/pitloom/pull/1053
+[#1064]: https://github.com/bact/pitloom/pull/1064
+[#1065]: https://github.com/bact/pitloom/pull/1065
+[#1079]: https://github.com/bact/pitloom/pull/1079
 [#000]: https://github.com/bact/pitloom/pull/000
+[#1077]: https://github.com/bact/pitloom/pull/1077
+[#1084]: https://github.com/bact/pitloom/pull/1084
+[#1085]: https://github.com/bact/pitloom/pull/1085
+[#1074]: https://github.com/bact/pitloom/pull/1074
+[#1073]: https://github.com/bact/pitloom/pull/1073
+[#1081]: https://github.com/bact/pitloom/pull/1081
+[#1080]: https://github.com/bact/pitloom/pull/1080
+[#1082]: https://github.com/bact/pitloom/pull/1082
+[#1083]: https://github.com/bact/pitloom/pull/1083
+[#1086]: https://github.com/bact/pitloom/pull/1086
+[#1087]: https://github.com/bact/pitloom/pull/1087
+[#1088]: https://github.com/bact/pitloom/pull/1088
+[#1098]: https://github.com/bact/pitloom/pull/1098
+[#1090]: https://github.com/bact/pitloom/pull/1090
+[#1092]: https://github.com/bact/pitloom/pull/1092
+[#1096]: https://github.com/bact/pitloom/pull/1096
+[#1102]: https://github.com/bact/pitloom/pull/1102
+[#1103]: https://github.com/bact/pitloom/pull/1103
+[#1105]: https://github.com/bact/pitloom/pull/1105
+[#1106]: https://github.com/bact/pitloom/pull/1106
+[#1107]: https://github.com/bact/pitloom/pull/1107
+[#1110]: https://github.com/bact/pitloom/pull/1110
+[#1111]: https://github.com/bact/pitloom/pull/1111
+[#1112]: https://github.com/bact/pitloom/pull/1112
+[#1067]: https://github.com/bact/pitloom/pull/1067
+[#1058]: https://github.com/bact/pitloom/pull/1058
+[#1063]: https://github.com/bact/pitloom/pull/1063
+[#1053]: https://github.com/bact/pitloom/pull/1053
+[#1054]: https://github.com/bact/pitloom/pull/1054
+[#1055]: https://github.com/bact/pitloom/pull/1055
+[#1056]: https://github.com/bact/pitloom/pull/1056
+[#1057]: https://github.com/bact/pitloom/pull/1057
 [#1015]: https://github.com/bact/pitloom/pull/1015
 [#1014]: https://github.com/bact/pitloom/pull/1014
 [#1029]: https://github.com/bact/pitloom/pull/1029
@@ -2514,7 +2679,8 @@ Released from `maint-0.21`, on 0.21.1; no other change of 0.22.0 is in it.
 
 ---
 
-[Unreleased]: https://github.com/bact/pitloom/compare/v0.26.0...HEAD
+[Unreleased]: https://github.com/bact/pitloom/compare/v0.26.1...HEAD
+[0.26.1]: https://github.com/bact/pitloom/compare/v0.26.0...v0.26.1
 [0.26.0]: https://github.com/bact/pitloom/compare/v0.25.2...v0.26.0
 [0.25.2]: https://github.com/bact/pitloom/compare/v0.25.1...v0.25.2
 [0.25.1]: https://github.com/bact/pitloom/compare/v0.25.0...v0.25.1

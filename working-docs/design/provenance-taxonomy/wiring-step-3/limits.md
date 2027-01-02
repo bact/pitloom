@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-08
-Last-Modified: 2026-12-09
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -19,7 +19,7 @@ Keys in this page written before 2026-12-09 are in their plural form;
 the naming ruling ([../wiring-step-5/questions.md](../wiring-step-5/questions.md#names-are-singular))
 makes them singular at each output change.
 
-A plan, not built. The list was made from the code
+The plan of a step since built, in 0.26.0. The list was made from the code
 (`raise ModelOverCap`, `raise ModelLimitExceeded`, `warn_over_cap` and
 `Cap(` in `extract/ai_model/` and `formats/`, read at each line) and
 checked against the user page `docs/ai-model-scan-limits-caps.md`:

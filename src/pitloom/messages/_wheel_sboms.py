@@ -284,8 +284,8 @@ NOT_COMPARABLE_LINE: Final = Line(
 SAME_NAME_LINE: Final = Line(
     level="WARNING",
     template=f"{_MEMBER}: an SBOM of the same name in another format or "
-    "letter case; kept beside the new one",
-    since="0.26.0",
+    "spelling; kept beside the new one",
+    since="0.26.1",
 )
 REPLACED_LINE: Final = Line(
     level="WARNING",
@@ -315,7 +315,7 @@ WHEEL_SBOM_CONFLICT_HELD: Final = Message(
     "another release) was shipped on purpose. One whose name or version cannot "
     "be compared stays too. Or it found an SBOM of the new one's name under "
     "the extension of another format (.spdx3.json, .cdx.json, .spdx.json), or "
-    "in another letter case. Or a file has the new SBOM's own name, and does "
+    "in another spelling. Or a file has the new SBOM's own name, and does "
     "not say Pitloom made it: it names no creator or tool Pitloom (one Pitloom "
     "made with another --creator-name and --no-creation-tool included), or "
     "cannot be read as SPDX 3 JSON-LD.",
@@ -379,7 +379,8 @@ SBOM_NAME_CONFLICT: Final = Message(
     code="sbom-name-conflict",
     condition="conflict",
     lines=(NAME_CLASH_LINE,),
-    summary="The build hook's SBOM file name is also, ignoring letter case, "
+    summary="The build hook's SBOM file name is also, ignoring letter case (and, "
+    "for the default name, the separators -, _ and .), "
     "the name of an SBOM Hatchling already places under .dist-info/sboms/ "
     "(an sbom-files entry, often a 'loom project' output of the same "
     "default name): one would overwrite the other, on a case-insensitive "

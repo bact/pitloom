@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-25
-Last-Modified: 2026-12-26
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -18,7 +18,7 @@ What `loom merge` and a build with fragments do with elements of one id.
 ## Open
 
 - [ ] **A merge that drops a model's concluded licence can leave no conflict
-  record (S-M).** For 0.26.1. The SBOM of a model folder concludes `MIT` by its
+  record (S-M).** For 0.26.2. The SBOM of a model folder concludes `MIT` by its
   `LICENSE`, the fragment of `loom enrich` declares the card's `Apache-2.0`:
   merged, both are declared and none concluded, with the `WARNING:`
   `license-conflict/fragment`, but no `conflict/1` record. Where the model file
@@ -77,3 +77,12 @@ What `loom merge` and a build with fragments do with elements of one id.
   determine type for object". Name the shape, as `_shape_fault`
   (`assemble/spdx3/_fragments_read.py`) does one level up.
   *Found 2026-12-28, review.*
+
+## Fixed
+
+- [x] **A merged `ai_informationAboutApplication` of `NaN` was quoted, with a
+  false `[text-unsafe]` line (S, 0.26.2).** Fixed by #1087:
+  `escape_display_controls_in_json` compared the decoded value with its escaped
+  form, and a NaN is not equal to itself. The text now stays as the fragment
+  gives it.
+  *Found 2026-12-30, review of the display-escape shortcut.*

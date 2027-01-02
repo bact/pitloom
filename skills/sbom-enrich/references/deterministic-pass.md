@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-29
-Last-Modified: 2026-12-30
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -48,7 +48,9 @@ are left out: `WARNING: ... [card-malformed]`. Each
 frontmatter `license` the model file does not state has its licence element and
 `hasDeclaredLicense` in the fragment. Where the file states another licence, both
 are declared after the merge, with a conflict record of `license` (`WARNING: ...
-[license-conflict/license-file]`): tell the user, and conclude neither. Read the fragment's `@graph` to see what it filled. A
+[license-conflict/license-file]`): tell the user, and conclude neither. The
+merge then drops the licence Pitloom had concluded for the model (`WARNING: ...
+[license-conflict/fragment]`): expected, report it. Read the fragment's `@graph` to see what it filled. A
 card whose frontmatter does not parse fills nothing: `WARNING: FILE=<path>:
 model card frontmatter is not valid YAML; <failure> [card-malformed]`, or
 `... not parsed; <failure>` over a parser limit (nesting, integer digits)

@@ -132,7 +132,9 @@ class LicenseStatement:
     *resolution*: LicenseID's reading that made the expression of a read
     value, with its operands (``None`` for a match, for ``NONE`` and when
     no licence is declared). *words*: what comparing the text with the
-    licence's, word by word, gave (``None`` when they were not compared)."""
+    licence's, word by word, gave (``None`` when they were not compared).
+    *is_file_text*: whether a value is the text of a file, by the project's metadata: a
+    ``license.file`` table's, or that of a file of the package."""
 
     label: str
     method: Method
@@ -150,6 +152,7 @@ class LicenseStatement:
     texts: tuple[str, ...] | None = None
     resolution: DeclaredResolution | None = None
     words: WordCheck | None = None
+    is_file_text: bool = False
 
     @property
     def open_ids(self) -> tuple[str, ...]:

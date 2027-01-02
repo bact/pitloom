@@ -43,7 +43,6 @@ from pitloom.extract._license_outcomes import Unread, not_opened
 from pitloom.messages import emit
 from pitloom.messages.files import (
     FILE_UNREADABLE_OUTSIDE_MODEL,
-    OUTSIDE_MODEL_LICENSE_LINE,
     OUTSIDE_MODEL_LINE,
     warn_file_unreadable,
 )
@@ -81,13 +80,13 @@ def say_unread(
     in its one ``WARNING:`` (``file-unreadable``, or
     ``file-unreadable/outside-model`` for a link out of a model's folder), once
     per *key*, its path; *licence_open*: with what it does to the licence of the
-    package or model."""
+    package or model, which is nothing where the file is outside."""
     if isinstance(failure, LeftFolderError):
         emit(
             log,
             FILE_UNREADABLE_OUTSIDE_MODEL,
             logging.WARNING,
-            line=OUTSIDE_MODEL_LICENSE_LINE if licence_open else OUTSIDE_MODEL_LINE,
+            line=OUTSIDE_MODEL_LINE,
             once=f"outside-model:{key}",
             file=shown,
         )
@@ -140,10 +139,12 @@ class _Link(NamedTuple):
 
 
 class ArchiveLinks(NamedTuple):
-    """The links of an archive by member name, and its directory members."""
+    """The links of an archive by member name, and its directory members; *top*, of
+    an sdist, is its project directory."""
 
     links: Mapping[str, _Link]
     directories: Collection[str]
+    top: str = ""
 
     def follow(self, name: str, files: Collection[str]) -> str | None:
         """The one of *files*, the archive's, that the link *name* leads to, by
@@ -153,7 +154,7 @@ class ArchiveLinks(NamedTuple):
         Raises:
             OSError: It leads to neither (an
                 :class:`~pitloom.core.path_confine.UnreadLinkError`), or out of
-                the archive (an
+                the archive, or to no member out of *top* (an
                 :class:`~pitloom.core.path_confine.OutsideRootError`).
         """
         done: list[str] = []
@@ -192,6 +193,8 @@ class ArchiveLinks(NamedTuple):
         held = chain(files, self.links)
         if end in self.directories or any(one.startswith(within) for one in held):
             return None
+        if self.top and not end.startswith(f"{self.top}/"):
+            raise OutsideRootError
         raise DanglingLinkError
 
 

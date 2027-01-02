@@ -27,6 +27,7 @@ from pitloom.extract.project.setuptools_py import (
     read_setup_py_options,
 )
 from tests._claim_entries import CALL_KEYWORD, claim_entry
+from tests._unreadable_path import unreadable
 
 from ..conftest import assert_declared_empty_authors_no_copyright_text
 
@@ -367,12 +368,8 @@ def test_read_setup_py_options_unreadable_file(
         raise error
 
     # Patched on this module's own names, not for every thread.
-    # pylint: disable-next=too-few-public-methods
-    class _Path(type(tmp_path)):  # type: ignore[misc]
-        read_bytes = fail
-
     if isinstance(error, OSError):
-        project_dir: Path = _Path(tmp_path)
+        project_dir = unreadable(tmp_path, "setup.py", error)
     else:
         project_dir = tmp_path
         monkeypatch.setattr(setuptools_py, "parse_source", fail)

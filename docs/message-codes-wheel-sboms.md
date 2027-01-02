@@ -21,10 +21,10 @@ values pages.
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`datetime-not-recordable`](#datetime-not-recordable) | WARNING, INFO | The creation time of an embedded SBOM (--creation-datetime, else SOURCE_DATE_EPOCH; with --sbom only the latter) is before 1980 (INFO; SOURCE_DATE_EPOCH=0 is the usual case) or after 2107 (WARNING), which a ZIP archive cannot record as a member's date. | 0.25.0 |
-| [`sbom-name-conflict`](#sbom-name-conflict) | ERROR | The build hook's SBOM file name is also, ignoring letter case, the name of an SBOM Hatchling already places under .dist-info/sboms/ (an sbom-files entry, often a 'loom project' output of the same default name): one would overwrite the other, on a case-insensitive file system too. | 0.25.0 |
+| [`sbom-name-conflict`](#sbom-name-conflict) | ERROR | The build hook's SBOM file name is also, ignoring letter case (and, for the default name, the separators -, _ and .), the name of an SBOM Hatchling already places under .dist-info/sboms/ (an sbom-files entry, often a 'loom project' output of the same default name): one would overwrite the other, on a case-insensitive file system too. | 0.25.0 |
 | [`wheel-sbom-ambiguous`](#wheel-sbom-ambiguous) | ERROR | A wheel holds several SBOMs under its own .dist-info/sboms/ (PEP 770 allows any number) and the command was not told which one to check. | 0.25.0 |
 | [`wheel-sbom-conflict`](#wheel-sbom-conflict) | ERROR, WARNING | An SBOM embedded in a wheel, or given to embed (embed-wheel --sbom), names a subject whose name or version differs from the wheel's own METADATA, compared as the ecosystem compares them (PEP 503 names, PEP 440 versions): an SBOM of another package or release. One line per part that differs. Or (embed-wheel --sbom) it states another SHA-256 or SHA-512 for files the wheel holds under the same name: an SBOM of other source, or of another build. Or (embed-wheel --sbom) it states the SHA-256 of the wheel itself, as loom wheel writes for a file or a PyPI URL: the embed changes the wheel, so the hash is no longer the file's. | 0.25.0 |
-| [`wheel-sbom-conflict/held`](#wheel-sbom-conflictheld) | WARNING, INFO | An embed found another SBOM already under the wheel's .dist-info/sboms/. A Pitloom SBOM of type build or analyzed for the wheel's own name and version is the one the new embed supersedes (a version that is no PEP 440 version must be the same text; a name or version neither states is the same); any other of another file name (a design or source SBOM, or one of another release) was shipped on purpose. One whose name or version cannot be compared stays too. Or it found an SBOM of the new one's name under the extension of another format (.spdx3.json, .cdx.json, .spdx.json), or in another letter case. Or a file has the new SBOM's own name, and does not say Pitloom made it: it names no creator or tool Pitloom (one Pitloom made with another --creator-name and --no-creation-tool included), or cannot be read as SPDX 3 JSON-LD. | 0.25.0 |
+| [`wheel-sbom-conflict/held`](#wheel-sbom-conflictheld) | WARNING, INFO | An embed found another SBOM already under the wheel's .dist-info/sboms/. A Pitloom SBOM of type build or analyzed for the wheel's own name and version is the one the new embed supersedes (a version that is no PEP 440 version must be the same text; a name or version neither states is the same); any other of another file name (a design or source SBOM, or one of another release) was shipped on purpose. One whose name or version cannot be compared stays too. Or it found an SBOM of the new one's name under the extension of another format (.spdx3.json, .cdx.json, .spdx.json), or in another spelling. Or a file has the new SBOM's own name, and does not say Pitloom made it: it names no creator or tool Pitloom (one Pitloom made with another --creator-name and --no-creation-tool included), or cannot be read as SPDX 3 JSON-LD. | 0.25.0 |
 | [`wheel-sbom-missing`](#wheel-sbom-missing) | ERROR | A wheel to verify or validate has no SBOM under its own .dist-info/sboms/ (PEP 770), or none of the file name given as --sbom-filename. Only a direct child of sboms/ is an embedded SBOM. | 0.25.0 |
 | [`wheel-sbom-unusable`](#wheel-sbom-unusable) | WARNING | A check of an embedded SBOM, or of one given to embed, could not be made: it is not SPDX 3 JSON-LD (it is CycloneDX or SPDX 2, say), so its extension, name and version are not checked and no validator runs; or its subject's name and version cannot be compared with the wheel's METADATA (PEP 503 names, PEP 440 versions): a side states none, the wheel's Name is UNKNOWN (the placeholder legacy setuptools writes for a project with no name, never taken as a name), a version is not a PEP 440 version, or the SBOM has no SpdxDocument whose rootElement leads (through a software_Sbom) to a software_Package or ai_AIPackage. Only the first rootElement is followed. | 0.25.0 |
 | [`wheel-sbom-wrong-format`](#wheel-sbom-wrong-format) | WARNING | An SBOM embedded in a wheel is in a format Pitloom recognises (SPDX 3 JSON-LD) but its file name does not end in that format's recommended extension (.spdx3.json), which tools that look for an SBOM by name go by. | 0.25.0 |
@@ -55,10 +55,11 @@ values pages.
 
 - **Level**: ERROR. As an ERROR (the Hatchling build hook only), the build fails
   and writes no wheel; no command stops on it.
-- **Means**: The build hook's SBOM file name is also, ignoring letter case, the
-  name of an SBOM Hatchling already places under .dist-info/sboms/ (an
-  sbom-files entry, often a 'loom project' output of the same default name): one
-  would overwrite the other, on a case-insensitive file system too.
+- **Means**: The build hook's SBOM file name is also, ignoring letter case (and,
+  for the default name, the separators -, _ and .), the name of an SBOM
+  Hatchling already places under .dist-info/sboms/ (an sbom-files entry, often a
+  'loom project' output of the same default name): one would overwrite the
+  other, on a case-insensitive file system too.
 - **SBOM effect**: not-written: no SBOM is written for the input.
 - **Pitloom did**: Wrote nothing: the build hook fails the build.
 - **Tell the user**: the two SBOM names collide, as the line says. They set
@@ -139,7 +140,7 @@ values pages.
   another release) was shipped on purpose. One whose name or version cannot be
   compared stays too. Or it found an SBOM of the new one's name under the
   extension of another format (.spdx3.json, .cdx.json, .spdx.json), or in
-  another letter case. Or a file has the new SBOM's own name, and does not say
+  another spelling. Or a file has the new SBOM's own name, and does not say
   Pitloom made it: it names no creator or tool Pitloom (one Pitloom made with
   another --creator-name and --no-creation-tool included), or cannot be read as
   SPDX 3 JSON-LD.
@@ -160,12 +161,12 @@ values pages.
   ```text
   WARNING: ARCHIVE='<archive>' ENTRY='<member>': a Pitloom SBOM, not a build or analyzed one of this wheel's name and version; kept [wheel-sbom-conflict/held]
   WARNING: ARCHIVE='<archive>' ENTRY='<member>': a Pitloom SBOM whose name or version cannot be compared with this wheel's; kept [wheel-sbom-conflict/held]
-  WARNING: ARCHIVE='<archive>' ENTRY='<member>': an SBOM of the same name in another format or letter case; kept beside the new one [wheel-sbom-conflict/held]
+  WARNING: ARCHIVE='<archive>' ENTRY='<member>': an SBOM of the same name in another format or spelling; kept beside the new one [wheel-sbom-conflict/held]
   WARNING: ARCHIVE='<archive>' ENTRY='<member>': a file that does not say Pitloom made it; replaced by the new SBOM of the same name [wheel-sbom-conflict/held]
   INFO: ARCHIVE='<archive>' ENTRY='<member>': an earlier Pitloom SBOM of this wheel; removed [wheel-sbom-conflict/held]
   ```
 
-- **Since**: 0.25.0; lines 2-4: 0.26.0
+- **Since**: 0.25.0; lines 2, 4: 0.26.0; line 3: 0.26.1
 
 ### `wheel-sbom-missing`
 

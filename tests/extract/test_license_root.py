@@ -238,7 +238,7 @@ _NOTICE = (
     b"Copyright 2020 A Person\n\n"
     b'Licensed under the Apache License, Version 2.0 (the "License");\n'
     b"you may not use this file except in compliance with the License.\n"
-    b"Parts of this work were written by others, under other terms.\n"
+    b"Parts of this work were written by others, long ago, for it.\n"
 )
 
 

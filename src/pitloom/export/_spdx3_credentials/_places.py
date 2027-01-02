@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any, Final, NamedTuple
 
 from pitloom.core.model_keys import ENRICHED_DATASET_PREFIX
 from pitloom.core.unkept_params import unescaped_masked
+from pitloom.core.unshown import UNSHOWN, shows_token
 from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import masked_given_path, normalised
 from pitloom.export._spdx3_credentials._fields import KeyPath, is_value_key
@@ -85,8 +86,9 @@ class Pointers:
         #: By the id of a place, held so that no other takes it.
         self._texts: dict[int, tuple[At, str]] = {}
 
-    def text(self, place: At) -> str:
-        """The pointer of *place*, its start when it is long."""
+    def text(self, place: At | None) -> str:
+        """The pointer of *place*, its start when it is long; ``""`` for
+        ``None``, the top."""
         steps: list[At] = []
         at: At | None = place
         while at is not None and id(at) not in self._texts:
@@ -109,6 +111,8 @@ def _masked_key(key: str) -> str:
     shown = next((masked for read, masked in pairs if masked != read), name)
     # What only escapes hide is masked here, before ``/`` is written ``~1``.
     shown = unescaped_masked(shown)
+    if shows_token(shown, name):
+        return UNSHOWN
     return key if shown == name else key[: len(key) - len(name)] + shown
 
 
@@ -165,7 +169,7 @@ class Paths:
 
     def of(self, place: At) -> KeyPath:
         """The path of the string at *place*."""
-        return self._paths[id(place.parent)][1].below(place.key, string=True)
+        return self._paths[id(place.parent)][1].below(place.key)
 
     def add(self, place: At, node: Any) -> None:
         """Keep the path of *place*, for what stands under its *node*."""

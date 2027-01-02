@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-04
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-01
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -31,6 +31,8 @@ fragments' names and content, not the directory, and `created` is
 `SOURCE_DATE_EPOCH`, else the latest `created` of the fragments, never
 the current time: the same fragments give the same bytes. The Python API is
 `pitloom.assemble.generate_merged_sbom()`.
+
+### Which elements become one
 
 Equal elements unify, here and in a project build with
 `[tool.pitloom.fragment]`: the same `spdxId` and type, the same SHA-256 and
@@ -169,8 +171,11 @@ keeps them as it keeps another tool's text, and no line says so. A licence it
 concludes counts as the fragment's own: it replaces the one Pitloom concludes
 today.
 
+### A value Pitloom generated
+
 A value Pitloom generated for the project's own AI model from its file's
-format, not read from it, is the other exception: the `description` of a
+format, not read from it, is an exception to the rule that the kept element's
+value stays: the `description` of a
 CRFsuite model built from its labels, the `domain` of a fastText model, the
 outputs a format fixes (their claim's technique is `label-summary`
 or `format-implied`). A fragment's different value for that property
@@ -204,7 +209,7 @@ with generated provenance is covered: in `loom merge` there is no base
 document, a model that `loom model` generated is an earlier fragment's, and
 the earlier file's value wins as for any other field.
 
-The `name` of the project's own AI model is the exception: fragments that
+The `name` of the project's own AI model is another exception: fragments that
 unify with it and agree on another name, as `loom.set_model(name,
 path=...)` declares, rename it. One `INFO: Merge: ELEMENT=<spdx-id>: name replaced by the one the fragments agree on; kept <kept>, dropped <dropped> [generated-value-conflict]`
 names both names, and the project's provenance record of the old name is
@@ -212,6 +217,8 @@ dropped; the `spdxId` and the registry key stay the model file's. Fragments
 giving it two names keep the project's name, with a `fragment-conflict`
 `WARNING:` (`name differs`, as above) per other name, whatever their order. `loom merge` has no project document, so there the
 earlier fragment's name is kept.
+
+### Base models of an enrichment
 
 A `loom enrich` fragment names a base model of its model by a package of its
 own; the merge joins it to the one the SBOM already links that model to, if
@@ -234,6 +241,8 @@ All fragments are loaded before the first merge, so a load warning can precede
 a merge warning.
 To make independent runs agree on ids in the first place, see [Loom ID
 registry](id-registry.md).
+
+### A relationship stated twice
 
 A relationship stated twice, here, in a project build or within one build
 (a library caller's model listing one member file under two roles, or using
@@ -281,7 +290,9 @@ Within one build (`loom project`, `loom model`, `loom env`, `loom enrich`'s
 fragment, the build hook and the library) the same lines start
 `ELEMENT=<spdx-id>:`, without `Merge:`.
 
-So a fragment amends a relationship of the base SBOM by stating it again: the
+### Amend a relationship
+
+A fragment amends a relationship of the base SBOM by stating it again: the
 same `from`, `relationshipType` and `to` (and `scope`), any id of its own, and
 the `comment` (and `Annotation`s on it) to add. Under an id of its own, an
 `other` relationship takes no added comment or `Annotation`: both stay. Restate
@@ -301,12 +312,16 @@ the later under a new id that its `Annotation`s and references follow, with the
 `both kept` line. A `scope` that one lacks is filled in, unless they conflict as
 above.
 
+### The document of a project build
+
 In a project build, fragment envelopes are dropped. The document's
 `profileConformance` gains `ai`/`dataset` as
 appropriate, and a second `software_Sbom` rooted at the merged `ai_AIPackage`
 is added, so the wheel ships one connected AI-pipeline graph: the packaged
 training script `generates` the model, which was `trainedOn` datasets that
 trace back via `descendantOf` to the raw data.
+
+### A fragment that cannot be merged
 
 A fragment that cannot be merged is left out of the SBOM with one `WARNING:`
 naming it as configured (for `loom merge`, the directory as typed joined with the
@@ -318,7 +333,8 @@ and no SBOM is written. The lines, by cause:
 - `WARNING: FILE=<file>: SBOM fragment not found; not merged [input-not-found/fragment]`:
   a configured path that does not exist.
 - `WARNING: FILE=<file>: SBOM fragment could not be read (<failure>); not merged [fragment-unreadable]`:
-  the operating system refused it (permission, a directory in its place).
+  the operating system refused it (permission), it is no regular file, or it is
+  over 50 MiB or 20 million JSON values.
 - `WARNING: FILE=<file>: SBOM fragment not parsed as JSON (<failure>); not merged [fragment-invalid]`:
   nested too deeply, or an integer of too many digits, for the JSON parser.
 - `WARNING: FILE=<file>: SBOM fragment is not valid JSON (<failure>); not merged [fragment-invalid]`
@@ -338,7 +354,9 @@ an empty fragment and counts. When no fragment states a creation time and
 `SOURCE_DATE_EPOCH` is unset (every fragment empty), it says `WARNING: Merge: no fragment states a creation time; created set to <datetime> [datetime-missing]`
 and the SBOM carries that placeholder date.
 
-Exits non-zero (with an `ERROR:` line, after a `WARNING:` naming each
+### A reference the merge cannot resolve
+
+The merge exits non-zero (with an `ERROR:` line, after a `WARNING:` naming each
 offending reference) if any element or root in the merged result
 references an id absent from the merge and not imported by the merged
 document (a fragment's own `import` is not carried over) -- most
@@ -349,6 +367,8 @@ one per reference in sorted order, then
 `ERROR: <number> reference(s) to elements not in the merged document; take the fragment out, regenerate the base SBOM, then run the enrichment again; for a wheel's own SBOM (build hook, embed-wheel --project-dir) of a project with a lock or pin file, set use-lockfile = false in [tool.pitloom] first [reference-not-found]`.
 `loom merge` has no base SBOM: its line ends
 with `add or repair the file that holds them, or take out the one that names them`.
+
+### The ids of a wheel's or a model's SBOM
 
 The SBOM of a wheel (the [build hook](hatchling-build-hook.md), `embed-wheel
 --project-dir`) reads no lock or pin file, so its ids are not those of a `loom
@@ -378,6 +398,8 @@ model), have the same ids, and a fragment of one merges onto the other. A model 
 Hub model and a file that cannot be read for its hash get their ids from name and
 version alone.
 
+### A reference to an element of the wrong type
+
 A property that must name an object of one type (`suppliedBy` an agent,
 `createdUsing` a tool) and names one of another type fails
 the merge likewise:
@@ -387,6 +409,8 @@ one per reference, then
 Every line is in [Message codes: SBOM
 fragments](message-codes-fragments.md), the lines of a merge in [Message
 codes: SBOM fragment merges](message-codes-fragment-merges.md).
+
+### Flags
 
 `merge`, `fragment`, and `id` each take only their own small flag set,
 not the [common options](cli-flags.md#useful-flags) -- e.g.

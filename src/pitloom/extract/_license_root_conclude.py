@@ -23,12 +23,16 @@ from pitloom.extract._license_gnu_names import is_variant_unread, respelled
 from pitloom.extract._license_own_words import (
     is_custom_licence_text,
     is_in_own_words,
-    tells_licence_beside,
 )
+from pitloom.extract._license_relation import statement_family
 from pitloom.extract._license_root_read import RootLicence, RootRead, leaving_open
 from pitloom.extract._license_root_variant import variant_beside
 from pitloom.extract._license_statement import LicenseStatement
-from pitloom.extract._license_value_beside import names_another_licence
+from pitloom.extract._license_value_beside import (
+    names_another_licence,
+    names_of_files,
+)
+from pitloom.extract._license_words_beside import tells_licence_beside
 
 __all__ = ["conclude_from", "is_unsettled"]
 
@@ -54,23 +58,42 @@ def _concluded_licence(
     return RootLicence(conclusion.expression, claims_entry(claims[-1]))
 
 
+def _files_read(stated: Sequence[RootRead]) -> list[str]:
+    """The paths of those of *stated* that are files read as a licence."""
+    known = [r.statement for r in stated if r.statement.expression is not None]
+    return [str(PurePosixPath(one.path)) for one in known if one.path is not None]
+
+
+def _is_told(read: RootRead, licences: Sequence[str], files: Sequence[str]) -> bool:
+    """Whether *read* is a value of the metadata that says which licence the *licences*
+    of the *files* are: the name of a family (``BSD License``), a name in use
+    (``Apache``) or words that point to one."""
+    if read.is_of_file or read.is_named_text:
+        return False
+    return statement_family(read.statement) is not None or (
+        read.is_value and tells_licence_beside(read.text, licences, files)
+    )
+
+
 def _is_open(read: RootRead, stated: Sequence[RootRead]) -> bool:
     """Whether *read*, one of *stated*, is a licence file in words of its own
     beside a licence that is read, which may be further terms
-    (:func:`~pitloom.extract._license_own_words.tells_licence_beside`); beside one
-    of another file alone (``LICENSE-APACHE``), whatever its words are: the
-    package's may be the one or the other."""
-    known = [(one, r) for r in stated if (one := r.statement.expression) is not None]
-    if not known or not is_in_own_words(read):
+    (:func:`~pitloom.extract._license_words_beside.tells_licence_beside`); beside one
+    of another file alone (``LICENSE-APACHE``), with no metadata that tells of it
+    (:func:`_is_told`), whatever its words are: the package's may be the one or the
+    other."""
+    licences = [one for r in stated if (one := r.statement.expression) is not None]
+    if not licences or not is_in_own_words(read):
         return False
-    licences = [one for one, _ in known]
-    paths = [r.statement.path for _, r in known if r.statement.path is not None]
-    if len(paths) == len(known):
+    files = _files_read(stated)
+    is_told = any(_is_told(r, licences, files) for r in stated)
+    if len(files) == len(licences) and not is_told:
         return True
     if is_custom_licence_text(licences, sum(map(is_in_own_words, stated))):
         return False
-    files = [str(PurePosixPath(path)) for path in paths]
-    return not tells_licence_beside(read.text, licences, files)
+    # a file that the metadata points to, read or not, holds its own words
+    named = [] if read.is_of_file else names_of_files(read.text)
+    return not tells_licence_beside(read.text, licences, [*files, *named])
 
 
 def _is_of_a_file_alone(stated: Sequence[RootRead], conclusion: Conclusion) -> bool:
