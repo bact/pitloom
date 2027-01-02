@@ -12,13 +12,14 @@ survives).
 
 from __future__ import annotations
 
+import functools
 from collections.abc import Iterable, Sequence
 from typing import Any, NamedTuple, cast
 
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.assemble.spdx3._fragments_props import _class_properties
 from pitloom.export._spdx3_credentials import REFERENCE_FIELDS
+from pitloom.export.spdx3_describe import property_names
 
 __all__ = [
     "ENVELOPE_TYPES",
@@ -44,6 +45,12 @@ def move_id(
         del by_id[str(element.spdxId)]
     element.spdxId = new_id
     by_id[new_id] = element
+
+
+@functools.cache
+def _reference_names(names: tuple[str, ...]) -> tuple[str, ...]:
+    """Those of *names*, the properties of a class, that refer to an element."""
+    return tuple(name for name in names if name.rstrip("_") in REFERENCE_FIELDS)
 
 
 class _Rewrite(NamedTuple):
@@ -127,9 +134,7 @@ def _to_id_refs(obj: spdx3.SHACLObject, how: _Rewrite) -> None:
     if id(obj) in how.seen:
         return
     how.seen.add(id(obj))
-    for pyname in _class_properties(obj):
-        if pyname.rstrip("_") not in REFERENCE_FIELDS:
-            continue
+    for pyname in _reference_names(property_names(obj)):
         value = getattr(obj, pyname, None)
         if isinstance(value, spdx3.ListProxy):
             _list_to_id_refs(obj, pyname, cast(list[Any], value), how)
@@ -147,12 +152,11 @@ def _reference_values(obj: spdx3.SHACLObject) -> list[tuple[str, Any]]:
     """The values that :func:`rewrite_references` rewrites in *obj*, each with
     its field: ids, elements and nested objects."""
     values: list[tuple[str, Any]] = []
-    for pyname in _class_properties(obj):
-        if pyname.rstrip("_") in REFERENCE_FIELDS:
-            value = getattr(obj, pyname, None)
-            many = isinstance(value, spdx3.ListProxy)
-            each = cast(list[Any], value) if many else [value]
-            values += [(pyname, one) for one in each]
+    for pyname in _reference_names(property_names(obj)):
+        value = getattr(obj, pyname, None)
+        many = isinstance(value, spdx3.ListProxy)
+        each = cast(list[Any], value) if many else [value]
+        values += [(pyname, one) for one in each]
     if isinstance(obj, spdx3.simplelicensing_LicenseExpression):
         entries = obj.simplelicensing_customIdToUri
         values += [("value", getattr(entry, "value", None)) for entry in entries]
