@@ -30,6 +30,7 @@ from pitloom.core import _models_wheel_build_and_read, archive_read_time
 from pitloom.core.archive_read_time import ARCHIVE_READ_SECONDS, ReadTime
 from pitloom.core.archive_zip import ArchiveZipFile
 from pitloom.core.temp_dirs import registered_temp_dir
+from pitloom.extract import _model_file_read
 from pitloom.extract.project._sdist_tar import CheckedTarFile
 from pitloom.extract.scanner_wheel import scan_wheel_for_ai_models
 from pitloom.messages import CodedValueError
@@ -127,6 +128,15 @@ def test_a_read_that_fails_is_counted(clock: _Clock) -> None:
         time.counted(fail, 1)
 
 
+def test_an_interrupt_in_the_read_over_the_limit_stays_one(clock: _Clock) -> None:
+    def interrupted(_size: int) -> bytes:
+        raise KeyboardInterrupt
+
+    clock.step = ARCHIVE_READ_SECONDS + 1
+    with pytest.raises(KeyboardInterrupt):
+        ReadTime(_WHEEL).counted(interrupted, 1)
+
+
 # A fixture per thing it watches.
 @pytest.mark.parametrize(
     ("make", "name", "command"),
@@ -184,6 +194,30 @@ def test_usage_scan_stops_at_the_refusal(
         )
     assert sources == ["demo/a.py"]
     assert "processor time" not in caplog.text
+
+
+def test_a_model_whose_read_passes_the_limit_is_not_warned_of(
+    clock: _Clock,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The archive is refused, once; its next model is not opened."""
+    models = {f"demo/{name}.safetensors": safetensors_bytes() for name in "mn"}
+    wheel = _wheel(tmp_path / _WHEEL, **models)
+    begun: list[str] = []
+
+    def slow(fmt: object) -> None:
+        begun.append(str(fmt))
+        clock.step = ARCHIVE_READ_SECONDS + 1
+
+    monkeypatch.setattr(_model_file_read, "require_library", slow)
+    with pytest.raises(WheelRefused, match="seconds of processor time"):
+        scan_wheel_for_ai_models(
+            wheel, scan_usage=False, usage_hint=lambda: False, max_bytes=_MIB
+        )
+    assert len(begun) == 1
+    assert not caplog.records
 
 
 def _members(path: Path) -> Iterator[tuple[str, int]]:

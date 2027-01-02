@@ -70,7 +70,7 @@ and this project adheres to
 - The values `PSFL` and `GPL, v. 3 or later` are read ([#1127])
 - A wheel or a `.zip` sdist whose ZIP index is over 64 MiB is refused ([#1133])
 - A wheel or an sdist is refused when reading it takes over 120 seconds of processor
-  time ([#1137])
+  time ([#1137], [#1142])
 
 ### Fixed
 
@@ -1340,6 +1340,7 @@ and this project adheres to
 [#1136]: https://github.com/bact/pitloom/pull/1136
 [#1137]: https://github.com/bact/pitloom/pull/1137
 [#1138]: https://github.com/bact/pitloom/pull/1138
+[#1142]: https://github.com/bact/pitloom/pull/1142
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
