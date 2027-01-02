@@ -36,11 +36,19 @@ _GNU_SPELLINGS: Final = (
     (re.compile(r"(?i)\b(?:gnu\s+)?fdl\b"), "GFDL"),
     (re.compile(r"(?i)\b(?:gnu\s+)?(?:lesser|library)\s+gpl"), "LGPL"),
     (re.compile(r"(?i)\b(?:gnu\s+)?affero\s+gpl"), "AGPL"),
-    (re.compile(r"(?i)\bgnu\s+(?=(?:[al]?gpl|gfdl))"), ""),
+    (re.compile(r"(?i)\bgnu(?:\s+|\s?/\s?)(?=(?:[al]?gpl|gfdl))"), ""),
     # the abbreviation beside the name: GPL (GPL) v3
     (re.compile(r"(?i)\b([al]?gpl|gfdl)\s*\(\1\)"), r"\1"),
     (re.compile(r"(?i)(?<=gpl|fdl) ?\(((?:v|version |>=|\u2265)[^()]*)\)"), r" \1"),
-    (re.compile(r"(?i)(?<=gpl|fdl)[ ,]+version (?=\d)"), " v"),
+    # and with its version: v3 (GPLv3), (GPLv3+)
+    (
+        re.compile(
+            r"(?i)\b([al]?gpl|gfdl)(?:[ ,]*v?(\d(?:\.\d)?))? ?"
+            r"\(\1[ -]?v?(?(2)\2|(\d(?:\.\d)?))(\+?)\)"
+        ),
+        r"\1 v\2\3\4",
+    ),
+    (re.compile(r"(?i)(?<=gpl|fdl)[ ,]+(?:version|v(?:er)?\.) ?(?=\d)"), " v"),
     # the ways to say "or later": (>= 3), v3 +, v3 or above, v3 or a later version
     (
         re.compile(
@@ -49,11 +57,14 @@ _GNU_SPELLINGS: Final = (
         ),
         r" v\1 or later",
     ),
-    (re.compile(r"(?i)(?<=gpl|fdl)([ ,]*v?\.? ?\d+(?:\.\d+)*) \+"), r"\1+"),
+    (
+        re.compile(r"(?i)(?<=gpl|fdl)([ ,]*v?\.? ?\d+(?:\.\d+)*)(?: \+|[ -]plus\b)"),
+        r"\1+",
+    ),
     (
         re.compile(
             r"(?i)(?<=gpl|fdl)([ ,v.\d]*)\b(?:or|and) (?:any |a )?"
-            r"(?:above|greater|higher|later|newer)\b(?: versions?\b)?"
+            r"(?:above|greater|higher|later|newer|posterior)\b(?: versions?\b)?"
         ),
         r"\1or later",
     ),
@@ -95,7 +106,7 @@ _NOT_LATER: Final = re.compile(
     r" (?:later|newer|higher)\b",
     re.IGNORECASE,
 )
-#: What says that a GNU licence is not the one: ``not GPL v3 or later``; not ``not
+#: What says that a GNU licence is not the one: ``not GPL v3``; not ``not
 #: only GPL v3 but later versions``.
 _NOT_GNU: Final = re.compile(
     r"\b(?:no|not|never|without)\b(?! (?:just|only)\b)"
@@ -143,9 +154,11 @@ def names_gnu_licence(text: str) -> bool:
 def _is_of_the_other_variant(text: str, licence: str) -> bool:
     """Whether *text* allows the later versions and *licence*, an expression, has
     one version *only*; or *text* allows none and *licence* does; or *text* denies
-    a licence with its later versions."""
+    a licence, with its later versions or before it names another."""
     text = " ".join(text.split())
-    if _NOT_GNU.search(text) and _LATER.search(text):
+    denied = _NOT_GNU.search(text)
+    # a licence named before the "not" is not the one denied: GPL v3, not LGPL
+    if denied and (_LATER.search(text) or not _GNU.search(text[: denied.start()])):
         return True
     if says_later(text):
         return "-only" in licence

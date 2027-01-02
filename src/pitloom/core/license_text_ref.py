@@ -21,6 +21,7 @@ __all__ = [
     "empty_blank_lines",
     "is_plain_text",
     "reading_key",
+    "same_words",
     "text_ref",
 ]
 
@@ -77,3 +78,10 @@ def text_ref(text: str) -> str:
     words = empty_blank_lines(text.strip().lstrip(BOM + " \t\r\n").strip())
     digest = hashlib.sha256(words.encode("utf-8")).hexdigest()
     return TEXT_REF_PREFIX + digest[:16]
+
+
+def same_words(text: str) -> str:
+    """*text* without what a header fold or a line end changes: the text of
+    a licence file as a manifest's ``file`` table or a ``License`` header
+    holds it is the file's own, one source and not two."""
+    return " ".join(text.replace("\ufeff", "").split())

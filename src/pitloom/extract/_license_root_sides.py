@@ -20,10 +20,8 @@ from pitloom.core import claim as cm
 from pitloom.core.field_conflict import agreeing_of
 from pitloom.core.invocation import caller_claim
 from pitloom.core.licence_claims import licence_claims
-from pitloom.core.license_text_ref import empty_blank_lines
 from pitloom.extract import _license_statement as typed
 from pitloom.extract._license_claims import statement_claims
-from pitloom.extract._license_classify import classify_license
 from pitloom.extract._license_declared import DeclaredLicences, is_name_of
 from pitloom.extract._license_many import Agreeing, first_of_each
 from pitloom.extract._license_relation import (
@@ -34,12 +32,13 @@ from pitloom.extract._license_relation import (
     relate,
 )
 from pitloom.extract._license_root_read import DECLARED_KEY, LICENCE_ARGUMENTS, RootRead
+from pitloom.extract._license_value_beside import is_none_of
+from pitloom.extract._license_value_names import licence_key
 
 __all__ = [
     "Beside",
     "Licences",
     "Side",
-    "licence_key",
     "names_a_term",
     "place_of",
     "side_of",
@@ -53,13 +52,6 @@ class Side:
 
     statement: typed.LicenseStatement
     claim: cm.Claim
-
-
-def licence_key(value: str) -> tuple[str, str] | None:
-    """The ``(kind, value)`` the licence *value* is one element by; ``None``
-    when it states no licence."""
-    found = classify_license(empty_blank_lines(value).strip(), warn=False)
-    return None if found is None else (found.kind, found.value)
 
 
 def standing_key(value: str) -> tuple[str, str] | None:
@@ -119,6 +111,10 @@ class Licences:
 
     def __init__(self) -> None:
         self.sides: dict[tuple[str, str], Side] = {}
+        #: The sources that agree with each: its claim's list, and that as a set.
+        self._held: dict[
+            tuple[str, str], tuple[tuple[cm.Agreeing, ...], set[cm.Agreeing]]
+        ] = {}
 
     def add(self, read: RootRead) -> None:
         """Take *read* as a licence of its own, else as a source that agrees
@@ -140,9 +136,17 @@ class Licences:
         held = self.sides[key]
         claim, own = held.claim, side_of(read).claim
         entries = agreeing_of(own)
-        if place_of(own) != place_of(claim) and not set(entries) <= set(claim.agrees):
+        if place_of(own) == place_of(claim):
+            return
+        # a set kept, not built for each source: a licence may have very many
+        listed, seen = self._held.get(key, ((), set()))
+        if listed is not claim.agrees:  # a side of its own since
+            seen = set(claim.agrees)
+        if not seen.issuperset(entries):
+            seen.update(entries)
             claim = replace(claim, agrees=(*claim.agrees, *entries))
             self.sides[key] = replace(held, claim=claim)
+        self._held[key] = claim.agrees, seen
 
     def chosen_by(self, kept: RootRead) -> tuple[set[tuple[str, str]], bool]:
         """Those of the file or record of *kept*, the statement the order of
@@ -205,4 +209,4 @@ class Beside:
             return False
         if self._nameless.are_named_by(read.statement.written or ""):
             return False
-        return not self._declared.has_not(read.statement)
+        return not is_none_of(read.statement, self._declared)

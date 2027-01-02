@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-30
-Last-Modified: 2026-12-31
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -104,6 +104,18 @@ distribution paths for every reader:
   takes 94 to 147 bytes. Every wheel and `.zip` sdist is opened by it. A
   model's ZIP has lower caps and outcomes of its own
   ([ai-model-scan-bounds.md](ai-model-scan-bounds.md)).
+- **Limit on the time of the reads** (`over-cap`, `core/archive_read_time.py`):
+  120 seconds of processor time (`time.thread_time()`) for each opening of a
+  wheel or an sdist, counted in the reads alone: not what is done with the
+  content, and not waiting for a disk or a network. So a slow drive does
+  not change the outcome, and one that does not answer is not stopped. No signal, thread or process: the time is looked at before and after
+  each piece (64 KiB of a ZIP's member, 1 MiB of a tar), by the thread that
+  reads, and a tar passes over a member piece by piece. What reads a member may
+  take the refusal for a failure of that member (a model, listed without
+  metadata), so the end of the `with` block refuses again. A command that opens
+  an archive several times has the limit for each. A wheel built by
+  `--allow-build` is dropped whole and the files found without it. A model's ZIP
+  (`archive_member.py`) is not counted here.
 - **Caps on a tar's headers** (`over-cap`, `extract/project/_sdist_tar.py`): a
   sparse member of more than 1,300 parts, 256 MiB of holes in all, 128 blocks
   or 128 KiB of headers before one member, 64 entries or 8,192 characters for

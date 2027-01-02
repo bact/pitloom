@@ -69,7 +69,6 @@ def test_the_strings_not_read_are_prose_of_a_source() -> None:
         "description",
         "simplelicensing_licenseText",
         "software_attributionText",
-        "software_copyrightText",
         "software_sourceInfo",
         "summary",
     ]

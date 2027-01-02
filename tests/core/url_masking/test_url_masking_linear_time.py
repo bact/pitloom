@@ -108,6 +108,17 @@ _ADVERSARIAL: dict[str, Callable[[int], str]] = {
     "loose-one-word": lambda n: "https:" + "a" * n,
     "split-token-heads": lambda n: "ghp_\t" * (n // 5),
     "split-token-body": lambda n: ("g\\thp_" + "a1\t" * 200) * (n // 607),
+    "purl-values": lambda n: "pkg:a/b?token=x\n" * (n // 16),
+    "purl-values-closed": lambda n: "pkg:a/b?token=x&b=c\n" * (n // 20),
+    "purl-marks": lambda n: "pkg:a/b" + "?q=1&token=x" * (n // 12) + "\n",
+    "urls-in-a-value": lambda n: "https://h/?sig=" + "https://u " * (n // 10) + "&@",
+    "userinfo-in-values": lambda n: "https://h/?sig=x https://u:S&x@d/ " * (n // 34),
+    "purl-amps": lambda n: "pkg:a/b?" + "u=https://u:a@S&x@h&" * (n // 20),
+    "purl-held": lambda n: "pkg:a/b?" + "https://u=&token=x a://u:S&" * (n // 27) + "@",
+    "purl-runs-on": lambda n: (
+        "pkg:a/b?token=x https://u:" + "S&x@h ab://u:" * (n // 13)
+    ),
+    "query-in-path-parameters": lambda n: "https://h/" + ";a=1?token=S" * (n // 12),
     "empty-value-spaces-lines": lambda n: "https://h/x" + "&token= \t\n" * (n // 10),
 }
 

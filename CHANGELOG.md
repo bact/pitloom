@@ -54,12 +54,23 @@ and this project adheres to
 - An ONNX model with very many metadata entries is read in less time ([#1118])
 - An ONNX model of over 1,000,000 messages (nodes, tensors, metadata entries) or
   10,000,000 strings (or one for each 12 bytes of it, if more) is not read, with a
-  `WARNING:` ([#1119])
+  `WARNING:` ([#1119], [#1136])
 - A Python script the model-usage scan did not read, or not in full, is a source
   outcome of the models it may use ([#1124])
 - PyPI is not asked about a dependency that the lock file and the installed copy
   describe in full: 2 requests for 100 such packages, before 100 ([#1125])
+- A licence file of unknown words, or one word, that may be further terms leaves a
+  project, wheel or dependency none concluded ([#1127])
+- A licence file with the Commons Clause, beside the whole text of a licence or not, is
+  read as no listed licence, and none is concluded ([#1127])
+- An AI model beside a file that names its licence or points to its text, and restricts
+  nothing, keeps its conclusion ([#1127])
+- A value with more than a licence's name (`MIT non-commercial`), or several lines that
+  may be further terms, is its own licence, and none is concluded ([#1127])
+- The values `PSFL` and `GPL, v. 3 or later` are read ([#1127])
 - A wheel or a `.zip` sdist whose ZIP index is over 64 MiB is refused ([#1133])
+- A wheel or an sdist is refused when reading it takes over 120 seconds of processor
+  time ([#1137])
 
 ### Fixed
 
@@ -70,7 +81,7 @@ and this project adheres to
   [#1084])
 - Lines about a credential in the SBOM, the ID registry or an address: one check for
   access tokens in place of three; the line of a parameter that may be a credential
-  and that of a conflict record ask it too ([#1085], [#1098])
+  and that of a conflict record ask it too ([#1085], [#1098], [#1115])
 - A merged `ai_informationAboutApplication` of `NaN` stays as it is, with no
   false warning about invisible characters ([#1087])
 - A masked text of several lines in a conflict record: a line no longer takes the
@@ -92,8 +103,14 @@ and this project adheres to
 - The metadata of an installed package, also in a ZIP archive, and that of a project's
   own `.egg-info` or `.dist-info` is read up to the end of its headers, not its
   description; headers over the cap are said ([#1112], [#1116])
+- A masked value of a Package URL, or one that holds another URL, is masked to its
+  end in every message ([#1115])
 - A merge keeps the line of a source outcome whole when its note holds a semicolon
   ([#1124])
+- `loom merge` that drops a model's concluded licence records the declared ones in a
+  conflict record ([#1126])
+- `--allow-build`: after `file list not read`, a line says so when the build lists the
+  files ([#1128])
 - Hatchling projects: the `[version]` table of `hatch.toml` counts. With no `path`, a
   `source` such as `env` or `vcs`, or a `pattern` that is no string there is no version,
   and a `WARNING:`: none is guessed from `__about__.py` ([#1130])
@@ -103,6 +120,8 @@ and this project adheres to
   `.tar.gz` ([#1132])
 - Python 3.10: the `installed-files.txt` of an installed package is read, as later
   versions do; the file list of such a package can change ([#1132])
+- A URL with a credential in the copyright notices of a file or a package is told of,
+  or refused with `--refuse-url-credentials`, as in any other field ([#1138])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1305,15 +1324,22 @@ and this project adheres to
 [#1111]: https://github.com/bact/pitloom/pull/1111
 [#1112]: https://github.com/bact/pitloom/pull/1112
 [#1114]: https://github.com/bact/pitloom/pull/1114
+[#1115]: https://github.com/bact/pitloom/pull/1115
 [#1116]: https://github.com/bact/pitloom/pull/1116
 [#1117]: https://github.com/bact/pitloom/pull/1117
 [#1118]: https://github.com/bact/pitloom/pull/1118
 [#1119]: https://github.com/bact/pitloom/pull/1119
 [#1124]: https://github.com/bact/pitloom/pull/1124
 [#1125]: https://github.com/bact/pitloom/pull/1125
+[#1126]: https://github.com/bact/pitloom/pull/1126
+[#1127]: https://github.com/bact/pitloom/pull/1127
+[#1128]: https://github.com/bact/pitloom/pull/1128
 [#1130]: https://github.com/bact/pitloom/pull/1130
 [#1132]: https://github.com/bact/pitloom/pull/1132
 [#1133]: https://github.com/bact/pitloom/pull/1133
+[#1136]: https://github.com/bact/pitloom/pull/1136
+[#1137]: https://github.com/bact/pitloom/pull/1137
+[#1138]: https://github.com/bact/pitloom/pull/1138
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

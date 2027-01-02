@@ -35,6 +35,7 @@ _OWN = (
 _OWN_TEXT = _OWN.decode().strip()
 _REF = text_ref(_OWN_TEXT)
 _READ = "licence file read as {}"
+_BLOCKS = "no known licence's text; none read from it, and none concluded beside MIT"
 _NONE = "licence file names no licence; none read from it"
 _CUSTOM = f"no known licence's text; declared as {_REF}, none concluded"
 _COPYRIGHTS = b"".join(
@@ -88,8 +89,8 @@ _CASES: dict[
         _text("MIT"),
         {"LICENSE": _OWN},
         ["MIT"],
-        ["MIT"],
-        {"LICENSE": _NONE},
+        [],
+        {"LICENSE": _BLOCKS},
     ),
     "own-text-beside-a-read-file": (
         _NO_TABLE,
@@ -97,8 +98,7 @@ _CASES: dict[
         ["MIT"],
         [],
         {
-            "LICENSE": "no known licence's text; none read from it, and none "
-            "concluded beside MIT",
+            "LICENSE": _BLOCKS,
             "COPYING": _READ.format("MIT"),
         },
     ),

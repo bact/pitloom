@@ -23,6 +23,7 @@ from packaging.utils import canonicalize_name
 from pitloom.core.ai_metadata import AiModelMetadata
 from pitloom.core.file_hash import sha256_digest
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.license_text_ref import same_words
 from pitloom.core.model_media_type import registered_media_type
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.project import (
@@ -36,7 +37,7 @@ from pitloom.extract._license_detect import (
     license_candidates_from_members,
     read_license_sources,
 )
-from pitloom.extract._license_root_read import is_project_file, same_words
+from pitloom.extract._license_root_read import is_project_file
 from pitloom.extract._license_unread import is_unread_name
 from pitloom.extract.authors import warn_project_authors_unread
 from pitloom.extract.project import read_project

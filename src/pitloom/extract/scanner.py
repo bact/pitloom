@@ -97,8 +97,9 @@ from pitloom.extract.scan_candidates import (
     UsageSource,
     is_scan_candidate,
 )
-from pitloom.messages import emit, say_summary
+from pitloom.messages import code_of, emit, say_summary
 from pitloom.messages.files import (
+    OVER_CAP,
     Cap,
     warn_file_unreadable,
     warn_over_cap,
@@ -336,6 +337,8 @@ def attach_usage_references(
         # pylint: disable-next=broad-exception-caught
         except Exception as e:
             reraise_internal(e)
+            if code_of(e) == OVER_CAP.code:  # the whole archive is refused
+                raise
             if not (isinstance(e, OSError) and is_missing_errno(e)):
                 warn_file_unreadable(
                     log,

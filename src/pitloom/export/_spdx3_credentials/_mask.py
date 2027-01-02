@@ -48,6 +48,7 @@ from pitloom.core.unkept_params import (
     mask_unkept,
     mask_value,
 )
+from pitloom.core.unshown import token_goes_on
 from pitloom.core.untrusted_text import unescape_display_controls
 from pitloom.core.url_masking import URL_AS_PATH_RE
 from pitloom.export._spdx3_credentials._conflicts import (
@@ -84,6 +85,9 @@ _ID_FIELDS: Final = frozenset(
 #: A URL in free text: to white space, or a character that ends one where it
 #: is quoted or stands in markup or JSON.
 _URL_RE: Final = re.compile(rf"{URL_AS_PATH_RE.pattern}[^\s\"'<>\\`]*")
+#: How far past a URL in free text an access token that starts in it is looked
+#: for: the longest kind has fewer characters.
+_GOES_ON: Final = 256
 #: A text that is one URL.
 _ONE_URL_RE: Final = re.compile(rf"{URL_AS_PATH_RE.pattern}\S*")
 
@@ -92,11 +96,13 @@ _ONE_URL_RE: Final = re.compile(rf"{URL_AS_PATH_RE.pattern}\S*")
 class Stated:
     """What :func:`mask_graph_values` left in a graph, each distinct text
     once, in graph order: the values stated *masked*, and the values and the
-    URLs of free text stated *as_written*; *records*, what the conflict
+    URLs of free text stated *as_written*, of these the ones that are a *part*
+    of a text in which an access token goes on; *records*, what the conflict
     records held."""
 
     masked: dict[str, None] = field(default_factory=dict)
     as_written: dict[str, None] = field(default_factory=dict)
+    part: set[str] = field(default_factory=set)
     records: Records = field(default_factory=Records, compare=False)
 
     def value(self, text: str) -> str:
@@ -121,6 +127,9 @@ class Stated:
         for found in _URL_RE.finditer(text) if "://" in text else ():
             if mask_unkept(found[0]) != found[0]:
                 self.as_written[found[0]] = None
+                end = found.end()
+                if token_goes_on(found[0], text[end : end + _GOES_ON]):
+                    self.part.add(found[0])
         return text
 
 
@@ -261,8 +270,10 @@ def _entry(entry: str, stated: Stated) -> str:
 
 
 def _comment(text: str, stated: Stated) -> str:
-    """The comment *text*, each provenance line Pitloom writes masked."""
+    """The comment *text*, each provenance line Pitloom writes masked; the
+    others are one text, as the check reads them."""
     lines = text.split("\n")
+    others: list[str] = []
     for at, line in enumerate(lines):
         if line.startswith(SOURCE_OUTCOME_COMMENT_PREFIX):
             start = len(SOURCE_OUTCOME_COMMENT_PREFIX)
@@ -273,7 +284,8 @@ def _comment(text: str, stated: Stated) -> str:
             masked = [_entry(entry, stated) for entry in entries]
             lines[at] = CLAIM_COMMENT_PREFIX + ENTRY_SEPARATOR.join(masked)
             continue
-        stated.passed(line)
+        others.append(line)
+    stated.passed("\n".join(others))
     return "\n".join(lines)
 
 

@@ -57,7 +57,7 @@ from pitloom.extract._license_text_match import (
     _several_licences,
     ask_detector,
 )
-from pitloom.extract._license_texts_held import checked_words
+from pitloom.extract._license_texts_held import checked_words, matches_of
 from pitloom.extract._license_thresholds import RULED_THRESHOLDS, ReadingThresholds
 from pitloom.extract._license_variant import (
     bare_id,
@@ -66,7 +66,6 @@ from pitloom.extract._license_variant import (
     variant_twins,
 )
 from pitloom.extract._license_variant_above import variant_above
-from pitloom.extract._licenseid_relay import relay_licenseid_warnings
 
 #: How a statement was read.
 Method = Literal["read", "matched"]
@@ -133,7 +132,9 @@ class LicenseStatement:
     *resolution*: LicenseID's reading that made the expression of a read
     value, with its operands (``None`` for a match, for ``NONE`` and when
     no licence is declared). *words*: what comparing the text with the
-    licence's, word by word, gave (``None`` when they were not compared)."""
+    licence's, word by word, gave (``None`` when they were not compared).
+    *is_file_text*: whether a value is the text of a file, by the project's metadata: a
+    ``license.file`` table's, or that of a file of the package."""
 
     label: str
     method: Method
@@ -151,6 +152,7 @@ class LicenseStatement:
     texts: tuple[str, ...] | None = None
     resolution: DeclaredResolution | None = None
     words: WordCheck | None = None
+    is_file_text: bool = False
 
     @property
     def open_ids(self) -> tuple[str, ...]:
@@ -363,8 +365,7 @@ def _is_near_miss(
     thresholds: ReadingThresholds,
 ) -> bool:
     """Whether *part*, the text of one licence, is a near miss when read alone."""
-    with relay_licenseid_warnings(guesses=False):
-        results = detector.detect(part)
+    results = matches_of(detector, part)
     check = _check_of(detector, part)
     return _from_results(source, results, (), (thresholds, check)).outcome == NEAR_MISS
 
@@ -384,8 +385,7 @@ def _read_text(
     first: list[Sequence[Detection]] = []
 
     def read(detector: LicenseDetector) -> LicenseStatement:
-        with relay_licenseid_warnings(guesses=False):
-            results = detector.detect(text)
+        results = matches_of(detector, text)
         first.append(results)
         several = _several_licences(detector, text, results, thresholds.gate)
         if not several and is_long_offer(results, text):
@@ -412,8 +412,7 @@ def _read_text(
             return None
         rows = first[0]
         if rest != text:
-            with relay_licenseid_warnings(guesses=False):
-                rows = detector.detect(rest)
+            rows = matches_of(detector, rest)
         return _whole_notice(detector, rest, rows, (source, thresholds))
 
     found = ask_detector(read, declared=declared)

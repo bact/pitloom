@@ -215,6 +215,13 @@ ARCHIVE_ENTRY_LINE: Final = Line(
     template=f"ARCHIVE=%(archive)s ENTRY=%(member)s: {REASON}; archive refused",
     since="0.26.2",
 )
+#: A wheel or sdist whose reading took too long: unpacking it, not waiting for it.
+ARCHIVE_TIME_LINE: Final = Line(
+    level="ERROR",
+    template="ARCHIVE=%(archive)s: reading took over %(limit)s seconds of processor "
+    "time; archive refused",
+    since="0.26.2",
+)
 #: The SBOM the build hook made, over the cap of an embedded one: the build fails.
 STAGED_SBOM_LINE: Final = Line(
     level="ERROR",
@@ -251,6 +258,7 @@ OVER_CAP: Final = Message(
         DOWNLOAD_LINE,
         ARCHIVE_LINE,
         ARCHIVE_ENTRY_LINE,
+        ARCHIVE_TIME_LINE,
         STAGED_SBOM_LINE,
         CLONE_LINE,
         GIT_OUTPUT_LINE,
