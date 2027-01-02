@@ -69,6 +69,9 @@ id. The roots and the ids dropped earlier are found the same way. CPU seconds of
 | Before | 1.9 | 2.7 | 7.5 | 24.2 | 96.0 |
 | After | 1.0 | 1.9 | 2.2 | 3.1 | 5.1 |
 
+Left: one relationship that lists every file is rewritten whole for each of them,
+8.5 s for 4,000 files in each input, before 80.5 s (review of #1105).
+
 Rejected: collecting the renames and rewriting once after the fragment. An id
 given up can be taken by another element of the same fragment, and a rename can
 follow a rename; rewritten at once, each later step reads what it read before.
