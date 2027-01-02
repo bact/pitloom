@@ -7,7 +7,8 @@
 survive the merge.
 
 See also: :mod:`pitloom.assemble.spdx3._fragments_unify` (which element
-survives).
+survives), :mod:`pitloom.assemble.spdx3._fragments_later_id` (a kept element
+given another id).
 """
 
 from __future__ import annotations
@@ -163,7 +164,7 @@ def _reference_values(obj: spdx3.SHACLObject) -> list[tuple[str, Any]]:
     return values
 
 
-def references_of(element: spdx3.Element) -> set[tuple[str, str]]:
+def references_of(element: spdx3.SHACLObject) -> set[tuple[str, str]]:
     """What *element* refers to, in the fields :func:`rewrite_references`
     rewrites, its nested objects with no id included: each field with the id
     of an element it names."""

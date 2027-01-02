@@ -39,6 +39,8 @@ and this project adheres to
   and merges measured ([#1086])
 - An SBOM, a fragment or an ID registry of more than 20 million JSON values is not
   read, and no such SBOM is embedded (`[over-cap]`) ([#1096])
+- `loom merge` of inputs in which many files take the id of a later input: 5 s for
+  4,000 files in each of three, before 96 s ([#000])
 
 ### Fixed
 
@@ -1028,6 +1030,7 @@ and this project adheres to
 - `loom`, and `python -m pitloom`, take no module or program from the current
   directory through an empty `PATH` or `PYTHONPATH` entry ([#1006])
 
+[#000]: https://github.com/bact/pitloom/pull/000
 [#1028]: https://github.com/bact/pitloom/pull/1028
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
