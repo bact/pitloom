@@ -57,7 +57,7 @@ files. 5,500 random merges, with 4,718 such moves, gave the same SBOMs and
 lines before and after. They can differ only when an object held inline has
 the id of an element: the rebuild indexed it, so the clash was then seen.
 
-**Fixed by #000:** linear. While one fragment's elements are matched, the
+**Fixed by #1105:** linear. While one fragment's elements are matched, the
 references of the document change only by a promotion. So the first one of a
 fragment rewrites every reference, as before, and notes which elements name each
 id (`_fragments_later_id.Referrers`); each later one rewrites those that name its
