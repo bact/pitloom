@@ -35,8 +35,8 @@ from pitloom.core.config import PitloomConfig, read_pitloom_config
 from pitloom.core.file_names import sbom_file_name, sbom_name_key
 from pitloom.core.inert_options import HOOK, settle_configured
 from pitloom.core.run_route import run_settings_of
+from pitloom.core.sbom_extension import SPDX3_JSONLD_EXTENSION
 from pitloom.core.temp_dirs import check_frame, remove_temp_dir
-from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
 from pitloom.id_registry import resolve_registry
 from pitloom.logging_config import configure_logging, error_frame, print_error
 from pitloom.messages import (

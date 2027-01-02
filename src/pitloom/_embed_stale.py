@@ -25,7 +25,7 @@ from pitloom.core.file_names import sbom_name_key
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.pep440 import parse_version
 from pitloom.core.placeholder_words import stated_version
-from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
+from pitloom.core.sbom_extension import SPDX3_JSONLD_EXTENSION
 from pitloom.messages.wheel_sboms import (
     KEPT_LINE,
     NOT_COMPARABLE_LINE,

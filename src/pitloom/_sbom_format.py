@@ -41,7 +41,7 @@ from pitloom.core.given_file import read_given_bytes
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.pep440 import parse_version
 from pitloom.core.placeholder_words import is_placeholder_word
-from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
+from pitloom.core.sbom_extension import SPDX3_JSONLD_EXTENSION
 from pitloom.messages import CodedValueError
 from pitloom.messages.files import SBOM_USE
 from pitloom.messages.fragments import (
