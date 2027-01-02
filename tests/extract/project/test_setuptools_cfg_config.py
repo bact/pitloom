@@ -22,6 +22,7 @@ from pitloom.core.config import FragmentConfig
 from pitloom.core.content_type_config import ContentTypeOverride
 from pitloom.core.creation import Creator
 from pitloom.extract.project.setuptools import read_setup_cfg
+from pitloom.extract.project.setuptools_cfg import setup_cfg_has_config
 from pitloom.messages import code_of
 
 
@@ -254,3 +255,30 @@ def test_read_setup_cfg_url_credentials_mode(value: str, refuse: bool) -> None:
         _, config = read_setup_cfg(Path(d))
     assert config.url_credentials == value
     assert config.credential_policy.refuse is refuse
+
+
+@pytest.mark.parametrize(
+    ("text", "has"),
+    [
+        ("[tool:pitloom]\n", True),
+        ("[tool:pitloom:creation]\n", True),
+        ("[flake8]\na = 1\n[tool:pitloom]\n", True),
+        ("  [tool:pitloom]\n", True),
+        ("[flake8]\n  [tool:pitloom]\n", True),
+        ("[flake8]\na = 1\n  [tool:pitloom]\n", False),
+        ("# [tool:pitloom]\n[flake8]\n", False),
+        ("[tool:pitloomx]\n", False),
+        ("[flake8]\na = %(b)s\n", False),
+        (None, False),
+    ],
+    ids=[
+        *("first", "below", "second", "indented", "indented-after-header"),
+        *("in-a-value", "comment", "longer-name", "percent", "no-file"),
+    ],
+)
+def test_setup_cfg_has_config_is_what_the_parser_reads(
+    tmp_path: Path, text: str | None, has: bool
+) -> None:
+    if text is not None:
+        (tmp_path / "setup.cfg").write_text(text, encoding="utf-8")
+    assert setup_cfg_has_config(tmp_path) is has

@@ -18,11 +18,10 @@ from typing import TYPE_CHECKING, Any, Final, NamedTuple
 
 from pitloom.core.model_keys import ENRICHED_DATASET_PREFIX
 from pitloom.core.unkept_params import unescaped_masked
-from pitloom.core.unshown import UNSHOWN
+from pitloom.core.unshown import UNSHOWN, shows_token
 from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import masked_given_path, normalised
 from pitloom.export._spdx3_credentials._fields import KeyPath, is_value_key
-from pitloom.export._spdx3_credentials._hit import shows_token
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator

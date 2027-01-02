@@ -52,8 +52,8 @@ from pitloom.core.creation import CreationMetadata
 from pitloom.core.discovery_limit import Run, one_run, renew_run
 from pitloom.core.file_names import is_plain_file_name, sbom_base_name, sbom_file_name
 from pitloom.core.option_names import option_name
+from pitloom.core.sbom_extension import SPDX3_JSONLD_EXTENSION
 from pitloom.core.wheel_dist_info import require_wheel_file
-from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
 from pitloom.extract.authors import AuthorSplit
 from pitloom.extract.wheel import read_wheel, wheel_identity
 from pitloom.id_registry import IdRegistry

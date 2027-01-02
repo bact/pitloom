@@ -342,11 +342,16 @@ def mask_graph_values(
     return stated
 
 
+#: The fields of each class met, with the name of each in Python.
+_NAMES: dict[type[spdx3.SHACLObject], dict[str, str]] = {}
+
+
 def _mask_object(item: spdx3.SHACLObject, stated: Stated) -> None:
     """Mask the values of the one object *item*, in place."""
-    names = {
-        compact: name for name, _, compact in item.property_keys() if name and compact
-    }
+    names = _NAMES.get(type(item))
+    if names is None:
+        names = {c: name for name, _, c in item.property_keys() if name and c}
+        _NAMES[type(item)] = names
     parent = {key: getattr(item, name) for key, name in names.items()}
     parent["type"] = type(item).__name__
     for key, name in names.items():

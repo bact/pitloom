@@ -40,7 +40,7 @@ from pitloom.core.file_names import default_sbom_basename, sbom_file_name
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.project import ProjectMetadata, is_sdist_archive
 from pitloom.core.project_file import read_project_toml
-from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
+from pitloom.core.sbom_extension import SPDX3_JSONLD_EXTENSION
 from pitloom.extract.project import (
     resolve_project_with_lockfile,
     sdist_config_source,

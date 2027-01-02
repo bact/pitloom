@@ -63,11 +63,22 @@ _CASES = {
 _UNREAD = {
     "malformed": ("pyproject.toml", "not [ valid", True),
     "over-cap": ("setup.cfg", _SETUP_CFG + "# x\n" * 100, True),
+    "setup-cfg-without-a-name": (
+        "setup.cfg",
+        "[flake8]\nmax-line-length = 88\n\n[tool:pitloom:creation]\n",
+        True,
+    ),
+    "setup-cfg-without-settings": (
+        "setup.cfg",
+        "[flake8]\nmax-line-length = 88\n",
+        False,
+    ),
     "setup-py-without-a-name": (
         "setup.py",
         "import setuptools\nsetuptools.setup()\n",
         False,
     ),
+    "setup-py-over-cap": ("setup.py", "# x\n" * 200, False),
 }
 
 
@@ -236,6 +247,4 @@ def test_settings_that_were_not_read_are_said_and_not_pointed_at(
         for r in caplog.records
         if vars(r).get("pitloom_code") == "option-no-effect"
     ]
-    # With no file that could hold them, only what --project-dir asks for is said.
-    expected = has_settings or unread == "url-credentials"
-    assert said == [f"{unread} not read"] * expected
+    assert said == [f"{unread} not read"] * has_settings

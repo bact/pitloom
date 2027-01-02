@@ -31,7 +31,13 @@ PACKAGES: Final = ("pitloom", "pitloom.extract", "pitloom.extract.project")
 def run_packages_on_first_use() -> None:
     """Have each of :data:`PACKAGES` run its ``__init__`` when it is first
     needed (:func:`run_on_first_use`): ``pitloom``, which is in place, and
-    those not imported yet."""
+    those not imported yet.
+
+    Two threads that then import modules of Pitloom that need each other can end
+    with the import system's ``_DeadlockError`` in one, which the
+    ``__init__`` would have kept apart. It is not tried again: the ``import`` is
+    a statement of theirs. Only an installed plugin of a build backend that
+    imports Pitloom in threads of its own can do it."""
     run_on_first_use(sys.modules[PACKAGES[0]])
     for name in PACKAGES[1:]:
         if name in sys.modules:

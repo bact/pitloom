@@ -20,7 +20,7 @@ from typing import Any, NamedTuple
 
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.json_encoding import encoded_as_utf8, proven_encoding
-from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
+from pitloom.core.sbom_extension import SPDX3_JSONLD_EXTENSION
 from pitloom.messages import CodedValueError
 from pitloom.messages.files import AGAIN_EMBED, SBOM_USE, sbom_not_utf8_error
 from pitloom.messages.text import JSON_MALFORMED, NOT_OBJECT_LINE, json_failure
