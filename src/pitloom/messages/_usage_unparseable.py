@@ -37,8 +37,10 @@ USAGE_UNPARSEABLE: Final = Message(
     "syntax a newer Python added (the line names this Python's version), it "
     "holds a null byte, or it nests too deeply to read.",
     did="Recorded no usage relationship from it, for any model: the file name "
-    "in its text is not a use. The model is listed as before, and the "
-    "usage-unparseable/mention line says which model each such file names.",
+    "in its text is not a use. The model is listed as before, with a source "
+    "outcome for the file (Outcome failed, Reason source-malformed, Note usage "
+    "scan), and the usage-unparseable/mention line says which model each such "
+    "file names.",
     effect="thinner",
     actor="user",
     advice="Tell the user which file could not be parsed and why, as the line "

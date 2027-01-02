@@ -153,12 +153,11 @@ def _note_unresolved_version(
 ) -> None:
     """Record in *metadata* where *data* says the version that was not read is:
     the source *later* holds, with its line, else what the backend reads."""
+    backend = detect_build_backend(pyproject_path.parent, pyproject_data=data)
+    file, setting = dynamic_version_source(pyproject_path, data, backend)
     if later:
         setting, metadata.unresolved_version_line = later[0]
-        metadata.unresolved_version = (str(pyproject_path), setting)
-        return
-    backend = detect_build_backend(pyproject_path.parent, pyproject_data=data)
-    metadata.unresolved_version = dynamic_version_source(pyproject_path, data, backend)
+    metadata.unresolved_version = (file, setting)
 
 
 # pylint: disable-next=too-many-locals

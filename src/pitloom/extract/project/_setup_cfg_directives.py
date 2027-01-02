@@ -21,6 +21,7 @@ from pathlib import Path
 
 from pitloom.core import claim as cm
 from pitloom.core.claim_entry import claims_entry
+from pitloom.core.directive_files import DIRECTIVE_FILES_BYTES
 from pitloom.core.field_origin import FieldOrigin, origin_source, stated_claim_entry
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.pep440 import parse_version
@@ -333,22 +334,37 @@ def _resolve_cfg_file_directive(raw: str, project_dir: Path, field: str) -> str 
     exist is skipped, and when none exists the list itself is returned as a
     filename hint. One that exists but cannot be read is skipped with one
     ``WARNING:`` naming it and the setup.cfg *field*
-    (:func:`read_listed_file`); ``None`` when nothing was read."""
+    (:func:`read_listed_file`); ``None`` when nothing was read. A file listed
+    again is read once; joined texts longer than
+    :data:`~pitloom.core.directive_files.DIRECTIVE_FILES_BYTES` characters are not
+    built, with one ``WARNING:``, and the files left are not read."""
     if not raw:
         return None
     m = _DIRECTIVE_RE.match(raw)
     if not (m and m.group(1) == "file"):
         return raw
     names = _listed_names(m.group(2))
+    what = f"setup.cfg {field}"
+    read: dict[str, tuple[bool, str | None]] = {}
     texts: list[str] = []
-    found = False
+    length = 0
     for name in names:
-        exists, text = read_listed_file(project_dir, name, f"setup.cfg {field}")
-        found = found or exists
-        if text is not None:
-            texts.append(text)
+        if name not in read:
+            read[name] = read_listed_file(project_dir, name, what)
+        text = read[name][1]
+        if text is None:
+            continue
+        length += len(text)
+        if length > DIRECTIVE_FILES_BYTES:
+            cap = Cap(DIRECTIVE_FILES_BYTES, "character", "file-directive-total")
+            once = once_key(project_dir / names[0], what)
+            outcome = f"skipped for {what}"
+            warn_over_cap(log, cap, names[0], outcome, once=True, key=once)
+            return None
+        texts.append(text)
     if texts:
         return "\n".join(texts)
+    found = any(exists for exists, _ in read.values())
     return None if found or not names else ", ".join(names)
 
 

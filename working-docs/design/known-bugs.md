@@ -53,9 +53,9 @@ lists its open entries first, ranked as described under
 | [Merging SBOMs](known-bugs/fragment-merges.md) | - | - | - | - | 9 | - | 9 | 1 |
 | [CLI, Action, hook and wheel](known-bugs/surfaces-hook-and-wheel.md) | - | - | - | 6 | 44 | 2 | 52 | 10 |
 | [Process, tooling and release checks](known-bugs/process-tooling-and-release-checks.md) | - | - | - | 2 | 10 | - | 12 | - |
-| [Extraction, fragments and merge, fixed](known-bugs/extraction-and-fragments-fixed.md) | - | - | - | - | - | - | - | 4 |
+| [Extraction, fragments and merge, fixed](known-bugs/extraction-and-fragments-fixed.md) | - | - | - | - | - | - | - | 5 |
 | [Lock and pin files](known-bugs/lock-files.md) | - | - | - | - | 10 | - | 10 | 1 |
-| **Total** | **-** | **2** | **7** | **49** | **278** | **3** | **339** | **49** |
+| **Total** | **-** | **2** | **7** | **49** | **278** | **3** | **339** | **50** |
 
 Open = the `- [ ]` entries plus the Leads, which are plain bullets with no box;
 Fixed = the `- [x]` entries. The P and Found columns count `- [ ]` entries only.

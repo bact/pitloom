@@ -31,7 +31,8 @@ index. Fixed entries are in
   `unintended_use` are assembled (`_ai_package.py`) but no reader or Hugging
   Face fetch fills them. Wire a source (model card sections) or drop them.
 - [ ] **ONNX loads the whole protobuf into memory (M).** `onnx.load(...,
-  load_external_data=False)` still parses every graph node. fastText's full
+  load_external_data=False)` still parses every graph node, of a file within the
+  count of entries and strings checked first (#1119). fastText's full
   load is logged above; both go with the metadata-only readers in
   [model-metadata-readers.md](../model-metadata-readers.md).
 - [ ] **Model provenance cites fields the SBOM never shows (S-M).** Found

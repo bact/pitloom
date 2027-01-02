@@ -328,15 +328,20 @@ entries are in
   restrictions.`; a `COPYING` that names the licence of test files (testresources). In
   conflict: the values `MIT License (c) Ann Example`, `3-clause (aka 'new') BSD license`,
   `MIT Public License`, `AWS Apache 2.0`, `BSD-derived (http://...)` (colander),
-  `OpenSource, BSD-style` (opentype-sanitizer). Three of 8,989 wheels.
-  *Found 2027-01-02, review.*
+  `OpenSource, BSD-style` (opentype-sanitizer). Three of 8,989 wheels. And `a personal
+  finance application` in the head of a GPL notice, `free for commercial and
+  non-commercial use` after an MIT line, CC0's waiver sentence alone, a `COPYRIGHT` that
+  ends `See AUTHORS.` beside the MIT text. *Found 2027-01-02, review.*
 - [ ] **A listed `LICENSE.docs` leaves the licence open in a wheel only (low).** It names
   CC-BY-4.0 beside an MIT `LICENSE`; a project or an sdist does not read it, for its
   suffix. *Found 2027-01-02, review.*
 - [ ] **Limits in other words than those of the list are not seen (low).** Beside `MIT`:
   `Commercial customers need a paid license`, `For commercial use, contact ...`, `trial
   version, 30 days`, `The weights are for research`. An `SPDX-License-Identifier: MIT` tag
-  decides, whatever follows it. None in 11,000 wheels. *Found 2027-01-02, review.*
+  decides, whatever follows it. None in 11,000 wheels. Nor is `Not for commercial use.`
+  in a short file that is not UTF-8 or holds a control character (Ctrl-Z), nor with a
+  zero-width space in a word, in full-width letters or hyphenated over a line end.
+  *Found 2027-01-02, review.*
 - [ ] **"Or later" said of something else leaves a GNU licence open (low).** `GNU GPL v3
   for the newer files` beside the text: none concluded. *Found 2026-12-31.*
 - [ ] **A model's licence name with a word for "licence" or "see" in another script

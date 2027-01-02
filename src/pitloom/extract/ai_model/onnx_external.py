@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from pitloom.core.internal_error import reraise_internal
+from pitloom.extract.ai_model._onnx_bounds import load_onnx
 
 __all__ = ["external_data_files"]
 
@@ -54,13 +55,13 @@ def external_data_files(model_path: Path) -> list[str] | None:
     """The ``location`` of each file that the ONNX model at *model_path* states
     external data in, sorted: as stated, so perhaps no path in the model's
     folder; ``""`` for data with no location. ``None`` when that is not known:
-    the model does not parse or the ``onnx`` package does not import, as its
-    reader says."""
+    the model does not parse or is over a bound, or the ``onnx`` package does
+    not import, as its reader says."""
     try:
         # pylint: disable-next=import-outside-toplevel
         import onnx
 
-        model = onnx.load(str(model_path), load_external_data=False)
+        model = load_onnx(onnx, model_path)
     except Exception as exc:  # pylint: disable=broad-exception-caught
         reraise_internal(exc)
         return None

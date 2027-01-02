@@ -26,6 +26,7 @@ from typing import IO
 from pitloom.core.ai_metadata import AiModelFormat, model_file_suffixes
 from pitloom.core.file_hash import HexDigests
 from pitloom.core.lfs_pointer import LfsPointer
+from pitloom.core.source_path import SourceNames
 from pitloom.extract.ai_model.unread_formats import could_be_unread_model
 from pitloom.messages import Message, emit
 from pitloom.messages.models import READER_UNSAFE, READER_UNSAFE_TWINS
@@ -220,11 +221,25 @@ class UsageSource:
         physical_path: Stable path (never a temporary one), printed as
             ``FILE=`` in warnings.
         open: Returns a context manager yielding a binary stream. May raise.
+        names: How a source outcome names the file (``None``: by its
+            physical path); asked only for one that is not read in full.
+        container: What holds the file, as a source outcome names it: a
+            wheel, a fetched repository.
+        container_note: What the outcome's ``Note`` says of *container*.
     """
 
     distribution_path: str
     physical_path: str
     open: Callable[[], AbstractContextManager[IO[bytes]]]
+    names: Callable[[], SourceNames] | None = None
+    container: str | None = None
+    container_note: str | None = None
+
+    def source_names(self) -> SourceNames:
+        """The names of the file in a source outcome."""
+        if self.names is None:
+            return SourceNames(self.physical_path)
+        return self.names()
 
 
 def is_scan_candidate(candidate: ModelCandidate) -> bool:
