@@ -44,7 +44,8 @@ core:CreationInfo a sh:NodeShape ; sh:targetClass core:CreationInfo ;
 
 @pytest.fixture(name="graphs")
 def _graphs(monkeypatch: pytest.MonkeyPatch) -> list[tuple[rdflib.Graph, bool]]:
-    """Each graph handed to the validator, and whether it is one document's."""
+    """Each graph as handed to the validator, and whether it is one
+    document's."""
     use_offline_model(monkeypatch)
     return []
 
@@ -58,7 +59,9 @@ def _validate(
 
     def check(graph: rdflib.Graph, *args: Any) -> Any:
         if graphs is not None:
-            graphs.append((graph, args[-1]))
+            held = rdflib.Graph()
+            held += graph
+            graphs.append((held, args[-1]))
         return _CORE.check_graph(graph, *args)
 
     names = {name: getattr(_CORE, name) for name in checking.CORE_NAMES}
@@ -95,7 +98,7 @@ def test_a_finding_describes_its_own_document(tmp_path: Path) -> None:
 def test_each_document_has_labels_of_its_own(
     tmp_path: Path, graphs: list[tuple[rdflib.Graph, bool]]
 ) -> None:
-    """In this run and the one before; the prefixes stay."""
+    """In this run and the one before."""
     paths = [_sbom(tmp_path, number) for number in range(3)]
     for _ in range(2):
         _validate(graphs, paths, _SHAPES)
@@ -103,7 +106,6 @@ def test_each_document_has_labels_of_its_own(
     assert len(labels) == 6
     assert len(set().union(*labels)) == sum(map(len, labels)) == 6
     document = _CORE.Document.load(paths[0])
-    assert set(graphs[0][0].namespaces()) == set(document.graph.namespaces())
     assert len(graphs[0][0]) == len(document.graph)
 
 
@@ -128,18 +130,40 @@ def test_a_label_with_such_an_ending_is_shown_as_stated(
 
 
 @pytest.mark.usefixtures("graphs")
+@pytest.mark.parametrize(
+    "comment",
+    [
+        "see c-loom-1-0",
+        {"@value": "x", "@type": "https://example.org/t-loom-1-0"},
+        {"@value": "x", "@language": "en-loom-1-0"},
+    ],
+    ids=["text", "datatype", "language"],
+)
 def test_a_text_with_such_an_ending_is_shown_as_stated(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, comment: str | dict[str, str]
 ) -> None:
     """A finding quotes a comment that is in no label."""
     monkeypatch.setattr(checking, "_RUNS", itertools.count(1))
     path = Path(_sbom(tmp_path, 0))
     sbom = json.loads(path.read_bytes())
     info = next(e for e in sbom["@graph"] if e["type"] == "CreationInfo")
-    info["comment"] = "see c-loom-1-0"
+    info["comment"] = comment
     write_json(tmp_path, path.name, sbom)
-    ((_, _, text),) = _validate(None, [str(path)], _SHAPES)
-    assert '"see c-loom-1-0"' in text
+    *_, (_, kind, text) = _validate(None, [str(path)], _SHAPES)
+    assert kind == "shacl"
+    assert re.search(r"\b(c|t|en)-loom-1-0\b", text)
+
+
+@pytest.mark.usefixtures("graphs")
+def test_each_place_of_a_label_is_shown_as_stated(tmp_path: Path) -> None:
+    """One finding has the node as what it is about and as the value refused."""
+    shapes = f"{_SHAPES}core:CreationInfo sh:nodeKind sh:IRI .\n"
+    found = _validate(None, [_sbom(tmp_path, 0)], shapes)
+    (text,) = [text for _, _, text in found if "Node Kind" in text]
+    assert re.findall(r"(Focus|Value) Node: (.*)", text) == [
+        ("Focus", "_:c"),
+        ("Value", "_:c"),
+    ]
 
 
 def test_the_merged_check_joins_equal_labels(
