@@ -38,8 +38,8 @@ and this project adheres to
   an unnamed element, such as a `CreationInfo`, of another one ([#1073])
 - `loom id generate -o` and `id import -o` no longer advise adding `id-registry` to a
   configuration that could not be read: a `WARNING:` says so ([#1080], [#1082])
-- A log line about a value that holds a credential shows no part of an access token
-  in it ([#0000])
+- Lines about a credential in the SBOM, the ID registry or an address: one check for
+  access tokens in place of three ([#1085])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1204,6 +1204,7 @@ and this project adheres to
 [#1080]: https://github.com/bact/pitloom/pull/1080
 [#1082]: https://github.com/bact/pitloom/pull/1082
 [#1083]: https://github.com/bact/pitloom/pull/1083
+[#1085]: https://github.com/bact/pitloom/pull/1085
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063
