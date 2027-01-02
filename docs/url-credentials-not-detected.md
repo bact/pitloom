@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-23
-Last-Modified: 2026-12-31
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -121,8 +121,8 @@ are not detected, so keep such credentials out of URLs:
 - In a log line or a statement read as text, a tab or line break inside an
   scp-style address (`u:`, a tab, `p@h:o/r`): the cells of a table look the
   same. One inside a token (`g`, a tab, `hp_...`) is masked in a log line.
-  What follows a whole token after one is text of its own, in a conflict record
-  too, unless it looks random there.
+  Text that follows a whole token after a tab or line break is not part of it; a
+  conflict record still masks such text when it looks random.
 - Logs that are not Pitloom's own: a third-party library's warning or log line
   is not masked (`urllib3` and `requests` log lines are, once Pitloom has set up
   its logging), nor is a traceback of a failure outside Pitloom's build hook (one
