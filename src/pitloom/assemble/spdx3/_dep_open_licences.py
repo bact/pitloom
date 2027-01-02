@@ -64,9 +64,8 @@ def _one_count() -> Iterator[None]:
     finally:
         _open.reset(token)
     if counted:
-        line = OPEN_LICENCES
+        line = OPEN_LICENCES.library if details_wanted() else OPEN_LICENCES
         if details_wanted():
-            line = OPEN_LICENCES.library
             for _, one in sorted(counted.items()):
                 say_summary(log, OPEN_LICENCE_OF, package=one.name)
         number = (len(counted), sum(one.in_conflict for one in counted.values()))
