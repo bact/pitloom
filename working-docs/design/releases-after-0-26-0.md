@@ -123,9 +123,9 @@ Released 2027-01-01. Kept as the record; what a user sees of it: `CHANGELOG.md`.
 - [ ] ONNX loads the whole protobuf into memory; fixed by an own reader (owner,
   2026-12-29; [model-readers-plan.md](model-readers-plan.md), step 1):
   [ai-models-readers-and-metadata.md](known-bugs/ai-models-readers-and-metadata.md).
-- [ ] `group_dependencies` is quadratic:
-  [extraction-and-fragments.md](known-bugs/extraction-and-fragments.md).
-- [ ] The last SBOM parsed stays in memory:
+- [x] `group_dependencies` is quadratic. *Done 2027-01-02 (#1110):* see
+  [extraction-and-fragments-fixed.md](known-bugs/extraction-and-fragments-fixed.md).
+- [x] The last SBOM parsed stays in memory. *Done 2027-01-02 (#1111):* see
   [surfaces-hook-and-wheel.md](known-bugs/surfaces-hook-and-wheel.md).
 - [x] Identical licence files are each matched again: 32 copies of a 260 KB
   file take about 44 s. Match each text once by its digest.
@@ -144,7 +144,7 @@ Released 2027-01-01. Kept as the record; what a user sees of it: `CHANGELOG.md`.
   (`_license_many.py`).*
 - [ ] Each licence of a project's classifiers is read several times: about 5 ms
   each, and more past the 4,096 answers of LicenseID that are kept.
-- [ ] The usage scan reads a long template again each time it is used:
+- [x] The usage scan reads a long template once (#1106):
   [extraction-and-fragments.md](known-bugs/extraction-and-fragments.md).
 - [ ] LicenseID keeps no answer over 64 KB, so such a text held by several
   files is matched again for each.

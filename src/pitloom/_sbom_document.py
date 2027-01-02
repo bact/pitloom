@@ -15,6 +15,9 @@ from __future__ import annotations
 import codecs
 import functools
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -62,10 +65,10 @@ class ParsedSbom(NamedTuple):
 
 @functools.lru_cache(maxsize=1)
 def parsed_sbom(data: bytes) -> ParsedSbom:
-    """*data* read as JSON. The last document is kept, so every check of one
-    SBOM reads one parse: read again from a deeper call, a nesting near the
-    recursion limit (Python 3.11 and earlier) could pass one check and fail
-    the next.
+    """*data* read as JSON. The last document is kept, until the end of its
+    :func:`one_sbom_check`, so every check of one SBOM reads one parse: read
+    again from a deeper call, a nesting near the recursion limit (Python 3.11
+    and earlier) could pass one check and fail the next.
 
     Raises:
         ValueError: *data* is not JSON (``UnicodeDecodeError`` too).
@@ -79,6 +82,28 @@ def parsed_sbom(data: bytes) -> ParsedSbom:
 
     value = json.loads(data, parse_constant=note)
     return ParsedSbom(value, constants[0] if constants else None)
+
+
+#: Whether the code runs inside a :func:`one_sbom_check`.
+_in_check: ContextVar[bool] = ContextVar("pitloom_sbom_check", default=False)
+
+
+@contextmanager
+def one_sbom_check() -> Iterator[None]:
+    """Around the checks of one SBOM (a function that makes them has it by
+    :func:`~pitloom.core.invocation.run_within`): its parse (:func:`parsed_sbom`),
+    several times its size, is let go at the end. Inside another it does nothing:
+    the parse is the outermost one's, so a command that embeds one SBOM in several
+    wheels reads it once."""
+    outermost = not _in_check.get()
+    try:
+        # Inside the "try": an interrupt here does not leave it set.
+        _in_check.set(True)
+        yield
+    finally:
+        if outermost:
+            _in_check.set(False)
+            parsed_sbom.cache_clear()
 
 
 def sbom_graph(data: bytes) -> list[Any] | None:
