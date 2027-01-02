@@ -45,7 +45,10 @@ __all__ = ["Asked", "Listed", "list_asked"]
 #: before, as it runs with parts of the standard library replaced (what
 #: ``entry_points()`` finds), which an import must not meet.
 _IMPORTED_FIRST: Final[Mapping[str, tuple[str, ...]]] = {
-    "flit": ("pitloom.extract.python_parse",),
+    "flit": (
+        "pitloom.extract.project._listed_file",
+        "pitloom.extract.python_parse",
+    ),
     "poetry": ("pitloom.extract.stderr_capture",),
     "setuptools": (
         "pitloom.extract.project.setup_calls",
