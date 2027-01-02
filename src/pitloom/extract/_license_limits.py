@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Collection, Sequence
 from typing import Final
 
 from pitloom.extract._license_commons_clause import names_commons_clause
@@ -58,6 +59,13 @@ _HARMLESS: Final = re.compile(
     r"|\bpermit (?:incorporating your program into|linking) proprietary\b"
     r"|\bmust not (?:be misrepresented|claim that you wrote)\b"
     r"|\bshall not be (?:held )?liable\b"
+    r"|\b(?:may |must |shall )?(?:not )?be used to endorse or promote products derived"
+    r" from (?:this|the) software without specific prior written permission\b"
+    r"|\b(?:may |must |shall )?not be used in advertising or publicity pertaining to"
+    r" distribution of the (?:document or )?software without specific written prior"
+    r" permission\b"
+    r"|\bdistribute this software for non commercial or commercial purposes and"
+    r" without fee\b"
     r"|\b(?:may|must|shall) not (?:be removed or altered|be used (?:for|in) advertising"
     r"|remove (?:any|the|this) (?:copyright )?notices?"
     r"|alter any of the copyright or licen[cs]e text in that file)\b"
@@ -73,6 +81,10 @@ _HARMLESS: Final = re.compile(
     r"|\bpermissions commercial use modifications distribution private use\b"
     r"|\bin jurisdictions that may not recognize the public domain\b"
 )
+#: How many words on each side of a phrase tell it from a like one.
+_AROUND: Final = 4
+#: The characters read for them.
+_WINDOW: Final = 200
 _WORDS: Final = re.compile(r"[^\W_]+")
 #: A letter of another script than the Latin one, whose words are not read.
 _OTHER_SCRIPT: Final = re.compile(r"[^\W\d_\u0000-\u024f\u1e00-\u1eff]")
@@ -88,19 +100,36 @@ def is_unread_script(text: str) -> bool:
     return _OTHER_SCRIPT.search(plain) is not None
 
 
-def _has_limit(text: str) -> bool:
-    words = _HARMLESS.sub("", " ".join(_WORDS.findall(text.casefold())))
-    return _RESTRICTING.search(words) is not None
+def _words_of(text: str) -> str:
+    return _HARMLESS.sub("", " ".join(_WORDS.findall(text.casefold())))
 
 
-def restricts(text: str) -> bool:
+def _has_limit(text: str, texts: Sequence[str]) -> bool:
+    """Whether the words of *text* have a phrase that restricts, which does not stand
+    with the :data:`_AROUND` words on each side in one of *texts*, in words too."""
+    words = _words_of(text)
+    known: set[str] = set()
+    for found in _RESTRICTING.finditer(words):
+        before = words[max(0, found.start() - _WINDOW) : found.start()].split()
+        after = words[found.end() : found.end() + _WINDOW].split()
+        around = (*before[-_AROUND:], found[0], *after[:_AROUND])
+        phrase = f" {' '.join(around)} "
+        if phrase not in known and not any(phrase in one for one in texts):
+            return True
+        known.add(phrase)
+    return False
+
+
+def restricts(text: str, texts: Collection[str] = ()) -> bool:
     """Whether *text* has one of the phrases that restrict (:data:`_RESTRICTING`), the
     name of the Commons Clause, or words in a script that is not read, but in its
-    copyright lines."""
+    copyright lines. A phrase that one of the licence *texts* has in the same words is
+    that of another copy of it."""
     # the words of a page too, where a tag or a reference parts them
     given = (text, plain_text(text)) if _MARKUP.search(text) else (text,)
+    said = [f" {_words_of(one)} " for one in texts]
     return (
-        any(_has_limit(one) for one in given)
+        any(_has_limit(one, said) for one in given)
         or names_commons_clause(text)
         or is_unread_script(without_copyright_lines(text))
     )

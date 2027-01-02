@@ -224,9 +224,16 @@ class _Asked(NamedTuple):
         return checked_words(self.detector, text, licence)
 
 
+class _Parted(NamedTuple):
+    """A text without the licence texts it holds, and those that are unchanged."""
+
+    rest: str
+    texts: tuple[str, ...]
+
+
 def _outside(
     asked: _Asked, text: str, licences: Collection[str], *, is_first: bool
-) -> str | None:
+) -> _Parted | None:
     """*text* without the texts of *licences* and the others it holds whole; ``None``
     when none has a place. A changed text stays, as its words may limit, but one of
     *licences* when *is_first*: LicenseID has read it as that licence."""
@@ -236,43 +243,48 @@ def _outside(
         if not {one, *variant_twins(one)} & set(licences)
     ]
     found = [(one, asked.words(text, one)) for one in (*licences, *others)]
-    places = [
-        check.place
-        for one, check in found
-        if check.place and not (check.is_changed and not (is_first and one in licences))
-    ]
-    return _without(text, places) if places else None
+    whole = [check.place for _, check in found if check.place and not check.is_changed]
+    places = list(whole)
+    if is_first:
+        places += [c.place for one, c in found if c.place and one in licences]
+    if not places:
+        return None
+    texts = tuple(text[start:end] for start, end in whole)
+    return _Parted(_without(text, places), texts)
 
 
 def is_limited_outside(
     detector: LicenseDetector,
     text: str,
     licences: Iterable[str],
-    limits: Callable[[str], bool],
+    limits: Callable[[str, Collection[str]], bool],
 ) -> bool:
     """Whether *limits* is true of what *text*, read as *licences*, holds beside their
     texts, the other texts it holds whole and the next copies of those,
-    :data:`OUTSIDE_COPIES` at most; true too when the :data:`FILE_CAP` is reached first.
-    False when LicenseID tells no place, of the text or of the words of a page. Raises
-    what LicenseID raises."""
-    if not limits(text):
+    :data:`OUTSIDE_COPIES` at most, given with those texts; true too when the
+    :data:`FILE_CAP` is reached first. False when LicenseID tells no place, of the text
+    or of the words of a page. Raises what LicenseID raises."""
+    if not limits(text, ()):
         return False
     asked = _Asked(detector, CompareBudget())
     listed = sorted({listed_id(one) for one in licences})
     try:
-        rest = _outside(asked, text, listed, is_first=True)
-        if rest is None:
-            rest = _outside(asked, plain_text(text), listed, is_first=True)
+        parted = _outside(asked, text, listed, is_first=True)
+        if parted is None:
+            parted = _outside(asked, plain_text(text), listed, is_first=True)
+        if parted is None:
+            return False
+        rest, texts = parted
         for _ in range(OUTSIDE_COPIES):
-            if rest is None or not limits(rest):
+            if not limits(rest, texts):
                 return False
-            left = _outside(asked, rest, listed, is_first=False)
-            if left is None:
+            parted = _outside(asked, rest, listed, is_first=False)
+            if parted is None:
                 break
-            rest = left
+            rest, texts = parted.rest, (*texts, *parted.texts)
     except _SpentError:
         return True
-    return rest is not None and limits(rest)
+    return limits(rest, texts)
 
 
 def checked_among(

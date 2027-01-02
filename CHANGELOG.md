@@ -72,7 +72,8 @@ and this project adheres to
   differs leaves none concluded. It takes longer (18 s of CPU for 509 packages);
   `--no-read-dependency-license-files` turns it off ([#000])
 - A licence's whole text with a limit before or after it (`Not for commercial use.`), in
-  a licence file or the metadata, is read as no listed licence ([#000])
+  a licence file or the metadata, is read as no listed licence; one beside the texts of
+  several licences in a file leaves none concluded ([#000])
 - One line counts the dependencies with a declared licence and none concluded, and
   those in conflict; `-v` names each ([#000])
 - LicenseID 0.11.4 is required (`licenseid>=0.11.4,<0.12`); a database built by 0.11.3

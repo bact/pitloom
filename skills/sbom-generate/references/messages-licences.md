@@ -24,7 +24,7 @@ values pages.
 | [`license-ambiguous/family`](#license-ambiguousfamily) | INFO | One source of a project's or a dataset's licence names only a family of licences (BSD License, the trove classifier's name) and another names a licence of it (BSD-3-Clause), by LicenseID's families: setup.py and setup.cfg, the declared metadata and an installed .dist-info or .egg-info, an sdist's PKG-INFO and its pyproject.toml, or two references of a model to one dataset. | 0.26.0 |
 | [`license-ambiguous/near-miss`](#license-ambiguousnear-miss) | WARNING, INFO | The text of a licence file, or one that the metadata holds (license.text, a wheel's METADATA), is closest to a listed licence, but is not its text: LicenseID does not find it whole, or finds it with other words, of which the line names the first. A term may be changed; or only a name is filled in or a word misspelt; or the file is another version, holds other licences too, or is a list of notices. The line names that licence, also when the package states it. A WARNING when the package then has no concluded licence, an INFO when it has one all the same, and for a dependency (said with -v only). | 0.26.0 |
 | [`license-ambiguous/notice`](#license-ambiguousnotice) | INFO | A licence file, or a text that the metadata holds, is only a notice or a fragment of the licence LicenseID ranks first (under 0.8 of that licence's text): a header that points to the licence (the Apache 2.0 notice) or a sentence of it, beside other words (the whole notice, or a part of it that names the licence, declares it when a project's or a dependency's file holds nothing more but copyright lines). Such a file names that licence only when the package states it or a licence with the same text; here it states none, or another. | 0.25.2 |
-| [`license-ambiguous/several-texts`](#license-ambiguousseveral-texts) | WARNING, INFO | A licence file, or a text that the metadata holds, has the whole texts of several licences (the project's own, then a bundled library's), or a notice of the licence LicenseID ranks first beside the whole text of another (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text). Its closest match is only one of them, and the texts do not say whether they combine with AND or OR. A WARNING when the package or model then has no concluded licence, an INFO when it has one all the same or the file holds the text or notice of every licence that the metadata states, and for a dependency (said with -v only). | 0.25.2 |
+| [`license-ambiguous/several-texts`](#license-ambiguousseveral-texts) | WARNING, INFO | A licence file, or a text that the metadata holds, has the whole texts of several licences (the project's, then a bundled library's), or a notice of the licence LicenseID ranks first beside the whole text of another (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text). The texts do not say whether they combine with AND or OR. A WARNING when the package or model then has no concluded licence, else an INFO, and for a dependency (said with -v only). | 0.25.2 |
 | [`license-ambiguous/tie`](#license-ambiguoustie) | INFO | The text of a licence file, or one that the metadata holds, matches several licences equally well, and no licence that the package states tells which. | 0.26.0 |
 | [`license-lfs-pointer`](#license-lfs-pointer) | WARNING, INFO | A licence file (LICENSE, CITATION.cff) is a Git LFS pointer: its text is not in the checkout, or an sdist, a wheel or an installed dependency was shipped so: a WARNING. An INFO for one shipped so that leaves the licence as it is (a CITATION.cff; of a dependency, with -v only). | 0.26.0 |
 | [`license-record-invalid`](#license-record-invalid) | WARNING | The sources of a package state different licences, and the conflict record of them breaks a rule of a record: the claim a library caller gives as the provenance entry of a licence is of a party that may not state it (licence-slot-wrong), or has no Kind (kind-missing), say. No file Pitloom reads gives such a record. | 0.26.0 |
@@ -201,27 +201,24 @@ values pages.
 
 - **Level**: WARNING, INFO.
 - **Means**: A licence file, or a text that the metadata holds, has the whole
-  texts of several licences (the project's own, then a bundled library's), or a
+  texts of several licences (the project's, then a bundled library's), or a
   notice of the licence LicenseID ranks first beside the whole text of another
-  (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text). Its closest
-  match is only one of them, and the texts do not say whether they combine with
-  AND or OR. A WARNING when the package or model then has no concluded licence,
-  an INFO when it has one all the same or the file holds the text or notice of
-  every licence that the metadata states, and for a dependency (said with -v
-  only).
+  (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text). The texts
+  do not say whether they combine with AND or OR. A WARNING when the package or
+  model then has no concluded licence, else an INFO, and for a dependency (said
+  with -v only).
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Read no licence from the file. When the file holds the text
   or notice of every licence that the metadata states, it agrees with the
-  metadata, and its other texts are taken for those of bundled code; else none
-  is concluded. A line that says so concluded none beside the stated licence
-  either. Declared a text of the metadata as a custom licence. Said once per
-  file, text and outcome per process.
-- **Tell the user**: Tell the user, for a WARNING, which licences the file holds
-  and that none is concluded: if the package or model is under several, its
-  author states them in its metadata as an SPDX license expression
-  (project.license, PEP 639, for a project; License-Expression for a
-  distribution; the license key of a Hugging Face model card). Do not choose one
-  for them. For an INFO there is nothing to do.
+  metadata, and its other texts are taken for those of bundled code; else, or
+  with words outside the texts that may restrict use (Not for commercial use),
+  none is concluded. Declared a text of the metadata as a custom licence. Said
+  once per file, text and outcome.
+- **Tell the user**: Tell the user, for a WARNING, which licences the file
+  holds: if the package or model is under several, its author states them in its
+  metadata as an SPDX license expression (project.license, PEP 639, for a
+  project; License-Expression for a distribution; the license key of a Hugging
+  Face model card). Do not choose one. For an INFO, nothing to do.
 - **Lines**:
 
   ```text
@@ -229,12 +226,14 @@ values pages.
   WARNING: FILE=<file>: holds several licences (<licences>); none concluded from it, nor beside <expression> [license-ambiguous/several-texts]
   INFO: FILE=<file>: holds several licences (<licences>); none concluded from it [license-ambiguous/several-texts]
   INFO: FILE=<file>: holds several licences (<licences>); none concluded from it, nor beside <expression> [license-ambiguous/several-texts]
+  WARNING: FILE=<file>: holds several licences (<licences>), and words beside them that may restrict use; none concluded beside <expression> [license-ambiguous/several-texts]
+  INFO: FILE=<file>: holds several licences (<licences>), and words beside them that may restrict use; none concluded beside <expression> [license-ambiguous/several-texts]
   WARNING: FILE=<file>: <field>: holds several licences (<licences>); declared as <expression>, none concluded [license-ambiguous/several-texts]
   INFO: FILE=<file>: <field>: holds several licences (<licences>); declared as <expression> [license-ambiguous/several-texts]
   INFO: PACKAGE=<package>: <field>: holds several licences (<licences>); declared as <expression>, none concluded [license-ambiguous/several-texts]
   ```
 
-- **Since**: 0.25.2; lines 1-2, 4: 0.26.0; lines 5-7: 0.26.1
+- **Since**: 0.25.2; lines 1-2, 4: 0.26.0; lines 7-9: 0.26.1; lines 5-6: 0.26.2
 
 ### `license-ambiguous/tie`
 

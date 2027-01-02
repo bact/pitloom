@@ -152,8 +152,9 @@ the whole text of a licence: the clause takes the right to sell away. An
 LicenseRef-Commons-Clause`) is read; one that names `MIT` alone does not undo the clause.
 A file read as one licence is so too, where a phrase of the list stands beside its name
 or notice, or outside its whole text (MIT, then `Not for commercial use.`); a bundled
-part's notice there changes nothing. In a file with the texts of several licences such a
-phrase is not looked for.
+part's notice there changes nothing. [A file of several
+licences](#a-file-of-several-licences) with such a phrase leaves none concluded. Words
+that stand in one of the file's whole texts too are another copy's, and restrict nothing.
 
 A file that is the name of another licence and no more (`GPL`, `Apache`, `Mozilla Public
 License`), with no version, is that licence, as `GPLv3` is: it is declared beside the one
@@ -385,6 +386,9 @@ bundled libraries (BSD-3-Clause-Open-MPI, GPL-3.0):
   concluded, as the file holds its text; a licence that it does not hold is not;
 - as an installed dependency, numpy states a `License-Expression` with licences
   that the file does not hold (`0BSD`, `CC0-1.0`, `MIT`), so none is concluded.
+
+A phrase that restricts, before, between or after the texts, or in the terms of one
+bundled part, leaves none concluded: whose licence it limits is not told.
 
 The text of a licence stated is compared with the licence's own words without the
 other texts of the file, up to four copies of each. Beside more copies, or beside

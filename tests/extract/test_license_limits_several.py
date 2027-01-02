@@ -1,0 +1,143 @@
+# SPDX-FileContributor: Arthit Suriyawongkul
+# SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
+# SPDX-FileType: SOURCE
+# SPDX-License-Identifier: Apache-2.0
+
+"""A limit beside the texts of several licences in one file leaves the licence stated
+open; the words of another copy of one of those texts do not.
+
+See also: tests/extract/test_license_limits_outside.py (a file with one licence).
+"""
+
+from __future__ import annotations
+
+import importlib
+import logging
+import time
+from dataclasses import replace
+from functools import partial
+from pathlib import Path
+
+import pytest
+
+from pitloom.extract import _license_texts_held as held
+from pitloom.extract._license_further_terms import has_terms_outside
+from pitloom.extract._license_limits import restricts
+from pitloom.logging_config import detail_lines
+from tests._installed_dependency import install, library_graph, package_id
+from tests._root_licence import APACHE_TEXT, MIT_TEXT, ROUTES, Sources, said
+
+pytestmark = pytest.mark.platform
+
+_MIT = MIT_TEXT.decode().replace("\r\n", "\n")
+_APACHE = APACHE_TEXT.decode().replace("\r\n", "\n")
+_BOTH = ["Apache-2.0", "MIT"]
+_LIMIT = "Not for commercial use."
+#: Each file by where ``@`` stands in it.
+_PLACES = {
+    "before": f"@\n\n{_MIT}\n\n{_APACHE}",
+    "between": f"{_MIT}\n\n@\n\n{_APACHE}",
+    "after": f"{_APACHE}\n\n{_MIT}\n\n@\n",
+    "list": f"# Foo\n\n{_MIT}\n\n# Bar, a bundled part\n\n@\n\n{_APACHE}\n\n# End\n",
+}
+#: Words of the text of Apache-2.0.
+_NOTICE = (
+    "The contents of the NOTICE file are for informational purposes only and do not"
+    " modify the License."
+)
+
+
+def _concluded(path: Path, route: str, stated: str, text: str) -> list[str]:
+    """What a package with *text* as its LICENSE, which states *stated*, concludes."""
+    path.mkdir()
+    files = {"LICENSE": text.encode()}
+    headers = f"License-Expression: {stated}\n"
+    if route != "dependency":
+        sources = Sources(f'license = "{stated}"\n', headers, files)
+        found = said(ROUTES[route](path, sources))
+    else:
+        install(path / "site", headers, {"licenses/LICENSE": files["LICENSE"]})
+        with pytest.MonkeyPatch.context() as patch:
+            patch.syspath_prepend(str(path / "site"))
+            importlib.invalidate_caches()
+            graph = library_graph(path, read_files=True)
+        found = said(graph, package_id(graph))
+    assert found.declared == [stated]
+    return found.concluded
+
+
+@pytest.mark.parametrize("stated", ["MIT", "Apache-2.0 OR MIT"])
+@pytest.mark.parametrize("route", [*ROUTES, "dependency"])
+def test_a_limit_at_each_place(tmp_path: Path, route: str, stated: str) -> None:
+    for name, text in _PLACES.items():
+        clean, limited = (text.replace("@", words) for words in ("", _LIMIT))
+        assert _concluded(tmp_path / f"{name}-0", route, stated, clean) == [stated]
+        assert _concluded(tmp_path / f"{name}-1", route, stated, limited) == []
+
+
+def test_the_line_says_why(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    text = _PLACES["after"].replace("@", _LIMIT)
+    caplog.set_level(logging.INFO)
+    for route, level in (("directory", logging.WARNING), ("dependency", logging.INFO)):
+        caplog.clear()
+        with detail_lines(True):
+            _concluded(tmp_path / route, route, "MIT", text)
+        lines = [r for r in caplog.records if "holds several" in r.getMessage()]
+        assert [one.levelno for one in lines] == [level]
+        assert "words beside them that may restrict use" in lines[0].getMessage()
+        assert lines[0].getMessage().endswith("none concluded beside MIT")
+
+
+@pytest.mark.parametrize(
+    ("more", "is_limited"),
+    [
+        ("", False),
+        (_NOTICE, False),
+        (_NOTICE.replace("informational", "evaluation"), True),
+        (_NOTICE.replace("do not modify", "must not sell"), True),
+        (f"{_NOTICE} {_LIMIT}", True),
+        # further copies than are cut out
+        (f"{_APACHE}\n\n" * 6, False),
+        (f"{_APACHE}\n\n" * 6 + _LIMIT, True),
+    ],
+    ids="none same other-use other-end and-limit copies copies-limit".split(),
+)
+def test_the_words_of_another_copy(more: str, is_limited: bool) -> None:
+    text = f"{_MIT}\n\n{_APACHE}\n\n{more}\n"
+    assert has_terms_outside(text, _BOTH) is is_limited
+
+
+@pytest.mark.parametrize(
+    ("text", "is_limited"),
+    [
+        ("a b c d not for e f g h", False),
+        ("x a b c d not for e f g h x", False),
+        ("x b c d not for e f g h", True),
+        ("a b c d not for e f g x", True),
+        ("aa b c d not for e f g h", True),
+        ("b c d not for e f g h", False),
+        ("a b c d not for e f g h not for", True),
+    ],
+)
+def test_how_many_words_are_the_same(text: str, is_limited: bool) -> None:
+    assert restricts(text)
+    assert restricts(text, ["a b c d, not for e f g h i"]) is is_limited
+
+
+def test_a_file_over_the_cap_leaves_it_open(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    text = f"{_MIT}\n\n{_APACHE}\n\n{_NOTICE}\n"
+    assert _concluded(tmp_path / "a", "directory", "MIT", text) == ["MIT"]
+    assert not has_terms_outside(text, _BOTH)
+    small = replace(held.FILE_CAP, limit=len(text))
+    monkeypatch.setattr(held, "CompareBudget", partial(held.CompareBudget, small))
+    assert has_terms_outside(text, _BOTH)
+
+
+@pytest.mark.parametrize("unit", ["may not ", f"{_NOTICE} ", f"{_MIT}\n{_NOTICE}\n"])
+def test_a_long_file_is_read_in_a_bounded_time(unit: str) -> None:
+    text = f"{_MIT}\n\n{_APACHE}\n\n{unit * (100_000 // len(unit))}{_LIMIT}"
+    started = time.monotonic()
+    assert has_terms_outside(text, _BOTH)
+    assert time.monotonic() - started < 30

@@ -13,6 +13,8 @@ See also: :mod:`pitloom.extract._license_reading` (what a source states, read al
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from pitloom.extract._license_own_name import ids_of
 from pitloom.extract._license_statement import (
     MATCHED,
@@ -26,7 +28,23 @@ from pitloom.extract._license_text_match import ask_detector
 from pitloom.extract._license_texts_held import is_limited_outside, matches_of
 from pitloom.extract._license_words_beside import limits_beside, tells_licence_beside
 
-__all__ = ["read_with_terms"]
+__all__ = ["has_terms_outside", "read_with_terms"]
+
+
+def has_terms_outside(text: str, licences: Sequence[str]) -> bool:
+    """Whether *text*, which holds the whole texts of *licences*, has words that
+    restrict outside them."""
+    return bool(
+        ask_detector(
+            lambda detector: is_limited_outside(
+                detector,
+                text,
+                ids_of(licences),
+                lambda rest, texts: limits_beside(rest, licences, texts),
+            ),
+            declared=True,
+        )
+    )
 
 
 def _has_further_terms(found: LicenseStatement, text: str) -> bool:
@@ -39,14 +57,7 @@ def _has_further_terms(found: LicenseStatement, text: str) -> bool:
             return not tells_licence_beside(text, [licence], ())
         if found.outcome == NOTICE:
             return limits_beside(text, [licence])
-    return found.expression is not None and bool(
-        ask_detector(
-            lambda detector: is_limited_outside(
-                detector, text, ids_of([licence]), lambda t: limits_beside(t, [licence])
-            ),
-            declared=True,
-        )
-    )
+    return found.expression is not None and has_terms_outside(text, [licence])
 
 
 def read_with_terms(
