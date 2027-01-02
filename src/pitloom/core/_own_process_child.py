@@ -33,6 +33,7 @@ from pitloom.core._own_process_records import LogLevels, keeping_records
 from pitloom.core._package_on_first_use import run_packages_on_first_use
 from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.core.internal_error import InternalError
+from pitloom.core.process_memory import limit_own_memory
 from pitloom.logging_config import mark_said_once, said_once
 from pitloom.messages import advice_surface
 
@@ -70,6 +71,8 @@ class Asked(TypedDict):
     surface: str
     levels: LogLevels
     seconds: float
+    #: The most bytes of memory it may hold, if there is a limit.
+    memory_limit: int | None
 
 
 class Answer(TypedDict):
@@ -119,6 +122,8 @@ def answer(asked: Asked) -> Answer:
 def main(asked: Asked, *, light: bool) -> None:
     """Answer *asked*, once; *light*: the package is in place without its
     ``__init__`` run."""
+    if asked["memory_limit"] is not None:
+        limit_own_memory(asked["memory_limit"])
     if light:
         run_packages_on_first_use()
     out = os.dup(1)

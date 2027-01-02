@@ -26,7 +26,7 @@ from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 from unittest import mock
 
 import pytest
@@ -48,6 +48,7 @@ from pitloom.core._project_code import ProjectCode
 from pitloom.core.clone_mark import reading_remote_clone, remote_clone_root
 from pitloom.core.discovery_limit import FileListNotReadError
 from pitloom.core.internal_error import InternalError
+from pitloom.core.process_memory import limit_own_memory
 from pitloom.core.unseen_payload import UnseenPayload, collecting
 from pitloom.core.vcs_ask import RepositoryFilterError
 from pitloom.extract.project import _license_files_check as check
@@ -331,6 +332,7 @@ def _asked(**argument: str) -> _own_process_child.Asked:
         surface="cli",
         levels=(logging.INFO, logging.INFO, True),
         seconds=600.0,
+        memory_limit=None,
         runs_project_code=True,
     )
 
@@ -362,15 +364,19 @@ def test_the_answer_is_alone_on_stdout(
         monkeypatch.setattr(sys, "stdout", stdout if text else io.StringIO())
         light = mock.Mock(spec=run_packages_on_first_use)
         monkeypatch.setattr(_own_process_child, "run_packages_on_first_use", light)
+        limited = mock.Mock(spec=limit_own_memory)
+        monkeypatch.setattr(_own_process_child, "limit_own_memory", limited)
+        asked = {**_asked(x="said"), "memory_limit": 9 if text else None}
         try:
             with warnings.catch_warnings():
                 # The file that a process at its limit writes to stays open.
                 warnings.simplefilter("ignore", ResourceWarning)
-                _own_process_child.main(_asked(x="said"), light=text)
+                _own_process_child.main(cast("Any", asked), light=text)
                 faulthandler.cancel_dump_traceback_later()
         finally:
             stdout.close()
     assert light.call_count == int(text)
+    assert limited.call_args_list == ([mock.call(9)] if text else [])
     out = (tmp_path / "out").read_bytes()
     assert out.startswith(_own_process_child.READY)
     found = json.loads(out[len(_own_process_child.READY) :])

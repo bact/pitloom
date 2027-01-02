@@ -71,6 +71,8 @@ and this project adheres to
 - A wheel or a `.zip` sdist whose ZIP index is over 64 MiB is refused ([#1133])
 - A wheel or an sdist is refused when reading it takes over 120 seconds of processor
   time ([#1137], [#1142])
+- The process that lists a project's files is ended when it holds more than 2 GiB of
+  memory: the file list is not read, and a `WARNING:` says so ([#1143])
 
 ### Fixed
 
@@ -1341,6 +1343,7 @@ and this project adheres to
 [#1137]: https://github.com/bact/pitloom/pull/1137
 [#1138]: https://github.com/bact/pitloom/pull/1138
 [#1142]: https://github.com/bact/pitloom/pull/1142
+[#1143]: https://github.com/bact/pitloom/pull/1143
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

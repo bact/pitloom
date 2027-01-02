@@ -255,14 +255,18 @@ of one `embed-wheel` have them each, until one used them up. The
 [Hatchling hook](hatchling-build-hook.md) has no such limit: Hatchling itself matches
 the same patterns in the build that runs the hook.
 
-The same happens when the system ends the process, or it has no memory left:
+Each of these processes is also ended when it holds more than 2 GiB of memory; a
+list of 50,000 files takes up to some 200 MiB. No setting changes it. A listing that
+runs the project's own code (`--allow-build`) has no such limit, nor has the
+Hatchling hook. Past it, and when the system ends the process or has no memory left,
+there is no file list either:
 
 ```text
 WARNING: DIR=<dir>: file list not read; <why> [file-discovery-unusable]
 ```
 
 Where Pitloom cannot start the process (a frozen program, a system that
-refuses it), it reads the list without a limit and says so. With `--allow-build`, what the
+refuses it), it reads the list without these limits and says so. With `--allow-build`, what the
 project's code leaves running or for the exit (a thread, an `atexit` handler) may
 then print to stdout after the SBOM:
 
