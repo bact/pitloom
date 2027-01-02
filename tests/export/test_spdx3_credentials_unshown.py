@@ -55,6 +55,8 @@ _BROKEN = {
     "character-before-it": f"x\u200bglpat-{_BODY}{_MORE}",
     "character-before-and-in-it": f"x\u200bglpat-{_BODY[:9]}\n{_BODY[9:]}{_MORE}",
     "line-break-in-it": f"glpat-{_BODY[:9]}\n{_BODY[9:]}{_MORE}",
+    "return-in-it": f"glpat-{_BODY[:9]}\r{_BODY[9:]}{_MORE}",
+    "backslash-before-it": f"\\npm_{_BODY}\\u200b{_BODY[:16]}{_MORE}",
 }
 _PARTS = (_BODY[:8], _BODY[-8:])
 

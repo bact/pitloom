@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Final
 from pitloom.core.shown_address import shown_address
 from pitloom.core.unshown import UNSHOWN, bare_token, readings
 from pitloom.core.url_masking import (
+    TOKEN_PREFIXES,
     TOKEN_RE,
     cut_urls,
     find_url_credentials,
@@ -23,7 +24,6 @@ from pitloom.core.url_masking import (
     without_separator_spaces,
     without_url_spaces,
 )
-from pitloom.core.url_masking._tokens import TOKEN_PREFIXES
 from pitloom.messages import cut_name
 
 if TYPE_CHECKING:
