@@ -45,6 +45,8 @@ and this project adheres to
   script that uses a long one 10,000 times takes 0.5 s, before 13 s ([#1106])
 - `loom env` looks for fewer installed files on the disk: 3.2 s for 165 packages,
   before 3.7 s ([#1107])
+- A project of thousands of dependencies is described sooner: 7.8 s for 5,000, before
+  13.1 s ([#1110])
 
 ### Fixed
 
@@ -1252,6 +1254,7 @@ and this project adheres to
 [#1105]: https://github.com/bact/pitloom/pull/1105
 [#1106]: https://github.com/bact/pitloom/pull/1106
 [#1107]: https://github.com/bact/pitloom/pull/1107
+[#1110]: https://github.com/bact/pitloom/pull/1110
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063

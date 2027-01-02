@@ -123,8 +123,8 @@ Released 2027-01-01. Kept as the record; what a user sees of it: `CHANGELOG.md`.
 - [ ] ONNX loads the whole protobuf into memory; fixed by an own reader (owner,
   2026-12-29; [model-readers-plan.md](model-readers-plan.md), step 1):
   [ai-models-readers-and-metadata.md](known-bugs/ai-models-readers-and-metadata.md).
-- [ ] `group_dependencies` is quadratic:
-  [extraction-and-fragments.md](known-bugs/extraction-and-fragments.md).
+- [x] `group_dependencies` is quadratic. *Done 2027-01-02 (#1110):* see
+  [extraction-and-fragments-fixed.md](known-bugs/extraction-and-fragments-fixed.md).
 - [ ] The last SBOM parsed stays in memory:
   [surfaces-hook-and-wheel.md](known-bugs/surfaces-hook-and-wheel.md).
 - [x] Identical licence files are each matched again: 32 copies of a 260 KB

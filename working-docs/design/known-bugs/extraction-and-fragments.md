@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2027-01-01
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -185,11 +185,11 @@ the one list.
   Exceeds the limit (4300 digits)` traceback before the hook runs. Not
   Pitloom's to catch; noted so the difference between the surfaces is known.
   *Found 2026-10-27, combined review of #352 to #357.*
-- [ ] **`group_dependencies` is quadratic (low).** It scans all groups for
-  each requirement string, O(n^2) on a huge lock file. The code was moved
-  in the recent merges, not written there; watch it.
-  *Found 2026-11-02, cold review of the merges since 0.22.0 (read from the
-  code, not measured).*
+- [ ] **Many ranges and many pins of one package are compared pair by pair
+  (low).** `_pin_met` (`_dep_installed_version.py`) tries each pin for each range
+  that the installed version is outside of: 1,000 of each take 2 s, 2,000 take 7 s.
+  No real list has so many strings of one package. *Found 2027-01-02, measuring
+  `group_dependencies`.*
 - [ ] **On Python 3.10, a flat `setup.py` or Flit module of over 2 MB may be
   refused (S).** Its size alone cannot tell a flat text from one that would
   overflow the stack. Long words do not count, so an embedded base64 file is
