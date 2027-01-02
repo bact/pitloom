@@ -48,7 +48,7 @@ and this project adheres to
 - A project of thousands of dependencies is described sooner: 7.8 s for 5,000, before
   13.1 s ([#1110])
 - The model-usage scan reads at most 1,048,576 characters of path templates of one
-  script; the rest are not read (`[over-cap]`) ([#0000])
+  script; the rest are not read (`[over-cap]`) ([#1114])
 
 ### Fixed
 
@@ -1259,11 +1259,11 @@ and this project adheres to
 [#1103]: https://github.com/bact/pitloom/pull/1103
 [#1105]: https://github.com/bact/pitloom/pull/1105
 [#1106]: https://github.com/bact/pitloom/pull/1106
-[#0000]: https://github.com/bact/pitloom/pull/0000
 [#1107]: https://github.com/bact/pitloom/pull/1107
 [#1110]: https://github.com/bact/pitloom/pull/1110
 [#1111]: https://github.com/bact/pitloom/pull/1111
 [#1112]: https://github.com/bact/pitloom/pull/1112
+[#1114]: https://github.com/bact/pitloom/pull/1114
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063
