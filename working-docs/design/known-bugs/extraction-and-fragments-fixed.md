@@ -40,5 +40,5 @@ in [roadmap-completed-bugs.md](../../implementation/roadmap-completed-bugs.md).
 - [x] **Usage scan: the SBOM did not say that a script was not fully looked at
   (S).** A script over the file cap, one that cannot be parsed and one over the
   template cap each gave the same elements as a script that uses no model. Fixed in
-  #0000: a source outcome on the models it may use, one not decoded or refused by
+  #1124: a source outcome on the models it may use, one not decoded or refused by
   the system too. *Found 2027-01-02, review of #1114.*
