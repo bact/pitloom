@@ -47,6 +47,7 @@ and this project adheres to
   before 3.7 s ([#1107])
 - A project of thousands of dependencies is described sooner: 7.8 s for 5,000, before
   13.1 s ([#1110])
+- A wheel or a `.zip` sdist whose ZIP index is over 64 MiB is refused ([#0000])
 
 ### Fixed
 
@@ -1261,6 +1262,7 @@ and this project adheres to
 [#1110]: https://github.com/bact/pitloom/pull/1110
 [#1111]: https://github.com/bact/pitloom/pull/1111
 [#1112]: https://github.com/bact/pitloom/pull/1112
+[#0000]: https://github.com/bact/pitloom/pull/0000
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063
