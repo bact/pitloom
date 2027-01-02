@@ -128,6 +128,7 @@ _NO_ROW = {
     "enrich/_readme_licence.py": "adds what extract/card_licence.py reads",
     "core/_config_parse_scan.py": "reads the setting of a variant, no licence",
     "core/dataset_merge.py": "merges what a reader recorded",
+    "core/directive_files.py": "only the size of the file it names",
     "core/placeholder_merge.py": "merges what a reader recorded",
     "core/stated_licence.py": "the record a reader makes",
     "_loom_dataset_meta.py": "a caller's own word",
