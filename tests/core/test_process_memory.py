@@ -14,7 +14,7 @@ from __future__ import annotations
 import builtins
 import ctypes
 import io
-import os
+import subprocess
 import sys
 import time
 from collections.abc import Mapping
@@ -99,13 +99,22 @@ def test_what_is_held_is_looked_at_after_a_signal(
 
 
 @pytest.mark.skipif(not _MEASURED, reason="Windows limits the process itself")
-def test_what_this_process_holds() -> None:
-    before = held_bytes(os.getpid())
-    more = b"x" * (64 * _MIB)
-    after = held_bytes(os.getpid())
-    assert before is not None and after is not None
-    assert 48 * _MIB < after - before < 128 * _MIB
-    assert len(more) == 64 * _MIB
+def test_what_a_process_holds() -> None:
+    # A new process each: one that ran for long has freed memory to use again.
+    held = []
+    for mib in (0, 64):
+        code = f"more = b'x' * ({mib} << 20); print(flush=True); input()"
+        with subprocess.Popen(
+            [sys.executable, "-I", "-c", code],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+        ) as process:
+            assert process.stdout is not None
+            process.stdout.readline()
+            held.append(held_bytes(process.pid))
+            process.communicate(b"\n")
+    assert held[0] is not None and held[1] is not None
+    assert 0 < held[0] and 48 * _MIB < held[1] - held[0] < 80 * _MIB
 
 
 @pytest.mark.parametrize(
