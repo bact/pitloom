@@ -49,6 +49,8 @@ and this project adheres to
   access tokens in place of three ([#1085])
 - A merged `ai_informationAboutApplication` of `NaN` stays as it is, with no
   false warning about invisible characters ([#1087])
+- A masked text of several lines in a conflict record: a line no longer takes the
+  place of another ([#1088])
 - Library: threads that generate the SBOM of one project, environment, wheel or
   model at the same time no longer get shifted or duplicate ids ([#1090])
 - Library: generating SBOMs of several projects in threads no longer fails now
@@ -1225,6 +1227,7 @@ and this project adheres to
 [#1083]: https://github.com/bact/pitloom/pull/1083
 [#1086]: https://github.com/bact/pitloom/pull/1086
 [#1087]: https://github.com/bact/pitloom/pull/1087
+[#1088]: https://github.com/bact/pitloom/pull/1088
 [#1090]: https://github.com/bact/pitloom/pull/1090
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
