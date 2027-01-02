@@ -17,11 +17,13 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
+from unittest import mock
 
 import pytest
 
-from tests._suite_parts import parse_shard, part_of, recorded_times
+from tests._suite_parts import ShardPlugin, parse_shard, part_of, recorded_times
 
 _REPO = Path(__file__).resolve().parents[1]
 _TIMEOUT = 300
@@ -125,6 +127,23 @@ def _run(folder: Path, shard: str, workers: str) -> dict[str, Any]:
     return content
 
 
+def test_a_file_that_imports_scripts_can_run_alone(tmp_path: Path) -> None:
+    """As ``pytest FILE`` and the changed tests of a pull request do; from
+    another directory, as ``python -m`` adds the current one to the path."""
+    file = _REPO / "tests" / "scripts" / "ci" / "test_suite_gate_steps.py"
+    config = ["-c", str(_REPO / "pyproject.toml"), "-p", "no:cacheprovider"]
+    command = [sys.executable, "-m", "pytest", *config, "-n", "0", "--collect-only"]
+    done = subprocess.run(
+        [*command, "-q", str(file)],
+        cwd=tmp_path,
+        env={k: v for k, v in os.environ.items() if k != "PYTHONPATH"},
+        capture_output=True,
+        check=False,
+        timeout=_TIMEOUT,
+    )
+    assert done.returncode == 0, done.stdout.decode("utf-8", "replace")
+
+
 @pytest.mark.parametrize("workers", ["0", "2"])
 def test_the_parts_together_run_each_test_once(tmp_path: Path, workers: str) -> None:
     """Whatever its outcome; a test ``-k`` takes out is in no record."""
@@ -140,3 +159,24 @@ def test_the_parts_together_run_each_test_once(tmp_path: Path, workers: str) -> 
         assert 0 < len(record["ran"]) < len(collected)
     ran = collections.Counter(name for record in records for name in record["ran"])
     assert ran == collections.Counter(collected)
+
+
+@pytest.mark.parametrize(
+    ("second", "agreed"), [(["a", "b"], True), (["b", "a"], True), (["a", "c"], False)]
+)
+def test_the_record_says_whether_the_workers_agree(
+    tmp_path: Path, second: list[str], agreed: bool
+) -> None:
+    """On the tests they collected, in whatever order."""
+    record = tmp_path / "record.json.gz"
+    options = {"--shard": "1/2", "--shard-record": str(record)}
+    config = mock.create_autospec(pytest.Config, instance=True)
+    config.getoption.side_effect = options.get
+    config.workeroutput = None
+    plugin = ShardPlugin(config)
+    for tests in (["a", "b"], second):
+        node = SimpleNamespace(workeroutput={"shard_collected": tests})
+        plugin.pytest_testnodedown(node)
+    plugin.pytest_sessionfinish(0)
+    with gzip.open(record, "rt", encoding="utf-8") as file:
+        assert json.load(file)["agreed"] is agreed

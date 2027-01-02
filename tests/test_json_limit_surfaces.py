@@ -42,6 +42,8 @@ _LOG = logging.getLogger("pitloom.test_json_limit")
 _DIGITS = '{"@context": "x", "@graph": [], "n": ' + "9" * 5000 + "}"
 #: Over any interpreter's limit: some 3.14 releases read 100,000 levels.
 _DEEP = "[" * 1_000_000 + "]" * 1_000_000
+#: The same for a TOML file, within the cap of a project file.
+_DEEP_TOML = "n = " + "[" * 100_000 + "]" * 100_000
 _FAR = "an integer of too many digits"
 _NESTED = "arrays and objects nested too deeply"
 
@@ -108,7 +110,7 @@ def test_fragment_validate_names_every_file_over_a_limit(
 
 @pytest.mark.parametrize(
     ("text", "toml", "why"),
-    [(_DIGITS, "n = " + "9" * 5000, _FAR), (_DEEP, "n = " + _DEEP, _NESTED)],
+    [(_DIGITS, "n = " + "9" * 5000, _FAR), (_DEEP, _DEEP_TOML, _NESTED)],
     ids=["digits", "deep"],
 )
 def test_a_fragment_and_a_lock_file_give_the_limit_in_our_words(

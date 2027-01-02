@@ -26,10 +26,10 @@ def test_a_file_gone_since_the_check_names_the_callers_kind(
     path = tmp_path / "c.toml"
     path.write_bytes(b"x = 1\n")
 
-    def vanish(_: Path) -> dict[str, object]:
+    def vanish(_: Path, **_kw: str) -> dict[str, object]:
         raise FileNotFoundError(2, "gone")
 
-    monkeypatch.setattr("pitloom.core._project_toml.load_toml_file", vanish)
+    monkeypatch.setattr("pitloom.core._project_toml.read_project_toml", vanish)
     with pytest.raises(FileNotFoundError) as exc:
         load_project_toml(path, kind="config file", use=CONFIG_USE)
     assert "config file" in str(exc.value)
@@ -50,12 +50,12 @@ def test_a_coded_error_does_not_chain_the_parser_error(
     path = tmp_path / "p.toml"
     path.write_bytes(b"a = = 1\n")
 
-    def vanish(_: Path) -> dict[str, object]:
+    def vanish(_: Path, **_kw: str) -> dict[str, object]:
         raise FileNotFoundError(2, "gone")
 
     def raise_it() -> None:
         if route == "gone":
-            monkeypatch.setattr("pitloom.core._project_toml.load_toml_file", vanish)
+            monkeypatch.setattr("pitloom.core._project_toml.read_project_toml", vanish)
             load_project_toml(path, kind="pyproject.toml", use=METADATA_USE)
         elif route == "file-toml":
             load_project_toml(path, kind="pyproject.toml", use=METADATA_USE)

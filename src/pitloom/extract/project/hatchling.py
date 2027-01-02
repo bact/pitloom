@@ -81,7 +81,8 @@ def _poetry_fallback_metadata(
     """*metadata* with gaps filled from *project_dir*'s ``[tool.poetry]``
     as :func:`~pitloom.extract.project.pyproject.read_pyproject` fills them
     (:func:`~pitloom.extract.project.pyproject.fill_from_poetry`),
-    returned as is when ``pyproject.toml`` is missing.
+    returned as is when ``pyproject.toml`` is missing. Hatchling has read the
+    file by then, so its size is not checked.
 
     Passes ``include_locked_dependencies=False``: this path runs from the
     Hatchling build hook (build/embed stage), where ``poetry.lock`` --
@@ -93,7 +94,7 @@ def _poetry_fallback_metadata(
     if not pyproject_path.exists():
         return PoetryFill(metadata)
     data: dict[str, Any] = load_project_toml(
-        pyproject_path, kind="pyproject.toml", use=METADATA_USE
+        pyproject_path, kind="pyproject.toml", use=METADATA_USE, whole=True
     )
     return fill_from_poetry(
         metadata, data, project_dir, include_locked_dependencies=False

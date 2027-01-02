@@ -26,6 +26,7 @@ limit.
 import logging
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 import pytest
@@ -291,6 +292,10 @@ def test_allow_build_cleanup_called_even_on_per_file_read_error(
     every partial failure."""
     make_backend_project(tmp_path, "uv_build")
     cleanup_calls: list[bool] = []
+    # A real file, whose open is made to fail below: one that does not exist
+    # is skipped in silence.
+    real_file = tmp_path / "a.py"
+    real_file.write_text("a = 1\n", encoding="utf-8")
 
     def _cleanup() -> None:
         cleanup_calls.append(True)
@@ -299,21 +304,20 @@ def test_allow_build_cleanup_called_even_on_per_file_read_error(
         project_dir: Path, *, isolated: bool = True, timeout: int = 1200
     ) -> BuildAndReadResult:
         del project_dir, isolated, timeout
-        # A real, on-disk file whose read is made to fail below --
-        # source.is_file() must be True or the loop just skips it
-        # silently instead of exercising the read-failure path.
-        real_file = tmp_path / "a.py"
-        real_file.write_text("a = 1\n", encoding="utf-8")
         return (
             [IncludedFile(path=str(real_file), distribution_path="pkg/a.py")],
             _cleanup,
         )
 
-    def _raise_on_read(self: Path) -> bytes:
-        raise OSError("boom")
+    real_open = Path.open
+
+    def _raise_on_open(self: Path, *args: Any, **kwargs: Any) -> Any:
+        if self == real_file:
+            raise OSError("boom")
+        return real_open(self, *args, **kwargs)
 
     monkeypatch.setattr(BUILD_AND_READ, _fake_build_and_read)
-    monkeypatch.setattr(Path, "read_bytes", _raise_on_read)
+    monkeypatch.setattr(Path, "open", _raise_on_open)
 
     root, files, _ = get_wheel_files(tmp_path, build_options=BuildOptions(allow=True))
 

@@ -38,10 +38,10 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from pitloom._toml_io import load_toml_file
 from pitloom.core.config import PitloomConfig
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.project import ProjectMetadata
+from pitloom.core.project_file import read_project_toml, say_over_cap
 from pitloom.core.quote_source import quote_source
 from pitloom.extract.project._pkg_info import pkg_info_version
 from pitloom.extract.project._setup_cfg_directives import (
@@ -73,7 +73,7 @@ from pitloom.extract.project.setuptools_py import (
     read_setup_py,
     read_setup_py_options,
 )
-from pitloom.messages import CodedFileNotFoundError, code_of
+from pitloom.messages import CodedFileNotFoundError, CodedValueError, code_of
 from pitloom.messages.files import FILE_UNREADABLE, NAME_LINE, OVER_CAP
 from pitloom.messages.metadata import (
     PROJECT_NAME_MISSING,
@@ -116,16 +116,32 @@ _KNOWN_BACKEND_ALIASES = {
 
 
 def read_pyproject_toml(project_dir: Path) -> dict[str, object] | None:
-    """Parse *project_dir*'s ``pyproject.toml``, or ``None`` if missing/invalid.
+    """Parse *project_dir*'s ``pyproject.toml``, or ``None`` if missing/invalid,
+    which only one over its cap is a ``WARNING:`` for.
 
     Callers that need more than one fact out of ``pyproject.toml`` (e.g.
     both the declared build backend and setuptools' own static-config
     resolvability) should call this once and pass the result to
     :func:`detect_build_backend` rather than each re-parsing the file.
     """
+    try:
+        return parse_pyproject_toml(project_dir)
+    except CodedValueError as exc:
+        say_over_cap(exc, project_dir / "pyproject.toml")
+        return None
+
+
+def parse_pyproject_toml(project_dir: Path) -> dict[str, object] | None:
+    """:func:`read_pyproject_toml`, one over its cap raised.
+
+    Raises:
+        pitloom.messages.CodedValueError: It is over its cap (``over-cap``).
+    """
     pyproject_path = project_dir / "pyproject.toml"
     try:
-        return load_toml_file(pyproject_path)
+        return read_project_toml(pyproject_path)
+    except CodedValueError:
+        raise
     # Any ValueError: TOMLDecodeError, bytes that are not UTF-8, an integer over
     # Python's digit limit; a RecursionError: nesting too deep to parse.
     except (OSError, ValueError, RecursionError) as exc:
@@ -239,16 +255,18 @@ def _read_py_options(project_dir: Path, *, name: str, quiet: bool) -> SetupOptio
     or parsed: a ``WARNING:`` relays why
     (:func:`~pitloom.messages.metadata.relay_coded_warning`) and the read
     goes on. Unless ``setup.cfg`` gives the *name* (``""`` for none), one the
-    system refuses is why nothing does, so its error stands."""
+    system refuses or one over its cap is why nothing does, so its error
+    stands."""
     try:
         return read_setup_py_options(project_dir, quiet=quiet, sdist_of=name)
     except FileNotFoundError:
         return {}
     except ValueError as exc:
         reraise_internal(exc)
-        if not name and code_of(exc) == FILE_UNREADABLE.code:
+        if not name and code_of(exc) in (FILE_UNREADABLE.code, OVER_CAP.code):
             raise
-        relay_coded_warning(log, exc, quiet=quiet)
+        if not say_over_cap(exc, project_dir / "setup.py"):
+            relay_coded_warning(log, exc, quiet=quiet)
         return unread_extras()
 
 
@@ -276,7 +294,8 @@ def read_setuptools(
             when that of ``setup.cfg`` is over a cap); a
             ``setup.py`` that could not be parsed was warned of first.
         ValueError: ``setup.cfg`` cannot be read or parsed, or cannot name
-            the project where ``setup.py`` cannot be read, or its
+            the project where ``setup.py`` cannot be read or is over its
+            cap, or its
             ``[tool:pitloom]`` settings are invalid: a
             :class:`~pitloom.messages.CodedValueError`.
     """

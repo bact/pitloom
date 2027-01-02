@@ -46,7 +46,7 @@ import re
 from codecs import BOM_UTF8
 from dataclasses import dataclass, field
 from functools import lru_cache
-from typing import Any, Final
+from typing import Any, BinaryIO, Final
 
 from pitloom.core.content_type_config import ContentTypeOverride
 from pitloom.core.content_type_failures import ContentTypeFailures
@@ -374,10 +374,15 @@ def _opens_binary_model(data: bytes, filename: str) -> bool:
     return found is not None and found.rule == BY_SIGNATURE
 
 
-def _type_by_magika(magika: Any, data: bytes, filename: str) -> tuple[str, str] | None:
-    """What :func:`guess_content_type` returns for *data* by the ``Magika``
-    instance *magika*, ``None`` when its answer is inconclusive."""
-    output = magika.identify_bytes(data).output
+def _type_by_magika(
+    magika: Any, data: bytes, filename: str, whole: BinaryIO | None
+) -> tuple[str, str] | None:
+    """What :func:`guess_content_type` returns for *data* and *whole* by the
+    ``Magika`` instance *magika*, ``None`` when its answer is inconclusive."""
+    if whole is None:
+        output = magika.identify_bytes(data).output
+    else:
+        output = magika.identify_stream(whole).output
     if not output.mime_type or output.label in _MAGIKA_INCONCLUSIVE_LABELS:
         return None
     if output.is_text and _opens_binary_model(data, filename):
@@ -386,7 +391,11 @@ def _type_by_magika(magika: Any, data: bytes, filename: str) -> tuple[str, str] 
 
 
 def _detect_by_magika(
-    data: bytes, filename: str, failures: ContentTypeFailures, named: str
+    data: bytes,
+    filename: str,
+    failures: ContentTypeFailures,
+    named: str,
+    whole: BinaryIO | None,
 ) -> tuple[str, str] | None:
     """:func:`_type_by_magika`, ``None`` too when ``magika`` cannot be used
     or raises on *data*, which *failures* gets as *named*."""
@@ -395,7 +404,7 @@ def _detect_by_magika(
         _warn_unusable_magika(magika_instance)
         return None
     try:
-        return _type_by_magika(magika_instance, data, filename)
+        return _type_by_magika(magika_instance, data, filename, whole)
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)
@@ -409,8 +418,13 @@ def guess_content_type(
     method: str = "auto",
     failures: ContentTypeFailures | None = None,
     named: str | None = None,
+    whole: BinaryIO | None = None,
 ) -> tuple[str | None, str | None]:
     """Detect a real IANA media type for *data*, independent of any tag.
+
+    *whole* is the open file *data* is only the first chunk of:
+    ``magika`` seeks in it and reads its two ends, so a file of any size is
+    told without holding it.
 
     *method* is ``"auto"`` (default), ``"magika"``, or ``"extension"``.
     Unless *method* is ``"extension"``, tries ``magika`` (byte-content-based
@@ -434,7 +448,7 @@ def guess_content_type(
     """
     if method != "extension":
         found = ContentTypeFailures() if failures is None else failures
-        detected = _detect_by_magika(data, filename, found, named or filename)
+        detected = _detect_by_magika(data, filename, found, named or filename, whole)
         if failures is None:
             found.say()
         if detected is not None:

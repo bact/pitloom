@@ -51,7 +51,12 @@ from pitloom.core.build_options import BuildOptions
 from pitloom.core.build_signals import TerminationGuard
 from pitloom.core.content_type_config import ContentTypeOverride
 from pitloom.core.content_type_failures import ContentTypeFailures
-from pitloom.core.file_hash import DigestHasher, digest_fields, sha256_digest
+from pitloom.core.file_hash import (
+    CHUNK_BYTES,
+    digest_fields,
+    digests_from,
+    sha256_digest,
+)
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.lfs_pointer import parse_lfs_pointer
 from pitloom.core.path_probe import is_missing_errno, stat_if_present
@@ -97,10 +102,9 @@ def _build_project_file_entry(
 
     *source* must already be known to exist as a regular file (the
     caller's ``stat()`` check).
-    When *need_bytes* is ``False``, *source* is still opened and
-    immediately closed (no read) -- a genuine access failure
-    (permissions, a TOCTOU race) still raises here, same as a full read
-    would, instead of silently producing an entry for an unreadable file.
+    When *need_bytes* is ``False``, *source* is still opened (no read), so
+    a genuine access failure (permissions, a TOCTOU race) raises here too.
+    No more than two chunks of *source* are held at a time.
 
     Returns the built :class:`ProjectFile` (its digests set from one pass
     over the bytes, through
@@ -111,28 +115,21 @@ def _build_project_file_entry(
     as they are.
     """
     distribution_path = included_file.distribution_path
-    if need_bytes:
-        raw_bytes = source.read_bytes()
-    else:
-        with source.open("rb"):
-            pass
-        raw_bytes = b""
-
-    digests = None
-    if not skip_merkle_root:
-        hasher = DigestHasher()
-        hasher.update(raw_bytes)
-        digests = hasher.digests()
-    # Unhashed, the header and content-type scans still read the bytes.
-    pointer = parse_lfs_pointer(raw_bytes) if digests is None else digests.lfs_pointer
     rel_path = _physical_path(source, project_dir, built=included_file.built)
-    extras = _resolve_file_header_extras(
-        raw_bytes,
-        rel_path,
-        distribution_path,
-        scan_config,
-        lfs_pointer=pointer is not None,
-    )
+    with source.open("rb") as handle:
+        head = handle.read(CHUNK_BYTES) if need_bytes else b""
+        digests = None if skip_merkle_root else digests_from(head, handle)
+        # Unhashed, the header and content-type scans still read the bytes.
+        pointer = parse_lfs_pointer(head) if digests is None else digests.lfs_pointer
+        longer = os.fstat(handle.fileno()).st_size > len(head)
+        extras = _resolve_file_header_extras(
+            head,
+            rel_path,
+            distribution_path,
+            scan_config,
+            lfs_pointer=pointer is not None,
+            whole=handle if longer else None,
+        )
     project_file = ProjectFile(
         physical_path=rel_path,
         distribution_path=distribution_path,
