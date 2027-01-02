@@ -26,9 +26,9 @@ and this project adheres to
 
 - A `pyproject.toml`, `setup.cfg` or `setup.py` over 1 MiB is not read (`[over-cap]`): an
   error where the metadata comes from it, else a `WARNING:`, as now for a `setup.cfg`
-  over its white-space cap. So for an SBOM fragment over 50 MiB and headers over
-  16 MiB in a `PKG-INFO` or `METADATA` in a project's folder; an embedded SBOM over
-  256 MiB is not read: an error ([#1074], [#1080], [#1082], [#1083])
+  over its white-space cap. So for an SBOM fragment over 50 MiB, and for a `PKG-INFO` or
+  `METADATA` in a project's folder with over 16 MiB or 10,000 of headers; an embedded
+  SBOM over 256 MiB is not read: an error ([#1074], [#1080], [#1082], [#1083], [#1116])
 - A word of limit added in an optional part of a licence's text (the `how to apply`), or
   another licence's text there, leaves none concluded ([#1077])
 - `loom project` starts up to 0.6 s sooner: the process that lists the files imports
