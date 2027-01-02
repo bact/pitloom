@@ -146,6 +146,7 @@ _BLOCKS: Final = (SEVERAL_TEXTS_BLOCKS_LINE, SEVERAL_TEXTS_BLOCKS_OPEN_LINE)
 _LIMITED: Final = (SEVERAL_TEXTS_LIMITED_LINE, SEVERAL_TEXTS_LIMITED_OPEN_LINE)
 
 
+# pylint: disable-next=too-many-arguments
 def say_license_several_texts(
     log: logging.Logger,
     *,
