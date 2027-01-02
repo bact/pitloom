@@ -76,8 +76,6 @@ and this project adheres to
   the line of `loom id import` about a name held by several included ([#1103])
 - Library: `embed_wheel_sbom()` and `embed_sbom_in_wheel()` no longer keep the last
   SBOM in memory: 112 MiB after one of 30 MiB, before 316 MiB ([#1111])
-- The metadata of an installed package is read up to the end of its headers, not
-  its description; headers over the cap are said ([#1112])
 - The metadata of an installed package, also in a ZIP archive, and that of a project's
   own `.egg-info` or `.dist-info` is read up to the end of its headers, not its
   description; headers over the cap are said ([#1112], [#1116])
