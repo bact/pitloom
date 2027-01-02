@@ -19,12 +19,11 @@ See also: :mod:`pitloom.extract._usage_paths` (which joins the paths) and
 from __future__ import annotations
 
 import functools
-import itertools
 import re
 import string
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Final, NamedTuple, TypeAlias
+from typing import Final, TypeAlias
 
 from pitloom.core.internal_error import reraise_internal
 
@@ -55,9 +54,10 @@ _KEPT_TEMPLATES: Final = 256
 _FORMATTER: Final = string.Formatter()
 #: The name of a ``str.format`` field ends where its attribute or index starts.
 _FIELD_HEAD: Final = re.compile(r"[.\[]")
+#: What follows the ``%``, or its key, of a ``%`` placeholder: the flags, width,
+#: precision and conversion. A width starts with no ``0``, which is a flag.
 _PERCENT_SPEC: Final = re.compile(
-    r"%(?:\((?P<key>[^)]*)\))?(?P<flags>[#0\- +]*)(?P<width>\d+|\*)?"
-    r"(?:\.(?P<prec>\d+|\*))?[hlL]?(?P<conv>[a-zA-Z%])"
+    r"([#0\- +]*)([^\D0]\d*|\*)?(?:\.(\d+|\*))?[hlL]?([a-zA-Z%])"
 )
 
 
@@ -125,36 +125,35 @@ def join_paths(parts: Sequence[str | None]) -> str | None:
     return "".join(pieces) if known else None
 
 
-class _Field(NamedTuple):
-    """A placeholder of a template that one argument may fill: that at
-    *position*, or the one of the *name*."""
-
-    position: int | None = None
-    name: str | None = None
-
-
-#: The end of a template, read once: its texts and its fields, after the last
-#: placeholder that no argument makes known, and whether there was one.
-_Tail: TypeAlias = "tuple[bool, tuple[str | _Field, ...]]"
-_NO_FIELD: Final = _Field()
+#: A part of a template: a text, the position of the argument that fills it, the
+#: name of one (in a tuple), or ``None`` for what is never known. Plain values,
+#: as a script may hold many templates of many parts.
+_Part: TypeAlias = "str | int | tuple[str] | None"
+#: The end of a template, read once: its parts after the last that is never
+#: known, and whether there was one.
+_Tail: TypeAlias = "tuple[bool, list[str | int | tuple[str]]]"
 
 
-def _tail(parts: Sequence[str | _Field]) -> _Tail:
-    """What can be known of a template of *parts*, each run of texts as one.
-    :data:`_NO_FIELD` is a placeholder that is never known."""
-    cut = False
-    kept: list[str | _Field] = []
-    for is_text, run in itertools.groupby(parts, lambda part: isinstance(part, str)):
-        if is_text:
-            kept.append("".join(str(part) for part in run))
+def _tail(parts: list[_Part]) -> _Tail:
+    """What can be known of a template of *parts*, each run of texts as one."""
+    cut = None in parts
+    kept: list[str | int | tuple[str]] = []
+    texts: list[str] = []
+    for part in parts:
+        if isinstance(part, str):
+            texts.append(part)
             continue
-        for part in run:
-            if part == _NO_FIELD:
-                cut = True
-                kept.clear()
-            else:
-                kept.append(part)
-    return cut, tuple(kept)
+        if part is None:
+            kept.clear()
+            texts.clear()
+            continue
+        if texts:
+            kept.append("".join(texts))
+            texts.clear()
+        kept.append(part)
+    if texts:
+        kept.append("".join(texts))
+    return cut, kept
 
 
 def _filled(
@@ -169,10 +168,10 @@ def _filled(
         text: str | None
         if isinstance(part, str):
             text = part
-        elif part.position is None:
-            text = kwargs.get(part.name or "")
+        elif isinstance(part, tuple):
+            text = kwargs.get(part[0])
         else:
-            text = args[part.position] if part.position < len(args) else None
+            text = args[part] if part < len(args) else None
         if text is None:
             cut = True
             break
@@ -181,65 +180,84 @@ def _filled(
     return after_first_separator(rendered) if cut else rendered or None
 
 
-def _format_field(head: str) -> _Field:
+def _format_field(head: str) -> _Part:
     """The argument a ``str.format`` field names: by position (decimal
     digits, as in CPython: ``{\u0663}`` is position 3, ``{\u00b2}`` a keyword)
     or by keyword."""
     if not head.isdecimal():
-        return _Field(name=head)
+        return (head,)
     try:
-        return _Field(int(head))
+        return int(head)
     # more digits than ``sys.set_int_max_str_digits`` allows
     except ValueError as exc:
         reraise_internal(exc)
-        return _NO_FIELD
+        return None
 
 
 def _format_tail(template: str) -> _Tail | None:
     """*template* of ``str.format``, read; ``None`` when Python refuses it."""
-    parts: list[str | _Field] = []
+    parts: list[_Part] = []
     index: int | None = 0
     try:
         for literal, name, spec, conversion in _FORMATTER.parse(template):
-            parts.append(literal)
+            if literal:
+                parts.append(literal)
             if name is None:
                 continue
             head = _FIELD_HEAD.split(name, 1)[0]
-            field = _format_field(head) if head else _Field(index)
+            field = _format_field(head) if head else index
             if not head and index is not None:
                 index += 1
             if "{" in (spec or ""):  # it takes arguments too
                 index = None
             plain = head == name and conversion in (None, "s")
-            parts.append(field if plain and spec in (None, "", "s") else _NO_FIELD)
+            parts.append(field if plain and spec in (None, "", "s") else None)
     except ValueError as exc:
         reraise_internal(exc)
         return None
     return _tail(parts)
 
 
+def _percent_specs(template: str) -> Iterator[tuple[int, str | None, re.Match[str]]]:
+    """Each ``%`` placeholder of *template*: where it starts, its key and the
+    rest of it. The ``)`` that ends a key, and what follows it, are read once for
+    all the ``%(`` before it."""
+    at, closed = template.find("%"), -1
+    after_key: re.Match[str] | None = None
+    while at >= 0:
+        keyed = template.startswith("(", at + 1)
+        if keyed and closed < at:
+            closed = template.find(")", at)
+            closed = len(template) if closed < 0 else closed
+            after_key = _PERCENT_SPEC.match(template, closed + 1)
+        found = after_key if keyed else _PERCENT_SPEC.match(template, at + 1)
+        if found is not None:
+            yield at, template[at + 2 : closed] if keyed else None, found
+        at = template.find("%", at + 1 if found is None else found.end())
+
+
 def _percent_tail(template: str) -> _Tail:
     """*template* of ``%``, read."""
-    parts: list[str | _Field] = []
+    parts: list[_Part] = []
     index: int | None = 0
     end = 0
-    for match in _PERCENT_SPEC.finditer(template):
-        parts.append(template[end : match.start()])
-        end = match.end()
-        conv, key = match.group("conv"), match.group("key")
-        if conv == "%":
+    for start, key, spec in _percent_specs(template):
+        if start > end:
+            parts.append(template[end:start])
+        end = spec.end()
+        flags, width, precision, conversion = spec.groups()
+        if conversion == "%":
             parts.append("%")
             continue
-        field = _Field(index) if key is None else _Field(name=key)
+        field = index if key is None else (key,)
         if key is None and index is not None:
             index += 1
-        if "*" in match.group(0):
+        if "*" in template[start:end]:
             index = None
-        bare = conv == "s" and not any(
-            match.group(group) for group in ("flags", "width", "prec")
-        )
-        parts.append(field if bare else _NO_FIELD)
-    return _tail([*parts, template[end:]])
+        bare = conversion == "s" and not (flags or width or precision)
+        parts.append(field if bare else None)
+    parts.append(template[end:])
+    return _tail(parts)
 
 
 class Templates:

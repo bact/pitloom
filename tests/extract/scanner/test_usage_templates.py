@@ -32,6 +32,7 @@ from pitloom.extract._usage_match import (
     matches,
 )
 from pitloom.extract._usage_table import access_of_mode
+from tests._linear_time import assert_linear_time
 
 from ._usage_helpers import accesses
 
@@ -213,3 +214,53 @@ def test_a_script_reads_its_template_once(monkeypatch: pytest.MonkeyPatch) -> No
     uses = "".join(f"open(A % 'd{n}', 'rb')\n" for n in range(20))
     found = accesses(f"A = '%s/model.pkl'\n{uses}", paths=("d7/model.pkl",))
     assert found and read == ["%s/model.pkl"]
+
+
+def test_a_named_field_and_one_by_position_take_their_own_argument() -> None:
+    assert Templates().format("{a}/{}", ["x"], {"a": "d"}) == "d/x"
+    assert Templates().percent("%s/m", {"a": "d"}) == "m"
+
+
+def test_the_templates_kept_are_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The oldest is read again once more than those kept have been used."""
+    read: list[str] = []
+    plain: Callable[[str], object] = vars(_usage_match)["_percent_tail"]
+
+    def counted(template: str) -> object:
+        read.append(template)
+        return plain(template)
+
+    monkeypatch.setattr(_usage_match, "_percent_tail", counted)
+    templates = Templates()
+    for n in [*range(300), 299, 0]:
+        assert templates.percent(f"{n}/%s", ["a"]) == f"{n}/a"
+    assert read == [f"{n}/%s" for n in [*range(300), 0]]
+
+
+@pytest.mark.parametrize(
+    ("template", "values", "expected"),
+    [
+        ("%(a%(b)s/m", {"a%(b": "d"}, "d/m"),
+        ("%(a)!/%(b)s", {"b": "d"}, "%(a)!/d"),
+        ("%(a/%s", ["d"], "%(a/d"),
+        ("%(%(a)", {"a": "d"}, "%(%(a)"),
+        ("a%05d/m", ["d"], "m"),
+        ("a%00!/%s", ["d"], "a%00!/d"),
+        ("%(*)d/%s/m", ["d"], "m"),
+    ],
+    ids=["nested", "no-type", "open", "open-twice", "zeros", "zeros-open", "star-key"],
+)
+def test_a_percent_sign_that_starts_no_field_is_text(
+    template: str, values: list[str] | dict[str, str], expected: str
+) -> None:
+    assert Templates().percent(template, values) == expected
+
+
+@pytest.mark.parametrize("unit", ["%(", "0"])
+@pytest.mark.parametrize("end", ["", ")", ")!"])
+def test_a_percent_template_is_read_in_linear_time(unit: str, end: str) -> None:
+    assert_linear_time(
+        lambda text: Templates().percent(text, []),
+        lambda size: f"%{unit * (size // len(unit))}{end}",
+        1000,
+    )
