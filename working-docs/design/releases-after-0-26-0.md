@@ -132,7 +132,7 @@ Released 2027-01-01. Kept as the record; what a user sees of it: `CHANGELOG.md`.
   *Done 2026-12-28 (#974), in 0.26.0.*
 - [x] `installed_files` parses a `RECORD` that holds a quote twice (fixed in
   0.26.0) and asks the disk for each row: now only for those that may be under
-  the `.dist-info` (#000).
+  the `.dist-info` (#1107).
 - [x] The conflict record of a model file's licence and its card's grades every
   pair of licences: a card that lists 240 takes 1 to 4 s, one that lists 800
   about 45 s. Without a licence in the model file, 800 take 1 s.
