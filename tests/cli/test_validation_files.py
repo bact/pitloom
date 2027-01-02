@@ -470,3 +470,12 @@ def test_a_fault_of_the_program_is_said_as_itself(
     assert any("Traceback" in line for line in err)
     assert sum("the new SBOM was written" in line for line in err) == 1
     assert not any("sbom-invalid" in line or _CAUSE in line for line in err)
+
+
+@pytest.mark.usefixtures("site")
+def test_a_document_whose_bytes_are_given_is_not_read_again(tmp_path: Path) -> None:
+    file = str(tmp_path / "absent.json")
+    given = {file: json.dumps({"@context": CONTEXT, "@graph": []}).encode()}
+    assert not checking.validate_documents(
+        _CORE, [file], check_merged=True, contents=given
+    )

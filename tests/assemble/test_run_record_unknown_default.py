@@ -331,5 +331,5 @@ def test_validate_says_nothing_of_it(
     """``loom fragment validate`` reads no run record."""
     folder = _write(tmp_path / "m", _with(graph, **{_NEWER: _LATER}))
     with caplog.at_level(logging.INFO):
-        warn_unread_claims(folder / "0.json")
+        warn_unread_claims(folder / "0.json", (folder / "0.json").read_bytes())
     assert not caplog.records

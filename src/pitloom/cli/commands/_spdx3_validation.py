@@ -32,10 +32,11 @@ import logging
 import re
 import traceback
 import warnings
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from functools import partial
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any, Final
 
 from pitloom._log_text import loggable
@@ -202,16 +203,15 @@ def _known_context(core: Any, raw: bytes) -> str | None:
     return context if known else None
 
 
-def _load(core: Any, path: str) -> Any:
-    """The document at *path*. When it does not load, or has not the types it
-    names, the context alone is tried: a usable one leaves the fault with the
-    document, which is loaded once more and looked at again, as the context may
-    have been another one only the first time, or the second.
+def _load(core: Any, path: str, raw: bytes) -> Any:
+    """The document of the bytes *raw*, read from *path*. When it does not load, or
+    has not the types it names, the context alone is tried: a usable one leaves the
+    fault with the document, which is loaded once more and looked at again, as the
+    context may have been another one only the first time, or the second.
 
     Raises:
         ValidationFileReplacedError: The context is not the SPDX one.
         Exception: As :func:`_parsed`."""
-    raw = Path(path).read_bytes()
     context = _known_context(core, raw)
     loads = False
     try:
@@ -236,8 +236,10 @@ def _load(core: Any, path: str) -> Any:
     return document
 
 
-def _load_all(core: Any, paths: Iterable[str]) -> list[Any]:
-    """The documents at *paths*.
+def _load_all(
+    core: Any, paths: Iterable[str], contents: Mapping[str, bytes]
+) -> list[Any]:
+    """The documents at *paths*, of their bytes in *contents* where it has them.
 
     Raises:
         DocumentsNotLoadedError: One cannot be loaded, or they are not all of
@@ -245,7 +247,8 @@ def _load_all(core: Any, paths: Iterable[str]) -> list[Any]:
         Exception: As :func:`_load`."""
     documents: list[Any] = []
     for path in paths:
-        document = _load(core, path)
+        raw = contents[path] if path in contents else Path(path).read_bytes()
+        document = _load(core, path, raw)
         if documents and document.version != documents[0].version:
             raise DocumentsNotLoadedError(
                 f"{loggable(path)} has incompatible version {document.version.pretty}. "
@@ -410,11 +413,16 @@ def _schema_text(error: Any) -> str:
 
 
 def validate_documents(
-    core: Any, paths: Iterable[str], *, check_merged: bool
+    core: Any,
+    paths: Iterable[str],
+    *,
+    check_merged: bool,
+    contents: Mapping[str, bytes] = MappingProxyType({}),
 ) -> list[Finding]:
     """What ``spdx3_validate.validate`` finds in the documents at *paths*, by
     *core* (``spdx3_validate.core``): none when they are valid. With
-    *check_merged*, several that have no finding are checked merged too.
+    *check_merged*, several that have no finding are checked merged too. One in
+    *contents*, its bytes by path, is not read again.
 
     Raises:
         ValidationFileReplacedError: A file the check needs is not the SPDX
@@ -423,7 +431,7 @@ def validate_documents(
         Exception: What the validator raises: a download that failed
             (:func:`~pitloom.messages.fragments.was_not_downloaded`); any other
             is a fault of the program, not of a document."""
-    documents = _load_all(core, paths)
+    documents = _load_all(core, paths, contents)
     if not documents:
         return []
     version = documents[0].version
@@ -440,8 +448,9 @@ def validate_documents(
     for number, document in enumerate(documents):
         judge(document.source, "schema", partial(schema_texts, document.data))
         ending = _ENDING.format(run, number)
-        graph = document.graph
-        check = partial(_shape_texts, core, graph, shapes, version, ending, True)
+        check = partial(
+            _shape_texts, core, document.graph, shapes, version, ending, True
+        )
         judge(document.source, "shacl", check)
     if check_merged and len(documents) > 1 and not findings:
         # Joined on the labels as stated: documents that share one mean one node.

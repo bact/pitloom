@@ -57,6 +57,8 @@ and this project adheres to
   and then with `KeyError` or `RuntimeError` on their lock files ([#1090])
 - `loom.run()`: threads that add datasets to one run no longer make it fail with
   `Duplicate spdxId` ([#1090])
+- `loom id generate` and `id import` with `--project-dir` and `-o` read
+  `url-credentials` from the `pyproject.toml` of a project with no name ([#1092])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1229,6 +1231,7 @@ and this project adheres to
 [#1087]: https://github.com/bact/pitloom/pull/1087
 [#1088]: https://github.com/bact/pitloom/pull/1088
 [#1090]: https://github.com/bact/pitloom/pull/1090
+[#1092]: https://github.com/bact/pitloom/pull/1092
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063
