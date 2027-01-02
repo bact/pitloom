@@ -125,10 +125,19 @@ def test_a_licence_text_in_the_metadata() -> None:
         " distribution of the software without specific, written prior permission.",
         "Permission to use, copy, modify, and distribute this software for"
         " non-commercial or commercial purposes and without fee is hereby granted",
+        # the Unlicense, and the dedication of docutils to the public domain
+        "Anyone is free to copy, modify, publish, use, compile, sell, or distribute"
+        " this software, either in source code form or as a compiled binary, for any"
+        " purpose, commercial or non-commercial, and by any means.",
+        "the Work may be freely reproduced, distributed, transmitted, used, modified,"
+        " built upon, or otherwise exploited by anyone for any purpose, commercial or"
+        " non-commercial, and in any way",
+        "This tool is based on United States law and may not be applicable outside the"
+        " US.",
     ],
     ids=(
         "swig proj vnc reserved reuse summary domain ijg-text ijg-name liable"
-        " endorse publicity both-uses"
+        " endorse publicity both-uses unlicense anyone us-law"
     ).split(),
 )
 def test_words_that_restrict_nothing(words: str) -> None:
@@ -152,8 +161,18 @@ def test_words_that_restrict_nothing(words: str) -> None:
         "in jurisdictions that may not recognize the public domain",
         "Permission to use, copy, modify, and distribute this software for"
         " non-commercial or commercial purposes and without fee is hereby granted",
+        "anyone is free to copy, modify, publish, use, compile, sell, or distribute"
+        " this software, either in source code form or as a compiled binary, for any"
+        " purpose, commercial or non-commercial, and by any means",
+        "the Work may be freely reproduced, distributed, transmitted, used, modified,"
+        " built upon, or otherwise exploited by anyone for any purpose, commercial or"
+        " non-commercial, and in any way",
+        "This tool is based on United States law and may not be applicable outside the"
+        " US",
     ],
-    ids="swig proj vnc reserved reuse summary domain both-uses".split(),
+    ids=(
+        "swig proj vnc reserved reuse summary domain both-uses unlicense anyone us-law"
+    ).split(),
 )
 def test_words_that_allow_in_a_sentence_that_denies(words: str) -> None:
     """They count as harmless only where no word of their sentence denies."""
@@ -177,6 +196,8 @@ def test_words_that_allow_in_a_sentence_that_denies(words: str) -> None:
         "All rights not covered by this license are reserved.",
         "Making proprietary derivatives needs a fee.",
         "Modifications, private use",
+        "It is not for any purpose, commercial or non-commercial.",
+        "This licence may not be applicable to you.",
         # what allows, denied
         "You are not free to use it for commercial and noncommercial application,"
         " modify and redistribute.",
@@ -186,6 +207,9 @@ def test_words_that_allow_in_a_sentence_that_denies(words: str) -> None:
         " non-commercial or commercial purposes and without fee is hereby granted",
         "No one may distribute this software for non-commercial or commercial purposes"
         " and without fee.",
+        "No part may be used by anyone for any purpose, commercial or non-commercial.",
+        "You may not distribute this as a compiled binary for any purpose, commercial"
+        " or non-commercial, and by any means.",
         "Nobody may use the code as they wish, including making proprietary"
         " derivatives.",
         "This is not allowing anyone to use the code as they wish, including making"

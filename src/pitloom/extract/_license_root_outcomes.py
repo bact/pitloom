@@ -10,8 +10,8 @@ One record per source, true to the stderr line of the same file
 (:func:`~pitloom.extract._license_root_files.say_files`). A file that
 declares a licence, or whose words are declared as they are written, has a
 claim and no outcome. A blank one says nothing and has none either. A file of
-a dependency that was read has one only when it stopped a conclusion; the
-project's always.
+a dependency that was read has one only when it stopped a conclusion, or is in
+words of its own and none is concluded; the project's always.
 
 See also: :mod:`pitloom.extract._license_root` (the caller),
 :mod:`pitloom.extract._license_outcomes` (a file not read) and
@@ -63,7 +63,9 @@ def _why(read: RootRead) -> Unread:
     """The outcome of *read*, which gave no claim, and its reason."""
     if read.over_cap is not None:
         return over_cap(read.over_cap)
-    return Unread(cm.OUTCOME_INCONCLUSIVE, _reason(read))
+    licence = read.statement.beside_terms
+    note = None if licence is None else f"{licence}, with further terms"
+    return Unread(cm.OUTCOME_INCONCLUSIVE, _reason(read), note)
 
 
 def file_outcome(
@@ -71,7 +73,8 @@ def file_outcome(
 ) -> cm.SourceOutcome | None:
     """The record of the licence file *read*, true to what the SBOM *held* of
     its package; ``None`` when it gave a claim, or when it is a dependency's,
-    was read and matched, and is not why no licence is concluded (``held.blocking``)."""
+    was read and matched, and is not why no licence is concluded (``held.blocking``)
+    nor in words of its own where none is (``held.own_words``)."""
     found, source = read.statement, read.source
     if source is None or read.declares or same_words(read.text) in held.written:
         return None
@@ -90,7 +93,8 @@ def file_outcome(
             reason=cm.REASON_TOOL_MISSING,
             note=_DATABASE_NOTE,
         )
-    is_detail = read.over_cap not in MATCH_CAPS and read not in held.blocking
+    telling = (*held.blocking, *held.own_words)
+    is_detail = read.over_cap not in MATCH_CAPS and read not in telling
     if read.package is not None and is_detail:
         return None
     return cm.SourceOutcome(source=source, **_why(read)._asdict())

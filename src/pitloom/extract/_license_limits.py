@@ -86,10 +86,18 @@ _ALLOWS: Final = (
     r" derivatives"
     r"|you re free to use it for commercial and noncommercial application modify and"
     r" redistribute"
+    # the Unlicense, and the dedication of docutils
+    r"|anyone is free to copy modify publish use compile sell or distribute"
+    r" (?:this software|the original sqlite code) either in source code form or as a"
+    r" compiled binary for any purpose commercial or non commercial and by any means"
+    r"|the work may be freely reproduced distributed transmitted used modified built"
+    r" upon or otherwise exploited by anyone for any purpose commercial or non"
+    r" commercial and in any way"
     r"|it allows reuse within proprietary software provided all copies"
     r"|all rights not covered below are reserved"
     r"|permissions commercial use modifications distribution private use"
     r"|in jurisdictions that may not recognize the public domain"
+    r"|this tool is based on united states law and may not be applicable outside the us"
     rf"|{'|'.join(LIBRARY_WORDS)}"
     r")\b"
 )

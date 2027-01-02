@@ -124,6 +124,9 @@ class Outcome(NamedTuple):
     blocking: tuple[RootRead, ...] = ()
     #: The licence that would be concluded without those, if any.
     without_them: str | None = None
+    #: The files in words of their own beside a licence stated, none being
+    #: concluded, whatever is why.
+    own_words: tuple[RootRead, ...] = ()
     #: The package, which tells apart two projects with the same file.
     package: str = ""
 
@@ -175,18 +178,22 @@ def _names_one(read: RootRead) -> bool:
 def with_blocking(
     given: Outcome,
     stated: Sequence[RootRead],
-    conclude: Callable[[Sequence[RootRead]], RootLicence | None],
+    conclude: Callable[[Sequence[RootRead]], RootLicence | None] | None,
 ) -> Outcome:
     """*given*, where nothing is concluded, with those of the files among
     *stated* that name licences and declare none, or are in words of their
     own, and are why: without them *conclude* gives a licence, with one of
     them none. With no licence *stated* beside them, each is, one whose words
     are too few to match (``Released under the MIT license.``) too, and none
-    would be concluded without them (:attr:`Outcome.without_them`)."""
+    would be concluded without them (:attr:`Outcome.without_them`). None is why
+    with no *conclude*: the metadata alone leaves the licence open."""
     if not any(map(_states_a_licence, stated)):
         return given._replace(
             blocking=tuple(r for r in stated if _is_unclear(r) or _names_one(r))
         )
+    given = given._replace(own_words=tuple(filter(is_in_own_words, stated)))
+    if conclude is None:
+        return given
     unread = tuple(r for r in stated if _is_unclear(r) or is_in_own_words(r))
     rest = [r for r in stated if r not in unread]
     without = conclude(rest) if unread else None

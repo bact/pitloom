@@ -84,6 +84,8 @@ and this project adheres to
   a licence file or the metadata, is read as no listed licence ([#1146])
 - Such a limit beside the texts of several licences in one file leaves none concluded
   ([#1147])
+- The SBOM records a dependency's licence file in words of its own where the metadata
+  alone leaves the licence open, and the licence named beside such words ([#1148])
 
 ### Fixed
 
@@ -1358,6 +1360,7 @@ and this project adheres to
 [#1145]: https://github.com/bact/pitloom/pull/1145
 [#1146]: https://github.com/bact/pitloom/pull/1146
 [#1147]: https://github.com/bact/pitloom/pull/1147
+[#1148]: https://github.com/bact/pitloom/pull/1148
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

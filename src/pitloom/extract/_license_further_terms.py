@@ -47,8 +47,7 @@ def has_terms_outside(text: str, licences: Sequence[str]) -> bool:
     )
 
 
-def _has_further_terms(found: LicenseStatement, text: str) -> bool:
-    licence = found.expression or next(iter(found.candidates), None)
+def _has_further_terms(found: LicenseStatement, text: str, licence: str | None) -> bool:
     if found.method != MATCHED or licence is None:
         return False
     if not found.texts:
@@ -69,9 +68,17 @@ def read_with_terms(
     :func:`~pitloom.extract._license_words_beside.tells_licence_beside` takes it as
     open."""
     found = read_statement(text, source, beside_stated=beside_stated)
-    if text is None or found is None or not _has_further_terms(found, text):
+    if text is None or found is None:
+        return found
+    licence = found.expression or next(iter(found.candidates), None)
+    if not _has_further_terms(found, text, licence):
         return found
     written = text.strip() if source.path is None else None
     return LicenseStatement(
-        source.label, MATCHED, NO_MATCH, path=source.path, written=written
+        source.label,
+        MATCHED,
+        NO_MATCH,
+        path=source.path,
+        written=written,
+        beside_terms=licence,
     )
