@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-25
-Last-Modified: 2026-12-26
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -77,3 +77,12 @@ What `loom merge` and a build with fragments do with elements of one id.
   determine type for object". Name the shape, as `_shape_fault`
   (`assemble/spdx3/_fragments_read.py`) does one level up.
   *Found 2026-12-28, review.*
+
+## Fixed
+
+- [x] **A merged `ai_informationAboutApplication` of `NaN` was quoted, with a
+  false `[text-unsafe]` line (S, 0.26.2).** Fixed by #000:
+  `escape_display_controls_in_json` compared the decoded value with its escaped
+  form, and a NaN is not equal to itself. The text now stays as the fragment
+  gives it.
+  *Found 2026-12-30, review of the display-escape shortcut.*

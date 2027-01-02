@@ -40,6 +40,8 @@ and this project adheres to
   an unnamed element, such as a `CreationInfo`, of another one ([#1073])
 - `loom id generate -o` and `id import -o` no longer advise adding `id-registry` to a
   configuration that could not be read ([#1080])
+- A merged `ai_informationAboutApplication` of `NaN` stays as it is, with no
+  false warning about invisible characters ([#000])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1198,6 +1200,7 @@ and this project adheres to
 [#1052]: https://github.com/bact/pitloom/pull/1052
 [#1064]: https://github.com/bact/pitloom/pull/1064
 [#1065]: https://github.com/bact/pitloom/pull/1065
+[#000]: https://github.com/bact/pitloom/pull/000
 [#1079]: https://github.com/bact/pitloom/pull/1079
 [#1077]: https://github.com/bact/pitloom/pull/1077
 [#1074]: https://github.com/bact/pitloom/pull/1074
