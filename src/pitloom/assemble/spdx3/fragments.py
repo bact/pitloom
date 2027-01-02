@@ -32,6 +32,7 @@ from pathlib import Path
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._fragments_base_stubs import join_base_stubs
+from pitloom.assemble.spdx3._fragments_dropped_records import record_dropped_licences
 from pitloom.assemble.spdx3._fragments_errors import (
     FragmentLicenseRangeError,
     FragmentMergeError,
@@ -451,6 +452,10 @@ def merge_fragments(
         _add_model_sbom(main_doc, exporter)
         fold_run_records(exporter, index.run_reach)
         roots = index.conflicts.finish(exporter, main_doc, roots)
+        roots, moved = record_dropped_licences(
+            exporter, main_doc, index.conclusions, roots
+        )
+        index.conflicts.ids.follow(moved)
         if adopt_fragment_roots:
             main_doc.rootElement = sorted({*roots, *(main_doc.rootElement or [])})
     index.owners.say(exporter.object_set.objects, index.conflicts.ids, roots)

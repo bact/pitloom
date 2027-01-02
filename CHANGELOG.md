@@ -109,6 +109,8 @@ and this project adheres to
   ([#1124])
 - `--allow-build`: after `file list not read`, a line says so when the build lists the
   files ([#1128])
+- `loom merge` that drops a model's concluded licence records the declared ones in a
+  conflict record ([#1126])
 - Hatchling projects: the `[version]` table of `hatch.toml` counts. With no `path`, a
   `source` such as `env` or `vcs`, or a `pattern` that is no string there is no version,
   and a `WARNING:`: none is guessed from `__about__.py` ([#1130])
@@ -1327,6 +1329,7 @@ and this project adheres to
 [#1119]: https://github.com/bact/pitloom/pull/1119
 [#1124]: https://github.com/bact/pitloom/pull/1124
 [#1125]: https://github.com/bact/pitloom/pull/1125
+[#1126]: https://github.com/bact/pitloom/pull/1126
 [#1127]: https://github.com/bact/pitloom/pull/1127
 [#1128]: https://github.com/bact/pitloom/pull/1128
 [#1130]: https://github.com/bact/pitloom/pull/1130
