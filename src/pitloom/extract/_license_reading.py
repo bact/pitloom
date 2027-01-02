@@ -27,7 +27,7 @@ from pitloom.extract._core_metadata import (
     licence_classifier_names,
     license_from_classifiers,
 )
-from pitloom.extract._license_family_name import is_family_name
+from pitloom.extract._license_family_name import is_name_alone
 from pitloom.extract._license_statement import (
     NO_MATCH,
     READ,
@@ -114,7 +114,7 @@ def statement_of(
     if read is None or not is_of_file_table(licence.source):
         return read
     # the name of a licence alone (``GPL``) is read as a value
-    return replace(read, is_file_text=not is_family_name(text or ""))
+    return replace(read, is_file_text=not is_name_alone(read))
 
 
 def licence_text(licence: StatedLicence) -> str | None:

@@ -128,9 +128,10 @@ The conclusion stands only when the file does all three:
    own name is none; the id or the short name of another such licence
    (`CC BY-NC 4.0`) is one;
 3. it names no other licence than those stated: which one applies to what is not known
-   (`Most is under the MIT License, part is under the GPL`). A name is an id, a name that
-   ends in `License`, an abbreviation in capitals, or a word before `license`; the GPL
-   in the notice of the LGPL or the AGPL is none, nor is a holder's name.
+   (`Most is under the MIT License, part is under the GPL`). A name is an id, a listed
+   name that ends in `License`, an abbreviation in capitals, a word before `license`, or
+   a licence's page; not the GPL in the notice of the LGPL or AGPL, nor a holder's name.
+   Nor does it give the weights or data other terms (`Weights: Llama 2 License`).
 
 | The `LICENSE` beside a stated `MIT` | Concluded |
 | --- | --- |
@@ -145,6 +146,7 @@ The conclusion stands only when the file does all three:
 | `Licensed under the MIT license, for research only.` | none |
 | `MIT License with the Commons Clause`, or the text of MIT and the clause | none |
 | `Most is under the MIT License, part is under the GPL.` | none |
+| `Code: MIT. Weights: https://creativecommons.org/licenses/by-nc/4.0/` | none |
 | `See the web site.` | none |
 
 A file with the Commons Clause, or its name, is in words of its own even where it holds
@@ -163,11 +165,11 @@ one file only is in words of its own. The licence is concluded. Two such files, 
 listed licence stated too (`MIT AND LicenseRef-Acme`), leave none concluded. A file that
 holds a listed licence's text is another licence, and both are declared.
 
-The rule is the same for a project directory, the Hatchling hook, an sdist, a wheel,
+The rule is the same for a project directory, the hook, an sdist, a wheel,
 `loom embed-wheel`, a dependency (whose licence may be of its PyPI record; its line
 is an `INFO:` with `-v`) and an AI model. It is about the files that count as
 [licence files](#names-of-licence-files), not `NOTICE` or `AUTHORS`. Where files alone
-state a licence, and no metadata tells of it, such a file always leaves none concluded in a project or
+state a licence, with no metadata, such a file leaves none concluded in a project or
 a package. The text of bundled code in a file of this kind is not told apart from the
 package's own. A licence that a library caller concludes stands.
 

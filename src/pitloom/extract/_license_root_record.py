@@ -20,7 +20,7 @@ See also: :mod:`pitloom.extract._license_root` (which statements stand),
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import replace
 from itertools import combinations
 from types import MappingProxyType
@@ -118,6 +118,19 @@ class Statements(NamedTuple):
     disagree: bool = False
 
 
+def _said_again(found: Statements) -> Callable[[RootRead], bool]:
+    """Whether a statement of the metadata is of another source than the one kept and
+    has the text of one of that source (the ``pyproject.toml`` of an sdist): that says
+    nothing more."""
+    if found.kept is None:
+        return lambda _: False
+    own = place_of(side_of(found.kept).claim)
+    reads = [read for group in found.metadata for read in group.reads]
+    places = {id(read): place_of(side_of(read).claim) for read in reads}
+    texts = {read.text for read in reads if places[id(read)] == own}
+    return lambda read: places[id(read)] != own and read.text in texts
+
+
 def _is_apart(read: RootRead, kept: RootRead | None) -> bool:
     """Whether *read* states or names a licence that *kept* does not; of the
     file or record of *kept*, not a term of it, nor one beside words that its
@@ -138,8 +151,11 @@ def _gave_way(found: Statements, standing: Licences) -> tuple[Licences, list[Roo
     passed = Licences()
     nameless: list[RootRead] = []
     beside = Beside(standing.sides.values())
+    is_again = _said_again(found)
     for reads, conflicts in found.metadata:
         left = [read for read in reads if not standing.agree(read)]
+        if not conflicts:
+            left = [read for read in left if not is_again(read)]
         if not left:
             continue
         none: list[RootRead] = []

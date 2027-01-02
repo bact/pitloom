@@ -18,7 +18,7 @@ model's licence).
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Final, cast
 
 from licenseid.urlkey import url_key
@@ -60,7 +60,8 @@ __all__ = [
     "names_no_licence_value",
     "names_one_of",
 ]
-__all__ += ["read_name", "read_value", "spelling", "states_another_licence"]
+__all__ += ["read_name", "read_value", "spelling", "starts_by_page"]
+__all__ += ["states_another_licence"]
 
 #: Words that name no licence: they point to one, or say that there is one.
 _NAMING_NONE: Final = frozenset(
@@ -116,9 +117,11 @@ _ONWARDS: Final = re.compile(r"(?<=\d{4}) onwards?\b", re.IGNORECASE)
 _COPYRIGHT: Final = re.compile(
     r"[\s,;.]*(?:\bcopyright\b|\(c\)(?= ?\d)|\xa9)", re.IGNORECASE
 )
-#: What joins two licences; the full-width signs are those of Chinese, Japanese.
+#: What joins two licences (``LGPL+BSD``); the full-width signs are those of Chinese,
+#: Japanese.
 _CHOICE: Final = re.compile(
-    r"\s+(?:and|or)\s+|[/,;&\u3001\uff0c\uff1b\uff0f]", re.IGNORECASE
+    r"\s+(?:and|or)\s+|(?<=[a-z])\s?\+\s?(?=[a-z])|[/,;&\u3001\uff0c\uff1b\uff0f]",
+    re.IGNORECASE,
 )
 #: The end of an id that its bare name (``CC-BY-NC``, ``GPL``) does not have.
 _VERSION: Final = re.compile(r"-v?\d[\d.]*(-only|-or-later)?$")
@@ -321,22 +324,25 @@ def _has_listed_name(text: str, licence: str) -> bool:
     return bool(words) and words == name and stated in ("", version)
 
 
-def _is_page_of(text: str, licence: str) -> bool:
-    """Whether *text* is the URL of a page of *licence*, an id, by the SPDX
-    licence list, which may give one page to several, or by
+def starts_by_page(text: str) -> set[str]:
+    """The ids, or their starts (``BSD-``), of the licences that *text*, a URL, is a
+    page of, by the SPDX licence list, which may give one page to several, or by
     :data:`_OTHER_PAGES`; a page in one language is the page."""
 
-    def listed(detector: LicenseDetector) -> bool:
+    def listed(detector: LicenseDetector) -> set[str]:
         key = url_key(_LANGUAGE.sub("", text.strip()))
         pages = detector.db.get_ids_by_url(url_key) if key else {}
-        return any(one["id"] == licence for one in pages.get(key or "", ()))
+        return {str(one["id"]) for one in pages.get(key or "", ())}
 
-    if any(
-        url_key(page) == url_key(text) and licence.startswith(start)
-        for page, start in _OTHER_PAGES.items()
-    ):
-        return True
-    return bool(ask_detector(listed, declared=True))
+    found = {s for page, s in _OTHER_PAGES.items() if url_key(page) == url_key(text)}
+    return found | (ask_detector(listed, declared=True) or set())
+
+
+def _is_page_of(text: str, licence: str) -> bool:
+    return any(
+        licence == one or (one in _OTHER_PAGES.values() and licence.startswith(one))
+        for one in starts_by_page(text)
+    )
 
 
 def _is_named_by(name: str, found: str) -> bool:
@@ -399,7 +405,10 @@ def names_one_of(text: str, found: Sequence[str]) -> bool:
 
 
 def states_another_licence(
-    text: str, found: Sequence[str], file_names: Sequence[str]
+    text: str,
+    found: Sequence[str],
+    file_names: Sequence[str],
+    is_known: Callable[[str], bool] = lambda _: False,
 ) -> bool:
     """Whether *text*, the licence a model states, is no SPDX id and names a
     licence (``llama3``) that is none of those *found* in its licence files, whose
@@ -408,7 +417,8 @@ def states_another_licence(
     terms (``MIT, other terms``). Not a value that names none (``other``, ``Dual``,
     ``Custom Terms``, ``see LICENSE``, a link to one of the files), nor one that
     names one found (``Apache``, ``MIT/X11``). A URL in *text* is a link to one of
-    the files, or a page of a licence found, else it is of another."""
+    the files, or a page of a licence found, else it is of another. Of several names,
+    one that *is_known*, a family declared with no id, is no other either."""
     if not found or names_no_licence_value(text) or read_value(text).expression:
         return False
     text = _plain(with_own_names(text, found))
@@ -427,5 +437,6 @@ def states_another_licence(
     parts = _CHOICE.split(_VERSION_WORD.sub(" v", text))
     names = [name for part in parts if (name := _name_in(part))]
     return not (
-        names_one_of(text, found) or all(names_one_of(name, found) for name in names)
+        names_one_of(text, found)
+        or all(names_one_of(name, found) or is_known(name) for name in names)
     )

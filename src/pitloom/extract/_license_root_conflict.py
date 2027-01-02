@@ -18,7 +18,7 @@ import re
 from collections.abc import Iterable, Sequence
 from dataclasses import replace
 from itertools import combinations, product
-from typing import Final
+from typing import Final, cast
 
 from pitloom.core.claim import SourceRef
 from pitloom.core.field_conflict import (
@@ -26,6 +26,7 @@ from pitloom.core.field_conflict import (
     FieldConflict,
     source_order_conflict,
 )
+from pitloom.core.license_text_ref import same_words
 from pitloom.core.project import ProjectMetadata
 from pitloom.core.stated_licence import StatedLicence
 from pitloom.extract._license_apart import Others, without_expression
@@ -41,7 +42,11 @@ from pitloom.extract._license_compare import (
 from pitloom.extract._license_declared import tells_another_licence
 from pitloom.extract._license_each import EachLicence
 from pitloom.extract._license_many import FEW
-from pitloom.extract._license_reading import is_classifier_list, statement_of
+from pitloom.extract._license_reading import (
+    is_classifier_list,
+    licence_text,
+    statement_of,
+)
 from pitloom.extract._license_relation import (
     DIFFERS,
     SAME,
@@ -276,6 +281,34 @@ def _are_apart(first: StatedLicence, second: StatedLicence, settled: SourceRef) 
     return _two_licences(first, second)
 
 
+def _is_said_again(
+    licence: StatedLicence, settled: SourceRef, stated: Sequence[StatedLicence]
+) -> bool:
+    """Whether the source of the *settled* licence has the text of *licence*, of another
+    source (the ``pyproject.toml`` of an sdist), too: that says nothing more."""
+    return not same_place(licence.source, settled) and any(
+        one.text == licence.text and same_place(one.source, settled) for one in stated
+    )
+
+
+def _differ_beside(main: RootRead, first: StatedLicence, second: StatedLicence) -> bool:
+    """:func:`_are_apart`, but for the text of a licence file that *main* is: that is no
+    value, whatever it says, and differs where it names another licence."""
+    source = cast(SourceRef, main.source)
+    if not (main.statement.is_file_text and names_no_licence(main.statement)):
+        return _are_apart(first, second, source)
+    words = same_words(main.text)
+    others = [
+        one for one in (first, second) if same_words(licence_text(one) or "") != words
+    ]
+    if len(others) == 2:
+        return _are_apart(first, second, source)
+    named = (s for one in others for s in each_statement(one))
+    return names_another_licence(
+        main.statement, [s for s in named if not names_no_licence(s)]
+    )
+
+
 def metadata_conflict(
     main: RootRead, beside: RootRead | None, metadata: ProjectMetadata
 ) -> FieldConflict | None:
@@ -287,13 +320,11 @@ def metadata_conflict(
     if main.source is None:
         return None
     stated = [s for s in metadata.stated_licences if not is_project_file(s)]
+    stated = [s for s in stated if not _is_said_again(s, main.source, stated)]
     first = [main.source, None if beside is None else beside.source]
     stated.sort(key=lambda s: first.index(s.source) if s.source in first else 2)
-    if main.statement.is_file_text and names_no_licence(main.statement):
-        # the text of a licence file is no value: it is compared as a file's
-        stated = [s for s in stated if s.source != main.source]
     pairs = combinations(stated, 2)
-    pair = next((p for p in pairs if _are_apart(*p, main.source)), ())
+    pair = next((p for p in pairs if _differ_beside(main, *p)), ())
     sides = [s for s in (_side(one, main) for one in pair) if s is not None]
     if not sides:
         return None

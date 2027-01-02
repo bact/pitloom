@@ -310,7 +310,9 @@ entries are in
   3.0 Austria` beside `CC-BY-3.0`. Lost though named: `(c) 2019, Ann. BSD-licensed.`;
   `governed by a BSD-style license`; the notice of `LPPL-1.3c` (`or any later version`);
   a value `MIT, no warranty` or `MIT License 2020`; GFDL names with `no invariants`.
-  *Found 2026-12-31.*
+  Kept too: `Apache 2.0 (modified)`; `GPL v2, v3` beside GPL-2.0; `version 2, or any later
+  version, of the GNU ...`; `the BSD license (four clauses)`; `part is under the Acme
+  License` (no listed name). *Found 2026-12-31, review.*
 - [ ] **Six rarer forms of a file in its own words (low).** Lost though harmless:
   `CC-BY-NC 4.0 ... may be used for non-commercial purposes` beside that licence, and
   the value `CC-BY-NC 4.0 (non-commercial)`. Kept though not named: `not associated

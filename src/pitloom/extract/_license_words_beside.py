@@ -57,6 +57,15 @@ _ABOVE: Final = re.compile(r"^(?:\.{1,2}/)+")
 #: How many characters before a name are read for it.
 _BESIDE: Final = 40
 #: A heading that names no licence.
+#: The parts of a model that often have a licence of their own, beside that of its code.
+_WEIGHTS: Final = re.compile(r"\b(?:weights|checkpoints?|data ?sets?)\b", re.IGNORECASE)
+_TERMS_OF: Final = re.compile(
+    r"\b(?:licen[cs]\w{1,4}|terms of|agreement|eula)\b", re.IGNORECASE
+)
+_SAME: Final = re.compile(r"\b(?:same|this|these)\b", re.IGNORECASE)
+_SENTENCE_END: Final = re.compile(r"(?<=[.;])\s|\n")
+#: More sentences about them than this are not each read.
+_MOST_PARTS: Final = 20
 _HEADING: Final = re.compile(
     r"(?:the )?(?:copyright|copying|licen[cs]es?)(?: (?:and licen[cs]e|file"
     r"|information|notices?))?\W*",
@@ -97,6 +106,19 @@ def _points_to(text: str, paths: Collection[str]) -> bool:
     return False
 
 
+def _has_part_apart(text: str, licences: Sequence[str]) -> bool:
+    """Whether a line or sentence of *text* has the weights or the data under terms, and
+    names none of *licences* (``Weights: Llama 2 Community License Agreement``)."""
+    parts = [
+        part
+        for part in _SENTENCE_END.split(text)
+        if _WEIGHTS.search(part) and _TERMS_OF.search(part) and not _SAME.search(part)
+    ]
+    return len(parts) > _MOST_PARTS or not all(
+        names_one_of_licences(part, licences) for part in parts
+    )
+
+
 def tells_licence_beside(
     text: str, licences: Sequence[str], paths: Collection[str]
 ) -> bool:
@@ -110,6 +132,8 @@ def tells_licence_beside(
     elif _BY_NC.search(as_ids):
         return False
     if restricts(said) or names_another_than(text, licences):
+        return False
+    if _has_part_apart(text, licences):
         return False
     return (
         is_notice_alone(text)

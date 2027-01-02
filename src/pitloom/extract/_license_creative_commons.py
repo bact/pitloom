@@ -29,7 +29,7 @@ _VERSION: Final = rf"{_GAP}v?(?P<version>[1-4](?:\.\d)?)\b(?!\.\d)"
 _NAME: Final = re.compile(
     rf"(?:\b(?:creative{_GAP}commons(?:{_GAP}licen[cs]e)?|cc){_GAP}(?:by|attribution)\b"
     rf"|(?<!\bno[\s-])\battribution(?={_TERM}|{_VERSION.replace('?P<version>', '?:')}))"
-    rf"(?P<terms>(?:{_TERM}){{0,3}})(?:{_VERSION})?"
+    rf"(?P<terms>(?:{_TERM}){{0,3}})(?:{_VERSION}(?P<after>(?:,?{_TERM}){{0,3}}))?"
     rf"(?:{_GAP}(?:deed|generic|international|unported|public(?={_GAP}licen[cs]e))\b)"
     r"{0,3}",
     re.IGNORECASE,
@@ -43,12 +43,19 @@ _ZERO: Final = re.compile(
     r"|https?://creativecommons\.org/publicdomain/zero/1\.0\b/?",
     re.IGNORECASE,
 )
+#: The page of one of the licences, its text or summary too.
+_PAGE: Final = re.compile(
+    r"https?://(?:www\.)?creativecommons\.org/licenses/(by(?:-(?:nc|nd|sa)){0,2})"
+    r"/([1-4]\.\d)\b(?:/(?:deed|legalcode)?(?:\.[a-z]{2,5}){0,2})?",
+    re.IGNORECASE,
+)
 #: The terms, by the letters that each starts with, in the order that an id has them.
 _TERMS: Final = (("NC", ("nc", "non")), ("ND", ("nd", "no")), ("SA", ("sa", "sh")))
 
 
 def _as_id(name: re.Match[str]) -> str:
-    given = re.split(r"[\s*#/>-]+", name["terms"].casefold())
+    terms = f"{name['terms']} {name['after'] or ''}"  # also ``CC BY 4.0 NC``
+    given = re.split(r"[\s,*#/>-]+", terms.casefold())
     parts = ["CC-BY"]
     for term, starts in _TERMS:
         words = [word for word in given if word.startswith(starts)]
@@ -63,6 +70,8 @@ def _as_id(name: re.Match[str]) -> str:
 
 def with_creative_commons_ids(text: str) -> str:
     """*text* with each name of a Creative Commons licence as its id
-    (``CC-BY-NC-SA-4.0``; ``CC-BY`` where no version is told; ``CC0-1.0``)."""
+    (``CC-BY-NC-SA-4.0``; ``CC-BY`` where no version is told; ``CC0-1.0``), and so the
+    page of one."""
+    text = _PAGE.sub(lambda page: f"CC-{page[1].upper()}-{page[2]}", text)
     text = _NAME.sub(_as_id, _ZERO.sub("CC0-1.0", text))
     return _NAME.sub(_as_id, _TWICE.sub(r"\1", text))

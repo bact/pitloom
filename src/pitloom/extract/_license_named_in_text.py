@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import itertools
 import re
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Iterator, Sequence
 from typing import Final
 
 from pitloom.extract._license_creative_commons import with_creative_commons_ids
@@ -25,7 +25,7 @@ from pitloom.extract._license_notice import (
 )
 from pitloom.extract._license_own_name import ID, ids_of, with_own_names
 from pitloom.extract._license_text_match import ask_detector
-from pitloom.extract._license_value_names import names_one_of
+from pitloom.extract._license_value_names import names_one_of, starts_by_page
 from pitloom.extract._license_words import named_firmly
 
 __all__ = ["names_another_than", "names_one_of_licences"]
@@ -217,15 +217,29 @@ def _said_in(text: str, licences: Sequence[str]) -> list[str]:
     return [one for one in sentences if not _DENIES.search(one)]
 
 
+def _family_of(licence_id: str) -> str:
+    return licence_id.partition("-")[0].casefold()
+
+
+def _links_in(text: str) -> Iterator[str]:
+    """The first links of *text*."""
+    links = dict.fromkeys(one.rstrip(".,;") for one in _LINK.findall(text))
+    return itertools.islice(links, _MOST_PARTS)
+
+
 def names_another_than(text: str, licences: Sequence[str]) -> bool:
     """Whether *text* names a licence that is none of *licences*, nor of the ids of an
-    expression (``Most is under the MIT License, part is under the GPL``), in a
-    sentence that denies nothing: what applies to what is then open."""
+    expression (``Most is under the MIT License, part is under the GPL``), or has the
+    page of one, in a sentence that denies nothing: which applies to what is open."""
     ids = ids_of(licences)
-    own = {one.partition("-")[0].casefold() for one in ids}
+    own = set(map(_family_of, ids))
     for first, also in _ALSO.items():
         own |= also if first in own else set()
-    said = _FILE.sub(" ", _HOLDER.sub("", "\n".join(_said_in(text, licences))))
+    beside = "\n".join(_said_in(text, licences))
+    pages = (starts_by_page(link) for link in _links_in(beside))
+    if any(ids and own.isdisjoint(map(_family_of, ids)) for ids in pages):
+        return True
+    said = _FILE.sub(" ", _HOLDER.sub("", beside))
     return any(
         own.isdisjoint(parts) or (name.startswith(_BY) and not _is_of(name, ids))
         for name, parts in named_firmly(said).items()
@@ -262,7 +276,6 @@ def names_one_of_licences(text: str, licences: Sequence[str]) -> bool:
     if not names:
         return False
     beside = "\n".join(said)
-    links = dict.fromkeys(one.rstrip(".,;") for one in _LINK.findall(beside))
     stems = [name.stem for name in names.values() if name is not None]
     return (
         names_one_of(text, licences)
@@ -270,8 +283,5 @@ def names_one_of_licences(text: str, licences: Sequence[str]) -> bool:
         or any(f" {stem} " in sentence for stem in stems for sentence in words)
         or any(_has_short_name(one, sentence) for one in names for sentence in words)
         or _named_in_use(beside, sorted(names), names)
-        or any(
-            names_one_of(link, sorted(names))
-            for link in itertools.islice(links, _MOST_PARTS)
-        )
+        or any(names_one_of(link, sorted(names)) for link in _links_in(beside))
     )

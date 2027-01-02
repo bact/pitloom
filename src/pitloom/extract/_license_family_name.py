@@ -13,9 +13,11 @@ from __future__ import annotations
 import re
 from typing import Final
 
+from pitloom.extract._license_gnu_names import respelled
+from pitloom.extract._license_statement import LicenseStatement
 from pitloom.extract._license_words import named_firmly
 
-__all__ = ["FAMILIES", "family_in", "is_family_name"]
+__all__ = ["FAMILIES", "family_in", "is_family_name", "is_name_alone"]
 
 #: The names of licences that are in use without a version, each the first part of its
 #: ids. Not one that is also the name of a holder or a program (``Intel``, ``Python``).
@@ -45,3 +47,9 @@ def family_in(text: str) -> set[str]:
 def is_family_name(text: str) -> bool:
     """Whether *text*, all that a file holds, is the name of a licence and no more."""
     return bool(family_in(text))
+
+
+def is_name_alone(statement: LicenseStatement) -> bool:
+    """Whether the text of *statement* is the name of a licence and no more, with its
+    version or not (``GPL``, ``GNU AGPLv3``)."""
+    return is_family_name(statement.written or "") or respelled(statement) is not None

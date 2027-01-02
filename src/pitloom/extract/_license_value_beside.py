@@ -68,6 +68,7 @@ def says_more(
     text = (statement.written or "").strip()
     if _CLASSIFIER.search(statement.label):
         return False
+    declared = list(declared)
     named = [s for s in declared if s.expression is not None]
     found = {str(s.expression) for s in named}
     if not found or len(found) > FEW:
@@ -81,18 +82,20 @@ def says_more(
         return False
     each = {one for expression in found for one in _ID.findall(expression)}
     files = [one for one in _LINK_END.findall(text) if is_licence_file_name(one)]
-    return states_another_licence(text, sorted(found | each), files)
+    families = DeclaredLicences([s for s in declared if s.expression is None])
+    return states_another_licence(
+        text, sorted(found | each), files, families.are_named_by
+    )
 
 
 def is_none_of(statement: LicenseStatement, declared: DeclaredLicences) -> bool:
     """Whether *statement*, a value read as no licence, names another than those
-    *declared*, or says more than the name of one of them. The text of a file that the
-    metadata names is no value."""
-    if statement.is_file_text or not declared.statements:
+    *declared*, or says more than the name of one of them; the text of a file may."""
+    if not declared.statements or not names_no_licence(statement):
         return False
-    if not names_no_licence(statement):
-        return False
-    return declared.has_not(statement) or says_more(statement, declared.statements)
+    return declared.has_not(statement) or (
+        not statement.is_file_text and says_more(statement, declared.statements)
+    )
 
 
 def names_another_licence(
