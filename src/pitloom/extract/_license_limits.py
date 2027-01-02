@@ -57,6 +57,7 @@ _HARMLESS: Final = re.compile(
     r"|\bonly in their entirety and only with respect to the combined software\b"
     r"|\bpermit (?:incorporating your program into|linking) proprietary\b"
     r"|\bmust not (?:be misrepresented|claim that you wrote)\b"
+    r"|\bshall not be (?:held )?liable\b"
     r"|\b(?:may|must|shall) not (?:be removed or altered|be used (?:for|in) advertising"
     r"|remove (?:any|the|this) (?:copyright )?notices?"
     r"|alter any of the copyright or licen[cs]e text in that file)\b"

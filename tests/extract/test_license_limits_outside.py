@@ -118,8 +118,9 @@ def test_a_licence_text_in_the_metadata() -> None:
         "You must not alter any of the Copyright or License text in that file.",
         "You cannot use the name of the IJG or The libjpeg-turbo Project or the"
         " contributors thereof in advertising, publicity, etc.",
+        "JDH SHALL NOT BE LIABLE TO LICENSEE OR ANY OTHER USERS OF MATPLOTLIB",
     ],
-    ids="swig proj vnc reserved reuse summary domain ijg-text ijg-name".split(),
+    ids="swig proj vnc reserved reuse summary domain ijg-text ijg-name liable".split(),
 )
 def test_words_that_restrict_nothing(words: str) -> None:
     """Each as it is written; a limit beside it is seen, and so is one in like words."""
@@ -132,6 +133,7 @@ def test_words_that_restrict_nothing(words: str) -> None:
     [
         "A licence is needed for commercial and noncommercial application.",
         "You must not alter any of the files.",
+        "You shall not be paid for it.",
         "You cannot use the name of the IJG or the software.",
         "Use without written agreement is a breach.",
         "All rights not covered by this license are reserved.",
