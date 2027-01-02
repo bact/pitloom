@@ -42,7 +42,8 @@ lists its open entries first, ranked as described under
 | - | -: | -: | -: | -: | -: | -: | -: | -: |
 | [AI model readers and metadata](known-bugs/ai-models-readers-and-metadata.md) | - | - | - | 29 | 8 | - | 37 | - |
 | [AI model readers and metadata, fixed](known-bugs/ai-models-readers-and-metadata-fixed.md) | - | - | - | - | - | - | - | 6 |
-| [Licences and LicenseID](known-bugs/licences-and-licenseid.md) | - | - | 3 | 1 | 71 | - | 75 | - |
+| [Licences and LicenseID](known-bugs/licences-and-licenseid.md) | - | - | 3 | 1 | 54 | - | 58 | - |
+| [Licences of AI models and in a merge](known-bugs/licences-of-models.md) | - | - | - | - | 19 | - | 19 | - |
 | [Licences and LicenseID, fixed](known-bugs/licences-and-licenseid-fixed.md) | - | - | - | - | - | - | - | 4 |
 | [ID registry and identity](known-bugs/id-registry-and-identity.md) | - | 2 | - | - | 26 | 1 | 29 | 1 |
 | [Messages, catalogue and provenance](known-bugs/messages-and-provenance.md) | - | - | - | 2 | 39 | - | 41 | - |
@@ -55,7 +56,7 @@ lists its open entries first, ranked as described under
 | [Process, tooling and release checks](known-bugs/process-tooling-and-release-checks.md) | - | - | - | 2 | 10 | - | 12 | - |
 | [Extraction, fragments and merge, fixed](known-bugs/extraction-and-fragments-fixed.md) | - | - | - | - | - | - | - | 5 |
 | [Lock and pin files](known-bugs/lock-files.md) | - | - | - | - | 10 | - | 10 | 1 |
-| **Total** | **-** | **2** | **7** | **49** | **284** | **3** | **345** | **52** |
+| **Total** | **-** | **2** | **7** | **49** | **286** | **3** | **347** | **52** |
 
 Open = the `- [ ]` entries plus the Leads, which are plain bullets with no box;
 Fixed = the `- [x]` entries. The P and Found columns count `- [ ]` entries only.
@@ -70,6 +71,7 @@ Fixed = the `- [x]` entries. The P and Found columns count `- [ ]` entries only.
 - [AI model readers and metadata, fixed](known-bugs/ai-models-readers-and-metadata-fixed.md):
   the fixed entries of the part above.
 - [Licences and LicenseID](known-bugs/licences-and-licenseid.md)
+- [Licences of AI models and in a merge](known-bugs/licences-of-models.md)
   ([fixed](known-bugs/licences-and-licenseid-fixed.md)): Licence
   detection, declared and concluded licences, the LicenseID resolver and
   database, licence elements and their provenance.

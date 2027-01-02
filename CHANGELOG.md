@@ -80,6 +80,8 @@ and this project adheres to
   those in conflict; `-v` names each ([#1145])
 - LicenseID 0.11.4 is required (`licenseid>=0.11.4,<0.12`); a database built by 0.11.3
   stays good, one built before it must be built again ([#1145])
+- A licence's whole text with a limit before or after it (`Not for commercial use.`), in
+  a licence file or the metadata, is read as no listed licence ([#1146])
 
 ### Fixed
 
@@ -1352,6 +1354,7 @@ and this project adheres to
 [#1142]: https://github.com/bact/pitloom/pull/1142
 [#1143]: https://github.com/bact/pitloom/pull/1143
 [#1145]: https://github.com/bact/pitloom/pull/1145
+[#1146]: https://github.com/bact/pitloom/pull/1146
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

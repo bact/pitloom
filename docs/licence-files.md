@@ -150,9 +150,10 @@ A file with the Commons Clause, or its name, is in words of its own even where i
 the whole text of a licence: the clause takes the right to sell away. An
 `SPDX-License-Identifier` tag that names the clause (`MIT AND
 LicenseRef-Commons-Clause`) is read; one that names `MIT` alone does not undo the clause.
-A file read by a licence's name or notice alone is so too, where a phrase restricts;
-one with the whole text of the licence stated is not, with a bundled part's notice or
-not: a phrase before or after the text is [often not found](#a-changed-licence-text).
+A file read as one licence is so too, where a phrase of the list stands beside its name
+or notice, or outside its whole text (MIT, then `Not for commercial use.`); a bundled
+part's notice there changes nothing. In a file with the texts of several licences such a
+phrase is not looked for.
 
 A file that is the name of another licence and no more (`GPL`, `Apache`, `Mozilla Public
 License`), with no version, is that licence, as `GPLv3` is: it is declared beside the one
@@ -295,10 +296,10 @@ A word added, left out or changed counts. These do not:
 
 **This does not find every changed text**:
 
-- a term added before or after the text is often not found: in its title, in the
-  lines under the copyright line (`For academic use.`), after its end (for a GNU
-  licence, after the last words of its `how to apply` that are found), or as a last
-  clause just before "END OF TERMS AND CONDITIONS";
+- a term before or after the text is found by [the phrases that
+  restrict](#a-licence-file-in-words-of-its-own) only, not in other words (`Companies
+  excluded.`, `Ask us first.`); in the title or under the copyright line, not `For
+  academic use.` either;
 - a term in other words where a name may stand (`Neither the name of Acme
   (Germans excluded) nor`, `Evaluation use 30 days` in a copyright line) is not
   found, nor is `Academic Use` with capitals in a holder's name, a limit in or before

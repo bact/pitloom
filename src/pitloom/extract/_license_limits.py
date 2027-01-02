@@ -47,8 +47,9 @@ _RESTRICTING: Final = re.compile(
     r")\b"
 )
 #: What restricts nothing: the notice of the Apache License on the licence itself, the
-#: LLVM exception to it, the end of the GPL on programs of others, and what keeps the
-#: names and notices of the authors (zlib).
+#: LLVM exception to it, the end of the GPL on programs of others, what keeps the
+#: names and notices of the authors (zlib, the IJG), and what allows more in words that
+#: also limit, each as it is written: a looser pattern would take in a real limit.
 _HARMLESS: Final = re.compile(
     r"\byou may not use (?:this|the) (?:\w+ ){1,2}except in compliance with"
     r" (?:(?:the|this) (?:\w+ ){0,2}licen[cs]e"
@@ -56,8 +57,21 @@ _HARMLESS: Final = re.compile(
     r"|\bonly in their entirety and only with respect to the combined software\b"
     r"|\bpermit (?:incorporating your program into|linking) proprietary\b"
     r"|\bmust not (?:be misrepresented|claim that you wrote)\b"
+    r"|\bshall not be (?:held )?liable\b"
     r"|\b(?:may|must|shall) not (?:be removed or altered|be used (?:for|in) advertising"
-    r"|remove (?:any|the|this) (?:copyright )?notices?)\b"
+    r"|remove (?:any|the|this) (?:copyright )?notices?"
+    r"|alter any of the copyright or licen[cs]e text in that file)\b"
+    r"|\byou cannot use the name of the ijg or the libjpeg turbo project"
+    r" or the contributors thereof in advertising\b"
+    r"|\bpermission is hereby granted without written agreement and without licen[cs]e"
+    r" or royalty fees to use copy modify and distribute\b"
+    r"|\bas they wish including making proprietary derivatives\b"
+    r"|\bfree to use it for commercial and noncommercial application modify and"
+    r" redistribute\b"
+    r"|\ball rights not covered below are reserved\b"
+    r"|\bit allows reuse within proprietary software provided all copies\b"
+    r"|\bpermissions commercial use modifications distribution private use\b"
+    r"|\bin jurisdictions that may not recognize the public domain\b"
 )
 _WORDS: Final = re.compile(r"[^\W_]+")
 #: A letter of another script than the Latin one, whose words are not read.
