@@ -78,6 +78,7 @@ _UNREAD = {
         "import setuptools\nsetuptools.setup()\n",
         False,
     ),
+    "setup-py-over-cap": ("setup.py", "# x\n" * 200, False),
 }
 
 
