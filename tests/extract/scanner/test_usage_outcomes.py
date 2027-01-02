@@ -117,6 +117,15 @@ def test_a_script_not_read_in_full_is_an_outcome_of_the_models_it_may_use(
     assert other == (wanted if on_every_model else [])
 
 
+def test_a_path_not_followed_for_its_template_leaves_the_outcome_only() -> None:
+    """The model is one the script may use, not one it is known to write."""
+    meta = _meta("a.onnx")
+    path = b"open('other/%s' % 'x' + '/a.onnx', 'wb')\n"
+    attach_usage_references([meta], [_source("p/s.py", path + _TEMPLATES)])
+    assert not meta.usage_files
+    assert _said(meta) == [f"Source: src/p/s.py | Kind: artifact-content | {_PARTIAL}"]
+
+
 def test_a_file_not_of_lower_case_py_has_none() -> None:
     assert _scan([_source("p/RUN.PY", _BIG)]) == [[]]
 
