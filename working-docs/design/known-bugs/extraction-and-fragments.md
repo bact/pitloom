@@ -194,11 +194,6 @@ the one list.
   refused (S).** Its size alone cannot tell a flat text from one that would
   overflow the stack. Long words do not count, so an embedded base64 file is
   read; a list of numbers of that size is said to be "not parsed". *Found 2026-12-28, review of #974.*
-- [ ] **Usage scan: the SBOM does not say that a script was not fully looked at
-  (S).** A script over the file cap, one that cannot be parsed and one over the
-  template cap each give the same elements as a script that uses no model; only a
-  `WARNING:` or an `INFO:` tells them apart. Fix: one source outcome for all three.
-  *Found 2027-01-02, review of #1114.*
 - [ ] **Usage scan: a path used only in a name or an f-string stays `unknown
   access` (S).** `print(Path(P).name)` and `msg = f"bad {P}"; raise
   ValueError(msg)` still give `unknown access`, not a `read access` edge nor

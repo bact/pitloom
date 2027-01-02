@@ -269,10 +269,13 @@ def _comment_separator(first: str, second: str) -> str:
 
 def _comment_lines(comment: str) -> list[tuple[str, list[str]]]:
     """The lines of *comment*, each as the prefix of a provenance line of any
-    version (``""`` for any other line) and its parts after it."""
+    version (``""`` for any other line) and its parts after it; a source
+    outcome's line is one part, whatever its note holds."""
     lines: list[tuple[str, list[str]]] = []
     for line in comment.split("\n"):
-        lines.append(provenance_line_parts(line) or ("", line.split("; ")))
+        whole = read_source_outcome_line(line) is not None
+        other = [line] if whole else line.split("; ")
+        lines.append(provenance_line_parts(line) or ("", other))
     return lines
 
 

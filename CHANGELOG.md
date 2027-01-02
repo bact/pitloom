@@ -55,6 +55,8 @@ and this project adheres to
 - An ONNX model of over 1,000,000 messages (nodes, tensors, metadata entries) or
   10,000,000 strings (or one for each 12 bytes of it, if more) is not read, with a
   `WARNING:` ([#1119])
+- A Python script the model-usage scan did not read, or not in full, is a source
+  outcome of the models it may use ([#1124])
 
 ### Fixed
 
@@ -87,6 +89,10 @@ and this project adheres to
 - The metadata of an installed package, also in a ZIP archive, and that of a project's
   own `.egg-info` or `.dist-info` is read up to the end of its headers, not its
   description; headers over the cap are said ([#1112], [#1116])
+- The metadata of an installed package is read up to the end of its headers, not
+  its description; headers over the cap are said ([#1112])
+- A merge keeps the line of a source outcome whole when its note holds a semicolon
+  ([#1124])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1293,6 +1299,7 @@ and this project adheres to
 [#1117]: https://github.com/bact/pitloom/pull/1117
 [#1118]: https://github.com/bact/pitloom/pull/1118
 [#1119]: https://github.com/bact/pitloom/pull/1119
+[#1124]: https://github.com/bact/pitloom/pull/1124
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
