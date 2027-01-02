@@ -59,7 +59,6 @@ and this project adheres to
   outcome of the models it may use ([#1124])
 - PyPI is not asked about a dependency that the lock file and the installed copy
   describe in full: 2 requests for 100 such packages, before 100 ([#1125])
-- A wheel or a `.zip` sdist whose ZIP index is over 64 MiB is refused ([#1133])
 - A licence file of unknown words, or one word, that may be further terms leaves a
   project, wheel or dependency none concluded ([#1127])
 - A licence file with the Commons Clause, beside the whole text of a licence or not, is
@@ -69,6 +68,7 @@ and this project adheres to
 - A value with more than a licence's name (`MIT non-commercial`), or several lines that
   may be further terms, is its own licence, and none is concluded ([#1127])
 - The values `PSFL` and `GPL, v. 3 or later` are read ([#1127])
+- A wheel or a `.zip` sdist whose ZIP index is over 64 MiB is refused ([#1133])
 - A wheel or an sdist is refused when reading it takes over 120 seconds of processor
   time ([#1137])
 
@@ -105,6 +105,8 @@ and this project adheres to
   description; headers over the cap are said ([#1112], [#1116])
 - A merge keeps the line of a source outcome whole when its note holds a semicolon
   ([#1124])
+- `--allow-build`: after `file list not read`, a line says so when the build lists the
+  files ([#1128])
 - Hatchling projects: the `[version]` table of `hatch.toml` counts. With no `path`, a
   `source` such as `env` or `vcs`, or a `pattern` that is no string there is no version,
   and a `WARNING:`: none is guessed from `__about__.py` ([#1130])
@@ -114,8 +116,6 @@ and this project adheres to
   `.tar.gz` ([#1132])
 - Python 3.10: the `installed-files.txt` of an installed package is read, as later
   versions do; the file list of such a package can change ([#1132])
-- `--allow-build`: after `file list not read`, a line says so when the build lists the
-  files ([#1128])
 
 ## [0.26.1] - 2027-01-01
 
