@@ -23,7 +23,7 @@ values pages.
 | [`file-discovery-conflict`](#file-discovery-conflict) | WARNING | Two different source files of a setuptools project map to the same path in the wheel (overlapping package_dir entries, for instance), so a build would keep only one of them; or two files of any project's list map to one path under a model directory (a force-include onto a file the package holds), a list no build writes. | 0.25.0 |
 | [`file-discovery-needs-build`](#file-discovery-needs-build) | WARNING | The project's wheel file list cannot be read from static configuration; only a build gives it: no static config the backend's discoverer reads, a build-backend no discoverer reads (the line names it as declared), uv_build overrides the heuristic does not read, a setup.py passing file-selection keywords as code, an installed setuptools plugin that adds the files under version control where Git does not list them (no Git, another tool, a source archive), an installed PDM or setuptools plugin that may change the file list, or Flit external-data with a version only importing the module gives. | 0.25.0 |
 | [`file-discovery-unsafe`](#file-discovery-unsafe) | WARNING | Pitloom matches a project's patterns (its file list, its licence files, its version pattern) in a process of its own, so that it can stop one that takes too long. That process did not start (a program that holds its own Python and no interpreter to start, or a refusal of the system's). | 0.26.1 |
-| [`file-discovery-unusable`](#file-discovery-unusable) | WARNING, INFO | A build backend's file discoverer failed on the project's static configuration: its own error (a refusal's cause alone; in a downloaded repository its type only), static config it could not introspect, or setuptools finding several top-level packages or modules where it expects one, or no answer on whether each license-files pattern matches a file; or the file list was not read, as the process that reads it was ended by the system or had no memory left; or reading the project found no file. The lines after a failure say which fallback followed. | 0.25.0 |
+| [`file-discovery-unusable`](#file-discovery-unusable) | WARNING, INFO | A build backend's file discoverer failed on the project's static configuration: its own error (a refusal's cause alone; in a downloaded repository its type only), static config it could not introspect, or setuptools finding several top-level packages or modules where it expects one, or no answer on whether each license-files pattern matches a file; or the file list was not read, as the process that reads it was ended by the system, held more than 2 GiB of memory or had none left; or reading the project found no file. The lines after a failure say which fallback followed. | 0.25.0 |
 
 ### `dir-unlistable`
 
@@ -152,9 +152,9 @@ values pages.
   repository its type only), static config it could not introspect, or
   setuptools finding several top-level packages or modules where it expects one,
   or no answer on whether each license-files pattern matches a file; or the file
-  list was not read, as the process that reads it was ended by the system or had
-  no memory left; or reading the project found no file. The lines after a
-  failure say which fallback followed.
+  list was not read, as the process that reads it was ended by the system, held
+  more than 2 GiB of memory or had none left; or reading the project found no
+  file. The lines after a failure say which fallback followed.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: With a fallback, listed the files the Hatchling heuristic
   finds, which may miss or add some; with none (no [project] table), listed no

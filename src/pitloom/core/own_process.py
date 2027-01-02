@@ -7,6 +7,10 @@
 too long with all it started: a pattern match, once begun, ends only with its
 process.
 
+Unless the project's code runs there, it may hold
+:data:`MEMORY_BYTES` of memory; past that it is ended
+(:mod:`pitloom.core.process_memory`).
+
 The process is started by the interpreter that runs Pitloom, isolated (no
 ``PYTHON*`` variable, user site or current directory), with the import path
 the caller gives. It works for this process: what it logs is said here, and
@@ -55,11 +59,13 @@ from pitloom.core.clone_mark import (
     remote_clone_url,
 )
 from pitloom.core.internal_error import InternalError, reraise_internal
+from pitloom.core.process_memory import held_bytes
 from pitloom.core.temp_dirs import KILLED_TREE_PATIENCE_SECONDS, remove_temp_dir
 from pitloom.logging_config import mark_said_once, said_once
 from pitloom.messages import FILE_LIST_FRAME, SURFACE_CLI, current_surface
 
 __all__ = [
+    "MEMORY_BYTES",
     "ProcessEndedError",
     "NotStartedError",
     "TooLongError",
@@ -85,6 +91,9 @@ from pitloom.core._own_process_child import main
 main(asked, light=light)
 """
 
+#: The most bytes of memory the process may hold where no code of the project's
+#: runs: what an ordinary list of some hundred thousand files needs, many times.
+MEMORY_BYTES: Final = 2 << 30
 #: The most bytes of an answer: some millions of files.
 _MAX_ANSWER_BYTES: Final = 1 << 30
 #: The last bytes kept of a standard error that is not passed on.
@@ -98,8 +107,9 @@ class NotStartedError(Exception):
 
 
 class ProcessEndedError(Exception):
-    """The process ended without an answer (the system killed it, or a fault
-    in a library ended it), or with one that is too large."""
+    """The process ended without an answer (the system killed it, a fault in a
+    library ended it, or it held too much memory), or with one that is too
+    large."""
 
 
 class TooLongError(Exception):
@@ -130,7 +140,8 @@ def call_in_own_process(
     Else only what *function* needs of Pitloom is imported, and the standard
     error is the interpreter's own or a library's, logged at ``DEBUG``.
     *own_temp*: it has a temporary directory of its own, removed with it.
-    *seconds* may be ``math.inf``.
+    *seconds* may be ``math.inf``. Its memory has no limit where the project's
+    code runs, as a library that code imports may need any amount.
 
     Raises:
         NotStartedError: There is no such process, whatever the reason.
@@ -154,10 +165,11 @@ def call_in_own_process(
         surface=current_surface(),
         levels=log_levels(),
         seconds=seconds,
+        memory_limit=None if runs_project_code else MEMORY_BYTES,
     )
     relay = functools.partial(pass_on, to=sys.stderr) if runs_project_code else None
     line = json.dumps(asked).encode("ascii") + b"\n"
-    done = _run(line, seconds, own_temp, relay)
+    done = _run(line, asked, own_temp, relay)
     stdout = done.stdout
     if done.status is None:
         raise TooLongError(stopped=True)
@@ -274,21 +286,41 @@ def _feed(proc: subprocess.Popen[bytes], asked: bytes) -> None:
     threading.Thread(target=write, daemon=True).start()
 
 
+def _watch(
+    pid: int, limit: int | None, signalled: Callable[[], None] | None
+) -> Callable[[], None] | None:
+    """What is called at each look at the process *pid*: *signalled*, if any,
+    then what raises :class:`ProcessEndedError` once it holds over *limit*."""
+    if limit is None:
+        return signalled
+
+    def look() -> None:
+        if signalled is not None:
+            signalled()
+        if (held_bytes(pid) or 0) > limit:
+            raise ProcessEndedError(
+                f"its process held more than {limit / (1 << 30):g} GiB of memory"
+            )
+
+    return look
+
+
 def _run(
-    asked: bytes,
-    seconds: float,
+    line: bytes,
+    asked: Asked,
     own_temp: bool,
     relay: Callable[[IO[bytes]], None] | None,
 ) -> bounded_run.Captured:
-    """Start the process, ask it, and wait for its end or the limit; *relay*,
-    if any, reads its standard error.
+    """Start the process, give it *line*, which is *asked*, and wait for its end
+    or a limit; *relay*, if any, reads its standard error.
 
     Raises:
+        ProcessEndedError: It was killed, as it held too much memory.
         NotStartedError: The system did not start it, or no thread to ask it.
         TooLongError: It was killed, and is still there.
     """
     command = _command()
-    with _signals() as watch, _environment(own_temp) as env:
+    with _signals() as signalled, _environment(own_temp) as env:
         try:
             proc = bounded_run.start(command, env=env, stdin=subprocess.PIPE)
         except OSError as exc:
@@ -297,15 +329,15 @@ def _run(
             reraise_internal(exc)
             raise NotStartedError(str(exc)) from exc
         try:
-            _feed(proc, asked)
+            _feed(proc, line)
             return bounded_run.capture_started(
                 proc,
-                seconds,
+                asked["seconds"],
                 stdout_limit=_MAX_ANSWER_BYTES,
                 stderr_limit=_STDERR_BYTES,
                 stderr_keep="tail",
                 stderr_to=relay,
-                watch=watch,
+                watch=_watch(proc.pid, asked["memory_limit"], signalled),
             )
         except bounded_run.NotStopped:
             raise TooLongError(stopped=False) from None
