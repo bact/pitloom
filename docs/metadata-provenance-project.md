@@ -99,9 +99,8 @@ unpacked sdist's `PKG-INFO` beside a `[project]` table, still give the version
 
 `[tool.hatch.version]`, or the `[version]` table of a `hatch.toml`, which Hatchling
 takes whole in its place, says where the version is. Its `path` is read as
-Hatchling reads it: the first line
-that Hatchling's own pattern matches (`__version__ = "1.2"` or `VERSION =
-"1.2"`, at the start of the line). With `source = "code"`, Hatchling runs the
+Hatchling reads it: the first line that Hatchling's own pattern matches
+(`__version__ = "1.2"` or `VERSION = "1.2"`, at the start of the line). With `source = "code"`, Hatchling runs the
 file; Pitloom takes the name in `expression` (`__version__` with none) only
 where the file binds it once, outside any block, to a string that is a PEP 440
 version, with no `import *` after it: else there is no version. A

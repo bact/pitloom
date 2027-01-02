@@ -80,7 +80,7 @@ and this project adheres to
   its description; headers over the cap are said ([#1112])
 - Hatchling projects: the `[version]` table of `hatch.toml` counts. With no `path`, a
   `source` such as `env` or `vcs`, or a `pattern` that is no string there is no version,
-  and a `WARNING:`: none is guessed from `__about__.py` ([#0000])
+  and a `WARNING:`: none is guessed from `__about__.py` ([#1130])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1264,7 +1264,7 @@ and this project adheres to
 [#1110]: https://github.com/bact/pitloom/pull/1110
 [#1111]: https://github.com/bact/pitloom/pull/1111
 [#1112]: https://github.com/bact/pitloom/pull/1112
-[#0000]: https://github.com/bact/pitloom/pull/0000
+[#1130]: https://github.com/bact/pitloom/pull/1130
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063
