@@ -205,7 +205,12 @@ def test_is_plain_file_name(name: str, plain: bool) -> None:
         ("https://h.example/x", None, "https___h.example_x"),
         # A valid project name: as the file name of its wheel has it.
         ("My-Project", "1.0", "my_project-1.0"),
-        ("Zope.-_Interface", "1.0-RC.1", "zope_interface-1.0-RC.1"),
+        ("Zope.-_Interface", "1.0-RC.1", "zope_interface-1.0rc1"),
+        # A valid version: so too. Another is only escaped.
+        ("a", "v01.0+Ab-1", "a-1.0+ab.1"),
+        ("a", "1.0-SNAPSHOT x", "a-1.0-SNAPSHOT_x"),
+        ("a", "1.0\n", "a-1.0_"),
+        ("a", "1" * 700, "a-" + "1" * 700),
         ("A", None, "a"),
         ("CON", None, "sbom"),
         # No valid one (an end that is no letter or digit, a space, a line

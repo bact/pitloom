@@ -176,6 +176,14 @@ the one list.
   names (low).** An organisation first merges; a package first fails with
   `reference-type-invalid`.
   *Found 2026-12-25, a review.*
+- [ ] **A ZIP on `sys.path` whose package description is not UTF-8 stops Pitloom
+  with a traceback (low).** `importlib.metadata` takes the name of a package in a
+  ZIP from its `METADATA`, read whole as UTF-8: `entry_points()` raises
+  `UnicodeDecodeError`, and `import pitloom` calls it (through `rdflib`), so no
+  Pitloom code has run. CPython 3.10 and 3.14; `pipdeptree` and Hatchling end
+  the same way. A folder install is read. Added to `sys.path` after the import
+  (a library caller), it is described. Not Pitloom's to catch; the ZIP's maker
+  or CPython can mend it. *Found 2027-01-02, review of #1116.*
 - [ ] **The merge's count line is `INFO: merge: ...` (low)**, while its other
   lines say `Merge: `.
   *Found 2026-11-23, stderr sweep of catalogue PR 15.*
@@ -330,15 +338,15 @@ the one list.
 - [ ] **A FIFO as the `entry_points.txt` of a package in Pitloom's own environment
   blocks every run (low).** `rdflib` lists the entry points of all of them when
   it is imported. *Found 2026-12-31, work on archive limits.*
-- [ ] **On Python 3.10 an unreadable `SOURCES.txt` beside an `installed-files.txt`
-  costs a package its list of files, with no line (low).** Python 3.10 reads the
-  first alone. *Found 2026-12-31, review of the archive sizes.*
 
 ## Fixed
 
 Those of a release that is out are in
 [roadmap-completed-bugs.md](../../implementation/roadmap-completed-bugs.md).
 
+- [x] **On Python 3.10 an unreadable `SOURCES.txt` beside an `installed-files.txt`
+  costs a package its list of files, with no line (low).** Fixed by #1132: the
+  second is read on every version. *Found 2026-12-31, review of the archive sizes.*
 - [x] **A merge is quadratic in the elements that take a later id (S-M,
   0.26.2).** Fixed by #1105: only what names the element is rewritten
   ([performance-optimizations.md](../performance-optimizations.md)).

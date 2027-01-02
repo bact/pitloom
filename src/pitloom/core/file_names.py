@@ -18,6 +18,7 @@ import unicodedata
 
 from packaging.utils import InvalidName, canonicalize_name
 
+from pitloom.core.pep440 import parse_version
 from pitloom.core.sbom_extension import SPDX3_JSONLD_EXTENSION
 from pitloom.core.untrusted_text import DISPLAY_CONTROLS
 from pitloom.core.url_masking import holds_url_credentials, sanitize_url
@@ -199,10 +200,19 @@ def _file_name_part_of_project(name: str) -> str:
     return canonical.replace("-", "_") if escaped == name else escaped
 
 
+def _file_name_part_of_version(version: str) -> str:
+    """The project version *version* as a wheel's file name writes it: in the
+    normal form of PEP 440 (``1.0-RC1``: ``1.0rc1``). One that is no such
+    version is only escaped (:func:`escape_file_name_part`)."""
+    escaped = escape_file_name_part(version)
+    parsed = parse_version(version) if escaped == version else None
+    return escaped if parsed is None else escape_file_name_part(str(parsed))
+
+
 def default_sbom_basename(name: str | None, version: str | None) -> str:
     """The default SBOM base name of a project: ``<name>-<version>``, or
-    ``<name>`` without a version, the name as in the
-    project's wheel (``My-Project``: ``my_project``), each part through
+    ``<name>`` without a version, each as in the file name of the project's
+    wheel (``My-Project`` ``1.0-RC1``: ``my_project-1.0rc1``), or through
     :func:`escape_file_name_part`; ``sbom`` for a missing name, one that
     holds a credential (:func:`holds_no_credential`) is missing, and ``sbom``
     alone when the result would not be a plain file name (``con``)."""
@@ -210,7 +220,7 @@ def default_sbom_basename(name: str | None, version: str | None) -> str:
     version = version if holds_no_credential(version) else None
     parts = [_file_name_part_of_project(name or "sbom")]
     if version:
-        parts.append(escape_file_name_part(version))
+        parts.append(_file_name_part_of_version(version))
     base = "-".join(parts)
     return base if is_plain_file_name(f"{base}{SPDX3_JSONLD_EXTENSION}") else "sbom"
 

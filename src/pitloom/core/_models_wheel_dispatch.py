@@ -54,6 +54,7 @@ from pitloom.messages.build import BUILD_CODE_UNSAFE, unsafe_line
 from pitloom.messages.file_discovery import (
     BUILD_FAILED_LINE,
     BUILD_FAILED_NO_PROJECT_LINE,
+    BUILD_LISTED_LINE,
     FILE_DISCOVERY_UNUSABLE,
     NO_FILE_LINE,
     NOT_AWARE_LINE,
@@ -104,6 +105,18 @@ def _pyproject_of_listing(project_dir: Path) -> dict[str, object] | None:
         return parse_pyproject_toml(project_dir)
     except CodedValueError:
         refuse_file_list(project_dir / "pyproject.toml")
+
+
+def _say_build_listed(project_dir: Path) -> None:
+    """Say that a build gave the file list of *project_dir*, after a line that it
+    was not read."""
+    emit(
+        log,
+        FILE_DISCOVERY_UNUSABLE,
+        logging.INFO,
+        line=BUILD_LISTED_LINE,
+        dir=project_dir,
+    )
 
 
 def _say_if_none(files: list[IncludedFile], project_dir: Path) -> None:
@@ -329,6 +342,8 @@ def _discover_with_registered_backend(
             static_failed=True,
         )
         if build_result is not None:
+            if not_read is not None:
+                _say_build_listed(project_dir)
             return build_result
     if not_read is not None:
         raise not_read

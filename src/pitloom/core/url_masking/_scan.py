@@ -40,6 +40,8 @@ _SPACE_RE = re.compile(r"\s")
 _LINE_STOP = r"(?:/|(?![\t\n\r])\s)"
 _AT_RE = re.compile("@")
 _HEAD_RE = re.compile(PARAM_HEAD)
+#: What ends the value of a PURL qualifier that runs over white space.
+_PURL_VALUE_END = re.compile("[&#]")
 #: The quotes a message puts around a path it names.
 _QUOTES = "'\""
 
@@ -80,6 +82,11 @@ _ENDS: dict[tuple[bool, str], tuple[str, str]] = {
 _VALUE_END: dict[tuple[bool, str], re.Pattern[str]] = {
     key: re.compile(end) for key, (_, end) in _ENDS.items()
 }
+#: What ends the rest of a secret value after an ``@`` in it: no ``;``, which a
+#: secret's value runs over.
+_TAIL_END: dict[tuple[bool, str], re.Pattern[str]] = {
+    key: re.compile(end.replace("[&;#", "[&#", 1)) for key, (_, end) in _ENDS.items()
+}
 _BOUNDARY: dict[tuple[bool, str], re.Pattern[str]] = {
     key: re.compile(rf"(?P<head>{PARAM_HEAD})|(?P<stop>{stop})|(?P<end>{end})")
     for key, (stop, end) in _ENDS.items()
@@ -99,7 +106,7 @@ def _next_url(text: str, pos: int, end: int) -> tuple[int, int] | None:
     return None
 
 
-class _Scan:
+class Scan:
     """A text being masked, and the positions its masker asks: the first
     match of a pattern at or after a position, remembered while the asked
     positions stay before it, so the URLs of a text, asked in order, read
@@ -223,7 +230,27 @@ class _Scan:
                 secret = False
         if not secret:
             return None
-        return self.next(_VALUE_END[self.line, quote], at + 1)
+        return self.next(_TAIL_END[self.line, quote], at + 1)
+
+    def userinfo_over(self, start: int, end: int) -> int:
+        """Where a secret value from *start* to *end* ends when a URL in it has
+        a user information that holds the delimiter at *end* (``?sig=a
+        https://u:p&q@h``): at its ``@``; else *end*."""
+        pos = start
+        while (url := _next_url(self.text, pos, end)) is not None:
+            userinfo = self.userinfo(url)
+            if userinfo is not None and userinfo[1] > end:
+                return userinfo[1]
+            pos = url[1] + 1
+        return end
+
+    def value_end_over(self, start: int, end: int) -> int:
+        """Where a secret value of a PURL from *start* to *end* ends, a user
+        information that holds the ``&`` or ``#`` at *end*, and the value after
+        it, included (:meth:`userinfo_over`)."""
+        while (at := self.userinfo_over(start, end)) > end:
+            start, end = at, self.next(_PURL_VALUE_END, at)
+        return end
 
     def url_end(self, scheme: int, after: int) -> tuple[int, bool]:
         """Where the URL whose scheme starts at *scheme* ends, searched from
@@ -295,14 +322,15 @@ def _secret_values(
 
 
 def _url_spans(
-    scan: _Scan, url: tuple[int, int]
+    scan: Scan, url: tuple[int, int]
 ) -> tuple[list[tuple[int, int, str]], int]:
     """The spans of the *scan*'s text to replace, with their replacement, in
     the *url* (scheme start, separator): its user information
-    (:meth:`_Scan.userinfo`) and the rest of a secret value its ``@`` is in
-    (:meth:`_Scan.value_tail`), then each secret value
+    (:meth:`Scan.userinfo`) and the rest of a secret value its ``@`` is in
+    (:meth:`Scan.value_tail`), then each secret value
     (:func:`_secret_spans`, from there or the separator, to the URL's end:
-    :meth:`_Scan.url_end`), and where the URL ends."""
+    :meth:`Scan.url_end`; one may run on: :meth:`Scan.userinfo_over`), and
+    where the URL ends."""
     spans: list[tuple[int, int, str]] = []
     after = url[1]
     userinfo = scan.userinfo(url)
@@ -315,7 +343,12 @@ def _url_spans(
             after = tail
     end, quoted = scan.url_end(url[0], after)
     secrets, end = _secret_spans(scan.text, after, end, line=scan.line and not quoted)
-    return spans + secrets, end
+    done = after
+    for start, stop, replacement in secrets:
+        if start >= done:  # else in the value before, which ran on
+            done = scan.userinfo_over(start, stop)
+            spans.append((start, done, replacement))
+    return spans, max(end, done)
 
 
 def masked_once(text: str, *, line: bool) -> str:
@@ -323,7 +356,7 @@ def masked_once(text: str, *, line: bool) -> str:
     *text*."""
     parts: list[str] = []
     done = 0
-    scan = _Scan(text, line=line)
+    scan = Scan(text, line=line)
     while (url := _next_url(text, done, len(text))) is not None:
         spans, end = _url_spans(scan, url)
         for start, stop, replacement in spans:

@@ -65,7 +65,8 @@ def test_each_spelling_gives_what_the_plain_one_gives(
     tmp_path: Path, route: str, beside: str
 ) -> None:
     files, is_concluded = _FILES[beside]
-    got, expected = {}, {}
+    got: dict[str, list[str]] = {}
+    expected: dict[str, list[str]] = {}
     for plain, (licence, *others) in _SPELLINGS.items():
         for value in (plain, *others):
             path = tmp_path / str(len(got))

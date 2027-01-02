@@ -21,7 +21,10 @@ from typing import Any, NamedTuple
 from pitloom.core.spdx_type import compact_type
 from pitloom.core.unshown import UNSHOWN, key_shown, shows_token
 from pitloom.export.hashes import sha256_of
-from pitloom.id_registry._credentials import key_holds_credentials
+from pitloom.id_registry._credentials import (
+    id_holds_credentials,
+    key_holds_credentials,
+)
 from pitloom.id_registry._types import (
     AI_PACKAGE_TYPE,
     FILE_TYPE,
@@ -31,6 +34,7 @@ from pitloom.id_registry._types import (
     package_key,
     stated_key,
 )
+from pitloom.logging_config import loggable
 from pitloom.messages import emit
 from pitloom.messages.id_registry_ids import NAME_HELD_LINE, REGISTRY_KEY_AMBIGUOUS
 
@@ -51,6 +55,7 @@ __all__ = [
     "harvest_sha256",
     "pointer_twins",
     "say_ambiguous_keys",
+    "shown_id",
     "shown_name",
     "unique_file_keys",
 ]
@@ -297,6 +302,14 @@ def shown_name(type_name: str, name: str) -> str:
         if name == UNSHOWN:
             return name
     return repr(name)
+
+
+def shown_id(spdx_id: str) -> str:
+    """The element id *spdx_id* as a ``DEBUG`` line shows it: one that holds a
+    credential by the rule of :func:`shown_name`."""
+    if id_holds_credentials(spdx_id) or shows_token(spdx_id, spdx_id):
+        spdx_id = key_shown(spdx_id)
+    return loggable(spdx_id)
 
 
 def say_ambiguous_keys(

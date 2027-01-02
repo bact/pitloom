@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-23
-Last-Modified: 2026-11-25
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -37,6 +37,8 @@ Say it through the catalogue, never as free text.
    vocabulary (`FILE=`, `DIR=`, `URL=`, `FORMAT=`, `PACKAGE=`), a shared
    sub-prefix for a subsystem (`ID registry: `, `loom SDK: `). Match a
    sibling's wording before inventing one.
+   Grammar, spelling and the word for each result:
+   [message-and-label-wording.md](message-and-label-wording.md).
 4. **Attacker text** (a file name, a URL, a metadata value, a tool's stderr, an
    exception message) goes through the field writers in
    `messages/_field_writers.py`, which mask credentials first, then cut, then

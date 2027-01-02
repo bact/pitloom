@@ -27,7 +27,7 @@ from types import MappingProxyType
 from typing import IO, Final, NamedTuple
 
 from pitloom.core.archive_member_names import file_members, zip_infos
-from pitloom.core.bounded_zip import BoundedZipFile
+from pitloom.core.archive_zip import ArchiveZipFile
 from pitloom.core.file_hash import DigestHasher, FileDigests, digest_fields
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.lfs_pointer import say_license_pointer
@@ -449,7 +449,7 @@ def _opened(
     archive: zipfile.ZipFile | CheckedTarFile
     with _refused(sdist_path):
         if sdist_path.name.lower().endswith(".zip"):
-            archive = BoundedZipFile(sdist_path, "r")
+            archive = ArchiveZipFile(sdist_path)
         else:
             archive = CheckedTarFile.open(sdist_path, "r:*")
     with archive:

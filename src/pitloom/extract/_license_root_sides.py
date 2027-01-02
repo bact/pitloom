@@ -111,6 +111,10 @@ class Licences:
 
     def __init__(self) -> None:
         self.sides: dict[tuple[str, str], Side] = {}
+        #: The sources that agree with each: its claim's list, and that as a set.
+        self._held: dict[
+            tuple[str, str], tuple[tuple[cm.Agreeing, ...], set[cm.Agreeing]]
+        ] = {}
 
     def add(self, read: RootRead) -> None:
         """Take *read* as a licence of its own, else as a source that agrees
@@ -132,9 +136,17 @@ class Licences:
         held = self.sides[key]
         claim, own = held.claim, side_of(read).claim
         entries = agreeing_of(own)
-        if place_of(own) != place_of(claim) and not set(entries) <= set(claim.agrees):
+        if place_of(own) == place_of(claim):
+            return
+        # a set kept, not built for each source: a licence may have very many
+        listed, seen = self._held.get(key, ((), set()))
+        if listed is not claim.agrees:  # a side of its own since
+            seen = set(claim.agrees)
+        if not seen.issuperset(entries):
+            seen.update(entries)
             claim = replace(claim, agrees=(*claim.agrees, *entries))
             self.sides[key] = replace(held, claim=claim)
+        self._held[key] = claim.agrees, seen
 
     def chosen_by(self, kept: RootRead) -> tuple[set[tuple[str, str]], bool]:
         """Those of the file or record of *kept*, the statement the order of
