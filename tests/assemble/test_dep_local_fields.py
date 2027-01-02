@@ -220,3 +220,11 @@ def test_a_later_lookup_is_of_the_same_run(
     assert asked == absent[:8]
     (line,) = [one for one in caplog.messages if "no answer to" in one]
     assert "no answer to 8 requests" in line and " 11 dependencies" in line
+
+
+def test_the_documents_of_a_batch_are_one_run(asked: list[str]) -> None:
+    """A document's run is part of the batch's: each release is looked up once."""
+    with deps_pypi.one_pypi_run():
+        for _ in range(2):
+            _sbom(["loom-a"], ["loom-a==1.0"], [])
+    assert asked == ["loom-a"]
