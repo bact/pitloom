@@ -323,7 +323,7 @@ PLAN: dict[str | tuple[str, str], str | list[Variant]] = {
         _v("invalid", "exit:2", "--license-variant", "bogus"),
     ],
     "--read-dependency-license-files": _toggle(
-        "read-dependency-license-files", "changes", "same"
+        "read-dependency-license-files", "same", "changes"
     ),
     "--max-source-metadata-bytes": [
         _v("8", "any", "--max-source-metadata-bytes", "8"),
