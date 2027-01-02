@@ -28,6 +28,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Final, Literal
 
+from pitloom.core.directive_files import cfg_files, refuse_large
 from pitloom.core.discovery_limit import NOT_READ, FileListNotReadError
 from pitloom.core.project_file import read_project_text, refuse_file_list
 from pitloom.messages import CodedValueError
@@ -298,7 +299,9 @@ def refuse_overlong_values(log: logging.Logger, path: Path) -> None:
 
     Raises:
         pitloom.core.discovery_limit.FileListNotReadError: The file, its
-            text or a value is over a cap, as an ``over-cap`` ``WARNING:`` said.
+            text, a value or the files it reads values from
+            (:func:`~pitloom.core.directive_files.refuse_large`) are over a cap,
+            as an ``over-cap`` ``WARNING:`` said.
     """
     cfg = SetupCfgParser()
     cfg.optionxform = str  # type: ignore[assignment,method-assign]  # as it does
@@ -313,11 +316,11 @@ def refuse_overlong_values(log: logging.Logger, path: Path) -> None:
         raise FileListNotReadError(cap.note, pitloom_code=OVER_CAP.code)
     try:
         cfg.read_string(text, source=str(path))
-        for section in cfg.sections():
-            for key in cfg.options(section):  # the order it reads them in
-                cfg.get(section, key)
+        # In the order it reads them in.
+        values = [cfg.get(one, key) for one in cfg.sections() for key in cfg[one]]
     except configparser.Error:
         return  # setuptools says it
     except OverlongValueError as exc:
         warn_over_cap(log, exc.cap, str(path), NOT_READ)
         raise FileListNotReadError(exc.cap.note, pitloom_code=OVER_CAP.code) from None
+    refuse_large(log, path, (name for value in values for name in cfg_files(value)))

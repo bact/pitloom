@@ -33,7 +33,6 @@ from pathlib import Path
 
 from packaging.utils import canonicalize_name
 
-from pitloom.core import wheel_dist_info
 from pitloom.core.core_metadata_text import (
     CoreMetadataText,
     decode_core_metadata,
@@ -43,6 +42,7 @@ from pitloom.core.path_confine import open_regular_file
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.placeholder_words import is_placeholder_word
 from pitloom.core.project import ProjectMetadata
+from pitloom.core.wheel_dist_info import HeaderBlockOverCap, read_header_block
 from pitloom.extract._core_metadata import (
     CoreMetadataSource,
     core_metadata_entry,
@@ -96,20 +96,18 @@ def _marker_filename(candidate_dir: Path) -> str:
 
 
 def _read_marker_text(marker_path: Path) -> CoreMetadataText | OSError | Cap:
-    """The regular file *marker_path* as :func:`~pitloom.core.core_metadata_text
-    .decode_core_metadata` reads it, so a malformed/binary marker file never
-    raises. Returns the ``OSError`` on a genuine access failure, and the cap
-    (:data:`~pitloom.core.wheel_dist_info.MAX_METADATA_BYTES`) of one that is
-    larger, its description included."""
-    cap = Cap(wheel_dist_info.MAX_METADATA_BYTES, "byte", "installed-metadata")
+    """The headers of the regular file *marker_path*, not the description after
+    them, as :func:`~pitloom.core.core_metadata_text.decode_core_metadata` reads
+    them, so a malformed/binary marker file never raises. Returns the ``OSError``
+    on a genuine access failure, and the cap of headers that are larger
+    (:func:`~pitloom.core.wheel_dist_info.read_header_block`)."""
     try:
         with open_regular_file(marker_path) as handle:
-            raw = handle.read(cap.limit + 1)
+            return decode_core_metadata(read_header_block(handle))
     except OSError as exc:
         return exc
-    if len(raw) > cap.limit:
-        return cap
-    return decode_core_metadata(raw)
+    except HeaderBlockOverCap as over:
+        return over.cap
 
 
 def _warn_name(

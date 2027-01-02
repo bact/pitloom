@@ -27,7 +27,7 @@ reading, the pre-filter and the messages).
 from __future__ import annotations
 
 import ast
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 from pitloom.core.model_usage import UsageAccess
 from pitloom.extract._usage_match import (
@@ -279,12 +279,17 @@ class _Scan(PathReader):
 
 
 def find_usages(
-    tree: ast.Module, models: Sequence[UsageModel]
+    tree: ast.Module,
+    models: Sequence[UsageModel],
+    over_cap: Callable[[], None] = lambda: None,
 ) -> list[frozenset[UsageAccess]]:
     """For each of *models*, the accesses *tree* makes to it, in the order of
     *models*; an empty set for a model it does not use. A path expression
-    over the depth or length caps is not followed.
+    over the depth or length caps is not followed. *over_cap* is called when a
+    template was not read (:data:`~pitloom.extract._usage_match.MAX_TEMPLATE_CHARS`).
     """
     scan = _Scan(tree, models)
     scan.run(tree)
+    if scan.templates.over_cap:
+        over_cap()
     return scan.results()

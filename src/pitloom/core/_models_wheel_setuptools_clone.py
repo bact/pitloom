@@ -51,6 +51,7 @@ from pitloom.core._models_wheel_clone import LeftOut
 from pitloom.core._models_wheel_types import BackendPieceMissingError
 from pitloom.core._project_code import ProjectCode
 from pitloom.core.clone_mark import in_remote_clone
+from pitloom.core.directive_files import pyproject_files, refuse_large
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.setup_cfg_length import refuse_overlong_values
 
@@ -128,13 +129,10 @@ def _would_import(
     return False
 
 
-def _pyproject_names_code(path: Path) -> bool:
-    """Whether ``pyproject.toml`` at *path* holds a ``cmdclass`` or an
+def _pyproject_names_code(data: dict[str, Any]) -> bool:
+    """Whether a ``pyproject.toml``, *data*, holds a ``cmdclass`` or an
     ``attr`` version."""
-    # pylint: disable-next=import-outside-toplevel
-    from setuptools.config import pyprojecttoml
-
-    table: object = pyprojecttoml.load_file(str(path))
+    table: object = data
     for key in ("tool", "setuptools"):
         table = table.get(key) if isinstance(table, dict) else None
     if not isinstance(table, dict):
@@ -151,11 +149,18 @@ def apply_pyproject(
 ) -> None:
     """Apply ``pyproject.toml`` at *path* to *dist*, as setuptools does; in a
     clone, or when it names code that does not run, read, left without
-    what this module leaves out, then expanded and applied."""
+    what this module leaves out, then expanded and applied.
+
+    Raises:
+        pitloom.core.discovery_limit.FileListNotReadError: As
+            :func:`~pitloom.core.directive_files.refuse_large`.
+    """
     # pylint: disable-next=import-outside-toplevel
     from setuptools.config import pyprojecttoml
 
-    if code.runs or not (in_remote_clone() or _pyproject_names_code(path)):
+    data = pyprojecttoml.load_file(str(path))
+    refuse_large(log, path, pyproject_files(data))
+    if code.runs or not (in_remote_clone() or _pyproject_names_code(data)):
         pyprojecttoml.apply_configuration(dist, str(path))
         return
     apply = _private(pyprojecttoml, "_apply", "pyprojecttoml")

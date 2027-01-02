@@ -15,23 +15,29 @@ See also: :mod:`tests.extract.scanner.test_usage_match` (the main cases) and
 
 from __future__ import annotations
 
+import io
+import logging
 import sys
 from collections.abc import Callable
 
 import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
-from pitloom.core.model_usage import UsageAccess
+from pitloom.core.model_usage import ModelUsage, UsageAccess
 from pitloom.extract import _usage_match
 from pitloom.extract._usage_attach import usage_models
 from pitloom.extract._usage_match import (
     Templates,
     UsageModel,
+    UsageOverCap,
     after_first_separator,
     join_path,
     matches,
 )
 from pitloom.extract._usage_table import access_of_mode
+from pitloom.extract.scan_candidates import UsageSource
+from pitloom.extract.scanner import attach_usage_references
+from tests._code_records import coded
 from tests._linear_time import assert_linear_time
 
 from ._usage_helpers import accesses
@@ -245,10 +251,11 @@ def test_the_templates_kept_are_bounded(monkeypatch: pytest.MonkeyPatch) -> None
         ("%(a/%s", ["d"], "%(a/d"),
         ("%(%(a)", {"a": "d"}, "%(%(a)"),
         ("a%05d/m", ["d"], "m"),
+        ("x/%s/%d/m", ["a"], "m"),
         ("a%00!/%s", ["d"], "a%00!/d"),
         ("%(*)d/%s/m", ["d"], "m"),
     ],
-    ids=["nested", "no-type", "open", "open-twice", "zeros", "zeros-open", "star-key"],
+    ids="nested no-type open open-twice zeros last zeros-open star-key".split(),
 )
 def test_a_percent_sign_that_starts_no_field_is_text(
     template: str, values: list[str] | dict[str, str], expected: str
@@ -258,9 +265,82 @@ def test_a_percent_sign_that_starts_no_field_is_text(
 
 @pytest.mark.parametrize("unit", ["%(", "0"])
 @pytest.mark.parametrize("end", ["", ")", ")!"])
-def test_a_percent_template_is_read_in_linear_time(unit: str, end: str) -> None:
+def test_a_percent_template_is_read_in_linear_time(
+    monkeypatch: pytest.MonkeyPatch, unit: str, end: str
+) -> None:
+    monkeypatch.setattr(_usage_match, "MAX_TEMPLATE_CHARS", sys.maxsize)
     assert_linear_time(
         lambda text: Templates().percent(text, []),
         lambda size: f"%{unit * (size // len(unit))}{end}",
         1000,
     )
+
+
+def test_no_template_is_read_past_the_cap(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The characters of the two kinds are counted together, each template once."""
+    monkeypatch.setattr(_usage_match, "MAX_TEMPLATE_CHARS", 8)
+    templates = Templates()
+    for _ in range(3):
+        assert templates.format("a/{}", ["m"], {}) == "a/m"
+        assert templates.percent("b/%s", ["m"]) == "b/m"
+    over = [templates.over_cap]
+    with pytest.raises(UsageOverCap):
+        templates.percent("%s", ["m"])
+    assert [*over, templates.over_cap] == [False, True]
+    with pytest.raises(UsageOverCap):
+        templates.format("{}", ["m"], {})
+    assert templates.percent("b/%s", ["m"]) == "b/m"  # read before
+
+
+@pytest.mark.parametrize("cap", [4, 1024], ids=["over", "under"])
+@pytest.mark.parametrize(
+    "path",
+    [
+        "os.path.join('/elsewhere/{}'.format('x'), 'model.pkl')",
+        "Path('other/%s' % 'x') / 'model.pkl'",
+        "'other/%s' % 'x' + '/model.pkl'",
+        "f\"{'other/%s' % 'x'}/model.pkl\"",
+        "'{}/model.pkl'.format('other/%s' % 'x')",
+    ],
+    ids=["join", "path", "plus", "f-string", "format"],
+)
+def test_a_path_with_a_template_not_read_is_not_followed(
+    monkeypatch: pytest.MonkeyPatch, path: str, cap: int
+) -> None:
+    """Its start is not the unknown start of a path that may be the model's."""
+    script = f"import os\nfrom pathlib import Path\nopen({path}, 'wb')\n"
+    model = ("ep/models/model.pkl",)
+    monkeypatch.setattr(_usage_match, "MAX_TEMPLATE_CHARS", cap)
+    assert accesses(script, paths=model) == frozenset()
+    known = script.replace("/elsewhere", "ep").replace("other", "ep")
+    known = known.replace("'x'", "'models'")
+    wanted = {UsageAccess.WRITE} if cap == 1024 else set()
+    assert accesses(known, paths=model) == wanted
+
+
+@pytest.mark.parametrize("lines", [200, 270], ids=["under", "over"])
+def test_a_script_over_the_template_cap_is_said(
+    caplog: pytest.LogCaptureFixture, lines: int
+) -> None:
+    """A path that is no template is followed still. Of templates as deep, the last
+    is read first, so that of the ``wb`` is one of those left."""
+    meta = AiModelMetadata(format_info=AiModelFormatInfo(AiModelFormat.ONNX))
+    meta.format_info.file_name = "m.onnx"
+    joined = "".join(f"print((A + '{n}') % 1)\n" for n in range(lines))
+    script = (
+        f"A = '{'%d/' * 1300}'\nopen('%s.onnx' % 'm', 'wb')\nopen('m.onnx')\n{joined}"
+    )
+    source = UsageSource("a.py", "src/a.py", lambda: io.BytesIO(script.encode()))
+    with caplog.at_level(logging.WARNING, logger="pitloom.extract.scanner"):
+        attach_usage_references([meta], [source])
+    line = (
+        "FILE=src/a.py: larger than the 1048576-character usage-scan-template cap; "
+        "the rest of its path templates not read"
+    )
+    access, said = (
+        (UsageAccess.READ, [("over-cap", line)])
+        if lines == 270
+        else (UsageAccess.READ_WRITE, [])
+    )
+    assert meta.usage_files == [ModelUsage("a.py", access)]
+    assert coded(caplog) == said

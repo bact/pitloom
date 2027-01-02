@@ -52,7 +52,7 @@ def test_find_installed_metadata_candidate_marker_that_cannot_be_read(
         assert has_parts(message, "PKG-INFO", "could not read for the project metadata")
 
 
-_MARKER = b"Metadata-Version: 2.1\nName: pkg\nVersion: 1.0\n\nText.\n"
+_MARKER = b"Metadata-Version: 2.1\nName: pkg\nVersion: 1.0\n"
 
 
 @pytest.mark.parametrize("quiet", [False, True], ids=["said", "quiet"])
@@ -64,12 +64,12 @@ def test_a_marker_over_the_cap_is_no_candidate(
     over: int,
     quiet: bool,
 ) -> None:
-    """Its description counts: the file is read whole. A file grown since it
-    was found is as one that cannot be read."""
+    """Its description does not count. A file grown since it was found is as one
+    that cannot be read."""
     monkeypatch.setattr(wheel_dist_info, "MAX_METADATA_BYTES", len(_MARKER) - over)
     marker = tmp_path / "pkg.egg-info" / "PKG-INFO"
     marker.parent.mkdir()
-    marker.write_bytes(_MARKER)
+    marker.write_bytes(_MARKER + b"\nText." * 9)
     with caplog.at_level(logging.WARNING):
         found = find_installed_metadata_candidate(tmp_path, "pkg", quiet=quiet)
         source = CoreMetadataSource("PKG-INFO", "pkg.egg-info")
@@ -80,7 +80,7 @@ def test_a_marker_over_the_cap_is_no_candidate(
     for code, message in records:
         assert code == "over-cap"
         assert message.endswith(
-            f"larger than the {len(_MARKER) - 1}-byte installed-metadata cap; not read"
+            f"larger than the {len(_MARKER) - 1}-byte header-block cap; not read"
         )
         assert "PKG-INFO" in message
 

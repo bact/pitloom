@@ -218,6 +218,9 @@ _ALLOWED = {
     "extract/_file_headers.py:_HEADER_SCAN_MAX_BYTES": "headers lead a file",
     "extract/_file_headers.py:_HEADER_SCAN_MAX_LINES": "headers lead a file",
     "extract/_interrupt_hold.py:HOLD_LIMIT": _NOT_INPUT,
+    "extract/_usage_match.py:MAX_TEMPLATE_CHARS": (
+        "warned by _usage_attach.py, which knows the script, with its own Cap of it"
+    ),
     "extract/_usage_paths.py:_MAX_DEPTH": "over it: the expression gives no edge",
     "extract/_usage_paths.py:_MAX_PATH_CHARS": "over it: the expression gives no edge",
     "extract/_license_each.py:_MAX_KEPT": (
