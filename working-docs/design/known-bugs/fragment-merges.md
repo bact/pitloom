@@ -81,7 +81,7 @@ What `loom merge` and a build with fragments do with elements of one id.
 ## Fixed
 
 - [x] **A merged `ai_informationAboutApplication` of `NaN` was quoted, with a
-  false `[text-unsafe]` line (S, 0.26.2).** Fixed by #000:
+  false `[text-unsafe]` line (S, 0.26.2).** Fixed by #1087:
   `escape_display_controls_in_json` compared the decoded value with its escaped
   form, and a NaN is not equal to itself. The text now stays as the fragment
   gives it.
