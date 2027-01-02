@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2027-01-01
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -284,11 +284,11 @@ mapping targets; none is written into an SBOM.
    Annotation envelopes keep their shape. Keys and values change.
 10. **A released term is never renamed or reused.** A term that can no
     longer occur is marked retired and stays in its list, with its
-    definition. This holds from the first release that writes the new
-    vocabulary (ruled 2026-11-28,
-    [resweep-rulings.md](resweep-rulings.md), C10); until then the
-    renames of [renames-and-migration.md](renames-and-migration.md)
-    apply.
+    definition. This holds from 1.0 (owner, 2027-01-02; ruled on 2026-11-28
+    for the first release that writes the vocabulary,
+    [resweep-rulings.md](resweep-rulings.md), C10). Until then a rename is
+    clean and the CHANGELOG names it
+    ([message-and-label-wording.md](../../implementation/message-and-label-wording.md)).
 
 ## Keys
 
