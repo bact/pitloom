@@ -17,6 +17,7 @@ import logging
 import urllib.error
 from typing import Any
 
+from pitloom.core import run_settings
 from pitloom.core.http_status import is_denied
 from pitloom.core.internal_error import InternalError
 from pitloom.extract.remote._http_watch import Watch
@@ -140,13 +141,20 @@ def timeout_error(url: str, watch: Watch, route: str) -> RemoteSourceError:
     """The ``<route>.download-timeout`` error of *url*: the deadline of
     *watch* passed, or one socket operation timed out."""
     seconds = watch.seconds if watch.fired.is_set() else watch.socket_seconds
-    return remote_error(
+    error = remote_error(
         f"{route}.download-timeout",
         DOWNLOAD_TIMEOUT,
         DOWNLOAD_TIMEOUT_LINE,
         url=shown_url(url),
         duration=whole_seconds(seconds),
     )
+    # A request made near the deadline has less than one operation's time.
+    error.past_deadline = (
+        watch.fired.is_set()
+        or watch.remaining() <= 0
+        or watch.socket_seconds < run_settings.SOCKET_TIMEOUT_SECONDS
+    )
+    return error
 
 
 def failed_error(

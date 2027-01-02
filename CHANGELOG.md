@@ -55,6 +55,8 @@ and this project adheres to
   and then with `KeyError` or `RuntimeError` on their lock files ([#1090])
 - `loom.run()`: threads that add datasets to one run no longer make it fail with
   `Duplicate spdxId` ([#1090])
+- A Hugging Face Hub file that does not arrive in time has a source outcome in the
+  SBOM, which names the limit ([#0000])
 
 ## [0.26.1] - 2027-01-01
 
