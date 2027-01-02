@@ -80,7 +80,8 @@ and this project adheres to
   stays good, one built before it must be built again ([#1141])
 - A licence's whole text with a limit before or after it (`Not for commercial use.`), in
   a licence file or the metadata, is read as no listed licence ([#1142])
-- Such a limit beside the texts of several licences in one file leaves none concluded ([#1143])
+- Such a limit beside the texts of several licences in one file leaves none concluded
+  ([#1143])
 
 ### Fixed
 
