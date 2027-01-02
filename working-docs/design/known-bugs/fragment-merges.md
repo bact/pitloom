@@ -73,7 +73,7 @@ What `loom merge` and a build with fragments do with elements of one id.
 ## Fixed
 
 - [x] **A merge that drops a model's concluded licence can leave no conflict
-  record (S-M, 0.26.2).** Fixed by #0000: where the declared licences differ,
+  record (S-M, 0.26.2).** Fixed by #1126: where the declared licences differ,
   the merge writes the record from their claims, also in place of one that does
   not name them all, as a later merge leaves it
   (`_fragments_dropped_records.py`). None where one of them has no claim (a

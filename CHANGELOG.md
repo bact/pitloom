@@ -79,7 +79,7 @@ and this project adheres to
 - The metadata of an installed package is read up to the end of its headers, not
   its description; headers over the cap are said ([#1112])
 - `loom merge` that drops a model's concluded licence records the declared ones in a
-  conflict record ([#0000])
+  conflict record ([#1126])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1255,7 +1255,6 @@ and this project adheres to
 [#1090]: https://github.com/bact/pitloom/pull/1090
 [#1092]: https://github.com/bact/pitloom/pull/1092
 [#1096]: https://github.com/bact/pitloom/pull/1096
-[#0000]: https://github.com/bact/pitloom/pull/0000
 [#1102]: https://github.com/bact/pitloom/pull/1102
 [#1103]: https://github.com/bact/pitloom/pull/1103
 [#1105]: https://github.com/bact/pitloom/pull/1105
@@ -1264,6 +1263,7 @@ and this project adheres to
 [#1110]: https://github.com/bact/pitloom/pull/1110
 [#1111]: https://github.com/bact/pitloom/pull/1111
 [#1112]: https://github.com/bact/pitloom/pull/1112
+[#1126]: https://github.com/bact/pitloom/pull/1126
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063
