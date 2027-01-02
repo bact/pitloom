@@ -532,7 +532,7 @@ def test_a_file_zipfile_cannot_open_refuses_at_open_and_a_missing_one_does_not(
     assert type(refused.value.__cause__).__name__ == error.rsplit(".", maxsplit=1)[-1]
     with pytest.raises(OSError):
         open_wheel_zip(tmp_path / "missing.whl")
-    opener = patch.object(wheel_dist_info, "BoundedZipFile", side_effect=MemoryError)
+    opener = patch.object(wheel_dist_info, "ArchiveZipFile", side_effect=MemoryError)
     with opener, pytest.raises(MemoryError):  # not a refusal
         open_wheel_zip(tmp_path / WHEEL)
 

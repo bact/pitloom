@@ -52,6 +52,11 @@ MAX_NAME_CHARS: Final = 4096
 #: sdist of ``homeassistant``, 2.08 GB of a wheel of ``tensorflow``).
 MAX_MEMBERS: Final = 200_000
 MAX_UNPACKED_BYTES: Final = 8 * 1024**3
+#: Most bytes of a ZIP's index, which is loaded whole: over 300 for each of
+#: :data:`MAX_MEMBERS`, whose entries take about 120 each, and eleven times the
+#: most found on PyPI (5.9 MB for the 59,915 members of a wheel of
+#: ``homeassistant``). Checked by :class:`~pitloom.core.archive_zip.ArchiveZipFile`.
+MAX_INDEX_BYTES: Final = 64 * 1024**2
 #: Most directories the names of an archive need, and most characters of
 #: their names in all: at least five times the most found on PyPI (17,310 and
 #: 1,995,008, both of ``msgraph-beta-sdk``).
@@ -132,6 +137,18 @@ def check_size(members: int, unpacked: int, archive_name: str) -> None:
         raise refuse_archive_over_cap(archive_name, cap)
     if unpacked > MAX_UNPACKED_BYTES:
         cap = Cap(MAX_UNPACKED_BYTES, "byte", "archive-unpacked-size")
+        raise refuse_archive_over_cap(archive_name, cap)
+
+
+def check_index(size: int, archive_name: str) -> None:
+    """Refuse a ZIP whose index takes *size* bytes, past the cap.
+
+    Raises:
+        pitloom.messages.CodedValueError: It is over :data:`MAX_INDEX_BYTES`
+            (``over-cap``).
+    """
+    if size > MAX_INDEX_BYTES:
+        cap = Cap(MAX_INDEX_BYTES, "byte", "archive-index")
         raise refuse_archive_over_cap(archive_name, cap)
 
 

@@ -59,6 +59,7 @@ and this project adheres to
   outcome of the models it may use ([#1124])
 - PyPI is not asked about a dependency that the lock file and the installed copy
   describe in full: 2 requests for 100 such packages, before 100 ([#1125])
+- A wheel or a `.zip` sdist whose ZIP index is over 64 MiB is refused ([#1133])
 
 ### Fixed
 
@@ -1312,6 +1313,7 @@ and this project adheres to
 [#1125]: https://github.com/bact/pitloom/pull/1125
 [#1130]: https://github.com/bact/pitloom/pull/1130
 [#1132]: https://github.com/bact/pitloom/pull/1132
+[#1133]: https://github.com/bact/pitloom/pull/1133
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

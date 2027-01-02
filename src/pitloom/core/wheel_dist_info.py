@@ -36,7 +36,7 @@ from packaging.utils import NormalizedName, canonicalize_name
 from packaging.version import Version
 
 from pitloom.core.archive_member_names import zip_file_members
-from pitloom.core.bounded_zip import BoundedZipFile
+from pitloom.core.archive_zip import ArchiveZipFile
 from pitloom.core.given_path import TypedPath
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.path_probe import is_directory_error, is_missing_errno
@@ -224,9 +224,9 @@ def open_wheel_zip(path: Path, *, name: Path | str | None = None) -> zipfile.Zip
     Raises:
         WheelRefused: the file name does not end in ``.whl``
             (:func:`require_wheel_path`).
-        WheelRefused: *path* cannot be read as a ZIP archive: not one, a
-            member name flagged UTF-8 that is not, a version it cannot
-            read. Any exception but ``OSError``/``MemoryError``, so a
+        WheelRefused: *path* cannot be read as a ZIP archive: not one, its
+            index over a cap (``over-cap``), a member name flagged UTF-8 that
+            is not. Any exception but ``OSError``/``MemoryError``, so a
             ``zipfile`` failure mode added later is a refusal too.
         pitloom.messages.CodedFileNotFoundError: nothing is at *path*, or
             it is a directory (``input-not-found``, naming the file as
@@ -237,7 +237,7 @@ def open_wheel_zip(path: Path, *, name: Path | str | None = None) -> zipfile.Zip
     given = Path(path if name is None else name)
     require_wheel_path(given)
     try:
-        return BoundedZipFile(path, "r")
+        return ArchiveZipFile(path, name=given.name)
     except OSError as exc:
         if is_missing_errno(exc) or is_directory_error(exc, path):
             raise input_not_found("wheel file", given) from None
@@ -246,6 +246,8 @@ def open_wheel_zip(path: Path, *, name: Path | str | None = None) -> zipfile.Zip
         raise
     except Exception as exc:
         reraise_internal(exc)
+        if code_of(exc) is not None:
+            raise  # a refusal already, with its own line
         raise refuse_unopenable(given.name, exc) from exc
 
 

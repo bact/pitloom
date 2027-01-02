@@ -254,10 +254,10 @@ An archive (a wheel or an sdist) far beyond any real one is refused too, before
 its files are read (a tar sdist is unpacked up to the limit to be measured,
 which can take about 20 seconds): more than 200000 members (files, directories
 and links), more than 8 GiB unpacked, a file name of more than 4096 characters,
-more than 110000 directories, or directory names of more than 10000000
-characters in all ([`over-cap`](message-codes-files.md#over-cap)). So is a tar sdist with a
-file in more than 1300 parts with holes between them (`over-cap`), and one
-whose headers state one path, link target or size for every file
+a ZIP index of more than 67108864 bytes, more than 110000 directories, or directory
+names of more than 10000000 characters in all ([`over-cap`](message-codes-files.md#over-cap)).
+So is a tar sdist with a file in more than 1300 parts with holes between them
+(`over-cap`), and one whose headers state one path, link target or size for every file
 ([`sdist-unreadable`](message-codes-wheels.md#sdist-unreadable)). A tar sdist
 cut short between two files, or with a damaged header, is read up to there, with a warning
 ([`sdist-unreadable/no-end`](message-codes-wheels.md#sdist-unreadableno-end)).
