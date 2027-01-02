@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-16
-Last-Modified: 2026-12-31
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -142,9 +142,9 @@ Stated as written:
   registry, or given.
 - **A file's path**, and a file given to `embed-wheel --sbom`.
 
-A URL with a `code` or `model_key` value in free text or in an id is one
-`WARNING: ... the SBOM states it as written [credentials-unsafe]`. In free text a URL starts at its
-scheme and ends at white space, a quote (`"`, `'`), `<`, `>`, `\` or a backtick, so
+A URL with a `code` or `model_key` value in free text, in an extension or in
+an id is one `WARNING: ... the SBOM states it as written [credentials-unsafe]`.
+In free text a URL starts at its scheme and ends at white space, a quote (`"`, `'`), `<`, `>`, `\` or a backtick, so
 `acme/m?code=...` there is told of only when the same text is also masked as a
 value elsewhere: that value's line is then the warning, since the SBOM still
 holds what was masked. A file's path is not told of.

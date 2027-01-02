@@ -29,7 +29,7 @@ from pitloom.core.unkept_params import (
     strip_unkept,
     without_mint,
 )
-from pitloom.core.unshown import address_shown, raw_start
+from pitloom.core.unshown import address_shown, holds_masks_alone, raw_start
 from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import (
     URL_AS_PATH_RE,
@@ -41,7 +41,7 @@ from pitloom.export._spdx3_credentials._find import (
     find_graph_credentials,
     graph_strings,
 )
-from pitloom.export._spdx3_credentials._hit import holds_masks_alone, url_words
+from pitloom.export._spdx3_credentials._hit import url_words
 from pitloom.export._spdx3_credentials._mask import Stated
 from pitloom.export._spdx3_credentials._places import as_url
 from pitloom.export._spdx3_credentials._unshown import shown_or_hidden

@@ -330,9 +330,12 @@ def _on_system(place: str | os.PathLike[str]) -> bool:
 def _files_by_row(dist: Distribution, record: str) -> tuple[list[PackagePath], bool]:
     """:func:`installed_files`, each row of the ``RECORD`` text on its own."""
     rows, partial = _rows(record)
-    found = []
+    found: list[PackagePath] = []
     unread = []
     for row in filter(None, rows):
+        doubtful = len(row) > _COLUMNS or REPLACEMENT in row[0] or "\n" in row[0]
+        if found and not doubtful and ".dist-info" not in row[0]:
+            continue  # its place on the disk would tell nothing more
         path = PackagePath(row[0])
         path.dist = dist
         if _is_there(dist, path):
@@ -347,7 +350,9 @@ def _files_by_row(dist: Distribution, record: str) -> tuple[list[PackagePath], b
 
 
 def installed_files(dist: Distribution) -> tuple[list[PackagePath], bool]:
-    """The files *dist* lists that are there, and whether its ``RECORD`` could
+    """The files *dist* lists that are there: of a ``RECORD``, those under a
+    ``.dist-info``, and of the others one at least when any is, since each is
+    looked for on the disk and a package may list many. And whether it could
     not be read, or not in full, so that one under its ``.dist-info`` may be
     missing. One the system refuses to open is as none: ``[]``, and not said
     here (:func:`~pitloom.extract.env_left_out.refused_record`).

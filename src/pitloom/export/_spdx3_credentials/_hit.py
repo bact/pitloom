@@ -14,13 +14,12 @@ import re
 from typing import TYPE_CHECKING, Final
 
 from pitloom.core.shown_address import shown_address
-from pitloom.core.unshown import UNSHOWN, bare_token, readings
+from pitloom.core.unshown import UNSHOWN, bare_token, holds_masks_alone, readings
 from pitloom.core.url_masking import (
     TOKEN_PREFIXES,
     TOKEN_RE,
     cut_urls,
     find_url_credentials,
-    holds_url_credentials,
     without_separator_spaces,
     without_url_spaces,
 )
@@ -31,7 +30,6 @@ if TYPE_CHECKING:
     from pitloom.export._spdx3_credentials._fields import Reading
 
 __all__ = [
-    "holds_masks_alone",
     "quoted",
     "read_hit",
     "url_words",
@@ -53,43 +51,8 @@ _RELATIVE_RE: Final = re.compile(r"[\w.~/-]+\?[^=]*=.*")
 _MASKED_RE: Final = re.compile(
     r"\*\*\*(?::\*\*\*)?(?:@\[[0-9A-Fa-f:.]*(?:%25[\w.~-]+)?\])?"
 )
-
-
-#: A mask as Pitloom writes it: a whole user information, where one starts (its
-#: ``@`` may be percent-encoded, as in a PURL, once or more, with no ``@`` after it),
-#: or the whole value of a parameter (its delimiters may be percent-encoded),
-#: with the punctuation and white space (also display-escaped) that end the
-#: value in text. A ``;`` ends the value of a parameter one opened; of another
-#: it is a character. A name is read from a delimiter to the next, so the time
-#: is linear.
-_WRITTEN_MASK_RE: Final = re.compile(
-    r"(?:\A|(?<=/)|(?<=%2[Ff])|(?<=:\\)|(?<=:\\\\))\*\*\*:\*\*\*"
-    r"(?:@|%(?:25)*40"
-    r"(?![^\s&@%]*(?:%(?!(?:25)*40)[^\s&@%]*)*(?:@|%(?:25)*40)))"
-    r"|(?:(?P<semi>(?<=;)|(?<=%3[Bb]))|(?<=[?&#])|(?<=%3[Ff])|(?<=%2[36]))"
-    r"(?P<name>(?:[^?&;#=%\s]|%(?!3[BbDdFf]|2[36]))+)(?:=|%3[Dd])\*\*\*"
-    r"[:.,)\]'\"]*"
-    r"(?:(?P<text>(?=\s|\\u(?:000[bc]|001[c-f]|0085|2028|2029)))"
-    r"|(?=[&#]|%2[36]|\Z)|(?(semi)(?=;|%3[Bb])|(?!)))"
-)
 #: What a word of a text ends at.
 _WORD_END_RE: Final = re.compile(r"""[\s"'`<>]+""")
-
-
-def holds_masks_alone(value: str) -> bool:
-    """Whether each credential the detector finds in *value* is a mask
-    Pitloom wrote (``***:***@``, ``token=***``), as in an SBOM merged again:
-    none is left without them, the text after one that white space ends
-    being no value. A credential the masker misses is still one, which a
-    comparison of *value* with its mask would not show; so is one in the name
-    of a parameter, which stays. An access token is looked for first, in *value*
-    as :func:`read_hit` reads it: the detector drops its line breaks."""
-    plain = _WRITTEN_MASK_RE.sub(
-        lambda m: (m["name"] or "") + ("" if m["text"] is None else "&"), value
-    )
-    if plain == value or any(map(bare_token, readings(value))):
-        return False
-    return not holds_url_credentials(plain, account=True, embedded=True)
 
 
 def url_words(text: str) -> list[str]:

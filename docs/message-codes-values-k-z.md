@@ -52,7 +52,7 @@ prefix uses.
 | `<module>` | the Python module Pitloom imports for the step (`h5py`) |
 | `<more>` | how many more archive members or file names have the same problem |
 | `<name>` | the input as Pitloom names it (a path, a field, a dataset, the start of a requirement), a `setup()` keyword or a name a file declares; in quotes, escaped, when it holds a control character |
-| `<namespace>` | a document namespace IRI, as an ID registry file or an SBOM states it, a URL's credentials masked; in quotes, escaped, when it holds a control character |
+| `<namespace>` | a document namespace IRI, as an ID registry file or an SBOM states it, a URL's credentials masked, or `(not shown)`; in quotes, escaped, when it holds a control character |
 | `<why>` | why a text cannot be a document namespace: `must not contain '#'`, `is not an absolute IRI (a scheme is needed, as in https://example.org/ns)`, `has a character an IRI cannot hold`, `holds user information, a secret query value or an access token, or a query nested or encoded too deeply to read` |
 | `<nearest>` | the SPDX id of the licence a file's text is closest to (`MIT`); escaped when it holds a control character |
 | `<new-id>` | the spdxId the element is given instead, a URL's credentials masked; in quotes, escaped, when it holds a control character |
@@ -96,7 +96,7 @@ prefix uses.
 | `<skipped-version>` | the release that would have been read had it a usable file, as PyPI lists it, cut when it is long; escaped when it holds a control character |
 | `<source>` | its source (`the PyPI JSON API`, `setup.py`) |
 | `<source-kind>` | the kind of source that gives no registry version: `archive`, `bzr`, `directory`, `editable`, `file`, `git`, `hg`, `path`, `svn`, `url`, `vcs`, `virtual` |
-| `<spdx-id>` | an element's spdxId, as held or read, a URL's credentials masked; in quotes, escaped, when it holds a control character |
+| `<spdx-id>` | an element's spdxId, as held or read, a URL's credentials masked, or `(not shown)`; in quotes, escaped, when it holds a control character |
 | `<steps>` | LicenseID's steps (`separator, version_spelling`), or its category when it took none (`listed_name`); escaped when it holds a control character |
 | `<table>` | the configuration table: `[tool.pitloom]` or `[tool:pitloom]` |
 | `<tables>` | the configuration tables that know a key, joined by `or`, as the file spells them |
