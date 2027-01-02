@@ -230,7 +230,7 @@ _CHANGED = held.WordCheck(file="!", place=(0, 2))
         ("ab", {"a:MIT": _FIRST}, [], False),  # no limit at all
         ("a!", {}, [], False),  # no place told
         ("a!b", {"a:MIT": _CHANGED}, [], False),  # read as MIT, so its words are
-        ("a!", {"a:ISC": held.WordCheck(file="!", place=(0, 2))}, ["ISC"], False),
+        ("a!", {"a:ISC": _CHANGED}, ["ISC"], True),
         ("a!", {"a:MIT": _FIRST, "a:ISC": _CHANGED}, ["ISC"], True),
         (
             "a!",

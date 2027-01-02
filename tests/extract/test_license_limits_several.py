@@ -204,3 +204,30 @@ def test_a_text_that_only_lacks_words(words: str, is_limited: bool) -> None:
     changed = _APACHE.replace("in any medium", words)
     assert changed != _APACHE
     assert has_terms_outside(f"{_MIT}\n\n{changed}", _BOTH) == is_limited
+
+
+def test_a_limit_inside_a_text_where_each_looks_changed() -> None:
+    """The text of Apache-2.0 seems to run into that of the GPL."""
+    end = "The hypothetical commands"
+    limited = _GPL2.replace(end, f"{_LIMIT}\n\n{end}")
+    assert limited != _GPL2
+    both = ["Apache-2.0", "GPL-2.0-only"]
+    assert not has_terms_outside(f"{_APACHE}\n\n{_GPL2}", both)
+    assert has_terms_outside(f"{_APACHE}\n\n{limited}", both)
+
+
+@pytest.mark.parametrize(
+    "end",
+    [
+        "but it is not legally required by the license terms.",
+        "but naturally it is not legally required.",
+    ],
+    ids=["new", "old"],
+)
+def test_the_words_of_xz_in_each_release(end: str) -> None:
+    """What the law does not require is no denial of what the sentence allows."""
+    words = (
+        "acknowledging this somewhere in your software is polite (especially if it is"
+        f" proprietary, non-free software), {end}"
+    )
+    assert not restricts(words)
