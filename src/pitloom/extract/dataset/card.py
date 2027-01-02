@@ -24,7 +24,6 @@ from pitloom.core.dataset_metadata import DatasetMetadata
 from pitloom.core.path_below import nfc
 from pitloom.core.source_path import single_file_source
 from pitloom.core.untrusted_text import escape_lone_surrogates_in
-from pitloom.enrich.readme import DATASET_CARD, find_card_file, read_card_frontmatter
 from pitloom.extract.dataset._claims import dataset_claim, record_dataset_claim
 from pitloom.extract.dataset.licence import (
     LICENSE_FIELD,
@@ -64,8 +63,16 @@ def read_dataset_card(
     current directory, else (outside it) its name alone
     (:func:`~pitloom.core.source_path.single_file_source`): never an
     absolute or OS-native path."""
-    card = find_card_file(directory, DATASET_CARD)
-    frontmatter = None if card is None else read_card_frontmatter(card, DATASET_CARD)
+    # Here: that package imports this module.
+    # pylint: disable-next=import-outside-toplevel,cyclic-import
+    from pitloom.enrich import readme
+
+    card = readme.find_card_file(directory, readme.DATASET_CARD)
+    frontmatter = (
+        None
+        if card is None
+        else readme.read_card_frontmatter(card, readme.DATASET_CARD)
+    )
     if card is None or frontmatter is None:
         return None
     base = single_file_source(directory) if label is None else label

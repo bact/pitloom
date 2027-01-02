@@ -113,7 +113,7 @@ def list_files(
                 _asked(listing),
                 allowed.seconds,
                 path=import_path_without(listing.project_dir, code=listing.code),
-                stderr_as_is=listing.code.runs,
+                runs_project_code=listing.code.runs,
                 # A build hook may list files it wrote to a temporary directory.
                 own_temp=not listing.code.runs,
             )

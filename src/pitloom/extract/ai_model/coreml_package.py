@@ -46,7 +46,6 @@ from pitloom.core.path_confine import NotRegularFileError, OutsideRootError
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.quote_source import quote_source
 from pitloom.extract._beside import link_leaves, open_regular, read_head
-from pitloom.extract._model_link_out import is_junction
 from pitloom.extract.ai_model._content_claims import (
     pointer_location,
     record_model_claim,
@@ -163,6 +162,10 @@ def _find(bundle: Path, parts: tuple[str, ...]) -> Path:
             it is a link.
         OSError: A directory cannot be listed.
     """
+    # Here: that module imports this package.
+    # pylint: disable-next=import-outside-toplevel,cyclic-import
+    from pitloom.extract._model_link_out import is_junction
+
     found = bundle
     real_root = os.path.normcase(os.path.realpath(bundle))
     for depth, part in enumerate(parts, start=1):

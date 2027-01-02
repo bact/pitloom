@@ -74,7 +74,7 @@ def test_a_listing_past_the_limit(
         spent(7)
         with pytest.raises(DiscoveryTimeoutError):
             list_files(_listing(tmp_path, code), list)
-    assert options["stderr_as_is"] is code.runs
+    assert options["runs_project_code"] is code.runs
     (line,) = caplog.messages
     assert "10-second" in line
     assert ("process is still running" in line) is not stopped

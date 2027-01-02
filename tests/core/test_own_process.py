@@ -57,7 +57,7 @@ def _call(
         argument,
         seconds,
         path=[_ROOT, *(entry for entry in sys.path if entry)],
-        stderr_as_is=as_is,
+        runs_project_code=as_is,
     )
 
 

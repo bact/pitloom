@@ -69,14 +69,21 @@ __all__ = [
 log = logging.getLogger(__name__)
 
 #: Reads what is asked with the import path of the asking process, before
-#: anything is imported from it.
-_BOOT: Final = (
-    "import json,sys;"
-    "a=json.loads(sys.stdin.buffer.readline());"
-    "sys.path[:]=a['path'];"
-    "from pitloom.core._own_process_child import main;"
-    "main(a)"
-)
+#: anything is imported from it. Unless the project's code runs there, or the
+#: package was imported as the interpreter started (a ``.pth`` file), it is put
+#: in place first without its ``__init__`` run
+#: (:mod:`pitloom.core._package_on_first_use`).
+_BOOT: Final = """\
+import importlib.util, json, sys
+asked = json.loads(sys.stdin.buffer.readline())
+sys.path[:] = asked["path"]
+light = not asked["runs_project_code"] and "pitloom" not in sys.modules
+if light:
+    spec = importlib.util.find_spec("pitloom")
+    sys.modules["pitloom"] = importlib.util.module_from_spec(spec)
+from pitloom.core._own_process_child import main
+main(asked, light=light)
+"""
 
 #: The most bytes of an answer: some millions of files.
 _MAX_ANSWER_BYTES: Final = 1 << 30
@@ -110,17 +117,18 @@ def call_in_own_process(
     seconds: float,
     *,
     path: list[str],
-    stderr_as_is: bool = False,
+    runs_project_code: bool = False,
     own_temp: bool = True,
 ) -> Any:
     """What *function* (``module:function``, importable with *path*) returns
     for *argument*, both JSON, called in a process of its own for at most
     *seconds*; its log records are said here first.
 
-    *stderr_as_is*: its standard error is written to this process's as it
-    comes, whole, as code of the project's, which may have written it, does when
-    it runs here; else it is the interpreter's own or a library's, logged at
-    ``DEBUG``.
+    *runs_project_code*: the project's code runs there. What it writes to the
+    standard error is written to this process's as it comes, whole, as when it
+    runs here, and the whole package is imported first, as the code may use it.
+    Else only what *function* needs of Pitloom is imported, and the standard
+    error is the interpreter's own or a library's, logged at ``DEBUG``.
     *own_temp*: it has a temporary directory of its own, removed with it.
     *seconds* may be ``math.inf``.
 
@@ -134,6 +142,7 @@ def call_in_own_process(
         raise TooLongError(stopped=True)
     # The directory that holds Pitloom last, however it is on the path here.
     asked = Asked(
+        runs_project_code=runs_project_code,
         path=[
             *(entry for entry in path if isinstance(entry, str)),
             str(Path(__file__).resolve().parents[2]),
@@ -146,7 +155,7 @@ def call_in_own_process(
         levels=log_levels(),
         seconds=seconds,
     )
-    relay = functools.partial(pass_on, to=sys.stderr) if stderr_as_is else None
+    relay = functools.partial(pass_on, to=sys.stderr) if runs_project_code else None
     line = json.dumps(asked).encode("ascii") + b"\n"
     done = _run(line, seconds, own_temp, relay)
     stdout = done.stdout
