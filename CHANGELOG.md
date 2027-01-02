@@ -64,6 +64,8 @@ and this project adheres to
   `url-credentials` from the `pyproject.toml` of a project with no name ([#1092])
 - A Hugging Face Hub file that does not arrive in time has a source outcome in the
   SBOM, which names the limit ([#1102])
+- Lines that name an element, an ID registry key or an id show it by one shared rule,
+  the line of `loom id import` about a name held by several included ([#1103])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1240,6 +1242,7 @@ and this project adheres to
 [#1092]: https://github.com/bact/pitloom/pull/1092
 [#1096]: https://github.com/bact/pitloom/pull/1096
 [#1102]: https://github.com/bact/pitloom/pull/1102
+[#1103]: https://github.com/bact/pitloom/pull/1103
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063
