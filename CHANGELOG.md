@@ -43,6 +43,7 @@ and this project adheres to
   4,000 files in each of three, before 96 s ([#1105])
 - `loom env` looks for fewer installed files on the disk: 3.2 s for 165 packages,
   before 3.7 s ([#1107])
+- An ONNX model with very many metadata entries is read in less time ([#0000])
 
 ### Fixed
 
