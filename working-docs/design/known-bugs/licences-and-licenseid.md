@@ -339,7 +339,8 @@ entries are in
   (low).** GNU text and `A commercial license is also available` (yake, tetgen); a
   second, slightly different BSD text (cxxheaderparser); Microsoft's terms for the
   runtime files in the wheel (scikit-learn 1.10.0). Beside several texts: `except where
-  prohibited` (minari), an article `not for commercial purposes` (simplejpeg). *Found 2027-01-02.*
+  prohibited` (minari), an article `not for commercial purposes` (simplejpeg), a
+  bundled text with names of its own (minikerberos, manimpango). *Found 2027-01-02.*
 - [ ] **A listed `LICENSE.docs` leaves the licence open in a wheel only (low).** It names
   CC-BY-4.0 beside an MIT `LICENSE`; a project or an sdist does not read it, for its
   suffix. *Found 2027-01-02, review.*
