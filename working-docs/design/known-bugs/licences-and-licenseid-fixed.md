@@ -56,3 +56,8 @@ in [roadmap-completed-bugs.md](../../implementation/roadmap-completed-bugs.md).
   over 100 characters with an address was matched as a text:
   `apache-2.0-and-cc-by-nc-4.0 (https://...)` was taken for Apache-2.0.
   *Found and fixed 2027-01-02, by reading model cards on the Hub (#000).*
+- [x] **A model card's `license_name` was not used with `license: other` alone (S).**
+  `other` was declared, and beside an MIT file `MIT` was concluded whatever the name
+  (`modified-mit`). Fixed by #000: the name is declared with its link, and a file of
+  another licence differs from it. A text in words of its own is declared instead of the
+  name. *Found 2026-12-31, review.*

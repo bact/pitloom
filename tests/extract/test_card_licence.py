@@ -124,18 +124,20 @@ _ACME_LINK = f"Acme ({_LINK})"
         (["mit", "other"], "other", _LINK, ("mit",), (_AT,), "other"),
         (["mit", "other"], "custom", _LINK, ("mit",), (_AT,), "other"),
         (["mit", "other"], "NOASSERTION", _LINK, ("mit",), (_AT,), "other"),
-        # no other beside a licence: the name is not read
-        ("other", "Acme", _LINK, (), (), "other"),
-        (["other"], "Acme", _LINK, (), (), "other"),
-        (["other", "unknown"], "Acme", _LINK, (), (), "unknown"),
-        (["other", "NOASSERTION"], "Acme", None, ("NOASSERTION",), (_AT,), "other"),
+        ("other", "see LICENSE", _LINK, (), (), "other"),
+        # the one licence of the card
+        ("other", "Acme", _LINK, (_ACME_LINK,), (_AT_BOTH,), None),
+        (["other"], "Acme", _LINK, (_ACME_LINK,), (_AT_BOTH,), None),
+        (["other", "unknown"], "Acme", _LINK, (_ACME_LINK,), (_AT_BOTH,), "unknown"),
+        (["other", "NOASSERTION"], "Acme", None, ("Acme",), None, "NOASSERTION"),
+        # no other: the name is not read
         (["mit", "unknown"], "Acme", _LINK, ("mit",), (_AT,), "unknown"),
         (["mit", "isc"], "Acme", _LINK, ("mit", "isc"), (_AT, _AT), None),
     ],
     ids=str,
 )
 # pylint: disable-next=too-many-arguments,too-many-positional-arguments
-def test_the_name_of_an_other_in_a_list(
+def test_the_name_of_an_other(
     value: object,
     name: str | None,
     link: str | None,

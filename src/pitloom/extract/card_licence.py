@@ -34,6 +34,7 @@ from pitloom.extract._license_classify import (
     is_vague_license_value,
     is_weak_licence,
 )
+from pitloom.extract._license_value_names import names_no_licence_value
 from pitloom.extract.dataset.licence import (
     LICENSE_LINK_FIELD,
     LICENSE_NAME_FIELD,
@@ -54,6 +55,7 @@ __all__ = [
     "CARD_LICENSE_LISTER",
     "CARD_LICENSE_POINTER",
     "CardLicences",
+    "LICENSE_NAME_POINTER",
     "OtherLicence",
     "card_licences",
 ]
@@ -62,6 +64,8 @@ log: Final = logging.getLogger(__name__)
 
 #: Where the front matter of a card states the licence: a JSON Pointer.
 CARD_LICENSE_POINTER: Final = "#/license"
+#: Where it names the licence of an ``other``.
+LICENSE_NAME_POINTER: Final = f"#/{LICENSE_NAME_FIELD}"
 _KIND: Final = "huggingface-model-card"
 #: The card, as the comment of a package with several licences names it.
 CARD_LICENSE_LISTER: Final = "model card"
@@ -177,7 +181,7 @@ def _other_licence(frontmatter: Mapping[str, object], card: str) -> OtherLicence
     """The licence that ``license_name`` states for an ``other``; ``None``
     when it names none (a ``license_link`` alone is no name)."""
     name = _key_text(frontmatter, LICENSE_NAME_FIELD, card)
-    if name is None or is_vague_license_value(name) or is_weak_licence(name):
+    if name is None or names_no_licence_value(name):
         return None
     link = _key_text(frontmatter, LICENSE_LINK_FIELD, card)
     text, fields = named_licence(name, link)
@@ -229,12 +233,12 @@ def card_licences(frontmatter: Mapping[str, object], card: str) -> CardLicences:
         elif is_weak_licence(text):
             left.append(text)
             weak = weak or text
-    if len(left) == len(stated):
-        return CardLicences(() if weak is None else (weak,), vague)
     has_other = any(text.lower() == _OTHER for text in left)
     other, lone_other = escape_lone_surrogates_in(
         _other_licence(frontmatter, card) if has_other else None
     )
+    if other is None and len(left) == len(stated):
+        return CardLicences(() if weak is None else (weak,), vague)
     lone = lone or lone_other
     if other:
         left = [text for text in left if text.lower() != _OTHER]

@@ -68,9 +68,6 @@ See also: [the list by part and priority](../known-bugs.md) and
   concludes none, with a `WARNING:`. The merge calls `differing_licences` only, not
   `states_another_licence`; one function is to serve both, *only* and *or later*
   told apart in it. For 0.26.2. *Found 2026-12-31, review.*
-- [ ] **A model card's `license_name` is not used with `license: other` alone (S).**
-  With no licence file `other` is declared, not the name, on the Hub and with
-  `--enrich`. For 0.26.2. *Found 2026-12-31, review.*
 - [ ] **In a merge a placeholder stands beside a licence (low).** A model's `other` or
   `N/A` of one document is declared beside the `MIT` of another, with one more
   `WARNING:` for the id `License-1`. For 0.26.2. *Found 2026-12-31, review.*

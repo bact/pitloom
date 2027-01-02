@@ -81,6 +81,7 @@ from pitloom.extract._model_licence_conflict import (
     record_of_none,
     stated_read,
 )
+from pitloom.extract.card_licence import LICENSE_NAME_POINTER
 from pitloom.messages import say_summary
 from pitloom.messages.licences import (
     LICENSE_CARD_NOT_READ,
@@ -118,13 +119,32 @@ def own_licences(model: AiModelMetadata) -> RootLicences:
     return RootLicences(stated, record=model_licence_record(model, _own_claims(model)))
 
 
-def _placeholder(model: AiModelMetadata) -> tuple[str, cm.Claim] | None:
-    """What the source of the *model*'s own licence states, with its claim, when
-    it names no licence (``other``)."""
-    if not (model.license or "").strip():
+def _is_names_text(model: AiModelMetadata, files: LicenceFilesRead) -> bool:
+    """Whether *files* hold the text that the one licence of the *model* names, the
+    ``license_name`` of a card whose ``license`` is ``other``: a text in words of its
+    own, and none of a known licence. Not where the name is a listed licence's."""
+    if not model.license or _further(model):
+        return False
+    source = _own_claims(model)[0][1].source
+    if source is None or LICENSE_NAME_POINTER not in (source.location or ()):
+        return False
+    if read_value(model.license).expression is not None:
+        return False  # the text is not that of the listed licence named
+    is_known = any(read.declares for read in _reads_of(model, files))
+    return not is_known and bool(_in_own_words(model, files))
+
+
+def _placeholder(
+    model: AiModelMetadata, files: LicenceFilesRead
+) -> tuple[str, cm.Claim] | None:
+    """What the source of the *model*'s own licence states, with its claim, when it
+    gives way to the text of *files*: it names no licence (``other``), or is a card's
+    name for that text."""
+    if not files.stated or not (model.license or "").strip():
         return None
     text, claim = _own_claims(model)[0]
-    return (text, claim) if names_no_licence_value(text) else None
+    gives_way = names_no_licence_value(text) or _is_names_text(model, files)
+    return (text, claim) if gives_way else None
 
 
 def _from_one(
@@ -134,9 +154,9 @@ def _from_one(
     *files*, by the rules of a project's. A placeholder (``other``) gives way
     to what the files declare, and is said and recorded as passed over."""
     value = model.license if (model.license or "").strip() else None
-    if value is not None and _is_apart(value, files):
+    placeholder = _placeholder(model, files)
+    if value is not None and placeholder is None and _is_apart(value, files):
         return _beside_several(model, files)
-    placeholder = _placeholder(model) if files.stated else None
     if placeholder is None:
         return _by_the_rules(model, value, files, convention)
     found = _by_the_rules(model, None, files, convention)
@@ -215,7 +235,7 @@ def _beside_own_words(
     ``None`` where there is no such file, or nothing else that names a licence:
     its text is then the licence."""
     own = _in_own_words(model, files)
-    if not own:
+    if not own or _is_names_text(model, files):
         return None
     apart = {read.source for read in own}
     others = tuple(one for one in files.stated if one.source not in apart)
