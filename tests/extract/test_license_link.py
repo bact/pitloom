@@ -250,7 +250,7 @@ def test_a_link_that_a_distribution_lists_is_not_a_file_of_it(
         # No RECORD: asked for its files.
         read_text=lambda name: (
             None
-            if name == "RECORD"
+            if name == "RECORD" or not (site / INFO / name).is_file()
             else (site / INFO / name).read_text(encoding="utf-8")
         ),
     )

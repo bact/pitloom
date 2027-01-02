@@ -96,6 +96,12 @@ and this project adheres to
 - Hatchling projects: the `[version]` table of `hatch.toml` counts. With no `path`, a
   `source` such as `env` or `vcs`, or a `pattern` that is no string there is no version,
   and a `WARNING:`: none is guessed from `__about__.py` ([#1130])
+- `loom embed-wheel` writes the version in the default name of an SBOM as `loom project`
+  and the build hook do: `1.0rc1` for `1.0-RC1` ([#1132])
+- A `.zip` or `.tgz` sdist is named with its own suffix in the SBOM, no longer
+  `.tar.gz` ([#1132])
+- Python 3.10: the `installed-files.txt` of an installed package is read, as later
+  versions do; the file list of such a package can change ([#1132])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1305,6 +1311,7 @@ and this project adheres to
 [#1124]: https://github.com/bact/pitloom/pull/1124
 [#1125]: https://github.com/bact/pitloom/pull/1125
 [#1130]: https://github.com/bact/pitloom/pull/1130
+[#1132]: https://github.com/bact/pitloom/pull/1132
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

@@ -252,8 +252,9 @@ def test_an_sdist_name_spelt_otherwise_is_not_said(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     with caplog.at_level(logging.INFO):
-        for given in ("Demo-1.0.zip", "demo-1.0.tgz"):
-            assert sdist_container(_PKG_INFO, None, given) == "demo-1.0.tar.gz"
+        for given in ("Demo-1.0.zip", "demo-1.0.TGZ", "demo-01.0.tar.gz"):
+            suffix = given.lower().partition(".0")[2]
+            assert sdist_container(_PKG_INFO, None, given) == f"demo-1.0{suffix}"
     assert not _info(caplog)
 
 

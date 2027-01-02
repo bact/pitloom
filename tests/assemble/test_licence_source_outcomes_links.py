@@ -64,8 +64,9 @@ _needs_link = pytest.mark.skipif(not CAN_SYMLINK, reason="needs a symlink")
 _FAILED = "Outcome: failed | Reason: file-unreadable | Reason-Class: fault"
 _OUTSIDE = "Outcome: refused | Reason: outside-project | Reason-Class: policy"
 _PKG_INFO = b"Metadata-Version: 2.1\nName: demo\nVersion: 1.0\nLicense: MIT\n"
-#: The container of a claim, a .zip sdist's too.
+#: The containers of a claim.
 _SDIST = "demo-1.0.tar.gz"
+_ZIP_SDIST = "demo-1.0.zip"
 _WHEEL_INFO = "demo-1.0.dist-info/"
 _Graph = list[dict[str, Any]]
 _Links = dict[str, str]
@@ -141,7 +142,7 @@ _on_each_route = pytest.mark.parametrize(
         pytest.param(_directory, "", "", marks=_needs_link, id="directory"),
         pytest.param(_hook, "", "", marks=_needs_link, id="hook"),
         pytest.param(_tar, "", _SDIST, id="tar"),
-        pytest.param(_zip, "", _SDIST, id="zip"),
+        pytest.param(_zip, "", _ZIP_SDIST, id="zip"),
         pytest.param(
             _wheel,
             f"{_WHEEL_INFO}licenses/",
@@ -198,12 +199,14 @@ def test_a_licence_link_out_has_no_effect_on_the_licence(
     assert (found.declared, found.concluded) == (["MIT"], [] if beside else ["MIT"])
 
 
-@pytest.mark.parametrize("read", [_tar, _zip])
+@pytest.mark.parametrize(
+    ("read", "container"), [(_tar, _SDIST), (_zip, _ZIP_SDIST)], ids=["tar", "zip"]
+)
 def test_a_licence_link_above_the_directory_of_an_sdist_is_outside(
-    read: Callable[[Path, _Links], _Graph], tmp_path: Path
+    read: Callable[[Path, _Links], _Graph], container: str, tmp_path: Path
 ) -> None:
     graph = read(tmp_path, {"LICENSE": "../LICENSE"})
-    want = [_record("LICENSE", _SDIST, _OUTSIDE)]
+    want = [_record("LICENSE", container, _OUTSIDE)]
     assert outcomes_of(graph, main_package(graph)) == want
     assert licences_said(graph).concluded == ["MIT"]
 
@@ -274,7 +277,7 @@ def test_a_named_licence_file_of_a_zip_sdist_that_is_a_link_to_nothing(
         b'[project]\nname = "demo"\nversion = "1.0"\nlicense = {file = "terms.txt"}\n'
     )
     graph = _zip(tmp_path, {"terms.txt": "gone"}, pyproject)
-    want = [_record("terms.txt", _SDIST)]
+    want = [_record("terms.txt", _ZIP_SDIST)]
     assert outcomes_of(graph, main_package(graph)) == want
 
 

@@ -20,7 +20,7 @@ import sys
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import NoReturn
+from typing import Any, NoReturn
 
 import pytest
 
@@ -60,6 +60,21 @@ def find(dirname=""):
     _ran()
     return ["demo/d.txt"]
 """
+
+
+@pytest.fixture(autouse=True)
+def _no_installed_finder(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Leaves out a file finder installed beside Pitloom (``setuptools-scm``),
+    which would list files too."""
+    given = importlib.metadata.entry_points
+    installed = set(given(group="setuptools.file_finders"))
+
+    def others(**params: Any) -> importlib.metadata.EntryPoints:
+        found: Any = given(**params)
+        return importlib.metadata.EntryPoints(e for e in found if e not in installed)
+
+    for module in (importlib.metadata, plugins):
+        monkeypatch.setattr(module, "entry_points", others)
 
 
 @pytest.fixture(name="ran")
