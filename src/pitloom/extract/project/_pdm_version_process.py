@@ -103,7 +103,7 @@ def _asked(
                 asked,
                 allowed.seconds,
                 path=import_path_without(project_dir, code=code),
-                stderr_as_is=code.runs,
+                runs_project_code=code.runs,
             )
         except NotStartedError:
             if not code.runs:

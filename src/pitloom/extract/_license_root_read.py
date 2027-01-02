@@ -334,15 +334,19 @@ def _is_file_text(read: RootRead, metadata: ProjectMetadata) -> bool:
     licence alone (``GPL``) is read as a value."""
     if is_family_name(read.text):
         return False
-    words = same_words(read.text)
-    # a line that tells of no licence (``Dual``) is a value, which gives way
-    tells = "\n" in read.text.strip() or tells_a_licence(read.statement)
     if is_of_file_table(read.source):
         return True
-    return any(
-        same_words(licence_text(one) or "") == words
+    words = same_words(read.text)
+    same = [
+        one
         for one in metadata.stated_licences
-        if (tells and is_project_file(one)) or is_of_file_table(one.source)
+        if same_words(licence_text(one) or "") == words
+    ]
+    if any(is_of_file_table(one.source) for one in same):
+        return True
+    # a line that tells of no licence (``Dual``) is a value, which gives way
+    return any(map(is_project_file, same)) and (
+        "\n" in read.text.strip() or tells_a_licence(read.statement)
     )
 
 

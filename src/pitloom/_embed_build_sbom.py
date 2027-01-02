@@ -33,8 +33,6 @@ from pitloom._embed_overlay import add_project_licences as _add_project_licences
 from pitloom._embed_overlay import adopt_project_authors as _adopt_project_authors
 from pitloom._embed_overlay import mark_other_bytes
 from pitloom._embed_overlay import merge_file_extras as _merge_file_extras
-from pitloom.assemble.spdx3.document import build as assemble_spdx3
-from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.build_options import BuildOptions
 from pitloom.core.build_signals import TerminationGuard
 from pitloom.core.config import PitloomConfig
@@ -475,7 +473,11 @@ def build_sbom_from_project_and_wheel(
         phantom_dependencies=find_phantom_dependencies(merged_files),
         **wheel_document_identity(wheel_metadata, wheel_path, project_dir),
     )
-    exporter = assemble_spdx3(
+    # Here: pitloom.assemble imports pitloom.embed, which imports this module.
+    # pylint: disable-next=import-outside-toplevel,cyclic-import
+    from pitloom.assemble.spdx3 import document, fragments
+
+    exporter = document.build(
         doc,
         merkle_root=merkle_root,
         sbom_type=spdx3.software_SbomType.build,
@@ -492,9 +494,7 @@ def build_sbom_from_project_and_wheel(
             build_options=build_options,
         ),
     )
-    # Fragments merge only into a project directory's SBOM, as for
-    # `loom project` (assemble/_generators.py): not an sdist's, even from
-    # an explicit --config.
+    # As `loom project`: not for an sdist, even with an explicit --config.
     if Path(project_dir).is_dir():
-        merge_fragments(project_dir, pitloom_config.fragments, exporter)
+        fragments.merge_fragments(project_dir, pitloom_config.fragments, exporter)
     return exporter.to_json(pretty=False, credentials=pitloom_config.credential_policy)
