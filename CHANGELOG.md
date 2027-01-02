@@ -1,5 +1,5 @@
 ---
-Last-Modified: 2027-01-01
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -63,6 +63,8 @@ and this project adheres to
   `url-credentials` from the `pyproject.toml` of a project with no name ([#1092])
 - A Hugging Face Hub file that does not arrive in time has a source outcome in the
   SBOM, which names the limit ([#1102])
+- Library: `embed_wheel_sbom()` and `embed_sbom_in_wheel()` no longer keep the last
+  SBOM in memory: 112 MiB after one of 30 MiB, before 316 MiB ([#0000])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1238,6 +1240,7 @@ and this project adheres to
 [#1092]: https://github.com/bact/pitloom/pull/1092
 [#1096]: https://github.com/bact/pitloom/pull/1096
 [#1102]: https://github.com/bact/pitloom/pull/1102
+[#0000]: https://github.com/bact/pitloom/pull/0000
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063

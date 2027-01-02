@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2027-01-01
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -106,12 +106,6 @@ fixed for the release in progress are in the last section.
   `STATUS=ok`. Fix: call `files_with_other_hashes` (`_sbom_file_hashes.py`)
   there too, and decide whether `--fail-on-mismatch` counts it; an SBOM of the
   build hook must stay without a line. *Found 2026-12-25, #913.*
-- [ ] **The last SBOM parsed stays in memory (S).** `parsed_sbom`
-  (`_sbom_document.py`) keeps one parse, so that every check of an SBOM reads
-  the same one: about 125 MiB for a 30 MiB SBOM, until the next. Nothing to a
-  command, but a long-lived library caller holds it. Fix: clear it at the end of
-  `embed_wheel_sbom` and of each wheel's check, one parse per check kept.
-  *Found 2026-12-25, #913.*
 - [ ] **A file name with a newline splits the relayed validator text (low).**
   `validate-wheel` and `fragment validate` relay spdx3-validate's text line by
   line, so a name `a\nERROR: x` inside a finding gives a second relayed line
@@ -379,3 +373,7 @@ In
   in 0.26.1 (#1054): see
   [archive-member-names.md](../../implementation/archive-member-names.md).
   *Found 2026-12-31, review.*
+- [x] **The last SBOM parsed stayed in memory (S).** Fixed in #0000: `one_sbom_check`
+  (`_sbom_document.py`) lets the parse go at the end of `embed_wheel_sbom`,
+  `embed_sbom_in_wheel` and each wheel's check. After an embed of a 30 MiB SBOM the
+  process holds 112 MiB, before 316 MiB. *Found 2026-12-25, #913.*

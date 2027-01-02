@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-03
-Last-Modified: 2027-01-01
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -51,11 +51,11 @@ lists its open entries first, ranked as described under
 | [Extraction, fragments and merge](known-bugs/extraction-and-fragments.md) | - | - | 4 | 9 | 33 | - | 46 | - |
 | [Setup files and dynamic versions](known-bugs/setup-files.md) | - | - | - | - | 10 | - | 10 | 10 |
 | [Merging SBOMs](known-bugs/fragment-merges.md) | - | - | - | - | 9 | - | 9 | 1 |
-| [CLI, Action, hook and wheel](known-bugs/surfaces-hook-and-wheel.md) | - | - | - | 6 | 45 | 2 | 53 | 9 |
+| [CLI, Action, hook and wheel](known-bugs/surfaces-hook-and-wheel.md) | - | - | - | 6 | 44 | 2 | 52 | 10 |
 | [Process, tooling and release checks](known-bugs/process-tooling-and-release-checks.md) | - | - | - | 2 | 10 | - | 12 | - |
 | [Extraction, fragments and merge, fixed](known-bugs/extraction-and-fragments-fixed.md) | - | - | - | - | - | - | - | 3 |
 | [Lock and pin files](known-bugs/lock-files.md) | - | - | - | - | 10 | - | 10 | 1 |
-| **Total** | **-** | **2** | **7** | **49** | **269** | **3** | **330** | **45** |
+| **Total** | **-** | **2** | **7** | **49** | **268** | **3** | **329** | **46** |
 
 Open = the `- [ ]` entries plus the Leads, which are plain bullets with no box;
 Fixed = the `- [x]` entries. The P and Found columns count `- [ ]` entries only.

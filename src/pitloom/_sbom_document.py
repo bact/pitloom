@@ -15,6 +15,8 @@ from __future__ import annotations
 import codecs
 import functools
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -62,10 +64,10 @@ class ParsedSbom(NamedTuple):
 
 @functools.lru_cache(maxsize=1)
 def parsed_sbom(data: bytes) -> ParsedSbom:
-    """*data* read as JSON. The last document is kept, so every check of one
-    SBOM reads one parse: read again from a deeper call, a nesting near the
-    recursion limit (Python 3.11 and earlier) could pass one check and fail
-    the next.
+    """*data* read as JSON. The last document is kept, until the end of its
+    :func:`one_sbom_check`, so every check of one SBOM reads one parse: read
+    again from a deeper call, a nesting near the recursion limit (Python 3.11
+    and earlier) could pass one check and fail the next.
 
     Raises:
         ValueError: *data* is not JSON (``UnicodeDecodeError`` too).
@@ -79,6 +81,18 @@ def parsed_sbom(data: bytes) -> ParsedSbom:
 
     value = json.loads(data, parse_constant=note)
     return ParsedSbom(value, constants[0] if constants else None)
+
+
+@contextmanager
+def one_sbom_check() -> Iterator[None]:
+    """Around the checks of one SBOM (a function that makes them has it by
+    :func:`~pitloom.core.invocation.run_within`): its parse (:func:`parsed_sbom`),
+    several times its size, is let go at the end. Inside another, the outer one's
+    next check parses again."""
+    try:
+        yield
+    finally:
+        parsed_sbom.cache_clear()
 
 
 def sbom_graph(data: bytes) -> list[Any] | None:

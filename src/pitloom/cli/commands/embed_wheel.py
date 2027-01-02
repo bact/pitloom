@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from pitloom._embed_given_sbom import warn_mismatch_flag
+from pitloom._sbom_document import one_sbom_check
 from pitloom._wheel_sbom_location import (
     EmbeddedSbomLocation,
     read_wheel_name_version_from_path,
@@ -63,6 +64,7 @@ from pitloom.core.build_options import (
     BuildOptions,
 )
 from pitloom.core.given_file import read_given_bytes
+from pitloom.core.invocation import run_within
 from pitloom.embed import EmbedFileCache, checked_embed_basename
 from pitloom.logging_config import print_error
 from pitloom.messages import (
@@ -85,6 +87,7 @@ from pitloom.messages.wheel_sboms import EMBED_KEPT, embed_kept_on_failure
 log = logging.getLogger(__name__)
 
 
+@run_within(one_sbom_check)
 def _run_post_embed_checks(
     args: argparse.Namespace, embedded_wheel_path: Path, arcname: str
 ) -> bool:
