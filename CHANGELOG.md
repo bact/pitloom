@@ -81,7 +81,7 @@ and this project adheres to
 - A masked value of a Package URL, or one that holds another URL, is masked to its
   end in every message ([#1115])
 - A URL with a credential in the copyright notices of a file or a package is told of,
-  or refused with `--refuse-url-credentials`, as in any other field ([#0000])
+  or refused with `--refuse-url-credentials`, as in any other field ([#1138])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1266,6 +1266,7 @@ and this project adheres to
 [#1111]: https://github.com/bact/pitloom/pull/1111
 [#1112]: https://github.com/bact/pitloom/pull/1112
 [#1115]: https://github.com/bact/pitloom/pull/1115
+[#1138]: https://github.com/bact/pitloom/pull/1138
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063
