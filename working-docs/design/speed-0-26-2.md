@@ -16,7 +16,7 @@ leave, with its number and how to measure it again.
 
 See also: [releases-after-0-26-0.md](releases-after-0-26-0.md) (the other items
 of 0.26.2), [performance-optimizations.md](performance-optimizations.md) (the
-quadratic rewriting of a merge, the PyPI prefetch).
+rewriting of a merge, the PyPI prefetch).
 
 ## Slower than 0.25.2
 

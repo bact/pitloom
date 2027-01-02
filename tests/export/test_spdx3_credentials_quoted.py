@@ -21,6 +21,7 @@ import pytest
 
 from pitloom.core.claim import SCHEMA_BASE
 from pitloom.core.credential_policy import CredentialPolicy
+from pitloom.core.unshown import holds_masks_alone
 from pitloom.core.url_masking import find_url_credentials
 from pitloom.export._spdx3_credentials import _hit, check_graph_credentials
 from pitloom.export._spdx3_credentials._fields import STATEMENT_TEXT_READING
@@ -242,11 +243,10 @@ def test_two_repositories_of_one_host_are_two_lines(
 def test_masks_are_read_once_a_word(monkeypatch: pytest.MonkeyPatch) -> None:
     """Else a word of many masked URLs takes the square of its length."""
     read: list[str] = []
-    whole = _hit.holds_masks_alone
 
     def spy(word: str) -> bool:
         read.append(word)
-        return whole(word)
+        return holds_masks_alone(word)
 
     monkeypatch.setattr(_hit, "holds_masks_alone", spy)
     word = ",".join(f"https://***:***@h/{at}" for at in range(50))

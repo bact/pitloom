@@ -57,13 +57,24 @@ files. 5,500 random merges, with 4,718 such moves, gave the same SBOMs and
 lines before and after. They can differ only when an object held inline has
 the id of an element: the rebuild indexed it, so the clash was then seen.
 
-**Left (S-M, not before 0.26.0):** still quadratic, through the rewriting.
-Collect the renames of a fragment and rewrite the references once after it.
-Not tried. To check first: which later steps of the same fragment read a
-reference that is rewritten at once today.
+**Fixed by #1105:** linear. While one fragment's elements are matched, the
+references of the document change only by a promotion. So the first one of a
+fragment rewrites every reference, as before, and notes which elements name each
+id (`_fragments_later_id.Referrers`); each later one rewrites those that name its
+id. The roots and the ids dropped earlier are found the same way. CPU seconds of
+`loom merge`, shared ids later, *n* files in each of three inputs:
 
-**Meanwhile:** put the inputs that share ids first, by file name. The order also
-decides which value a conflict keeps.
+| *n* | 250 | 500 | 1,000 | 2,000 | 4,000 |
+| --- | -: | -: | -: | -: | -: |
+| Before | 1.9 | 2.7 | 7.5 | 24.2 | 96.0 |
+| After | 1.0 | 1.9 | 2.2 | 3.1 | 5.1 |
+
+Left: one relationship that lists every file is rewritten whole for each of them,
+8.5 s for 4,000 files in each input, before 80.5 s (review of #1105).
+
+Rejected: collecting the renames and rewriting once after the fragment. An id
+given up can be taken by another element of the same fragment, and a rename can
+follow a rename; rewritten at once, each later step reads what it read before.
 
 ---
 
