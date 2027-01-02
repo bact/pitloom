@@ -6,7 +6,7 @@
 """``scripts/message_inventory/_scope.py``: a raise of a ``DETAIL_EXC`` class
 is detail, out of scope, by its name as written; a name no longer listed (a
 bare ``ArgumentTypeError``, a model reader's own class, the ``_over_cap``
-helper, the usage scan's ``_UsageOverCap``) stays counted outside a model
+helper, the usage scan's ``UsageOverCap``) stays counted outside a model
 reader's package, and is detail inside it (its dispatch aside).
 
 Each case is a line of :data:`SOURCE` ending in ``# in: <id>`` (the ratchet
@@ -44,7 +44,7 @@ def read(cap):
     raise ModelLimitExceeded("r: over a model limit")  # in: reader-model-limit
     raise _UnsupportedAttribute("r: no attribute")  # in: reader-attribute
     raise _over_cap("h: over the count")  # in: helper
-    raise _UsageOverCap("u: too deep")  # in: usage
+    raise UsageOverCap("u: too deep")  # in: usage
     raise ValueError("v: plain")  # in: plain
 """
 #: Where the source is placed: a module of Pitloom's, a model reader's

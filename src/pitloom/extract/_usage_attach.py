@@ -24,10 +24,11 @@ from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_usage import ModelUsage, combine_access
 from pitloom.core.project import project_relative_or_fallback
 from pitloom.extract._usage_ast import find_usages
-from pitloom.extract._usage_match import UsageModel
+from pitloom.extract._usage_match import MAX_TEMPLATE_CHARS, UsageModel
 from pitloom.extract._usage_parse import PARSE_ERRORS, parse_python, python_version
 from pitloom.logging_config import loggable
 from pitloom.messages import emit
+from pitloom.messages.files import Cap, warn_over_cap
 from pitloom.messages.models import (
     USAGE_UNPARSEABLE,
     USAGE_UNPARSEABLE_MENTION,
@@ -105,7 +106,16 @@ def attach_from_source(
                 model=name,
             )
         return
-    accesses = find_usages(tree, [usage for _, usage in named])
+    accesses = find_usages(
+        tree,
+        [usage for _, usage in named],
+        lambda: warn_over_cap(
+            log,
+            Cap(MAX_TEMPLATE_CHARS, "character", "usage-scan-template"),
+            source.physical_path,
+            "the rest of its path templates not read",
+        ),
+    )
     for (meta, usage), found in zip(named, accesses, strict=True):
         if found:
             meta.usage_files.append(
