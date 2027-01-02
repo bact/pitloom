@@ -154,13 +154,12 @@ Released 2027-01-01. Kept as the record; what a user sees of it: `CHANGELOG.md`.
   0.27.0.
 - [ ] Time limits, the first part (owner, 2027-01-02); the one for a whole run is
   in 0.26.3.
-- [ ] An installed dependency's own licence files are read by default, and compared
+- [x] An installed dependency's own licence files are read by default, and compared
   with what its metadata states (owner, 2027-01-02);
   `--no-read-dependency-license-files` turns it off. About 14 s of CPU for 457
   packages.
-- [ ] The licence of a text no licence matches: declared, not concluded, on every
-  route (owner, 2026-12-31). `MIT` followed by a line that limits its use is
-  concluded `MIT` today.
+- [x] The licence of a text no licence matches: declared, not concluded, on every
+  route (owner, 2026-12-31); so is that of a whole text with a limit beside it.
 - [ ] Licences (2027-01-01): a Creative Commons licence named without its version,
   the other licence and metadata entries marked `0.26.2`
   ([known-bugs.md](known-bugs.md)), named add-on clauses and the PSF-2.0 text with

@@ -59,6 +59,8 @@ and this project adheres to
 - An installed dependency's licence files are read and compared by default; one that
   differs, or holds several, leaves none concluded (`--no-read-dependency-license-files`:
   as before) ([#000])
+- A licence's whole text with a limit before or after it (`Not for commercial use.`), in
+  a licence file or the metadata, is read as no listed licence ([#000])
 - One line counts the dependencies with a declared licence and none concluded, and
   those in conflict; `-v` names each ([#000])
 - LicenseID 0.11.4 is required (`licenseid>=0.11.4,<0.12`); a database built by 0.11.3

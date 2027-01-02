@@ -330,6 +330,13 @@ entries are in
   `MIT Public License`, `AWS Apache 2.0`, `BSD-derived (http://...)` (colander),
   `OpenSource, BSD-style` (opentype-sanitizer). Three of 8,989 wheels.
   *Found 2027-01-02, review.*
+- [ ] **A limit in one file with the texts of several licences is passed over (S).**
+  `MIT OR Apache-2.0` stated, both texts and `Not for commercial use.` in one
+  `LICENSE`: concluded. Of 175 such files in 8,989 wheels 33 have words of limit
+  outside the texts, many plain lists of bundled licences. *Found 2027-01-02.*
+- [ ] **Words that do not limit the licence, outside its text, leave none concluded
+  (low).** GNU text and `A commercial license is also available` (yake, tetgen); a
+  second, slightly different BSD text (cxxheaderparser). *Found 2027-01-02.*
 - [ ] **A listed `LICENSE.docs` leaves the licence open in a wheel only (low).** It names
   CC-BY-4.0 beside an MIT `LICENSE`; a project or an sdist does not read it, for its
   suffix. *Found 2027-01-02, review.*
