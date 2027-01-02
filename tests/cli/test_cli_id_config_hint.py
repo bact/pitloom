@@ -150,6 +150,42 @@ def test_the_settings_of_a_project_with_no_name_are_read(
     ]
 
 
+@pytest.mark.parametrize("value", ["new.json", "old.json"], ids=["same", "other"])
+@pytest.mark.parametrize(
+    ("pyproject", "table", "said"),
+    [
+        ("", "tool:pitloom", True),
+        ("", "tool:pitloom:creation", True),
+        ("", "flake8", False),
+        ("[tool.pitloom]\n", "tool:pitloom", False),
+    ],
+)
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_settings_in_the_setup_cfg_of_a_project_with_no_name_are_said_unread(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    value: str,
+    pyproject: str,
+    table: str,
+    said: bool,
+) -> None:
+    """No advice to add to ``pyproject.toml`` what ``setup.cfg`` may have."""
+    build = "[build-system]\nrequires = ['setuptools']\n"
+    (tmp_path / "pyproject.toml").write_text(build + pyproject, encoding="utf-8")
+    settings = f"[{table}]\nid-registry = {value}\n"
+    (tmp_path / "setup.cfg").write_text(settings, encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+
+    args = _build_parser().parse_args(["id", "generate", "setup.cfg", "-o", "new.json"])
+    with caplog.at_level("INFO"):
+        assert _run_id_command(args) == 0
+
+    assert len(_hints(caplog)) == (not said)
+    codes = [vars(r).get("pitloom_code") for r in caplog.records]
+    assert codes.count("option-no-effect") == said
+
+
 #: How each command names the project, and what of its settings is then said not
 #: to be read.
 _NAMED = {
