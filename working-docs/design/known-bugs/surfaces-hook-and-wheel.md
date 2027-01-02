@@ -330,7 +330,7 @@ In
 ### Fixed, Found in review rounds, not yet prioritised
 
 - [x] **Two threads that make the SBOM of one input at once get wrong ids (M,
-  0.26.2).** Fixed by #000: the numbers in the ids of a document belong to the
+  0.26.2).** Fixed by #1090: the numbers in the ids of a document belong to the
   thread that begins it. They were in one table of the process, by document id,
   which is the same for the same input: each build cleared it and then counted on
   in it with the other. So ids were shifted, or the build failed with
@@ -339,7 +339,7 @@ In
   numbers. A `loom.run()` keeps one numbering for all its threads.
   *Found 2026-12-30, fresh reads of the 0.26.2 speed branches.*
 - [x] **Two threads that ask for an id of one shared document can get the same
-  one (S, 0.26.2).** Fixed by #0000: a number is taken in one step. Threads that each
+  one (S, 0.26.2).** Fixed by #1090: a number is taken in one step. Threads that each
   added their own datasets to one `loom.run()` made it fail with
   `InternalError: Duplicate spdxId` (4 of 80 runs, under stress).
   *Found 2026-12-30, fresh read of the thread fix.*

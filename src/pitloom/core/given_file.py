@@ -30,7 +30,12 @@ from pitloom.messages.files import (
 )
 from pitloom.messages.targets import input_not_found
 
-__all__ = ["FETCH_MAX_BYTES", "read_given_bytes", "require_readable"]
+__all__ = [
+    "FETCH_MAX_BYTES",
+    "document_cap",
+    "read_given_bytes",
+    "require_readable",
+]
 
 #: Largest file or response read whole for parsing (an SBOM, a JSON source,
 #: a lock or pin file); a caller over it fails with its own ``WARNING:`` or
@@ -40,19 +45,23 @@ FETCH_MAX_BYTES = 50 * 1024 * 1024
 _CHUNK_BYTES = 8192
 
 
+def document_cap() -> Cap:
+    """:data:`FETCH_MAX_BYTES`, looked up now (a test lowers it), as an
+    ``over-cap`` line names it."""
+    return Cap(FETCH_MAX_BYTES, "byte", "JSON-document")
+
+
 def _read_capped(handle: IO[bytes], path: str | os.PathLike[str], use: str) -> bytes:
-    """The bytes of *handle*, read in chunks up to :data:`FETCH_MAX_BYTES`
-    (looked up now: a test lowers it).
+    """The bytes of *handle*, read in chunks up to :data:`FETCH_MAX_BYTES`.
 
     Raises:
         pitloom.messages.CodedValueError: There are more (``over-cap``).
     """
-    limit = FETCH_MAX_BYTES
+    cap = document_cap()
     data = bytearray()
     while chunk := handle.read(_CHUNK_BYTES):
         data += chunk
-        if len(data) > limit:
-            cap = Cap(limit, "byte", "JSON-document")
+        if len(data) > cap.limit:
             raise CodedValueError(
                 OVER_CAP, line=SOURCE_LINE, file=path, use=use, **cap.reason_values()
             )

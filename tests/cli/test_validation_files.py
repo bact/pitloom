@@ -31,6 +31,7 @@ import spdx3_validate
 
 from pitloom import __main__
 from pitloom.cli.commands import _spdx3_validation as checking
+from pitloom.core import given_file, path_confine
 from pitloom.messages.fragments import (
     ValidationFileReplacedError,
     was_not_downloaded,
@@ -334,14 +335,14 @@ def test_every_file_that_is_no_json_object_is_named(
     for name, (content, _) in bad.items():
         (tmp_path / name).write_bytes(content)
         files.append(str(tmp_path / name))
-    whole = Path.read_bytes
+    whole = path_confine.open_nonblocking
 
-    def read_bytes(path: Path) -> bytes:
-        if path.name == "refused":
+    def opened(path: str, flags: int) -> int:
+        if Path(path).name == "refused":
             raise PermissionError(errno.EACCES, "Permission denied", str(path))
-        return whole(path)
+        return whole(path, flags)
 
-    monkeypatch.setattr(Path, "read_bytes", read_bytes)
+    monkeypatch.setattr(given_file, "open_nonblocking", opened)
     marked = tmp_path / "marked"
     marked.write_bytes(codecs.BOM_UTF8 + json.dumps(small_sbom()).encode())
     code, out, err = _loom(

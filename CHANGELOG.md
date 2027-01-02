@@ -26,9 +26,12 @@ and this project adheres to
 
 - A `pyproject.toml`, `setup.cfg` or `setup.py` over 1 MiB is not read (`[over-cap]`): an
   error where the metadata comes from it, else a `WARNING:`, as now for a `setup.cfg`
-  over its white-space cap ([#1074], [#1080])
+  over its white-space cap. So for an SBOM fragment over 50 MiB and a `PKG-INFO` or
+  `METADATA` over 16 MiB in a project's folder ([#1074], [#1080], [#1082])
 - A word of limit added in an optional part of a licence's text (the `how to apply`), or
   another licence's text there, leaves none concluded ([#1077])
+- `loom project` starts up to 0.6 s sooner: the process that lists the files imports
+  only what it needs ([#1079])
 - A large packaged file is read in pieces, not held whole: 124 MB of memory for one
   of 400 MB, before 505 MB ([#1081])
 
@@ -37,13 +40,13 @@ and this project adheres to
 - Validation of several files or wheels in one run: a finding no longer describes
   an unnamed element, such as a `CreationInfo`, of another one ([#1073])
 - `loom id generate -o` and `id import -o` no longer advise adding `id-registry` to a
-  configuration that could not be read ([#1080])
+  configuration that could not be read: a `WARNING:` says so ([#1080], [#1082])
 - Library: threads that generate the SBOM of one project, environment, wheel or
-  model at the same time no longer get shifted or duplicate ids ([#000])
+  model at the same time no longer get shifted or duplicate ids ([#1090])
 - Library: generating SBOMs of several projects in threads no longer fails now
-  and then with `KeyError` or `RuntimeError` on their lock files ([#0000])
+  and then with `KeyError` or `RuntimeError` on their lock files ([#1090])
 - `loom.run()`: threads that add datasets to one run no longer make it fail with
-  `Duplicate spdxId` ([#0000])
+  `Duplicate spdxId` ([#1090])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1202,13 +1205,14 @@ and this project adheres to
 [#1052]: https://github.com/bact/pitloom/pull/1052
 [#1064]: https://github.com/bact/pitloom/pull/1064
 [#1065]: https://github.com/bact/pitloom/pull/1065
-[#000]: https://github.com/bact/pitloom/pull/000
-[#0000]: https://github.com/bact/pitloom/pull/0000
+[#1079]: https://github.com/bact/pitloom/pull/1079
 [#1077]: https://github.com/bact/pitloom/pull/1077
 [#1074]: https://github.com/bact/pitloom/pull/1074
 [#1073]: https://github.com/bact/pitloom/pull/1073
 [#1081]: https://github.com/bact/pitloom/pull/1081
 [#1080]: https://github.com/bact/pitloom/pull/1080
+[#1082]: https://github.com/bact/pitloom/pull/1082
+[#1090]: https://github.com/bact/pitloom/pull/1090
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063

@@ -45,7 +45,7 @@ Odd inputs that need a hand-damaged or rare file. The open ones were found
 ## Fixed
 
 - [x] **Builds of several projects in threads can fail on their lock files
-  (S, 0.26.2).** Fixed by #0000: the cache of parsed lock files is replaced, never
+  (S, 0.26.2).** Fixed by #1090: the cache of parsed lock files is replaced, never
   changed. It was changed by one thread between two steps of another:
   `KeyError`, or `RuntimeError: dictionary changed size during iteration`, in 5
   of 1,000 builds of 8 projects with a `uv.lock`, a thread each. The answers of

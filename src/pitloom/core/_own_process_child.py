@@ -30,6 +30,7 @@ from contextlib import ExitStack
 from typing import Any, Final, TypedDict, cast
 
 from pitloom.core._own_process_records import LogLevels, keeping_records
+from pitloom.core._package_on_first_use import run_packages_on_first_use
 from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.core.internal_error import InternalError
 from pitloom.logging_config import mark_said_once, said_once
@@ -58,6 +59,8 @@ class Asked(TypedDict):
 
     #: ``sys.path``, which what starts this process sets first.
     path: list[str]
+    #: Whether the project's code runs: the package is then imported whole.
+    runs_project_code: bool
     #: ``module:function``; it takes *argument* and returns a JSON value.
     function: str
     argument: Mapping[str, Any]
@@ -113,8 +116,11 @@ def answer(asked: Asked) -> Answer:
     )
 
 
-def main(asked: Asked) -> None:
-    """Answer *asked*, once."""
+def main(asked: Asked, *, light: bool) -> None:
+    """Answer *asked*, once; *light*: the package is in place without its
+    ``__init__`` run."""
+    if light:
+        run_packages_on_first_use()
     out = os.dup(1)
     os.dup2(2, 1)
     if isinstance(sys.stdout, io.TextIOWrapper):  # in order, and none lost by a kill
