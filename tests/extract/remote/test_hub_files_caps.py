@@ -24,12 +24,15 @@ from dataclasses import dataclass
 
 import pytest
 
+from pitloom.core import claim as cm
 from pitloom.core.fetch_policy import RemoteFetchPolicy
 from pitloom.core.internal_error import InternalError
 from pitloom.enrich.readme import MODEL_CARD_MAX_BYTES
 from pitloom.extract._license_detect import LICENSE_FILE_MAX_BYTES
 from pitloom.extract.remote import _hub_files
+from pitloom.extract.remote._http_errors import timeout_error
 from pitloom.extract.remote._http_fetch import JSON_DEADLINE_SECONDS
+from pitloom.extract.remote._http_watch import Watch
 from pitloom.extract.remote._hub_claims import HubRepo
 from pitloom.extract.remote._hub_config import load_hub_config
 from pitloom.extract.remote._hub_files import (
@@ -42,6 +45,7 @@ from pitloom.extract.remote._hub_files import (
     hub_files,
 )
 from pitloom.extract.remote._hub_licence import read_licence_files
+from pitloom.extract.remote._hub_outcomes import over_limit
 from pitloom.extract.remote.huggingface_dataset import _load_dataset_card
 from pitloom.extract.remote.huggingface_fetch import (
     _load_model_card,
@@ -200,12 +204,57 @@ def test_a_trickling_file_stops_at_the_metadata_deadline(
     """The metadata deadline, not a weights download's, stops a file that
     trickles in."""
     monkeypatch.setattr(_hub_files, "METADATA_DEADLINE_SECONDS", 0.3)
+    kind = FileKind(HUB_JSON_CAP, "config.json not read", cm.KIND_REPOSITORY)
     cache = serve_in_git(fake, "o/m", "config.json", b"", revision=_SHA)
     fake.hub.routes[cache] = Route(body=b"{}" + b" " * 20, drip=0.1)
     with caplog.at_level(logging.WARNING), hub_files(RemoteFetchPolicy()) as hub:
-        assert _read_json(hub) is None
+        assert hub.read("o/m", "config.json", revision=_SHA, kind=kind) is None
+        (found,) = hub.outcomes_of("o/m", "c")
     codes = [getattr(r, CODE_ATTR) for r in caplog.records if hasattr(r, CODE_ATTR)]
     assert codes == [DOWNLOAD_TIMEOUT.code]
+    assert (found.outcome, found.reason, found.note) == (
+        cm.OUTCOME_REFUSED,
+        cm.REASON_OVER_HUB_FETCH_LIMIT,
+        f"Hub file, second limit {JSON_DEADLINE_SECONDS:.0f}",
+    )
+
+
+def test_a_file_that_stands_still_is_a_failed_request(
+    fake: FakeHub, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One socket operation past its time, the file's own time not passed."""
+    monkeypatch.setattr("pitloom.core.run_settings.SOCKET_TIMEOUT_SECONDS", 0.3)
+    kind = FileKind(HUB_JSON_CAP, "config.json not read", cm.KIND_REPOSITORY)
+    cache = serve_in_git(fake, "o/m", "config.json", b"", revision=_SHA)
+    fake.hub.routes[cache] = Route(body=b"{}", drip=5.0)
+    with hub_files(RemoteFetchPolicy()) as hub:
+        assert hub.read("o/m", "config.json", revision=_SHA, kind=kind) is None
+        (found,) = hub.outcomes_of("o/m", "c")
+    assert (found.outcome, found.reason, found.note) == (
+        cm.OUTCOME_FAILED,
+        cm.REASON_OVER_HUB_TIMEOUT,
+        None,
+    )
+
+
+@pytest.mark.parametrize(
+    ("deadline", "socket_seconds", "fired", "past"),
+    [
+        (100.0, 30.0, False, False),
+        (100.0, 29.9, False, True),
+        (0.0, 30.0, False, True),
+        (100.0, 30.0, True, True),
+    ],
+    ids=["one-operation", "near-the-deadline", "no-time-left", "stopped"],
+)
+def test_a_timeout_says_whether_the_whole_time_had_passed(
+    deadline: float, socket_seconds: float, fired: bool, past: bool
+) -> None:
+    watch = Watch(deadline)
+    watch.socket_seconds = socket_seconds
+    if fired:
+        watch.fired.set()
+    assert timeout_error("http://h/x", watch, "huggingface").past_deadline is past
 
 
 def test_a_kind_of_file_has_a_deadline_of_its_own(
@@ -213,9 +262,12 @@ def test_a_kind_of_file_has_a_deadline_of_its_own(
 ) -> None:
     cache = serve_in_git(fake, "o/m", "LICENSE", b"", revision=_SHA)
     fake.hub.routes[cache] = Route(body=b"MIT" + b" " * 20, drip=0.1)
-    kind = FileKind(HUB_JSON_CAP, "license file not read", deadline=0.3)
+    why = over_limit(Cap(7, "second", "Hub-license-file"))
+    kind = FileKind(HUB_JSON_CAP, "license file not read", cm.KIND_CARD, 0.3, why)
     with caplog.at_level(logging.WARNING), hub_files(RemoteFetchPolicy()) as hub:
         assert hub.read("o/m", "LICENSE", revision=_SHA, kind=kind) is None
+        (found,) = hub.outcomes_of("o/m", "c")
+    assert (found.outcome, found.reason, found.note) == tuple(why)
     codes = [getattr(r, CODE_ATTR) for r in caplog.records if hasattr(r, CODE_ATTR)]
     assert codes == [DOWNLOAD_TIMEOUT.code]
 

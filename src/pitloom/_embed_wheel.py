@@ -45,7 +45,7 @@ from pitloom._sbom_document import embedded_extension
 from pitloom._sbom_file_hashes import wheel_hash_before_embed
 from pitloom._sbom_io import coded_write
 from pitloom._wheel_sbom_location import (
-    check_embedded_sbom_size,
+    check_embedded_sbom,
     find_dist_info_prefix,
     read_wheel_name_version,
 )
@@ -62,6 +62,7 @@ from pitloom.core.file_names import (
     escape_file_name_part,
     holds_no_credential,
 )
+from pitloom.core.sbom_extension import SPDX3_JSONLD_EXTENSION
 from pitloom.core.wheel_dist_info import (
     MAX_NAME_CHARS,
     RefusingReader,
@@ -70,7 +71,6 @@ from pitloom.core.wheel_dist_info import (
     require_wheel_file,
     wheel_members,
 )
-from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
 from pitloom.logging_config import configure_logging
 from pitloom.messages import emit
 from pitloom.messages.build import FILE_UNWRITABLE_MODE
@@ -193,7 +193,7 @@ def _plan_embed(
     # The wheel to write is one Pitloom reads again.
     checked_name(sbom_arcname, archive)
     checked_directories((*members_by_name, sbom_arcname), archive)
-    check_embedded_sbom_size(len(sbom_bytes), archive, sbom_arcname)
+    check_embedded_sbom(sbom_bytes, archive, sbom_arcname)
     record_arcname = f"{dist_info}RECORD"
     stale_arcnames = stale_sboms(
         original_zf, members_by_name, dist_info, sbom_arcname, identity, archive=archive

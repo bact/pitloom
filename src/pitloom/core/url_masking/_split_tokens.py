@@ -19,13 +19,25 @@ both cases or a digit beside letters after its prefix, as no run of words has.
 from __future__ import annotations
 
 import re
-from typing import Final
+from collections.abc import Iterator
+from typing import Final, NamedTuple
 
 from pitloom.core.url_masking._boundary import word_start
 from pitloom.core.url_masking._spaces import SPACE
 from pitloom.core.url_masking._tokens import TOKEN_PREFIXES, TOKEN_RE, token_prefix
 
-__all__ = ["mask_split_tokens"]
+__all__ = ["SplitToken", "mask_split_tokens", "split_tokens"]
+
+
+class SplitToken(NamedTuple):
+    """An access token that a tab or line break splits in a text."""
+
+    start: int
+    end: int
+    prefix: str
+    #: The token, joined.
+    token: str
+
 
 #: The most places in one token a tab or line break is read at.
 _MOST_SPLITS: Final = 3
@@ -93,10 +105,10 @@ def _body(text: str, start: int) -> tuple[list[tuple[int, int]], int]:
         end = after
 
 
-def _split_token(text: str, start: int, body: int) -> tuple[str, int] | None:
-    """The prefix of the token at *start* in *text*, whose prefix ends at *body*,
-    read over at most :data:`_MOST_SPLITS` tabs or line breaks and at least one,
-    and where it ends; ``None`` for none."""
+def _split_token(text: str, start: int, body: int) -> SplitToken | None:
+    """The token at *start* in *text*, whose prefix ends at *body*, read over at
+    most :data:`_MOST_SPLITS` tabs or line breaks and at least one; ``None`` for
+    none."""
     splits, last = _body(text, body)
     splits = [found.span() for found in _SPACES_RE.finditer(text, start, body)] + splits
     plain = ""
@@ -113,44 +125,46 @@ def _split_token(text: str, start: int, body: int) -> tuple[str, int] | None:
         prefix = token_prefix(found)
         rest = found[0][len(prefix) :]
         if sum(kind.search(rest) is not None for kind in _KINDS) > 1:
-            return prefix, done + found.end() - len(plain)
+            end = done + found.end() - len(plain)
+            return SplitToken(start, end, prefix, found[0])
     return None
 
 
-def _next_token(
-    text: str, start: int, end: int, past: int = 0
-) -> tuple[int, str, int] | None:
+def _next_token(text: str, start: int, end: int, past: int = 0) -> SplitToken | None:
     """The first token of *text* that starts from *start*, before *end*, is
-    split and ends after *past*: where it starts, its prefix and where it ends;
-    ``None`` for none."""
+    split and ends after *past*; ``None`` for none."""
     while (found := _PREFIX_RE.search(text, start)) is not None:
         start = found.start()
         if start >= end:
             return None
         token = _split_token(text, start, found.end())
-        if token is not None and token[1] > past:
-            return start, *token
+        if token is not None and token.end > past:
+            return token
         start += 1
     return None
 
 
-def mask_split_tokens(text: str) -> str:
-    """*text* with each token that a tab or line break splits written as its
-    prefix and ``***``. Of two that overlap, as the first characters of one may
-    complete what stands before it, each is written so. The time is linear in
-    *text*."""
+def split_tokens(text: str) -> Iterator[SplitToken]:
+    """Each token of *text* that a tab or line break splits. One that starts in
+    the one before it, whose first characters may complete what stands before
+    it, ends after it. The time is linear in *text*."""
     if _SPACES_RE.search(text) is None:
-        return text
-    parts: list[str] = []
-    done = 0
+        return
     token = _next_token(text, 0, len(text))
     while token is not None:
-        start, prefix, end = token
-        parts += (text[done:start], f"{prefix}***")
-        token = _next_token(text, start + 1, end, past=end)
-        if token is not None:
-            done = token[0]
-            continue
-        done = end
-        token = _next_token(text, end, len(text))
+        yield token
+        start, end = token.start + 1, token.end
+        token = _next_token(text, start, end, past=end)
+        if token is None:
+            token = _next_token(text, end, len(text))
+
+
+def mask_split_tokens(text: str) -> str:
+    """*text* with each of its :func:`split_tokens` written as its prefix and
+    ``***``."""
+    parts: list[str] = []
+    done = 0
+    for token in split_tokens(text):
+        parts += (text[done : token.start], f"{token.prefix}***")
+        done = token.end
     return "".join((*parts, text[done:]))
