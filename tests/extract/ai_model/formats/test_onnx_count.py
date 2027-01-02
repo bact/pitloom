@@ -140,6 +140,7 @@ def test_every_kind_of_field_counts_as_it_is_parsed() -> None:
         (b"\x88\x80\x00\x01" + b"\x89\x00" + b"\x0a" * 8, (1, 0)),
         (b"\x8d\x00" + b"\x0a" * 4 + b"\xba\x00\x00", (2, 0)),
         ((b"\x08\x01\x0d" + b"\x0a" * 4 + b"\x09" + b"\x0a" * 8) * 1_500, (1, 0)),
+        (b"\x88" + b"\x80" * 8 + b"\x00" + b"\x01", (1, 0)),  # ten bytes
         # a group counts itself: what it holds is no message of ours
         (b"\x3b" + _field(7, b"") + b"\x3c" + _field(7, b""), (3, 1)),
         (b"\x3b\x08\x01\x3b\x3c\x3c\x3b\x3c", (4, 0)),
@@ -161,6 +162,7 @@ def test_every_kind_of_field_counts_as_it_is_parsed() -> None:
         "padded-keys",
         "padded-key-of-a-message",
         "numbers-in-turn",
+        "longest-key",
         "group",
         "groups",
     ],
@@ -184,6 +186,8 @@ def test_what_is_counted(data: bytes, count: tuple[int, int]) -> None:
         b"\x0e\x00",
         b"\x0f\x00",
         b"\xff" * 11,
+        b"\x88" + b"\x80" * 9 + b"\x00" + b"\x01",  # a key of eleven bytes
+        b"\x8d" + b"\x80" * 9 + b"\x00" + b"x" * 4,
         b"\x3b",
         b"\x3c",
         b"\x3a\x01\x3b\x3c",

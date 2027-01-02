@@ -101,7 +101,7 @@ MESSAGE_FIELDS: Final[dict[str, dict[int, str]]] = {
     },
 }
 
-_MORE: Final = rb"[\x80-\xff]{0,9}[\x00-\x7f]"  # the rest of a varint
+_NUMBER: Final = rb"[\x80-\xff]{0,9}[\x00-\x7f]"  # a varint
 
 
 def _keys(kind: int) -> bytes:
@@ -109,10 +109,11 @@ def _keys(kind: int) -> bytes:
     number over 15, or a key written longer than it is) and the rest."""
     firsts = [bytes([first]) for first in range(kind, 0x100, 8)]
     short, long = map(b"".join, (firsts[1:16], firsts[16:]))
-    return rb"(?:[%b]|[%b]%b)" % (re.escape(short), re.escape(long), _MORE)
+    more = rb"[\x80-\xff]{0,8}[\x00-\x7f]"  # ten bytes at most, as of any varint
+    return rb"(?:[%b]|[%b]%b)" % (re.escape(short), re.escape(long), more)
 
 
-_VARINTS: Final = _keys(0) + _MORE
+_VARINTS: Final = _keys(0) + _NUMBER
 _EIGHTS: Final = _keys(1) + b"." * 8
 _FOURS: Final = _keys(5) + b"." * 4
 #: A run of fields that hold a number, by the kind of the first: a varint, 8
