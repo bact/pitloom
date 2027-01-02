@@ -62,6 +62,31 @@ What follows from it:
 6. **Work without it.** A run with no network still gives a valid SBOM, and
    states what is missing.
 
+## What a cache can tell a dependency walk
+
+Asked by the owner (2027-01-02): does it help to know from the cache how many
+packages are below a package (N), and how deep they go (D)?
+
+Today Pitloom walks no dependencies over the network: a lock file or the installed
+packages give the whole graph, else only the direct ones are listed. For a walk
+that asks an index, level by level:
+
+- **Keep the list, not only the numbers.** What one release requires hardly
+  changes, so its requirement list can be kept. N and D cannot be kept as facts of
+  a release: they depend on the versions chosen, the Python version, the system and
+  the extras, and two packages that share a dependency count it twice. From the
+  lists they are worked out for the case at hand.
+- **With the lists, the walk needs no request for what is known**, and what is not
+  known can be asked for at once in place of level by level. A walk takes at least
+  D rounds, and at least N divided by the requests at once.
+- **The numbers alone help to plan:** to say beforehand that a walk is large, to
+  share out the time and requests of a run, to take the deepest branch first, and to
+  show progress.
+- **They help to notice a gap:** far fewer packages found than expected is a reason
+  to look again. It is no proof.
+- **They are a hint only.** They never stop or permit a read, and are never written
+  as the number of dependencies ([evidence-levels.md](evidence-levels.md)).
+
 ## What a cache must not break
 
 - **The same input gives the same SBOM.** A cached answer and a fresh one that are
