@@ -68,8 +68,7 @@ LIBRARY_WORDS: Final = (
     " advertising or publicity relating to this software",
     # XZ Utils, COPYING
     "acknowledging this somewhere in your software is polite especially if it is"
-    " proprietary non free software but it is not legally required by the license"
-    " terms",
+    " proprietary non free software",
     # the header of Rust's files, which PCG and others took
     "at your option this file may not be copied modified or distributed except"
     " according to those terms",
@@ -113,7 +112,7 @@ _HARMLESS: Final = re.compile(
     r"|\bonly in their entirety and only with respect to the combined software\b"
     r"|\bpermit (?:incorporating your program into|linking) proprietary\b"
     r"|\bmust not (?:be misrepresented|claim that you wrote)\b"
-    r"|\bshall not be (?:held )?liable\b"
+    r"|\bshall not be (?:held )?liable\b|\bnot legally required\b"
     r"|\b(?:may |must |shall )?(?:not )?be used to endorse or promote products derived"
     r" from (?:this|the) software without specific prior written permission\b"
     r"|\b(?:may |must |shall )?not be used in advertising or publicity pertaining to"
