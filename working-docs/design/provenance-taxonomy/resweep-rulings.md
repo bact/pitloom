@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-28
-Last-Modified: 2027-01-01
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -50,7 +50,7 @@ C3 one by one and took the recommendations for C4 to C10.
 | C7 | Pitloom's own stand-ins where a format requires a value (the name `unknown`, a creation time of 1970) | **A stand-in is no claim.** One small closed list, marked as such, as the draft's `placeholder-root` is. A default source label (`Unknown source`) stays a fault to fix at the reader | [method.md](method.md); rule 5 of [basis.md](basis.md); [value-strength.md](value-strength.md) |
 | C8 | A source that moves leaves no mark; a revision was asked for and the default branch read | **Rule C gains the row:** the revision asked for and the one read are both recorded. `Rule: default-branch` is written also when no commit is known. No time on a claim (the ruling on determinism stands) | [source.md](source.md) (rules C and D) |
 | C9 | A clash that ends the run (a digest that differs from the one declared) against "a measured value stands over a declared one" | **The precedence governs recorded claims.** A check of integrity refuses before a claim exists, and is outside it | [basis.md](basis.md) (the precedence) |
-| C10 | No rule says what may happen to a term once it is exchanged | **A released term is never renamed or reused.** A term that can no longer occur is marked retired and stays. From the first release that writes the new vocabulary | [README.md](README.md) (the rules); [renames-and-migration.md](renames-and-migration.md) |
+| C10 | No rule says what may happen to a term once it is exchanged | **A released term is never renamed or reused.** A term that can no longer occur is marked retired and stays. From the first release that writes the new vocabulary; since 2027-01-02: from 1.0 (owner) | [README.md](README.md) (the rules); [renames-and-migration.md](renames-and-migration.md) |
 
 ## Open under these rulings
 
