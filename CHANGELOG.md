@@ -137,20 +137,20 @@ and this project adheres to
   versions do; the file list of such a package can change ([#1132])
 - A URL with a credential in the copyright notices of a file or a package is told of,
   or refused with `--refuse-url-credentials`, as in any other field ([#1138])
-- A duty in an AI model's licence file from a number of users or an income on (Kimi K2), or
-  to name the model, leaves none concluded ([#000])
-- `gpl-3-plus`, `GPLv3plus` and `gplv2orlater` are read as "or later" ([#000])
-- A card that says nothing of a licence (`TBD`, `-`, `see LICENSE`) gives way to the text
-  of the licence file ([#000])
-- A model card's `license: other` is declared by its `license_name`; a licence file of
-  another licence then leaves none concluded ([#000])
-- Mozilla's own text of MPL 1.1 (`Section 3.1-3.5`) is read as MPL-1.1 ([#000])
-- `LICENSE.html` is read on every route, and each of two licence files whose names differ
-  only in case ([#000])
-- The address after a licence's name is not read as its text: `apache-2.0-and-acme
-  (https://...)` is no longer taken for Apache-2.0 ([#000])
 - A model card that lists two licences beside a licence file of one has the conflict
-  record and its `WARNING:` ([#000])
+  record and its `WARNING:` ([#1151])
+- A duty in an AI model's licence file from a number of users or an income on (Kimi K2), or
+  to name the model, leaves none concluded ([#1152])
+- `gpl-3-plus`, `GPLv3plus` and `gplv2orlater` are read as "or later" ([#1152])
+- A card that says nothing of a licence (`TBD`, `-`, `see LICENSE`) gives way to the text
+  of the licence file ([#1152])
+- A model card's `license: other` is declared by its `license_name`; a licence file of
+  another licence then leaves none concluded ([#1152])
+- Mozilla's own text of MPL 1.1 (`Section 3.1-3.5`) is read as MPL-1.1 ([#1152])
+- `LICENSE.html` is read on every route, and each of two licence files whose names differ
+  only in case ([#1152])
+- The address after a licence's name is not read as its text: `apache-2.0-and-acme
+  (https://...)` is no longer taken for Apache-2.0 ([#1152])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1375,7 +1375,8 @@ and this project adheres to
 [#1146]: https://github.com/bact/pitloom/pull/1146
 [#1147]: https://github.com/bact/pitloom/pull/1147
 [#1148]: https://github.com/bact/pitloom/pull/1148
-[#000]: https://github.com/bact/pitloom/pull/000
+[#1151]: https://github.com/bact/pitloom/pull/1151
+[#1152]: https://github.com/bact/pitloom/pull/1152
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

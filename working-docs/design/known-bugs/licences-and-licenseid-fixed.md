@@ -43,8 +43,8 @@ in [roadmap-completed-bugs.md](../../implementation/roadmap-completed-bugs.md).
   `license: [mit, isc]` with an MIT `LICENSE`, in a folder with `--enrich` or on the
   Hub: both are declared and none concluded, now with one `WARNING:` and the
   `conflict/1` record, as a merge of the two writes.
-  *Found 2027-01-02, with the merge's record; fixed by #000.*
-- [x] **Small licence points of 0.26.2 (S).** Fixed by #000: `TBD`, `-`, `?`,
+  *Found 2027-01-02, with the merge's record; fixed by #1151.*
+- [x] **Small licence points of 0.26.2 (S).** Fixed by #1152: `TBD`, `-`, `?`,
   `undefined`, `Unspecified`, `see LICENSE` and `license` in a model card give way to the
   text of the licence file, as `other` does; a `LICENSE.html` is read in a project, an
   sdist and a model folder too; of two licence files whose names differ only in case
@@ -55,13 +55,13 @@ in [roadmap-completed-bugs.md](../../implementation/roadmap-completed-bugs.md).
   Of 316 distinct licence files of 3,000 models on the Hub no other was. And a value of
   over 100 characters with an address was matched as a text:
   `apache-2.0-and-cc-by-nc-4.0 (https://...)` was taken for Apache-2.0.
-  *Found and fixed 2027-01-02, by reading model cards on the Hub (#000).*
+  *Found and fixed 2027-01-02, by reading model cards on the Hub (#1152).*
 - [x] **A model card's `license_name` was not used with `license: other` alone (S).**
   `other` was declared, and beside an MIT file `MIT` was concluded whatever the name
-  (`modified-mit`). Fixed by #000: the name is declared with its link, and a file of
+  (`modified-mit`). Fixed by #1152: the name is declared with its link, and a file of
   another licence differs from it. A text in words of its own is declared instead of the
   name. *Found 2026-12-31, review.*
 - [x] **A file of just the texts that the metadata states was a near miss (S).** cchardet
   2.5.0 (MPL-1.1, GPL, LGPL): Mozilla's own text has `Section 3.1-3.5` for the five numbers
-  and one `NPL` for `MPL`. Fixed by #000. simplejson 4.3.0 (`MIT OR AFL-2.1`) was another
+  and one `NPL` for `MPL`. Fixed by #1152. simplejson 4.3.0 (`MIT OR AFL-2.1`) was another
   until LicenseID 0.11.4. *Found 2027-01-01.*

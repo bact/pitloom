@@ -233,7 +233,7 @@ ones in [licences-and-licenseid-fixed.md](licences-and-licenseid-fixed.md).
   concludes `MIT`. *Found 2027-01-01, review.*
 - [ ] **A term added after a whole licence text is found by phrases only (S).** The duties
   that Kimi K2 and Superwhisper's S1-mini add to MIT and Apache 2.0 were passed over until
-  #000; such a term in words that no phrase has still is. *Found 2027-01-02, review.*
+  #1152; such a term in words that no phrase has still is. *Found 2027-01-02, review.*
 - [ ] **The Commons Clause in the `license` text alone has no line (low).** With no file and
   no classifier the text is declared as a custom licence and none is concluded, on every
   route, unsaid; the same text in a `LICENSE` file has an `INFO:`. *Found 2027-01-01, review.*
