@@ -49,6 +49,8 @@ and this project adheres to
   13.1 s ([#1110])
 - The model-usage scan reads at most 1,048,576 characters of path templates of one
   script; the rest are not read (`[over-cap]`) ([#1114])
+- A Python script the model-usage scan did not read, or not in full, is a source
+  outcome of the models it may use ([#0000])
 
 ### Fixed
 
@@ -1264,6 +1266,7 @@ and this project adheres to
 [#1111]: https://github.com/bact/pitloom/pull/1111
 [#1112]: https://github.com/bact/pitloom/pull/1112
 [#1114]: https://github.com/bact/pitloom/pull/1114
+[#0000]: https://github.com/bact/pitloom/pull/0000
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063

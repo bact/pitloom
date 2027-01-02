@@ -294,7 +294,8 @@ _REASON: Final = {
         "was passed."
     ),
     "over-reader-model-limit": (
-        "A built-in limit of a model reader on the whole file was passed."
+        "A built-in limit of a model reader on the whole file was passed, or the "
+        "limit on a Python script of the model usage scan."
     ),
     "source-malformed": "The content was read and is not what its format requires.",
     "format-unsupported": (
