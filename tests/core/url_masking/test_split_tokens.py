@@ -81,6 +81,21 @@ def test_a_token_after_the_start_of_another_is_masked_too(
         assert mask_split_tokens(f"{text} {text}") == f"{shown} {shown}"
 
 
+@pytest.mark.parametrize(
+    ("before", "shown"),
+    [
+        (f"glpat-{'Ab3' * 7}-.xoxo-1-\t2-3-a-.", "glpat-***"),
+        ("glpat-\nxoxb-1-1-aaaaa\n", "glpat-***"),
+    ],
+    ids=["within", "a-line-each"],
+)
+def test_a_token_past_the_end_is_masked_after_one_that_is_not(
+    before: str, shown: str
+) -> None:
+    text = f"{before}ghp_Madeup9x\t{'aB3c' * 7}"
+    assert mask_split_tokens(f"{text} b") == f"{shown}ghp_*** b"
+
+
 @pytest.mark.parametrize("rest", ["", ".z"], ids=["same-end", "before-the-end"])
 def test_a_token_within_another_is_not_shown_apart(rest: str) -> None:
     within = "ghp_Madeup9x\t" + "aB3c" * 7
