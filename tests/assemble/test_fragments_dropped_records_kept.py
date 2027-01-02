@@ -18,6 +18,7 @@ from typing import Any
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3 import fragments
 from pitloom.assemble.spdx3._fragments_concluded import PitloomConclusions
 from pitloom.assemble.spdx3._fragments_dropped_records import record_dropped_licences
 from pitloom.assemble.spdx3._fragments_renamed import RenamedIds
@@ -193,15 +194,28 @@ def test_a_replaced_id_is_followed_through_an_earlier_one() -> None:
     assert ids.replaced == {"a": "e", "b": "e", "c": "d"}
 
 
-def test_a_document_with_no_creation_info_gets_no_record() -> None:
+def test_a_document_with_no_creation_info_gets_no_record(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """A record takes the document's; the caller's object need not have one."""
-    exporter = Spdx3JsonExporter()
-    conclusions = PitloomConclusions(exporter)
-    document = spdx3.SpdxDocument()
-    assert document.creationInfo is None
-    roots = [f"{NS}#M"]
-    assert record_dropped_licences(exporter, document, conclusions, roots) == (
-        roots,
-        {},
-    )
-    assert not exporter.object_set.objects
+    sbom, fragment, package = _parts(tmp_path, "apache-2.0")
+    told: list[tuple[list[str], dict[str, str]]] = []
+
+    def without(
+        exporter: Spdx3JsonExporter,
+        document: spdx3.SpdxDocument,
+        conclusions: PitloomConclusions,
+        roots: list[str],
+    ) -> tuple[list[str], dict[str, str]]:
+        assert package in conclusions.left_with_none
+        bare = spdx3.SpdxDocument()
+        bare.spdxId = document.spdxId
+        assert bare.creationInfo is None
+        told.append(record_dropped_licences(exporter, bare, conclusions, roots))
+        assert told[0][0] == roots
+        return told[0]
+
+    monkeypatch.setattr(fragments, "record_dropped_licences", without)
+    graph = merge_files(tmp_path, [sbom, fragment])
+    assert [moved for _, moved in told] == [{}]
+    assert not _records(graph, package)
