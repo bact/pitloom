@@ -79,7 +79,7 @@ and this project adheres to
 - The metadata of an installed package is read up to the end of its headers, not
   its description; headers over the cap are said ([#1112])
 - `--allow-build`: after `file list not read`, a line says so when the build lists the
-  files ([#0000])
+  files ([#1128])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1263,6 +1263,7 @@ and this project adheres to
 [#1110]: https://github.com/bact/pitloom/pull/1110
 [#1111]: https://github.com/bact/pitloom/pull/1111
 [#1112]: https://github.com/bact/pitloom/pull/1112
+[#1128]: https://github.com/bact/pitloom/pull/1128
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063

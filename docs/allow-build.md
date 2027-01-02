@@ -240,8 +240,9 @@ process that listed it ends, cannot be read: it gets a `file-unreadable`
 directory is not removed so.
 
 With `--allow-build`, a real build is tried next and lists the files, within
-`--build-timeout`; `INFO: DIR=<dir>: file list read from the build` then follows. A listing that runs the project's own code may take 120
-seconds or `--build-timeout`, whichever is longer.
+`--build-timeout`; `INFO: DIR=<dir>: file list read from the build` then follows.
+A listing that runs the project's own code may take 120 seconds or
+`--build-timeout`, whichever is longer.
 
 The `license-files` patterns of `[project]` are matched before the files are
 listed; past the limit they are not checked, and the rest of the metadata is
