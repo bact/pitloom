@@ -45,8 +45,16 @@ and this project adheres to
 - `loom id generate -o` and `id import -o` no longer advise adding `id-registry` to a
   configuration that could not be read: a `WARNING:` says so ([#1080], [#1082],
   [#1084])
+- Lines about a credential in the SBOM, the ID registry or an address: one check for
+  access tokens in place of three ([#1085])
 - A merged `ai_informationAboutApplication` of `NaN` stays as it is, with no
   false warning about invisible characters ([#1087])
+- Library: threads that generate the SBOM of one project, environment, wheel or
+  model at the same time no longer get shifted or duplicate ids ([#1090])
+- Library: generating SBOMs of several projects in threads no longer fails now
+  and then with `KeyError` or `RuntimeError` on their lock files ([#1090])
+- `loom.run()`: threads that add datasets to one run no longer make it fail with
+  `Duplicate spdxId` ([#1090])
 - `loom id generate` and `id import` with `--project-dir` and `-o` read
   `url-credentials` from the `pyproject.toml` of a project with no name ([#1092])
 
@@ -1210,6 +1218,7 @@ and this project adheres to
 [#1079]: https://github.com/bact/pitloom/pull/1079
 [#1077]: https://github.com/bact/pitloom/pull/1077
 [#1084]: https://github.com/bact/pitloom/pull/1084
+[#1085]: https://github.com/bact/pitloom/pull/1085
 [#1074]: https://github.com/bact/pitloom/pull/1074
 [#1073]: https://github.com/bact/pitloom/pull/1073
 [#1081]: https://github.com/bact/pitloom/pull/1081
@@ -1218,6 +1227,7 @@ and this project adheres to
 [#1083]: https://github.com/bact/pitloom/pull/1083
 [#1086]: https://github.com/bact/pitloom/pull/1086
 [#1087]: https://github.com/bact/pitloom/pull/1087
+[#1090]: https://github.com/bact/pitloom/pull/1090
 [#1092]: https://github.com/bact/pitloom/pull/1092
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058

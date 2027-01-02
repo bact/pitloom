@@ -29,6 +29,7 @@ from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_keys import ENRICHED_DATASET_PREFIX
 from pitloom.core.provenance import unescape_provenance_value
 from pitloom.core.unkept_params import undo_escapes
+from pitloom.core.unshown import bare_token
 from pitloom.core.url_masking import without_separator_spaces, without_url_spaces
 from pitloom.export._spdx3_credentials._fields import (
     COPYING_SCHEMA_PREFIXES,
@@ -45,7 +46,7 @@ from pitloom.export._spdx3_credentials._fields import (
     Reading,
     claim_text_reading,
 )
-from pitloom.export._spdx3_credentials._hit import bare_token, read_hit
+from pitloom.export._spdx3_credentials._hit import read_hit
 from pitloom.export._spdx3_credentials._places import At, Paths, json_nodes, url_forms
 
 if TYPE_CHECKING:
