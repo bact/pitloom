@@ -336,6 +336,9 @@ the one list.
 Those of a release that is out are in
 [roadmap-completed-bugs.md](../../implementation/roadmap-completed-bugs.md).
 
+- [x] **On Python 3.10 an unreadable `SOURCES.txt` beside an `installed-files.txt`
+  costs a package its list of files, with no line (low).** Fixed by #1132: the
+  second is read on every version. *Found 2026-12-31, review of the archive sizes.*
 - [x] **A merge is quadratic in the elements that take a later id (S-M,
   0.26.2).** Fixed by #1105: only what names the element is rewritten
   ([performance-optimizations.md](../performance-optimizations.md)).
@@ -349,6 +352,3 @@ Those of a release that is out are in
 
 In
 [roadmap-completed-bugs.md](../../implementation/roadmap-completed-bugs.md#extraction-fragments-and-merge).
-- [x] **On Python 3.10 an unreadable `SOURCES.txt` beside an `installed-files.txt`
-  costs a package its list of files, with no line (low).** Fixed by #1132: the
-  second is read on every version. *Found 2026-12-31, review of the archive sizes.*
