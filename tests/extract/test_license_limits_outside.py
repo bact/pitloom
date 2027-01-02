@@ -21,6 +21,7 @@ import pytest
 from licenseid import LicenseDetector
 
 from pitloom.extract import _license_texts_held as held
+from pitloom.extract._license_changed_words import WordCheck
 from pitloom.extract._license_further_terms import read_with_terms
 from pitloom.extract._license_limits import restricts
 from pitloom.extract._license_statement import StatementSource
@@ -98,8 +99,7 @@ def test_a_licence_text_in_the_metadata() -> None:
         found = read_with_terms(f"{_MIT}\n{limit}", source)
         assert found is not None
         assert found.expression == licence
-    assert found.written is not None
-    assert found.written.endswith(_LIMIT)
+        assert not limit or (found.written or "").endswith(limit)
 
 
 @pytest.mark.parametrize(
@@ -153,14 +153,14 @@ class _Detector:
 def _limited(
     monkeypatch: pytest.MonkeyPatch,
     text: str,
-    checks: dict[str, held.WordCheck],
+    checks: dict[str, WordCheck],
     whole: list[str],
 ) -> bool:
     """What is said of *text*, read as MIT, whose licences *whole* are found as in
     *checks*, by the first letter of the text asked about."""
 
-    def words(_detector: object, asked: str, licence: str) -> held.WordCheck:
-        return checks.get(f"{asked[:1]}:{licence}", held.WordCheck(problem="none"))
+    def words(_detector: object, asked: str, licence: str) -> WordCheck:
+        return checks.get(f"{asked[:1]}:{licence}", WordCheck(problem="none"))
 
     monkeypatch.setattr(held, "whole_texts", lambda *_: whole)
     monkeypatch.setattr(held, "checked_words", words)
@@ -168,8 +168,8 @@ def _limited(
     return held.is_limited_outside(detector, text, ["MIT"], lambda one: "!" in one)
 
 
-_FIRST = held.WordCheck(place=(0, 1))
-_CHANGED = held.WordCheck(file="!", place=(0, 2))
+_FIRST = WordCheck(place=(0, 1))
+_CHANGED = WordCheck(file="!", place=(0, 2))
 
 
 @pytest.mark.parametrize(
@@ -179,11 +179,11 @@ _CHANGED = held.WordCheck(file="!", place=(0, 2))
         ("ab", {"a:MIT": _FIRST}, [], False),  # no limit at all
         ("a!", {}, [], False),  # no place told
         ("a!b", {"a:MIT": _CHANGED}, [], False),  # read as MIT, so its words are
-        ("a!", {"a:ISC": held.WordCheck(file="!", place=(0, 2))}, ["ISC"], False),
+        ("a!", {"a:ISC": WordCheck(file="!", place=(0, 2))}, ["ISC"], False),
         ("a!", {"a:MIT": _FIRST, "a:ISC": _CHANGED}, ["ISC"], True),
         (
             "a!",
-            {"a:MIT": _FIRST, "a:ISC": held.WordCheck(place=(1, 2))},
+            {"a:MIT": _FIRST, "a:ISC": WordCheck(place=(1, 2))},
             ["ISC"],
             False,
         ),
@@ -193,7 +193,7 @@ _CHANGED = held.WordCheck(file="!", place=(0, 2))
 def test_what_is_left_out_of_a_text(
     monkeypatch: pytest.MonkeyPatch,
     text: str,
-    checks: dict[str, held.WordCheck],
+    checks: dict[str, WordCheck],
     whole: list[str],
     expected: bool,
 ) -> None:
@@ -206,7 +206,7 @@ def test_a_text_over_the_budget_is_taken_as_limited(
     small = replace(held.FILE_CAP, limit=3)
     monkeypatch.setattr(held, "CompareBudget", partial(held.CompareBudget, small))
     assert _limited(monkeypatch, "a!", {"a:MIT": _FIRST}, [])
-    assert _limited(monkeypatch, "a!bcd", {"a:MIT": held.WordCheck(place=(0, 2))}, [])
+    assert _limited(monkeypatch, "a!bcd", {"a:MIT": WordCheck(place=(0, 2))}, [])
 
 
 @pytest.mark.parametrize("unit", [f"{_MIT}\n", "may not ", "<a ", "<b>may not</b> "])
