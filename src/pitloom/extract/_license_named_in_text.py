@@ -151,8 +151,8 @@ def _words_of(text: str) -> str:
     text = _NO_POINT.sub(r"\1.\2", text.lower())
     text = _SIGN_BEFORE.sub(r"\1 or later", _APART.sub(" and ", text))
     text = _SIGN_AFTER.sub(" or later ", text)
-    words = (_LISTED.get(word, word) for word in _WORD.findall(text))
-    return f" {' '.join(words)} "
+    words: list[str] = _WORD.findall(text)
+    return f" {' '.join(_LISTED.get(word, word) for word in words)} "
 
 
 def _version_of(words: str) -> list[str]:

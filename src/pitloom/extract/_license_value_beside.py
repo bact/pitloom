@@ -92,9 +92,8 @@ def says_more(
             return False
         return not tells_licence_beside(text, sorted(found), names_of_files(text))
     is_name = is_whole_name(text) or with_creative_commons_ids(text) != text
-    if not (is_name or any(names_licence_of(text, one) for one in named)):
-        return False
-    if respelled(statement) is not None:
+    is_name = is_name or any(names_licence_of(text, one) for one in named)
+    if not is_name or respelled(statement) is not None:
         return False
     each = {one for expression in found for one in _ID.findall(expression)}
     files = [one for one in _LINK_END.findall(text) if is_licence_file_name(one)]
