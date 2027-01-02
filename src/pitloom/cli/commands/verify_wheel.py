@@ -14,6 +14,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+from pitloom._sbom_document import one_sbom_check
 from pitloom._sbom_format import check_spdx3_name_version
 from pitloom._wheel_sbom_location import read_wheel_name_version_from_path
 from pitloom.assemble import RECOMMENDED_EXTENSIONS, EmbeddedSbomLocation
@@ -26,6 +27,7 @@ from pitloom.cli.commands.utils import (
 )
 from pitloom.cli.kv_output import print_kv
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.invocation import run_within
 from pitloom.messages import say_summary
 from pitloom.messages.wheel_sboms import (
     VERIFY_WHEEL_OK,
@@ -137,6 +139,7 @@ def _check_name_version(
     return True
 
 
+@run_within(one_sbom_check)
 def _check_one_wheel(
     wheel_path: Path, sbom_filename: str | None, *, fail_on_mismatch: bool
 ) -> bool:

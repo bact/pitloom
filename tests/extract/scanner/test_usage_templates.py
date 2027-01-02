@@ -16,21 +16,23 @@ See also: :mod:`tests.extract.scanner.test_usage_match` (the main cases) and
 from __future__ import annotations
 
 import sys
+from collections.abc import Callable
 
 import pytest
 
 from pitloom.core.ai_metadata import AiModelFormat, AiModelFormatInfo, AiModelMetadata
 from pitloom.core.model_usage import UsageAccess
+from pitloom.extract import _usage_match
 from pitloom.extract._usage_attach import usage_models
 from pitloom.extract._usage_match import (
+    Templates,
     UsageModel,
     after_first_separator,
-    format_template,
     join_path,
     matches,
-    percent_template,
 )
 from pitloom.extract._usage_table import access_of_mode
+from tests._linear_time import assert_linear_time
 
 from ._usage_helpers import accesses
 
@@ -50,11 +52,15 @@ _ONE = ("model.pkl",)
         ("{:>9}", ["d/model.pkl"], None),
         ("{0}/{0}", ["d"], "d/d"),
         ("{", ["d"], None),
+        ("x/{}/{}", ["a", None], None),
+        ("{}{}/{{}}", [None, "b"], "{}"),
     ],
     ids=str,
 )
-def test_format_template(template: str, args: list[str], expected: str | None) -> None:
-    assert format_template(template, args, {}) == expected
+def test_format_template(
+    template: str, args: list[str | None], expected: str | None
+) -> None:
+    assert Templates().format(template, args, {}) == expected
 
 
 @pytest.mark.parametrize(
@@ -79,7 +85,7 @@ def test_format_template(template: str, args: list[str], expected: str | None) -
 def test_percent_template(
     template: str, values: list[str], expected: str | None
 ) -> None:
-    assert percent_template(template, values) == expected
+    assert Templates().percent(template, values) == expected
 
 
 @pytest.mark.parametrize(
@@ -154,8 +160,8 @@ def test_a_field_number_is_a_decimal_digit_as_in_cpython() -> None:
     """``{\u0663}`` is position 3; ``{\u00b2}`` is a keyword, as in ``str.format``."""
     args = ["a", "b", "c", "d/model.pkl"]
     kwargs = {"\u00b2": "k/model.pkl"}
-    assert format_template("{\u0663}", args, kwargs) == "d/model.pkl"
-    assert format_template("{\u00b2}", args, kwargs) == "k/model.pkl"
+    assert Templates().format("{\u0663}", args, kwargs) == "d/model.pkl"
+    assert Templates().format("{\u00b2}", args, kwargs) == "k/model.pkl"
 
 
 @pytest.mark.skipif(
@@ -166,8 +172,95 @@ def test_a_field_number_over_the_int_digit_limit_is_not_known() -> None:
     old = sys.get_int_max_str_digits()
     set_limit(640)
     try:
-        assert format_template("{" + "9" * 1000 + "}/model.pkl", ["a"], {}) == (
+        assert Templates().format("{" + "9" * 1000 + "}/model.pkl", ["a"], {}) == (
             "model.pkl"
         )
     finally:
         set_limit(old)
+
+
+def test_one_reading_serves_each_use_with_its_own_arguments(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A template of 4,000 characters used 2,500 times was read 2,500 times.
+    ``%`` and ``str.format`` read one text differently."""
+    read: list[str] = []
+    for name in ("_format_tail", "_percent_tail"):
+        plain = getattr(_usage_match, name)
+
+        def counted(template: str, plain: Callable[[str], object] = plain) -> object:
+            read.append(template)
+            return plain(template)
+
+        monkeypatch.setattr(_usage_match, name, counted)
+    templates = Templates()
+    both = "%s/{}"
+    for given in ("a", None, "b", "a"):
+        tail = f"%s/{given}" if given else None
+        assert templates.format(both, [given], {}) == tail
+        assert templates.percent(both, [given]) == (f"{given}/{{}}" if given else "{}")
+    assert read == [both, both]
+
+
+def test_a_script_reads_its_template_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    read: list[str] = []
+    plain: Callable[[str], object] = vars(_usage_match)["_percent_tail"]
+
+    def counted(template: str) -> object:
+        read.append(template)
+        return plain(template)
+
+    monkeypatch.setattr(_usage_match, "_percent_tail", counted)
+    uses = "".join(f"open(A % 'd{n}', 'rb')\n" for n in range(20))
+    found = accesses(f"A = '%s/model.pkl'\n{uses}", paths=("d7/model.pkl",))
+    assert found and read == ["%s/model.pkl"]
+
+
+def test_a_named_field_and_one_by_position_take_their_own_argument() -> None:
+    assert Templates().format("{a}/{}", ["x"], {"a": "d"}) == "d/x"
+    assert Templates().percent("%s/m", {"a": "d"}) == "m"
+
+
+def test_the_templates_kept_are_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The oldest is read again once more than those kept have been used."""
+    read: list[str] = []
+    plain: Callable[[str], object] = vars(_usage_match)["_percent_tail"]
+
+    def counted(template: str) -> object:
+        read.append(template)
+        return plain(template)
+
+    monkeypatch.setattr(_usage_match, "_percent_tail", counted)
+    templates = Templates()
+    for n in [*range(300), 299, 0]:
+        assert templates.percent(f"{n}/%s", ["a"]) == f"{n}/a"
+    assert read == [f"{n}/%s" for n in [*range(300), 0]]
+
+
+@pytest.mark.parametrize(
+    ("template", "values", "expected"),
+    [
+        ("%(a%(b)s/m", {"a%(b": "d"}, "d/m"),
+        ("%(a)!/%(b)s", {"b": "d"}, "%(a)!/d"),
+        ("%(a/%s", ["d"], "%(a/d"),
+        ("%(%(a)", {"a": "d"}, "%(%(a)"),
+        ("a%05d/m", ["d"], "m"),
+        ("a%00!/%s", ["d"], "a%00!/d"),
+        ("%(*)d/%s/m", ["d"], "m"),
+    ],
+    ids=["nested", "no-type", "open", "open-twice", "zeros", "zeros-open", "star-key"],
+)
+def test_a_percent_sign_that_starts_no_field_is_text(
+    template: str, values: list[str] | dict[str, str], expected: str
+) -> None:
+    assert Templates().percent(template, values) == expected
+
+
+@pytest.mark.parametrize("unit", ["%(", "0"])
+@pytest.mark.parametrize("end", ["", ")", ")!"])
+def test_a_percent_template_is_read_in_linear_time(unit: str, end: str) -> None:
+    assert_linear_time(
+        lambda text: Templates().percent(text, []),
+        lambda size: f"%{unit * (size // len(unit))}{end}",
+        1000,
+    )

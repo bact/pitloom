@@ -13,12 +13,19 @@ from __future__ import annotations
 import os
 import sys
 import time
-from importlib.metadata import distribution
+from importlib.metadata import PathDistribution, distribution
 from pathlib import Path
 
 import pytest
 
-from pitloom.core.core_metadata_text import decode_core_metadata, installed_files
+from pitloom.core import wheel_dist_info
+from pitloom.core.core_metadata_text import (
+    CoreMetadataText,
+    decode_core_metadata,
+    distribution_metadata_text,
+    distribution_name,
+    installed_files,
+)
 
 pytestmark = pytest.mark.platform
 
@@ -35,6 +42,58 @@ def test_reading_takes_time_in_step_with_the_size(raw: bytes) -> None:
     start = time.monotonic()
     assert decode_core_metadata(raw).text
     assert time.monotonic() - start < 30
+
+
+def _backport() -> type[PathDistribution]:
+    """The class as the ``importlib_metadata`` backport has it."""
+
+    def read_text(_self: object, _name: str) -> str:
+        raise AssertionError("read whole")
+
+    read_text.__module__ = "importlib_metadata"
+    read_text.__qualname__ = "PathDistribution.read_text"
+    return type("PathDistribution", (PathDistribution,), {"read_text": read_text})
+
+
+@pytest.mark.parametrize(
+    "kind", [PathDistribution, _backport()], ids=["python", "backport"]
+)
+@pytest.mark.parametrize("file", ["METADATA", "PKG-INFO", ""])
+@pytest.mark.parametrize("end", [b"\n", b"\r\n", b"\r"], ids=["lf", "crlf", "cr"])
+def test_the_headers_alone_of_an_installed_package_are_read(
+    tmp_path: Path, file: str, end: bytes, kind: type[PathDistribution]
+) -> None:
+    """Not the description after them, even one that is not UTF-8."""
+    folder = tmp_path / "loomdep-1.0.info"
+    path = folder / file
+    path.parent.mkdir(exist_ok=True)
+    head = HEAD + b"License: a\n  b\n"
+    path.write_bytes((head + b"\ncaf\xe9\n").replace(b"\n", end))
+    dist = kind(folder)
+    assert distribution_metadata_text(dist) == CoreMetadataText(head.decode())
+    assert distribution_name(dist) == "loomdep"
+
+
+def test_a_finder_s_own_text_is_taken(tmp_path: Path) -> None:
+    class _Own(PathDistribution):
+        def read_text(self, filename: str | os.PathLike[str]) -> str:
+            return f"Name: own\n\n{filename}"
+
+    (tmp_path / "METADATA").write_bytes(HEAD)
+    assert distribution_name(_Own(tmp_path)) == "own"
+
+
+@pytest.mark.parametrize("over", [0, 1])
+def test_headers_over_the_cap_give_the_name_alone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, over: int
+) -> None:
+    raw = HEAD + b"Summary: s\n"
+    (tmp_path / "METADATA").write_bytes(raw)
+    monkeypatch.setattr(wheel_dist_info, "MAX_METADATA_BYTES", len(raw) - over)
+    dist = PathDistribution(tmp_path)
+    text = "" if over else raw.decode()
+    assert distribution_metadata_text(dist) == CoreMetadataText(text)
+    assert distribution_name(dist) == "loomdep"
 
 
 OWN = "loomdep-1.0.dist-info/METADATA,,"
