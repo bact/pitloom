@@ -176,6 +176,14 @@ the one list.
   names (low).** An organisation first merges; a package first fails with
   `reference-type-invalid`.
   *Found 2026-12-25, a review.*
+- [ ] **A ZIP on `sys.path` whose package description is not UTF-8 stops Pitloom
+  with a traceback (low).** `importlib.metadata` takes the name of a package in a
+  ZIP from its `METADATA`, read whole as UTF-8: `entry_points()` raises
+  `UnicodeDecodeError`, and `import pitloom` calls it (through `rdflib`), so no
+  Pitloom code has run. CPython 3.10 and 3.14; `pipdeptree` and Hatchling end
+  the same way. A folder install is read. Added to `sys.path` after the import
+  (a library caller), it is described. Not Pitloom's to catch; the ZIP's maker
+  or CPython can mend it. *Found 2027-01-02, review of #1116.*
 - [ ] **The merge's count line is `INFO: merge: ...` (low)**, while its other
   lines say `Merge: `.
   *Found 2026-11-23, stderr sweep of catalogue PR 15.*
