@@ -19,13 +19,14 @@ import functools
 
 from pitloom.assemble.spdx3 import document
 from pitloom.core.config import PitloomConfig
-from pitloom.core.inert_options import PROJECT
+from pitloom.core.inert_options import MODEL_FILE, PROJECT
 from pitloom.core.provenance_scan_options import ProvenanceScanOptions
 from pitloom.core.run_route import run_settings_of
 from pitloom.core.run_settings import MODEL_READERS_SAFE_ONLY, RunSettings
 
 __all__ = [
     "ALL_SETTINGS_RUN",
+    "DEFAULT_MODEL_RUN",
     "DEFAULT_RUN",
     "build",
     "build_deployed",
@@ -35,6 +36,11 @@ __all__ = [
 #: The settings of a run on a project, every default in force.
 DEFAULT_RUN: RunSettings = run_settings_of(
     PitloomConfig(), PROJECT, has_registry=False, build_options=None
+)
+
+#: The same of a run on an AI model file.
+DEFAULT_MODEL_RUN: RunSettings = run_settings_of(
+    PitloomConfig(), MODEL_FILE, has_registry=False, build_options=None
 )
 
 #: The settings of a run that writes every setting there is (no one route
@@ -52,4 +58,4 @@ ALL_SETTINGS_RUN: RunSettings = dataclasses.replace(
 
 build = functools.partial(document.build, run_settings=DEFAULT_RUN)
 build_deployed = functools.partial(document.build_deployed, run_settings=DEFAULT_RUN)
-build_model = functools.partial(document.build_model, run_settings=DEFAULT_RUN)
+build_model = functools.partial(document.build_model, run_settings=DEFAULT_MODEL_RUN)
