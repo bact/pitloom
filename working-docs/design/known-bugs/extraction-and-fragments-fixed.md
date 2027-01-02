@@ -32,7 +32,7 @@ in [roadmap-completed-bugs.md](../../implementation/roadmap-completed-bugs.md).
 - [x] **A damaged tar sdist could give a short file list, silently (S).** Fixed in
   #1055: a tar that does not end in a block of zeros is said
   (`sdist-unreadable/no-end`). *Found 2026-12-30, a review.*
-- [x] **`group_dependencies` was quadratic (low).** Fixed in #0000: the strings of
+- [x] **`group_dependencies` was quadratic (low).** Fixed in #1110: the strings of
   one package are found by key, in the grouping, in the check of the installed
   versions against the pins and in the look for folders of two names. The last two,
   not the scan the entry named, took most of the time.

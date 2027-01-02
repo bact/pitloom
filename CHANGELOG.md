@@ -40,7 +40,7 @@ and this project adheres to
 - An SBOM, a fragment or an ID registry of more than 20 million JSON values is not
   read, and no such SBOM is embedded (`[over-cap]`) ([#1096])
 - A project of thousands of dependencies is described sooner: 7.8 s for 5,000, before
-  13.1 s ([#0000])
+  13.1 s ([#1110])
 
 ### Fixed
 
@@ -1240,7 +1240,7 @@ and this project adheres to
 [#1092]: https://github.com/bact/pitloom/pull/1092
 [#1096]: https://github.com/bact/pitloom/pull/1096
 [#1102]: https://github.com/bact/pitloom/pull/1102
-[#0000]: https://github.com/bact/pitloom/pull/0000
+[#1110]: https://github.com/bact/pitloom/pull/1110
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063
