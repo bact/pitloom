@@ -29,7 +29,7 @@ from pitloom.core.config_cascade import load_config_file
 from pitloom.core.discovery_limit import FileListNotReadError, one_run
 from pitloom.core.setup_cfg_length import refuse_overlong_values
 from pitloom.extract.lock import _lock_io, pdm, uv
-from pitloom.extract.project import _package_dir, _setup_cfg_directives, read_project
+from pitloom.extract.project import _listed_file, _package_dir, read_project
 from pitloom.extract.project._pyproject_license import unread_license_file
 from pitloom.extract.project.setuptools import read_pyproject_toml
 from pitloom.extract.project.setuptools_cfg import read_setup_cfg
@@ -385,7 +385,7 @@ def test_a_module_over_the_cap_is_said_only_where_flit_reads_it(
     dynamic: bool,
 ) -> None:
     pytest.importorskip("flit_core")
-    monkeypatch.setattr(_setup_cfg_directives, "MAX_LISTED_FILE_BYTES", _CAP)
+    monkeypatch.setattr(_listed_file, "MAX_LISTED_FILE_BYTES", _CAP)
     fields = (
         "dynamic = ['version', 'description']"
         if dynamic
