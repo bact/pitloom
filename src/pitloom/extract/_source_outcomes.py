@@ -52,6 +52,7 @@ __all__ = [
     "failed",
     "failure_of",
     "library_missing",
+    "reason_of_failure",
     "record_partial",
     "record_uncounted",
     "refused",
@@ -149,16 +150,26 @@ def _unsupported(exc: BaseException) -> bool:
     return any(isinstance(cause, UnsupportedVersion) for cause in _causes(exc))
 
 
+def reason_of_failure(exc: BaseException) -> str:
+    """The reason of the source outcome ``failed`` for the read of a file
+    that raised *exc*: an error of the operating system in it or in the
+    errors it was raised from (``file-unreadable``, :func:`_system_error`);
+    a version the reader does not know (``format-unsupported``); else a
+    broken file (``source-malformed``)."""
+    if _system_error(exc):
+        return REASON_FILE_UNREADABLE
+    if _unsupported(exc):
+        return REASON_FORMAT_UNSUPPORTED
+    return REASON_SOURCE_MALFORMED
+
+
 def failure_of(exc: Exception, fmt: AiModelFormat) -> tuple[str, str | None] | None:
     """The reason and ``Note`` of the source outcome ``failed`` for a read
     of a model of *fmt* that raised *exc*, the first of: what the raise
     site of a :class:`~pitloom.extract.ai_model.limits.ModelLimitExceeded`
     names (``None``: it records no outcome); the library missing
     (``tool-missing``) or failing to import (``tool-incompatible``, the
-    module named); an error of the operating system in *exc* or the errors
-    it was raised from (``file-unreadable``, :func:`_system_error`); a
-    version the reader does not know (``format-unsupported``); else a
-    broken file (``source-malformed``)."""
+    module named); else :func:`reason_of_failure`."""
     if isinstance(exc, ModelLimitExceeded):
         return None if exc.fault is None else (exc.fault, exc.tool)
     requirement = REQUIREMENTS.get(fmt)
@@ -166,11 +177,7 @@ def failure_of(exc: Exception, fmt: AiModelFormat) -> tuple[str, str | None] | N
         if library_missing(fmt, exc):
             return REASON_TOOL_MISSING, None
         return REASON_TOOL_INCOMPATIBLE, requirement.module
-    if _system_error(exc):
-        return REASON_FILE_UNREADABLE, None
-    if _unsupported(exc):
-        return REASON_FORMAT_UNSUPPORTED, None
-    return REASON_SOURCE_MALFORMED, None
+    return reason_of_failure(exc), None
 
 
 def failed(

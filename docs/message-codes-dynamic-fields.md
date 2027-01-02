@@ -21,7 +21,7 @@ values pages.
 | Code | Level | Means | Since |
 | --- | --- | --- | --- |
 | [`dynamic-field-needs-build`](#dynamic-field-needs-build) | WARNING | A [project] field is dynamic and only a build computes it: a PDM version source other than a file or SCM tag (a call into the project's code, a version_format, a version pattern or tag_regex of the project's own, a filter in the repository's own Git settings), a Hatchling version pattern of the project's own, an sdist's dynamic fields when the archive holds no PKG-INFO to state them, or a version of an SCM tag (hatch-vcs, uv-dynamic-versioning, setuptools-scm, poetry-dynamic-versioning), an environment variable, a file or attribute that holds no plain one, or a setuptools attribute whose package directory only running the project tells. A version that the build itself refuses, such as one that is not PEP 440, gives the same line. Pitloom runs project code to read metadata only where the line names --allow-build (a PDM version with a version_format or such a filter, or such a pattern of either); otherwise --allow-build builds for the file list only. | 0.25.0 |
-| [`dynamic-field-unusable`](#dynamic-field-unusable) | WARNING | A dynamic [project] field's backend resolver failed: pdm-backend reading the version from a file or SCM tag, flit-core reading the version and description from the module without importing it, or Hatchling's version pattern of the project's own, applied as Hatchling does, which finds no version in its file. The failure is the resolver's. | 0.25.0 |
+| [`dynamic-field-unusable`](#dynamic-field-unusable) | WARNING | A dynamic [project] field's backend resolver failed: pdm-backend reading the version from a file or SCM tag, flit-core reading the version and description from the module without importing it, or Hatchling's version pattern of the project's own, applied as Hatchling does, which finds no version in its file or is not a string. The failure is the resolver's. | 0.25.0 |
 
 ### `dynamic-field-needs-build`
 
@@ -72,7 +72,7 @@ values pages.
   reading the version from a file or SCM tag, flit-core reading the version and
   description from the module without importing it, or Hatchling's version
   pattern of the project's own, applied as Hatchling does, which finds no
-  version in its file. The failure is the resolver's.
+  version in its file or is not a string. The failure is the resolver's.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Read the project without the value: the SBOM records no
   version (Flit: no version and no description) from the resolver.

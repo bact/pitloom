@@ -119,7 +119,11 @@ def one_pypi_run() -> Iterator[None]:
     """Make the documents built in the block, on this thread, one run for
     PyPI (a batch of wheels): no lookup is made twice, the limits are of all of
     them together, and the ``WARNING:`` is said once, at the
-    end. Without it each document is a run of its own."""
+    end. Inside another it is part of that one. Without it each batch of lookups
+    is a run of its own."""
+    if _shared_run.get() is not None:
+        yield
+        return
     run = _PypiRun()
     token = _shared_run.set(run)
     try:
@@ -306,6 +310,17 @@ def _prefetch_pypi_release_infos(
     if shared is None:
         run.say()
     return {key: run.infos.get(key) for key in keys}
+
+
+def release_info_of(
+    name: str, version: str, known: dict[_Key, dict[str, Any] | None] | None
+) -> dict[str, Any] | None:
+    """The release info of *name* at *version*: that of *known*, what was
+    prefetched, else looked up now."""
+    key = str(canonicalize_name(name)), None if version == UNKNOWN_VERSION else version
+    if known is None or key not in known:
+        known = _prefetch_pypi_release_infos([(name, version)])
+    return known.get(key)
 
 
 def _look_up(keys: list[_Key], run: _PypiRun, limits: CallLimits) -> None:

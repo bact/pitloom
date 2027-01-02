@@ -26,6 +26,7 @@ from pitloom.extract.ai_model._content_claims import (
     content_source,
     record_model_claim,
 )
+from pitloom.extract.ai_model._onnx_bounds import load_onnx
 from pitloom.extract.ai_model._onnx_properties import (
     onnx_properties,
     record_version,
@@ -33,7 +34,7 @@ from pitloom.extract.ai_model._onnx_properties import (
     resolve_onnx_originators,
 )
 from pitloom.extract.ai_model._stated_text import stated_text
-from pitloom.extract.ai_model.limits import field_cap
+from pitloom.extract.ai_model.limits import ModelLimitExceeded, field_cap
 from pitloom.extract.ai_model.onnx_type import onnx_type_of_model
 from pitloom.extract.ai_model.parameter_count import derived_parameter_count
 from pitloom.extract.ai_model.reader_requirements import missing_library
@@ -213,6 +214,33 @@ def _initializer_shapes(model: Any, onnx: Any) -> Iterator[list[int]]:
                     graphs.extend(attr.graphs)
 
 
+def _load(model_path: Path) -> tuple[Any, Any]:
+    """The ``onnx`` package, and the model at *model_path* as it loads it; raises
+    as :func:`read_onnx`."""
+    try:
+        # pylint: disable-next=import-outside-toplevel
+        import onnx
+    except Exception as exc:  # a broken install raises more than ImportError
+        reraise_internal(exc)
+        raise missing_library(AiModelFormat.ONNX, exc) from exc
+
+    try:
+        model = load_onnx(onnx, model_path)
+    except ModelLimitExceeded:
+        raise
+    except Exception as exc:
+        reraise_internal(exc)
+        log.debug(
+            "Failed to load ONNX model from %s: %s",
+            loggable(str(model_path)),
+            loggable(str(exc)),
+        )
+        raise ValueError(
+            f"Failed to load ONNX model from {quote_source(model_path)}: {exc}"
+        ) from exc
+    return onnx, model
+
+
 # pylint: disable-next=too-many-locals
 def read_onnx(model_path: Path) -> AiModelMetadata:
     """Extract metadata from an ONNX model file.
@@ -242,28 +270,14 @@ def read_onnx(model_path: Path) -> AiModelMetadata:
     (see :func:`_initializer_shapes`), unset when there is none.
 
     Requires the ``onnx`` package (``pip install onnx``).
+
+    Raises:
+        ImportError: ``onnx`` is not installed.
+        ModelOverCap: The file is over a bound
+            (:func:`~pitloom.extract.ai_model._onnx_bounds.load_onnx`).
+        ValueError: The file cannot be read or parsed.
     """
-    try:
-        # pylint: disable-next=import-outside-toplevel
-        import onnx
-    except Exception as exc:  # a broken install raises more than ImportError
-        reraise_internal(exc)
-        raise missing_library(AiModelFormat.ONNX, exc) from exc
-
-    try:
-        # load_external_data=False avoids loading large external tensor files
-        model = onnx.load(str(model_path), load_external_data=False)
-    except Exception as exc:
-        reraise_internal(exc)
-        log.debug(
-            "Failed to load ONNX model from %s: %s",
-            loggable(str(model_path)),
-            loggable(str(exc)),
-        )
-        raise ValueError(
-            f"Failed to load ONNX model from {quote_source(model_path)}: {exc}"
-        ) from exc
-
+    onnx, model = _load(model_path)
     label = model_path.name
     provenance: dict[str, str] = {}
 

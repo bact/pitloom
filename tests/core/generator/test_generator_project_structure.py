@@ -59,6 +59,9 @@ dependencies = [
 
 [project.urls]
 Source = "https://github.com/bact/sentimentdemo"
+
+[tool.hatch.version]
+path = "src/sentimentdemo/__about__.py"
 """
 
     about_content = '__version__ = "0.1.0"'

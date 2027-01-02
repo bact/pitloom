@@ -14,6 +14,7 @@ terms](../../metadata-provenance-terms.md).
 A word of `reason`: why there is no value, or why a source gave less than it
 holds.
 
-A built-in limit of a model reader on the whole file was passed.
+A built-in limit of a model reader on the whole file was passed, or the limit on
+a Python script of the model usage scan.
 
 Reason class: [`limit`](limit.md).

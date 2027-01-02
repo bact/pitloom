@@ -143,6 +143,12 @@ class Limits:
             the buffers of the largest real model measured (17,085, a 0.5 B
             LiteRT LLM), so that a file of many distinct buffers keeps at
             most a few MiB. Past it the read goes on and records no weight.
+        max_onnx_messages: Most messages (nodes, attributes, tensors, metadata
+            entries) in one ONNX file: five times the 201,000 of the largest of
+            the 50 real models counted (a 70 B language model's graph: 23,000).
+        max_onnx_strings: Most strings and byte strings in one ONNX file. A
+            tree ensemble has one for each node (10 million for 200 trees of
+            50,000), and the caller gives a large file more.
     """
 
     max_pickle_opcodes: int = 250_000
@@ -180,6 +186,8 @@ class Limits:
     max_tflite_string_bytes: int = 1 << 20
     max_tflite_shape_rank: int = 64
     max_tflite_weights: int = 65_536
+    max_onnx_messages: int = 1_000_000
+    max_onnx_strings: int = 10_000_000
 
     def __post_init__(self) -> None:
         for name in (
@@ -218,6 +226,8 @@ class Limits:
             "max_tflite_string_bytes",
             "max_tflite_shape_rank",
             "max_tflite_weights",
+            "max_onnx_messages",
+            "max_onnx_strings",
         ):
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, int) or value < 1:

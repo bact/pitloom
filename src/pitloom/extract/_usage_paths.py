@@ -24,6 +24,7 @@ from typing import Any, Final
 
 from pitloom.extract._usage_match import (
     Templates,
+    UsageOverCap,
     after_first_separator,
     join_path,
     join_paths,
@@ -59,10 +60,6 @@ _TYPE_PARAMS: Final[tuple[type[Any], ...]] = tuple(
     for name in ("TypeVar", "ParamSpec", "TypeVarTuple")
     if hasattr(ast, name)
 )
-
-
-class _UsageOverCap(Exception):
-    """A path expression is deeper or longer than the caps allow."""
 
 
 class _PathOverCap(enum.Enum):
@@ -130,7 +127,7 @@ class PathReader:
         # the node being read so far.
         self._heights: dict[ast.AST, int] = {}
         self._levels = 0
-        self._templates = Templates()
+        self.templates = Templates()
         # The names and expressions whose path is a bytes object: a path
         # where Python takes one, not where it would format or refuse it.
         self._bytes_consts: set[str] = set()
@@ -207,14 +204,14 @@ class PathReader:
         known; ``None`` when it is no path of this file or is over the caps."""
         try:
             return self._sub(node)
-        except _UsageOverCap:
+        except UsageOverCap:
             return None
 
     def _sub(self, node: ast.AST) -> str | None:
         """:meth:`_static` for a part of an expression, each node read once.
 
         Raises:
-            _UsageOverCap: The expression is too deep or too long to follow.
+            UsageOverCap: The expression is too deep or too long to follow.
         """
         if node not in self._cache:
             outer, self._levels = self._levels, 0
@@ -222,7 +219,7 @@ class PathReader:
             self._heights[node], self._levels = self._levels, outer
         value = self._cache[node]
         if isinstance(value, _PathOverCap):
-            raise _UsageOverCap
+            raise UsageOverCap
         self._levels = max(self._levels, self._heights[node] + 1)
         return value
 
@@ -231,7 +228,7 @@ class PathReader:
         :attr:`_levels` is then the levels of expressions read below it."""
         try:
             value = self._eval_static(node)
-        except _UsageOverCap:
+        except UsageOverCap:
             return _PathOverCap.YES
         too_long = value is not None and len(value) > _MAX_PATH_CHARS
         return _PathOverCap.YES if too_long or self._levels > _MAX_DEPTH else value
@@ -340,9 +337,9 @@ class PathReader:
                 elif isinstance(key.value, str):
                     named[key.value] = self._text(value)
                     told.add(key.value)
-            return self._templates.percent(template, named)
+            return self.templates.percent(template, named)
         elts = operand.elts if isinstance(operand, ast.Tuple) else [operand]
-        return self._templates.percent(template, self._values(elts))
+        return self.templates.percent(template, self._values(elts))
 
     def _binop(self, node: ast.BinOp) -> str | None:
         """``a + b``, ``a / b`` (``Path``) and ``a % b`` as a path."""
@@ -420,7 +417,7 @@ class PathReader:
                 for kw in call.keywords
                 if kw.arg is not None
             }
-            return self._templates.format(receiver, self._values(call.args), kwargs)
+            return self.templates.format(receiver, self._values(call.args), kwargs)
         if func.value in self._bytes or any(arg in self._bytes for arg in call.args):
             return None
         if func.attr in _SAME_PATH_METHODS:
