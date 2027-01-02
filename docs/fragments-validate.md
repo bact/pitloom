@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-25
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -33,7 +33,9 @@ finding(s) above) [sbom-invalid]` for the merged graph), and no empty `ERROR:`
 line. A file that cannot be read (`[file-unreadable]`), is over 50 MiB or
 20 million JSON values ([`[over-cap]`](message-codes-files.md#over-cap)), or holds no JSON object
 (`[json-malformed]`), gets that one line, each such file its own, and no
-document is checked. Another document the validator could not load says why the
+document is checked. The values are counted without a parse, as the commas,
+colons and opening brackets of the text, also those inside strings: about three
+times the number of values in an SBOM of Pitloom. Another document the validator could not load says why the
 same way, then ends
 `could not be validated; spdx3-validate says why above`. See
 [Message codes: SBOM fragments](message-codes-fragments.md#sbom-invalid).
