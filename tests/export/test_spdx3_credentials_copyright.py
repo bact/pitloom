@@ -81,9 +81,10 @@ def test_a_url_in_a_notice_is_refused_or_accepted(
         "2021 Jane: jane@h.example\n2022 Bob:bob@h.example",
         "2020 The Foo Authors (ssh://git@h.example/foo)",
         "2020 https://h.example/@jane",
+        "2020 Jane Doe:jane@h.example:80",
         "NOASSERTION",
     ],
-    ids=["comma", "brackets", "colon", "account", "path", "none"],
+    ids=["comma", "brackets", "colon", "account", "path", "port", "none"],
 )
 def test_a_notice_with_addresses_alone_says_nothing(
     text: str, every_string: bool
