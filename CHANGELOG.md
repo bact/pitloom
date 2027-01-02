@@ -54,7 +54,7 @@ and this project adheres to
 - An ONNX model with very many metadata entries is read in less time ([#1118])
 - An ONNX model of over 1,000,000 messages (nodes, tensors, metadata entries) or
   10,000,000 strings (or one for each 12 bytes of it, if more) is not read, with a
-  `WARNING:` ([#1119])
+  `WARNING:` ([#1119], [#1136])
 - A Python script the model-usage scan did not read, or not in full, is a source
   outcome of the models it may use ([#1124])
 - PyPI is not asked about a dependency that the lock file and the installed copy
@@ -68,18 +68,22 @@ and this project adheres to
 - A value with more than a licence's name (`MIT non-commercial`), or several lines that
   may be further terms, is its own licence, and none is concluded ([#1127])
 - The values `PSFL` and `GPL, v. 3 or later` are read ([#1127])
+- A wheel or a `.zip` sdist whose ZIP index is over 64 MiB is refused ([#1133])
+- A wheel or an sdist is refused when reading it takes over 120 seconds of processor
+  time ([#1137])
 - An installed dependency's licence files are read and compared by default; one that
   differs leaves none concluded. It takes longer (18 s of CPU for 509 packages);
-  `--no-read-dependency-license-files` turns it off ([#000])
-- A licence's whole text with a limit before or after it (`Not for commercial use.`), in
-  a licence file or the metadata, is read as no listed licence; one beside the texts of
-  several licences in a file leaves none concluded ([#000])
-- The SBOM records a dependency's licence file in words of its own where the metadata
-  alone leaves the licence open, and the licence named beside such words ([#000])
+  `--no-read-dependency-license-files` turns it off ([#1141])
 - One line counts the dependencies with a declared licence and none concluded, and
-  those in conflict; `-v` names each ([#000])
+  those in conflict; `-v` names each ([#1141])
 - LicenseID 0.11.4 is required (`licenseid>=0.11.4,<0.12`); a database built by 0.11.3
-  stays good, one built before it must be built again ([#000])
+  stays good, one built before it must be built again ([#1141])
+- A licence's whole text with a limit before or after it (`Not for commercial use.`), in
+  a licence file or the metadata, is read as no listed licence ([#1142])
+- Such a limit beside the texts of several licences in one file leaves none concluded
+  ([#1143])
+- The SBOM records a dependency's licence file in words of its own where the metadata
+  alone leaves the licence open, and the licence named beside such words ([#1144])
 
 ### Fixed
 
@@ -90,7 +94,7 @@ and this project adheres to
   [#1084])
 - Lines about a credential in the SBOM, the ID registry or an address: one check for
   access tokens in place of three; the line of a parameter that may be a credential
-  and that of a conflict record ask it too ([#1085], [#1098])
+  and that of a conflict record ask it too ([#1085], [#1098], [#1115])
 - A merged `ai_informationAboutApplication` of `NaN` stays as it is, with no
   false warning about invisible characters ([#1087])
 - A masked text of several lines in a conflict record: a line no longer takes the
@@ -112,11 +116,25 @@ and this project adheres to
 - The metadata of an installed package, also in a ZIP archive, and that of a project's
   own `.egg-info` or `.dist-info` is read up to the end of its headers, not its
   description; headers over the cap are said ([#1112], [#1116])
+- A masked value of a Package URL, or one that holds another URL, is masked to its
+  end in every message ([#1115])
 - A merge keeps the line of a source outcome whole when its note holds a semicolon
   ([#1124])
+- `loom merge` that drops a model's concluded licence records the declared ones in a
+  conflict record ([#1126])
+- `--allow-build`: after `file list not read`, a line says so when the build lists the
+  files ([#1128])
 - Hatchling projects: the `[version]` table of `hatch.toml` counts. With no `path`, a
   `source` such as `env` or `vcs`, or a `pattern` that is no string there is no version,
   and a `WARNING:`: none is guessed from `__about__.py` ([#1130])
+- `loom embed-wheel` writes the version in the default name of an SBOM as `loom project`
+  and the build hook do: `1.0rc1` for `1.0-RC1` ([#1132])
+- A `.zip` or `.tgz` sdist is named with its own suffix in the SBOM, no longer
+  `.tar.gz` ([#1132])
+- Python 3.10: the `installed-files.txt` of an installed package is read, as later
+  versions do; the file list of such a package can change ([#1132])
+- A URL with a credential in the copyright notices of a file or a package is told of,
+  or refused with `--refuse-url-credentials`, as in any other field ([#1138])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1319,15 +1337,26 @@ and this project adheres to
 [#1111]: https://github.com/bact/pitloom/pull/1111
 [#1112]: https://github.com/bact/pitloom/pull/1112
 [#1114]: https://github.com/bact/pitloom/pull/1114
+[#1115]: https://github.com/bact/pitloom/pull/1115
 [#1116]: https://github.com/bact/pitloom/pull/1116
 [#1117]: https://github.com/bact/pitloom/pull/1117
 [#1118]: https://github.com/bact/pitloom/pull/1118
 [#1119]: https://github.com/bact/pitloom/pull/1119
 [#1124]: https://github.com/bact/pitloom/pull/1124
 [#1125]: https://github.com/bact/pitloom/pull/1125
+[#1126]: https://github.com/bact/pitloom/pull/1126
 [#1127]: https://github.com/bact/pitloom/pull/1127
-[#000]: https://github.com/bact/pitloom/pull/000
+[#1128]: https://github.com/bact/pitloom/pull/1128
 [#1130]: https://github.com/bact/pitloom/pull/1130
+[#1132]: https://github.com/bact/pitloom/pull/1132
+[#1133]: https://github.com/bact/pitloom/pull/1133
+[#1136]: https://github.com/bact/pitloom/pull/1136
+[#1137]: https://github.com/bact/pitloom/pull/1137
+[#1138]: https://github.com/bact/pitloom/pull/1138
+[#1141]: https://github.com/bact/pitloom/pull/1141
+[#1142]: https://github.com/bact/pitloom/pull/1142
+[#1143]: https://github.com/bact/pitloom/pull/1143
+[#1144]: https://github.com/bact/pitloom/pull/1144
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

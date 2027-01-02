@@ -126,9 +126,11 @@ def test_a_licence_text_in_the_metadata() -> None:
         "Permission to use, copy, modify, and distribute this software for"
         " non-commercial or commercial purposes and without fee is hereby granted",
         # the Unlicense, and the dedication of docutils to the public domain
-        "sell, or distribute this software, in source form or as a compiled binary,"
-        " for any purpose, commercial or non-commercial, and by any means",
-        "may be used or otherwise exploited by anyone for any purpose, commercial or"
+        "Anyone is free to copy, modify, publish, use, compile, sell, or distribute"
+        " this software, either in source code form or as a compiled binary, for any"
+        " purpose, commercial or non-commercial, and by any means.",
+        "the Work may be freely reproduced, distributed, transmitted, used, modified,"
+        " built upon, or otherwise exploited by anyone for any purpose, commercial or"
         " non-commercial, and in any way",
         "This tool is based on United States law and may not be applicable outside the"
         " US.",
@@ -160,6 +162,22 @@ def test_words_that_restrict_nothing(words: str) -> None:
         "Modifications, private use",
         "It is not for any purpose, commercial or non-commercial.",
         "This licence may not be applicable to you.",
+        # what allows, denied
+        "You are not free to use it for commercial and noncommercial application,"
+        " modify and redistribute.",
+        "No permission is hereby granted without written agreement and without license"
+        " or royalty fees, to use, copy, modify, and distribute this software.",
+        "No permission to use, copy, modify, and distribute this software for"
+        " non-commercial or commercial purposes and without fee is hereby granted",
+        "No one may distribute this software for non-commercial or commercial purposes"
+        " and without fee.",
+        "No part may be used by anyone for any purpose, commercial or non-commercial.",
+        "You may not distribute this as a compiled binary for any purpose, commercial"
+        " or non-commercial, and by any means.",
+        "Nobody may use the code as they wish, including making proprietary"
+        " derivatives.",
+        "This is not allowing anyone to use the code as they wish, including making"
+        " proprietary derivatives.",
     ],
 )
 def test_like_words_that_do(words: str) -> None:

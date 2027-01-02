@@ -60,8 +60,9 @@ _LIMITED = MIT_TEXT + b"\nNot for commercial use.\n"
 #: The words of docutils' COPYING.rst.
 _DEDICATED = (
     b"Dedicator recognizes that, once placed in the public domain, the Work may be"
-    b" freely reproduced, or otherwise exploited by anyone for any purpose, commercial"
-    b" or non-commercial, and in any way.\n\nThis tool is based on United States law"
+    b" freely reproduced, distributed, transmitted, used, modified, built upon, or"
+    b" otherwise exploited by anyone for any purpose, commercial or non-commercial, and"
+    b" in any way.\n\nThis tool is based on United States law"
     b" and may not be applicable outside the US.\n\n* tools/emacs/rst.el\n\n  Copyright"
     b" 2003 by Ann\n  Released under the terms of the GNU General Public License"
     b" version 3 or later.\n"

@@ -37,6 +37,12 @@ class RenamedIds:
         self._steps += 1
         self._promoted[old] = self._steps, new
 
+    def follow(self, moved: dict[str, str]) -> None:
+        """Each conflict record of *moved* was replaced, after those of
+        :attr:`replaced`."""
+        before = {old: moved.get(new, new) for old, new in self.replaced.items()}
+        self.replaced = {**before, **moved}
+
     def now(self, text: str, fragment: str | None = None) -> str:
         """The id now of the element *text* names, in *fragment*'s own words
         when given; any other text as it is."""

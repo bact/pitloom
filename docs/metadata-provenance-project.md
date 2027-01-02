@@ -152,9 +152,10 @@ keywords and URLs. A `setup.cfg` value with a `%` is not read for them, with a
 A wheel or an sdist is named, as the `Container` of its claims and of its
 licence entries, by the file name its own metadata gives: PEP 427 for a
 wheel (`METADATA` and `WHEEL`), PEP 625 for an sdist
-(`{name}-{version}.tar.gz`, from `PKG-INFO`, else its `pyproject.toml`),
-never by the file name it was given, so a renamed archive gives the same
-SBOM; one `INFO:` line (`wheel-name-conflict`,
+(`{name}-{version}.tar.gz`, or with the suffix the file has, such as `.zip`; from
+`PKG-INFO`, else its `pyproject.toml`), never by the rest of the file name it was
+given, so an archive renamed before its suffix gives the same SBOM; one
+`INFO:` line (`wheel-name-conflict`,
 `wheel-name-conflict/sdist`) says so when the two differ. Where a wheel's
 file name names no `.dist-info` directory of the wheel, one `WARNING:` line
 (`dist-info-conflict`) says so instead. Metadata that

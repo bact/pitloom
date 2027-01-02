@@ -61,7 +61,7 @@ def _one_stated(by_id: Mapping[str, spdx3.SHACLObject], spdx_id: str) -> str:
     return spdx_id
 
 
-def _stated(by_id: Mapping[str, spdx3.SHACLObject], spdx_id: str) -> list[str]:
+def element_licences(by_id: Mapping[str, spdx3.SHACLObject], spdx_id: str) -> list[str]:
     """The licences that the element *spdx_id* states: an expression, the name
     of an individual, or each text its reference stands for. One that cannot be
     read (a text or an element in no document, another class) is its id: a
@@ -154,7 +154,7 @@ def models_that_differ(
             and (subject := str(_endpoint_id(rel.from_))) in models
         ):
             to = [str(_endpoint_id(one)) for one in rel.to]
-            stated = [text for one in to for text in _stated(by_id, one)]
+            stated = [text for one in to for text in element_licences(by_id, one)]
             if differing_licences([*concluded[subject]], stated):
                 found.add(subject)
     return found

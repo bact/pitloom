@@ -172,3 +172,19 @@ def test_a_long_file_is_read_in_a_bounded_time(unit: str) -> None:
     started = time.monotonic()
     assert has_terms_outside(text, _BOTH)
     assert time.monotonic() - started < 30
+
+
+@pytest.mark.parametrize(
+    ("line", "is_limited"),
+    [
+        (
+            "Copyright: Copyright (c) 2013 - 2019, \u0418\u0432\u0430\u043d and Ann.",
+            False,
+        ),
+        ("Copyright: \u0418\u0432\u0430\u043d. Copyright (c) 2019 Ann.", True),
+    ],
+    ids=["label", "words"],
+)
+def test_a_name_in_another_script_after_a_label(line: str, is_limited: bool) -> None:
+    """A copyright line of a list, as that of the parts pyarrow bundles."""
+    assert restricts(f"{line}\nReleased by Ann.\n") == is_limited

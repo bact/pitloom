@@ -186,10 +186,11 @@ document merged, drops the conclusion, with one `WARNING:`
 ([`license-conflict/fragment`](message-codes-licence-conflicts.md#license-conflictfragment));
 so does a merge with an SBOM of the model whose provenance says why it concludes
 none (a licence file with a changed text);
-a conflict record is written only where the fragment has one, that is where the
-model file itself states its licence. On the Hub, Pitloom compares the card with
-the licence files of the repository, and does not read the licence in the header of
-a model file.
+where the declared licences differ and each has its claim in the provenance, the
+merged SBOM has their `conflict` record: the fragment's, or one the merge writes,
+also in place of one that names only some of them. On the Hub, Pitloom compares the
+card with the licence files of the repository, and does not read the licence in the
+header of a model file.
 
 ## Families of licences
 

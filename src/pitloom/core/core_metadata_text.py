@@ -419,6 +419,24 @@ def _files_by_row(dist: Distribution, record: str) -> tuple[list[PackagePath], b
     return found, partial
 
 
+def _listed_as_installed(dist: Distribution) -> list[PackagePath] | None:
+    """The files that are there of the ``installed-files.txt`` of *dist*, which
+    names them from its own folder, or ``None`` for none or an empty one. Python
+    3.10 does not read it: it is read here on every version."""
+    folder, text = _folder(dist), dist.read_text(OLD_FILE_LISTS[0])
+    if folder is None or not text:
+        return None
+    root = os.path.realpath(folder.parent)
+    found = []
+    for line in text.splitlines():
+        place = os.path.relpath(os.path.realpath(folder / line), root)
+        path = PackagePath(Path(place).as_posix())
+        path.dist = dist
+        if _is_there(dist, path):
+            found.append(path)
+    return found
+
+
 def installed_files(dist: Distribution) -> tuple[list[PackagePath], bool]:
     """The files *dist* lists that are there: of a ``RECORD``, those under a
     ``.dist-info``, and of the others one at least when any is, since each is
@@ -443,7 +461,8 @@ def installed_files(dist: Distribution) -> tuple[list[PackagePath], bool]:
     try:
         for name in OLD_FILE_LISTS:  # dist.files would wait for one
             _refuse_special(dist, name)
-        return list(dist.files or ()), False
+        listed = _listed_as_installed(dist)
+        return (list(dist.files or ()) if listed is None else listed), False
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)

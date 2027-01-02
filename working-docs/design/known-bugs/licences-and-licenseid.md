@@ -17,9 +17,9 @@ rules for adding an entry), [roadmap.md](../roadmap.md),
 
 Licence detection, declared and concluded licences, the LicenseID resolver
 and database, licence elements and their provenance. Entries are ranked by
-priority tier, then by size tag; see the severity scale in the index. The fixed
-entries are in
-[licences-and-licenseid-fixed.md](licences-and-licenseid-fixed.md).
+priority tier, then by size tag; see the severity scale in the index. Those of AI
+models and of a merge are in [licences-of-models.md](licences-of-models.md), the fixed
+ones in [licences-and-licenseid-fixed.md](licences-and-licenseid-fixed.md).
 
 ## Open
 
@@ -91,14 +91,6 @@ entries are in
   `GPL-3.0-or-later` in its place has both. The same with the classifier
   `GNU General Public License v3 (GPLv3)` and a file that says `GPL-3.0-only`.
   *Found 2026-12-31, review.*
-- [ ] **A card's `GPL-3.0-or-later` beside a model's `gpl-3.0` leaves none concluded,
-  though the licence file states it too (low).** With `--enrich`, a file that says
-  `SPDX-License-Identifier: GPL-3.0-or-later`: the card is compared with the model
-  file alone, which does not see the licence files. *Found 2026-12-31, review.*
-- [ ] **A model's `GPL-3.0` is still concluded `GPL-3.0-only` beside two rare cards
-  that allow later versions (low).** One written `GPL v3 (+)` or `GPL v3++`; or any,
-  when the model file also names another licence *or later*
-  (`GPL-3.0 AND LGPL-2.1-or-later`). *Found 2026-12-31, review.*
 - [ ] **Per-operand licence provenance is not built (S).** A compound with one
   respelt part (`Apache2 OR MIT`) is read as an expression (#437, #440); the
   design's per-operand results (`Resolution-n`,
@@ -189,23 +181,6 @@ entries are in
 - [ ] **A `License-File` named by `METADATA` and `RECORD` but absent gives
   no line (low).** The installed package's licence file is not read and
   nothing says so.
-- [ ] **A placeholder in a base SBOM stays beside a card's licence (S).** The
-  model file says `unknown`; after a merge of its `loom enrich` fragment the
-  model declares `NOASSERTION` and the card's licence, and the comment that the
-  card lists several licences is missing. `--enrich` has neither limit.
-  *Found 2026-12-26, review of #958.*
-- [ ] **A model file's family beside its card's licence declares the family alone
-  (S).** `BSD` in the file, `bsd-3-clause` in the card: only `BSD` is declared.
-  *Found 2026-12-26, as above.*
-- [ ] **A model file's words that name no licence conflict with its card's
-  licence (low).** `TBD`, `See LICENSE` and `Dual` do; `unknown` and `n/a` do
-  not. *Found 2026-12-26, as above.*
-- [ ] **A model licence's full name conflicts with its Hub tag (low).** `Llama
-  3.1 Community License` beside `llama3.1`; only spaces, signs, case and a last
-  word `License` are passed over. *Found 2026-12-26, as above.*
-- [ ] **A model enriched twice reports the card's licence twice (low).** Library
-  only: a second `ReadmeEnricher().enrich()` of one object returns the
-  differing licence again. *Found 2026-12-26, as above.*
 - [ ] **A licence text with a term added is read as the licence (S, upstream).**
   A changed word is a near miss (#1016), also in a file of several texts and
   after an offer. Left: a term added before or after the text (MIT, then a
@@ -246,25 +221,10 @@ entries are in
   or classifiers alone (LGPLv3 and LGPLv3+), beside the texts of both: none is
   concluded. The name is one pattern, `_LGPL_NAME` in `_license_root_lgpl.py`.
   *Found 2026-12-31, review.*
-- [ ] **A licence file beside a model in a wheel is not read and not said (low).**
-  `loom wheel`, and `loom embed-wheel` with no `--project-dir`: a
-  `demo/weights/LICENSE` beside the model leaves the model with its own licence
-  concluded, with no line; with the project directory it is compared.
-  *Found 2026-12-31, review.*
 - [ ] **Some names of licence files are passed over in silence (low).** `LICENSE`
   beside `license` on a case-sensitive disk (one is read), and a `LICENSE` that is
   a directory or a FIFO. The choice of names is shared by all routes
   (`_license_file_name.py`). *Found 2026-12-31, review.*
-- [ ] **`loom enrich FILE` does not say that a licence file lies beside the model
-  (low).** `loom model FILE` does, in one `INFO:`. *Found 2026-12-31, review.*
-- [ ] **A merge can conclude a licence that a silent model's file leaves open (low).**
-  The model states none and its `LICENSE` holds several texts: its SBOM declares and
-  concludes none, and a card's fragment is then concluded. Only a changed licence
-  text is a reason there (`leaves_open` in `_model_licence_conflict.py`).
-  *Found 2026-12-31, review.*
-- [ ] **A model's `MIT and Apache 2.0` beside both files is said to differ from the
-  Apache one (low).** None is concluded, as for any two files that differ; the
-  `WARNING:` names one file. *Found 2026-12-31, review.*
 - [ ] **A value that names another licence, not listed, is passed over (S).** `Acme
   License` or `Proprietary, see https://acme.com/LICENSE` as the `license` of a project,
   beside an MIT file: `MIT` is concluded, with an `INFO:`. A model's differs. *Found 2026-12-31.*
@@ -353,41 +313,15 @@ entries are in
   *Found 2027-01-02, review.*
 - [ ] **"Or later" said of something else leaves a GNU licence open (low).** `GNU GPL v3
   for the newer files` beside the text: none concluded. *Found 2026-12-31.*
-- [ ] **A model's licence name with a word for "licence" or "see" in another script
-  is said to differ (low).** `MIT` and the Chinese for "licence" or "(see LICENSE)",
-  beside an MIT file: both declared, none concluded, a false `WARNING:`.
-  *Found 2026-12-31, review.*
 - [ ] **A name of a licence that is not known is said to differ from its own file
   (low).** `ASLv2` beside the licence's text: none concluded.
   *Found 2026-12-31, review.*
-- [ ] **With no LicenseID database a model's `MIT 2.0` is taken for `MIT` (low).** So
-  is `BSD 2` for `BSD-3-Clause`: the versions are not compared.
-  *Found 2026-12-31, review.*
-- [ ] **A merge knows fewer names of a licence than one run (S).** A folder with an
-  MIT file and a card that states `Expat`, `MIT (see LICENSE)` or `see LICENSE`
-  concludes `MIT` with `--enrich`; its SBOM merged with the card's fragment
-  concludes none, with a `WARNING:`. The merge calls `differing_licences` only, not
-  `states_another_licence`; one function is to serve both, *only* and *or later*
-  told apart in it. For 0.26.2. *Found 2026-12-31, review.*
-- [ ] **Not every placeholder of a model gives way to a file in its own words (S).**
-  `TBD`, `-`, `?`, `undefined`, `Unspecified`, `see LICENSE` and `license` are
-  declared, and the file's text is not, unlike beside `other`. For 0.26.2.
-  *Found 2026-12-31, review.*
-- [ ] **A model card's `license_name` is not used with `license: other` alone (S).**
-  With no licence file `other` is declared, not the name, on the Hub and with
-  `--enrich`. For 0.26.2. *Found 2026-12-31, review.*
-- [ ] **In a merge a placeholder stands beside a licence (low).** A model's `other` or
-  `N/A` of one document is declared beside the `MIT` of another, with one more
-  `WARNING:` for the id `License-1`. For 0.26.2. *Found 2026-12-31, review.*
 - [ ] **Words that name no licence beside a link to any `LICENSE` pass (S).**
   `Not open: https://acme.example/LICENSE`, `Custom license: <link>`, or a limit
   inside the path of the link, as a model's licence beside an MIT file: `MIT` is
   concluded. Only the file name of the link is compared. *Found 2026-12-31, review.*
 - [ ] **A link followed by `!` or `:`, or in backticks, is taken for another (low).**
   In a model's licence value: none is concluded. *Found 2026-12-31, review.*
-- [ ] **A card's `-or-later` beside the plain text of the GPL differs in a merge
-  (low).** One run concludes it, a merge concludes none.
-  *Found 2026-12-31, review.*
 - [ ] **`only`, `not` or `cannot` alone, added in an optional part, is not found (low).**
   `you can only redistribute it` or `you cannot redistribute it` in the `how to apply`
   of a GNU licence: `only` alone is taken for one of a version (`version 2 only`), whose
