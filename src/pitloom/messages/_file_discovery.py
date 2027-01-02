@@ -66,7 +66,8 @@ INTROSPECTION_LINE: Final = _line(
 PACKAGES_AMBIGUOUS_LINE: Final = _line(
     "setuptools package auto-discovery is ambiguous; %(error)s"
 )
-#: The process that lists the files ended without an answer, or had no memory.
+#: The process that lists the files ended without an answer, or held too much
+#: memory.
 NOT_READ_LINE: Final = Line(
     level="WARNING",
     template="DIR=%(dir)s: file list not read; %(error)s",
@@ -115,8 +116,8 @@ FILE_DISCOVERY_UNUSABLE: Final = Message(
     "setuptools finding several top-level packages or modules where it expects "
     "one, or no answer on whether each license-files pattern matches a file; or the "
     "file list was not read, as the process that reads it was ended by the "
-    "system or had no memory left; or reading the project found no file. The "
-    "lines after a failure say which fallback followed.",
+    "system, held more than 2 GiB of memory or had none left; or reading the "
+    "project found no file. The lines after a failure say which fallback followed.",
     did=f"{_UNSUPPORTED} A file list that was not read has no fallback but the "
     "build of --allow-build: without one the SBOM "
     "says that the files are not known. Where reading the project "

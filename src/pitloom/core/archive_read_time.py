@@ -21,6 +21,7 @@ from collections.abc import Callable
 from time import thread_time
 from typing import Final, TypeVar
 
+from pitloom.core.internal_error import reraise_internal
 from pitloom.messages.wheels import refuse_archive_over_time
 
 __all__ = ["ARCHIVE_READ_SECONDS", "ReadTime"]
@@ -39,7 +40,8 @@ class ReadTime:
         self._spent = 0.0
 
     def counted(self, read: Callable[[int], T], amount: int) -> T:
-        """What *read* of *amount* gives, its time counted.
+        """What *read* of *amount* gives, its time counted. An interrupt
+        (Ctrl-C) leaves it as it is, whatever the time.
 
         Raises:
             pitloom.messages.CodedValueError: The reads are over the limit
@@ -48,10 +50,17 @@ class ReadTime:
         self.check()
         started = thread_time()
         try:
-            return read(amount)
-        finally:
-            self._spent += thread_time() - started
-            self.check()
+            given = read(amount)
+        except Exception as exc:  # pylint: disable=broad-exception-caught
+            reraise_internal(exc)
+            self._count(started)  # the refusal says more than a failed read
+            raise
+        self._count(started)
+        return given
+
+    def _count(self, started: float) -> None:
+        self._spent += thread_time() - started
+        self.check()
 
     def check(self) -> None:
         """Refuse the archive once its reads are over the limit: also where

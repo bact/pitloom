@@ -72,6 +72,12 @@ def _ended(env: Env) -> Outcome:
     return _project(env)
 
 
+def _large(env: Env) -> Outcome:
+    """A process that holds too much memory."""
+    env.monkeypatch.setattr(own_process, "held_bytes", lambda _pid: 1 << 40)
+    return _project(env)
+
+
 def _version(env: Env) -> Outcome:
     """A PDM version, read beside a pattern that may take long to match, from
     a file that is not there."""
@@ -108,6 +114,14 @@ CASES = [
         (_FILE, "call_in_own_process"),
         "detail",
         _ended,
+        code="file-discovery-unusable",
+    ),
+    Case(
+        "ProcessEndedError",
+        ("pitloom.core.own_process", "ProcessEndedError"),
+        (_FILE, "_watch.look"),
+        "detail",
+        _large,
         code="file-discovery-unusable",
     ),
     Case(
