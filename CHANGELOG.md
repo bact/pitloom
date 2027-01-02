@@ -73,11 +73,11 @@ and this project adheres to
   time ([#1137])
 - An installed dependency's licence files are read and compared by default; one that
   differs leaves none concluded. It takes longer (18 s of CPU for 509 packages);
-  `--no-read-dependency-license-files` turns it off ([#1141])
+  `--no-read-dependency-license-files` turns it off ([#1144])
 - One line counts the dependencies with a declared licence and none concluded, and
-  those in conflict; `-v` names each ([#1141])
+  those in conflict; `-v` names each ([#1144])
 - LicenseID 0.11.4 is required (`licenseid>=0.11.4,<0.12`); a database built by 0.11.3
-  stays good, one built before it must be built again ([#1141])
+  stays good, one built before it must be built again ([#1144])
 
 ### Fixed
 
@@ -1347,7 +1347,7 @@ and this project adheres to
 [#1136]: https://github.com/bact/pitloom/pull/1136
 [#1137]: https://github.com/bact/pitloom/pull/1137
 [#1138]: https://github.com/bact/pitloom/pull/1138
-[#1141]: https://github.com/bact/pitloom/pull/1141
+[#1144]: https://github.com/bact/pitloom/pull/1144
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
