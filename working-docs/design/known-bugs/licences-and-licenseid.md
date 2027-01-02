@@ -264,6 +264,10 @@ entries are in
   concludes none, and a card's fragment is then concluded. Only a changed licence
   text is a reason there (`leaves_open` in `_model_licence_conflict.py`).
   *Found 2026-12-31, review.*
+- [ ] **A card of several licences beside a file of one leaves no record (low).**
+  `license: [mit, isc]` with an MIT `LICENSE`, `loom model --enrich`: both are
+  declared, none concluded, and no `conflict/1` record says why; a merge of the
+  same two writes one. *Found 2027-01-02, with the merge's record.*
 - [ ] **A model's `MIT and Apache 2.0` beside both files is said to differ from the
   Apache one (low).** None is concluded, as for any two files that differ; the
   `WARNING:` names one file. *Found 2026-12-31, review.*

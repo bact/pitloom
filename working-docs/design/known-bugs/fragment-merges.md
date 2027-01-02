@@ -17,18 +17,6 @@ What `loom merge` and a build with fragments do with elements of one id.
 
 ## Open
 
-- [ ] **A merge that drops a model's concluded licence can leave no conflict
-  record (S-M).** For 0.26.2. The SBOM of a model folder concludes `MIT` by its
-  `LICENSE`, the fragment of `loom enrich` declares the card's `Apache-2.0`:
-  merged, both are declared and none concluded, with the `WARNING:`
-  `license-conflict/fragment`, but no `conflict/1` record. Where the model file
-  itself states a licence the fragment has the record. Fix: build it in
-  `PitloomConclusions.drop_superseded` (`_fragments_concluded.py`) from the
-  declared claims of the package's two `fields/1` annotations, one for each
-  `hasDeclaredLicense`; the parts exist (`parse_claims`, `licence_record`,
-  `add_licence_record`). It takes a claim matched to its element by the value
-  shown, and a rule for a declared licence with no claim (`detail = minimal`).
-  *Found 2026-12-30, with the licence files of a model folder.*
 - [ ] **A merge repeated with one of its parts adds an `other` relationship that
   says nothing (S).** Only for one whose `spdxId` another relationship holds in
   the other file: `loom merge` of the result and that fragment again gives one
@@ -77,9 +65,22 @@ What `loom merge` and a build with fragments do with elements of one id.
   determine type for object". Name the shape, as `_shape_fault`
   (`assemble/spdx3/_fragments_read.py`) does one level up.
   *Found 2026-12-28, review.*
+- [ ] **A record that names every declared licence is not extended (low).** A
+  later merge that adds another source for one of them (a second card that
+  agrees) leaves the record as it is, so its `agrees` depends on how the merges
+  were grouped. *Found 2027-01-02, review.*
 
 ## Fixed
 
+- [x] **A merge that drops a model's concluded licence can leave no conflict
+  record (S-M, 0.26.2).** Fixed by #0000: where the declared licences differ,
+  the merge writes the record from their claims, also in place of one that does
+  not name them all, as a later merge leaves it
+  (`_fragments_dropped_records.py`). None where one of them has no claim (a
+  record names the source of each), so a fragment without provenance still has
+  the `WARNING:` alone. A card that lists several licences, one of them the
+  licence file's, gets the record from a merge and not from one run.
+  *Found 2026-12-30, with the licence files of a model folder.*
 - [x] **A merged `ai_informationAboutApplication` of `NaN` was quoted, with a
   false `[text-unsafe]` line (S, 0.26.2).** Fixed by #1087:
   `escape_display_controls_in_json` compared the decoded value with its escaped

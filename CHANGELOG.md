@@ -78,6 +78,8 @@ and this project adheres to
   SBOM in memory: 112 MiB after one of 30 MiB, before 316 MiB ([#1111])
 - The metadata of an installed package is read up to the end of its headers, not
   its description; headers over the cap are said ([#1112])
+- `loom merge` that drops a model's concluded licence records the declared ones in a
+  conflict record ([#0000])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1253,6 +1255,7 @@ and this project adheres to
 [#1090]: https://github.com/bact/pitloom/pull/1090
 [#1092]: https://github.com/bact/pitloom/pull/1092
 [#1096]: https://github.com/bact/pitloom/pull/1096
+[#0000]: https://github.com/bact/pitloom/pull/0000
 [#1102]: https://github.com/bact/pitloom/pull/1102
 [#1103]: https://github.com/bact/pitloom/pull/1103
 [#1105]: https://github.com/bact/pitloom/pull/1105

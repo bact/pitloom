@@ -51,6 +51,7 @@ from pitloom.extract._license_texts_held import FILE_CAP, PACKAGE_CAP
 
 __all__ = [
     "allows_later_alone",
+    "declared_licences_record",
     "differing_licences",
     "leaves_open",
     "licences_agree",
@@ -210,6 +211,15 @@ def stated_read(text: str, claim: cm.Claim) -> RootRead:
     licence = RootLicence(text, claims_entry(held=(claim,)))
     shown = stating_file(licence.entry)
     return RootRead(read_value(text), licence, shown, text, claim.source)
+
+
+def declared_licences_record(
+    declared: Sequence[tuple[str, cm.Claim]],
+) -> cm.ConflictRecord | None:
+    """The conflict record of the licences *declared*, each with its claim, of
+    which none is concluded; ``None`` for fewer than two that differ."""
+    reads = [stated_read(text, claim) for text, claim in declared]
+    return licence_record(Statements(declared=reads, read=reads, disagree=True))
 
 
 def model_licence_record(
