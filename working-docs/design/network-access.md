@@ -38,6 +38,8 @@ What follows from it:
 
 - The same release is asked for again in every run, on every CI job. What PyPI
   states of a release hardly changes.
+- Projects share many of their dependencies (`numpy`, `requests`), yet each
+  project asks for them anew (owner, 2027-01-02).
 - Two runs of one project can give two SBOMs when a server answers only
   one of them. The source outcome says so, but the SBOM is still poorer.
 - The names of a project's dependencies are sent each time.
@@ -76,7 +78,9 @@ What follows from it:
 ## Open for the owner
 
 1. On by default, or only when asked for?
-2. Where: the user's cache folder, or the project's (easy to keep in CI)?
+2. Where: the user's cache folder, or the project's (easy to keep in CI)? Shared
+   dependencies speak for the user's: one answer then serves every project on the
+   machine. CI can keep that folder too.
 3. May an old answer be used when the server does not answer, with a `WARNING:`?
 4. Use the cache of `huggingface_hub` for Hub files, or one of Pitloom's own?
 5. Which release: 0.27.0, or after it?
@@ -84,5 +88,6 @@ What follows from it:
 ## First steps
 
 Measure before building: the requests, bytes and waiting of a run for a project of
-100 dependencies, a model with a card and a Git URL, cold and repeated; and which
-fields of an SBOM come only from the network.
+100 dependencies, a model with a card and a Git URL, cold and repeated; how
+many dependencies ten real projects have in common; and which fields of an SBOM
+come only from the network.
