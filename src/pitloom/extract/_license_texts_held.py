@@ -268,10 +268,12 @@ def is_limited_outside(
         return False
     asked = _Asked(detector, CompareBudget())
     listed = sorted({listed_id(one) for one in licences})
+    # of several, one may look changed by the words between them
+    is_one = len(listed) == 1
     try:
-        parted = _outside(asked, text, listed, is_first=True)
+        parted = _outside(asked, text, listed, is_first=is_one)
         if parted is None:
-            parted = _outside(asked, plain_text(text), listed, is_first=True)
+            parted = _outside(asked, plain_text(text), listed, is_first=is_one)
         if parted is None:
             return False
         rest, texts = parted

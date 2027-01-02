@@ -25,12 +25,15 @@ from pitloom.extract._license_further_terms import has_terms_outside
 from pitloom.extract._license_limits import LIBRARY_WORDS, restricts
 from pitloom.logging_config import detail_lines
 from tests._installed_dependency import install, library_graph, package_id
-from tests._root_licence import APACHE_TEXT, MIT_TEXT, ROUTES, Sources, said
+from tests._root_licence import APACHE_TEXT, LGPL3_TEXT, MIT_TEXT, ROUTES, Sources, said
 
 pytestmark = pytest.mark.platform
 
+_TEXTS = Path(__file__).parents[1] / "fixtures" / "license-texts"
 _MIT = MIT_TEXT.decode().replace("\r\n", "\n")
 _APACHE = APACHE_TEXT.decode().replace("\r\n", "\n")
+_LGPL3 = LGPL3_TEXT.decode().replace("\r\n", "\n")
+_GPL2 = (_TEXTS / "pylint-4.1.1-LICENSE").read_bytes().decode().replace("\r\n", "\n")
 _BOTH = ["Apache-2.0", "MIT"]
 _LIMIT = "Not for commercial use."
 #: Each file by where ``@`` stands in it.
@@ -144,6 +147,23 @@ def test_a_file_over_the_cap_leaves_it_open(
     small = replace(held.FILE_CAP, limit=len(text))
     monkeypatch.setattr(held, "CompareBudget", partial(held.CompareBudget, small))
     assert has_terms_outside(text, _BOTH)
+
+
+@pytest.mark.parametrize("words", ["", _LIMIT], ids=["clean", "limited"])
+@pytest.mark.parametrize(
+    ("first", "last", "licences"),
+    [
+        # the place of the second text, and of the first, takes in the words between
+        (_GPL2, _MIT, ["GPL-2.0-only", "MIT"]),
+        (_LGPL3, _GPL2, ["LGPL-3.0-only", "GPL-2.0-only"]),
+    ],
+    ids=["second", "first"],
+)
+def test_words_that_make_a_text_look_changed(
+    first: str, last: str, licences: list[str], words: str
+) -> None:
+    text = f"{first}\n\n{words}\n\n{last}"
+    assert has_terms_outside(text, licences) == bool(words)
 
 
 @pytest.mark.parametrize("unit", ["may not ", f"{_NOTICE} ", f"{_MIT}\n{_NOTICE}\n"])
