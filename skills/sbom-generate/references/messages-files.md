@@ -323,14 +323,15 @@ values pages.
   ERROR: FILE=<file>: larger than the <limit>-<unit> <cap> cap; not downloaded [over-cap]
   ERROR: ARCHIVE='<archive>': larger than the <limit>-<unit> <cap> cap; archive refused [over-cap]
   ERROR: ARCHIVE='<archive>' ENTRY='<member>': larger than the <limit>-<unit> <cap> cap; archive refused [over-cap]
+  ERROR: ARCHIVE='<archive>': reading took over <limit> seconds of processor time; archive refused [over-cap]
   ERROR: FILE=<file>: larger than the <limit>-<unit> <cap> cap; not embedded [over-cap]
   ERROR: the repository is larger than the <limit>-<unit> <cap> cap; git <command> was stopped [over-cap]
   ERROR: git <command> produced more than <size> [over-cap]
   WARNING: FILE=<file>: larger than the <limit>-<unit> <cap> cap <use>; not read [over-cap]
   ```
 
-- **Since**: 0.22.0; lines 3, 6-9, 19: 0.25.0; lines 4-5, 11-12, 14: 0.26.1;
-  lines 15-16: 0.26.2
+- **Since**: 0.22.0; lines 3, 6-9, 20: 0.25.0; lines 4-5, 11-12, 14: 0.26.1;
+  lines 15-17: 0.26.2
 
 ### `over-cap/dataset-hash-size`
 

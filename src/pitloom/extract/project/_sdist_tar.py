@@ -18,9 +18,11 @@ from __future__ import annotations
 
 import os
 import tarfile
+from types import TracebackType
 from typing import IO, Any, Final, NoReturn, cast
 
 from pitloom.core.archive_member_names import check_size, checked_name
+from pitloom.core.archive_read_time import ReadTime
 from pitloom.messages.files import Cap
 from pitloom.messages.wheels import refuse_archive_over_cap
 
@@ -40,6 +42,8 @@ MAX_SHARED_CHARS: Final = 8 * 1024
 #: Entries only one member can have, so none that applies to every later one.
 _OWN_ENTRIES: Final = frozenset({"path", "linkpath", "size"})
 _SPARSE_PREFIX: Final = "GNU.sparse."
+#: Most bytes read, or passed over, at once, between two looks at the time.
+_PIECE: Final = 1024 * 1024
 #: Most bytes of holes of all sparse members, which are hashed as zeros:
 #: under a second.
 MAX_HOLE_BYTES: Final = 256 * 1024 * 1024
@@ -51,7 +55,7 @@ def _refuse(reason: str) -> NoReturn:
 
 class _StepReader:
     """*stream*, with what is read since the last :meth:`start` bounded until
-    :meth:`stop`."""
+    :meth:`stop`, and all of it in the archive's :attr:`time`."""
 
     def __init__(self, stream: IO[bytes], archive: str) -> None:
         self._stream = stream
@@ -61,6 +65,7 @@ class _StepReader:
         self._reads = 0
         #: The last bytes read.
         self.last = b""
+        self.time = ReadTime(archive)
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self._stream, name)
@@ -78,7 +83,7 @@ class _StepReader:
 
         Raises:
             pitloom.messages.CodedValueError: The step passes a bound
-                (``over-cap``).
+                (``over-cap``), or the reads their limit of time.
         """
         if self._bounded:
             self._reads += 1
@@ -89,8 +94,28 @@ class _StepReader:
             if self._bytes > MAX_STEP_BYTES:
                 cap = Cap(MAX_STEP_BYTES, "byte", "archive-member-headers")
                 raise refuse_archive_over_cap(self._archive, cap)
-        self.last = self._stream.read(size)
+        pieces = []
+        while size > 0 and (piece := self._piece(min(size, _PIECE))):
+            pieces.append(piece)
+            size -= len(piece)
+        self.last = pieces[0] if len(pieces) == 1 else b"".join(pieces)
         return self.last
+
+    def _piece(self, size: int) -> bytes:
+        return self.time.counted(self._stream.read, size)
+
+    def seek(self, offset: int, /) -> int:
+        """Go to *offset* from the start: a compressed stream unpacks what it
+        passes over."""
+        at = self._stream.tell()
+        if offset < at:  # from the start again
+            at = self.time.counted(self._stream.seek, 0)
+        while at < offset:
+            before, at = at, min(offset, at + _PIECE)
+            at = self.time.counted(self._stream.seek, at)
+            if at <= before:  # the stream ends here
+                break
+        return at
 
 
 def _hole_bytes(member: tarfile.TarInfo, room: int) -> int:
@@ -156,6 +181,24 @@ class CheckedTarFile(tarfile.TarFile):
         elif reader.last != bytes(tarfile.BLOCKSIZE):
             self.has_end = False  # tarfile stops at any other block too
         return member
+
+    # The names of the base class's.
+    # pylint: disable-next=redefined-builtin
+    def __exit__(
+        self,
+        type: type[BaseException] | None,
+        value: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
+        """Close it.
+
+        Raises:
+            pitloom.messages.CodedValueError: Its reads were over their limit of
+                time (``over-cap``), and nothing else was raised.
+        """
+        super().__exit__(type, value, traceback)
+        if value is None and isinstance(self.fileobj, _StepReader):
+            self.fileobj.time.check()
 
     def _archive(self) -> str:
         """The archive's file name, for a line."""

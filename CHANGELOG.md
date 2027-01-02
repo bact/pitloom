@@ -56,6 +56,8 @@ and this project adheres to
   10,000,000 strings (or one for each 12 bytes of it, if more) is not read, with a
   `WARNING:` ([#1119])
 - A wheel or a `.zip` sdist whose ZIP index is over 64 MiB is refused ([#1133])
+- A wheel or an sdist is refused when reading it takes over 120 seconds of processor
+  time ([#0000])
 
 ### Fixed
 
@@ -1295,6 +1297,7 @@ and this project adheres to
 [#1118]: https://github.com/bact/pitloom/pull/1118
 [#1119]: https://github.com/bact/pitloom/pull/1119
 [#1133]: https://github.com/bact/pitloom/pull/1133
+[#0000]: https://github.com/bact/pitloom/pull/0000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

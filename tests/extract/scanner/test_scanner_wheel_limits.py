@@ -24,6 +24,7 @@ from typing import Any
 import pytest
 
 from pitloom.assemble import generate_wheel_sbom
+from pitloom.core.archive_zip import ArchiveZipFile
 from pitloom.embed import ConfigOverrides, embed_wheel_sbom
 from pitloom.extract.scanner_wheel import BUDGET_FACTOR, scan_wheel_for_ai_models
 from pitloom.messages import code_of
@@ -192,10 +193,10 @@ def test_sigterm_during_the_copy_waits_for_it_and_says_during(
     """The hold spans the copy, so the message's "during" is true and the copy
     stops at once instead of finishing first."""
     wheel = write_model_wheel(tmp_path / "d", {_NAMES[0]: _MODEL})
-    real_open = zipfile.ZipFile.open
+    real_open = ArchiveZipFile.open
     chunks: list[int] = []
 
-    def signalling_open(self: zipfile.ZipFile, name: Any, *a: Any, **k: Any) -> Any:
+    def signalling_open(self: ArchiveZipFile, name: Any, *a: Any, **k: Any) -> Any:
         # The stream is returned to the caller, which closes it.
         # pylint: disable-next=consider-using-with
         stream = real_open(self, name, *a, **k)
@@ -215,7 +216,7 @@ def test_sigterm_during_the_copy_waits_for_it_and_says_during(
     def scanner_wheel_is_copying() -> bool:
         return bool(_scan_dirs(sys_tmp))
 
-    monkeypatch.setattr(zipfile.ZipFile, "open", signalling_open)
+    monkeypatch.setattr(ArchiveZipFile, "open", signalling_open)
     with spied_raise_signal(monkeypatch) as spy:
         with pytest.raises(SystemExit) as excinfo:
             _scan(wheel)
