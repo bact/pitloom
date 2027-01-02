@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-26
-Last-Modified: 2027-01-01
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -170,7 +170,6 @@ pitloom/
 │       │   ├── _author_warnings.py  # WARNING: lines of the free-text author reading
 │       │   ├── _core_metadata.py  # Shared RFC 822 Core-Metadata parsing helpers
 │       │   ├── _interrupt_hold.py  # Bounded waiting for the undo of a capture block
-│       │   ├── _json_io.py  # Shared raw-bytes JSON-file read
 │       │   ├── _extract_utils.py  # Shared extraction utilities
 │       │   ├── _file_headers.py  # SPDX-File* comment-header scanner
 │       │   ├── _license_classify.py  # Classify a licence value; provenance notes for a rewrite

@@ -61,15 +61,16 @@ def _problems(document: Any) -> Iterator[tuple[str, tuple[ClaimProblem, ...]]]:
                 yield element, problems
 
 
-def warn_unread_claims(path: Path) -> None:
-    """One ``WARNING:`` when a comment of the JSON document at *path* holds
+def warn_unread_claims(path: Path, raw: bytes) -> None:
+    """One ``WARNING:`` when a comment of the JSON document *raw*, read from
+    *path*, holds
     a claim string that does not read, and one when a claim string holds a
     bad reason class, which costs only the class
-    (:mod:`pitloom.core.claim.class_problems`). Nothing for a file that
-    cannot be read or is not JSON: the validation says why."""
+    (:mod:`pitloom.core.claim.class_problems`). Nothing for one that
+    is not JSON: the validation says why."""
     try:
-        document = json.loads(path.read_bytes())
-    except (OSError, ValueError, RecursionError) as exc:
+        document = json.loads(raw)
+    except (ValueError, RecursionError) as exc:
         reraise_internal(exc)
         return
     unread: list[tuple[str, str]] = []

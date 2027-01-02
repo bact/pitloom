@@ -169,16 +169,13 @@ def test_fragment_validate_says_each_file_once(
 
 @pytest.mark.parametrize(
     "raw",
-    [b"not json " + _BAD.encode(), b"[" * 100_000, None],
-    ids=["not-json", "too-deep", "absent"],
+    [b"not json " + _BAD.encode(), b"[" * 100_000],
+    ids=["not-json", "too-deep"],
 )
 def test_warn_unread_claims_says_nothing_for_what_cannot_be_read(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture, raw: bytes | None
+    caplog: pytest.LogCaptureFixture, raw: bytes
 ) -> None:
-    path = tmp_path / "doc.spdx3.json"
-    if raw is not None:
-        path.write_bytes(raw)
-    warn_unread_claims(path)
+    warn_unread_claims(Path("doc.spdx3.json"), raw)
     assert not caplog.records
 
 
@@ -193,16 +190,13 @@ def test_warn_unread_claims_says_nothing_for_what_cannot_be_read(
     ids=["nested", "id-not-text", "comment-not-text"],
 )
 def test_warn_unread_claims_names_the_holder_of_a_comment(
-    tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
     node: dict[str, Any],
     element: str,
 ) -> None:
     """With a byte order mark, which ``json.loads`` of bytes reads."""
-    path = tmp_path / "doc.spdx3.json"
     text = json.dumps({"@graph": [node]})
-    path.write_bytes(b"\xef\xbb\xbf" + text.encode())
-    warn_unread_claims(path)
+    warn_unread_claims(Path("doc.spdx3.json"), b"\xef\xbb\xbf" + text.encode())
     assert f"ELEMENT={element}:" in caplog.text
     assert "1 such string(s)" in caplog.text
 

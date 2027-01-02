@@ -97,6 +97,21 @@ def _read_project_config(project_dir: Path) -> tuple[PitloomConfig, str]:
     return pitloom_config, table
 
 
+def _settings_without_a_name(
+    project_dir: Path, exc: ValueError | OSError
+) -> PitloomConfig | None:
+    """The settings of *project_dir* where *exc*, the failure of its read, is
+    that the project has no name: those of its ``pyproject.toml``, or the
+    defaults where no file has any. ``None`` where only its ``setup.cfg`` has
+    some, as they need the name, and for another failure."""
+    if code_of(exc) != PROJECT_NAME_MISSING.code:
+        return None
+    data = read_pyproject_toml(project_dir)
+    if data is not None and pyproject_config_applies(data):
+        return read_pitloom_config(project_dir / _TABLE_CONFIG_FILE[_PYPROJECT_TABLE])
+    return None if setup_cfg_has_config(project_dir) else PitloomConfig()
+
+
 def resolve_id_refuse(
     flag: bool | None, project_dir: Path, *, read_config: bool, best_effort: bool
 ) -> bool:
@@ -108,9 +123,9 @@ def resolve_id_refuse(
     ``False``. With ``-o`` and no ``--project-dir`` the working directory's
     config is not read, as for the registry's location; with ``-o`` and
     ``--project-dir`` (*best_effort*) a project whose config cannot be read
-    (a bare ``setup()``) does not fail the run, as
-    :func:`_resolve_id_registry_target` reads its ``id-registry`` then: a
-    ``WARNING:`` says the ``warn`` mode is used."""
+    does not fail the run, as :func:`_resolve_id_registry_target` reads its
+    ``id-registry`` then: a ``WARNING:`` says the ``warn`` mode is used. One
+    with no name alone is read as :func:`_settings_without_a_name`."""
     if flag is True:
         return True
     if not read_config:
@@ -121,6 +136,8 @@ def resolve_id_refuse(
         reraise_internal(exc)
         if not best_effort:
             raise
+        if (config := _settings_without_a_name(project_dir, exc)) is not None:
+            return config.credential_policy.refuse
         say_mode_unread(project_dir, exc)
         return False
 
@@ -166,32 +183,19 @@ def _no_id_registry_declared_error(table: str) -> ValueError:
     return CodedValueError(OPTION_MISSING, table=table)
 
 
-def _pyproject_holds_config(project_dir: Path) -> bool:
-    """Whether the settings of *project_dir*, a project with no name, are in its
-    ``pyproject.toml`` or would be added there: not where only its ``setup.cfg``
-    has some."""
-    data = read_pyproject_toml(project_dir)
-    if data is None:
-        return False
-    return pyproject_config_applies(data) or not setup_cfg_has_config(project_dir)
-
-
 def _configured_beside_flag(
     project_dir: Path, *, mode_read: bool
 ) -> tuple[str | None, str] | None:
     """:func:`_project_configured_id_registry` for a run whose flag names the
     registry, which a config that cannot be read must not fail: ``None`` for
-    one, said in a ``WARNING:`` unless *mode_read*. The settings of a
-    ``pyproject.toml`` are read also where the project has no name
-    (:func:`_pyproject_holds_config`)."""
+    one, said in a ``WARNING:`` unless *mode_read*. One with no name alone is
+    read as :func:`_settings_without_a_name`."""
     try:
         return _project_configured_id_registry(project_dir)
     except (ValueError, OSError) as exc:
         reraise_internal(exc)
-        nameless = code_of(exc) == PROJECT_NAME_MISSING.code
-        if nameless and _pyproject_holds_config(project_dir):
-            pyproject = project_dir / _TABLE_CONFIG_FILE[_PYPROJECT_TABLE]
-            return read_pitloom_config(pyproject).id_registry, _PYPROJECT_TABLE
+        if (config := _settings_without_a_name(project_dir, exc)) is not None:
+            return config.id_registry, _PYPROJECT_TABLE
         if not any(is_input_file(project_dir / n) for n in _TABLE_CONFIG_FILE.values()):
             return None, _PYPROJECT_TABLE
         if not mode_read:

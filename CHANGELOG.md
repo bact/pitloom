@@ -42,6 +42,8 @@ and this project adheres to
 - `loom id generate -o` and `id import -o` no longer advise adding `id-registry` to a
   configuration that could not be read: a `WARNING:` says so ([#1080], [#1082],
   [#1084])
+- `loom id generate` and `id import` with `--project-dir` and `-o` read
+  `url-credentials` from the `pyproject.toml` of a project with no name ([#0000])
 
 ## [0.26.1] - 2027-01-01
 
