@@ -41,9 +41,13 @@ and this project adheres to
   read, and no such SBOM is embedded (`[over-cap]`) ([#1096])
 - `loom merge` of inputs in which many files take the id of a later input: 5 s for
   4,000 files in each of three, before 96 s ([#1105])
+- The model-usage scan reads a path template of a script once, not at each use: a
+  script that uses a long one 10,000 times takes 0.5 s, before 13 s ([#1106])
 - `loom env` looks for fewer installed files on the disk: 3.2 s for 165 packages,
   before 3.7 s ([#1107])
-- An ONNX model with very many metadata entries is read in less time ([#0000])
+- A project of thousands of dependencies is described sooner: 7.8 s for 5,000, before
+  13.1 s ([#1110])
+- An ONNX model with very many metadata entries is read in less time ([#1118])
 
 ### Fixed
 
@@ -71,6 +75,10 @@ and this project adheres to
   SBOM, which names the limit ([#1102])
 - Lines that name an element, an ID registry key or an id show it by one shared rule,
   the line of `loom id import` about a name held by several included ([#1103])
+- Library: `embed_wheel_sbom()` and `embed_sbom_in_wheel()` no longer keep the last
+  SBOM in memory: 112 MiB after one of 30 MiB, before 316 MiB ([#1111])
+- The metadata of an installed package is read up to the end of its headers, not
+  its description; headers over the cap are said ([#1112])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1249,7 +1257,12 @@ and this project adheres to
 [#1102]: https://github.com/bact/pitloom/pull/1102
 [#1103]: https://github.com/bact/pitloom/pull/1103
 [#1105]: https://github.com/bact/pitloom/pull/1105
+[#1106]: https://github.com/bact/pitloom/pull/1106
 [#1107]: https://github.com/bact/pitloom/pull/1107
+[#1110]: https://github.com/bact/pitloom/pull/1110
+[#1111]: https://github.com/bact/pitloom/pull/1111
+[#1112]: https://github.com/bact/pitloom/pull/1112
+[#1118]: https://github.com/bact/pitloom/pull/1118
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063

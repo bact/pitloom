@@ -169,7 +169,8 @@ class MisnamedFolders:
 
     def _settled(self, resolved: Sequence[Declared]) -> tuple[Declared, ...]:
         names = {canonicalize_name(one.name) for one in resolved}
-        fits = {name: self._fits(name, names | self._beside) for name in names}
+        given_names = names | self._beside
+        fits = {name: self._fits(name, given_names) for name in names}
         pinned = {
             canonicalize_name(one.name)
             for one in resolved

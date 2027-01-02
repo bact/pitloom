@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from pitloom._embed_given_sbom import warn_mismatch_flag
+from pitloom._sbom_document import one_sbom_check
 from pitloom._wheel_sbom_location import (
     EmbeddedSbomLocation,
     read_wheel_name_version_from_path,
@@ -63,6 +64,7 @@ from pitloom.core.build_options import (
     BuildOptions,
 )
 from pitloom.core.given_file import read_given_bytes
+from pitloom.core.invocation import run_within
 from pitloom.embed import EmbedFileCache, checked_embed_basename
 from pitloom.logging_config import print_error
 from pitloom.messages import (
@@ -206,6 +208,7 @@ def _settle_mismatch_flag(args: argparse.Namespace) -> None:
 
 
 @cli_error_handler
+@run_within(one_sbom_check)
 def _run_embed_wheel_command(args: argparse.Namespace) -> int:
     """Embed an SPDX 3 SBOM into one or more built wheels (PEP 770).
 
