@@ -208,6 +208,13 @@ def _generate_paths(args: argparse.Namespace, project_dir: Path) -> list[Path]:
     return paths
 
 
+def _reads_refuse(args: argparse.Namespace) -> bool:
+    """Whether :func:`_id_refuse` reads the project's config."""
+    return args.refuse_url_credentials is not True and (
+        args.id_registry is None or args.project_dir is not None
+    )
+
+
 def _id_refuse(args: argparse.Namespace, project_dir: Path) -> bool:
     """Whether this `loom id` run refuses a credential (see
     :func:`pitloom.cli._id_target.resolve_id_refuse`): the project's config
@@ -216,7 +223,7 @@ def _id_refuse(args: argparse.Namespace, project_dir: Path) -> bool:
     return resolve_id_refuse(
         args.refuse_url_credentials,
         project_dir,
-        read_config=args.id_registry is None or args.project_dir is not None,
+        read_config=_reads_refuse(args),
         best_effort=args.id_registry is not None,
     )
 
@@ -296,7 +303,7 @@ def _run_id_generate(args: argparse.Namespace) -> int:
         return 1
     # A failure here is the one ERROR line of cli_error_handler.
     registry_path, from_project_key, slot = _resolve_id_registry_target(
-        args.id_registry, project_dir
+        args.id_registry, project_dir, mode_read=_reads_refuse(args)
     )
     is_new = not os.path.lexists(registry_path)
     registry = _open_generate_registry(args, project_dir, registry_path, is_new)
@@ -330,7 +337,7 @@ def _run_id_import(args: argparse.Namespace) -> int:
         return 1
     # A failure here is the one ERROR line of cli_error_handler.
     registry_path, from_project_key, slot = _resolve_id_registry_target(
-        args.id_registry, project_dir
+        args.id_registry, project_dir, mode_read=_reads_refuse(args)
     )
     is_new = not os.path.lexists(registry_path)
     registry = _load_or_create_registry(

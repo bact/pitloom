@@ -23,16 +23,16 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
+from unittest import mock
 
 import pytest
 
 from pitloom.assemble.spdx3.deps_installed import _resolve_version
-from pitloom.extract.project import read_project
+from pitloom.extract.project import installed, read_project
 from pitloom.extract.project.installed import find_installed_metadata_candidate
 from pitloom.extract.project.sdist import read_sdist
 from pitloom.messages import code_of
 from tests._code_records import coded
-from tests._unreadable_path import unreadable
 from tests.assemble.conftest import _make_sdist
 
 pytestmark = pytest.mark.platform
@@ -127,17 +127,19 @@ def test_a_marker_that_cannot_be_read_reaches_the_warning_with_its_error(
     part: str,
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The ``OSError`` is the failure the line says, not swallowed to a
     ``None`` that reads as an absent file."""
     root = _project(
         tmp_path / "p", {"demo.dist-info": _PKG_INFO.format(name="demo", version="1")}
     )
+    refused = mock.Mock(side_effect=error)
+    monkeypatch.setattr(installed, "open_regular_file", refused)
     with caplog.at_level(logging.WARNING, logger=_LOG):
-        found = find_installed_metadata_candidate(
-            unreadable(root, "METADATA", error), "demo"
-        )
+        found = find_installed_metadata_candidate(root, "demo")
     assert found is None
+    refused.assert_called_once_with(root / "demo.dist-info" / "METADATA")
     ((got, message),) = coded(caplog)
     assert got == code
     assert part in message

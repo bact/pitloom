@@ -69,6 +69,14 @@ MODE_UNREAD_LINE: Final = Line(
     template=f"{OPTIONS_PREFIX}DIR=%(dir)s: url-credentials not read: "
     "%(failure)s; the warn mode applies; add %(option)s to refuse",
 )
+#: ``loom id`` with ``-o`` whose project config could not be read, where
+#: :data:`MODE_UNREAD_LINE` is not said.
+SETTINGS_UNREAD_LINE: Final = Line(
+    level="WARNING",
+    template=f"{OPTIONS_PREFIX}DIR=%(dir)s: project settings not read: "
+    "%(failure)s; the run goes on without them",
+    since="0.26.2",
+)
 
 OPTION_NO_EFFECT: Final = Message(
     code="option-no-effect",
@@ -79,6 +87,7 @@ OPTION_NO_EFFECT: Final = Message(
         BUILD_NO_EFFECT_LINE,
         STALE_FINGERPRINT_LINE,
         MODE_UNREAD_LINE,
+        SETTINGS_UNREAD_LINE,
         CONFIG_NO_TABLE_LINE,
     ),
     summary="An option or setting was given that the target or command cannot "
@@ -93,9 +102,10 @@ OPTION_NO_EFFECT: Final = Message(
     "accept-url-credentials in [tool.pitloom]) that no URL value of the "
     "SBOM it names (its document id) has: a value since removed, or a "
     "fingerprint mistyped. The DIR= line is 'loom id generate' or "
-    "'loom id import' given -o and --project-dir, whose project config could "
-    "not be read (a bare setup(), an invalid setting): its url-credentials "
-    "is not applied. The FILE= line is a --config file (loom.run's "
+    "'loom id import' given -o, whose project config could not be read (over "
+    "its cap, not valid TOML, an invalid setting; with --project-dir a bare "
+    "setup() too): the settings the line names are not applied. The FILE= "
+    "line is a --config file (loom.run's "
     "pitloom_config) with no [tool.pitloom] table: a wrong file, most often. A "
     "creation-tool beside no-creation-tool = true in one configuration is "
     "the setting not used, said by the run that writes no creation tool for "
@@ -108,7 +118,7 @@ OPTION_NO_EFFECT: Final = Message(
     "tell the user unless they asked for the option; for the INFO: line, do "
     "not edit their configuration. For the FINGERPRINT= line, tell the "
     "user the acceptance accepts nothing here; they may drop it. For the "
-    "DIR= line, tell the user the project's url-credentials was not "
+    "DIR= line, tell the user which of the project's settings were not "
     "applied and why; to refuse, the caller adds --refuse-url-credentials. "
     "For the FILE= line, the caller checks it named the file it meant. For "
     "creation-tool, tell the user to remove one of the two keys.",

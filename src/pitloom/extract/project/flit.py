@@ -32,8 +32,8 @@ from pitloom.core.claim_entry import claims_entry
 from pitloom.core.field_origin import backend_tool
 from pitloom.core.internal_error import reraise_internal
 from pitloom.extract.project._license_files_check import REFUSED_KEY, refusing
+from pitloom.extract.project._listed_file import version_files_inside
 from pitloom.extract.project._setup_cfg_directives import (
-    listed_file_readable,
     project_file_source,
 )
 from pitloom.extract.python_parse import parse_source, with_room_to_parse_files
@@ -41,20 +41,6 @@ from pitloom.messages import emit
 from pitloom.messages.dynamic_fields import DYNAMIC_FIELD_UNUSABLE, FLIT_FAILED_LINE
 
 log = logging.getLogger(__name__)
-
-
-def _version_files_inside(files: list[Path], project_dir: Path) -> bool:
-    """Whether flit-core may read each of *files* (under *project_dir*,
-    named relative to it): none that exists is outside it, not a regular
-    file or over the cap
-    (:func:`~pitloom.extract.project._setup_cfg_directives.listed_file_readable`,
-    which warns about it); flit-core decodes them itself (PEP 263)."""
-    return all(
-        listed_file_readable(
-            project_dir, path.relative_to(project_dir).as_posix(), "tool.flit.module"
-        )
-        for path in files
-    )
 
 
 def _version_file(module: Any) -> Path:
@@ -183,7 +169,7 @@ def resolve_flit_dynamic_metadata(
         module = common.Module(
             cast("str", _flit_module(pyproject_path, data, refused)), project_dir
         )
-        if not _version_files_inside(module.version_files, project_dir):
+        if not version_files_inside(module.version_files, project_dir):
             return {}
         docstring, version = with_room_to_parse_files(
             partial(common.get_docstring_and_version_via_ast, module),

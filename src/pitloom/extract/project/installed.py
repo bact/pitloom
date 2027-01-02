@@ -33,11 +33,13 @@ from pathlib import Path
 
 from packaging.utils import canonicalize_name
 
+from pitloom.core import wheel_dist_info
 from pitloom.core.core_metadata_text import (
     CoreMetadataText,
     decode_core_metadata,
     say_core_metadata,
 )
+from pitloom.core.path_confine import open_regular_file
 from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.placeholder_words import is_placeholder_word
 from pitloom.core.project import ProjectMetadata
@@ -54,7 +56,7 @@ from pitloom.extract._core_metadata_license import (
 )
 from pitloom.extract._extract_utils import field_declared, to_str_list
 from pitloom.messages import emit
-from pitloom.messages.files import warn_file_unreadable
+from pitloom.messages.files import Cap, warn_file_unreadable, warn_over_cap
 from pitloom.messages.metadata import (
     CANDIDATES_LINE,
     INSTALLED_METADATA_AMBIGUOUS,
@@ -93,14 +95,20 @@ def _marker_filename(candidate_dir: Path) -> str:
     return "PKG-INFO" if candidate_dir.name.endswith(".egg-info") else "METADATA"
 
 
-def _read_marker_text(marker_path: Path) -> CoreMetadataText | OSError:
-    """*marker_path* as :func:`~pitloom.core.core_metadata_text
+def _read_marker_text(marker_path: Path) -> CoreMetadataText | OSError | Cap:
+    """The regular file *marker_path* as :func:`~pitloom.core.core_metadata_text
     .decode_core_metadata` reads it, so a malformed/binary marker file never
-    raises. Returns the ``OSError`` on a genuine access failure."""
+    raises. Returns the ``OSError`` on a genuine access failure, and the cap
+    (:data:`~pitloom.core.wheel_dist_info.MAX_METADATA_BYTES`) of one that is
+    larger, its description included."""
+    cap = Cap(wheel_dist_info.MAX_METADATA_BYTES, "byte", "installed-metadata")
     try:
-        raw = marker_path.read_bytes()
+        with open_regular_file(marker_path) as handle:
+            raw = handle.read(cap.limit + 1)
     except OSError as exc:
         return exc
+    if len(raw) > cap.limit:
+        return cap
     return decode_core_metadata(raw)
 
 
@@ -131,11 +139,14 @@ def _warn_name(
         )
 
 
-def _warn_unread(exc: OSError, marker_path: Path, project_dir: Path) -> None:
+def _warn_unread(exc: OSError | Cap, marker_path: Path, project_dir: Path) -> None:
     """The ``WARNING:`` for the marker file *marker_path* (in a directory
     of *project_dir*) that *exc* stopped Pitloom reading: ``file-unreadable``,
-    or, for a file gone since the check, the same line as one never there."""
-    if is_missing_errno(exc):
+    ``over-cap``, or, for a file gone since the check, the same line as one
+    never there."""
+    if isinstance(exc, Cap):
+        warn_over_cap(log, exc, str(marker_path), "not read")
+    elif is_missing_errno(exc):
         emit(
             log,
             INSTALLED_METADATA_UNUSABLE,
@@ -195,7 +206,7 @@ def _evaluate_candidate_dir(
             )
         return None
     read = _read_marker_text(marker_path)
-    if isinstance(read, OSError):
+    if isinstance(read, (OSError, Cap)):
         if not quiet:
             _warn_unread(read, marker_path, project_dir)
         return None
@@ -388,7 +399,7 @@ def read_installed_metadata(
     raised (installed metadata is always optional enrichment).
     """
     read = _read_marker_text(marker_path)
-    if isinstance(read, OSError):
+    if isinstance(read, (OSError, Cap)):
         if not quiet:
             _warn_unread(read, marker_path, marker_path.parent.parent)
         return None

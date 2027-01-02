@@ -25,9 +25,13 @@ from pitloom.core.internal_error import reraise_internal
 from pitloom.core.walk_rules import PROJECT_FILES
 from pitloom.extract.project import read_project
 from pitloom.id_registry import DATASET_PACKAGE_TYPE
-from pitloom.messages import CodedValueError, say_summary
+from pitloom.messages import CodedValueError, emit, say_summary
 from pitloom.messages.id_registry import CONFIG_HINT_ADD, CONFIG_HINT_CHANGE
-from pitloom.messages.options import OPTION_MISSING
+from pitloom.messages.options import (
+    OPTION_MISSING,
+    OPTION_NO_EFFECT,
+    SETTINGS_UNREAD_LINE,
+)
 from pitloom.messages.targets import is_input_file
 from pitloom.messages.url_credentials import say_mode_unread
 
@@ -156,7 +160,7 @@ def _no_id_registry_declared_error(table: str) -> ValueError:
 
 
 def _resolve_id_registry_target(
-    flag: Path | None, project_dir: Path
+    flag: Path | None, project_dir: Path, *, mode_read: bool
 ) -> tuple[Path, bool, _ConfigSlot | None]:
     """Resolve the registry path `loom id generate`/`import` writes to.
 
@@ -173,7 +177,9 @@ def _resolve_id_registry_target(
     hint (:func:`_log_config_hint`) is *not* worth printing afterwards;
     *slot* names the ``[tool.pitloom]``/``[tool:pitloom]`` table that hint
     should point at, and whether it already declares another registry; ``None``
-    for one in a file that could not be read.
+    for one in a file that could not be read, which a ``WARNING:`` says, unless
+    the run reads the credential mode from it too (*mode_read*) and says so
+    (:func:`resolve_id_refuse`).
     """
     # .absolute() only, never .resolve(): resolving would follow a dangling
     # symlink at the final path component to its (nonexistent) target and
@@ -193,6 +199,15 @@ def _resolve_id_registry_target(
         except (ValueError, OSError) as exc:
             reraise_internal(exc)
             if any(is_input_file(project_dir / n) for n in _TABLE_CONFIG_FILE.values()):
+                if not mode_read:
+                    emit(
+                        log,
+                        OPTION_NO_EFFECT,
+                        logging.WARNING,
+                        line=SETTINGS_UNREAD_LINE,
+                        dir=project_dir,
+                        failure=exc,
+                    )
                 return path, False, None
             configured, table = None, _PYPROJECT_TABLE
         configured_path = (
