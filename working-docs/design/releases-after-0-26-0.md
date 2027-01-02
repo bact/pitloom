@@ -117,8 +117,8 @@ Released 2027-01-01. Kept as the record; what a user sees of it: `CHANGELOG.md`.
 - [ ] What is slower than 0.25.2 (import, merge, `loom env`), the waits for
   AUTHORS files and Hub datasets, and the slowest tests:
   [speed-0-26-2.md](speed-0-26-2.md).
-- [ ] A merge is quadratic in the elements that take a later id, and the PyPI
-  prefetch asks for what is already filled locally:
+- [ ] The PyPI prefetch asks for what is already filled locally (a merge is no
+  longer quadratic in the elements that take a later id, #1105):
   [performance-optimizations.md](performance-optimizations.md).
 - [ ] ONNX loads the whole protobuf into memory; fixed by an own reader (owner,
   2026-12-29; [model-readers-plan.md](model-readers-plan.md), step 1):
@@ -130,8 +130,9 @@ Released 2027-01-01. Kept as the record; what a user sees of it: `CHANGELOG.md`.
 - [x] Identical licence files are each matched again: 32 copies of a 260 KB
   file take about 44 s. Match each text once by its digest.
   *Done 2026-12-28 (#974), in 0.26.0.*
-- [ ] `installed_files` parses a `RECORD` that holds a quote twice and asks the
-  disk for each row: at most 1.4 s for 100,000 rows.
+- [x] `installed_files` parses a `RECORD` that holds a quote twice (fixed in
+  0.26.0) and asks the disk for each row: now only for those that may be under
+  the `.dist-info` (#1107).
 - [x] The conflict record of a model file's licence and its card's grades every
   pair of licences: a card that lists 240 takes 1 to 4 s, one that lists 800
   about 45 s. Without a licence in the model file, 800 take 1 s.

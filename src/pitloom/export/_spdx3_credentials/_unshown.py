@@ -11,9 +11,8 @@ See also: :mod:`pitloom.core.unshown` (why, and what shows a value),
 
 from __future__ import annotations
 
-from pitloom.core.unshown import UNSHOWN, bare, shows_token
+from pitloom.core.unshown import UNSHOWN, bare, holds_masks_alone, shows_token
 from pitloom.core.url_masking import find_url_credentials
-from pitloom.export._spdx3_credentials._hit import holds_masks_alone
 
 __all__ = ["shown_or_hidden"]
 

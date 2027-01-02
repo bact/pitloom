@@ -34,7 +34,8 @@ _PRINTED_PROBLEMS: Final = tuple(p for p in NAMESPACE_PROBLEMS if p != NAMESPACE
 #: How a field naming an element or a namespace writes it; a meaning that
 #: already says where the text comes from takes only the masking part.
 _MASKED_MEANING: Final = (
-    "a URL's credentials masked; in quotes, escaped, when it holds a control character"
+    "a URL's credentials masked, or `(not shown)`; in quotes, escaped, when it "
+    "holds a control character"
 )
 _ENTITY_MEANING: Final = f"as given, {_MASKED_MEANING}"
 

@@ -39,6 +39,10 @@ and this project adheres to
   and merges measured ([#1086])
 - An SBOM, a fragment or an ID registry of more than 20 million JSON values is not
   read, and no such SBOM is embedded (`[over-cap]`) ([#1096])
+- `loom merge` of inputs in which many files take the id of a later input: 5 s for
+  4,000 files in each of three, before 96 s ([#1105])
+- `loom env` looks for fewer installed files on the disk: 3.2 s for 165 packages,
+  before 3.7 s ([#1107])
 - A licence file of unknown words, or one word, that may be further terms leaves a
   project, wheel or dependency none concluded ([#000])
 - A licence file with the Commons Clause, beside the whole text of a licence or not, is
@@ -73,6 +77,8 @@ and this project adheres to
   `url-credentials` from the `pyproject.toml` of a project with no name ([#1092])
 - A Hugging Face Hub file that does not arrive in time has a source outcome in the
   SBOM, which names the limit ([#1102])
+- Lines that name an element, an ID registry key or an id show it by one shared rule,
+  the line of `loom id import` about a name held by several included ([#1103])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1250,6 +1256,9 @@ and this project adheres to
 [#1092]: https://github.com/bact/pitloom/pull/1092
 [#1096]: https://github.com/bact/pitloom/pull/1096
 [#1102]: https://github.com/bact/pitloom/pull/1102
+[#1103]: https://github.com/bact/pitloom/pull/1103
+[#1105]: https://github.com/bact/pitloom/pull/1105
+[#1107]: https://github.com/bact/pitloom/pull/1107
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063
