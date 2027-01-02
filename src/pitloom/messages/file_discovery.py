@@ -19,6 +19,7 @@ from pitloom.messages._fields_metadata import (
 from pitloom.messages._file_discovery import (
     BUILD_FAILED_LINE,
     BUILD_FAILED_NO_PROJECT_LINE,
+    BUILD_LISTED_LINE,
     FAILED_HEURISTIC_LINE,
     FAILED_LINE,
     FAILED_NO_PROJECT_LINE,
@@ -69,6 +70,7 @@ __all__ = [
     "LICENSE_FILES_LINE",
     "NOT_AWARE_LINE",
     "NOT_AWARE_NO_PROJECT_LINE",
+    "BUILD_LISTED_LINE",
     "NO_FILE_LINE",
     "NOT_READ_LINE",
     "NO_STATIC_HEURISTIC_LINE",

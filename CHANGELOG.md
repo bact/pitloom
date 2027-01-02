@@ -112,6 +112,8 @@ and this project adheres to
   `.tar.gz` ([#1132])
 - Python 3.10: the `installed-files.txt` of an installed package is read, as later
   versions do; the file list of such a package can change ([#1132])
+- `--allow-build`: after `file list not read`, a line says so when the build lists the
+  files ([#1128])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1321,6 +1323,7 @@ and this project adheres to
 [#1124]: https://github.com/bact/pitloom/pull/1124
 [#1125]: https://github.com/bact/pitloom/pull/1125
 [#1127]: https://github.com/bact/pitloom/pull/1127
+[#1128]: https://github.com/bact/pitloom/pull/1128
 [#1130]: https://github.com/bact/pitloom/pull/1130
 [#1132]: https://github.com/bact/pitloom/pull/1132
 [#1133]: https://github.com/bact/pitloom/pull/1133
