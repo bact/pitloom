@@ -112,7 +112,7 @@ def test_a_dependency(
     headers = "License-Expression: MIT\n"
     site = install(tmp_path / "site", headers, {"licenses/LICENSE": text.encode()})
     monkeypatch.syspath_prepend(str(site))
-    graph = library_graph(tmp_path)
+    graph = library_graph(tmp_path, read_files=True)
     found = said(graph, package_id(graph))
     assert (found.declared, found.concluded) == (declared, [])
     assert found.conflicts == conflicts

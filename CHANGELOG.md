@@ -1277,6 +1277,7 @@ and this project adheres to
 [#1110]: https://github.com/bact/pitloom/pull/1110
 [#1111]: https://github.com/bact/pitloom/pull/1111
 [#1112]: https://github.com/bact/pitloom/pull/1112
+[#000]: https://github.com/bact/pitloom/pull/000
 [#1127]: https://github.com/bact/pitloom/pull/1127
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
