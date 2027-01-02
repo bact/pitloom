@@ -83,7 +83,7 @@ _MACHINE_ERRNOS: Final = frozenset(
 #: What a mistake in a program raises; ``rdflib`` and ``jsonschema`` raise them
 #: too, on content they did not expect.
 _MISTAKES: Final = (AttributeError, NameError, TypeError)
-#: The ending :func:`_own_labels` adds to a label: a number no other run in this
+#: The ending :func:`_shape_texts` adds to a label: a number no other run in this
 #: process has, then the document's, or ``merged``.
 _ENDING: Final = "-loom-{}-{}"
 _RUN_OF_ENDING: Final = re.compile(r"-loom-(?=([0-9]+)-)")
@@ -344,6 +344,15 @@ def _rules(core: Any, version: Any) -> tuple[Any, Any]:
     return validator, shapes
 
 
+def _texts_of(term: Any) -> Iterator[str]:
+    """What a message may write of *term*: itself, and a literal's datatype and
+    language."""
+    yield term
+    for name in ("datatype", "language"):
+        if text := getattr(term, name, None):
+            yield text
+
+
 def _unused_run(documents: Iterable[Any]) -> int:
     """A number for :data:`_ENDING` that no text of *documents* has there, so
     that an added ending can be told from what a document states."""
@@ -352,40 +361,46 @@ def _unused_run(documents: Iterable[Any]) -> int:
         for document in documents
         for triple in document.graph
         for term in triple
-        for found in _RUN_OF_ENDING.finditer(term)
+        for text in _texts_of(term)
+        for found in _RUN_OF_ENDING.finditer(text)
     }
     return next(run for run in _RUNS if str(run) not in used)
 
 
-def _own_labels(graph: Any, ending: str) -> Any:
-    """A copy of *graph* with *ending* added to the label of each blank node.
-
-    ``pyshacl`` keeps the text of a blank node by its label and the address of
-    its graph, which Python gives to a later graph again. With labels that no
-    other graph has, a message never describes a node of another document, or of
-    one checked earlier in the process."""
+def _relabel(graph: Any, label: Callable[[str], str]) -> None:
+    """Give each blank node of *graph* the *label* of its own."""
     # pylint: disable-next=import-outside-toplevel
-    from rdflib import BNode, Graph
+    from rdflib import BNode
 
     def own(term: Any) -> Any:
-        return BNode(f"{term}{ending}") if isinstance(term, BNode) else term
+        return BNode(label(term)) if isinstance(term, BNode) else term
 
-    copy = Graph(bind_namespaces="none")
-    for prefix, namespace in graph.namespaces():  # a message writes them
-        copy.bind(prefix, namespace)
-    for s, p, o in graph:
-        copy.add((own(s), p, own(o)))
-    return copy
+    # In place: a copy takes as much memory as the graph.
+    held = [
+        (s, p, o) for s, p, o in graph if isinstance(s, BNode) or isinstance(o, BNode)
+    ]
+    for s, p, o in held:
+        graph.remove((s, p, o))
+    for s, p, o in held:
+        graph.add((own(s), p, own(o)))
 
 
 def _shape_texts(
     core: Any, graph: Any, shapes: Any, version: Any, ending: str, alone: bool
 ) -> Iterator[str]:
-    """What *shapes* find in *graph*, one document's (*alone*) or the merged one.
-    It is checked as :func:`_own_labels` of *ending*, and each text has the
-    labels *graph* has."""
-    for text in core.check_graph(_own_labels(graph, ending), shapes, version, alone):
+    """What *shapes* find in *graph*, one document's (*alone*) or the merged one,
+    with the labels it has.
+
+    ``pyshacl`` keeps the text of a blank node by its label and the address of
+    its graph, which Python gives to a later graph again. So *graph* is checked
+    with *ending* added to each label: with labels that no other graph has, a
+    message never describes a node of another document, or of one checked
+    earlier in the process."""
+    _relabel(graph, lambda label: label + ending)
+    for text in core.check_graph(graph, shapes, version, alone):
         yield text.replace(ending, "")
+    if alone:  # It may be merged with others.
+        _relabel(graph, lambda label: label.removesuffix(ending))
 
 
 def _schema_text(error: Any) -> str:
