@@ -107,10 +107,10 @@ and this project adheres to
   end in every message ([#1115])
 - A merge keeps the line of a source outcome whole when its note holds a semicolon
   ([#1124])
-- `--allow-build`: after `file list not read`, a line says so when the build lists the
-  files ([#1128])
 - `loom merge` that drops a model's concluded licence records the declared ones in a
   conflict record ([#1126])
+- `--allow-build`: after `file list not read`, a line says so when the build lists the
+  files ([#1128])
 - Hatchling projects: the `[version]` table of `hatch.toml` counts. With no `path`, a
   `source` such as `env` or `vcs`, or a `pattern` that is no string there is no version,
   and a `WARNING:`: none is guessed from `__about__.py` ([#1130])
