@@ -119,7 +119,7 @@ The conclusion stands only when the file does all three:
    ...), `for testing purposes only`, `for students only`, `only used`, `used solely`, `limited to` or
    `restricted to` (not `not limited to`), `only for`, `only with`, `only if`, `not to
    be sold`, `commercial use requires`, `no sale`, `resale`, `rental`,
-   `without the consent` (agreement, permission, ...) `of`, `additional terms` (but not `without any
+   `without the consent` (agreement, permission, ...), `additional terms` (but not `without any
    additional terms`), `commercial license`, `Commons Clause`, `proprietary`, `confidential`. The
    notice of the Apache License (`you may not use this file except in compliance
    with the License`) is none. The phrases are English: words in another script than
@@ -131,7 +131,7 @@ The conclusion stands only when the file does all three:
    (`Most is under the MIT License, part is under the GPL`). A name is an id, a listed
    name that ends in `License`, an abbreviation in capitals, a word before `license`, or
    a licence's page; not the GPL in the notice of the LGPL or AGPL, nor a holder's name.
-   Nor does it give the weights or data other terms (`Weights: Llama 2 License`).
+   Nor does it give a model, its weights or data other terms (`Weights: Llama 2 License`).
 
 | The `LICENSE` beside a stated `MIT` | Concluded |
 | --- | --- |

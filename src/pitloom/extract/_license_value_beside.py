@@ -24,7 +24,12 @@ from pitloom.extract._license_gnu_names import respelled
 from pitloom.extract._license_many import FEW
 from pitloom.extract._license_relation import names_no_licence
 from pitloom.extract._license_statement import LicenseStatement
-from pitloom.extract._license_value_names import is_whole_name, states_another_licence
+from pitloom.extract._license_value_names import (
+    is_whole_name,
+    names_one_of,
+    states_another_licence,
+    without_version,
+)
 from pitloom.extract._license_words import names_licence_of
 from pitloom.extract._license_words_beside import tells_licence_beside
 
@@ -63,8 +68,8 @@ def says_more(
     (:func:`~pitloom.extract._license_value_names.states_another_licence`). A
     classifier is a category of a fixed list and has none of its own; a GNU name is
     compared by its own rules (:func:`~pitloom.extract._license_gnu_names.respelled`).
-    A value of several lines is read as a licence file in words of its own is
-    (:func:`~pitloom.extract._license_words_beside.tells_licence_beside`)."""
+    A value of several lines, each not the name of one, is read as a licence file in words
+    of its own is (:func:`~pitloom.extract._license_words_beside.tells_licence_beside`)."""
     text = (statement.written or "").strip()
     if _CLASSIFIER.search(statement.label):
         return False
@@ -73,7 +78,17 @@ def says_more(
     found = {str(s.expression) for s in named}
     if not found or len(found) > FEW:
         return False
+    families = DeclaredLicences([s for s in declared if s.expression is None])
+
+    def is_family(name: str) -> bool:
+        return any(map(families.are_named_by, (name, without_version(name))))
+
     if is_of_lines(text):
+        lines = [line for line in text.splitlines() if line.strip()]
+        if len(lines) <= FEW and all(
+            is_family(line) or names_one_of(line, sorted(found)) for line in lines
+        ):
+            return False
         return not tells_licence_beside(text, sorted(found), names_of_files(text))
     is_name = is_whole_name(text) or with_creative_commons_ids(text) != text
     if not (is_name or any(names_licence_of(text, one) for one in named)):
@@ -82,10 +97,7 @@ def says_more(
         return False
     each = {one for expression in found for one in _ID.findall(expression)}
     files = [one for one in _LINK_END.findall(text) if is_licence_file_name(one)]
-    families = DeclaredLicences([s for s in declared if s.expression is None])
-    return states_another_licence(
-        text, sorted(found | each), files, families.are_named_by
-    )
+    return states_another_licence(text, sorted(found | each), files, is_family)
 
 
 def is_none_of(statement: LicenseStatement, declared: DeclaredLicences) -> bool:

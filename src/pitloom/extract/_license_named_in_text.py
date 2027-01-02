@@ -78,7 +78,7 @@ _BY: Final = "CC-BY-"
 #: A holder's name after a copyright sign, and the name of a file, which name no
 #: licence by themselves.
 _HOLDER: Final = re.compile(
-    r"^[^\w\n]*(?:copyright\b|\(c\)|\u00a9)(?!.*licen[cs])[^.\n]*",
+    r"^[^\w\n\u00a9]*(?:copyright\b|\(c\)|\u00a9)(?!.*licen[cs])[^.\n]*",
     re.IGNORECASE | re.MULTILINE,
 )
 _FILE: Final = re.compile(
@@ -88,6 +88,10 @@ _FILE: Final = re.compile(
 )
 #: What parts a version from a number after it (``Version 3, 29 June 2007``).
 _APART: Final = re.compile(r"(?<=\d)(?:\s{0,9}[,;:(]\s{0,9}|\s{1,9})(?=\d)")
+#: The version in the name of a page or a file, with no point: ``epl-v20.html``.
+_NO_POINT: Final = re.compile(
+    r"(?<=[a-z][_-])v?([1-9])(\d)(?=\.(?:html?|md|php|rst|txt)\b)"
+)
 _WORD: Final = re.compile(r"[a-z]+?(?=v?\d)|[a-z]+|\d+")
 #: Spellings in the licence list, of words in small letters.
 _LISTED: Final = {
@@ -143,7 +147,8 @@ def _named_in_use(text: str, licences: Sequence[str], ids: Collection[str]) -> b
 def _words_of(text: str) -> str:
     """The words and numbers of *text*, as the licence list spells them, the signs for
     *or later* in words."""
-    text = _SIGN_BEFORE.sub(r"\1 or later", _APART.sub(" and ", text.lower()))
+    text = _NO_POINT.sub(r"\1.\2", text.lower())
+    text = _SIGN_BEFORE.sub(r"\1 or later", _APART.sub(" and ", text))
     text = _SIGN_AFTER.sub(" or later ", text)
     words = (_LISTED.get(word, word) for word in _WORD.findall(text))
     return f" {' '.join(words)} "

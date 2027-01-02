@@ -59,6 +59,7 @@ __all__ = [
     "licences_agree",
     "names_no_licence_value",
     "names_one_of",
+    "without_version",
 ]
 __all__ += ["read_name", "read_value", "spelling", "starts_by_page"]
 __all__ += ["states_another_licence"]
@@ -78,6 +79,14 @@ _WORD: Final = re.compile(r"[^\s()\[\]{}<>\"',;:\uff08\uff09\u3001\uff0c\uff1b\u
 #: Two Latin letters, or one of a script whose words may be one character.
 _LETTERS: Final = re.compile(r"[^\W\d_]{2}|[^\W\d_a-zA-Z]")
 _FILE_NAME: Final = re.compile(r"(licen[cs]e|copying|readme)\.\w+", re.IGNORECASE)
+#: The version that a name ends with, and that or a count of clauses.
+_LAST_VERSION: Final = re.compile(
+    r"(?<=[a-z])[ -]?(?:v\.? ?)?([1-9]\d?(?:\.\d{1,2}){0,2})$", re.IGNORECASE
+)
+_COUNT_OR_VERSION: Final = re.compile(
+    r"(?<=[a-z])[ -]?(?:[2-4][ -]clause|(?:v\.? ?)?\d{1,2}(?:\.\d{1,2}){0,2})$",
+    re.IGNORECASE,
+)
 _VERSION_WORD: Final = re.compile(r",?\s+version\s+(?=\d)", re.IGNORECASE)
 _MONTHS: Final = (
     "january|february|march|april|may|june|july|august|september|october|november"
@@ -120,7 +129,7 @@ _COPYRIGHT: Final = re.compile(
 #: What joins two licences (``LGPL+BSD``); the full-width signs are those of Chinese,
 #: Japanese.
 _CHOICE: Final = re.compile(
-    r"\s+(?:and|or)\s+|(?<=[a-z])\s?\+\s?(?=[a-z])|[/,;&\u3001\uff0c\uff1b\uff0f]",
+    r"\s+-?(?:and|or)-?\s+|(?<=[a-z])\s?\+\s?(?=[a-z])|[/,;&\u3001\uff0c\uff1b\uff0f]",
     re.IGNORECASE,
 )
 #: The end of an id that its bare name (``CC-BY-NC``, ``GPL``) does not have.
@@ -153,6 +162,7 @@ _OTHER_PAGES: Final = {
     "https://opensource.org/licenses/bsd-license.php": "BSD-",
     "https://opensource.org/licenses/mit-license.php": "MIT",
     "https://www.gnu.org/licenses/agpl-3.0.html": "AGPL-3.0",
+    "https://www.mozilla.org/en-US/MPL/2.0/": "MPL-2.0",
     "http://www.wtfpl.net/": "WTFPL",
 }
 _CREATIVE_COMMONS: Final = "creative commons "
@@ -345,9 +355,19 @@ def _is_page_of(text: str, licence: str) -> bool:
     )
 
 
+def without_version(name: str) -> str:
+    """*name* less its version or count of clauses (``BSD 3-Clause``)."""
+    return _COUNT_OR_VERSION.sub("", name)
+
+
 def _is_named_by(name: str, found: str) -> bool:
     """Whether *name*, words of a value, is a name of the licence *found*, its
-    version stated or not."""
+    version stated or not, with a ``v`` or none, apart or not (``LGPLv2``)."""
+    forms = {_LAST_VERSION.sub(rf"{mark}\1", name) for mark in (" v", " ")}
+    return any(_is_name_of_one(form, found) for form in (name, *sorted(forms)))
+
+
+def _is_name_of_one(name: str, found: str) -> bool:
     if "://" in name:
         return licences_agree(name, found) or _is_page_of(name, found)
     name = _VERSION_WORD.sub(" v", name)

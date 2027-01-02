@@ -25,7 +25,7 @@ from pitloom.extract._license_named_in_text import (
     names_another_than,
     names_one_of_licences,
 )
-from pitloom.extract._license_notice import without_copyright_lines
+from pitloom.extract._license_notice import is_plain_notice, without_copyright_lines
 from pitloom.extract._license_own_name import ids_of, with_own_names
 
 __all__ = ["is_notice_alone", "tells_licence_beside"]
@@ -56,16 +56,24 @@ _FILE_AFTER: Final = re.compile(r"[`'\")\]>]{0,3}\s+file\b", re.IGNORECASE)
 _ABOVE: Final = re.compile(r"^(?:\.{1,2}/)+")
 #: How many characters before a name are read for it.
 _BESIDE: Final = 40
-#: A heading that names no licence.
 #: The parts of a model that often have a licence of their own, beside that of its code.
-_WEIGHTS: Final = re.compile(r"\b(?:weights|checkpoints?|data ?sets?)\b", re.IGNORECASE)
-_TERMS_OF: Final = re.compile(
-    r"\b(?:licen[cs]\w{1,4}|terms of|agreement|eula)\b", re.IGNORECASE
+_WEIGHTS: Final = re.compile(
+    r"\b(?:weights|checkpoints?|data ?sets?|models?(?=\s*:|\s+(?:are|is)\b))\b",
+    re.IGNORECASE,
 )
-_SAME: Final = re.compile(r"\b(?:same|this|these)\b", re.IGNORECASE)
+#: Terms with a name: a word with a capital, a digit or a hyphen, before them; or what
+#: says that there are some.
+_NAMED_TERMS: Final = re.compile(
+    r"\b(?!(?i:all|any|code|data|datasets?|its|licensed|models?|our|released|same|see"
+    r"|the|their|these|this|under|weights?)\b)"
+    r"(?:[A-Z]|[a-z]{1,40}[\d-])[\w.+-]{0,60}(?:\s{1,9}[\w.+-]{1,40}){0,2}"
+    r"\s{1,9}(?i:agreement|eula|licen[cs]e|terms)\b"
+    r"|\bsubject to\b"
+)
 _SENTENCE_END: Final = re.compile(r"(?<=[.;])\s|\n")
 #: More sentences about them than this are not each read.
 _MOST_PARTS: Final = 20
+#: A heading that names no licence.
 _HEADING: Final = re.compile(
     r"(?:the )?(?:copyright|copying|licen[cs]es?)(?: (?:and licen[cs]e|file"
     r"|information|notices?))?\W*",
@@ -73,14 +81,23 @@ _HEADING: Final = re.compile(
 )
 
 
+#: A copyright notice, with no year after the sign too (``(c) Acme Corp 2022``).
+_NOTICE: Final = re.compile(r"copyright\b|\(c\)|\u00a9", re.IGNORECASE)
+#: The lines of a ``LICENSE`` of a package for R: a year, and who holds the copyright.
+_YEAR_LINE: Final = re.compile(r"year\s*:[\d\s,-]*", re.IGNORECASE)
+_HOLDER_LINE: Final = re.compile(r"(?:copyright holders?|organi[sz]ation)\s*:", re.I)
+
+
 def is_notice_alone(text: str) -> bool:
     """Whether *text* holds copyright lines and nothing else, a heading, a rule or
     ``All rights reserved.`` on a line of its own aside."""
     lines = (line.strip(_DECORATION) for line in text.splitlines())
     kept = [
-        line
+        _HOLDER_LINE.sub("Copyright 2020", line, count=1)
         for line in lines
-        if line and not (_RESERVED.fullmatch(line) or _HEADING.fullmatch(line))
+        if line
+        and not (_NOTICE.match(line) and is_plain_notice(line))
+        and not any(one.fullmatch(line) for one in (_RESERVED, _HEADING, _YEAR_LINE))
     ]
     return not (kept and without_copyright_lines("\n".join(kept)).strip())
 
@@ -107,12 +124,12 @@ def _points_to(text: str, paths: Collection[str]) -> bool:
 
 
 def _has_part_apart(text: str, licences: Sequence[str]) -> bool:
-    """Whether a line or sentence of *text* has the weights or the data under terms, and
-    names none of *licences* (``Weights: Llama 2 Community License Agreement``)."""
+    """Whether a line or sentence of *text* has the model or the data under terms with a
+    name, none of *licences* (``Weights: Llama 2 Community License Agreement``)."""
     parts = [
         part
         for part in _SENTENCE_END.split(text)
-        if _WEIGHTS.search(part) and _TERMS_OF.search(part) and not _SAME.search(part)
+        if _WEIGHTS.search(part) and _NAMED_TERMS.search(part)
     ]
     return len(parts) > _MOST_PARTS or not all(
         names_one_of_licences(part, licences) for part in parts

@@ -312,12 +312,15 @@ entries are in
   a value `MIT, no warranty` or `MIT License 2020`; GFDL names with `no invariants`.
   Kept too: `Apache 2.0 (modified)`; `GPL v2, v3` beside GPL-2.0; `version 2, or any later
   version, of the GNU ...`; `the BSD license (four clauses)`; `part is under the Acme
-  License` (no listed name). *Found 2026-12-31, review.*
-- [ ] **Six rarer forms of a file in its own words (low).** Lost though harmless:
+  License` (no listed name). Lost too: `steht unter der MIT-Lizenz`, a file `Public
+  domain` beside `Unlicense`, a MulanPSL text in Chinese, and the `DISCLAIMER` that an
+  Apache incubator project lists as a `License-File`. In conflict though the same: the
+  values `MIT (Massachusetts Institute of Technology)` and `Copyright (c) 2020 Ann. MIT
+  License.` beside an MIT file. *Found 2026-12-31, review.*
+- [ ] **Five rarer forms of a file in its own words (low).** Lost though harmless:
   `CC-BY-NC 4.0 ... may be used for non-commercial purposes` beside that licence, and
   the value `CC-BY-NC 4.0 (non-commercial)`. Kept though not named: `not associated
-  with MIT License`, `Creative Commons License` alone beside `CC-BY-4.0`, `subject to
-  the Model License. See LICENSE-CODE.` beside an MIT `LICENSE-CODE`. `Free for
+  with MIT License`, `Creative Commons License` alone beside `CC-BY-4.0`. `Free for
   non-commercial use` as a value beside an MIT file is passed over in a project, and
   differs for a model. *Found 2027-01-01, review.*
 - [ ] **"Or later" said of something else leaves a GNU licence open (low).** `GNU GPL v3
