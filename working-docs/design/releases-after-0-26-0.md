@@ -170,6 +170,12 @@ Released 2027-01-01. Kept as the record; what a user sees of it: `CHANGELOG.md`.
 - [ ] On Python 3.10 a package can lose its list of installed files with no
   line:
   [extraction-and-fragments.md](known-bugs/extraction-and-fragments.md).
+- [ ] Small points that can make an SBOM wrong or leave a fact out (owner,
+  2027-01-02): Hatchling's version settings in `hatch.toml`, or without a path;
+  the version in the file name `embed-wheel` writes; the name of a `.tgz` or `.zip`
+  sdist; licence wordings, placeholders and `license_name`; `LICENSE.html` on every
+  route; licence files whose names differ only in case; the file list on
+  Python 3.10 (above). The other small points are for 0.26.3.
 - [ ] This repository follows REUSE (owner, 2027-01-02), last, as it touches many
   files: [reuse.md](reuse.md).
 
@@ -180,6 +186,17 @@ Reorganisation:
 - [ ] Functions and files over the complexity and size targets:
   [complexity-and-file-size-roadmap.md](complexity-and-file-size-roadmap.md).
 - [ ] The mutation-test backfill, before code moves.
+
+Small points moved here (owner, 2027-01-02):
+
+- [ ] `import pitloom` loads its parts when they are needed (about 0.7 s).
+- [ ] Wording of messages on damaged or Zstandard members of a wheel, and on an
+  SBOM too big to embed; the advice of `loom id` for a project with no name.
+- [ ] Two `loom.run()` in two threads; another Pitloom version already loaded; a
+  folder without search permission.
+- [ ] Slow only in extreme cases: a very large merge, a Poetry dependency with
+  many Python variants, a very long licence text.
+- [ ] Upkeep: a CI input, a Dependabot setting, the PR template, built plan pages.
 
 Limits:
 
