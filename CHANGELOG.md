@@ -29,6 +29,8 @@ and this project adheres to
   over its white-space cap. So for an SBOM fragment over 50 MiB and a `PKG-INFO` or
   `METADATA` over 16 MiB in a project's folder; an embedded SBOM over 256 MiB is not
   read: an error ([#1074], [#1080], [#1082], [#1083])
+- An SBOM, a fragment or an ID registry of more than 20 million JSON values is not
+  read, and no such SBOM is embedded (`[over-cap]`) ([#0000])
 - A word of limit added in an optional part of a licence's text (the `how to apply`), or
   another licence's text there, leaves none concluded ([#1077])
 - `loom project` starts up to 0.6 s sooner: the process that lists the files imports

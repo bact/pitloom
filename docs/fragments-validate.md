@@ -30,8 +30,8 @@ just one, and a finding given twice is said once. Each document then gets one
 coded `ERROR: FILE=<file>: not valid SPDX 3 (<number> finding(s) above)
 [sbom-invalid]` line (`ERROR: the SBOMs together are not valid SPDX 3 (<number>
 finding(s) above) [sbom-invalid]` for the merged graph), and no empty `ERROR:`
-line. A file that cannot be read (`[file-unreadable]`), is over 50 MiB
-([`[over-cap]`](message-codes-files.md#over-cap)), or holds no JSON object
+line. A file that cannot be read (`[file-unreadable]`), is over 50 MiB or
+20 million JSON values ([`[over-cap]`](message-codes-files.md#over-cap)), or holds no JSON object
 (`[json-malformed]`), gets that one line, each such file its own, and no
 document is checked. Another document the validator could not load says why the
 same way, then ends

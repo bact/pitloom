@@ -60,9 +60,9 @@ mismatch is an `ERROR:` that aborts the embed (exit 1, nothing written);
 best-effort CI). A Pitloom-generated SBOM (no `--sbom`) is never checked: it
 is built from the same metadata. An external SBOM is embedded verbatim, byte
 for byte (line endings included; `-o` writes the same bytes), and may list
-`.dist-info` files. It must be a regular file of at most 50 MiB: a
-directory, FIFO or device is `[input-not-found]` and a larger file
-`[over-cap]`. It must be UTF-8, as JSON is: other bytes are an `ERROR:`
+`.dist-info` files. It must be a regular file of at most 50 MiB and 20
+million JSON values: a directory, FIFO or device is `[input-not-found]` and a
+larger file `[over-cap]`. It must be UTF-8, as JSON is: other bytes are an `ERROR:`
 (`FILE=<file>: SBOM is UTF-16, not UTF-8 as JSON requires; save it as UTF-8 and
 embed it again [file-unreadable/not-utf8]`; the encoding is named, as UTF-16 or
 UTF-32, only when the first bytes prove it), and a UTF-8 byte order mark is dropped with a `WARNING:`
@@ -247,8 +247,8 @@ member name, or no `RECORD`: one written by the embed would list the SBOM alone
 and no other file of the wheel
 ([`wheel-unusable`](message-codes-wheels.md#wheel-unusable)). They also refuse one
 whose `RECORD` is over 67108864 bytes (`over-cap`) or is not CSV that Python reads (`wheel-unreadable`).
-An SBOM over 256 MiB is not embedded (the build hook fails the build), and a wheel
-with one that the embed has to read is refused (`over-cap`).
+An SBOM over 256 MiB or 20 million JSON values is not embedded (the build hook fails
+the build), and a wheel with one that the embed has to read is refused (`over-cap`).
 
 An archive (a wheel or an sdist) far beyond any real one is refused too, before
 its files are read (a tar sdist is unpacked up to the limit to be measured,
@@ -330,8 +330,8 @@ loom verify-wheel dist/*.whl --fail-on-mismatch
   UTF-32, Latin-1), in the words `embed-wheel --sbom` uses
   ([`file-unreadable/not-utf8`](message-codes-files.md#file-unreadablenot-utf8)).
   An XML or tag-value entry is not held to JSON's rule.
-- An SBOM over 256 MiB is not read, here and in `validate-wheel`: an `ERROR:` and
-  `STATUS=failed` (exit 1, [`over-cap`](message-codes-files.md#over-cap)).
+- An SBOM over 256 MiB or 20 million JSON values is not read, here and in
+  `validate-wheel`: an `ERROR:` and `STATUS=failed` (exit 1, [`over-cap`](message-codes-files.md#over-cap)).
 - A non-conventional extension is a `WARNING:` only (exit 0,
   [`wheel-sbom-wrong-format`](message-codes-wheel-sboms.md#wheel-sbom-wrong-format)).
 - Several `sboms/` entries need `--sbom-filename` to pick one, else an `ERROR:`
