@@ -150,7 +150,8 @@ licence entries, by the file name its own metadata gives: PEP 427 for a
 wheel (`METADATA` and `WHEEL`), PEP 625 for an sdist
 (`{name}-{version}.tar.gz`, or with the suffix the file has, such as `.zip`; from
 `PKG-INFO`, else its `pyproject.toml`), never by the rest of the file name it was
-given, so an archive renamed before its suffix gives the same SBOM; one `INFO:` line (`wheel-name-conflict`,
+given, so an archive renamed before its suffix gives the same SBOM; one
+`INFO:` line (`wheel-name-conflict`,
 `wheel-name-conflict/sdist`) says so when the two differ. Where a wheel's
 file name names no `.dist-info` directory of the wheel, one `WARNING:` line
 (`dist-info-conflict`) says so instead. Metadata that
