@@ -42,9 +42,14 @@ from pitloom.core.scalar_text import (
 )
 
 #: A token of RFC 8785 text: a string, an empty object or array, a number or a
-#: literal, a mark. No two parts of the string take the same character, so a
-#: long one is read once.
-_TOKEN = re.compile(r'"[^"\\]*(?:\\.[^"\\]*)*"|\{\}|\[\]|[^"{}\[\],:]+|[{}\[\],:]')
+#: literal, a mark. A string with escapes is several: up to the first one, then
+#: some escapes at a time, as the search holds memory for each until it ends. A
+#: backslash stands only in a string, and its part is tried before the last two.
+#: No two parts of a pattern take the same character, so a long string is read
+#: once.
+_TOKEN = re.compile(
+    r'"[^"\\]*"?|(?:\\.[^"\\]*){1,64}"?|\{\}|\[\]|[^"{}\[\],:]+|[{}\[\],:]'
+)
 
 
 def _json_safe_scalar(value: Any) -> object:
