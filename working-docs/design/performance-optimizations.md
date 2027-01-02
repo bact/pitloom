@@ -80,7 +80,7 @@ follow a rename; rewritten at once, each later step reads what it read before.
 
 ## Eager PyPI prefetch ignores locally-filled fields
 
-**Done** in #0000 (identified in the review of #212, 2026-09-13). PyPI is not asked
+**Done** in #1125 (identified in the review of #212, 2026-09-13). PyPI is not asked
 about a package whose lock gives the hash and whose installed copy, of the same
 version, states an author and a licence (`_dep_local_fields.py`). It is a look
 ahead at what is stated: a package left with a gap after all is looked up when it is
