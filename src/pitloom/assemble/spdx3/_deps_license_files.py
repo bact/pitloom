@@ -3,8 +3,8 @@
 # SPDX-FileType: SOURCE
 # SPDX-License-Identifier: Apache-2.0
 
-"""An installed dependency's licence files, read when its Core Metadata
-names no licence, or, with ``read-dependency-license-files``, always.
+"""An installed dependency's licence files, read beside what its Core Metadata
+states, or, without ``read-dependency-license-files``, when that names no licence.
 
 The files are those its ``License-File`` headers list, by exact path (PEP
 639: under ``.dist-info/licenses/``, else at the ``.dist-info`` root, where

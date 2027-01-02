@@ -276,10 +276,9 @@ entries are in
   `license` text beside an MIT file differs in an sdist or a wheel (low).** None concluded there; a project directory
   concludes `MIT`. *Found 2027-01-01, review.*
 - [ ] **A file of just the texts that the metadata states can be a near miss (S).**
-  simplejson 4.3.0 (`MIT OR AFL-2.1`): both texts are whole, but the file is called
-  closest to AFL-2.0 (repaired in LicenseID, not yet released). cchardet 2.5.0 (MPL-1.1, GPL, LGPL): a row of list numbers that the
-  MPL text lacks (`3 2 3 3 3 4 and`) counts as words. None concluded, in a wheel or with
-  `--read-dependency-license-files`. Repair before that option is on by default.
+  cchardet 2.5.0 (MPL-1.1, GPL, LGPL): a row of list numbers that the MPL text lacks
+  (`3 2 3 3 3 4 and`) counts as words. None concluded, in a wheel or as a dependency.
+  simplejson 4.3.0 (`MIT OR AFL-2.1`) was another until LicenseID 0.11.4. `0.26.2`
   *Found 2027-01-01.*
 - [ ] **The Commons Clause in the `license` text alone has no line (low).** With no file and
   no classifier the text is declared as a custom licence and none is concluded, on every

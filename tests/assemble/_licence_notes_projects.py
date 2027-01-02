@@ -274,12 +274,13 @@ CASES: Final[dict[str, Case]] = {
         _licence_files,
     ),
     "dependency-licence-files": (
-        "read when its metadata gives no SPDX licence or expression, or one of "
-        "several classifiers names only a [family]"
+        "read beside what its metadata states; with "
+        "[`read-dependency-license-files`]"
+        "(licence-decision-rules.md#what-pitloom-concludes-for-a-dependency) off, "
+        "only when that is no SPDX licence or expression, or one of several "
+        "classifiers names only a [family]"
         "(metadata-provenance-licences.md#families-of-licences) (`BSD License`) "
-        "or is `Other/Proprietary License`, and "
-        "always with [`read-dependency-license-files`]"
-        "(licence-decision-rules.md#what-pitloom-concludes-for-a-dependency); "
+        "or is `Other/Proprietary License`; "
         "without the header, files named as those of a project; a `NOTICE` and "
         "the licences of bundled code are left out",
         _dependency_files,

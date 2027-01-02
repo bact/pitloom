@@ -73,6 +73,13 @@ and this project adheres to
   time ([#1137], [#1142])
 - The process that lists a project's files is ended when it holds more than 2 GiB of
   memory: the file list is not read, and a `WARNING:` says so ([#1143])
+- An installed dependency's licence files are read and compared by default; one that
+  differs leaves none concluded. It takes longer (18 s of CPU for 509 packages);
+  `--no-read-dependency-license-files` turns it off ([#1145])
+- One line counts the dependencies with a declared licence and none concluded, and
+  those in conflict; `-v` names each ([#1145])
+- LicenseID 0.11.4 is required (`licenseid>=0.11.4,<0.12`); a database built by 0.11.3
+  stays good, one built before it must be built again ([#1145])
 
 ### Fixed
 
@@ -1344,6 +1351,7 @@ and this project adheres to
 [#1138]: https://github.com/bact/pitloom/pull/1138
 [#1142]: https://github.com/bact/pitloom/pull/1142
 [#1143]: https://github.com/bact/pitloom/pull/1143
+[#1145]: https://github.com/bact/pitloom/pull/1145
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

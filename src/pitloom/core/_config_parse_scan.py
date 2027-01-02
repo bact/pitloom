@@ -25,7 +25,11 @@ from pitloom.core._config_types import (
     VALID_CONTENT_TYPE_DETECTORS,
 )
 from pitloom.core.content_type_config import ConfigOrigin, ContentTypeOverride
-from pitloom.core.licence_settings import DEFAULT_LICENSE_VARIANT, LICENSE_VARIANTS
+from pitloom.core.licence_settings import (
+    DEFAULT_LICENSE_VARIANT,
+    DEFAULT_READ_DEPENDENCY_FILES,
+    LICENSE_VARIANTS,
+)
 from pitloom.core.model_extract_limit import (
     DEFAULT_MAX_DATASET_HASH_BYTES,
     DEFAULT_MAX_DOWNLOAD_BYTES,
@@ -107,7 +111,8 @@ def _read_license_variant(pitloom_data: dict[str, Any]) -> str:
 
 def _read_dependency_license_files(pitloom_data: dict[str, Any]) -> bool:
     """Read ``[tool.pitloom] read-dependency-license-files``."""
-    return _read_bool_setting(pitloom_data, "read-dependency-license-files", False)
+    key = "read-dependency-license-files"
+    return _read_bool_setting(pitloom_data, key, DEFAULT_READ_DEPENDENCY_FILES)
 
 
 def _read_scan_model_usage(pitloom_data: dict[str, Any]) -> bool | None:

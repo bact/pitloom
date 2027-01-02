@@ -65,6 +65,8 @@ from pitloom.assemble.spdx3.provenance import (
     emit_provenance,
 )
 from pitloom.core.claim import SourceOutcome
+from pitloom.core.installed_folders import listed_once
+from pitloom.core.invocation import run_within
 from pitloom.core.licence_settings import DEFAULT_LICENCE_SETTINGS, LicenceSettings
 from pitloom.core.lock_origin import LOCKED_DEPENDENCIES
 from pitloom.core.locked_hash import LockedHash
@@ -294,6 +296,7 @@ def _say_direct_reference(name: str, silent: bool, said: set[str]) -> None:
         say_direct_reference(log, name, said=said)
 
 
+@run_within(listed_once)
 # pylint: disable-next=too-many-arguments,too-many-locals,too-many-positional-arguments
 def add_dependencies(
     dependencies: list[str],

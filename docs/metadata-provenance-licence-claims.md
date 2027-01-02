@@ -23,7 +23,7 @@ declared, then one for the licence concluded.
     "agrees": [
       {"asserter": "originator", "basis": "declared", "kind": "package-file",
        "method": "matched", "source": "LICENSE",
-       "technique": "license-text", "tool": "licenseid 0.11.3"}
+       "technique": "license-text", "tool": "licenseid 0.11.4"}
     ],
     "asserter": "originator", "basis": "declared", "kind": "manifest",
     "location": "project.license", "source": "pyproject.toml", "value": "MIT"
@@ -113,8 +113,8 @@ Source: LICENSE-FONTS | Kind: pointer | Outcome: refused | Reason: lfs-pointer |
   has. One that is `refused` or `failed` has one for both, and so has a stated
   value passed over. A file in `LICENSES/` that was not needed, as one at the
   top is the licence, is not matched and has none.
-- The licence files of a dependency that states its licence are read only with
-  [`--read-dependency-license-files`](cli-flags.md); without it, only
+- The licence files of a dependency that states its licence are not read with
+  [`--no-read-dependency-license-files`](cli-flags.md); then only
   one that could not be read for its copyright notices has a record.
 
 ## The licence claims of a model, a dataset or a file

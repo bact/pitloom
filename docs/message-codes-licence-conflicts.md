@@ -22,7 +22,7 @@ values pages.
 | --- | --- | --- | --- |
 | [`license-conflict`](#license-conflict) | WARNING | An SPDX license expression (PEP 639: project.license, or License-Expression in core metadata) stands beside License :: trove classifiers, which PEP 639 forbids and pyproject-metadata refuses. A project moving to PEP 639 often declares both. The line that names the classifiers: they name licences that the expression does not. The other line: they name the same licence, the same without an exception (GPL-2.0-or-later WITH Classpath-exception-2.0), or one that Pitloom cannot compare (LicenseRef-Acme beside the BSD one). PACKAGE= for a dependency, which has no line for the same licence. | 0.25.0 |
 | [`license-conflict/fragment`](#license-conflictfragment) | WARNING | In a merge, one document concludes a licence for a model, by Pitloom's own rules, and another, such as the fragment of loom enrich, declares a licence for it that differs, or one whose text or element is in no document merged. Or another is Pitloom's SBOM of the model with its licence files, which declares the licence and concludes none, for a text that it could not read as a licence. A document whose author concludes a licence has a line of its own (generated-value-conflict). | 0.26.1 |
-| [`license-conflict/license-file`](#license-conflictlicense-file) | WARNING | The metadata of a project, or of a dependency (the PACKAGE= line), states one licence and a file of the package (LICENSE, COPYING, CITATION.cff, codemeta.json) another, neither a more precise form of the other: Proprietary beside the MIT text; for a project also Apache-2.0 beside it. The line names the first such file. When the metadata differs from none, it names the first two files that differ from each other (LICENSE-GPL, LICENSE-MIT); not the COPYING.LESSER (LGPL) and COPYING (GPL) of one package, as the LGPL adds to the GPL, nor files that all state licences a license-ambiguous line named. Or a model file states one licence and a licence file of the model's own directory another, or the model card beside it, read with --enrich or loom enrich: FILE= is that file or card. The files of a dependency are read only when its metadata names no SPDX licence, or a list of which one name is only a family's. | 0.26.0 |
+| [`license-conflict/license-file`](#license-conflictlicense-file) | WARNING | The metadata of a project, or of a dependency (the PACKAGE= line), states one licence and a file of the package (LICENSE, COPYING, CITATION.cff, codemeta.json) another, neither a more precise form of the other: Proprietary or Apache-2.0 beside the MIT text. The line names the first such file. When the metadata differs from none, it names the first two files that differ from each other (LICENSE-GPL, LICENSE-MIT); not the COPYING.LESSER (LGPL) and COPYING (GPL) of one package, as the LGPL adds to the GPL, nor files that all state licences a license-ambiguous line named. Or a model file states one licence and a licence file of the model's own directory another, or the model card beside it, read with --enrich or loom enrich: FILE= is that file or card. With --no-read-dependency-license-files the files of a dependency are read only when its metadata names no SPDX licence, or a list of which one name is only a family's. | 0.26.0 |
 
 ### `license-conflict`
 
@@ -88,16 +88,16 @@ values pages.
 - **Means**: The metadata of a project, or of a dependency (the PACKAGE= line),
   states one licence and a file of the package (LICENSE, COPYING, CITATION.cff,
   codemeta.json) another, neither a more precise form of the other: Proprietary
-  beside the MIT text; for a project also Apache-2.0 beside it. The line names
-  the first such file. When the metadata differs from none, it names the first
-  two files that differ from each other (LICENSE-GPL, LICENSE-MIT); not the
-  COPYING.LESSER (LGPL) and COPYING (GPL) of one package, as the LGPL adds to
-  the GPL, nor files that all state licences a license-ambiguous line named. Or
-  a model file states one licence and a licence file of the model's own
-  directory another, or the model card beside it, read with --enrich or loom
-  enrich: FILE= is that file or card. The files of a dependency are read only
-  when its metadata names no SPDX licence, or a list of which one name is only a
-  family's.
+  or Apache-2.0 beside the MIT text. The line names the first such file. When
+  the metadata differs from none, it names the first two files that differ from
+  each other (LICENSE-GPL, LICENSE-MIT); not the COPYING.LESSER (LGPL) and
+  COPYING (GPL) of one package, as the LGPL adds to the GPL, nor files that all
+  state licences a license-ambiguous line named. Or a model file states one
+  licence and a licence file of the model's own directory another, or the model
+  card beside it, read with --enrich or loom enrich: FILE= is that file or card.
+  With --no-read-dependency-license-files the files of a dependency are read
+  only when its metadata names no SPDX licence, or a list of which one name is
+  only a family's.
 - **SBOM effect**: weaker: what the SBOM says is less sure.
 - **Pitloom did**: Declared each licence and recorded a conflict in the
   provenance (loom enrich: in the fragment); concluded none, unless a library
@@ -121,4 +121,34 @@ values pages.
   WARNING: PACKAGE=<package>: <field>: '<path>' states <file-license>, the metadata states <license>; each is declared [license-conflict/license-file]
   WARNING: FILE=<file>: <field>: the file states <file-license>, '<other-path>' states <license>; each is declared [license-conflict/license-file]
   WARNING: PACKAGE=<package>: <field>: '<path>' states <file-license>, '<other-path>' states <license>; each is declared [license-conflict/license-file]
+  ```
+
+## Summaries
+
+A summary is an `INFO:` line that reports what a run did under its own rule (a
+count, the key it wrote), with no condition to name: it carries no code, and
+there is usually nothing to do.
+
+- With -v: a dependency that the count after these lines counts. Where a line
+  says why, it stands before these; a value that names no SPDX licence (BSD),
+  with no licence file, has none.
+
+  ```text
+  INFO: PACKAGE=<package>: licence left open
+  ```
+
+- How many dependencies have a licence that the SBOM declares and none that it
+  concludes, whatever the reason, and for how many of them that is because two
+  of their sources differ (in conflict). Said once a run, after the
+  dependencies; not of a dependency for which no licence is stated, or only
+  Proprietary with no licence file.
+
+  ```text
+  INFO: licence left open for <number-of-dependencies>
+  ```
+
+- The same on the command line: with -v a line names each of them.
+
+  ```text
+  INFO: licence left open for <number-of-dependencies>; -v names each
   ```

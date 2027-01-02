@@ -224,9 +224,9 @@ These leave the conclusion as it is:
 - a licence that a library caller concludes (`license_concluded=`): it stands, for
   the warning tells what Pitloom itself concludes.
 
-For a dependency the rule holds where its licence files are read: when its headers
-name no SPDX licence, or with
-[`--read-dependency-license-files`](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency).
+For a dependency the rule holds where its licence files are read: always, unless
+[`--no-read-dependency-license-files`](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency)
+is given and its headers name an SPDX licence.
 A licence its PyPI record states is then declared and not concluded. Its lines are
 as for any other file of a dependency. Of an installed package whose metadata names an
 SPDX licence, in `loom env` too, the files are not read without that option, so changed
@@ -370,8 +370,7 @@ BSD-3-Clause text:
 - the declared licence is what the project states: `Apache-2.0 AND
   BSD-3-Clause` stays that expression, and is concluded, as the file names both;
 - as an installed dependency, python-dateutil 4.0.0 states
-  `License-Expression: BSD-3-Clause`, so its licence files are not read by
-  default.
+  `License-Expression: BSD-3-Clause`, which is concluded: its file holds that text.
   A release that states only the `BSD License` and `Apache Software
   License` classifiers declares each of the two, and its files are read: a
   file of several texts adds nothing, and none is concluded. Its line is the
@@ -383,8 +382,8 @@ bundled libraries (BSD-3-Clause-Open-MPI, GPL-3.0):
 - as a project's licence file it gives no licence, stated or not,
   `license-ambiguous/several-texts` naming the three. A stated `BSD-3-Clause` is
   concluded, as the file holds its text; a licence that it does not hold is not;
-- as an installed dependency, numpy states its `License-Expression`, so
-  its licence files are not read by default.
+- as an installed dependency, numpy states a `License-Expression` with licences
+  that the file does not hold (`0BSD`, `CC0-1.0`, `MIT`), so none is concluded.
 
 The text of a licence stated is compared with the licence's own words without the
 other texts of the file, up to four copies of each. Beside more copies, or beside

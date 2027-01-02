@@ -146,7 +146,7 @@ reference](api.md) lists them all):
   `--license-variant`, `"only"` (the default), `"or-later"` or `"none"`. It
   applies to a model's licence too, from a local file or the Hugging Face Hub.
 - `read_dependency_license_files=` (the same functions, but not
-  `generate_model_sbom()`): `--read-dependency-license-files`. For both, see
+  `generate_model_sbom()`): `--read-dependency-license-files`, `True` by default. For both, see
   [Licence decision rules](licence-decision-rules.md).
 - `trust_model_files=True` (`generate()`, `generate_wheel_sbom()`,
   `generate_git_sbom()`, `generate_git_project_sbom()`,
