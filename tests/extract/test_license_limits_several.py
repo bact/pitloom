@@ -22,7 +22,7 @@ import pytest
 
 from pitloom.extract import _license_texts_held as held
 from pitloom.extract._license_further_terms import has_terms_outside
-from pitloom.extract._license_limits import restricts
+from pitloom.extract._license_limits import LIBRARY_WORDS, restricts
 from pitloom.logging_config import detail_lines
 from tests._installed_dependency import install, library_graph, package_id
 from tests._root_licence import APACHE_TEXT, MIT_TEXT, ROUTES, Sources, said
@@ -122,6 +122,17 @@ def test_the_words_of_another_copy(more: str, is_limited: bool) -> None:
 def test_how_many_words_are_the_same(text: str, is_limited: bool) -> None:
     assert restricts(text)
     assert restricts(text, ["a b c d, not for e f g h i"]) is is_limited
+
+
+@pytest.mark.parametrize("words", LIBRARY_WORDS, ids=range(len(LIBRARY_WORDS)))
+def test_the_words_of_a_bundled_library(words: str) -> None:
+    """Harmless whole, as the library's file has them; not with a word changed."""
+    text = f"{_MIT}\n\n{_APACHE}\n\nBar: {words}.\n"
+    assert not has_terms_outside(text, _BOTH)
+    assert has_terms_outside(f"{text}{_LIMIT}\n", _BOTH)
+    first, *rest, last = words.split()
+    for changed in (["acme", *rest, last], [first, *rest, "acme"]):
+        assert restricts(" ".join(changed))
 
 
 def test_a_file_over_the_cap_leaves_it_open(

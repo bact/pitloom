@@ -332,6 +332,9 @@ entries are in
   finance application` in the head of a GPL notice, `free for commercial and
   non-commercial use` after an MIT line, CC0's waiver sentence alone, a `COPYRIGHT` that
   ends `See AUTHORS.` beside the MIT text. *Found 2027-01-02, review.*
+- [ ] **The terms of a bundled part in a file of its own are not asked (S).** NVIDIA's
+  in `licenses/cuda-LICENSE.txt` beside `Apache-2.0` stated (warp-lang): concluded, as
+  such a file is not taken as the package's. For 0.26.3. *Found 2027-01-02.*
 - [ ] **Words that do not limit the licence, outside its text, leave none concluded
   (low).** GNU text and `A commercial license is also available` (yake, tetgen); a
   second, slightly different BSD text (cxxheaderparser); Microsoft's terms for the

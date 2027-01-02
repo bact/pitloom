@@ -20,7 +20,7 @@ from pitloom.extract._license_commons_clause import names_commons_clause
 from pitloom.extract._license_html_text import plain_text
 from pitloom.extract._license_notice import without_copyright_lines
 
-__all__ = ["is_unread_script", "restricts"]
+__all__ = ["LIBRARY_WORDS", "is_unread_script", "restricts"]
 
 _FOR: Final = r"(?:use|purposes?|applications?|projects?)"
 _KIND: Final = r"(?:academic|educational|evaluation|internal|personal|private|research)"
@@ -46,6 +46,27 @@ _RESTRICTING: Final = re.compile(
     r"|resell|resale|rental|proprietary|confidential"
     r"|commercial licen[cs]e"
     r")\b"
+)
+#: Words of the licence files of libraries that many packages bundle, which restrict
+#: nothing there, each whole as the library's own file has it.
+LIBRARY_WORDS: Final = (
+    # FreeType, LICENSE.TXT
+    "the freetype 2 font engine is copyrighted work and cannot be used legally without"
+    " a software license in order to make this project usable to a vast majority of"
+    " developers",
+    "this license is suited to products which don t use the gnu general public license",
+    "the md5 checksum support only used for debugging in development builds is in the"
+    " public domain",
+    # the Independent JPEG Group, README.ijg
+    "you may not pretend that you wrote this software if you use it in a program you"
+    " must acknowledge somewhere in your documentation that you ve used the ijg code",
+    "permission for use of this software is granted only if the user accepts full"
+    " responsibility for any undesirable consequences",
+    "permission is not granted for the use of any ijg author s name or company name in"
+    " advertising or publicity relating to this software",
+    # XZ Utils, COPYING
+    "acknowledging this somewhere in your software is polite especially if it is"
+    " proprietary non free software",
 )
 #: What restricts nothing: the notice of the Apache License on the licence itself, the
 #: LLVM exception to it, the end of the GPL on programs of others, what keeps the
@@ -80,6 +101,7 @@ _HARMLESS: Final = re.compile(
     r"|\bit allows reuse within proprietary software provided all copies\b"
     r"|\bpermissions commercial use modifications distribution private use\b"
     r"|\bin jurisdictions that may not recognize the public domain\b"
+    rf"|\b(?:{'|'.join(LIBRARY_WORDS)})\b"
 )
 #: How many words on each side of a phrase tell it from a like one.
 _AROUND: Final = 4
