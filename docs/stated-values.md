@@ -187,15 +187,13 @@ gives way. Two cases say one `INFO:`:
   compared, so a file replaces `UNKNOWN` only when no source states a
   licence.
 
-By default, a dependency's installed licence files are read only when its
-stated licence is absent, a placeholder, free text that LicenseID does not
+With [`read-dependency-license-files`](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency)
+on, the default, a stated SPDX id of a dependency is compared with its installed
+licence files. Off, those are read only when its stated licence is absent, a placeholder, free text that LicenseID does not
 read as an SPDX id or expression, or several classifiers of which one names
 no SPDX licence (`BSD License`). Where LicenseID identifies a licence there,
 an absent or placeholder licence gives way to it, and free text that names a
-different licence is a conflict. A stated SPDX id is compared with the files
-only with
-[`read-dependency-license-files`](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency)
-on.
+different licence is a conflict.
 
 ### A pin for another environment
 
@@ -264,9 +262,8 @@ warnings for the project's other fields are printed too.
 | lock file entries, another version installed, no pin | none | a conflict annotation and one `WARNING:` (`dependency-pin-conflict/not-locked`) |
 
 A `NONE` against a real licence is a conflict where licences are compared.
-By default a dependency's stated `NONE` is final: its licence files are not
-read for a second opinion. With `read-dependency-license-files` on they are
-read, and a licence they state conflicts with it.
+A dependency's licence files are read beside its stated `NONE` too, and a licence they
+state conflicts with it. With `read-dependency-license-files` off the `NONE` is final.
 
 For example, `setup.py` states `license='NONE'` and `setup.cfg` states
 `license = MIT` (standard error only):

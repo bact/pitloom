@@ -32,7 +32,7 @@ _TYPED = (
     "[tool:pitloom]\n"
     "extract-file-header = false\nuse-lockfile = no\nupdate-id-registry = 0\n"
     "offline = yes\ndescribe-relationship = false\nenrich = false\n"
-    "no-creation-tool = true\nread-dependency-license-files = yes\n"
+    "no-creation-tool = true\nread-dependency-license-files = no\n"
     "license-variant = or-later\n"
     "[tool:pitloom:provenance]\nmax-source-metadata-bytes = {bytes}\n"
     "[tool:pitloom:content-type]\nenabled = false\n"
@@ -40,7 +40,7 @@ _TYPED = (
 _EXPECTED = {
     "extract_file_header": False,
     "use_lockfile": False,
-    "read_dependency_license_files": True,
+    "read_dependency_license_files": False,
     "license_variant": "or-later",
     "update_id_registry": False,
     "offline": True,

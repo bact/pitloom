@@ -12,7 +12,7 @@ Face Hub model, of its repository.
 - Several stated, by a list that does not say how they combine or by a card
   that differs from the model file: each is declared and none concluded. So is
   the licence of a file that agrees with none of them, said in one
-  ``WARNING:``.
+  ``WARNING:``; a file that agrees with some of them only is said so too.
 - A file in words of its own beside any other licence, which it neither names nor
   points to: that licence is declared and none concluded, for the words may be the
   model's licence (:func:`_beside_own_words`).
@@ -265,7 +265,8 @@ def _by_the_rules(
 
 def _beside_several(model: AiModelMetadata, files: LicenceFilesRead) -> RootLicences:
     """The licences of a *model* that states several, or one that is none of its
-    *files*', and those of its *files* that agree with none of them."""
+    *files*', and those of its *files* that agree with none of them. Files that state
+    some of them only differ from the others (``MIT`` beside ``[mit, isc]``)."""
     own = own_licences(model)
     reads = _reads_of(model, files)
     texts = [one.value for one in own.declared]
@@ -279,13 +280,16 @@ def _beside_several(model: AiModelMetadata, files: LicenceFilesRead) -> RootLice
     mine = [stated_read(text, claim) for text, claim in claims]
     held = outcome_of(texts, None, mine)
     say_files(reads, held)
-    if apart:
+    is_part = own.record is None and differing_licences(
+        [read.licence.value for read in stated], texts
+    )
+    if apart or (stated and is_part):
         found = list(apart.values())
         name = model.resolve_name()[0]
-        say_differing_file([*mine, *found], (), name, (), lambda _: True)
+        say_differing_file([*mine, *(found or stated)], (), name, (), lambda _: True)
         own = own._replace(
             declared=(*own.declared, *(read.licence for read in found)),
-            record=model_licence_record(model, claims, found),
+            record=model_licence_record(model, claims, found, () if found else stated),
         )
     return own._replace(outcomes=licence_outcomes((), reads, held, files.tried))
 

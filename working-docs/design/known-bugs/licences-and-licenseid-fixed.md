@@ -39,3 +39,8 @@ in [roadmap-completed-bugs.md](../../implementation/roadmap-completed-bugs.md).
   Fixed by #1053: each has 30 s and all together 120 s; one `WARNING:` names those
   not asked for, each has a source outcome, and none is concluded.
   *Found 2026-12-31, review.*
+- [x] **A card of several licences beside a file of one left no record (low).**
+  `license: [mit, isc]` with an MIT `LICENSE`, in a folder with `--enrich` or on the
+  Hub: both are declared and none concluded, now with one `WARNING:` and the
+  `conflict/1` record, as a merge of the two writes.
+  *Found 2027-01-02, with the merge's record; fixed by #1151.*

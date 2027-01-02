@@ -33,7 +33,7 @@ To match `LICENSE` files, build the LicenseID database before the action
 (the action installs only Pitloom; no network needed):
 
 ```yaml
-- run: pip install 'licenseid>=0.11.3,<0.12' && licenseid update --source packaged
+- run: pip install 'licenseid>=0.11.4,<0.12' && licenseid update --source packaged
 ```
 
 Without it a declared licence name or id is still read, but a `LICENSE`
@@ -138,7 +138,7 @@ or set their [`[tool.pitloom]` keys](configuration.md#toolpitloom):
 ```yaml
 - uses: bact/pitloom@v0.26.1
   with:
-    args: "--license-variant or-later --read-dependency-license-files"
+    args: "--license-variant or-later --no-read-dependency-license-files"
 ```
 
 A URL field of the SBOM that holds a credential is a `WARNING:` annotation

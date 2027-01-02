@@ -39,9 +39,10 @@ def add_licence_arguments(parser: argparse.ArgumentParser) -> None:
         default=None,
         help=(
             "Read an installed dependency's own licence files also when its "
-            "metadata states an SPDX licence, and compare them. Defers to "
-            "[tool.pitloom] read-dependency-license-files (off by default: "
-            "they are read only when the metadata names no SPDX licence) "
-            "when omitted."
+            "metadata states an SPDX licence, and compare them: about 0.05 s "
+            "of CPU time for each. With --no-read-dependency-license-files "
+            "they are read only when the metadata names no SPDX licence. "
+            "Defers to [tool.pitloom] read-dependency-license-files (on by "
+            "default) when omitted."
         ),
     )

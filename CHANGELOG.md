@@ -73,6 +73,19 @@ and this project adheres to
   time ([#1137], [#1142])
 - The process that lists a project's files is ended when it holds more than 2 GiB of
   memory: the file list is not read, and a `WARNING:` says so ([#1143])
+- An installed dependency's licence files are read and compared by default; one that
+  differs leaves none concluded. It takes longer (18 s of CPU for 509 packages);
+  `--no-read-dependency-license-files` turns it off ([#1145])
+- One line counts the dependencies with a declared licence and none concluded, and
+  those in conflict; `-v` names each ([#1145])
+- LicenseID 0.11.4 is required (`licenseid>=0.11.4,<0.12`); a database built by 0.11.3
+  stays good, one built before it must be built again ([#1145])
+- A licence's whole text with a limit before or after it (`Not for commercial use.`), in
+  a licence file or the metadata, is read as no listed licence ([#1146])
+- Such a limit beside the texts of several licences in one file leaves none concluded
+  ([#1147])
+- The SBOM records a dependency's licence file in words of its own where the metadata
+  alone leaves the licence open, and the licence named beside such words ([#1148])
 
 ### Fixed
 
@@ -124,6 +137,8 @@ and this project adheres to
   versions do; the file list of such a package can change ([#1132])
 - A URL with a credential in the copyright notices of a file or a package is told of,
   or refused with `--refuse-url-credentials`, as in any other field ([#1138])
+- A model card that lists two licences beside a licence file of one has the conflict
+  record and its `WARNING:` ([#1151])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1344,6 +1359,11 @@ and this project adheres to
 [#1138]: https://github.com/bact/pitloom/pull/1138
 [#1142]: https://github.com/bact/pitloom/pull/1142
 [#1143]: https://github.com/bact/pitloom/pull/1143
+[#1145]: https://github.com/bact/pitloom/pull/1145
+[#1146]: https://github.com/bact/pitloom/pull/1146
+[#1147]: https://github.com/bact/pitloom/pull/1147
+[#1148]: https://github.com/bact/pitloom/pull/1148
+[#1151]: https://github.com/bact/pitloom/pull/1151
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

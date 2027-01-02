@@ -159,14 +159,15 @@ def model_licence_record(
     model: AiModelMetadata,
     claims: Sequence[tuple[str, cm.Claim]],
     files: Sequence[RootRead] = (),
+    agreeing_files: Sequence[RootRead] = (),
 ) -> cm.ConflictRecord | None:
     """The conflict record of the licence of *model*, whose own source states
     each licence of *claims*, with its claim, and whose card states another
     (:attr:`~pitloom.core.ai_metadata.AiModelMetadata.beside_licences`), or
-    whose licence *files* do: every one that is declared is ``coexisting``.
-    ``None`` when none differs."""
+    whose licence *files* do, or whose *agreeing_files* state some of its licences
+    only: every one that is declared is ``coexisting``. ``None`` when none differs."""
     beside = model.beside_licences
-    if beside is None and not files:
+    if beside is None and not files and not agreeing_files:
         return None
     declared = [*claims, *(beside.differing_claims if beside else ())]
     reads = [*(stated_read(text, claim) for text, claim in declared), *files]
@@ -180,7 +181,7 @@ def model_licence_record(
         Statements(
             declared=reads,
             read=reads,
-            metadata=[Group(agreeing, False)],
+            metadata=[Group([*agreeing, *agreeing_files], False)],
             disagree=True,
         )
     )

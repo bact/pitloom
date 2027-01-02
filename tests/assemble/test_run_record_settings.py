@@ -416,7 +416,7 @@ _ONE_SETTING_IDLE: dict[str, dict[str, Any]] = {
     "file_header_read": {"extract_file_header": False},
     "content_type_detector": {"content_type_detector": "extension"},
     "license_variant": {"license_variant": "none"},
-    "dependency_license_file_read": {"read_dependency_license_files": True},
+    "dependency_license_file_read": {"read_dependency_license_files": False},
     "local_enrichment": {"enrich": True},
     "model_usage_scan": {"scan_model_usage": True},
     "download_size": {"config": {"max_download_bytes": 7}},

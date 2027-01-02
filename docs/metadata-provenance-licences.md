@@ -170,6 +170,8 @@ claim, and one `conflict/1` record of `license` lists them all as `coexisting`,
 with the `grade` of each pair that Pitloom can compare and `no_conclusion:
 differs`: none is concluded. One `WARNING:` names the card and the file
 ([`license-conflict/license-file`](message-codes-licence-conflicts.md#license-conflictlicense-file)).
+So it is for a card that lists two licences (`[mit, isc]`) beside a model file or a
+licence file that states one of them.
 
 The two do not differ when they are spellings of one licence (`CreativeML Open
 RAIL-M` and `creativeml-openrail-m`), when the file states the card's
@@ -234,7 +236,7 @@ came from:
 | A whole Git LFS pointer (a licence file not pulled, read as its text) | nothing, as for an absent value: a pointer is no licence text |
 | Absent or blank | nothing: no licence relationship at all |
 
-Every expression is read by LicenseID (`licenseid>=0.11.3,<0.12`), the one
+Every expression is read by LicenseID (`licenseid>=0.11.4,<0.12`), the one
 reader of a declared value. A deprecated id ending `+` becomes its
 `-or-later` successor (`GPL-2.0+` is `GPL-2.0-or-later`). A bare deprecated `GPL-2.0` stays as
 written, because whether `-only` or `-or-later` was meant is unknown; so does
@@ -335,7 +337,7 @@ The claim of a licence records what changed:
 | `resolution` | An object, its key the place of a licence in the value as written, from `"1"`: each licence read as another spelling or name, or with words left out, what it was read as and the steps (`Apache2 -> Apache-2.0 (separator, version_spelling)`). |
 | `expansion` | The same object for a qualifier written out: `GPL-2.0+ -> GPL-2.0-or-later (plus_to_or_later)`, `MIT or later -> MIT+ (stated_qualifier)`. |
 | `superseded` | A deprecated id kept as written, with the successors it could mean (`GPL-2.0 (GPL-2.0-only or GPL-2.0-or-later)`). |
-| `tool` | What read or matched it (`licenseid 0.11.3`; Pitloom for a placeholder). The name alone when its version could not be read, with a `WARNING:` ([`tool-version-unreadable`](message-codes-claims.md#tool-version-unreadable)). |
+| `tool` | What read or matched it (`licenseid 0.11.4`; Pitloom for a placeholder). The name alone when its version could not be read, with a `WARNING:` ([`tool-version-unreadable`](message-codes-claims.md#tool-version-unreadable)). |
 
 A licence with no such step has no key in the object and no number in the
 comment. The key gives the place, not the order: the JSON sorts its keys as
