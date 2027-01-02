@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-26
-Last-Modified: 2027-01-01
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -166,6 +166,8 @@ Released 2027-01-01. Kept as the record; what a user sees of it: `CHANGELOG.md`.
 - [ ] On Python 3.10 a package can lose its list of installed files with no
   line:
   [extraction-and-fragments.md](known-bugs/extraction-and-fragments.md).
+- [ ] This repository follows REUSE (owner, 2027-01-02), last, as it touches many
+  files: [reuse.md](reuse.md).
 
 ## 0.26.3: reorganisation, and the foundation for more metadata
 
@@ -174,7 +176,6 @@ Reorganisation:
 - [ ] Functions and files over the complexity and size targets:
   [complexity-and-file-size-roadmap.md](complexity-and-file-size-roadmap.md).
 - [ ] The mutation-test backfill, before code moves.
-- [ ] This repository follows REUSE: [reuse.md](reuse.md).
 
 Foundation. To design first: one way for a tool or library to add what it finds
 about a file or model (a claim naming the tool and its version, what it could

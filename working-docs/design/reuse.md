@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-25
-Last-Modified: 2026-12-25
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -11,13 +11,14 @@ SPDX-License-Identifier: CC0-1.0
 See also: [licence-lists.md](licence-lists.md) (row 23, what is read today) and
 [license-rules.md](license-rules.md).
 
-**Status:** both parts agreed for after 0.26.0 (owner, 2026-12-25); nothing is
-built. The specification is [REUSE 3.3](https://reuse.software/spec-3.3/).
+**Status:** nothing is built. Part 1 is for 0.26.2, as its last change (owner,
+2027-01-02); part 2 comes later. The specification is [REUSE 3.3](https://reuse.software/spec-3.3/).
 
 ## 1. This repository follows REUSE
 
 Measured with `reuse lint` 6.3.0 on `main` c0fd20ca6: 4,083 of 4,457 files state
-a licence and 4,104 a copyright holder.
+a licence and 4,104 a copyright holder. On 2027-01-02 a text search finds no licence
+tag in 406 of 4,954 files, nearly all of them fixtures and JSON; not run with `reuse`.
 
 - **`LICENSES/`** is not there. It holds the text of each licence in use:
   Apache-2.0, CC0-1.0, CC-BY-4.0 (`CODE_OF_CONDUCT.md`), and those of the copied
