@@ -192,6 +192,9 @@ catalogue work in
   2026-12-30): run SBOM-MinBench and its header probe again with 0.26.2, and use
   the numbers here and in the MSR idea. Steps:
   [model-metadata-mining-paper.md](model-metadata-mining-paper.md#data-after-0260).
+  Cases to add to SBOM-MinBench, and a finding for the paper: the terms added to the
+  licences of AI models. See
+  [ai-model-licence-clauses.md](../implementation/sbom-generator-field-notes/ai-model-licence-clauses.md).
 - [ ] **Message review**: built and run for 0.26.0; run it again before each release.
   See [message-review.md](message-review.md).
 - [ ] **One review of every message at each place that emits it** (owner,

@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-02
-Last-Modified: 2027-01-01
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -235,6 +235,9 @@ the labels.
 - [licence-text-altered-and-near-miss.md](licence-text-altered-and-near-miss.md):
   MIT "for a small fee" read as MIT; a word check on 2,854 and 3,484 real files;
   excuses that open holes (#982).
+- [ai-model-licence-clauses.md](ai-model-licence-clauses.md): terms added to the
+  licences of AI models, by kind, in 316 files; what a matcher says of them; "open
+  source" or not; cases for SBOM-MinBench.
 - [licence-matcher-limits-and-cost.md](licence-matcher-limits-and-cost.md): what a
   matcher's score cannot say; a better answer that switches a rule off; the cost
   of matching (#858 to #996).
