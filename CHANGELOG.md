@@ -57,8 +57,7 @@ and this project adheres to
   may be further terms, is its own licence, and none is concluded ([#1127])
 - The values `PSFL` and `GPL, v. 3 or later` are read ([#1127])
 - An installed dependency's licence files are read and compared by default; one that
-  differs, or holds several, leaves none concluded (`--no-read-dependency-license-files`:
-  as before) ([#000])
+  differs leaves none concluded (`--no-read-dependency-license-files`: as before) ([#000])
 - One line counts the dependencies with a declared licence and none concluded, and
   those in conflict; `-v` names each ([#000])
 - LicenseID 0.11.4 is required (`licenseid>=0.11.4,<0.12`); a database built by 0.11.3

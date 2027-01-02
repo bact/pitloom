@@ -37,9 +37,9 @@ OPEN_LICENCES_HINTED: Final = Summary(
 #: With ``-v``, one line for each dependency counted, before the count.
 OPEN_LICENCE_OF: Final = Summary(
     template="PACKAGE=%(package)s: licence left open",
-    meaning="With -v: a dependency that the count after these lines counts. Why is in "
-    "the lines before that name it, its files or what it states, and in the "
-    "provenance of its licence.",
+    meaning="With -v: a dependency that the count after these lines counts. Where a "
+    "line says why, it stands before these; a value that names no SPDX licence (BSD, "
+    "Proprietary), with no licence file, has none.",
     topic=_TOPIC,
 )
 OPEN_LICENCES: Final = Twins(
