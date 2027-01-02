@@ -37,6 +37,7 @@ from pitloom.id_registry._ambiguous import (
     harvest_sha256,
     pointer_twins,
     say_ambiguous_keys,
+    shown_name,
     unique_file_keys,
 )
 from pitloom.id_registry._harvest._index import SpdxIdIndex
@@ -170,10 +171,10 @@ def _log_r_kept(written: WrittenKey, held: tuple[str, str], *, imported: bool) -
         )
     else:
         log.debug(
-            "ID registry: %s %r not harvested: its id is held under %r",
+            "ID registry: %s %s not harvested: its id is held under %s",
             written.key[0],
-            written.key[1],
-            held[1],
+            shown_name(*written.key),
+            shown_name(*held),
         )
 
 
@@ -331,7 +332,11 @@ def _harvest_elements(
                 say_content_gate(key, spdx_id, current, older=True)
             else:
                 log.debug(
-                    TWIN_DEBUG, key[0], key[1], loggable(spdx_id), loggable(current)
+                    TWIN_DEBUG,
+                    key[0],
+                    shown_name(*key),
+                    loggable(spdx_id),
+                    loggable(current),
                 )
             continue
         _import_sbom_element(

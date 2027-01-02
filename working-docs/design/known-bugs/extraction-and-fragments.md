@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2027-01-01
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -185,11 +185,11 @@ the one list.
   Exceeds the limit (4300 digits)` traceback before the hook runs. Not
   Pitloom's to catch; noted so the difference between the surfaces is known.
   *Found 2026-10-27, combined review of #352 to #357.*
-- [ ] **`group_dependencies` is quadratic (low).** It scans all groups for
-  each requirement string, O(n^2) on a huge lock file. The code was moved
-  in the recent merges, not written there; watch it.
-  *Found 2026-11-02, cold review of the merges since 0.22.0 (read from the
-  code, not measured).*
+- [ ] **Many ranges and many pins of one package are compared pair by pair
+  (low).** `_pin_met` (`_dep_installed_version.py`) tries each pin for each range
+  that the installed version is outside of: 1,000 of each take 2 s, 2,000 take 7 s.
+  No real list has so many strings of one package. *Found 2027-01-02, measuring
+  `group_dependencies`.*
 - [ ] **On Python 3.10, a flat `setup.py` or Flit module of over 2 MB may be
   refused (S).** Its size alone cannot tell a flat text from one that would
   overflow the stack. Long words do not count, so an embedded base64 file is
@@ -238,10 +238,6 @@ the one list.
 - [ ] **A digest gained late unifies in some orders only (S, on `main`).**
   `s#P` (SHA-1), `b#P` (SHA-256), then `s#P` (both): `s#P` gains the digest
   `b#P` has, and both stay. *Found 2026-12-24, review of #876.*
-- [ ] **A merge is quadratic in the elements that take a later id (S-M, on
-  `main`).** 1,000 files of 3 inputs take 13 s (124 s before the index fix):
-  [performance-optimizations.md](../performance-optimizations.md).
-  *Found 2026-12-24, review of #876.*
 - [ ] **The merged model SBOM may be rooted at a base-model stub (S, on
   `main`).** `_add_model_sbom` (`assemble/spdx3/fragments.py`) roots the
   second `software_Sbom` at the `ai_AIPackage` with the smallest spdxId,
@@ -343,6 +339,10 @@ the one list.
 Those of a release that is out are in
 [roadmap-completed-bugs.md](../../implementation/roadmap-completed-bugs.md).
 
+- [x] **A merge is quadratic in the elements that take a later id (S-M,
+  0.26.2).** Fixed by #1105: only what names the element is rewritten
+  ([performance-optimizations.md](../performance-optimizations.md)).
+  *Found 2026-12-24, review of #876.*
 - [x] **Usage scan: a long template used many times is slow (S, 0.26.2).** Fixed
   by #1106: each template is read once, 2,500 uses (`A % 1`) of one of 4,000
   characters take 0.1 s, before up to 5 s. Each use still costs time in the

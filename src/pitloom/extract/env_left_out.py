@@ -76,6 +76,7 @@ from pitloom.messages.dependencies import (
 )
 from pitloom.messages.metadata import (
     METADATA_ABSENT,
+    METADATA_HEADERS_OVER_CAP,
     METADATA_NO_NAME,
     METADATA_OVER_CAP,
     METADATA_REFUSED,
@@ -165,16 +166,20 @@ def _in_use(name: str) -> Path | None:
 def unread_metadata(name: str) -> tuple[Path, str] | None:
     """The metadata file of the package *name*, where
     :func:`~pitloom.core.installed_packages.installed_distribution` looks, when
-    it cannot be opened or is empty, and why
+    it cannot be opened, is empty or has headers over the cap, and why
     (:data:`~pitloom.messages.metadata.METADATA_REFUSED`,
     :data:`~pitloom.messages.metadata.METADATA_ABSENT`, or for an empty one
-    :data:`~pitloom.messages.metadata.METADATA_NO_NAME`); ``None`` otherwise."""
+    :data:`~pitloom.messages.metadata.METADATA_NO_NAME`, or
+    :data:`~pitloom.messages.metadata.METADATA_HEADERS_OVER_CAP`); ``None``
+    otherwise."""
     path = _in_use(name)
     if path is None:
         return None
     block, problem = header_block(path)
     if problem is None and not block:
         return path, METADATA_NO_NAME
+    if problem is not None and problem.cap:
+        return path, METADATA_HEADERS_OVER_CAP
     if problem is not None and problem.why in (METADATA_REFUSED, METADATA_ABSENT):
         return path, problem.why
     return None

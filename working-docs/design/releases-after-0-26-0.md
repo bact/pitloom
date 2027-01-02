@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-26
-Last-Modified: 2027-01-01
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -117,21 +117,22 @@ Released 2027-01-01. Kept as the record; what a user sees of it: `CHANGELOG.md`.
 - [ ] What is slower than 0.25.2 (import, merge, `loom env`), the waits for
   AUTHORS files and Hub datasets, and the slowest tests:
   [speed-0-26-2.md](speed-0-26-2.md).
-- [ ] A merge is quadratic in the elements that take a later id, and the PyPI
-  prefetch asks for what is already filled locally:
+- [ ] The PyPI prefetch asks for what is already filled locally (a merge is no
+  longer quadratic in the elements that take a later id, #1105):
   [performance-optimizations.md](performance-optimizations.md).
 - [ ] ONNX loads the whole protobuf into memory; fixed by an own reader (owner,
   2026-12-29; [model-readers-plan.md](model-readers-plan.md), step 1):
   [ai-models-readers-and-metadata.md](known-bugs/ai-models-readers-and-metadata.md).
-- [ ] `group_dependencies` is quadratic:
-  [extraction-and-fragments.md](known-bugs/extraction-and-fragments.md).
-- [ ] The last SBOM parsed stays in memory:
+- [x] `group_dependencies` is quadratic. *Done 2027-01-02 (#1110):* see
+  [extraction-and-fragments-fixed.md](known-bugs/extraction-and-fragments-fixed.md).
+- [x] The last SBOM parsed stays in memory. *Done 2027-01-02 (#1111):* see
   [surfaces-hook-and-wheel.md](known-bugs/surfaces-hook-and-wheel.md).
 - [x] Identical licence files are each matched again: 32 copies of a 260 KB
   file take about 44 s. Match each text once by its digest.
   *Done 2026-12-28 (#974), in 0.26.0.*
-- [ ] `installed_files` parses a `RECORD` that holds a quote twice and asks the
-  disk for each row: at most 1.4 s for 100,000 rows.
+- [x] `installed_files` parses a `RECORD` that holds a quote twice (fixed in
+  0.26.0) and asks the disk for each row: now only for those that may be under
+  the `.dist-info` (#1107).
 - [x] The conflict record of a model file's licence and its card's grades every
   pair of licences: a card that lists 240 takes 1 to 4 s, one that lists 800
   about 45 s. Without a licence in the model file, 800 take 1 s.
@@ -166,6 +167,8 @@ Released 2027-01-01. Kept as the record; what a user sees of it: `CHANGELOG.md`.
 - [ ] On Python 3.10 a package can lose its list of installed files with no
   line:
   [extraction-and-fragments.md](known-bugs/extraction-and-fragments.md).
+- [ ] This repository follows REUSE (owner, 2027-01-02), last, as it touches many
+  files: [reuse.md](reuse.md).
 
 ## 0.26.3: reorganisation, and the foundation for more metadata
 
@@ -174,7 +177,6 @@ Reorganisation:
 - [ ] Functions and files over the complexity and size targets:
   [complexity-and-file-size-roadmap.md](complexity-and-file-size-roadmap.md).
 - [ ] The mutation-test backfill, before code moves.
-- [ ] This repository follows REUSE: [reuse.md](reuse.md).
 
 Foundation. To design first: one way for a tool or library to add what it finds
 about a file or model (a claim naming the tool and its version, what it could

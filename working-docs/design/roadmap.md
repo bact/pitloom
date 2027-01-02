@@ -1,6 +1,6 @@
 ---
 Created: 2026-04-14
-Last-Modified: 2027-01-01
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -42,7 +42,7 @@ bugs it fixed. User-facing documentation is in `docs/`
 | - | - | - |
 | 0.26.2 | Performance and resources; licence values that are misread | Next |
 | 0.26.3 | Reorganisation; the foundation for more metadata; Core ML and OpenVINO | After it |
-| 1.0 | [G7 coverage and a compatibility policy](#10) | No date |
+| 1.0 | [G7 coverage, openness checks and a compatibility policy](#10) | No date |
 
 0.26.1 was released on 2027-01-01. The items of 0.26.1 to 0.26.3 (owner, 2026-12-29)
 are in
@@ -94,7 +94,7 @@ Planned after 0.25.2 and still open, whatever the release.
 - [ ] **One table for how a list of licences is read** (owner, 2026-12-24), the user's
   page generated from it: slices A and B are built. See
   [licence-lists.md](licence-lists.md).
-- [ ] **REUSE**: this repository follows it (0.26.3), then a design for reading it in a
+- [ ] **REUSE**: this repository follows it (0.26.2, last), then a design for reading it in a
   project. See [reuse.md](reuse.md).
 - [ ] **A local cache of licences by package and version** (the stated id and the licence
   files), so that network access for dependencies can be managed. See
@@ -257,6 +257,10 @@ Seen in Pitloom's own published wheel SBOM. The licence items are built (#569,
   2026-09-17):** deterministic field population belongs in core; fuzzy mapping
   (a free-text "producer" to a `Person`/`Organization`) stays with the
   `sbom-enrich` Skill.
+- [ ] **An SBOM that lets the Model Openness Framework be checked** (owner, 2027-01-02):
+  to be designed; it needs relationships from a model to other models, software,
+  documentation and datasets. See
+  [model-openness-framework.md](model-openness-framework.md).
 - [ ] **Versioning and compatibility policy** (decision, not code): does
   1.0 commit to SemVer stability, replacing "no backward compat needed
   yet"? Which surfaces (CLI flags and output, library API,
