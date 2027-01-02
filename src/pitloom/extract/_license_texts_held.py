@@ -235,7 +235,7 @@ def _outside(
     asked: _Asked, text: str, licences: Collection[str], *, is_first: bool
 ) -> _Parted | None:
     """*text* without the texts of *licences* and the others it holds whole; ``None``
-    when none has a place. A changed text stays, as its words may limit, but one of
+    when none has a place. A text with words added stays, as they may limit, but one of
     *licences* when *is_first*: LicenseID has read it as that licence."""
     others = [
         one
@@ -244,9 +244,11 @@ def _outside(
     ]
     found = [(one, asked.words(text, one)) for one in (*licences, *others)]
     whole = [check.place for _, check in found if check.place and not check.is_changed]
-    places = list(whole)
-    if is_first:
-        places += [c.place for one, c in found if c.place and one in licences]
+    places = [
+        check.place
+        for one, check in found
+        if check.place and (check.adds_none or (is_first and one in licences))
+    ]
     if not places:
         return None
     texts = tuple(text[start:end] for start, end in whole)

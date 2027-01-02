@@ -154,6 +154,12 @@ class WordCheck(NamedTuple):
         """Whether a difference counts."""
         return self.licence is not None or self.file is not None
 
+    @property
+    def adds_none(self) -> bool:
+        """Whether the text has no word that the licence has not: it is the licence's,
+        or the first difference, all there is of them, is of words left out."""
+        return self.file is None and self.size == len(_words(self.licence))
+
 
 def _words(side: str | None) -> list[str]:
     """The words of one *side* of a run, as LicenseID normalises them, without

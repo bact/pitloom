@@ -188,3 +188,15 @@ def test_a_long_file_is_read_in_a_bounded_time(unit: str) -> None:
 def test_a_name_in_another_script_after_a_label(line: str, is_limited: bool) -> None:
     """A copyright line of a list, as that of the parts pyarrow bundles."""
     assert restricts(f"{line}\nReleased by Ann.\n") == is_limited
+
+
+@pytest.mark.parametrize(
+    ("words", "is_limited"),
+    [("", False), ("in any medium, and may not sell it", True)],
+    ids=["left-out", "added"],
+)
+def test_a_text_that_only_lacks_words(words: str, is_limited: bool) -> None:
+    """Its own words of limit are the licence's; those that it adds are not."""
+    changed = _APACHE.replace("in any medium", words)
+    assert changed != _APACHE
+    assert has_terms_outside(f"{_MIT}\n\n{changed}", _BOTH) == is_limited
