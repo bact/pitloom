@@ -25,8 +25,12 @@ from urllib.parse import unquote
 
 from pitloom.core.unkept_params import shown_masked, undo_escapes
 from pitloom.core.untrusted_text import unescape_display_controls_any
-from pitloom.core.url_masking import TOKEN_RE, without_format
-from pitloom.core.url_masking._tokens import TOKEN_PREFIXES, token_prefix
+from pitloom.core.url_masking import (
+    TOKEN_PREFIXES,
+    TOKEN_RE,
+    token_prefix,
+    without_format,
+)
 
 __all__ = [
     "UNSHOWN",
@@ -93,7 +97,6 @@ _BREAKS: Final = str.maketrans("", "", "\t\r\n")
 #: The start of an access token, and where one follows a ``-`` or a character that
 #: is dropped.
 _PREFIXES: Final = f"(?:{'|'.join(map(re.escape, TOKEN_PREFIXES))})"
-_TOKEN_PREFIX_RE: Final = re.compile(_PREFIXES)
 _GLUED_RE: Final = re.compile(rf"(?<=[^ -,.-~])(?={_PREFIXES})")
 
 
@@ -125,8 +128,6 @@ def shows_token(shown: str, value: str) -> bool:
     """Whether *shown*, a masked text made of *value*, shows a start or an end of
     an access token of it, encoded or not: with a break or a format character
     before it dropped, it is none to the masker. The time is linear."""
-    if _TOKEN_PREFIX_RE.search(bare(value)) is None:
-        return False
     ends = {end for text in _decoded(value) for end in _token_ends(text)}
     left = bare(shown)
     return any(left[at : at + _TOKEN_END] in ends for at in range(len(left)))
