@@ -283,8 +283,10 @@ def _outcome(
         held = [one.value for one in _alone(metadata)]
     given = outcome_of(held, value_of(settled), (*heard.stated, *heard.others))
     given = given._replace(package=f"{metadata.name} {metadata.version}")
-    if settled is not None or convention is None:
+    if settled is not None:
         return given
+    if convention is None:
+        return with_blocking(given, heard.stated, None)
     return with_blocking(
         given,
         heard.stated,

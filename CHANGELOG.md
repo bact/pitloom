@@ -74,6 +74,8 @@ and this project adheres to
 - A licence's whole text with a limit before or after it (`Not for commercial use.`), in
   a licence file or the metadata, is read as no listed licence; one beside the texts of
   several licences in a file leaves none concluded ([#000])
+- The SBOM records a dependency's licence file in words of its own where the metadata
+  alone leaves the licence open, and the licence named beside such words ([#000])
 - One line counts the dependencies with a declared licence and none concluded, and
   those in conflict; `-v` names each ([#000])
 - LicenseID 0.11.4 is required (`licenseid>=0.11.4,<0.12`); a database built by 0.11.3

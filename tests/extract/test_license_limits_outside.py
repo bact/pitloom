@@ -125,10 +125,17 @@ def test_a_licence_text_in_the_metadata() -> None:
         " distribution of the software without specific, written prior permission.",
         "Permission to use, copy, modify, and distribute this software for"
         " non-commercial or commercial purposes and without fee is hereby granted",
+        # the Unlicense, and the dedication of docutils to the public domain
+        "sell, or distribute this software, in source form or as a compiled binary,"
+        " for any purpose, commercial or non-commercial, and by any means",
+        "may be used or otherwise exploited by anyone for any purpose, commercial or"
+        " non-commercial, and in any way",
+        "This tool is based on United States law and may not be applicable outside the"
+        " US.",
     ],
     ids=(
         "swig proj vnc reserved reuse summary domain ijg-text ijg-name liable"
-        " endorse publicity both-uses"
+        " endorse publicity both-uses unlicense anyone us-law"
     ).split(),
 )
 def test_words_that_restrict_nothing(words: str) -> None:
@@ -151,6 +158,8 @@ def test_words_that_restrict_nothing(words: str) -> None:
         "All rights not covered by this license are reserved.",
         "Making proprietary derivatives needs a fee.",
         "Modifications, private use",
+        "It is not for any purpose, commercial or non-commercial.",
+        "This licence may not be applicable to you.",
     ],
 )
 def test_like_words_that_do(words: str) -> None:
