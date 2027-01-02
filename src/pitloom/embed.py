@@ -27,7 +27,7 @@ from pitloom._embed_generate import (
 from pitloom._embed_given_sbom import warn_mismatch_flag
 from pitloom._embed_wheel import embed_sbom_in_wheel
 from pitloom._embed_wheel_checks import RECORD_SIGNATURES, refuse_unembeddable_wheel
-from pitloom._sbom_document import embedded_extension
+from pitloom._sbom_document import embedded_extension, one_sbom_check
 from pitloom._sbom_file_hashes import files_with_other_hashes
 from pitloom._sbom_format import (
     RECOMMENDED_EXTENSIONS,
@@ -51,6 +51,7 @@ from pitloom.core.config_cascade import ConfigOverrides
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.discovery_limit import Run, one_run, renew_run
 from pitloom.core.file_names import is_plain_file_name, sbom_base_name, sbom_file_name
+from pitloom.core.invocation import run_within
 from pitloom.core.option_names import option_name
 from pitloom.core.sbom_extension import SPDX3_JSONLD_EXTENSION
 from pitloom.core.wheel_dist_info import require_wheel_file
@@ -186,6 +187,7 @@ def _enforce_sbom_name_version(
 
 
 @checked_bools
+@run_within(one_sbom_check)
 # pylint: disable-next=too-many-arguments,too-many-locals
 def embed_wheel_sbom(
     wheel_path: Path | str,

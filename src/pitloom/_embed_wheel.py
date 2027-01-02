@@ -41,7 +41,7 @@ from pitloom._embed_wheel_record import (
     resolve_zip_timestamp,
     update_record_lines,
 )
-from pitloom._sbom_document import embedded_extension
+from pitloom._sbom_document import embedded_extension, one_sbom_check
 from pitloom._sbom_file_hashes import wheel_hash_before_embed
 from pitloom._sbom_io import coded_write
 from pitloom._wheel_sbom_location import (
@@ -62,6 +62,7 @@ from pitloom.core.file_names import (
     escape_file_name_part,
     holds_no_credential,
 )
+from pitloom.core.invocation import run_within
 from pitloom.core.sbom_extension import SPDX3_JSONLD_EXTENSION
 from pitloom.core.wheel_dist_info import (
     MAX_NAME_CHARS,
@@ -317,6 +318,7 @@ def _restore_mode(wheel_path: Path, mode: int, name: str) -> None:
 
 
 @checked_bools
+@run_within(one_sbom_check)
 def embed_sbom_in_wheel(
     wheel_path: Path | str,
     sbom_content: str | bytes,

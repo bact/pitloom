@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-30
-Last-Modified: 2026-12-31
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -15,7 +15,8 @@ library), [coreml-mlpackage-reader.md](coreml-mlpackage-reader.md) (its slices
 [evidence-levels.md](evidence-levels.md).
 
 **Ruled (owner, 2026-12-30): Core ML and OpenVINO are the next formats to
-support**, before SavedModel, Flax and others, in 0.26.3 (2026-12-31).
+support**, before SavedModel, Flax and others, in 0.27.0, together with the own
+readers for ONNX and fastText (2027-01-02).
 For Core ML, class labels, precision and training settings come first (owner,
 same day). Everything else below is a proposal.
 
@@ -128,6 +129,4 @@ bits". Decide it once, and put what SPDX 3.0.1 cannot say in
 
 ## Open for the owner
 
-1. Which release: 0.26.3 with the other reader work (proposed), or one of its
-   own after it?
-2. Tier: both stay in tier 2 until step 5 is done, then tier 1? (Proposed: yes.)
+1. Tier: both stay in tier 2 until step 5 is done, then tier 1? (Proposed: yes.)
