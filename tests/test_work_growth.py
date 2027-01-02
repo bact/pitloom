@@ -37,6 +37,7 @@ from pitloom.core.untrusted_text import DISPLAY_CONTROLS
 from pitloom.export.spdx3_json import Spdx3JsonExporter, sha256_hash
 from pitloom.extract import _license_classify, env
 from pitloom.extract import _license_resolve as resolve
+from pitloom.extract._model_licence_conflict import declared_licences_record
 from pitloom.id_registry import IdRegistry, _mints
 from pitloom.id_registry._counters import RESERVE_CEILING
 from pitloom.id_registry._types import RegistryEntry
@@ -255,3 +256,28 @@ def test_the_version_of_pipdeptree_is_asked_once_for_each_run(
         # Name, version and dependency of each package.
         named = f'\\"tool\\":\\"pipdeptree {run}.0\\"'
         assert sbom.count(named) == 3 * len(tree)
+
+
+def test_the_sources_of_one_licence_are_listed_in_one_pass(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Each source was hashed again for every later one."""
+
+    def hashes(number: int) -> int:
+        declared = [
+            (value, cm.parse_claim_string(text, field=cm.LICENSE_FIELD).claim)
+            for value, source in [("ISC", "c"), *(("MIT", n) for n in range(number))]
+            for text in [
+                f"Source: {source} | Kind: package-file | Asserter: originator"
+                f" | Basis: declared | Value: {value}"
+            ]
+        ]
+        with monkeypatch.context() as patch:
+            calls = _counted(patch, cm.Agreeing, "__hash__")
+            record = declared_licences_record(declared)
+        assert record is not None
+        agreed = [len(one.claim.agrees) for one in record.candidates]
+        assert sorted(agreed) == [0, number - 1]
+        return calls["__hash__"]
+
+    assert 0 < hashes(80) <= 3 * hashes(40)

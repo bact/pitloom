@@ -97,15 +97,6 @@ def _enriched(note: spdx3.Annotation) -> list[cm.ParsedClaim]:
     ]
 
 
-def _as_declared(claim: cm.Claim, text: str) -> cm.Claim:
-    """*claim* with the licence as the element has it, *text*, where its source
-    wrote it in another form."""
-    value = unescape_display_controls(str(claim.value))
-    if value == text or claim.change or value.casefold() != text.casefold():
-        return claim
-    return replace(claim, value=text, change=cm.ChangeSteps(kinds=(cm.CHANGE_FORM,)))
-
-
 def _claims_of(
     model: spdx3.ai_AIPackage, notes: Sequence[spdx3.Annotation]
 ) -> Iterator[cm.Claim]:
@@ -149,8 +140,8 @@ def _declared_of(
     for claim in _claims_of(model, notes):
         key = _key(str(claim.value))
         if key is not None and key in claims:
-            written = str(claim.value)
-            claim = _as_declared(claim, texts[key])
+            change = claim.change
+            written = (change and change.written) or str(claim.value)
             claims[key][cm.claim_string(claim)] = written, claim
     if not all(claims.values()):
         return []  # a record needs the source of each

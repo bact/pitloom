@@ -6,7 +6,8 @@
 """The conflict record of a model's licence that a merge leaves with none
 concluded.
 
-See also: tests/assemble/test_fragments_model_licences.py (the conclusion
+See also: tests/assemble/test_fragments_dropped_records_kept.py (what is read
+and what stays), tests/assemble/test_fragments_model_licences.py (the conclusion
 that goes) and tests/assemble/test_fragments_licence_records.py (a record a
 merge was given).
 """
@@ -24,6 +25,8 @@ import pytest
 from pitloom.assemble import enrich_model, generate_model_sbom
 from pitloom.core.provenance import ProvenanceConfig
 from tests._license_graph import fragment_graph, license_targets
+from tests._root_licence import MIT_TEXT
+from tests._wheel_models import safetensors_bytes
 
 from ._license_texts import ISC
 from .fragment_licences_shared import merge_files
@@ -80,6 +83,26 @@ def test_the_merge_records_what_one_run_records(tmp_path: Path, card: str) -> No
         merged = tmp_path / "again.json"
         merged.write_bytes((tmp_path / "merged.spdx3.json").read_bytes())
         assert _records(merge_files(tmp_path, [merged, fragment]), package) == expected
+
+
+def test_the_record_keeps_a_licence_as_written(tmp_path: Path) -> None:
+    """``Apache 2.0`` of the model file, which the record it replaces has."""
+    model = tmp_path / "m"
+    model.mkdir()
+    weights = model / "m.safetensors"
+    stated = {"modelspec.license": "Apache 2.0"}
+    weights.write_bytes(safetensors_bytes(metadata=stated))
+    (model / "LICENSE").write_bytes(MIT_TEXT)
+    (model / "README.md").write_text("---\nlicense: isc\n---\n", encoding="utf-8")
+    sbom, fragment = tmp_path / "base.json", tmp_path / "fragment.json"
+    generate_model_sbom(model, output_path=sbom)
+    enrich_model(weights, output_path=fragment)
+    graph = merge_files(tmp_path, [sbom, fragment])
+    (package,) = (e["spdxId"] for e in graph if e["type"] == "ai_AIPackage")
+    expected = _one_run(tmp_path, package)
+    (written,) = (c for c in expected[0]["candidate"] if "written" in c)
+    assert written["written"] == "Apache 2.0"
+    assert _records(graph, package) == expected
 
 
 def test_several_licences_of_a_card_are_recorded(tmp_path: Path) -> None:

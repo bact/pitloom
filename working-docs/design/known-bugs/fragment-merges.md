@@ -65,6 +65,15 @@ What `loom merge` and a build with fragments do with elements of one id.
   determine type for object". Name the shape, as `_shape_fault`
   (`assemble/spdx3/_fragments_read.py`) does one level up.
   *Found 2026-12-28, review.*
+- [ ] **The record of a model's declared licences can depend on how merges are
+  grouped (low).** With two SBOMs that disagree about one model (one concludes a
+  licence from its file, one does not) and a third card, merging the first two
+  and then the third can give no record, where the other groupings name two
+  licences. The declared licences are the same. *Found 2027-01-02, review of
+  #1126.*
+- [ ] **Two records for one model can stay where both name every licence
+  (low).** The merge removes those that name less than one that names all, not
+  one of two that do. *Found 2027-01-02, review of #1126.*
 - [ ] **A record that names every declared licence is not extended (low).** A
   later merge that adds another source for one of them (a second card that
   agrees) leaves the record as it is, so its `agrees` depends on how the merges
