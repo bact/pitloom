@@ -10,7 +10,9 @@ SPDX-License-Identifier: CC0-1.0
 
 See also: [roadmap.md](roadmap.md#10),
 [model-derivation-relationship-types.md](model-derivation-relationship-types.md)
-(model to model) and [g7-ai-sbom-coverage.md](g7-ai-sbom-coverage.md).
+(model to model), [g7-ai-sbom-coverage.md](g7-ai-sbom-coverage.md) and
+[ai-model-licence-clauses.md](../implementation/sbom-generator-field-notes/ai-model-licence-clauses.md)
+(terms that make a model's licence less open than its name says).
 
 **Status:** a goal for 1.0 (owner, 2027-01-02); to be designed, nothing is built. It
 depends on how the relationships between a model and another model, its software,
