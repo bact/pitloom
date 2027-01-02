@@ -103,6 +103,8 @@ and this project adheres to
 - The metadata of an installed package, also in a ZIP archive, and that of a project's
   own `.egg-info` or `.dist-info` is read up to the end of its headers, not its
   description; headers over the cap are said ([#1112], [#1116])
+- A masked value of a Package URL, or one that holds another URL, is masked to its
+  end in every message ([#1115])
 - A merge keeps the line of a source outcome whole when its note holds a semicolon
   ([#1124])
 - `--allow-build`: after `file list not read`, a line says so when the build lists the
@@ -116,8 +118,6 @@ and this project adheres to
   `.tar.gz` ([#1132])
 - Python 3.10: the `installed-files.txt` of an installed package is read, as later
   versions do; the file list of such a package can change ([#1132])
-- A masked value of a Package URL, or one that holds another URL, is masked to its
-  end in every message ([#1115])
 
 ## [0.26.1] - 2027-01-01
 
