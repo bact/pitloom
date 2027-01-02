@@ -28,6 +28,7 @@ from typing import Final, TypeAlias
 from pitloom.core.internal_error import reraise_internal
 
 __all__ = [
+    "MAX_TEMPLATE_CHARS",
     "Templates",
     "UsageModel",
     "after_first_separator",
@@ -51,6 +52,10 @@ _NUL: Final = "\x00"
 #: The templates of each kind kept read: as many of the longest kind
 #: (``_usage_paths._MAX_PATH_CHARS``) as a file under the scan's size cap holds.
 _KEPT_TEMPLATES: Final = 256
+#: The characters of the templates read of one file: as many as the largest file
+#: scanned has in all. One that joins texts to new templates, over and over, has
+#: more. A template read again, as others took its place, counts again.
+MAX_TEMPLATE_CHARS: Final = 1024 * 1024
 _FORMATTER: Final = string.Formatter()
 #: The name of a ``str.format`` field ends where its attribute or index starts.
 _FIELD_HEAD: Final = re.compile(r"[.\[]")
@@ -261,12 +266,27 @@ def _percent_tail(template: str) -> _Tail:
 
 
 class Templates:
-    """The templates of one file, each read once however often it is used."""
+    """The templates of one file, each read once however often it is used. None
+    is read from the one that passes :data:`MAX_TEMPLATE_CHARS` on."""
 
     def __init__(self) -> None:
+        self._chars = 0
         # Bounded: a file may make a template anew for each use.
-        self._format = functools.lru_cache(_KEPT_TEMPLATES)(_format_tail)
-        self._percent = functools.lru_cache(_KEPT_TEMPLATES)(_percent_tail)
+        self._format = functools.lru_cache(_KEPT_TEMPLATES)(self._read_format)
+        self._percent = functools.lru_cache(_KEPT_TEMPLATES)(self._read_percent)
+
+    @property
+    def over_cap(self) -> bool:
+        """Whether a template was left unread."""
+        return self._chars > MAX_TEMPLATE_CHARS
+
+    def _read_format(self, template: str) -> _Tail | None:
+        self._chars += len(template)
+        return None if self.over_cap else _format_tail(template)
+
+    def _read_percent(self, template: str) -> _Tail | None:
+        self._chars += len(template)
+        return None if self.over_cap else _percent_tail(template)
 
     def format(
         self,
@@ -289,6 +309,8 @@ class Templates:
         a value; ``%%`` is a percent sign; a ``*`` width takes an argument and
         leaves the later ones not known."""
         tail = self._percent(template)
+        if tail is None:
+            return None
         if isinstance(values, Mapping):
             return _filled(tail, (), values)
         return _filled(tail, values, {})

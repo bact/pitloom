@@ -130,7 +130,7 @@ class PathReader:
         # the node being read so far.
         self._heights: dict[ast.AST, int] = {}
         self._levels = 0
-        self._templates = Templates()
+        self.templates = Templates()
         # The names and expressions whose path is a bytes object: a path
         # where Python takes one, not where it would format or refuse it.
         self._bytes_consts: set[str] = set()
@@ -340,9 +340,9 @@ class PathReader:
                 elif isinstance(key.value, str):
                     named[key.value] = self._text(value)
                     told.add(key.value)
-            return self._templates.percent(template, named)
+            return self.templates.percent(template, named)
         elts = operand.elts if isinstance(operand, ast.Tuple) else [operand]
-        return self._templates.percent(template, self._values(elts))
+        return self.templates.percent(template, self._values(elts))
 
     def _binop(self, node: ast.BinOp) -> str | None:
         """``a + b``, ``a / b`` (``Path``) and ``a % b`` as a path."""
@@ -420,7 +420,7 @@ class PathReader:
                 for kw in call.keywords
                 if kw.arg is not None
             }
-            return self._templates.format(receiver, self._values(call.args), kwargs)
+            return self.templates.format(receiver, self._values(call.args), kwargs)
         if func.value in self._bytes or any(arg in self._bytes for arg in call.args):
             return None
         if func.attr in _SAME_PATH_METHODS:

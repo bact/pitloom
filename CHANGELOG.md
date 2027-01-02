@@ -40,7 +40,8 @@ and this project adheres to
 - An SBOM, a fragment or an ID registry of more than 20 million JSON values is not
   read, and no such SBOM is embedded (`[over-cap]`) ([#1096])
 - The model-usage scan reads a path template of a script once, not at each use: a
-  script that uses a long one 10,000 times takes 0.5 s, before 13 s ([#1106])
+  script that uses a long one 10,000 times takes 0.5 s, before 13 s. Over 1,048,576
+  characters of templates, the rest are not read (`[over-cap]`) ([#1106])
 
 ### Fixed
 
