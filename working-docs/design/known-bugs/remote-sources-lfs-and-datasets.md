@@ -172,6 +172,6 @@ in [roadmap-completed-bugs.md](../../implementation/roadmap-completed-bugs.md).
   of a wheel are read, and a pointer has its `WARNING:` (`license-lfs-pointer`).
   *Found 2026-11-03, review of the merges #426 to #429; seen fixed 2027-01-01.*
 - [x] **A Hub file that times out has no source outcome (low).** Its `WARNING:` was
-  said; the SBOM did not record why the file was not read. Fixed by #0000: one network
+  said; the SBOM did not record why the file was not read. Fixed by #1102: one network
   step past its time is `over-hub-timeout`, the whole file past its own
   `over-hub-fetch-limit`. *Found 2026-12-31, read of the Hub reads.*

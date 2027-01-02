@@ -56,7 +56,7 @@ and this project adheres to
 - `loom.run()`: threads that add datasets to one run no longer make it fail with
   `Duplicate spdxId` ([#1090])
 - A Hugging Face Hub file that does not arrive in time has a source outcome in the
-  SBOM, which names the limit ([#0000])
+  SBOM, which names the limit ([#1102])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1227,6 +1227,7 @@ and this project adheres to
 [#1083]: https://github.com/bact/pitloom/pull/1083
 [#1086]: https://github.com/bact/pitloom/pull/1086
 [#1087]: https://github.com/bact/pitloom/pull/1087
+[#1102]: https://github.com/bact/pitloom/pull/1102
 [#1090]: https://github.com/bact/pitloom/pull/1090
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
