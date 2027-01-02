@@ -41,7 +41,7 @@ _LINE_STOP = r"(?:/|(?![\t\n\r])\s)"
 _AT_RE = re.compile("@")
 _HEAD_RE = re.compile(PARAM_HEAD)
 #: What ends the value of a PURL qualifier that runs over white space.
-PURL_VALUE_END = re.compile("[&#]")
+_PURL_VALUE_END = re.compile("[&#]")
 #: The quotes a message puts around a path it names.
 _QUOTES = "'\""
 
@@ -249,7 +249,7 @@ class Scan:
         information that holds the ``&`` or ``#`` at *end*, and the value after
         it, included (:meth:`userinfo_over`)."""
         while (at := self.userinfo_over(start, end)) > end:
-            start, end = at, self.next(PURL_VALUE_END, at)
+            start, end = at, self.next(_PURL_VALUE_END, at)
         return end
 
     def url_end(self, scheme: int, after: int) -> tuple[int, bool]:

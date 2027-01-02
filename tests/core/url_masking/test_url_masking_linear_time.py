@@ -114,6 +114,7 @@ _ADVERSARIAL: dict[str, Callable[[int], str]] = {
     "urls-in-a-value": lambda n: "https://h/?sig=" + "https://u " * (n // 10) + "&@",
     "userinfo-in-values": lambda n: "https://h/?sig=x https://u:S&x@d/ " * (n // 34),
     "purl-amps": lambda n: "pkg:a/b?" + "u=https://u:a@S&x@h&" * (n // 20),
+    "purl-held": lambda n: "pkg:a/b?" + "https://u=&token=x a://u:S&" * (n // 27) + "@",
     "purl-runs-on": lambda n: (
         "pkg:a/b?token=x https://u:" + "S&x@h ab://u:" * (n // 13)
     ),

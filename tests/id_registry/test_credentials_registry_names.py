@@ -21,7 +21,7 @@ import pytest
 
 from pitloom.core.unshown import UNSHOWN, key_shown
 from pitloom.id_registry import PACKAGE_TYPE, IdRegistry
-from pitloom.id_registry._ambiguous import WrittenKey, say_ambiguous_keys
+from pitloom.id_registry._ambiguous import WrittenKey, say_ambiguous_keys, shown_id
 from pitloom.id_registry._harvest import (
     _harvest_elements,
     _import_sbom_element,
@@ -202,6 +202,19 @@ def test_a_debug_line_shows_a_name_by_the_same_rule(
     kept, same = caplog.messages
     assert f"{PACKAGE_TYPE} {UNSHOWN} not" in kept and kept.endswith(f"under {UNSHOWN}")
     assert f"{PACKAGE_TYPE} {UNSHOWN}: element id {twin.spdxId}" in same
+
+
+@pytest.mark.parametrize(
+    ("spdx_id", "shown"),
+    [
+        ("https://k.example/m#a", "https://k.example/m#a"),
+        ("https://k.example/m#a\x1b", "'https://k.example/m#a\\x1b'"),
+        (f"https://k.example/m#x-glpat-{_BODY[:9]}\x01{_BODY[9:]}", UNSHOWN),
+    ],
+    ids=["plain", "escape", "token"],
+)
+def test_an_id_of_a_debug_line_is_one_line(spdx_id: str, shown: str) -> None:
+    assert shown_id(spdx_id) == shown
 
 
 def test_a_debug_line_shows_an_id_by_the_same_rule(

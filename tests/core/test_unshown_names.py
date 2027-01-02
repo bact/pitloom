@@ -6,7 +6,8 @@
 """A name a line shows holds no credential but the masks in it, over names made
 at random of the parts of a URL and a Package URL.
 
-See also: tests/id_registry/test_credentials_registry_names.py.
+See also: tests/id_registry/test_credentials_registry_names.py,
+tests/core/url_masking/test_url_masking_value_ends.py.
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from urllib.parse import quote
 import pytest
 
 from pitloom.core.unshown import UNSHOWN, key_shown
-from pitloom.core.url_masking import holds_url_credentials
+from pitloom.core.url_masking import holds_url_credentials, masked_given_path
 
 #: The two parts of a made-up secret, none of which any other part holds.
 _SECRET, _REST = "Qz7mA", "deUp1"
@@ -41,6 +42,11 @@ _PURLS = (
 #: A mask: a user information, its marks percent-encoded or not, or a value
 #: with its ``=``.
 _MASK_RE = re.compile(r"\*{3}(?::|%3A)\*{3}(?:@|%40)|=?\*{3}")
+#: What may follow a Package URL: a value of a secret, ended or not.
+_VALUES = (
+    *(f"?token={_SECRET} ", f"?token={_SECRET}\n", f"?token={_SECRET} x&b="),
+    *(f"/https://u:{_SECRET}?token={_SECRET} x@", f"?sig={_SECRET} a://h#sig={_REST} "),
+)
 _GLUE = (" ", ", ", "\n", "#", "?next=", "&b=", "/", " and ")
 
 
@@ -84,6 +90,21 @@ def test_a_shown_name_holds_no_credential_but_its_masks(seed: int) -> None:
     assert sum(text == UNSHOWN for text in shown.values()) > 10
 
 
+@pytest.mark.parametrize("seed", range(4))
+def test_a_path_holds_no_secret_once_masked(seed: int) -> None:
+    """Nor does a second masking find one more, in names of Package URLs with
+    text after them."""
+    rng = random.Random(seed)
+    names = ["pkg:pypi/x@1.0" + rng.choice(_VALUES) + _name(rng) for _ in range(1_000)]
+    masked = {name: masked_given_path(name) for name in names}
+    assert not {
+        name: text
+        for name, text in masked.items()
+        if _SECRET in text or _REST in text or masked_given_path(text) != text
+    }
+    assert sum("***" in text for text in masked.values()) > 900
+
+
 @pytest.mark.parametrize(
     "name",
     [
@@ -105,8 +126,9 @@ def test_a_password_with_a_slash_beside_a_mask_is_not_shown(name: str) -> None:
         f"oci://h.example:5000/p/q@{_DIGEST}?token=***",
         "https://***:***@h.example:80/p@1.0",
         "file:///C:/p@1.0?token=***",
+        "see // note: x/p@1.0?token=***",
     ],
-    ids=["port", "colon-in-path", "digest", "mask-and-port", "drive"],
+    ids=["port", "colon-in-path", "digest", "mask-and-port", "drive", "two-words"],
 )
 def test_a_name_with_a_port_or_a_colon_in_its_path_is_shown(name: str) -> None:
     assert key_shown(name) == name

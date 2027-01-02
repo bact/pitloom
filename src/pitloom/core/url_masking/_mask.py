@@ -39,7 +39,7 @@ from pitloom.core.url_masking._params import (
     iter_params,
     mask_free_params,
 )
-from pitloom.core.url_masking._scan import PURL_VALUE_END, Scan, masked_once
+from pitloom.core.url_masking._scan import Scan, masked_once
 from pitloom.core.url_masking._spaces import (
     without_separator_spaces,
     without_url_spaces,
@@ -57,6 +57,8 @@ _PURL_WORD = re.compile(word_start("A-Za-z0-9+.-") + r"(?i:pkg):\S+")
 #: What ends a sentence, a quotation or an enclosing ``<>`` after a PURL in
 #: a text.
 _PURL_TAIL = ":.,;)]>'\""
+#: White space rare in a text (:func:`_mark_for`).
+_MARKS = tuple(map(chr, range(0x2000, 0x200B)))
 
 
 def _holds_hit(item: str) -> bool:
@@ -93,13 +95,20 @@ def _masked_purl_text(purl: str) -> str:
     if not qualifiers:
         return purl
     kept: list[str] = []
-    scan, start, done = Scan(purl, line=False), len(head) + 1, 0
+    scan, start = Scan(purl, line=False), len(head) + 1
+    done = held = 0  # where the last value, and a user information over it, ends
     for item in qualifiers:
         end = start + len(item)
         if start >= done:  # else in the value before, which ran on
             hit = _holds_hit(item)
-            kept.append(item.partition("=")[0] + "=***" if hit else item)
-            done = scan.value_end_over(start, end) if hit else end
+            name = item.partition("=")[0]
+            kept.append(f"{name}=***" if hit else item)
+            if hit:
+                value = start + len(name)
+                held = max(held, scan.userinfo_over(done, value))
+                # A value in the user information of a URL before it ends with its
+                # item: the masker of that URL hides the rest, up to its ``@``.
+                done = end if held > value else scan.value_end_over(start, end)
         start = end + 1
     return f"{head}?{'&'.join(kept)}"
 
@@ -114,23 +123,35 @@ def _ends_in_secret(word: str) -> bool:
     )
 
 
-def _masked_purls(text: str, *, line: bool) -> str:
-    """*text* with each PURL in it masked (:func:`_masked_purl`). But for a
-    *line*, a secret value that ends one runs over the white space after it, as
-    that of a URL does."""
-    parts: list[str] = []
-    done = 0
-    scan = Scan(text, line=False)
-    while (found := _PURL_WORD.search(text, done)) is not None:
-        word, end = found.group(), found.end()
-        masked = _masked_purl(found)
-        runs_on = not line and end < len(text) and masked != word
-        if runs_on and _ends_in_secret(word):
-            masked = _masked_purl_text(word)  # its last marks are of the value
-            end = scan.value_end_over(found.start(), scan.next(PURL_VALUE_END, end))
-        parts += (text[done : found.start()], masked)
-        done = end
-    return "".join(parts) + text[done:]
+def _mark_for(text: str) -> str:
+    """A white space that *text* does not hold: what :func:`_masked_purls` puts
+    where a value runs on, and every masker reads as the white space there. A
+    *text* that holds each of them, or a decode that shows one, gets more hidden
+    (:func:`_without_marked`), never less."""
+    return next((mark for mark in _MARKS if mark not in text), _MARKS[0])
+
+
+def _masked_purls(text: str, mark: str) -> str:
+    """*text* with each PURL in it masked (:func:`_masked_purl`), and the *mark*
+    after one that ends in a secret value with white space after it. An empty
+    *mark* (a line) sets none."""
+
+    def masked(found: re.Match[str]) -> str:
+        word, shown = found.group(), _masked_purl(found)
+        if not mark or shown == word or found.end() == len(text):
+            return shown
+        if not _ends_in_secret(word):
+            return shown
+        return _masked_purl_text(word) + mark  # its last marks are of the value
+
+    return _PURL_WORD.sub(masked, text)
+
+
+def _without_marked(text: str, mark: str) -> str:
+    """*text*, masked, without what runs from each *mark* to the next ``&`` or
+    ``#``: the rest of a PURL's secret value, which runs over white space as that
+    of a URL does. The last step, so each masker has read that rest."""
+    return re.sub(f"{mark}[^&#]*", "", text) if mark else text
 
 
 #: How many times :func:`masked_given_path` masks a text at most. A ``/`` or
@@ -250,12 +271,25 @@ def masked_given_path(
     too (:func:`~pitloom.core.url_masking.mask_free_params`: a request
     target ``GET /x?token=T``).
     """
-    masked = _masked_formats(text, line=line, free_params=free_params)
+    for _ in range(_MASK_PASSES):
+        given, mark = text, "" if line else _mark_for(text)
+        text = _masked_levels(given, mark, line=line, free_params=free_params)
+        text = _without_marked(text, mark)
+        # A value of a PURL may hold a URL now masked: it is read again.
+        if text == given or not _PURL_WORD.search(text):
+            break
+    return text
+
+
+def _masked_levels(text: str, mark: str, *, line: bool, free_params: bool) -> str:
+    """:func:`masked_given_path` of *text* at each decode depth, each *mark*
+    (:func:`_masked_purls`) in it."""
+    masked = _masked_formats(text, mark, line=line, free_params=free_params)
     for _ in range(PURL_DECODE_ROUNDS):
         if "%" not in masked:
             return masked
         shown = _first_masked_level(
-            qualifier_levels(masked)[0][1:], line=line, free_params=free_params
+            qualifier_levels(masked)[0][1:], mark, line=line, free_params=free_params
         )
         if shown is None:
             return _masked_deep_values(masked, _deeper_than_read)
@@ -300,18 +334,18 @@ def _masked_deep_values(text: str, hides: Callable[[str], bool]) -> str:
 
 
 def _first_masked_level(
-    levels: list[str], *, line: bool, free_params: bool
+    levels: list[str], mark: str, *, line: bool, free_params: bool
 ) -> str | None:
     """The first of *levels* (decode depths, shallowest first) that the
     masker changes, masked; ``None`` when it changes none."""
     for level in levels:
-        shown = _masked_formats(level, line=line, free_params=free_params)
+        shown = _masked_formats(level, mark, line=line, free_params=free_params)
         if shown != level:
             return shown
     return None
 
 
-def _masked_formats(text: str, *, line: bool, free_params: bool) -> str:
+def _masked_formats(text: str, mark: str, *, line: bool, free_params: bool) -> str:
     """:func:`masked_given_path` of *text* as written: a format character,
     then a tab, CR or LF in a URL
     (:func:`~pitloom.core.url_masking._spaces.without_url_spaces`), then
@@ -320,7 +354,7 @@ def _masked_formats(text: str, *, line: bool, free_params: bool) -> str:
     dropped when that shows a credential."""
     if line or free_params:
         text = without_value_spaces(text)
-    masked = _masked_unformatted(text, line=line, free_params=free_params)
+    masked = _masked_unformatted(text, mark, line=line, free_params=free_params)
     plain = without_format(masked)
     joined = without_separator_spaces(plain)
     readings = [without_url_spaces(masked)]
@@ -328,25 +362,25 @@ def _masked_formats(text: str, *, line: bool, free_params: bool) -> str:
         readings.insert(0, without_url_spaces(joined))
     for reading in readings:
         if reading != masked:
-            more = _masked(reading, line=line, free_params=free_params)
+            more = _masked(reading, mark, line=line, free_params=free_params)
             if more != reading:
                 return more
     return masked
 
 
-def _masked_unformatted(text: str, *, line: bool, free_params: bool) -> str:
+def _masked_unformatted(text: str, mark: str, *, line: bool, free_params: bool) -> str:
     """:func:`_masked_formats` for a format character alone."""
     plain = without_format(text)
     if plain != text:
-        masked = _masked(plain, line=line, free_params=free_params)
+        masked = _masked(plain, mark, line=line, free_params=free_params)
         if masked != plain:
             return masked
-    return _masked(text, line=line, free_params=free_params)
+    return _masked(text, mark, line=line, free_params=free_params)
 
 
-def _masked(text: str, *, line: bool, free_params: bool) -> str:
+def _masked(text: str, mark: str, *, line: bool, free_params: bool) -> str:
     """:func:`masked_given_path` of *text* as it is."""
-    text = mask_loose(_masked_purls(text, line=line))
+    text = mask_loose(_masked_purls(text, mark))
     text = mask_netlocs(mask_scp(mask_split_tokens(mask_tokens(text))))
     text = mask_secret_headers(mask_auth_schemes(text))
     masked = masked_once(text, line=line)

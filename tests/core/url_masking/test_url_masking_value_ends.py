@@ -13,11 +13,15 @@ test_url_masking_linear_time.py (the timing shapes).
 
 from __future__ import annotations
 
+from unittest.mock import patch
+
 import pytest
 
-from pitloom.core.url_masking import masked_given_path
+from pitloom.core.url_masking import _mask, masked_given_path
 
 _PURL = "pkg:pypi/x@1.0?"
+#: Each white space a masked text may be marked with.
+_MARKS = "".join(map(chr, range(0x2000, 0x200B)))
 _NESTED = f"{_PURL}download_url=https://h.example/a?secret=S3C"
 
 
@@ -30,8 +34,13 @@ _NESTED = f"{_PURL}download_url=https://h.example/a?secret=S3C"
         (f"{_NESTED}\nRET#sub", f"{_PURL}download_url=***#sub", "***\nRET#sub"),
         (f"{_PURL}token=S3C'\nRET", f"{_PURL}token=***", "***'\nRET"),
         (f"{_PURL}token=S3C%0AR\nET", f"{_PURL}token=***", "***\nET"),
+        (
+            f"{_PURL}download_url=https%3A%2F%2Fh%2Fa%3Ftoken%3DS3C\nRET",
+            f"{_PURL}download_url=***",
+            "***\nRET",
+        ),
     ],
-    ids=["line-end", "tab", "next-qualifier", "subpath", "mark", "encoded"],
+    ids=["line-end", "tab", "next-qualifier", "subpath", "mark", "encoded", "decoded"],
 )
 def test_a_purl_value_runs_over_white_space(
     text: str, masked: str, line_masked: str
@@ -48,8 +57,10 @@ def test_a_purl_value_runs_over_white_space(
         "pkg:pypi/x@1.0 is\nread",
         "pkg:pypi/x@1.0?a=1\nread",
         "pkg:pypi/x@1.0?token=***&a=1\nread",
+        "pkg:pypi/x@1.0?token=***\nread",
+        "a\u2000text of pkg:pypi/x@1.0",
     ],
-    ids=["no-value", "plain-value", "value-before"],
+    ids=["no-value", "plain-value", "value-before", "value-masked", "rare-space"],
 )
 def test_a_text_after_a_purl_with_no_open_secret_is_kept(text: str) -> None:
     assert masked_given_path(text) == text
@@ -58,6 +69,48 @@ def test_a_text_after_a_purl_with_no_open_secret_is_kept(text: str) -> None:
 def test_a_text_after_a_masked_purl_is_kept_when_its_end_is_no_secret() -> None:
     text = f"{_PURL}token=S3CRET&a=1\nread"
     assert masked_given_path(text) == f"{_PURL}token=***&a=1\nread"
+    assert masked_given_path(f"({_PURL}token=S3CRET).") == f"({_PURL}token=***)."
+
+
+@pytest.mark.parametrize(
+    ("text", "masked"),
+    [
+        (
+            f"{_PURL}token=S3C https://h/p?page=1&token=S3C",
+            f"{_PURL}token=***&token=***",
+        ),
+        (
+            f"{_PURL}token=S3C\nhttps://h/p#sig=S3C R",
+            f"{_PURL}token=***",
+        ),
+        ("pkg:generic/https://u:S3C?token=S c@h/p", "pkg:generic/https://***:***@***"),
+        (f"{_PURL}token=S\u2000S3C&b=\u2001", f"{_PURL}token=***&b=\u2001"),
+        (f"{_PURL}token=S \u2000%26token%3DS3C R", f"{_PURL}token=***"),
+        (f"{_PURL}token=S {_MARKS}S3C&b=1", f"{_PURL}token=***&b=1"),
+        (
+            f"{_PURL}https://S3C.=&token=S%0Afoo://S3C&b=@h/?token=&a=1",
+            f"{_PURL}https://***:***@h/?token=***&a=1",
+        ),
+    ],
+    ids=[
+        *("query", "fragment", "user-information", "space", "decoded", "each-space"),
+        "url-before",
+    ],
+)
+def test_a_text_after_a_purl_value_is_read_by_every_rule(
+    text: str, masked: str
+) -> None:
+    """What follows the value is masked as a text of its own first, and then is
+    the value's to the next ``&`` or ``#``."""
+    assert masked_given_path(text) == masked
+    assert masked_given_path(masked) == masked
+
+
+def test_a_text_is_read_a_bounded_number_of_times() -> None:
+    """The last reading is what is shown, settled or not."""
+    text = f"{_PURL}token=S3C https://h/p?page=1&token=S3C"
+    with patch.object(_mask, "_MASK_PASSES", 1):
+        assert masked_given_path(text) == f"{_PURL}token=***&token=***"
 
 
 @pytest.mark.parametrize("password", ["S3C&RET", "S3C&amp;RET", "#S3CRET", "a&b#c&d"])
@@ -86,6 +139,8 @@ def test_a_value_with_two_secrets_inside_its_url_is_masked_once() -> None:
     text = "'https://h.example/a?sig=https://u:S&token=T@db.example/' b"
     assert masked_given_path(text) == "'https://h.example/a?sig=***' b"
     assert masked_given_path(text, line=True) == "'https://h.example/a?sig=***' b"
+    text = "https://h.example/a?sig=https://u:S#sig=&b=3C@"
+    assert masked_given_path(text) == "https://h.example/a?sig=***"
 
 
 @pytest.mark.parametrize(
@@ -94,7 +149,8 @@ def test_a_value_with_two_secrets_inside_its_url_is_masked_once() -> None:
         ("download_url=https://u:a@S3C&RET@db.example/", "download_url=***"),
         ("vcs_url=git+ssh://u:S3C@h/xfoo://u:S3C&RET@h/a&b=1", "vcs_url=***&b=1"),
         ("token=S3C https://u:S3C&RET@db.example/&b=1", "token=***&b=1"),
-        ("token=S3C https://u:#S3CRET@db.example/b#sub", "token=***#sub"),
+        # A subpath after a secret value is hidden with it.
+        ("token=S3C https://u:#S3CRET@db.example/b#sub", "token=***"),
         ("token=S https://u:S&x@h/ https://u:S&x@h/&b=1", "token=***&b=1"),
     ],
     ids=["ampersand", "glued", "white-space", "hash", "twice"],
