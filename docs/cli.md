@@ -1,6 +1,6 @@
 ---
 Created: 2026-08-11
-Last-Modified: 2027-01-01
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -238,9 +238,9 @@ from setuptools:
   for a blank one, or a value not read (`url=1`), it is. Each has a `WARNING:`
   ([which call and key](metadata-provenance-project.md#setup-files)).
 - A `setup.cfg` `file:` directive, and `[tool.setuptools.dynamic]`
-  `version = {file = ...}`, read a file only inside the project directory
-  and up to 1 MiB; another file is skipped with a `WARNING:`. Requirements
-  files follow [Dependency sources](dependency-sources.md#extras-and-the-optional-edge).
+  `version = {file = ...}`, read a file only inside the project directory, up to
+  1 MiB ([16 MiB in all](configuration.md#large-project-files)); another is skipped
+  with a `WARNING:`. Requirements files: [Dependency sources](dependency-sources.md#extras-and-the-optional-edge).
 - A placeholder licence (`UNKNOWN`, `NOASSERTION`) in `setup()` gives way to
   the licence classifier kept, else to the `license` of `setup.cfg` it
   overrode, else to a licence file at the project root; setuptools keeps
