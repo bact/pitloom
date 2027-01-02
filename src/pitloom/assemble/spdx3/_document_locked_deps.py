@@ -29,9 +29,11 @@ from packaging.utils import canonicalize_name
 
 from pitloom.assemble.spdx3._dep_declared_pin import _extract_exact_pin
 from pitloom.assemble.spdx3._dep_groups import ProjectDependencies
+from pitloom.assemble.spdx3._dep_local_fields import seems_filled_locally
 from pitloom.assemble.spdx3._dep_name import dependency_name
 from pitloom.assemble.spdx3.deps_pypi import _prefetch_pypi_release_infos
 from pitloom.core.locked_conflict import SeveralVersions
+from pitloom.core.locked_hash import LockedHash
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract.lock.common import (
     distinct_versions,
@@ -236,14 +238,33 @@ def _extract_locked_version_map(
 
 def _prefetch_combined_release_info(
     groups: ProjectDependencies,
-) -> dict[tuple[str, str | None], dict[str, Any] | None]:
+    locked_versions: dict[str, str] | None = None,
+    locked_hashes: dict[str, LockedHash] | None = None,
+    *,
+    offline: bool = False,
+) -> dict[tuple[str, str | None], dict[str, Any] | None] | None:
     """Prefetch PyPI release info once for every dependency a document will
     emit -- direct and lock-resolved-transitive alike -- so the result can
     be shared across both :func:`add_dependencies` calls in :func:`build`
-    instead of each call paying for its own network round-trip.
+    instead of each call paying for its own network round-trip; ``None`` when
+    *offline*.
 
     Fetches the versions *groups* resolved
     (:func:`~pitloom.assemble.spdx3._dep_groups.project_dependencies`), so
     a version is resolved, and a conflict warned of, once; a direct
-    reference (``name @ URL``) is not fetched."""
-    return _prefetch_pypi_release_infos(groups.release_pairs())
+    reference (``name @ URL``) is not fetched, nor a package that *locked_hashes*,
+    the lock's (*locked_versions* its versions of the direct ones), and its
+    installed copy seem to fill
+    (:func:`~pitloom.assemble.spdx3._dep_local_fields.seems_filled_locally`)."""
+    if offline:
+        return None
+    hashes = locked_hashes or {}
+    return _prefetch_pypi_release_infos(
+        (group.name, group.version)
+        for listed, versions in (
+            (groups.direct, locked_versions or {}),
+            (groups.transitive, None),
+        )
+        for group in listed.groups
+        if group.on_pypi and not seems_filled_locally(group, hashes, versions)
+    )

@@ -117,7 +117,7 @@ Released 2027-01-01. Kept as the record; what a user sees of it: `CHANGELOG.md`.
 - [ ] What is slower than 0.25.2 (import, merge, `loom env`), the waits for
   AUTHORS files and Hub datasets, and the slowest tests:
   [speed-0-26-2.md](speed-0-26-2.md).
-- [ ] The PyPI prefetch asks for what is already filled locally (a merge is no
+- [x] #0000: the PyPI prefetch asked for what is already filled locally (a merge is no
   longer quadratic in the elements that take a later id, #1105):
   [performance-optimizations.md](performance-optimizations.md).
 - [ ] ONNX loads the whole protobuf into memory; fixed by an own reader (owner,
