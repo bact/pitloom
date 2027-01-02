@@ -81,7 +81,7 @@ and this project adheres to
   [#1084])
 - Lines about a credential in the SBOM, the ID registry or an address: one check for
   access tokens in place of three; the line of a parameter that may be a credential
-  and that of a conflict record ask it too ([#1085], [#1098])
+  and that of a conflict record ask it too ([#1085], [#1098], [#1115])
 - A merged `ai_informationAboutApplication` of `NaN` stays as it is, with no
   false warning about invisible characters ([#1087])
 - A masked text of several lines in a conflict record: a line no longer takes the
@@ -116,6 +116,8 @@ and this project adheres to
   `.tar.gz` ([#1132])
 - Python 3.10: the `installed-files.txt` of an installed package is read, as later
   versions do; the file list of such a package can change ([#1132])
+- A masked value of a Package URL, or one that holds another URL, is masked to its
+  end in every message ([#1115])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1318,6 +1320,7 @@ and this project adheres to
 [#1111]: https://github.com/bact/pitloom/pull/1111
 [#1112]: https://github.com/bact/pitloom/pull/1112
 [#1114]: https://github.com/bact/pitloom/pull/1114
+[#1115]: https://github.com/bact/pitloom/pull/1115
 [#1116]: https://github.com/bact/pitloom/pull/1116
 [#1117]: https://github.com/bact/pitloom/pull/1117
 [#1118]: https://github.com/bact/pitloom/pull/1118

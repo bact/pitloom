@@ -232,22 +232,30 @@ def iter_params(
             )
 
 
+def _runs_over(pattern: re.Pattern[str], param: re.Match[str]) -> bool:
+    """Whether the value of *param* runs over ``;``: a secret's (one an SBOM may
+    not state) when a ``?``, ``&`` or ``#`` opens it, and that of a path parameter
+    (``;a=1?token=T;U``) when a ``?`` in it opens the secret that ends it."""
+    if param.group(1) != ";":
+        return is_secret_param(param, weak=False)
+    span = param.span(3)
+    return "?" in param.group(3) and any(
+        inner.end() == span[1] and is_secret_param(inner, weak=False)
+        for inner in iter_params(pattern, param.string, *span, weak=False)
+    )
+
+
 def param_run(
     pattern: re.Pattern[str], text: str, start: int, bound: int
 ) -> re.Match[str] | None:
     """The parameter of *text* by *pattern* (:data:`PARAM_RE` or
-    :data:`WHOLE_PARAM_RE`) at *start*, before *bound*: a secret's value
-    (one an SBOM may not state) run over ``;`` (:data:`_SECRET_RUN`) when a
-    ``?``, ``&`` or ``#`` opens it; a path parameter (``;jsessionid=``)
-    ends at the next ``;``."""
+    :data:`WHOLE_PARAM_RE`) at *start*, before *bound*: its value run over
+    ``;`` (:data:`_SECRET_RUN`) when :func:`_runs_over` says so; any other ends at
+    the next ``;`` (``;jsessionid=``)."""
     param = pattern.match(text, start, bound)
-    if (
-        param is not None
-        and param.group(1) != ";"
-        and is_secret_param(param, weak=False)
-    ):
-        return _SECRET_RUN[pattern].match(text, start, bound) or param
-    return param
+    if param is None or not _runs_over(pattern, param):
+        return param
+    return _SECRET_RUN[pattern].match(text, start, bound) or param
 
 
 def _top_params(
