@@ -133,6 +133,10 @@ def test_the_words_of_a_bundled_library(words: str) -> None:
     text = f"{_MIT}\n\n{_APACHE}\n\nBar: {words}.\n"
     assert not has_terms_outside(text, _BOTH)
     assert has_terms_outside(f"{text}{_LIMIT}\n", _BOTH)
+    # a word that denies, in its sentence, before it or after it
+    assert restricts(f"Nobody may say this: {words}.")
+    assert restricts(f"{words}, unless Acme objects.")
+    assert not restricts(f"Nobody is liable. {words}.\n\nNone.")
     first, *rest, last = words.split()
     for changed in (["acme", *rest, last], [first, *rest, "acme"]):
         assert restricts(" ".join(changed))
@@ -188,3 +192,15 @@ def test_a_long_file_is_read_in_a_bounded_time(unit: str) -> None:
 def test_a_name_in_another_script_after_a_label(line: str, is_limited: bool) -> None:
     """A copyright line of a list, as that of the parts pyarrow bundles."""
     assert restricts(f"{line}\nReleased by Ann.\n") == is_limited
+
+
+@pytest.mark.parametrize(
+    ("words", "is_limited"),
+    [("", False), ("in any medium, and may not sell it", True)],
+    ids=["left-out", "added"],
+)
+def test_a_text_that_only_lacks_words(words: str, is_limited: bool) -> None:
+    """Its own words of limit are the licence's; those that it adds are not."""
+    changed = _APACHE.replace("in any medium", words)
+    assert changed != _APACHE
+    assert has_terms_outside(f"{_MIT}\n\n{changed}", _BOTH) == is_limited
