@@ -28,6 +28,8 @@ import sys
 from ctypes import wintypes
 from typing import Any, Final
 
+from pitloom.core.internal_error import reraise_internal
+
 __all__ = ["held_bytes", "limit_own_memory"]
 
 #: ``RUSAGE_INFO_V0`` of ``proc_pid_rusage`` (macOS).
@@ -35,9 +37,10 @@ _RUSAGE_INFO_V0: Final = 0
 #: ``JobObjectExtendedLimitInformation``, and the flag of its memory limit for
 #: each process.
 _EXTENDED_LIMITS: Final = 9
-_LIMIT_PROCESS_MEMORY: Final = 0x100
+_PROCESS_MEMORY_FLAG: Final = 0x100
 
 
+# pylint: disable-next=too-few-public-methods
 class RusageInfo(ctypes.Structure):
     """``struct rusage_info_v0`` of macOS."""
 
@@ -56,6 +59,7 @@ class RusageInfo(ctypes.Structure):
     ]
 
 
+# pylint: disable-next=too-few-public-methods
 class ExtendedLimits(ctypes.Structure):
     """``JOBOBJECT_EXTENDED_LIMIT_INFORMATION`` of Windows, its two inner
     structures written out."""
@@ -98,7 +102,8 @@ def _held_on_linux(pid: int) -> int | None:
                 for line in status
                 if line.startswith((b"VmRSS:", b"VmSwap:"))
             )
-    except (OSError, ValueError, IndexError):
+    except (OSError, ValueError, IndexError) as exc:
+        reraise_internal(exc)
         return None
 
 
@@ -135,7 +140,7 @@ def _limit_on_windows(limit: int, library: Any) -> bool:
     job = library.CreateJobObjectW(None, None)
     if not job:
         return False
-    limits = ExtendedLimits(flags=_LIMIT_PROCESS_MEMORY, process_memory=limit)
+    limits = ExtendedLimits(flags=_PROCESS_MEMORY_FLAG, process_memory=limit)
     # The handle stays open: the job is this process's to its end.
     return bool(
         library.SetInformationJobObject(
