@@ -51,6 +51,7 @@ __all__ = [
     "harvest_sha256",
     "pointer_twins",
     "say_ambiguous_keys",
+    "shown_name",
     "unique_file_keys",
 ]
 
@@ -62,7 +63,7 @@ GATED_TYPES = frozenset({AI_PACKAGE_TYPE, FILE_TYPE})
 
 #: ``log.debug()`` format for a :func:`pointer_twins` element left out.
 #: Arguments: its key's type and name, its id, the pointer's id.
-TWIN_DEBUG = "ID registry: %s %r: element id %s not harvested: same oid as %s"
+TWIN_DEBUG = "ID registry: %s %s: element id %s not harvested: same oid as %s"
 
 #: spdxId -> (compact type, raw key) a run's lookups recorded for it
 #: (:meth:`~pitloom.id_registry.IdRegistrySession.recorded_keys`).
@@ -287,8 +288,10 @@ def _ambiguous_keys(
     return frozenset(key for key, count in counts.items() if count > 1)
 
 
-def _listed_name(type_name: str, name: str) -> str:
-    """The name of a key as :func:`say_ambiguous_keys` lists it."""
+def shown_name(type_name: str, name: str) -> str:
+    """The *name* of a key of *type_name* as a ``DEBUG`` line or a list of keys
+    shows it: ``repr()``'d, or as the other lines show one that holds a credential
+    (:func:`~pitloom.core.unshown.key_shown`)."""
     if key_holds_credentials(type_name, name) or shows_token(name, name):
         name = key_shown(name)
         if name == UNSHOWN:
@@ -305,11 +308,10 @@ def say_ambiguous_keys(
 ) -> None:
     """The one line on *log* naming the :func:`_ambiguous_keys` *keys* left
     out (``registry-key-ambiguous``): ``ID registry: <outcome> (name held by
-    several elements): <type> '<name>', ...``, sorted, each name
-    ``repr()``'d, or shown as the other lines show one that holds a credential
-    (:func:`~pitloom.core.unshown.key_shown`). ``id import``'s is an
-    ``INFO:``; a run's auto-harvest says it at DEBUG (*debug*), with no code."""
-    listed = tuple(f"{key[0]} {_listed_name(*key)}" for key in sorted(keys))
+    several elements): <type> '<name>', ...``, sorted, each name by
+    :func:`shown_name`. ``id import``'s is an ``INFO:``; a run's auto-harvest
+    says it at DEBUG (*debug*), with no code."""
+    listed = tuple(f"{key[0]} {shown_name(*key)}" for key in sorted(keys))
     if debug:
         text = NAME_HELD_LINE.render({"outcome": outcome, "entities": listed})
         log.debug("%s", text)

@@ -64,8 +64,9 @@ and this project adheres to
   `url-credentials` from the `pyproject.toml` of a project with no name ([#1092])
 - A Hugging Face Hub file that does not arrive in time has a source outcome in the
   SBOM, which names the limit ([#1102])
-- `loom id import`: its line about a name held by several elements shows the name by the
-  rule of the other ID registry lines ([#1103])
+- Lines that name an element, an ID registry key or an id show it by one shared rule,
+  the line of `loom id import` about a name held by several included ([#1103],
+  [#0000])
 
 ## [0.26.1] - 2027-01-01
 

@@ -13,15 +13,25 @@ hold one) and :mod:`tests.cli.test_cli_id_import_ambiguous` (the line of
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
+from types import SimpleNamespace
+from unittest.mock import patch
 
 import pytest
 
 from pitloom.core.unshown import UNSHOWN, key_shown
-from pitloom.id_registry import PACKAGE_TYPE
-from pitloom.id_registry._ambiguous import say_ambiguous_keys
+from pitloom.id_registry import PACKAGE_TYPE, IdRegistry
+from pitloom.id_registry._ambiguous import WrittenKey, say_ambiguous_keys
+from pitloom.id_registry._harvest import _harvest_elements, _log_r_kept
+from pitloom.messages._field_writers import (
+    cut_entity_text,
+    entities_text,
+    entity_text,
+)
 
 _URL = "https://u:made-up-1@h.example/x"
 _MASKED = "https://***:***@h.example/x"
+_BODY = "Ab3cDe5fG" + "h7jKl9mNp2q"
 
 
 @pytest.mark.parametrize(
@@ -125,7 +135,7 @@ def test_a_name_held_by_several_elements_is_shown_by_the_shared_rule(
     debug: bool, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Each name of the line; one with no credential as it is."""
-    split = "x-glpat-Ab3cDe5fG\x01h7jKl9mNp2q"
+    split = f"x-glpat-{_BODY[:9]}\x01{_BODY[9:]}"
     names = ("a b", _URL, "x://u: made-up-1@h", split)
     log = logging.getLogger("pitloom.id_registry")
     with caplog.at_level(logging.DEBUG, log.name):
@@ -136,3 +146,54 @@ def test_a_name_held_by_several_elements_is_shown_by_the_shared_rule(
         f"{PACKAGE_TYPE} 'a b', {PACKAGE_TYPE} '{_MASKED}', "
         f"{PACKAGE_TYPE} {UNSHOWN}, {PACKAGE_TYPE} {UNSHOWN}"
     )
+
+
+_SHOWN = {
+    "a@1.0": "a@1.0",
+    _URL: _MASKED,
+    _MASKED: _MASKED,
+    "x://u: made-up-1@h": UNSHOWN,
+    f"{_URL};v:made-up-2@k.example": UNSHOWN,
+    f"x-glpat-{_BODY[:9]}\x01{_BODY[9:]}": UNSHOWN,
+}
+
+
+@pytest.mark.parametrize("write", [entity_text, cut_entity_text])
+def test_a_line_shows_an_element_by_the_same_rule(
+    write: Callable[[object], str],
+) -> None:
+    assert [write(name) for name in _SHOWN] == list(_SHOWN.values())
+    assert entities_text(tuple(_SHOWN)) == ", ".join(_SHOWN.values())
+
+
+def test_a_registry_line_shows_a_held_name_by_the_same_rule(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The line that says a name's recorded content changed."""
+    registry = IdRegistry.new("https://spdx.example/m")
+    name = "see x://u: made-up-1@h"
+    with caplog.at_level(logging.INFO, "pitloom.id_registry"):
+        for digit in "ab":
+            registry.register(PACKAGE_TYPE, name, sha256=digit * 64)
+    assert UNSHOWN in caplog.messages[-1] and "made-up" not in caplog.messages[-1]
+
+
+def test_a_debug_line_shows_a_name_by_the_same_rule(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    key, held = (
+        (PACKAGE_TYPE, "x://u: made-up-1@h"),
+        (PACKAGE_TYPE, "y://v: made-up-2@k"),
+    )
+    registry = IdRegistry.new("https://spdx.example/m")
+    twin = SimpleNamespace(spdxId="https://spdx.example/m#a", name="a")
+    twins = {twin.spdxId: (key, "https://spdx.example/m#b")}
+    with (
+        caplog.at_level(logging.DEBUG, "pitloom.id_registry"),
+        patch("pitloom.id_registry._harvest.pointer_twins", return_value=twins),
+    ):
+        _log_r_kept(WrittenKey(key, True), held, imported=False)
+        _harvest_elements(registry, [twin], imported=False)
+    kept, same = caplog.messages
+    assert f"{PACKAGE_TYPE} {UNSHOWN} not" in kept and kept.endswith(f"under {UNSHOWN}")
+    assert f"{PACKAGE_TYPE} {UNSHOWN}: element id {twin.spdxId}" in same
