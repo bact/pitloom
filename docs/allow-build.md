@@ -258,12 +258,15 @@ the same patterns in the build that runs the hook.
 Each of these processes is also ended when it holds more than 2 GiB of memory; a
 list of 50,000 files takes up to some 200 MiB. No setting changes it. A listing that
 runs the project's own code (`--allow-build`) has no such limit, nor has the
-Hatchling hook. Past it, and when the system ends the process or has no memory left,
-there is no file list either:
+Hatchling hook; the other steps of `--allow-build` keep it. When the listing goes past
+it, or the system ends the process or has no memory left, there is no file list
+either:
 
 ```text
 WARNING: DIR=<dir>: file list not read; <why> [file-discovery-unusable]
 ```
+
+Past it in another step, only the `license-files` patterns or the version are left out.
 
 Where Pitloom cannot start the process (a frozen program, a system that
 refuses it), it reads the list without these limits and says so. With `--allow-build`, what the
