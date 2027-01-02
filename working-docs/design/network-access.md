@@ -87,6 +87,29 @@ that asks an index, level by level:
 - **They are a hint only.** They never stop or permit a read, and are never written
   as the number of dependencies ([evidence-levels.md](evidence-levels.md)).
 
+### Guessing from another version
+
+A release not in the cache can be guessed from one that is, of the same package
+(owner, 2027-01-02). Measured on PyPI that day: the direct requirements of 720
+releases of 40 popular packages, extras left out, each release against the next
+one looked at:
+
+| Next release | Pairs | Same number | Within 1 | Same names |
+| :--- | ---: | ---: | ---: | ---: |
+| another patch version | 282 | 98% | nearly all (most: 2) | 97% |
+| another minor version | 282 | 71% | 87% | 66% |
+| another major version | 80 | 44% | 72% | 32% |
+
+- A guess from the same minor version is good, from another minor version rough,
+  from another major version poor. Take the nearest version, and say nothing of it
+  in the SBOM.
+- These are direct requirements; a guess of the whole tree is less sure, as each
+  level adds its own error. Not measured.
+- Old releases were sampled with gaps, so two real neighbours may be closer.
+- The names are worth more than the number: those of the nearest version can be asked
+  for at once, before the answer for the real one is there. A wrong name costs one
+  request, and never enters the SBOM.
+
 ## What a cache must not break
 
 - **The same input gives the same SBOM.** A cached answer and a fresh one that are
