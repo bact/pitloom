@@ -44,6 +44,7 @@ from pitloom.extract._license_entries import (
 )
 from pitloom.extract._license_family_name import is_name_alone
 from pitloom.extract._license_further_terms import read_with_terms
+from pitloom.extract._license_gnu_names import respelled
 from pitloom.extract._license_reading import (
     is_classifier_list,
     is_of_file_table,
@@ -77,6 +78,7 @@ __all__ = [
     "apart_from",
     "is_project_file",
     "agrees_by_texts",
+    "expression_of",
     "leaving_open",
     "licence_of",
     "metadata_read",
@@ -404,6 +406,16 @@ def read_beside(
     return [one.beside(told) for one in stated]
 
 
+def expression_of(read: RootRead) -> str | None:
+    """The licence that *read* names, also as a value in a spelling of a GNU name that
+    is read once it is abbreviated (``GNU GPLv3``): each rule that asks which licences
+    are stated asks for it so."""
+    if read.statement.expression is not None or not read.is_value:
+        return read.statement.expression
+    again = respelled(read.statement)
+    return None if again is None else again.expression
+
+
 def agrees_by_texts(read: RootRead, named: Collection[str]) -> bool:
     """Whether *read*, a file, holds several licences, among them the text or
     notice of every licence *named* by the metadata, all compared
@@ -421,8 +433,8 @@ def leaving_open(stated: Sequence[RootRead]) -> list[RootRead]:
     among them the text or notice of every licence the metadata states: it agrees
     with the metadata, and its other texts are of code the package bundles."""
     named = [
-        r.statement.expression
+        one
         for r in stated
-        if not r.is_of_file and r.statement.expression is not None
+        if not r.is_of_file and (one := expression_of(r)) is not None
     ]
     return [r for r in stated if not r.is_of_file or not agrees_by_texts(r, named)]

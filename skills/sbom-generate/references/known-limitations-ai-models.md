@@ -88,6 +88,11 @@ Pitloom did, what to tell the user):
   source outcome is `Outcome: partial | Reason: format-unsupported | Reason-Class: unable` (the
   model type in `Note`) or `Reason: weights-undecoded`. Say the count is
   not recorded, never that the model has no weights.
+- With `--scan-model-usage`, a source outcome whose `Source` is a `.py` file and
+  whose `Note` starts `usage scan` is of that script, not of the model, which is
+  no stub for it: the script was not read, or not in full, so whether it uses
+  the model is not known. Say so, never that nothing uses the model; the 10th
+  of one cause ends in the number of the others (`; 990 more files`).
 - A Core ML `.mlpackage` is read on disk only: in a wheel it is listed by its
   files (`[no-reader]`). Its count comes from the specification: Pitloom does
   not check that the weight file is whole.

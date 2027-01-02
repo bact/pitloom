@@ -73,6 +73,7 @@ from pitloom.assemble.spdx3._run_record import add_run_record
 from pitloom.assemble.spdx3.ai import add_ai_models, resolve_ai_model_entity_hits
 from pitloom.assemble.spdx3.deps import add_dependencies
 from pitloom.assemble.spdx3.deps_phantom import add_phantom_dependencies
+from pitloom.assemble.spdx3.deps_pypi import one_pypi_run
 from pitloom.assemble.spdx3.provenance import (
     ProvenanceEncoder,
     emit_provenance,
@@ -334,14 +335,13 @@ def build(
         exporter,
     )
 
-    # --- Locked (e.g. poetry.lock-resolved) transitive-only dependencies ---
-    release_info_cache = None if offline else _prefetch_combined_release_info(groups)
-
-    # --- Dependencies ---
-    # One author-split warning, and one direct-reference line per package,
-    # for every dependency of the document.
+    # --- Dependencies: for all of them one author-split warning, one
+    # direct-reference line per package and one run of PyPI lookups ---
     direct_references_said: set[str] = set()
-    with dependency_author_splits():
+    with dependency_author_splits(), one_pypi_run():
+        release_info_cache = _prefetch_combined_release_info(
+            groups, locked_versions, metadata.locked_dependency_hashes, offline=offline
+        )
         add_dependencies(
             dependencies=metadata.dependencies,
             dep_provenance=metadata.provenance.get("dependencies", ""),

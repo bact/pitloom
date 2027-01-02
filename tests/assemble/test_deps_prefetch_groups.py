@@ -83,8 +83,12 @@ def test_prefetch_fetches_the_grouped_keys_and_the_resolution_runs_once(
     fetched: list[tuple[str, str]] = []
 
     def _record(pairs: Any) -> dict[Any, Any]:
-        fetched.extend(pairs)
-        return {}
+        asked = list(pairs)
+        fetched.extend(asked)
+        return {
+            (canonicalize_name(name), None if version == "unknown" else version): None
+            for name, version in asked
+        }
 
     monkeypatch.setattr(_document_locked_deps, "_prefetch_pypi_release_infos", _record)
     monkeypatch.setattr(deps, "_prefetch_pypi_release_infos", _record)

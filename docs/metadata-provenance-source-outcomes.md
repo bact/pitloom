@@ -311,6 +311,36 @@ licence value passed over, record one on their package; a dependency's file that
 was read, only when it is why no licence is concluded ([the reasons, with real
 output](metadata-provenance-licence-claims.md#a-source-that-gave-no-licence)).
 
+## A script of the usage scan
+
+With `--scan-model-usage`, a Python script that Pitloom did not read, or not
+in full, is a source of each model it may use, so that "no use found" differs
+from "not looked at". The `Source` is the script (its path in the project, the
+wheel or the repository), its `Kind` `artifact-content`:
+
+- a script over the size limit: `Outcome: refused`, reason
+  `over-reader-model-limit`, `Note: usage scan, byte limit 1048576`;
+- a script that is not text of its encoding, or that cannot be parsed as
+  Python: `Outcome: failed`, reason `source-malformed`, `Note: usage scan`;
+- a script the system refused to read: `Outcome: failed`, reason
+  `file-unreadable`, `Note: usage scan`;
+- a script over the limit on path templates, the rest of it used: `Outcome:
+  partial`, reason `over-reader-field-limit`, `Note: usage scan template,
+  character limit 1048576`.
+
+A script whose text was read is recorded on the models it names; one whose text
+is not known, on every model found. Of each cause a model has the first 10
+scripts, sorted by path, and the `Note` of the tenth ends in the number of the
+others (`; 990 more files`). Each `WARNING:` names its script, without that
+bound. A `.PY` file, which Python does not import, and one path expression too
+deep or too long to follow have no outcome. Real output:
+
+```text
+Source outcome/1: Source: src/demo/generated.py | Kind: artifact-content | Outcome: refused | Reason: over-reader-model-limit | Reason-Class: limit | Note: usage scan, byte limit 1048576
+```
+
+## What has no outcome
+
 Nothing else writes one yet: a model after a wheel's scan budget is
 spent, a Hugging Face model whose name was cut at its limit or whose
 stated parameter count was over it (its `[over-cap]` line only), a name a model brings in cut when the SBOM is

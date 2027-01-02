@@ -24,10 +24,12 @@ from pitloom.core.internal_error import reraise_internal
 from pitloom.core.model_usage import ModelUsage, combine_access
 from pitloom.core.project import project_relative_or_fallback
 from pitloom.extract._usage_ast import find_usages
-from pitloom.extract._usage_match import UsageModel
+from pitloom.extract._usage_match import MAX_TEMPLATE_CHARS, UsageModel
+from pitloom.extract._usage_outcomes import NOT_PARSED, Cause, ScriptsNotRead
 from pitloom.extract._usage_parse import PARSE_ERRORS, parse_python, python_version
 from pitloom.logging_config import loggable
 from pitloom.messages import emit
+from pitloom.messages.files import Cap, warn_over_cap
 from pitloom.messages.models import (
     USAGE_UNPARSEABLE,
     USAGE_UNPARSEABLE_MENTION,
@@ -73,17 +75,20 @@ def attach_from_source(
     source: UsageSource,
     content: str,
     candidates: Sequence[tuple[AiModelMetadata, UsageModel]],
+    not_read: ScriptsNotRead,
 ) -> None:
     """Record what the script *content* does with each model it names.
 
     Only a script whose text holds a model's file name is parsed. One that
     cannot be parsed makes no claim: the name in its text may be a comment or
     a message. It is warned of once, and each model it names is said at
-    ``INFO:``.
+    ``INFO:``. It goes to *not_read*, as does one whose templates are not all
+    read, for the models it names.
     """
     named = [(meta, usage) for meta, usage in candidates if usage.name in content]
     if not named:
         return
+    metas = [meta for meta, _ in named]
     try:
         tree = parse_python(content)
     except PARSE_ERRORS as exc:
@@ -104,8 +109,17 @@ def attach_from_source(
                 file=source.physical_path,
                 model=name,
             )
+        not_read.add(source, NOT_PARSED, metas)
         return
-    accesses = find_usages(tree, [usage for _, usage in named])
+
+    def over_cap() -> None:
+        """Say that not every template of the script is read."""
+        cap = Cap(MAX_TEMPLATE_CHARS, "character", "usage-scan-template")
+        outcome = "the rest of its path templates not read"
+        warn_over_cap(log, cap, source.physical_path, outcome)
+        not_read.add(source, Cause.over_part_cap(cap), metas)
+
+    accesses = find_usages(tree, [usage for _, usage in named], over_cap)
     for (meta, usage), found in zip(named, accesses, strict=True):
         if found:
             meta.usage_files.append(

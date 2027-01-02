@@ -25,7 +25,12 @@ from pitloom.extract._license_own_words import (
     is_in_own_words,
 )
 from pitloom.extract._license_relation import statement_family
-from pitloom.extract._license_root_read import RootLicence, RootRead, leaving_open
+from pitloom.extract._license_root_read import (
+    RootLicence,
+    RootRead,
+    expression_of,
+    leaving_open,
+)
 from pitloom.extract._license_root_variant import variant_beside
 from pitloom.extract._license_statement import LicenseStatement
 from pitloom.extract._license_value_beside import (
@@ -60,7 +65,7 @@ def _concluded_licence(
 
 def _files_read(stated: Sequence[RootRead]) -> list[str]:
     """The paths of those of *stated* that are files read as a licence."""
-    known = [r.statement for r in stated if r.statement.expression is not None]
+    known = [r.statement for r in stated if expression_of(r) is not None]
     return [str(PurePosixPath(one.path)) for one in known if one.path is not None]
 
 
@@ -82,7 +87,7 @@ def _is_open(read: RootRead, stated: Sequence[RootRead]) -> bool:
     of another file alone (``LICENSE-APACHE``), with no metadata that tells of it
     (:func:`_is_told`), whatever its words are: the package's may be the one or the
     other."""
-    licences = [one for r in stated if (one := r.statement.expression) is not None]
+    licences = [one for r in stated if (one := expression_of(r)) is not None]
     if not licences or not is_in_own_words(read):
         return False
     files = _files_read(stated)
@@ -99,7 +104,7 @@ def _is_open(read: RootRead, stated: Sequence[RootRead]) -> bool:
 def _is_of_a_file_alone(stated: Sequence[RootRead], conclusion: Conclusion) -> bool:
     """Whether *conclusion* is what one project file of *stated* says, with
     nothing that agrees with it."""
-    says = [r for r in stated if r.statement.expression is not None]
+    says = [r for r in stated if expression_of(r) is not None]
     return not conclusion.relations and all(r.is_of_file for r in says)
 
 

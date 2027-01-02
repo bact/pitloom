@@ -330,6 +330,9 @@ that table:
   not scanned for usage; only a .py extension is read as Python
   [usage-unusable]`, once per file, when a model was found.
   Both the `.py` file and the model must be in the SBOM's file list.
+  A script not read, or not in full, is a [source
+  outcome](metadata-provenance-source-outcomes.md#a-script-of-the-usage-scan)
+  of the models it may use; without one, no edge means that no use was found.
 - `env` and sdist targets do not scan for models and warn that
   `--scan-model-usage` has no effect. A model in a wheel is not enriched
   from a README or model card: no README is read from an archive.
