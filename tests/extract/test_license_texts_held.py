@@ -23,6 +23,7 @@ from licenseid import LicenseDetector
 
 from pitloom.extract import _license_text_match, _license_texts_held
 from pitloom.extract._license_texts_held import KEPT_ANSWERS, whole_texts
+from tests._other_thread import TableReadTwice
 
 pytestmark = pytest.mark.platform  # a database file, by its path and times
 
@@ -112,3 +113,20 @@ def test_the_detector_keeps_its_answers_too(monkeypatch: pytest.MonkeyPatch) -> 
     monkeypatch.setattr(_license_text_match, "LicenseDetector", build)
     _license_text_match._get_detector()
     assert made == [{"keep_answers": KEPT_ANSWERS}]
+
+
+def test_an_answer_another_thread_drops_is_still_given(
+    database: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The answer used longest ago is asked for as another thread's new one
+    takes its place."""
+    kept = TableReadTwice()
+    monkeypatch.setattr(_license_texts_held, "_kept", kept)
+    monkeypatch.setattr(_license_texts_held, "KEPT_ANSWERS", 1)
+    detector = _Detector(database, ["MIT"])
+    _ask(detector, "first")
+    kept.let_in(lambda: _ask(detector, "second"))
+    assert _ask(detector, "first") == ["MIT"]
+    assert kept.others() == ["MIT"]
+    assert detector.asked == ["first", "second"]
+    assert len(kept) == 1

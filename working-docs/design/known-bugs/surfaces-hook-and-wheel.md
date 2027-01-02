@@ -46,6 +46,22 @@ fixed for the release in progress are in the last section.
 
 ### Found in review rounds, not yet prioritised
 
+- [ ] **`loom.run()` in two threads at once mixes the runs (M).** The active run
+  is one global: a `loom.add_dataset()` goes to the run opened last, whichever
+  thread calls it. Often in silence, both runs' datasets are in one fragment
+  and the other is not written or lacks its own; else `RuntimeError: No active
+  loom.run()`, a `ValueError`, or a fragment that is not JSON. A run that has
+  ended can stay active, and take what is added outside any. In a stress of
+  runs side by side, 24 of 100 were right. The page
+  [says](../../../docs/python-api-tracking.md) one run at a time per process.
+  An active run per thread would lose what a thread started inside a run adds.
+  *Found 2026-12-30, fresh read of the thread fix.*
+- [ ] **Threads that add one dataset to one run record it twice (S).** The look
+  for the package and its record are two steps (`_loom_dataset.py`): 20 of 80
+  runs of 8 threads had 2 to 4 packages for one file. Different datasets were
+  right. By reading, the run's files and pending model ids are kept the same
+  way.
+  *Found 2026-12-30, fresh read of the thread fix.*
 - [ ] **The refusal of `sbom-basename = "a<b"` says "must be a file name, not a
   path" (S).** It is no path; the line should name the character. *Left of #784;
   run 2027-01-01.*
@@ -313,6 +329,20 @@ In
 
 ### Fixed, Found in review rounds, not yet prioritised
 
+- [x] **Two threads that make the SBOM of one input at once get wrong ids (M,
+  0.26.2).** Fixed by #1090: the numbers in the ids of a document belong to the
+  thread that begins it. They were in one table of the process, by document id,
+  which is the same for the same input: each build cleared it and then counted on
+  in it with the other. So ids were shifted, or the build failed with
+  `InternalError: Duplicate spdxId`, for every library function that makes an
+  SBOM. Builds of different inputs have different document ids and did not share
+  numbers. A `loom.run()` keeps one numbering for all its threads.
+  *Found 2026-12-30, fresh reads of the 0.26.2 speed branches.*
+- [x] **Two threads that ask for an id of one shared document can get the same
+  one (S, 0.26.2).** Fixed by #1090: a number is taken in one step. Threads that each
+  added their own datasets to one `loom.run()` made it fail with
+  `InternalError: Duplicate spdxId` (4 of 80 runs, under stress).
+  *Found 2026-12-30, fresh read of the thread fix.*
 - [x] **A finding of `loom fragment validate A B ...` or `loom validate-wheel
   A B ...` could describe a blank node of another file (S, 0.26.2).** Fixed by
   #1073: each document, and the merged graph, is checked with blank node labels

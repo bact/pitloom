@@ -18,13 +18,29 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Iterator
 from os.path import commonprefix
 from typing import Final
 from urllib.parse import unquote
 
 from pitloom.core.unkept_params import shown_masked, undo_escapes
+from pitloom.core.untrusted_text import unescape_display_controls_any
+from pitloom.core.url_masking import (
+    TOKEN_PREFIXES,
+    TOKEN_RE,
+    token_prefix,
+    without_format,
+)
 
-__all__ = ["UNSHOWN", "bare", "key_shown", "raw_start"]
+__all__ = [
+    "UNSHOWN",
+    "bare",
+    "bare_token",
+    "key_shown",
+    "raw_start",
+    "readings",
+    "shows_token",
+]
 
 #: What a line says in place of a text it cannot show.
 UNSHOWN: Final = "(not shown)"
@@ -62,6 +78,61 @@ def bare(text: str) -> str:
     )
 
 
+def readings(value: str) -> dict[str, None]:
+    """*value* as written, and with every display escape written back."""
+    return dict.fromkeys((value, unescape_display_controls_any(value)))
+
+
+def bare_token(text: str) -> str:
+    """The first access token in *text* as written, else in *text* with no
+    format character; ``""`` for none."""
+    found = TOKEN_RE.search(text) or TOKEN_RE.search(without_format(text))
+    return "" if found is None else found[0]
+
+
+#: How many characters show a token: the first after its prefix, or the last.
+_TOKEN_END: Final = 8
+#: What a reader of a URL drops from it.
+_BREAKS: Final = str.maketrans("", "", "\t\r\n")
+#: The start of an access token, and where one follows a ``-`` or a character that
+#: is dropped.
+_PREFIXES: Final = f"(?:{'|'.join(map(re.escape, TOKEN_PREFIXES))})"
+_GLUED_RE: Final = re.compile(rf"(?<=[^ -,.-~])(?={_PREFIXES})")
+
+
+def _decoded(value: str) -> Iterator[str]:
+    """*value*, then decoded and its escapes undone as often as :func:`bare`
+    does, each in its :func:`readings`."""
+    for _ in range(_DECODES + 1):
+        yield from readings(value)
+        before, value = value, undo_escapes(unquote(value))
+        if value == before:
+            return
+
+
+def _token_ends(text: str) -> Iterator[str]:
+    """The first characters after the prefix of each access token of *text*, and
+    its last ones; of one that a tab or line break is in, or that stands after
+    a dropped character or the ``-`` an id puts before a name, the first ones."""
+    plain = without_format(text)
+    for read in (text, plain):
+        for found in TOKEN_RE.finditer(read):
+            yield found[0].removeprefix(token_prefix(found))[:_TOKEN_END]
+            yield found[0][-_TOKEN_END:]
+    joined = without_format(_GLUED_RE.sub(" ", text)).translate(_BREAKS)
+    for found in TOKEN_RE.finditer(_GLUED_RE.sub(" ", joined)):
+        yield found[0].removeprefix(token_prefix(found))[:_TOKEN_END]
+
+
+def shows_token(shown: str, value: str) -> bool:
+    """Whether *shown*, a masked text made of *value*, shows a start or an end of
+    an access token of it, encoded or not: with a break or a format character
+    before it dropped, it is none to the masker. The time is linear."""
+    ends = {end for text in _decoded(value) for end in _token_ends(text)}
+    left = bare(shown)
+    return any(left[at : at + _TOKEN_END] in ends for at in range(len(left)))
+
+
 def raw_start(value: str, masked: str) -> str:
     """The start of *value*, :func:`bare`, up to just past where *masked*, its
     masked text, first differs: a text that holds it shows what is masked there.
@@ -81,6 +152,8 @@ def raw_start(value: str, masked: str) -> str:
 
 def key_shown(key: str) -> str:
     """*key*, a registry key, an id or a namespace that holds a credential, as
-    a line shows it: masked, or :data:`UNSHOWN` when that leaves it."""
+    a line shows it: masked, or :data:`UNSHOWN` when that leaves it or a part of
+    an access token of it (:func:`shows_token`)."""
     shown = shown_masked(key)
-    return UNSHOWN if raw_start(key, shown) in bare(shown) else shown
+    left = raw_start(key, shown) in bare(shown) or shows_token(shown, key)
+    return UNSHOWN if left else shown
