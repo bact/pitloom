@@ -45,6 +45,8 @@ and this project adheres to
 - `loom id generate -o` and `id import -o` no longer advise adding `id-registry` to a
   configuration that could not be read: a `WARNING:` says so ([#1080], [#1082],
   [#1084])
+- A merged `ai_informationAboutApplication` of `NaN` stays as it is, with no
+  false warning about invisible characters ([#1087])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1213,6 +1215,7 @@ and this project adheres to
 [#1082]: https://github.com/bact/pitloom/pull/1082
 [#1083]: https://github.com/bact/pitloom/pull/1083
 [#1086]: https://github.com/bact/pitloom/pull/1086
+[#1087]: https://github.com/bact/pitloom/pull/1087
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063
