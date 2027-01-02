@@ -13,6 +13,7 @@ import os
 from collections.abc import Callable, Mapping
 from functools import wraps
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 from pitloom._sbom_document import refuse_broken_member
@@ -420,6 +421,7 @@ def _validate_spdx3_documents(
     *,
     check_merged: bool,
     names: Mapping[str, str] | None = None,
+    contents: Mapping[str, bytes] = MappingProxyType({}),
     per_document: bool = True,
 ) -> int:
     """Validate SPDX 3 JSON document(s) against schema and SHACL rules.
@@ -432,7 +434,8 @@ def _validate_spdx3_documents(
     Returns the CLI exit code (0 valid, 1 otherwise); prints nothing on
     success -- callers print their own success message. *names* maps a path
     to the name shown in its place in the messages (a temporary copy of a
-    wheel's member is shown as that member), both raw. With *per_document*
+    wheel's member is shown as that member), both raw; *contents* maps one to
+    its bytes, already read. With *per_document*
     off the coded lines are left to the caller, which says the document's own
     outcome; a check that could not run raises :exc:`ValidationNotRunError`.
     """
@@ -441,7 +444,9 @@ def _validate_spdx3_documents(
         return 1
 
     try:
-        found = validate_documents(core, paths, check_merged=check_merged)
+        found = validate_documents(
+            core, paths, check_merged=check_merged, contents=contents
+        )
     # A released validator lets a download's own error through, so no class of
     # its covers one.
     # pylint: disable-next=broad-exception-caught

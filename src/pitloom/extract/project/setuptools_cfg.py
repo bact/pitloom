@@ -16,10 +16,9 @@ and :mod:`pitloom.extract.project.setuptools` (facade).
 from __future__ import annotations
 
 import configparser
-import re
 from collections.abc import Collection
 from pathlib import Path
-from typing import Any, Final
+from typing import Any
 
 from pitloom.core.config import (
     _MOVED_CREATION_KEYS,
@@ -80,9 +79,6 @@ from pitloom.messages.metadata import (
     SETUP_CFG_NAME_LINE,
 )
 from pitloom.messages.targets import input_not_found, is_input_file
-
-#: The header of a section of Pitloom settings.
-_CONFIG_RE: Final = re.compile(r"^\[tool:pitloom[]:]", re.MULTILINE)
 
 
 class _NoProjectNameError(CodedValueError):
@@ -318,7 +314,16 @@ def setup_cfg_has_config(project_dir: Path) -> bool:
     """Whether the ``setup.cfg`` of *project_dir*, a file that was parsed, has a
     ``[tool:pitloom]`` section or one below it; ``False`` for no file."""
     path = project_dir / "setup.cfg"
-    return is_input_file(path) and bool(_CONFIG_RE.search(read_project_text(path)))
+    if not is_input_file(path):
+        return False
+    cfg = SetupCfgParser(raw=True)
+    cfg.read_string(read_project_text(path), source="setup.cfg")
+    return _has_config(cfg)
+
+
+def _has_config(cfg: SetupCfgParser) -> bool:
+    """Whether *cfg* has a section ``tool:pitloom`` or ``tool:pitloom:...``."""
+    return any(f"{name}:".startswith("tool:pitloom:") for name in cfg.sections())
 
 
 def setup_cfg_pitloom_config(text: str, source: str | None = None) -> PitloomConfig:
@@ -446,9 +451,7 @@ def _read_pitloom_config_from_cfg(
     """Read ``[tool:pitloom]`` settings from a parsed ``setup.cfg``, named
     *source* in an unknown-key ``WARNING:``; *path* is that file on disk,
     ``None`` for an archive's member."""
-    if not any(
-        cfg.has_section(s) for s in cfg.sections() if s.startswith("tool:pitloom")
-    ):
+    if not _has_config(cfg):
         return PitloomConfig()
 
     raw = _pitloom_section(cfg, "tool:pitloom")

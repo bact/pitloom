@@ -29,7 +29,7 @@ from pitloom.core.config_cascade import load_config_file
 from pitloom.core.discovery_limit import FileListNotReadError, one_run
 from pitloom.core.setup_cfg_length import refuse_overlong_values
 from pitloom.extract.lock import _lock_io, pdm, uv
-from pitloom.extract.project import _package_dir, read_project
+from pitloom.extract.project import _listed_file, _package_dir, read_project
 from pitloom.extract.project._pyproject_license import unread_license_file
 from pitloom.extract.project.setuptools import read_pyproject_toml
 from pitloom.extract.project.setuptools_cfg import read_setup_cfg
@@ -375,3 +375,30 @@ def test_a_hook_build_reads_it_whatever_its_size(
     assert staged is not None and staged.name.startswith("chosen")
     hook.finalize("standard", build_data, "")
     assert "over-cap" not in _codes(caplog)
+
+
+@pytest.mark.parametrize("dynamic", [False, True], ids=["static", "dynamic"])
+def test_a_module_over_the_cap_is_said_only_where_flit_reads_it(
+    write: _Write,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    dynamic: bool,
+) -> None:
+    pytest.importorskip("flit_core")
+    monkeypatch.setattr(_listed_file, "MAX_LISTED_FILE_BYTES", _CAP)
+    fields = (
+        "dynamic = ['version', 'description']"
+        if dynamic
+        else "version = '3.0'\ndescription = 'x'"
+    )
+    requires, backend, _ = _LISTS["flit"]
+    project = write(
+        {
+            "pyproject.toml": f"[build-system]\nrequires = ['{requires}']\n"
+            f"build-backend = '{backend}'\n[project]\nname = 'demo'\n{fields}\n",
+            "demo/__init__.py": '"""x"""\n__version__ = "9.0"\n' + _FILL,
+        }
+    )
+    metadata, _, _ = read_project(project)
+    assert metadata.version == (None if dynamic else "3.0")
+    assert ("over-cap" in _codes(caplog)) is dynamic

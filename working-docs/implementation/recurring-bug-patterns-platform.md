@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-20
-Last-Modified: 2027-01-01
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -63,7 +63,7 @@ that file passed the size limit; nothing was reworded in the move.
   fine. This exact bug shipped twice, independently, in one PR (#217):
   once in `cli/commands/fragment.py`'s `_fragment_read_status()`, and
   again in a *different* file added in the same PR,
-  `extract/_json_io.py`'s `load_json_bytes()` -- fixed once, then found
+  the lock readers' JSON helper of the time -- fixed once, then found
   again by the next review round in the sibling file nobody thought to
   re-check. Prefer `json.loads(raw_bytes)` directly over decode-then-parse
   for any JSON read meant to match a binary-file-handle parse elsewhere.

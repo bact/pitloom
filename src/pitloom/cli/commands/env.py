@@ -19,7 +19,7 @@ from pitloom.cli.options import add_offline_argument
 from pitloom.cli.options_config import explicit_config_and_options
 from pitloom.core.current_dir import current_dir
 from pitloom.core.inert_options import ENV, forward_options
-from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
+from pitloom.core.sbom_extension import SPDX3_JSONLD_EXTENSION
 
 
 @cli_error_handler
