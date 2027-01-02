@@ -182,6 +182,37 @@ def test_a_file_a_finder_cannot_place_is_not_there(place: Any, there: bool) -> N
     assert not partial
 
 
+def test_only_rows_that_may_tell_something_are_looked_for_on_the_disk() -> None:
+    """Of the files outside the ``.dist-info``, up to the first that is there.
+    A package of 14,593 files took 0.25 s, for the 8 in its ``.dist-info``."""
+    asked: list[str] = []
+
+    def place(path: Any) -> str | None:
+        asked.append(str(path))
+        return None if str(path) in {"gone.py", "x\ufffd.py"} else __file__
+
+    own = [f"x-1.dist-info/{name}" for name in ("LICENSE", "RECORD")]
+    rows = ["gone.py", "a.py", "b.py", own[0], "x\ufffd.py", "c.py", "d.py", own[1]]
+    record = "".join(f"{row},,\n" for row in rows)
+    found, partial = installed_files(_Placed(place, {"RECORD": record}))
+    assert [str(one) for one in found] == ["a.py", *own]
+    assert asked == ["gone.py", "a.py", own[0], "x\ufffd.py", own[1]]
+    assert not partial
+
+
+@pytest.mark.parametrize(
+    "row", ["b,c.py,h,1", '"b\nc.py",,', "\ufffd.py,,"], ids=["comma", "lines", "byte"]
+)
+def test_a_damaged_row_after_a_file_that_is_there_is_still_seen(row: str) -> None:
+    """With no row of a ``.dist-info``, it may be the one of it."""
+    placed = _Placed(
+        lambda path: __file__ if str(path) == "a.py" else None,
+        {"RECORD": f"a.py,,\n{row}\n"},
+    )
+    found, partial = installed_files(placed)
+    assert ([str(one) for one in found], partial) == (["a.py"], True)
+
+
 def test_a_bug_while_a_file_is_placed_ends_the_run() -> None:
     with pytest.raises(InternalError):
         installed_files(_Placed(InternalError("bug")))
