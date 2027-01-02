@@ -29,9 +29,14 @@ __all__ = ["matches_but_clause", "names_commons_clause"]
 _TAG: Final = r"<(?:/?[a-z][^<>]{0,40}|!--[^<>]{0,40}--)>"
 _ENTITY: Final = r"&#?\w{2,6};"
 _BETWEEN: Final = rf"(?:{_TAG}|(?!{_TAG})<|{_ENTITY}|(?!{_ENTITY})&|[^\w<&]|_){{0,20}}"
+#: The start and the end of a word, which ``_`` is no part of (``__Commons Clause__``).
+_START: Final = r"(?<![^\W_])"
+_END: Final = r"(?![^\W_])"
 #: The name, and with *creative* a clause of Creative Commons, which is another.
 _CLAUSE: Final = re.compile(
-    rf"(?P<creative>\bcreative{_BETWEEN})?\bcommons{_BETWEEN}clause\b", re.IGNORECASE
+    rf"(?P<creative>{_START}creative{_BETWEEN})?"
+    rf"{_START}commons{_BETWEEN}clause{_END}",
+    re.IGNORECASE,
 )
 
 
