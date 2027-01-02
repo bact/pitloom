@@ -133,6 +133,10 @@ def test_the_words_of_a_bundled_library(words: str) -> None:
     text = f"{_MIT}\n\n{_APACHE}\n\nBar: {words}.\n"
     assert not has_terms_outside(text, _BOTH)
     assert has_terms_outside(f"{text}{_LIMIT}\n", _BOTH)
+    # a word that denies, in its sentence, before it or after it
+    assert restricts(f"Nobody may say this: {words}.")
+    assert restricts(f"{words}, unless Acme objects.")
+    assert not restricts(f"Nobody is liable. {words}.\n\nNone.")
     first, *rest, last = words.split()
     for changed in (["acme", *rest, last], [first, *rest, "acme"]):
         assert restricts(" ".join(changed))

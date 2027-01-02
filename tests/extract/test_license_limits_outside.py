@@ -140,6 +140,32 @@ def test_words_that_restrict_nothing(words: str) -> None:
 @pytest.mark.parametrize(
     "words",
     [
+        "permission is hereby granted, without written agreement and without license or"
+        " royalty fees, to use, copy, modify, and distribute this software",
+        "allowing anyone to use the code as they wish, including making proprietary"
+        " derivatives",
+        "you're free to use it for commercial and noncommercial application, modify and"
+        " redistribute it",
+        "all rights not covered below are reserved",
+        "it allows reuse within proprietary software, provided all copies keep this",
+        "Permissions: commercial use, modifications, distribution, private use",
+        "in jurisdictions that may not recognize the public domain",
+        "Permission to use, copy, modify, and distribute this software for"
+        " non-commercial or commercial purposes and without fee is hereby granted",
+    ],
+    ids="swig proj vnc reserved reuse summary domain both-uses".split(),
+)
+def test_words_that_allow_in_a_sentence_that_denies(words: str) -> None:
+    """They count as harmless only where no word of their sentence denies."""
+    assert not restricts(f"Nobody is liable. {words}.\n\nNone.")
+    for denial in ("Nobody may say that", "It is never true that", "Except for Acme,"):
+        assert restricts(f"{denial} {words}.")
+    assert restricts(f"{words}, unless Acme objects.")
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
         "A licence is needed for commercial and noncommercial application.",
         "You must not alter any of the files.",
         "You shall not be paid for it.",

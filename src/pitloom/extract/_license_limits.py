@@ -13,7 +13,9 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from bisect import bisect_left, bisect_right
 from collections.abc import Collection, Sequence
+from itertools import accumulate
 from typing import Final
 
 from pitloom.extract._license_commons_clause import names_commons_clause
@@ -66,19 +68,19 @@ LIBRARY_WORDS: Final = (
     " advertising or publicity relating to this software",
     # XZ Utils, COPYING
     "acknowledging this somewhere in your software is polite especially if it is"
-    " proprietary non free software",
+    " proprietary non free software but it is not legally required by the license"
+    " terms",
     # the header of Rust's files, which PCG and others took
     "at your option this file may not be copied modified or distributed except"
     " according to those terms",
     "at your option all files in the project carrying such notice may not be copied"
     " modified or distributed except according to those terms",
 )
-#: What allows use, whose words a limit holds too (``No permission to ...``): each
-#: starts with the words that allow, and none of them may be denied just before.
-_GRANTS: Final = (
-    r"(?<!\bno )(?<!\bnot )\b(?:"
-    r"permission to use copy modify and distribute this software for non commercial or"
-    r" commercial purposes and without fee is hereby granted"
+#: What allows, or says what is allowed, in words that a limit has too. It restricts
+#: nothing unless its sentence has a word that denies (:data:`_DENIAL`).
+_ALLOWS: Final = (
+    r"\b(?:permission to use copy modify and distribute this software for"
+    r" non commercial or commercial purposes and without fee is hereby granted"
     r"|permission is hereby granted without written agreement and without licen[cs]e"
     r" or royalty fees to use copy modify and distribute"
     r"|allowing anyone to use the code as they wish including making proprietary"
@@ -86,12 +88,16 @@ _GRANTS: Final = (
     r"|you re free to use it for commercial and noncommercial application modify and"
     r" redistribute"
     r"|it allows reuse within proprietary software provided all copies"
+    r"|all rights not covered below are reserved"
+    r"|permissions commercial use modifications distribution private use"
+    r"|in jurisdictions that may not recognize the public domain"
+    rf"|{'|'.join(LIBRARY_WORDS)}"
     r")\b"
 )
 #: What restricts nothing: the notice of the Apache License on the licence itself, the
 #: LLVM exception to it, the end of the GPL on programs of others, what keeps the
-#: names and notices of the authors (zlib, the IJG), and what allows more in words that
-#: also limit, each as it is written: a looser pattern would take in a real limit.
+#: names and notices of the authors (zlib, the IJG), and what allows, each as it is
+#: written: a looser pattern would take in a real limit.
 _HARMLESS: Final = re.compile(
     r"\byou may not use (?:this|the) (?:\w+ ){1,2}except in compliance with"
     r" (?:(?:the|this) (?:\w+ ){0,2}licen[cs]e"
@@ -110,15 +116,18 @@ _HARMLESS: Final = re.compile(
     r"|alter any of the copyright or licen[cs]e text in that file)\b"
     r"|\byou cannot use the name of the ijg or the libjpeg turbo project"
     r" or the contributors thereof in advertising\b"
-    r"|\ball rights not covered below are reserved\b"
-    r"|\bpermissions commercial use modifications distribution private use\b"
-    r"|\bin jurisdictions that may not recognize the public domain\b"
-    rf"|\b(?:{'|'.join(LIBRARY_WORDS)})\b|{_GRANTS}"
+    rf"|(?P<allows>{_ALLOWS})"
 )
 #: How many words on each side of a phrase tell it from a like one.
 _AROUND: Final = 4
 #: The characters read for them.
 _WINDOW: Final = 200
+#: What denies, in a sentence, what its other words allow (``No part may be ...``).
+_DENIAL: Final = re.compile(
+    r"\b(?:no|nobody|none|nor|not|neither|never|cannot|prohibited|forbidden|except"
+    r"|unless)\b"
+)
+_SENTENCE_END: Final = re.compile(r"[.;!?](?=\s)|\n[ \t]*\n")
 _WORDS: Final = re.compile(r"[^\W_]+")
 #: A letter of another script than the Latin one, whose words are not read.
 _OTHER_SCRIPT: Final = re.compile(r"[^\W\d_\u0000-\u024f\u1e00-\u1eff]")
@@ -138,8 +147,37 @@ def is_unread_script(text: str) -> bool:
     return _OTHER_SCRIPT.search(plain) is not None
 
 
+def _denied(text: str, harmless: Sequence[re.Match[str]], words: str) -> set[int]:
+    """The place in *words*, those of *text*, of each of *harmless* that allows in a
+    sentence with a word that denies, outside what is harmless."""
+    allows = [one for one in harmless if one["allows"]]
+    if not allows:
+        return set()
+    found = list(_WORDS.finditer(text))
+    starts = [0, *accumulate(len(word[0]) + 1 for word in found)]
+    ends = [end.start() for end in _SENTENCE_END.finditer(text)]
+
+    def sentence(place: int) -> int:
+        word = found[bisect_right(starts, place) - 1]
+        return bisect_left(ends, word.start())
+
+    others = _HARMLESS.sub(lambda one: " " * len(one[0]), words)
+    denying = {sentence(one.start()) for one in _DENIAL.finditer(others)}
+    return {
+        one.start()
+        for one in allows
+        if denying.intersection(
+            range(sentence(one.start()), sentence(one.end() - 1) + 1)
+        )
+    }
+
+
 def _words_of(text: str) -> str:
-    return _HARMLESS.sub("", " ".join(_WORDS.findall(text.casefold())))
+    """The words of *text*, parted by one space, without what restricts nothing."""
+    text = text.casefold()
+    words = " ".join(_WORDS.findall(text))
+    denied = _denied(text, list(_HARMLESS.finditer(words)), words)
+    return _HARMLESS.sub(lambda one: one[0] if one.start() in denied else "", words)
 
 
 def _has_limit(text: str, texts: Sequence[str]) -> bool:
