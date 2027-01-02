@@ -52,6 +52,7 @@ _BESIDE_A_FIELD = re.compile(
 #: (file, function) -> why its operator joins no list of licences.
 _ALLOWED = {
     ("assemble/spdx3/_dep_name.py", "_gate_marker"): "conditions of a marker",
+    ("extract/_license_named_in_text.py", "_words_of"): "the words of a text",
     ("extract/_license_resolve.py", "_ambiguous"): "one id or its successor",
     ("extract/project/_poetry_requirements.py", "_is_too_wide"): "parts of a marker",
     ("extract/project/setup_cfg_interpolation.py", "say_overlong"): _PROSE,
@@ -128,6 +129,7 @@ _NO_ROW = {
     "enrich/_readme_licence.py": "adds what extract/card_licence.py reads",
     "core/_config_parse_scan.py": "reads the setting of a variant, no licence",
     "core/dataset_merge.py": "merges what a reader recorded",
+    "core/directive_files.py": "only the size of the file it names",
     "core/placeholder_merge.py": "merges what a reader recorded",
     "core/stated_licence.py": "the record a reader makes",
     "_loom_dataset_meta.py": "a caller's own word",

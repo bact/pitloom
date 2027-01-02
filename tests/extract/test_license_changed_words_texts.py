@@ -202,6 +202,8 @@ def test_a_limit_for_the_last_name(detector: LicenseDetector, limit: str) -> Non
         ("Acme for use in the project", NEAR_MISS),
         ("Acme for use in the A package", ID),
         ("Acme for use in the A kernel", ID),
+        *((f"Acme for use in the A {kind}", ID) for kind in ("software", "system")),
+        *((f"Acme for use in the A {kind}", ID) for kind in ("kit", "module")),
         ("Acme for use in the one two three four five six seven project", NEAR_MISS),
         ("Acme for use in the home. The project", NEAR_MISS),
         ("Acme for use in the home; the project", NEAR_MISS),

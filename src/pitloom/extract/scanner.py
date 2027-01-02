@@ -85,6 +85,7 @@ from pitloom.extract._scanner_messages import (
 )
 from pitloom.extract._unread_entry import cap_stub, fill_stub, unread_entry
 from pitloom.extract._usage_attach import attach_from_source, usage_models
+from pitloom.extract._usage_outcomes import Cause, ScriptsNotRead
 from pitloom.extract._usage_parse import decode_python
 from pitloom.extract.ai_model import (
     NotAModel,
@@ -96,8 +97,9 @@ from pitloom.extract.scan_candidates import (
     UsageSource,
     is_scan_candidate,
 )
-from pitloom.messages import emit, say_summary
+from pitloom.messages import code_of, emit, say_summary
 from pitloom.messages.files import (
+    OVER_CAP,
     Cap,
     warn_file_unreadable,
     warn_over_cap,
@@ -312,9 +314,12 @@ def attach_usage_references(
     are still reported; callers skip it altogether when usage scanning is
     off (see :func:`scan_ai_models`). Each model's ``usage_files`` ends
     with one entry per script, sorted by distribution path. A ``.PY`` source
-    is not read: with a model found it is warned of once.
+    is not read: with a model found it is warned of once. Each other script
+    that is not read, or not in full, is a source outcome of the models it
+    might use (:mod:`pitloom.extract._usage_outcomes`).
     """
     candidates = usage_models(models)
+    not_read = ScriptsNotRead()
     for source in sorted(sources, key=_PATH_ORDER):
         if not source.distribution_path.endswith(".py"):
             if models and source.distribution_path.lower().endswith(".py"):
@@ -324,16 +329,16 @@ def attach_usage_references(
             with source.open() as fh:
                 raw = fh.read(_USAGE_SCAN_MAX_BYTES + 1)
             if len(raw) > _USAGE_SCAN_MAX_BYTES:
-                warn_over_cap(
-                    log,
-                    Cap(_USAGE_SCAN_MAX_BYTES, "byte", "usage-scan"),
-                    source.physical_path,
-                )
+                cap = Cap(_USAGE_SCAN_MAX_BYTES, "byte", "usage-scan")
+                warn_over_cap(log, cap, source.physical_path)
+                not_read.add(source, Cause.over_file_cap(cap))
                 continue
             text = decode_python(raw)
         # pylint: disable-next=broad-exception-caught
         except Exception as e:
             reraise_internal(e)
+            if code_of(e) == OVER_CAP.code:  # the whole archive is refused
+                raise
             if not (isinstance(e, OSError) and is_missing_errno(e)):
                 warn_file_unreadable(
                     log,
@@ -342,8 +347,10 @@ def attach_usage_references(
                     use="for usage scanning",
                     by_cookie=True,
                 )
+                not_read.add(source, Cause.read_failed(e))
             continue
-        attach_from_source(source, text, candidates)
+        attach_from_source(source, text, candidates, not_read)
+    not_read.record([meta for meta, _ in candidates])
     for meta in models:
         meta.usage_files = merge_usages(meta.usage_files)
 

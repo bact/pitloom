@@ -21,13 +21,12 @@ from typing import Any
 
 from pitloom.core.document import placeholder_identity
 from pitloom.core.model_stub import is_base_model_stub
-from pitloom.id_registry._ambiguous import compact_type_of
+from pitloom.id_registry._ambiguous import compact_type_of, shown_id
 from pitloom.id_registry._credentials import (
     id_holds_credentials,
     key_holds_credentials,
 )
 from pitloom.id_registry._types import PACKAGE_TYPE, RegistryEntry, is_utf8_text
-from pitloom.logging_config import loggable
 from pitloom.messages import emit
 from pitloom.messages.id_registry_ids import (
     IDENTITY_UNKNOWN_IMPORT_LINE,
@@ -58,7 +57,7 @@ def without_base_stubs(
         if is_base_model_stub(obj):
             spdx_id = str(getattr(obj, "spdxId", None))
             reserve_id(spdx_id)
-            log.debug(_STUB_DEBUG, loggable(spdx_id))
+            log.debug(_STUB_DEBUG, shown_id(spdx_id))
         else:
             kept.append(obj)
     return kept

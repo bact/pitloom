@@ -243,7 +243,7 @@ _CHOICE = "BSD or Apache License, Version 2.0"
             [_AMBIGUOUS, _PASSED],
         ),
         (
-            'license = {text = "MIT, see https://example.org/apache/x"}\n'
+            'license = {text = "Terms: https://example.org/apache/LICENSE"}\n'
             f'classifiers = ["{_MIT}", "{_TROVE}Apache Software License"]\n',
             ["Apache Software License", "MIT"],
             [_AMBIGUOUS, _PASSED],

@@ -92,7 +92,7 @@ def _value_of(
     return str(getattr(element, "simplelicensing_licenseExpression", None) or spdx_id)
 
 
-def _by_pitloom(found: ParsedClaim) -> str | None:
+def concluded_value(found: ParsedClaim) -> str | None:
     """The licence that *found*, a claim of ``license``, says Pitloom
     concluded; ``None`` for any other claim: one that is not
     ``synthesized`` is of a licence declared or detected."""
@@ -105,15 +105,15 @@ def _by_pitloom(found: ParsedClaim) -> str | None:
 def _is_of(found: ParsedClaim, values: set[str]) -> bool:
     """Whether *found*, a claim of ``license``, says Pitloom concluded one
     of *values*."""
-    return _by_pitloom(found) in values
+    return concluded_value(found) in values
 
 
 def _part_value(part: str) -> str | None:
-    """:func:`_by_pitloom` for the *part* of a comment line."""
+    """:func:`concluded_value` for the *part* of a comment line."""
     field, _, text = part.partition(": ")
     if field != DECLARED_KEY:
         return None
-    return _by_pitloom(parse_claim_string(text, field=field))
+    return concluded_value(parse_claim_string(text, field=field))
 
 
 def _concluded_by_pitloom(
@@ -125,7 +125,7 @@ def _concluded_by_pitloom(
     for annotation in annotations:
         parsed = annotation_fields_statement(annotation)
         if parsed is not None:
-            found |= {_by_pitloom(one) for one in parsed.claims(DECLARED_KEY)}
+            found |= {concluded_value(one) for one in parsed.claims(DECLARED_KEY)}
     for line in str(getattr(element, "comment", None) or "").split("\n"):
         found |= {_part_value(part) for part in claim_comment_parts(line) or ()}
     return {value for value in found if value is not None}
@@ -245,6 +245,9 @@ class PitloomConclusions:
         self._ours: dict[int, spdx3.Relationship] = {}
         #: Pitloom's conflict records of a licence.
         self.records = LicenceRecords()
+        #: The ids of the models :meth:`drop_superseded` left with no
+        #: concluded licence.
+        self.left_with_none: set[str] = set()
         #: The models for which a document concludes no licence and says why,
         #: by object id, each as the merge keeps it.
         self._refusals: dict[int, spdx3.SHACLObject] = {}
@@ -355,6 +358,7 @@ class PitloomConclusions:
                 {one for value in lost for one in value},
             )
             dropped += mine
+        self.left_with_none = none_left
         if dropped:
             removed |= _without_orphans(objects, dropped, roots)
         removed |= self.records.settle(objects - removed, concluded.keys() - none_left)

@@ -278,8 +278,10 @@ values pages.
   byte, or it nests too deeply to read.
 - **SBOM effect**: thinner: the SBOM says less than reading the input would.
 - **Pitloom did**: Recorded no usage relationship from it, for any model: the
-  file name in its text is not a use. The model is listed as before, and the
-  usage-unparseable/mention line says which model each such file names.
+  file name in its text is not a use. The model is listed as before, with a
+  source outcome for the file (Outcome failed, Reason source-malformed, Note
+  usage scan), and the usage-unparseable/mention line says which model each such
+  file names.
 - **Tell the user**: which file could not be parsed and why, as the line says.
   If the file is valid for a newer Python, they run Pitloom on that Python; if
   it is broken, they fix it, or leave it out of the project; then they generate

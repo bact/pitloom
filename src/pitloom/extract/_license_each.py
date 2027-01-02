@@ -21,6 +21,7 @@ from typing import Final
 
 from pitloom.extract._license_declared import DeclaredLicences
 from pitloom.extract._license_gnu_names import respelled
+from pitloom.extract._license_many import FEW
 from pitloom.extract._license_relation import (
     DIFFERS,
     SAME,
@@ -32,6 +33,7 @@ from pitloom.extract._license_relation import (
     terms_of,
 )
 from pitloom.extract._license_statement import LicenseStatement
+from pitloom.extract._license_value_beside import is_none_of, says_more
 from pitloom.extract._license_words import (
     listed_in,
     told_by_value,
@@ -197,9 +199,9 @@ class EachLicence:
     def is_none_of(self, statement: LicenseStatement) -> bool:
         """Whether *statement*, a value that names no licence, names one that
         is not that of any one of these, each taken alone
-        (:func:`~pitloom.extract._license_declared.names_another_licence`)."""
+        (:func:`~pitloom.extract._license_value_beside.names_another_licence`)."""
         if respelled(statement) is not None:
-            return self._together.has_not(statement)
+            return is_none_of(statement, self._together)
         text = statement.written or ""
         told = told_by_value(text)
         if told is None:
@@ -212,4 +214,7 @@ class EachLicence:
         listed = listed_in(text)
         while left and (licence := next(listed, None)) is not None:
             left &= ~self._differ_from(licence)
-        return not left
+        if left.bit_count() > FEW:
+            return False
+        near = (one for place, one in enumerate(self._stated) if left >> place & 1)
+        return all(says_more(statement, [one]) for one in near)

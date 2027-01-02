@@ -160,7 +160,7 @@ def test_a_file_over_the_byte_cap_beside_one_read(tmp_path: Path, route: str) ->
             f"Source: {INFO}/licenses/LICENSE | Kind: pointer | Outcome: refused "
             "| Reason: lfs-pointer | Reason-Class: reference",
         ),
-        (b"See the web site.\n", None),
+        (b"Licensed under the MIT license.\n", None),
     ],
     ids=["cap", "pointer", "read"],
 )
@@ -177,7 +177,7 @@ def test_a_dependency_file_opened_for_its_notices_too(
     files = {"licenses/LICENSE": data}
     monkeypatch.syspath_prepend(str(install(tmp_path / "s", _MIT.headers, files)))
     graph = library_graph(tmp_path, read_files=read_files)
-    # The one read names none, and stops no conclusion.
+    # The one read names the licence stated, and stops no conclusion.
     given = [] if expected is None else [expected]
     assert outcomes_of(graph, package_id(graph)) == given
 

@@ -72,6 +72,7 @@ What is declared and concluded:
 | --- | --- | --- | --- |
 | One licence, by one source | it | the same | `sole-statement` |
 | An MIT `LICENSE`, and a `license` that [`setup.py` computes](metadata-provenance-project.md#setup-files) | `MIT` | none, with a `WARNING:` | |
+| `LicenseRef-Acme`, and a `LICENSE` [in words of its own](licence-files.md#a-licence-file-in-words-of-its-own) | `LicenseRef-Acme` | the same | `sole-statement` |
 | `MIT`, and an MIT `LICENSE` | `MIT` | `MIT` | `statements-agree` |
 | `BSD License`, a [family](metadata-provenance-licences.md#families-of-licences), and a BSD-3-Clause `LICENSE` | both | `BSD-3-Clause` | `narrowed` |
 | `GPL-3.0-or-later`, and the GPL 3.0 text, which states no variant | `GPL-3.0-or-later`, `GPL-3.0` | `GPL-3.0-or-later` | `stated-twin` |
@@ -83,6 +84,9 @@ What is declared and concluded:
 | `MIT`, and a `LICENSE` that holds the MIT text, or its notice, and those of bundled code | `MIT` | `MIT`; one `INFO:` names the licences of the file, and a `conflict` lists the others as `passed-over` | `sole-statement` |
 | `MIT`, and a `LICENSE` of several licences' texts, none the MIT one | `MIT` | none, with one `WARNING:` and a `conflict` that lists the licences of the file | |
 | `MIT`, and a licence file that [is not read](licence-files.md#a-licence-file-that-is-not-read) (a Git LFS pointer, over the cap, a `LICENSE` that is a PDF) | `MIT` | none, with a `WARNING:` that says why it was not read | |
+| `MIT`, and a licence file [in words of its own](licence-files.md#a-licence-file-in-words-of-its-own) that may be further terms | `MIT` | none, with a `WARNING:` | |
+| `MIT non-commercial`, or another value with more than the name of the licence, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` and a `WARNING:` | |
+| `MIT License (see LICENSE)`, `PSFL`, `BSD (three-clause)`, and a `LICENSE` of that licence | the file's | the file's | |
 | `Commercial`, which names no licence, and an MIT `LICENSE` | `MIT` | `MIT`; one `INFO:` ([`metadata-no-effect/no-license-named`](message-codes-metadata-no-effect.md#metadata-no-effectno-license-named)) names the value passed over | `sole-statement` |
 | `Proprietary`, alone in its field, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` and a `WARNING:` | |
 | `GPL`, which names licences but no one SPDX licence, and an MIT `LICENSE` | both, the first as licence text | none, with a `conflict` and a `WARNING:` | |
@@ -244,8 +248,8 @@ from what its installed copy states:
   [outside](licence-files.md#a-licence-file-that-is-not-read), may be the licence, so
   no folder is looked at in its place, and [none is
   concluded](licence-files.md#a-licence-file-that-is-not-read).
-- A file that speaks of others (`NOTICE`, `AUTHORS`, `CONTRIBUTORS`, `CREDITS`,
-  `ACKNOWLEDGEMENTS`, `THANKS`, `README`, `CHANGES`, `CHANGELOG`,
+- A file that speaks of others (`NOTICE`, `AUTHORS`, `CONTRIBUTORS`, `CONTRIBUTING`,
+  `CREDITS`, `ACKNOWLEDGEMENTS`, `THANKS`, `README`, `CHANGES`, `CHANGELOG`, `HISTORY`,
   `CODE_OF_CONDUCT`, `OPEN_SOURCE_LICENSES`) or of bundled code (a path with
   `vendor`, `bundled`, `dependencies`, `third party` or `3rd party`) never
   counts.
@@ -287,28 +291,29 @@ the model's own folder is another
   file of another licence: they differ, and each is declared, the name as
   written. The name of the file's licence agrees with it: its id or its name in
   the SPDX licence list, with or without the version, also with words that name
-  no licence (`Apache License 2.0`, `MIT (see LICENSE)`), a few other names in use
-  (`ASL 2.0`, `Expat`) and the URL of its page. Any other word, in any script, is
-  more than the name, and differs (`MIT non-commercial`), as does `MIT, other
-  terms`. Of several names (`MIT and Acme Licence`, `MIT or Acme Licence`) each
+  no licence (`Apache License 2.0`, `MIT (see LICENSE)`, `Charm is released under
+  the MIT license`, a copyright notice after the name, a comment after ` #` with no
+  term in it), a second name of it in brackets, a few other names in use (`ASL 2.0`,
+  `Expat`, `PSFL`, `ISCL`, `FreeBSD`) and the URL of its page. Any other word, in any
+  script, is more than the name, and differs (`MIT non-commercial`), as do `MIT, other
+  terms`, `not MIT` and what is of a part (`The core is licensed under the MIT
+  license`). Of several names (`MIT and Acme Licence`, `MIT or Acme Licence`) each
   must be that of a file. A value that names none (`Dual`, `see LICENSE`, a link
   to a file of the licence file's name) is passed over, with one `INFO:`; words
   beside a link are read as any others. `GNU General Public License, version 3 or
   later` is read, and concluded; *or later* in words that are not read (`GPL v3 or
   later, non-commercial use only`) differs from the text of the GPL. A value of 200 characters
-  or more is no name, and differs;
+  or more is no name, and differs. One of several lines is read as [a licence file in
+  words of its own](licence-files.md#a-licence-file-in-words-of-its-own);
 - a list of licences that does not say how they combine (a card with
   `[mit, apache-2.0]`): each is declared, none is concluded. That is no
   difference, so there is no `conflict` and no line, unless a licence file
   states one that is not in the list;
 - a licence file with a text that is no known licence's (the terms of Llama, an
-  OpenRAIL) beside a licence that the model, its card or another file states:
-  that licence is declared, as written when it is no SPDX id (`llama3`), and none
-  is concluded, with one `WARNING:` for each such file
-  ([`license-ambiguous/custom-text`](message-codes-licences.md#license-ambiguouscustom-text)),
-  or one `INFO:` where a difference or a list leaves the licence open already.
-  A project's licence is concluded beside such a text. When nothing else states a
-  licence, the text is declared;
+  OpenRAIL) beside a licence that the model, its card or another file states: as in a
+  project ([the rule](licence-files.md#a-licence-file-in-words-of-its-own)); its line is
+  an `INFO:` where a difference or a list leaves the licence open already. When
+  nothing else states a licence, the text is declared;
 - a licence file, or a card, that is there and
   [was not read](licence-files.md#a-licence-file-that-is-not-read): what is stated is
   declared, and none is concluded; a licence file outside the folder has no effect;

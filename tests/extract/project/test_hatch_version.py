@@ -87,7 +87,7 @@ def test_the_regex_source_finds_what_hatchling_finds(
         ('source = "code"', "1.2", None),
         ('source = "code"\nexpression = "V"', "3.4", None),
         ('source = "code"\nexpression = "get()"', None, "source code"),
-        ('source = "vcs"', "9.9", None),
+        ('source = "vcs"', None, "source vcs"),
     ],
     ids=["own-pattern", "default-pattern", "code", "code-name", "code-call", "vcs"],
 )

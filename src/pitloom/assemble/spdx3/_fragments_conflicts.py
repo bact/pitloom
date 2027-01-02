@@ -224,7 +224,7 @@ class MergeConflicts:
             if stays is None:
                 continue
             if isinstance(stays, cm.ConflictRecord):
-                stays = _written(exporter, document, key[0], stays, numbers)
+                stays = write_record(exporter, document, key[0], stays, numbers)
             for old in records:
                 if old.annotation is not stays:
                     gone.add(old.annotation)
@@ -410,7 +410,7 @@ def _copy_order(held: _Held) -> tuple[bool, str, str]:
     return bad, str(held.annotation.statement), str(held.annotation.spdxId)
 
 
-def _written(
+def write_record(
     exporter: Spdx3JsonExporter,
     document: spdx3.SpdxDocument,
     subject: str,

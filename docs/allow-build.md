@@ -129,8 +129,8 @@ WARNING: FILE=pyproject.toml: the project's own build code is not run without --
 - A Hatchling version too: one that `[tool.hatch.version]` finds with a
   `pattern` other than Hatchling's own is read with `--allow-build` only, as
   Hatchling reads it, with the same line without it. A pattern that finds no
-  version gives none, and one line says why (`[dynamic-field-unusable]`). It is
-  not read where a `hatch.toml` states the version's table instead.
+  version gives none, and one line says why (`[dynamic-field-unusable]`). The
+  `[version]` table of a `hatch.toml` counts in its place, as for Hatchling.
 - The name and other metadata do not: Pitloom reads them without running
   code, with `--allow-build` too. A version that other code gives is then not
   recorded either: an `attr` that is no literal, Hatchling's `source = "code"`
@@ -240,8 +240,9 @@ process that listed it ends, cannot be read: it gets a `file-unreadable`
 directory is not removed so.
 
 With `--allow-build`, a real build is tried next and lists the files, within
-`--build-timeout`. A listing that runs the project's own code may take 120
-seconds or `--build-timeout`, whichever is longer.
+`--build-timeout`; `INFO: DIR=<dir>: file list read from the build` then follows.
+A listing that runs the project's own code may take 120 seconds or
+`--build-timeout`, whichever is longer.
 
 The `license-files` patterns of `[project]` are matched before the files are
 listed; past the limit they are not checked, and the rest of the metadata is
@@ -254,10 +255,11 @@ of one `embed-wheel` have them each, until one used them up. The
 [Hatchling hook](hatchling-build-hook.md) has no such limit: Hatchling itself matches
 the same patterns in the build that runs the hook.
 
-Each of these processes may also hold 2 GiB of memory at most; a list of 50,000
-files takes up to some 200 MiB. No setting changes it, and a listing that runs the project's own code
-(`--allow-build`) has no such limit, nor has the Hatchling hook. Past it, and when
-the system ends the process or has no memory left, there is no file list either:
+Each of these processes is also ended when it holds more than 2 GiB of memory; a
+list of 50,000 files takes up to some 200 MiB. No setting changes it. A listing that
+runs the project's own code (`--allow-build`) has no such limit, nor has the
+Hatchling hook. Past it, and when the system ends the process or has no memory left,
+there is no file list either:
 
 ```text
 WARNING: DIR=<dir>: file list not read; <why> [file-discovery-unusable]

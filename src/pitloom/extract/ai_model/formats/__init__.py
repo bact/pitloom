@@ -27,6 +27,7 @@ Modules:
 - :mod:`.gguf_header`: the key/value pairs and tensor infos of a GGUF file,
   arrays passed over unless asked for; :mod:`.gguf_types`: its value
   types.
+- :mod:`.onnx_count`: how many messages and strings an ONNX file holds.
 - :mod:`.pickle_walk`: the opcodes of a pickle, without converting its
   decimal numbers.
 - :mod:`.tflite`: what a TensorFlow Lite model says about itself (its
@@ -39,6 +40,7 @@ See also: :mod:`pitloom.extract.ai_model._pickle_bounds`,
 :mod:`pitloom.extract.ai_model.crfsuite`,
 :mod:`pitloom.extract.ai_model.fasttext`,
 :mod:`pitloom.extract.ai_model._gguf_bounds`,
+:mod:`pitloom.extract.ai_model._onnx_bounds`,
 :mod:`pitloom.extract.ai_model.tflite` and
 :mod:`pitloom.extract.ai_model.coreml` (Pitloom's adapters).
 """

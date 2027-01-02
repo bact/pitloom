@@ -73,6 +73,13 @@ NOT_READ_LINE: Final = Line(
     template="DIR=%(dir)s: file list not read; %(error)s",
     since="0.26.1",
 )
+#: A build the user allowed listed the files after all, where a line said that the
+#: list was not read.
+BUILD_LISTED_LINE: Final = Line(
+    level="INFO",
+    template="DIR=%(dir)s: file list read from the build",
+    since="0.26.2",
+)
 #: The process that matches the license-files patterns ended without an answer.
 LICENSE_FILES_LINE: Final = Line(
     level="WARNING",
@@ -101,6 +108,7 @@ FILE_DISCOVERY_UNUSABLE: Final = Message(
         LICENSE_FILES_LINE,
         NOT_READ_LINE,
         NO_FILE_LINE,
+        BUILD_LISTED_LINE,
     ),
     summary="A build backend's file discoverer failed on the project's static "
     "configuration: its own error (a refusal's cause alone; in a downloaded "
@@ -110,7 +118,8 @@ FILE_DISCOVERY_UNUSABLE: Final = Message(
     "file list was not read, as the process that reads it was ended by the "
     "system, held more than 2 GiB of memory or had none left; or reading the "
     "project found no file. The lines after a failure say which fallback followed.",
-    did=f"{_UNSUPPORTED} A file list that was not read has no fallback: the SBOM "
+    did=f"{_UNSUPPORTED} A file list that was not read has no fallback but the "
+    "build of --allow-build: without one the SBOM "
     "says that the files are not known. Where reading the project "
     "found none, the SBOM lists no file of the project's: Pitloom runs no "
     "setup.py, and does not count what a build makes or adds (an extension "

@@ -17,18 +17,6 @@ What `loom merge` and a build with fragments do with elements of one id.
 
 ## Open
 
-- [ ] **A merge that drops a model's concluded licence can leave no conflict
-  record (S-M).** For 0.26.2. The SBOM of a model folder concludes `MIT` by its
-  `LICENSE`, the fragment of `loom enrich` declares the card's `Apache-2.0`:
-  merged, both are declared and none concluded, with the `WARNING:`
-  `license-conflict/fragment`, but no `conflict/1` record. Where the model file
-  itself states a licence the fragment has the record. Fix: build it in
-  `PitloomConclusions.drop_superseded` (`_fragments_concluded.py`) from the
-  declared claims of the package's two `fields/1` annotations, one for each
-  `hasDeclaredLicense`; the parts exist (`parse_claims`, `licence_record`,
-  `add_licence_record`). It takes a claim matched to its element by the value
-  shown, and a rule for a declared licence with no claim (`detail = minimal`).
-  *Found 2026-12-30, with the licence files of a model folder.*
 - [ ] **A merge repeated with one of its parts adds an `other` relationship that
   says nothing (S).** Only for one whose `spdxId` another relationship holds in
   the other file: `loom merge` of the result and that fragment again gives one
@@ -77,9 +65,43 @@ What `loom merge` and a build with fragments do with elements of one id.
   determine type for object". Name the shape, as `_shape_fault`
   (`assemble/spdx3/_fragments_read.py`) does one level up.
   *Found 2026-12-28, review.*
+- [ ] **A stale fragment that restates a model passes silently (low).** With the
+  weights unchanged it keeps the model's digest and id, so it adds the licence
+  and datasets of an older card; stated under another id with no digest, it is a
+  second model of that name. Nothing in the documents proves which is newer, or
+  that two models of one name are one, so no line is said: it would also warn of
+  honest merges. *Found 2027-01-02.*
+- [ ] **The record of a model's declared licences can depend on how merges are
+  grouped (low).** With two SBOMs that disagree about one model (one concludes a
+  licence from its file, one does not) and a third card, merging the first two
+  and then the third can give no record, where the other groupings name two
+  licences. The declared licences are the same. *Found 2027-01-02, review of
+  #1126.*
+- [ ] **Two records for one model can stay where both name every licence
+  (low).** The merge removes those that name less than one that names all, not
+  one of two that do. *Found 2027-01-02, review of #1126.*
+- [ ] **A record that names every declared licence is not extended (low).** A
+  later merge that adds another source for one of them (a second card that
+  agrees) leaves the record as it is, so its `agrees` depends on how the merges
+  were grouped. *Found 2027-01-02, review.*
+- [ ] **A record that names a licence not declared keeps the others out (low).**
+  A card that says `none` beside a licence file that is an altered MIT text has
+  the record `NONE`/`MIT`, with `NONE` alone declared. Merged with an SBOM that
+  declares `ISC`, that record stays, as a new one would lose `MIT`, and no record
+  names `ISC`; where the `ISC` SBOM is first merged with one that declares `NONE`
+  alone, a second record does. *Found 2027-01-02, review of #1126.*
 
 ## Fixed
 
+- [x] **A merge that drops a model's concluded licence can leave no conflict
+  record (S-M, 0.26.2).** Fixed by #1126: where the declared licences differ,
+  the merge writes the record from their claims, also in place of one that does
+  not name them all, as a later merge leaves it
+  (`_fragments_dropped_records.py`). None where one of them has no claim (a
+  record names the source of each), so a fragment without provenance still has
+  the `WARNING:` alone. A card that lists several licences, one of them the
+  licence file's, gets the record from a merge and not from one run.
+  *Found 2026-12-30, with the licence files of a model folder.*
 - [x] **A merged `ai_informationAboutApplication` of `NaN` was quoted, with a
   false `[text-unsafe]` line (S, 0.26.2).** Fixed by #1087:
   `escape_display_controls_in_json` compared the decoded value with its escaped

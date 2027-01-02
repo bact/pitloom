@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-13
-Last-Modified: 2027-01-01
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -80,45 +80,19 @@ follow a rename; rewritten at once, each later step reads what it read before.
 
 ## Eager PyPI prefetch ignores locally-filled fields
 
-**Identified:** PR #212 code review (2026-09-13)
+**Done** in #1125 (identified in the review of #212, 2026-09-13). PyPI is not asked
+about a package whose lock gives the hash and whose installed copy, of the same
+version, states an author and a licence (`_dep_local_fields.py`). It is a look
+ahead at what is stated: a package left with a gap after all is looked up when it is
+built, in the same run of lookups, so the SBOM is the same.
 
-**Bottleneck:** `_prefetch_combined_release_info()` in
-`_document_locked_deps.py` eagerly fetches PyPI release JSON for *every*
-dependency before any per-package enrichment runs. Even when installed
-metadata + a lock-file hash fully satisfy a dependency's `originator`,
-`license`, and `hash` fields, the PyPI network call for that package was
-already made and wasted.
+**Measured** 2027-01-02 with a stand-in for PyPI, 100 installed packages and a
+`poetry.lock` with hashes: 2 requests, before 100; `loom project` takes 2.1 s, before
+3.0 s, at 50 ms an answer, and 2.4 s, before 4.8 s, at 200 ms. With 80 of the 100
+installed: 22 requests.
 
-The per-package short-circuit (`if {"originator", "license",
-"hash"}.issubset(already_filled): return set()`) in `_enrich_from_pypi()`
-prevents wasted *parsing* of the prefetched response, but not the
-network call itself.
-
-**Expected impact:** Fewer HTTP requests in online mode for projects
-whose installed metadata is already rich (common for well-maintained
-packages). The prefetch is concurrent, so wall-clock savings depend on
-how many packages can be skipped vs total batch size.
-
-**What blocks it:** The prefetch runs before `_enrich_from_installed()`,
-which is what discovers which fields are already filled. Fixing this
-requires restructuring the enrichment pipeline to:
-
-1. Run `_enrich_from_installed()` for all dependencies first (collecting
-   `filled` sets).
-2. Apply lock hashes for all dependencies (updating `filled` sets).
-3. Filter out dependencies where all three fields are already covered.
-4. Batch-prefetch only the remaining dependencies.
-
-This touches the core assembly loop in `deps.py` and
-`_document_locked_deps.py` and changes the execution order of side
-effects (provenance writes, package mutations), so it needs careful
-design to avoid regressions.
-
-**Where:**
-
-- `_document_locked_deps.py:_prefetch_combined_release_info()`
-- `deps.py:_finish_dependency_enrichment()`
-- `deps.py:_enrich_from_pypi()`
+**No change** without a lock that has hashes, or with nothing installed: the hash, or
+the author and the licence, is then only on PyPI.
 
 ---
 

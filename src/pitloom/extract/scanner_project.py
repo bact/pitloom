@@ -61,6 +61,7 @@ from pitloom.extract._model_evidence import (
 )
 from pitloom.extract._model_licence_files import read_project_licences
 from pitloom.extract._model_link_out import project_link_out, read_marker
+from pitloom.extract._usage_outcomes import script_names
 from pitloom.extract.ai_model import read_ai_model_header
 from pitloom.extract.ai_model.directory_formats import Marker
 from pitloom.extract.ai_model.hf_config import CONFIG_FILE
@@ -450,10 +451,13 @@ def project_sources(
     """One :class:`UsageSource` per file, in *files* order."""
     for pf in files:
         path = project_dir / pf.physical_path
+        stable = _stable_path(pf)
         yield UsageSource(
             distribution_path=pf.distribution_path,
-            physical_path=_stable_path(pf),
+            physical_path=stable,
             open=_opener(path),
+            names=functools.partial(script_names, path, stable, project_dir),
+            container=remote_clone_url(),
         )
 
 

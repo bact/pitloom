@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-07
-Last-Modified: 2027-01-01
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -25,23 +25,21 @@ Generate an SPDX 3 SBOM and embed it in one or more built wheels, writing to
 loom embed-wheel dist/*.whl --project-dir .
 ```
 
-`--project-dir` rescans the source project so the SBOM carries project
-metadata (dependencies, licence, AI models). It is never inferred from the
-current directory, even when the shell sits in the project root: that
-directory may not be the wheel's own project. With it, the file list and
-hashes still come from the wheel itself, so they are accurate for any build
-backend. Only `--content-type` and `--extract-file-header` can be affected by
-the [Source SBOM limitation](cli.md#generate-an-sbom), for a backend on the
-Hatchling-based fallback: that per-file enrichment can silently fail to
-attach (no data for a file, never wrong data).
+`--project-dir` rescans the source project so the SBOM carries project metadata
+(dependencies, licence, AI models). It is never inferred from the current directory,
+even when the shell sits in the project root: that directory may not be the wheel's own
+project. With it, the file list and hashes still come from the wheel itself, so they are
+accurate for any build backend. Only `--content-type` and `--extract-file-header` can be
+affected by the [Source SBOM limitation](cli.md#generate-an-sbom), for a backend on the
+Hatchling-based fallback: that per-file enrichment can silently fail to attach (no data
+for a file, never wrong data).
 
-Without `--project-dir` (and without `--sbom`), `embed-wheel` embeds a
-standalone-wheel SBOM built from the wheel's own contents: no project scan,
-so no AI-model enrichment and no `[tool.pitloom]` beyond an explicit
-`--config` (run in a directory holding a `pyproject.toml`, it says so with one
-`INFO:`,
-[`option-missing/project-dir`](message-codes-options.md#option-missingproject-dir)).
-AI models inside the wheel are still found (see `--scan-model-usage`):
+Without `--project-dir` (and without `--sbom`), `embed-wheel` embeds a standalone-wheel
+SBOM built from the wheel's own contents: no project scan, so no AI-model enrichment and
+no `[tool.pitloom]` beyond an explicit `--config` (run in a directory holding a
+`pyproject.toml`, it says so with one `INFO:`,
+[`option-missing/project-dir`](message-codes-options.md#option-missingproject-dir)). AI
+models inside the wheel are still found (see `--scan-model-usage`):
 
 ```bash
 loom embed-wheel dist/mypackage-1.0.0-py3-none-any.whl
@@ -140,13 +138,13 @@ Other flags:
   [`option-invalid`](message-codes-options.md#option-invalid) `ERROR:`, raised
   before the SBOM is generated (exit 1, nothing written); an empty name is
   refused by the option itself (exit 2), not read as the default. The default is
-  `<name>-<version>.spdx3.json` from the wheel's own name (`My-Package` is `my_package`) and version, with a
-  control character, whitespace, `/`, `\`, `:` or `"<>|?*` becoming `_`; with
-  no name or version in `METADATA` (a `Name` of `UNKNOWN`, the placeholder legacy
-  setuptools writes, is no name; a `Version` of `UNKNOWN` is no version), or
-  a name over 255 characters, the wheel's `.dist-info` directory name
-  (escaped the same way) is used: `p-1.0.0.dist-info` whose `METADATA`
-  states `UNKNOWN` gives `p-1.0.0.spdx3.json`.
+  `<name>-<version>.spdx3.json` from the wheel's own name (`My-Package` is
+  `my_package`) and version (`1.0-RC1` is `1.0rc1`), as for `loom project`; a control
+  character, whitespace, `/`, `\`, `:` or `"<>|?*` becomes `_`. With no
+  name or version in `METADATA` (`UNKNOWN`, the placeholder legacy setuptools writes,
+  is none), or a name over 255 characters, it is the wheel's `.dist-info` directory
+  name, escaped the same way: `p-1.0.0.dist-info` whose `METADATA` states `UNKNOWN`
+  gives `p-1.0.0.spdx3.json`.
 - `-o`/`--output FILE` also writes a copy of the embedded SBOM to *FILE* and
   prints `PITLOOM_SBOM_OUTPUT_PATH=<FILE>`; it is an `ERROR:` with more than one
   wheel (ambiguous). Each wheel is always modified in place.
@@ -250,17 +248,19 @@ whose `RECORD` is over 67108864 bytes (`over-cap`) or is not CSV that Python rea
 An SBOM over 256 MiB or 20 million JSON values is not embedded (the build hook fails
 the build), and a wheel with one that the embed has to read is refused (`over-cap`).
 
-An archive (a wheel or an sdist) far beyond any real one is refused too, before
-its files are read (a tar sdist is unpacked up to the limit to be measured,
-which can take about 20 seconds): more than 200000 members (files, directories
-and links), more than 8 GiB unpacked, a file name of more than 4096 characters,
-more than 110000 directories, or directory names of more than 10000000
-characters in all ([`over-cap`](message-codes-files.md#over-cap)). So is a tar sdist with a
-file in more than 1300 parts with holes between them (`over-cap`), and one
-whose headers state one path, link target or size for every file
-([`sdist-unreadable`](message-codes-wheels.md#sdist-unreadable)). A tar sdist
-cut short between two files, or with a damaged header, is read up to there, with a warning
-([`sdist-unreadable/no-end`](message-codes-wheels.md#sdist-unreadableno-end)).
+An archive (a wheel or an sdist) far beyond any real one is refused too, before its
+files are read (a tar sdist is unpacked up to the limit to be measured, which can take
+about 20 seconds): more than 200000 members (files, directories and links), more than 8
+GiB unpacked, a file name of more than 4096 characters, a ZIP index of more than
+67108864 bytes, more than 110000 directories, or directory names of more than 10000000
+characters in all ([`over-cap`](message-codes-files.md#over-cap)). So is a tar sdist
+with a file in more than 1300 parts with holes between them (`over-cap`), and one whose
+headers state one path, link target or size for every file
+([`sdist-unreadable`](message-codes-wheels.md#sdist-unreadable)). A tar sdist cut short
+between two files, or with a damaged header, is read up to there, with a warning
+([`sdist-unreadable/no-end`](message-codes-wheels.md#sdist-unreadableno-end)). A wheel
+or an sdist that takes over 120 seconds of processor time to read is refused
+(`over-cap`); waiting for a disk or a network is not counted.
 
 `verify-wheel` reads only the member names, the own `.dist-info`'s `METADATA`
 and the embedded SBOM; `validate-wheel` only the names and the embedded SBOM.

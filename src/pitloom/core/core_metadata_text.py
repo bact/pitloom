@@ -22,6 +22,7 @@ import errno
 import logging
 import os
 import re
+import zipfile
 from collections.abc import Iterable
 from importlib.metadata import Distribution, PackagePath
 from pathlib import Path
@@ -187,11 +188,24 @@ _FOLDER_READERS: Final = tuple(
 )
 
 
+def _place(dist: Distribution) -> Any:
+    """The metadata folder of *dist* (its file, for an old ``.egg-info``): a
+    :class:`~pathlib.Path`, or another object, as in an archive."""
+    return getattr(dist, "_path", None)  # no public name (3.10 to 3.14)
+
+
 def _folder(dist: Distribution) -> Path | None:
-    """The metadata folder of *dist* (its file, for an old ``.egg-info``), or
-    ``None`` for one in an archive or of a finder of its own."""
-    folder: object = getattr(dist, "_path", None)  # no public name (3.10 to 3.14)
+    """:func:`_place` of *dist*, or ``None`` for one in an archive or of a finder
+    of its own."""
+    folder = _place(dist)
     return folder if isinstance(folder, Path) else None
+
+
+def _in_archive(place: object) -> bool:
+    """Whether *place* is in a ZIP archive on ``sys.path``: a
+    :class:`zipfile.Path`, or that of ``zipp``, which the backport has."""
+    module = type(place).__module__
+    return isinstance(place, zipfile.Path) or module.partition(".")[0] == "zipp"
 
 
 def _refuse_special(dist: Distribution, name: str) -> None:
@@ -215,22 +229,27 @@ def _text(dist: Distribution, name: str) -> str | None:
     return text if isinstance(text, str) else None
 
 
-def _header_bytes(path: Path) -> bytes:
-    """The headers of the metadata file *path*, the description after them
-    left unread, with the line ends :meth:`Distribution.read_text` gives.
+def _open_member(path: Any) -> Any:
+    return path.open("rb")
+
+
+def _header_bytes(path: Any) -> bytes:
+    """The headers of the metadata file *path* (:func:`_place`), the description
+    after them left unread, with the line ends :meth:`Distribution.read_text` gives.
 
     Raises:
         OSError: It is not there, no regular file, or cannot be read.
         pitloom.core.wheel_dist_info.HeaderBlockOverCap: They are over the cap.
     """
-    with open_regular_file(path) as stream:
+    opened: Any = open_regular_file if isinstance(path, Path) else _open_member
+    with opened(path) as stream:
         block = read_header_block(stream)
     return block.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
 
 
 def _raw(dist: Distribution, name: str) -> str | bytes | None:
-    """The headers in the file *name* of *dist*, as bytes, or the text of one in
-    an archive or of a finder of its own (bytes when it did not decode); ``""``
+    """The headers in the file *name* of *dist*, as bytes, or the text of one of a
+    finder of its own (bytes when it did not decode); ``""``
     when it is not there or cannot be opened, ``None`` when it is not read for
     another reason: a member of a ZIP archive on ``sys.path`` that is damaged,
     or an error of its finder, which may be any package's own.
@@ -241,10 +260,11 @@ def _raw(dist: Distribution, name: str) -> str | bytes | None:
     """
     reader = getattr(type(dist), "read_text", None)
     where = (getattr(reader, one, None) for one in ("__module__", "__qualname__"))
-    folder = _folder(dist) if tuple(where) in _FOLDER_READERS else None
+    is_python_s = tuple(where) in _FOLDER_READERS
+    place: Any = _place(dist) if is_python_s else None
     try:
-        if folder is not None:
-            return _header_bytes(folder / name) or ""
+        if isinstance(place, Path) or _in_archive(place):
+            return _header_bytes(place / name) or ""
         return _text(dist, name)
     except HeaderBlockOverCap:
         raise
@@ -399,6 +419,24 @@ def _files_by_row(dist: Distribution, record: str) -> tuple[list[PackagePath], b
     return found, partial
 
 
+def _listed_as_installed(dist: Distribution) -> list[PackagePath] | None:
+    """The files that are there of the ``installed-files.txt`` of *dist*, which
+    names them from its own folder, or ``None`` for none or an empty one. Python
+    3.10 does not read it: it is read here on every version."""
+    folder, text = _folder(dist), dist.read_text(OLD_FILE_LISTS[0])
+    if folder is None or not text:
+        return None
+    root = os.path.realpath(folder.parent)
+    found = []
+    for line in text.splitlines():
+        place = os.path.relpath(os.path.realpath(folder / line), root)
+        path = PackagePath(Path(place).as_posix())
+        path.dist = dist
+        if _is_there(dist, path):
+            found.append(path)
+    return found
+
+
 def installed_files(dist: Distribution) -> tuple[list[PackagePath], bool]:
     """The files *dist* lists that are there: of a ``RECORD``, those under a
     ``.dist-info``, and of the others one at least when any is, since each is
@@ -423,7 +461,8 @@ def installed_files(dist: Distribution) -> tuple[list[PackagePath], bool]:
     try:
         for name in OLD_FILE_LISTS:  # dist.files would wait for one
             _refuse_special(dist, name)
-        return list(dist.files or ()), False
+        listed = _listed_as_installed(dist)
+        return (list(dist.files or ()) if listed is None else listed), False
     # pylint: disable-next=broad-exception-caught
     except Exception as exc:
         reraise_internal(exc)

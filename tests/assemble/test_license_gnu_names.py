@@ -18,7 +18,6 @@ import pytest
 
 from pitloom.assemble import generate_project_sbom
 from pitloom.core.config import PitloomConfig
-from pitloom.extract._license_declared import names_another_licence
 from pitloom.extract._license_gnu_names import (
     _abbreviated,
     is_variant_unread,
@@ -31,6 +30,7 @@ from pitloom.extract._license_statement import (
     read_statement,
 )
 from pitloom.extract._license_text_match import ask_detector
+from pitloom.extract._license_value_beside import names_another_licence
 from tests._installed_dependency import demo_project, install, package_id
 from tests._root_licence import (
     LGPL3_TEXT,
@@ -119,6 +119,19 @@ def test_a_name_and_its_variant(bare: str, variant: str) -> None:
         ("GNU GPL, version 3 or a later version", "GPL-3.0-or-later"),
         ("GPL v2 or later versions", "GPL-2.0-or-later"),
         ("GNU AGPL v3 and later", "AGPL-3.0-or-later"),
+        ("GPL v3 plus", "GPL-3.0-or-later"),
+        ("gplv3-plus", "GPL-3.0-or-later"),
+        ("GPL v3 or posterior", "GPL-3.0-or-later"),
+        ("GNU General Public License v3 (GPLv3) or later", "GPL-3.0-or-later"),
+        ("GNU General Public License v3 (GPLv3+)", "GPL-3.0-or-later"),
+        ("GNU General Public License (GPLv3+)", "GPL-3.0-or-later"),
+        ("GNU Lesser General Public License v2.1 (LGPLv2.1)", "LGPL-2.1"),
+        ("GPL, v. 3 or later", "GPL-3.0-or-later"),
+        ("GPL ver. 3 or later", "GPL-3.0-or-later"),
+        ("GNU/GPL v3 or later", "GPL-3.0-or-later"),
+        ("GPL v3 plus Acme terms", None),
+        ("GPL v2 (GPLv3) or later", None),
+        ("GPL v3 (LGPLv3) or later", None),
         ("GPL v2 and later MIT", None),
         ("GPL (>= 2)", "GPL-2.0-or-later"),
         ("General Public License version >= 3", "GPL-3.0-or-later"),
@@ -168,8 +181,7 @@ def test_what_is_more_or_less_than_a_name(value: str, licence: str | None) -> No
         ("GNU LGPL v3 or any version after", []),
         ("GNU LGPL starting with version 3", []),
         ("GNU LGPL v3 (+)", []),
-        ("GNU LGPL v3 plus", []),
-        ("GNU LGPL v3 or posterior", []),
+        ("GNU LGPL v3 plus", ["LGPL-3.0-or-later"]),
         ("Proprietary, not LGPL v3 or later", []),
         ("not under the GNU LGPL v3 or later", []),
         ("GNU LGPL v3 onwards", []),
@@ -249,9 +261,17 @@ def test_not_only_one_version_denies_no_licence(words: str) -> None:
     assert not is_variant_unread([value], "GPL-3.0-or-later")
 
 
-def test_a_denied_name_with_no_later_version_is_not_read() -> None:
-    """Known bug: the "not" is lost."""
-    assert not is_variant_unread([_statement("not GPL v3")], "GPL-3.0-only")
+@pytest.mark.parametrize(
+    ("value", "is_denied"),
+    [
+        ("not GPL v3", True),
+        ("This is not under the GPL v3", True),
+        ("GPL v3, not LGPL", False),
+        ("not only GPL v3", False),
+    ],
+)
+def test_a_name_that_is_denied(value: str, is_denied: bool) -> None:
+    assert is_variant_unread([_statement(value)], "GPL-3.0-only") is is_denied
 
 
 def test_an_exception_is_no_conflict_with_another_classifier(tmp_path: Path) -> None:

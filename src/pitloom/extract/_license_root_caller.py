@@ -37,7 +37,13 @@ from pitloom.extract._license_statement import StatementSource, read_statement
 from pitloom.messages import emit
 from pitloom.messages.metadata_no_effect import METADATA_NO_EFFECT_CALLER_LICENSE
 
-__all__ = ["callers_own", "named_for_caller", "say_caller_unused", "settled_entry"]
+__all__ = [
+    "callers_own",
+    "is_of_caller",
+    "named_for_caller",
+    "say_caller_unused",
+    "settled_entry",
+]
 
 log = logging.getLogger(__name__)
 
@@ -106,6 +112,13 @@ def named_for_caller(
     if main is None or _changed_from(metadata) is None:
         return main
     return replace(main, shown=stating_file(settled_entry(metadata)))
+
+
+def is_of_caller(read: RootRead, metadata: ProjectMetadata) -> bool:
+    """Whether *read* is the licence a library caller set on *metadata* after the
+    reader, which has a line of its own (:func:`say_caller_unused`)."""
+    carried = _changed_from(metadata)
+    return carried is not None and read.source == carried.source
 
 
 def _reading(value: str) -> str:

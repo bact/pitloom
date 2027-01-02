@@ -26,9 +26,9 @@ and this project adheres to
 
 - A `pyproject.toml`, `setup.cfg` or `setup.py` over 1 MiB is not read (`[over-cap]`): an
   error where the metadata comes from it, else a `WARNING:`, as now for a `setup.cfg`
-  over its white-space cap. So for an SBOM fragment over 50 MiB and a `PKG-INFO` or
-  `METADATA` over 16 MiB in a project's folder; an embedded SBOM over 256 MiB is not
-  read: an error ([#1074], [#1080], [#1082], [#1083])
+  over its white-space cap. So for an SBOM fragment over 50 MiB, and for a `PKG-INFO` or
+  `METADATA` in a project's folder with over 16 MiB or 10,000 of headers; an embedded
+  SBOM over 256 MiB is not read: an error ([#1074], [#1080], [#1082], [#1083], [#1116])
 - A word of limit added in an optional part of a licence's text (the `how to apply`), or
   another licence's text there, leaves none concluded ([#1077])
 - `loom project` starts up to 0.6 s sooner: the process that lists the files imports
@@ -47,8 +47,32 @@ and this project adheres to
   before 3.7 s ([#1107])
 - A project of thousands of dependencies is described sooner: 7.8 s for 5,000, before
   13.1 s ([#1110])
-- The process that lists a project's files may hold 2 GiB of memory at most; past that
-  the file list is not read, and a `WARNING:` says so ([#0000])
+- The model-usage scan reads at most 1,048,576 characters of path templates of one
+  script; the rest are not read (`[over-cap]`) ([#1114])
+- The files setuptools' `file` directives name are not read when they are over 16 MiB
+  together: a `WARNING:` says so, and the SBOM has no file list ([#1117])
+- An ONNX model with very many metadata entries is read in less time ([#1118])
+- An ONNX model of over 1,000,000 messages (nodes, tensors, metadata entries) or
+  10,000,000 strings (or one for each 12 bytes of it, if more) is not read, with a
+  `WARNING:` ([#1119], [#1136])
+- A Python script the model-usage scan did not read, or not in full, is a source
+  outcome of the models it may use ([#1124])
+- PyPI is not asked about a dependency that the lock file and the installed copy
+  describe in full: 2 requests for 100 such packages, before 100 ([#1125])
+- A licence file of unknown words, or one word, that may be further terms leaves a
+  project, wheel or dependency none concluded ([#1127])
+- A licence file with the Commons Clause, beside the whole text of a licence or not, is
+  read as no listed licence, and none is concluded ([#1127])
+- An AI model beside a file that names its licence or points to its text, and restricts
+  nothing, keeps its conclusion ([#1127])
+- A value with more than a licence's name (`MIT non-commercial`), or several lines that
+  may be further terms, is its own licence, and none is concluded ([#1127])
+- The values `PSFL` and `GPL, v. 3 or later` are read ([#1127])
+- A wheel or a `.zip` sdist whose ZIP index is over 64 MiB is refused ([#1133])
+- A wheel or an sdist is refused when reading it takes over 120 seconds of processor
+  time ([#1137])
+- The process that lists a project's files is ended when it holds more than 2 GiB of
+  memory: the file list is not read, and a `WARNING:` says so ([#1143])
 
 ### Fixed
 
@@ -59,7 +83,7 @@ and this project adheres to
   [#1084])
 - Lines about a credential in the SBOM, the ID registry or an address: one check for
   access tokens in place of three; the line of a parameter that may be a credential
-  and that of a conflict record ask it too ([#1085], [#1098])
+  and that of a conflict record ask it too ([#1085], [#1098], [#1115])
 - A merged `ai_informationAboutApplication` of `NaN` stays as it is, with no
   false warning about invisible characters ([#1087])
 - A masked text of several lines in a conflict record: a line no longer takes the
@@ -78,8 +102,28 @@ and this project adheres to
   the line of `loom id import` about a name held by several included ([#1103])
 - Library: `embed_wheel_sbom()` and `embed_sbom_in_wheel()` no longer keep the last
   SBOM in memory: 112 MiB after one of 30 MiB, before 316 MiB ([#1111])
-- The metadata of an installed package is read up to the end of its headers, not
-  its description; headers over the cap are said ([#1112])
+- The metadata of an installed package, also in a ZIP archive, and that of a project's
+  own `.egg-info` or `.dist-info` is read up to the end of its headers, not its
+  description; headers over the cap are said ([#1112], [#1116])
+- A masked value of a Package URL, or one that holds another URL, is masked to its
+  end in every message ([#1115])
+- A merge keeps the line of a source outcome whole when its note holds a semicolon
+  ([#1124])
+- `loom merge` that drops a model's concluded licence records the declared ones in a
+  conflict record ([#1126])
+- `--allow-build`: after `file list not read`, a line says so when the build lists the
+  files ([#1128])
+- Hatchling projects: the `[version]` table of `hatch.toml` counts. With no `path`, a
+  `source` such as `env` or `vcs`, or a `pattern` that is no string there is no version,
+  and a `WARNING:`: none is guessed from `__about__.py` ([#1130])
+- `loom embed-wheel` writes the version in the default name of an SBOM as `loom project`
+  and the build hook do: `1.0rc1` for `1.0-RC1` ([#1132])
+- A `.zip` or `.tgz` sdist is named with its own suffix in the SBOM, no longer
+  `.tar.gz` ([#1132])
+- Python 3.10: the `installed-files.txt` of an installed package is read, as later
+  versions do; the file list of such a package can change ([#1132])
+- A URL with a credential in the copyright notices of a file or a package is told of,
+  or refused with `--refuse-url-credentials`, as in any other field ([#1138])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1045,7 +1089,6 @@ and this project adheres to
 - `loom`, and `python -m pitloom`, take no module or program from the current
   directory through an empty `PATH` or `PYTHONPATH` entry ([#1006])
 
-[#1028]: https://github.com/bact/pitloom/pull/1028
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694
 [#702]: https://github.com/bact/pitloom/pull/702
@@ -1220,41 +1263,60 @@ and this project adheres to
 [#1005]: https://github.com/bact/pitloom/pull/1005
 [#1006]: https://github.com/bact/pitloom/pull/1006
 [#1007]: https://github.com/bact/pitloom/pull/1007
-[#1035]: https://github.com/bact/pitloom/pull/1035
-[#1023]: https://github.com/bact/pitloom/pull/1023
+[#1014]: https://github.com/bact/pitloom/pull/1014
+[#1015]: https://github.com/bact/pitloom/pull/1015
 [#1016]: https://github.com/bact/pitloom/pull/1016
+[#1017]: https://github.com/bact/pitloom/pull/1017
+[#1021]: https://github.com/bact/pitloom/pull/1021
 [#1022]: https://github.com/bact/pitloom/pull/1022
+[#1023]: https://github.com/bact/pitloom/pull/1023
+[#1024]: https://github.com/bact/pitloom/pull/1024
+[#1025]: https://github.com/bact/pitloom/pull/1025
+[#1026]: https://github.com/bact/pitloom/pull/1026
+[#1028]: https://github.com/bact/pitloom/pull/1028
+[#1029]: https://github.com/bact/pitloom/pull/1029
+[#1030]: https://github.com/bact/pitloom/pull/1030
 [#1032]: https://github.com/bact/pitloom/pull/1032
+[#1035]: https://github.com/bact/pitloom/pull/1035
+[#1036]: https://github.com/bact/pitloom/pull/1036
 [#1040]: https://github.com/bact/pitloom/pull/1040
 [#1041]: https://github.com/bact/pitloom/pull/1041
 [#1042]: https://github.com/bact/pitloom/pull/1042
-[#1045]: https://github.com/bact/pitloom/pull/1045
 [#1043]: https://github.com/bact/pitloom/pull/1043
+[#1045]: https://github.com/bact/pitloom/pull/1045
 [#1046]: https://github.com/bact/pitloom/pull/1046
 [#1047]: https://github.com/bact/pitloom/pull/1047
 [#1048]: https://github.com/bact/pitloom/pull/1048
 [#1050]: https://github.com/bact/pitloom/pull/1050
 [#1051]: https://github.com/bact/pitloom/pull/1051
 [#1052]: https://github.com/bact/pitloom/pull/1052
+[#1053]: https://github.com/bact/pitloom/pull/1053
+[#1054]: https://github.com/bact/pitloom/pull/1054
+[#1055]: https://github.com/bact/pitloom/pull/1055
+[#1056]: https://github.com/bact/pitloom/pull/1056
+[#1057]: https://github.com/bact/pitloom/pull/1057
+[#1058]: https://github.com/bact/pitloom/pull/1058
+[#1063]: https://github.com/bact/pitloom/pull/1063
 [#1064]: https://github.com/bact/pitloom/pull/1064
 [#1065]: https://github.com/bact/pitloom/pull/1065
-[#1079]: https://github.com/bact/pitloom/pull/1079
-[#1077]: https://github.com/bact/pitloom/pull/1077
-[#1084]: https://github.com/bact/pitloom/pull/1084
-[#1085]: https://github.com/bact/pitloom/pull/1085
-[#1074]: https://github.com/bact/pitloom/pull/1074
+[#1067]: https://github.com/bact/pitloom/pull/1067
 [#1073]: https://github.com/bact/pitloom/pull/1073
-[#1081]: https://github.com/bact/pitloom/pull/1081
+[#1074]: https://github.com/bact/pitloom/pull/1074
+[#1077]: https://github.com/bact/pitloom/pull/1077
+[#1079]: https://github.com/bact/pitloom/pull/1079
 [#1080]: https://github.com/bact/pitloom/pull/1080
+[#1081]: https://github.com/bact/pitloom/pull/1081
 [#1082]: https://github.com/bact/pitloom/pull/1082
 [#1083]: https://github.com/bact/pitloom/pull/1083
+[#1084]: https://github.com/bact/pitloom/pull/1084
+[#1085]: https://github.com/bact/pitloom/pull/1085
 [#1086]: https://github.com/bact/pitloom/pull/1086
 [#1087]: https://github.com/bact/pitloom/pull/1087
 [#1088]: https://github.com/bact/pitloom/pull/1088
-[#1098]: https://github.com/bact/pitloom/pull/1098
 [#1090]: https://github.com/bact/pitloom/pull/1090
 [#1092]: https://github.com/bact/pitloom/pull/1092
 [#1096]: https://github.com/bact/pitloom/pull/1096
+[#1098]: https://github.com/bact/pitloom/pull/1098
 [#1102]: https://github.com/bact/pitloom/pull/1102
 [#1103]: https://github.com/bact/pitloom/pull/1103
 [#1105]: https://github.com/bact/pitloom/pull/1105
@@ -1263,25 +1325,24 @@ and this project adheres to
 [#1110]: https://github.com/bact/pitloom/pull/1110
 [#1111]: https://github.com/bact/pitloom/pull/1111
 [#1112]: https://github.com/bact/pitloom/pull/1112
-[#0000]: https://github.com/bact/pitloom/pull/0000
-[#1067]: https://github.com/bact/pitloom/pull/1067
-[#1058]: https://github.com/bact/pitloom/pull/1058
-[#1063]: https://github.com/bact/pitloom/pull/1063
-[#1053]: https://github.com/bact/pitloom/pull/1053
-[#1054]: https://github.com/bact/pitloom/pull/1054
-[#1055]: https://github.com/bact/pitloom/pull/1055
-[#1056]: https://github.com/bact/pitloom/pull/1056
-[#1057]: https://github.com/bact/pitloom/pull/1057
-[#1015]: https://github.com/bact/pitloom/pull/1015
-[#1014]: https://github.com/bact/pitloom/pull/1014
-[#1029]: https://github.com/bact/pitloom/pull/1029
-[#1017]: https://github.com/bact/pitloom/pull/1017
-[#1036]: https://github.com/bact/pitloom/pull/1036
-[#1021]: https://github.com/bact/pitloom/pull/1021
-[#1024]: https://github.com/bact/pitloom/pull/1024
-[#1025]: https://github.com/bact/pitloom/pull/1025
-[#1026]: https://github.com/bact/pitloom/pull/1026
-[#1030]: https://github.com/bact/pitloom/pull/1030
+[#1114]: https://github.com/bact/pitloom/pull/1114
+[#1115]: https://github.com/bact/pitloom/pull/1115
+[#1116]: https://github.com/bact/pitloom/pull/1116
+[#1117]: https://github.com/bact/pitloom/pull/1117
+[#1118]: https://github.com/bact/pitloom/pull/1118
+[#1119]: https://github.com/bact/pitloom/pull/1119
+[#1124]: https://github.com/bact/pitloom/pull/1124
+[#1125]: https://github.com/bact/pitloom/pull/1125
+[#1126]: https://github.com/bact/pitloom/pull/1126
+[#1127]: https://github.com/bact/pitloom/pull/1127
+[#1128]: https://github.com/bact/pitloom/pull/1128
+[#1130]: https://github.com/bact/pitloom/pull/1130
+[#1132]: https://github.com/bact/pitloom/pull/1132
+[#1133]: https://github.com/bact/pitloom/pull/1133
+[#1136]: https://github.com/bact/pitloom/pull/1136
+[#1137]: https://github.com/bact/pitloom/pull/1137
+[#1138]: https://github.com/bact/pitloom/pull/1138
+[#1143]: https://github.com/bact/pitloom/pull/1143
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

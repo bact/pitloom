@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-14
-Last-Modified: 2026-12-29
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -466,6 +466,8 @@ The key `Evidence` (JSON `evidence`) becomes `Basis` (JSON `basis`; ruled
     vocabulary, so the old vocabulary is renamed once, here, and that
     first release must be right: every name, value and key of this
     folder is final when it ships.
+    Since 2027-01-02 it binds from 1.0 (owner); until then a rename is clean
+    and the CHANGELOG names it.
 
 ## Sweeps and checks
 
