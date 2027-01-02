@@ -29,6 +29,7 @@ from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import (
     TOKEN_PREFIXES,
     TOKEN_RE,
+    holds_url_credentials,
     token_prefix,
     without_format,
 )
@@ -38,6 +39,7 @@ __all__ = [
     "address_shown",
     "bare",
     "bare_token",
+    "holds_masks_alone",
     "key_shown",
     "raw_start",
     "readings",
@@ -59,6 +61,29 @@ _UNPRINTABLE_RE: Final = re.compile(
 _NESTED_RE: Final = re.compile(r"[\w+.-]+:[/\\]+(?=(?P<user>[^/\\?#]*@)?)")
 #: What a JSON pointer writes for a character.
 _POINTER: Final = (("~1", "/"), ("~0", "~"))
+#: A user information with no mask, not in the middle of a path, nor a version or
+#: digest after a name (``npm:a@1.0``, ``img:tag@sha256:...``). Linear.
+_USER_RE: Final = re.compile(
+    r"(?:(?<![\w.+%*/\\-])|(?<=[\s/:][/\\]))[\w.+%-]+\s*:[^@/:]*(?<!\*)@"
+    r"(?!v?\d+(?:\.\d+)?(?:\.\d+)?(?![\d.])|sha\d+:)"
+)
+#: A mask as Pitloom writes it: a whole user information, where one starts (its
+#: ``@`` may be percent-encoded, as in a PURL, once or more, with no ``@`` after it),
+#: or the whole value of a parameter (its delimiters may be percent-encoded),
+#: with the punctuation and white space (also display-escaped) that end the
+#: value in text. A ``;`` ends the value of a parameter one opened; of another
+#: it is a character. A name is read from a delimiter to the next, so the time
+#: is linear.
+_WRITTEN_MASK_RE: Final = re.compile(
+    r"(?:\A|(?<=/)|(?<=%2[Ff])|(?<=:\\)|(?<=:\\\\))\*\*\*:\*\*\*"
+    r"(?:@|%(?:25)*40"
+    r"(?![^\s&@%]*(?:%(?!(?:25)*40)[^\s&@%]*)*(?:@|%(?:25)*40)))"
+    r"|(?:(?P<semi>(?<=;)|(?<=%3[Bb]))|(?<=[?&#])|(?<=%3[Ff])|(?<=%2[36]))"
+    r"(?P<name>(?:[^?&;#=%\s]|%(?!3[BbDdFf]|2[36]))+)(?:=|%3[Dd])\*\*\*"
+    r"[:.,)\]'\"]*"
+    r"(?:(?P<text>(?=\s|\\u(?:000[bc]|001[c-f]|0085|2028|2029)))"
+    r"|(?=[&#]|%2[36]|\Z)|(?(semi)(?=;|%3[Bb])|(?!)))"
+)
 #: The least start of a value that tells it from other text, and how many
 #: characters of a secret show that it is not masked.
 _LEAST_START: Final = 4
@@ -156,13 +181,31 @@ def raw_start(value: str, masked: str) -> str:
     return raw if same < _LEAST_START else raw[: same + _SECRET_START]
 
 
+def holds_masks_alone(value: str) -> bool:
+    """Whether each credential the detector finds in *value* is a mask
+    Pitloom wrote (``***:***@``, ``token=***``), as in an SBOM merged again:
+    none is left without them, the text after one that white space ends
+    being no value. A credential the masker misses is still one, which a
+    comparison of *value* with its mask would not show; so is one in the name
+    of a parameter, which stays. An access token is looked for first, in *value*
+    in its :func:`readings`: the detector drops its line breaks."""
+    plain = _WRITTEN_MASK_RE.sub(
+        lambda m: (m["name"] or "") + ("" if m["text"] is None else "&"), value
+    )
+    if plain == value or any(map(bare_token, readings(value))):
+        return False
+    return not holds_url_credentials(plain, account=True, embedded=True)
+
+
 def key_shown(key: str) -> str:
     """*key*, a registry key, an id or a namespace that holds a credential, as
-    a line shows it: masked, or :data:`UNSHOWN` when that leaves it or a part of
-    an access token of it (:func:`shows_token`)."""
+    a line shows it: masked, or :data:`UNSHOWN` when that leaves it, a part of
+    an access token of it (:func:`shows_token`) or a user information."""
     shown = shown_masked(key)
-    left = raw_start(key, shown) in bare(shown) or shows_token(shown, key)
-    return UNSHOWN if left else shown
+    left = shows_token(shown, key) or (
+        raw_start(key, shown) in bare(shown) and not holds_masks_alone(key)
+    )
+    return UNSHOWN if left or _USER_RE.search(unquote(shown)) else shown
 
 
 def address_shown(text: str, *values: str) -> str:
