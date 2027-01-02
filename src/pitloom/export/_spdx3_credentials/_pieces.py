@@ -44,7 +44,7 @@ from pitloom.core.url_masking import (
     is_credential_word,
     masked_given_path,
 )
-from pitloom.core.url_masking._split_tokens import split_tokens
+from pitloom.core.url_masking._split_tokens import SplitToken, split_tokens
 
 __all__ = ["Pieces", "is_one_url"]
 
@@ -257,6 +257,16 @@ def _written(text: str, spans: Callable[[str], Iterator[_Span]]) -> str:
     return "".join(parts)
 
 
+def _learnt_split_tokens(view: str) -> Iterator[SplitToken]:
+    """The split tokens of *view* (:func:`split_tokens`) but one that is whole
+    before a tab or line break in it: what follows is text of its own, unless it
+    looks random, as the rest of a longer token does."""
+    for split in split_tokens(view):
+        whole = TOKEN_RE.match(view, split.start)
+        if whole is None or is_credential_word(split.token[len(whole[0]) :]):
+            yield split
+
+
 class Pieces:
     """The credentials learnt from the strings of the conflict records."""
 
@@ -277,7 +287,7 @@ class Pieces:
             whole = is_one_url(view)
             self._learn_userinfo(view, whole, prose)
             self.tokens.update(found[0] for found in TOKEN_RE.finditer(view))
-            self.tokens.update(found.token for found in split_tokens(view))
+            self.tokens.update(found.token for found in _learnt_split_tokens(view))
             if whole:
                 self._learn_params(view, True)
             self._learn_params(view, False)

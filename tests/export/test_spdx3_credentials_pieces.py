@@ -116,3 +116,51 @@ def test_a_copy_of_one_line_of_a_record_has_its_own_mask(
     ]
     mask_graph_values(graph)
     assert graph[2]["comment"] == f"{written}\nmore"
+
+
+@pytest.mark.parametrize(
+    ("value", "written", "name"),
+    [
+        (f"glpat-{_BODY}\nMIT", "glpat-***\nMIT", "MIT"),
+        (
+            f"token glpat-{_BODY}\ndemo\nis used",
+            "token glpat-***\ndemo\nis used",
+            "demo",
+        ),
+        (f"glpat-{_BODY}\tMIT", "glpat-***\tMIT", "MIT"),
+        (f"glpat-{_BODY}\n{_S}", "glpat-***", "other"),
+        (f"glpat-{_BODY[:18]}\n{_BODY[18:]}", "glpat-***", _BODY[18:]),
+        (f"glpat-{_BODY[:15]}\n{_BODY[15:]}", "glpat-***", _BODY[15:]),
+        (f"gh\np_{_BODY}{_BODY[:16]}", "ghp_***", "gh"),
+    ],
+    ids="line word-between tab random-rest short-rest five-characters start".split(),
+)
+def test_a_plain_line_after_a_token_stays(value: str, written: str, name: str) -> None:
+    graph = [_conflict(value, "x"), {"type": "software_Package", "name": name}]
+    mask_graph_values(graph)
+    assert graph[1]["name"] == name
+    assert masked_record_value(value, "description") == written
+
+
+def test_a_rest_of_six_characters_has_a_mask() -> None:
+    graph = [
+        _conflict(f"glpat-{_BODY[:14]}\n{_BODY[14:]}", "x"),
+        {"type": "P", "comment": _BODY[14:]},
+    ]
+    mask_graph_values(graph)
+    assert graph[1]["comment"] == "***"
+
+
+@pytest.mark.parametrize(
+    ("line", "written"),
+    [
+        (f"a glpat-{_BODY}", "a glpat-***"),
+        (f"b npm_{_BODY}{_BODY[:16]}", "b npm_***"),
+    ],
+    ids=["first", "second"],
+)
+def test_each_of_two_masked_lines_has_its_own_mask(line: str, written: str) -> None:
+    record = f"a glpat-{_BODY}\nplain\nb npm_{_BODY}{_BODY[:16]}"
+    graph = [_conflict(record, "x"), {"type": "P", "comment": line}]
+    mask_graph_values(graph)
+    assert graph[1]["comment"] == written

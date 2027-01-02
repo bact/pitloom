@@ -130,10 +130,15 @@ def masked_record_value(text: str, field_name: str) -> str:
     return _secret_masked(text, pieces, prose=prose)
 
 
+#: The most characters of a line that is no credential where it stands alone.
+_SHORT_LINE: Final = 5
+
+
 def _line_masks(lines: list[str], shown: list[str]) -> Iterator[tuple[str, str]]:
     """Each of *lines* that is not in *shown*, the same lines masked, and its
     mask. Where a mask took a line break with it: for the first the line that
-    stands in its place, for each later one ``***``."""
+    stands in its place, for each later one ``***``, but for a line too short to
+    tell from a name or a version (:data:`_SHORT_LINE`), which has none."""
     if len(lines) == len(shown):
         yield from (pair for pair in zip(lines, shown, strict=True) if len({*pair}) > 1)
         return
@@ -141,7 +146,8 @@ def _line_masks(lines: list[str], shown: list[str]) -> Iterator[tuple[str, str]]
     mask = next((line for line in shown if line not in before), "***")
     for line in lines:
         if line.strip() and line not in after:
-            yield line, mask
+            if len(line.strip()) > _SHORT_LINE:
+                yield line, mask
             mask = "***"
 
 
