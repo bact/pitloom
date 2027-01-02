@@ -13,8 +13,11 @@ from __future__ import annotations
 import os
 import sys
 import time
+import zipfile
+from collections.abc import Callable
 from importlib.metadata import PathDistribution, distribution
 from pathlib import Path
+from typing import IO, Any
 
 import pytest
 
@@ -72,6 +75,45 @@ def test_the_headers_alone_of_an_installed_package_are_read(
     dist = kind(folder)
     assert distribution_metadata_text(dist) == CoreMetadataText(head.decode())
     assert distribution_name(dist) == "loomdep"
+
+
+class _Zipp:
+    """A path in an archive as the backport has it, from ``zipp``."""
+
+    def __init__(self, path: zipfile.Path) -> None:
+        self._path = path
+
+    def __truediv__(self, name: str) -> _Zipp:
+        return _Zipp(self._path / name)
+
+    def open(self, mode: str) -> IO[bytes]:
+        """The member, as bytes."""
+        assert mode == "rb"
+        return self._path.open("rb")
+
+
+_Zipp.__module__ = "zipp"
+
+
+@pytest.mark.parametrize("wrap", [lambda path: path, _Zipp], ids=["python", "zipp"])
+@pytest.mark.parametrize("over", [0, 1], ids=["in", "over"])
+@pytest.mark.parametrize("file", ["METADATA", "PKG-INFO"])
+def test_the_headers_alone_of_a_package_in_an_archive_are_read(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    file: str,
+    over: int,
+    wrap: Callable[[zipfile.Path], Any],
+) -> None:
+    """Not its description, which is more than the cap here."""
+    monkeypatch.setattr(wheel_dist_info, "MAX_METADATA_BYTES", len(HEAD) - over)
+    with zipfile.ZipFile(tmp_path / "z.zip", "w") as archive:
+        archive.writestr(f"d/{file}", HEAD + b"\ncaf\xe9\n" * 99)
+    with zipfile.ZipFile(tmp_path / "z.zip") as archive:
+        dist = PathDistribution(wrap(zipfile.Path(archive, "d/")))
+        text = "" if over else HEAD.decode()
+        assert distribution_metadata_text(dist) == CoreMetadataText(text)
+        assert distribution_name(dist) == "loomdep"
 
 
 def test_a_finder_s_own_text_is_taken(tmp_path: Path) -> None:

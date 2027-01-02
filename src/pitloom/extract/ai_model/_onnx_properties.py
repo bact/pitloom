@@ -124,16 +124,13 @@ def onnx_properties(
         properties[key] = prop.value
         locations[key] = f"/metadata_props/{index}/value"
         stated.setdefault(prop.key, []).append((prop.value, locations[key]))
+    # The keys that :func:`~pitloom.extract.ai_model.limits.cap_entries` keeps:
+    # a claim of another would be made only to be dropped.
+    kept = set(islice(properties, MAX_MODEL_ENTRIES))
     record_key_claims(
-        provenance,
-        PROPERTY_PREFIX,
-        properties,
-        label,
-        location=locations.__getitem__,
+        provenance, PROPERTY_PREFIX, kept, label, location=locations.__getitem__
     )
     room = PassedOverRoom()
-    # The keys that :func:`~pitloom.extract.ai_model.limits.cap_entries` keeps.
-    kept = set(islice(properties, MAX_MODEL_ENTRIES))
     written = {k: v for k, v in stated.items() if _METADATA_PROPS_PREFIX + k in kept}
     _warn_repeated_keys([key for key, found in stated.items() if len(found) > 1])
     records = _repeated_records(written, label, room)

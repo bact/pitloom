@@ -141,6 +141,11 @@ _FILES: dict[str, tuple[bytes | None, int | None, str | None]] = {
         None,
         METADATA_HEADERS_OVER_CAP,
     ),
+    "over-cap-not-utf8": (
+        _WHOLE.replace(b"1.0", b"1.0\nX: \xff") + b"X: y\n" * MAX_METADATA_HEADERS,
+        None,
+        METADATA_HEADERS_OVER_CAP,
+    ),
     "blank-lines": (b"\n\n", None, None),
     "no-name": (_WHOLE.replace(b"Name: Loom.Dep", b"Summary: x"), None, None),
     "no-version": (_WHOLE.replace(b"Version: 1.0", b"Summary: x"), None, None),

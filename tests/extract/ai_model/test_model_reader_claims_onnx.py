@@ -26,6 +26,8 @@ from typing import Any
 import pytest
 
 from pitloom.core.ai_metadata import AiModelMetadata
+from pitloom.core.model_keys import property_key
+from pitloom.core.source_metadata import MAX_MODEL_ENTRIES
 from pitloom.extract.ai_model.onnx import read_onnx
 from pitloom.extract.ai_model.safetensors import read_safetensors
 from tests.extract.ai_model.claim_spy import spy_claims, written
@@ -222,3 +224,12 @@ def test_the_safetensors_facets(
         "framework": [],
     }
     assert {field: written(seen, field) for field in expected} == expected
+
+
+def test_onnx_makes_a_claim_only_of_a_property_that_is_kept(tmp_path: Path) -> None:
+    props = {f"k{n}": "v" for n in range(MAX_MODEL_ENTRIES + 5)}
+    meta = _onnx(tmp_path, "new", 1, **props)
+    assert len(meta.properties) > MAX_MODEL_ENTRIES  # cut by the caller, later
+    claimed = [key for key in meta.provenance if key.startswith("property.")]
+    kept = list(meta.properties)[:MAX_MODEL_ENTRIES]
+    assert sorted(claimed) == sorted(property_key(key) for key in kept)

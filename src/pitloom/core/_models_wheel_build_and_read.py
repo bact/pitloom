@@ -51,7 +51,7 @@ from pitloom.core._models_wheel_build_subprocess import (
 )
 from pitloom.core._models_wheel_types import IncludedFile, is_dist_info_path
 from pitloom.core.archive_member_names import zip_file_members
-from pitloom.core.bounded_zip import BoundedZipFile
+from pitloom.core.archive_zip import ArchiveZipFile
 from pitloom.core.build_signals import BUILD_ACTIVITY, TerminationGuard
 from pitloom.core.internal_error import InternalError
 from pitloom.core.optional_libraries import BUILD
@@ -111,7 +111,7 @@ def _extract_wheel_to_included_files(
     """
     resolved_extract_dir = extract_dir.resolve()
     files: list[IncludedFile] = []
-    with BoundedZipFile(wheel_path) as zf:
+    with ArchiveZipFile(wheel_path) as zf:
         for distribution_path, info in zip_file_members(
             zf, wheel_path.name, log, BUILD_FRAME
         ):

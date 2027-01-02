@@ -312,10 +312,6 @@ class ProjectDependencies(NamedTuple):
     locked_provenance: str
     locked_conflicts: tuple[cm.ConflictRecord, ...] = ()
 
-    def release_pairs(self) -> list[tuple[str, str]]:
-        """:meth:`DependencyGroups.release_pairs` of both lists."""
-        return [*self.direct.release_pairs(), *self.transitive.release_pairs()]
-
 
 def _locked_conflicts(
     metadata: ProjectMetadata, several: Sequence[SeveralVersions]

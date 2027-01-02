@@ -51,6 +51,13 @@ if TYPE_CHECKING:
 SDIST_EXTENSIONS = (".tar.gz", ".tgz", ".tar.bz2", ".tar.xz", ".zip")
 
 
+def sdist_extension(file_name: str) -> str | None:
+    """The one of :data:`SDIST_EXTENSIONS` that *file_name* ends in, in any
+    letter case, or ``None``."""
+    lowered = file_name.lower()
+    return next((one for one in SDIST_EXTENSIONS if lowered.endswith(one)), None)
+
+
 def is_sdist_archive(path: Path) -> bool:
     """Whether *path* is an existing sdist archive file.
 
@@ -62,7 +69,7 @@ def is_sdist_archive(path: Path) -> bool:
     """
     if not os.path.isfile(path):
         return False
-    return os.path.basename(os.fspath(path)).lower().endswith(SDIST_EXTENSIONS)
+    return sdist_extension(os.path.basename(os.fspath(path))) is not None
 
 
 @dataclass
