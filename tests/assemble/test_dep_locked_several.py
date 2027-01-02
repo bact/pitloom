@@ -128,6 +128,8 @@ def test_the_versions_are_compared_by_pep_440(
         (("loom-a==5.0", "loom-a==4.0", "loom-a"), ["5.0", "4.0"], 0),
         (("loom-a==5.0; python_version < '3'", "loom-a"), ["5.0", None], 1),
         (("loom-a==3.0; python_version < '3'", "loom-a"), ["3.0"], 0),
+        (("loom-a==3.0.0; python_version < '3'", "loom-a"), ["3.0.0"], 0),
+        (("loom-b==3.0; python_version < '3'", "loom-a"), [None], 1),
         (("loom-a===UNKNOWN", "loom-a>=1"), [None], 1),
         (("loom-a===UNKNOWN", "loom-a"), [None], 1),
         (("loom-a===UNKNOWN",), [None], 1),
@@ -137,7 +139,8 @@ def test_the_versions_are_compared_by_pep_440(
         (("loom-a>=4",), [None], 1),
     ],
     ids=(
-        "pin joined two-pins not-met pin-elsewhere pinned-elsewhere placeholder "
+        "pin joined two-pins not-met pin-elsewhere pinned-elsewhere "
+        "pinned-elsewhere-respelled other-package-pinned placeholder "
         "bare-placeholder lone-placeholder placeholder-and-pin url two-strings range"
     ).split(),
 )
@@ -263,3 +266,18 @@ def test_another_spelling_of_the_name(
     ):
         groups = group_dependencies(needs, "demo", several=several).groups
         assert [group.version for group in groups] == versions
+
+
+def test_a_placeholder_beside_a_pin_under_another_spelling(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Nothing of the installed copy is asked for: the pin is of the package."""
+    install(tmp_path, monkeypatch, "3.0")
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        (group,) = group_dependencies(
+            ["Loom_A===UNKNOWN", "loom-a==5.0"],
+            "demo",
+            several=[SeveralVersions("loom-a", ("1.0", "2.0"))],
+        ).groups
+    assert (group.version, group.not_locked) == ("5.0", None)
+    assert _CODE not in {code for code, _ in coded(caplog)}
