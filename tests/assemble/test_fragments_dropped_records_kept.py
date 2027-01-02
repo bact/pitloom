@@ -20,6 +20,7 @@ import pytest
 from pitloom.assemble.spdx3._fragments_renamed import RenamedIds
 from pitloom.assemble.spdx3.provenance import ENRICHMENT_SCHEMA_URL
 from pitloom.export import spdx3_json
+from pitloom.export._spdx3_credentials import _mask
 from tests._license_graph import fragment_graph, license_targets
 
 from .fragment_licences_shared import merge_files
@@ -169,7 +170,7 @@ def test_the_new_record_masks_its_own_copy_alone(
 ) -> None:
     sbom, fragment, package = _parts(tmp_path, "apache-2.0")
     own: list[set[str]] = []
-    real = spdx3_json.mask_graph_values
+    real = _mask.mask_graph_values
 
     def spy(graph: Any, limits: Any) -> Any:
         own.append(set(limits.own))
