@@ -129,11 +129,18 @@ A summary is an `INFO:` line that reports what a run did under its own rule (a
 count, the key it wrote), with no condition to name: it carries no code, and
 there is usually nothing to do.
 
+- With -v: a dependency that the count after these lines counts. Why is in the
+  lines before that name it, its files or what it states, and in the provenance
+  of its licence.
+
+  ```text
+  INFO: PACKAGE=<package>: licence left open
+  ```
+
 - How many dependencies have a licence that the SBOM declares and none that it
-  concludes, as two of their sources differ (in conflict), or as a licence file
-  is in words of its own, changed, of several licences or not read. Said once a
-  run, after the dependencies; not of a dependency that states no licence, or
-  only one that is no SPDX licence (Proprietary).
+  concludes, whatever the reason, and for how many of them that is because two
+  of their sources differ (in conflict). Said once a run, after the
+  dependencies; not of a dependency for which no licence is stated.
 
   ```text
   INFO: licence left open for <number-of-dependencies>

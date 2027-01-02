@@ -8,7 +8,6 @@
 from __future__ import annotations
 
 import logging
-import re
 from collections.abc import Callable
 from pathlib import Path
 
@@ -30,7 +29,8 @@ from tests._root_licence import MIT_TEXT, write_wheel
 pytestmark = [pytest.mark.platform, pytest.mark.usefixtures("licenseid_db_path")]
 
 _OWN = b"Acme terms. You shall pay Ann a fee each year for each seat you use.\n" * 9
-_MIT = "License-Expression: MIT\n"
+_OSI = "Classifier: License :: OSI Approved :: "
+_TWO = f"{_OSI}MIT License\n{_OSI}Apache Software License\n"
 _POINTER = (
     b"version https://git-lfs.github.com/spec/v1\noid sha256:"
     + b"0" * 64
@@ -53,7 +53,9 @@ _DEPENDENCIES: dict[str, tuple[str, _Files, bool, bool]] = {
     "agrees": ("License: MIT\n", {"LICENSE": MIT_TEXT}, False, False),
     "silent": ("", {}, False, False),
     "placeholder": ("License: UNKNOWN\n", {}, False, False),
-    "proprietary": ("License: Proprietary\n", {}, False, False),
+    "proprietary": ("License: Proprietary\n", {}, True, False),
+    "classifiers": (_TWO, {}, True, False),
+    "the-same": (_TWO, {"LICENSE": MIT_TEXT}, True, False),
     "its-own": ("", {"LICENSE": _OWN}, True, False),
 }
 
@@ -110,18 +112,18 @@ def _loom(monkeypatch: pytest.MonkeyPatch, *args: str) -> int:
 
 
 def _counts(lines: list[str]) -> list[str]:
-    return [one for one in lines if "licence left open" in one]
+    return [one for one in lines if "licence left open for" in one]
 
 
 @pytest.mark.parametrize("route", [_library, _hook, _env])
 @pytest.mark.parametrize(
     ("names", "want"),
     [
-        (list(_DEPENDENCIES), "for 6 dependencies, 2 of them in conflict"),
+        (list(_DEPENDENCIES), "for 9 dependencies, 2 of them in conflict"),
         (["own-words", "pointer", "agrees"], "for 2 dependencies"),
         (["differs", "silent"], "for 1 dependency, in conflict"),
         (["changed"], "for 1 dependency"),
-        (["agrees", "silent", "placeholder", "proprietary"], None),
+        (["agrees", "silent", "placeholder"], None),
     ],
     ids="all none-in-conflict one-in-conflict one none".split(),
 )
@@ -141,9 +143,6 @@ def test_the_count_of_a_run(
     assert _counts(caplog.messages) == want_lines
 
 
-_NAMED = re.compile(r"(?:PACKAGE=|FILE=)([a-z]+(?:[-_][a-z]+)?)(?=[-:]| )")
-
-
 @pytest.mark.parametrize("is_verbose", [False, True])
 def test_the_command_line_names_each_one_counted(
     is_verbose: bool,
@@ -157,15 +156,14 @@ def test_the_command_line_names_each_one_counted(
     assert _loom(monkeypatch, *command, *["-v"] * is_verbose) == 0
     lines = capsys.readouterr().err.splitlines()
     hint = "" if is_verbose else "; -v names each"
-    counted = "INFO: licence left open for 6 dependencies, 2 of them in conflict"
+    counted = "INFO: licence left open for 9 dependencies, 2 of them in conflict"
     assert _counts(lines) == [counted + hint]
 
-    told = {m[1].replace("_", "-") for one in lines if (m := _NAMED.search(one))}
-    want = {name for name, one in _DEPENDENCIES.items() if one[2]}
-    if is_verbose:
-        assert told & set(_DEPENDENCIES) - {"agrees"} == want
-    else:
-        assert told & want == {"differs", "pointer", "twice"}
+    want = sorted(name for name, one in _DEPENDENCIES.items() if one[2])
+    each = [f"INFO: PACKAGE={name}: licence left open" for name in want]
+    assert [one for one in lines if one.endswith(": licence left open")] == (
+        each if is_verbose else []
+    )
 
 
 def test_several_wheels_of_one_command_are_one_run(
@@ -193,11 +191,11 @@ def test_a_later_source_settles_an_earlier_one(
     concluded = _OPEN._replace(concluded=RootLicence("MIT", ""))
     with caplog.at_level(logging.INFO, logger="pitloom"):
         with one_run():
-            note_open_licence("A.b", "1", _OPEN, has_file=False)
-            note_open_licence("a-b", "1", concluded, has_file=False)
-            note_open_licence("c", None, _OPEN, has_file=False)
-            note_open_licence("C", None, _OPEN, has_file=False)
-        note_open_licence("outside", "1", _OPEN, has_file=False)
+            note_open_licence("A.b", "1", _OPEN)
+            note_open_licence("a-b", "1", concluded)
+            note_open_licence("c", None, _OPEN)
+            note_open_licence("C", None, _OPEN)
+        note_open_licence("outside", "1", _OPEN)
     assert caplog.messages == ["licence left open for 1 dependency"]
 
 
@@ -207,7 +205,7 @@ def test_a_run_that_fails_counts_nothing(caplog: pytest.LogCaptureFixture) -> No
         pytest.raises(KeyError),
         one_run(),
     ):
-        note_open_licence("a", "1", _OPEN, has_file=False)
+        note_open_licence("a", "1", _OPEN)
         raise KeyError
     assert not caplog.messages
 
