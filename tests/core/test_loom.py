@@ -231,6 +231,20 @@ def test_loom_run_numbers_what_any_thread_adds(tmp_path: Path) -> None:
     }
 
 
+def test_the_end_of_an_inner_run_leaves_the_ids_of_the_outer_one(
+    tmp_path: Path,
+) -> None:
+    output_file = tmp_path / "outer.json"
+    with loom.run(output_file):
+        loom.add_dataset("before")
+        with loom.run(tmp_path / "inner.json"):
+            loom.add_dataset("inner")
+        loom.add_dataset("after")
+    graph = json.loads(output_file.read_bytes())["@graph"]
+    ids = [e["spdxId"] for e in graph if "DatasetPackage" in e["type"]]
+    assert sorted(i.rpartition("-")[2] for i in ids) == ["1", "2"]
+
+
 def test_loom_run_clears_id_counters_on_exception() -> None:
     """Same guarantee as above, but on the exception path -- where
     ``finalize()`` is never called (the fragment is only written on
