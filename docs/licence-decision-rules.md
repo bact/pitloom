@@ -259,12 +259,12 @@ from what its installed copy states:
   record states is declared, and none is concluded.
 
 One `INFO:` line counts the dependencies left with a declared licence and none
-concluded, [for one of these reasons](message-codes-licence-conflicts.md): with
-`-v`, a line names each.
+concluded ([its words](message-codes-licence-conflicts.md)): with `-v`, a line names
+each.
 
 | Dependency | Declared | Concluded | `Rule` |
 | --- | --- | --- | --- |
-| packaging: `Apache-2.0 OR BSD-2-Clause` | it | the same | `sole-statement` |
+| packaging: `Apache-2.0 OR BSD-2-Clause`, an Apache 2.0 and a BSD-2-Clause file | the three | `Apache-2.0 OR BSD-2-Clause` | `statements-agree` |
 | colorama: `BSD License`, a BSD-3-Clause file | both | `BSD-3-Clause` | `narrowed` |
 | mccabe: `Expat license`, the `MIT License` classifier, an MIT file | `MIT` | `MIT`; an `INFO:` names the value passed over | `statements-agree` |
 | `MIT License` and `Apache-2.0` in two headers | the first | none, with a `conflict` and a `WARNING:` | |

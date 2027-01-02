@@ -226,8 +226,7 @@ def apply_dependency_license(
         tried=tried,
     )
     version = dep_package.software_packageVersion
-    name = str(dep_package.name)
-    note_open_licence(name, version, licences, has_file=bool(files))
+    note_open_licence(str(dep_package.name), version, licences)
     if weak is not None and licences.held:
         weak.own_text, weak.beside = licences.held, metadata
     added = attach_package_licenses(

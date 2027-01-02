@@ -14,7 +14,7 @@ See also: :mod:`pitloom.messages.licences` (the other licence families),
 
 from __future__ import annotations
 
-from pitloom.messages._dependency_licences import OPEN_LICENCES
+from pitloom.messages._dependency_licences import OPEN_LICENCE_OF, OPEN_LICENCES
 from pitloom.messages._license_conflict import (
     CONFLICT_DIFFERS_LINE,
     CONFLICT_LINE,
@@ -35,6 +35,7 @@ from pitloom.messages._license_file_conflict import (
 
 __all__ = [
     "OPEN_LICENCES",
+    "OPEN_LICENCE_OF",
     "CONCLUSION_DROPPED_LINE",
     "CONCLUSION_REFUSED_LINE",
     "CONFLICT_DIFFERS_LINE",

@@ -59,7 +59,7 @@ and this project adheres to
 - An installed dependency's licence files are read and compared by default; one that
   differs, or holds several, leaves none concluded (`--no-read-dependency-license-files`:
   as before) ([#000])
-- One line counts the dependencies that state a licence and have none concluded, and
+- One line counts the dependencies with a declared licence and none concluded, and
   those in conflict; `-v` names each ([#000])
 - LicenseID 0.11.4 is required (`licenseid>=0.11.4,<0.12`); a database built by 0.11.3
   stays good, one built before it must be built again ([#000])
