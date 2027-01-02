@@ -268,7 +268,8 @@ refused, `refused` with `address-refused`; one over the fixed cap of its
 kind, `refused` with `over-hub-fetch-limit` and a note naming the limit
 (the run record's `hub_fetch_limit`), as is one that did not arrive whole in its
 time (`Note: Hub file, second limit 120`; 30 s for a licence file); one whose
-download stood still past `hub_timeout` is `failed` with `over-hub-timeout`.
+download stood still past `hub_timeout` while the file had time left is `failed`
+with `over-hub-timeout` (a licence file has none left then, by default).
 A card whose frontmatter is not valid YAML, or a config or tokenizer file that is
 no JSON object, is `failed` with `source-malformed`; so is the card beside a local model that `--enrich` reads.
 A file over `max-download-bytes` records none.
