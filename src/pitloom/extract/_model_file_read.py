@@ -42,7 +42,13 @@ from pitloom.extract.ai_model.limits import (
 from pitloom.extract.ai_model.reader_requirements import require_library
 from pitloom.extract.scan_candidates import ModelCandidate
 from pitloom.logging_config import loggable
-from pitloom.messages.files import METADATA_NOT_READ, Cap, warn_over_cap
+from pitloom.messages import code_of
+from pitloom.messages.files import (
+    METADATA_NOT_READ,
+    OVER_CAP,
+    Cap,
+    warn_over_cap,
+)
 
 __all__ = ["read_or_stub", "settled"]
 
@@ -141,6 +147,8 @@ def read_or_stub(
         raise  # a programming error (a reader's record not relayable)
     # pylint: disable-next=broad-exception-caught
     except Exception as e:
+        if code_of(e) == OVER_CAP.code:  # the whole archive is refused
+            raise
         say_unread(log, fmt, candidate, e, path)
         return failed(fmt, candidate, e), None
     log.debug(
