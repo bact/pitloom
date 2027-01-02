@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -21,7 +22,7 @@ from typing import Any
 import pytest
 
 from pitloom import _sbom_document
-from pitloom._sbom_document import parsed_sbom
+from pitloom._sbom_document import one_sbom_check, parsed_sbom
 from pitloom.embed import embed_sbom_in_wheel, embed_wheel_sbom
 from pitloom.messages import CodedValueError
 from tests._wheel_fixtures import make_wheel, run_cli, spdx3_sbom
@@ -87,3 +88,57 @@ def test_a_command_keeps_no_parse_of_a_wheel(
     run_cli(monkeypatch, capsys, *command, wheel)
     assert parses
     assert parsed_sbom.cache_info().currsize == 0
+
+
+@pytest.mark.usefixtures("offline_spdx3_validate")
+@pytest.mark.parametrize(
+    "checks", [[], ["--verify", "--validate"]], ids=["embed", "checked"]
+)
+def test_one_sbom_for_several_wheels_is_parsed_once(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    parses: list[object],
+    checks: list[str],
+) -> None:
+    """Its later reads are deeper in the stack: each wheel has the answer that
+    the check before the first one had."""
+    given = tmp_path / "given.spdx3.json"
+    embed_wheel_sbom(make_wheel(tmp_path), output_path=given)
+    parses.clear()
+    wheels = []
+    for folder in ("a", "b", "c"):
+        (tmp_path / folder).mkdir()
+        wheels.append(make_wheel(tmp_path / folder))
+    args = ["embed-wheel", "--sbom", given, *checks, *wheels]
+    assert run_cli(monkeypatch, capsys, *args)[0] == 0
+    assert parses == [given.read_bytes()]
+    assert parsed_sbom.cache_info().currsize == 0
+
+
+@pytest.mark.usefixtures("parses")
+@pytest.mark.parametrize("error", [ValueError, KeyboardInterrupt, GeneratorExit])
+def test_a_check_that_is_stopped_does_not_change_the_next(
+    error: type[BaseException],
+) -> None:
+    with pytest.raises(error), one_sbom_check():
+        with pytest.raises(error), one_sbom_check():
+            parsed_sbom(b"[1]")
+            raise error
+        assert parsed_sbom.cache_info().currsize == 1
+        raise error
+    assert parsed_sbom.cache_info().currsize == 0
+    with one_sbom_check():
+        parsed_sbom(b"[2]")
+    assert parsed_sbom.cache_info().currsize == 0
+
+
+@pytest.mark.usefixtures("parses")
+def test_a_check_in_another_thread_is_its_own() -> None:
+    def check() -> int:
+        with one_sbom_check():
+            parsed_sbom(b"[1]")
+        return parsed_sbom.cache_info().currsize
+
+    with one_sbom_check(), ThreadPoolExecutor(1) as pool:
+        assert pool.submit(check).result() == 0

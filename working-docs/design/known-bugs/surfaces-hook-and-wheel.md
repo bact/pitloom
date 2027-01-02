@@ -375,5 +375,7 @@ In
   *Found 2026-12-31, review.*
 - [x] **The last SBOM parsed stayed in memory (S).** Fixed in #1111: `one_sbom_check`
   (`_sbom_document.py`) lets the parse go at the end of `embed_wheel_sbom`,
-  `embed_sbom_in_wheel` and each wheel's check. After an embed of a 30 MiB SBOM the
+  `embed_sbom_in_wheel`, the `embed-wheel` command and each wheel of `verify-wheel`
+  and `validate-wheel`; the outermost one does, so one SBOM for several wheels is
+  parsed once. After an embed of a 30 MiB SBOM the
   process holds 112 MiB, before 316 MiB. *Found 2026-12-25, #913.*

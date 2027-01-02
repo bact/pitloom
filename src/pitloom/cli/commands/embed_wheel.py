@@ -87,7 +87,6 @@ from pitloom.messages.wheel_sboms import EMBED_KEPT, embed_kept_on_failure
 log = logging.getLogger(__name__)
 
 
-@run_within(one_sbom_check)
 def _run_post_embed_checks(
     args: argparse.Namespace, embedded_wheel_path: Path, arcname: str
 ) -> bool:
@@ -209,6 +208,7 @@ def _settle_mismatch_flag(args: argparse.Namespace) -> None:
 
 
 @cli_error_handler
+@run_within(one_sbom_check)
 def _run_embed_wheel_command(args: argparse.Namespace) -> int:
     """Embed an SPDX 3 SBOM into one or more built wheels (PEP 770).
 

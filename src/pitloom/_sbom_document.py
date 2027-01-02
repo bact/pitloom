@@ -17,6 +17,7 @@ import functools
 import json
 from collections.abc import Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -83,16 +84,26 @@ def parsed_sbom(data: bytes) -> ParsedSbom:
     return ParsedSbom(value, constants[0] if constants else None)
 
 
+#: Whether the code runs inside a :func:`one_sbom_check`.
+_in_check: ContextVar[bool] = ContextVar("pitloom_sbom_check", default=False)
+
+
 @contextmanager
 def one_sbom_check() -> Iterator[None]:
     """Around the checks of one SBOM (a function that makes them has it by
     :func:`~pitloom.core.invocation.run_within`): its parse (:func:`parsed_sbom`),
-    several times its size, is let go at the end. Inside another, the outer one's
-    next check parses again."""
+    several times its size, is let go at the end. Inside another it does nothing:
+    the parse is the outermost one's, so a command that embeds one SBOM in several
+    wheels reads it once."""
+    outermost = not _in_check.get()
     try:
+        # Inside the "try": an interrupt here does not leave it set.
+        _in_check.set(True)
         yield
     finally:
-        parsed_sbom.cache_clear()
+        if outermost:
+            _in_check.set(False)
+            parsed_sbom.cache_clear()
 
 
 def sbom_graph(data: bytes) -> list[Any] | None:
