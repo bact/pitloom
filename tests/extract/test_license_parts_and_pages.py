@@ -66,8 +66,8 @@ def _sources(value: str, troves: list[str], files: dict[str, bytes]) -> Sources:
         ("MIT", "The code and the weights are under the MIT License.", True),
         ("MIT", f"{_CODE} The weights have the same license.", True),
         ("MIT", f"{_CODE} The weights are at https://example.org/w", True),
-        ("MIT", "MIT\n" + "Weights license: MIT\n" * 20, True),
-        ("MIT", "MIT\n" + "Weights license: MIT\n" * 21, False),
+        ("MIT", "MIT\n" + "Weights: the MIT License\n" * 20, True),
+        ("MIT", "MIT\n" + "Weights: the MIT License\n" * 21, False),
     ],
     ids=(
         "nc-page nc-nd-page two-pages gnu-page own-page no-page lgpl-page deed"
