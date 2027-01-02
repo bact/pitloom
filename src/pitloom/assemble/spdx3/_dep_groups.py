@@ -26,6 +26,7 @@ from functools import partial
 from typing import NamedTuple
 
 from packaging.utils import canonicalize_name
+from packaging.version import Version
 
 from pitloom.assemble.spdx3._dep_declared_pin import (
     _declared_pin,
@@ -62,7 +63,7 @@ from pitloom.core.lock_origin import LOCKED_DEPENDENCIES, lock_conflicts
 from pitloom.core.locked_conflict import SeveralVersions, several_versions_conflicts
 from pitloom.core.pep508 import is_direct_reference
 from pitloom.core.project import ProjectMetadata
-from pitloom.extract.lock.common import is_same_version
+from pitloom.extract.lock.common import is_same_version, version_key
 from pitloom.id_registry import package_key
 from pitloom.messages.dependencies import (
     say_declared_placeholder,
@@ -284,23 +285,17 @@ def group_dependencies(
     misnamed = MisnamedFolders([project_name]) if misnamed is None else misnamed
     resolved = held_to_the_project(misnamed.settle(resolved), by_name(several))
     misnamed.say(resolved)
-    grouped: dict[tuple[str, str], list[Declared]] = {}
+    # Of each package and release, the version of its first string, and its strings.
+    grouped: dict[tuple[str, Version | str], tuple[str, list[Declared]]] = {}
     real_pins, pins_here = _real_pins(resolved), _pins_here(resolved)
     for declared in resolved:
         canonical = canonicalize_name(declared.name)
         version = _version_in_group(declared, real_pins, pins_here, said)
-        found = next(
-            (
-                (name, held)
-                for name, held in grouped
-                if name == canonical and is_same_version(held, version)
-            ),
-            (canonical, version),
-        )
-        grouped.setdefault(found, []).append(declared)
+        key = canonical, version_key(version)
+        grouped.setdefault(key, (version, []))[1].append(declared)
     groups = tuple(
         DependencyGroup(name, version, tuple(members))
-        for (name, version), members in grouped.items()
+        for (name, _), (version, members) in grouped.items()
     )
     return DependencyGroups(scopes, resolved, groups)
 
