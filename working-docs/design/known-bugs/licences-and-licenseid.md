@@ -338,7 +338,8 @@ entries are in
   outside the texts, many plain lists of bundled licences. *Found 2027-01-02.*
 - [ ] **Words that do not limit the licence, outside its text, leave none concluded
   (low).** GNU text and `A commercial license is also available` (yake, tetgen); a
-  second, slightly different BSD text (cxxheaderparser). *Found 2027-01-02.*
+  second, slightly different BSD text (cxxheaderparser); Microsoft's terms for the
+  runtime files in the wheel (scikit-learn 1.10.0). *Found 2027-01-02.*
 - [ ] **A listed `LICENSE.docs` leaves the licence open in a wheel only (low).** It names
   CC-BY-4.0 beside an MIT `LICENSE`; a project or an sdist does not read it, for its
   suffix. *Found 2027-01-02, review.*

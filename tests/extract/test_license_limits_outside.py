@@ -145,6 +145,7 @@ def test_like_words_that_do(words: str) -> None:
     assert restricts(words)
 
 
+# pylint: disable-next=too-few-public-methods
 class _Detector:
     """A detector that no method of is asked, as the functions that do are replaced."""
 
