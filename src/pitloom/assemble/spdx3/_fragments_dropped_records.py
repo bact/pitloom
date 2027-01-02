@@ -53,10 +53,8 @@ from pitloom.core.untrusted_text import unescape_display_controls
 from pitloom.export.spdx3_json import Spdx3JsonExporter
 from pitloom.extract._license_root import DECLARED_KEY
 from pitloom.extract._license_root_sides import standing_key
-from pitloom.extract._model_licence_conflict import (
-    declared_licences_record,
-    names_no_licence_value,
-)
+from pitloom.extract._license_value_names import names_no_licence_value
+from pitloom.extract._model_licence_conflict import declared_licences_record
 from pitloom.messages import emit
 from pitloom.messages.licences import LICENSE_RECORD_INVALID
 
