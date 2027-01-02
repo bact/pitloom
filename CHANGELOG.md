@@ -120,6 +120,8 @@ and this project adheres to
   `.tar.gz` ([#1132])
 - Python 3.10: the `installed-files.txt` of an installed package is read, as later
   versions do; the file list of such a package can change ([#1132])
+- A URL with a credential in the copyright notices of a file or a package is told of,
+  or refused with `--refuse-url-credentials`, as in any other field ([#1138])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1337,6 +1339,7 @@ and this project adheres to
 [#1133]: https://github.com/bact/pitloom/pull/1133
 [#1136]: https://github.com/bact/pitloom/pull/1136
 [#1137]: https://github.com/bact/pitloom/pull/1137
+[#1138]: https://github.com/bact/pitloom/pull/1138
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

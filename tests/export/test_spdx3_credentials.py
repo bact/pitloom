@@ -202,7 +202,7 @@ def test_each_url_field_is_refused_with_its_place(
     [
         {"description": _URL, "summary": _URL},
         {"software_sourceInfo": _URL, "ai_informationAboutTraining": _URL},
-        {"dataset_dataCollectionProcess": _URL, "software_copyrightText": _URL},
+        {"dataset_dataCollectionProcess": _URL, "software_attributionText": _URL},
         {"contentType": "application/json", "statement": "{not json"},
         {"contentType": "application/json", "statement": json.dumps({"fields": 1})},
         {"import": [{"locationHint": "meet-10:30@ab:c.json"}]},
