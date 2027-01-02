@@ -16,11 +16,15 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from spdx_python_model.bindings import v3_0_1 as spdx3
 
+from pitloom.assemble.spdx3._fragments_concluded import PitloomConclusions
+from pitloom.assemble.spdx3._fragments_dropped_records import record_dropped_licences
 from pitloom.assemble.spdx3._fragments_renamed import RenamedIds
 from pitloom.assemble.spdx3.provenance import ENRICHMENT_SCHEMA_URL
 from pitloom.export import spdx3_json
 from pitloom.export._spdx3_credentials import _mask
+from pitloom.export.spdx3_json import Spdx3JsonExporter
 from tests._license_graph import fragment_graph, license_targets
 
 from .fragment_licences_shared import merge_files
@@ -187,3 +191,17 @@ def test_a_replaced_id_is_followed_through_an_earlier_one() -> None:
     ids.replaced = {"a": "b", "c": "d"}
     ids.follow({"b": "e"})
     assert ids.replaced == {"a": "e", "b": "e", "c": "d"}
+
+
+def test_a_document_with_no_creation_info_gets_no_record() -> None:
+    """A record takes the document's; the caller's object need not have one."""
+    exporter = Spdx3JsonExporter()
+    conclusions = PitloomConclusions(exporter)
+    document = spdx3.SpdxDocument()
+    assert document.creationInfo is None
+    roots = [f"{NS}#M"]
+    assert record_dropped_licences(exporter, document, conclusions, roots) == (
+        roots,
+        {},
+    )
+    assert not exporter.object_set.objects
