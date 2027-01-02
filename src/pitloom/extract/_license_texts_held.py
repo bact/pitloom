@@ -235,8 +235,9 @@ def _outside(
     asked: _Asked, text: str, licences: Collection[str], *, is_first: bool
 ) -> _Parted | None:
     """*text* without the texts of *licences* and the others it holds whole; ``None``
-    when none has a place, of those that stay too. A text with words added stays, as they may limit, but one of
-    *licences* when *is_first*: LicenseID has read it as that licence."""
+    when none has a place, of those that stay too. A text with words added stays, as
+    they may limit, but one of *licences* when *is_first*: LicenseID has read it as that
+    licence."""
     others = [
         one
         for one in whole_texts(asked.detector, text) or ()
