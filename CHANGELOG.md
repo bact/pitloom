@@ -48,6 +48,9 @@ and this project adheres to
 - A project of thousands of dependencies is described sooner: 7.8 s for 5,000, before
   13.1 s ([#1110])
 - An ONNX model with very many metadata entries is read in less time ([#1118])
+- An ONNX model of over 1,000,000 messages (nodes, tensors, metadata entries) or
+  10,000,000 strings (or one for each 12 bytes of it, if more) is not read, with a
+  `WARNING:` ([#1119])
 
 ### Fixed
 
@@ -1263,6 +1266,7 @@ and this project adheres to
 [#1111]: https://github.com/bact/pitloom/pull/1111
 [#1112]: https://github.com/bact/pitloom/pull/1112
 [#1118]: https://github.com/bact/pitloom/pull/1118
+[#1119]: https://github.com/bact/pitloom/pull/1119
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063
