@@ -43,4 +43,4 @@ in [roadmap-completed-bugs.md](../../implementation/roadmap-completed-bugs.md).
   `license: [mit, isc]` with an MIT `LICENSE`, in a folder with `--enrich` or on the
   Hub: both are declared and none concluded, now with one `WARNING:` and the
   `conflict/1` record, as a merge of the two writes.
-  *Found 2027-01-02, with the merge's record; fixed by #000.*
+  *Found 2027-01-02, with the merge's record; fixed by #1151.*

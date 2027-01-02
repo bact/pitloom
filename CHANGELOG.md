@@ -138,7 +138,7 @@ and this project adheres to
 - A URL with a credential in the copyright notices of a file or a package is told of,
   or refused with `--refuse-url-credentials`, as in any other field ([#1138])
 - A model card that lists two licences beside a licence file of one has the conflict
-  record and its `WARNING:` ([#000])
+  record and its `WARNING:` ([#1151])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1363,7 +1363,7 @@ and this project adheres to
 [#1146]: https://github.com/bact/pitloom/pull/1146
 [#1147]: https://github.com/bact/pitloom/pull/1147
 [#1148]: https://github.com/bact/pitloom/pull/1148
-[#000]: https://github.com/bact/pitloom/pull/000
+[#1151]: https://github.com/bact/pitloom/pull/1151
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
