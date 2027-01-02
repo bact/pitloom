@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 import pytest
+import rfc8785
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.export import _spdx3_graph
@@ -229,3 +230,21 @@ def test_two_names_that_read_alike_once_written_are_said(
         "FILE=x\\udcff ELEMENT=urn:b: written as another element's name; both listed"
     )
     assert (clash in logged_warnings(caplog)) is said
+
+
+@pytest.mark.parametrize("pretty", [False, True])
+def test_a_size_that_is_no_json_number_ends_the_export(pretty: bool) -> None:
+    """Of an element a library caller adds: never written as a string."""
+    info = _creation_info()
+    agent = spdx3.SoftwareAgent(spdxId=_BASE + "A", name="x", creationInfo=info)
+    info.createdBy = [agent]
+    data = spdx3.dataset_DatasetPackage(spdxId=_BASE + "D", creationInfo=info)
+    data.dataset_datasetType = [spdx3.dataset_DatasetType.text]
+    data.dataset_datasetSize = 2**53
+    exporter = Spdx3JsonExporter()
+    for one in (info, agent, data):
+        exporter.object_set.add(one)
+    with pytest.raises(rfc8785.IntegerDomainError):
+        exporter.to_json(pretty=pretty)
+    data.dataset_datasetSize = 2**53 - 1
+    assert str(2**53 - 1) in exporter.to_json(pretty=pretty)

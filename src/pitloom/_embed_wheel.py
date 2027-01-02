@@ -45,6 +45,7 @@ from pitloom._sbom_document import embedded_extension
 from pitloom._sbom_file_hashes import wheel_hash_before_embed
 from pitloom._sbom_io import coded_write
 from pitloom._wheel_sbom_location import (
+    check_embedded_sbom_size,
     find_dist_info_prefix,
     read_wheel_name_version,
 )
@@ -175,8 +176,8 @@ def _plan_embed(
     it, which a message names it by; *created* the creation date the run pins.
 
     Raises:
-        ValueError: ``RECORD`` is not UTF-8 or not CSV, or the SBOM's name or
-            row puts the wheel over a cap (``over-cap``).
+        ValueError: ``RECORD`` is not UTF-8 or not CSV, or the SBOM, its
+            name or its row puts the wheel over a cap (``over-cap``).
     """
     members_by_name = dict(members)
     target_name = (
@@ -192,6 +193,7 @@ def _plan_embed(
     # The wheel to write is one Pitloom reads again.
     checked_name(sbom_arcname, archive)
     checked_directories((*members_by_name, sbom_arcname), archive)
+    check_embedded_sbom_size(len(sbom_bytes), archive, sbom_arcname)
     record_arcname = f"{dist_info}RECORD"
     stale_arcnames = stale_sboms(
         original_zf, members_by_name, dist_info, sbom_arcname, identity, archive=archive

@@ -18,10 +18,9 @@ import logging
 from collections import defaultdict
 from typing import Any
 
-import rfc8785
-
 from pitloom.core.internal_error import InternalError
 from pitloom.core.license_individuals import INDIVIDUAL_BY_COMPACT_NAME
+from pitloom.core.rfc8785_text import rfc8785_text
 from pitloom.core.untrusted_text import (
     escape_display_controls_in_license_text,
     escape_lone_surrogates,
@@ -95,7 +94,7 @@ def graph_sort_key(element: dict[str, Any]) -> tuple[int, str, str]:
     """
     priority = _GRAPH_TYPE_PRIORITY.get(element.get("type", ""), 4)
     node_id = element.get("spdxId") or element.get("@id") or ""
-    content_key = rfc8785.dumps(element).decode("utf-8")
+    content_key = rfc8785_text(element)
     return (priority, node_id, content_key)
 
 

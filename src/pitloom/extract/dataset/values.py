@@ -26,9 +26,9 @@ import re
 from collections.abc import Sequence
 from urllib.parse import urlsplit
 
-from pitloom.core.canonical_json import MAX_SAFE_INTEGER
 from pitloom.core.dataset_metadata import is_placeholder
 from pitloom.core.internal_error import reraise_internal
+from pitloom.core.rfc8785_text import MAX_SAFE_INTEGER
 from pitloom.core.run_settings import SETTING_SIZE_NUMBER_LIMIT
 from pitloom.messages.datasets import (
     NOT_A_COUNT,
