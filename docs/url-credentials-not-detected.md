@@ -121,6 +121,8 @@ are not detected, so keep such credentials out of URLs:
 - In a log line or a statement read as text, a tab or line break inside an
   scp-style address (`u:`, a tab, `p@h:o/r`): the cells of a table look the
   same. One inside a token (`g`, a tab, `hp_...`) is masked in a log line.
+  What follows a whole token after one is text of its own, in a conflict record
+  too, unless it looks random there.
 - Logs that are not Pitloom's own: a third-party library's warning or log line
   is not masked (`urllib3` and `requests` log lines are, once Pitloom has set up
   its logging), nor is a traceback of a failure outside Pitloom's build hook (one

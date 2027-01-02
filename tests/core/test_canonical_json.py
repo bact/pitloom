@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import random
 import sys
+import tracemalloc
 from decimal import Decimal
 from fractions import Fraction
 
@@ -199,3 +200,26 @@ def test_indentation_is_that_of_the_standard_library(indent: int) -> None:
         assert indent_canonical(canonical, indent) == json.dumps(
             json.loads(canonical), indent=indent, ensure_ascii=False
         )
+
+
+@pytest.mark.parametrize("escapes", [63, 64, 65, 128, 129])
+@pytest.mark.parametrize("end", ["", "x", "{,:}"], ids=["none", "letter", "marks"])
+def test_a_string_of_many_escapes_is_one_token(escapes: int, end: str) -> None:
+    """A long one is read in parts, with nothing added between them."""
+    value = {'"\n' * escapes + end: ["\\{," * escapes + end, 1]}
+    canonical = canonical_json(value)
+    assert indent_canonical(canonical) == json.dumps(
+        value, indent=2, ensure_ascii=False
+    )
+
+
+def test_a_string_of_escapes_is_indented_in_memory_like_its_length() -> None:
+    """Not in memory for each escape (about 140 bytes)."""
+    text = '"' + "\\n" * 200_000 + '"'
+    tracemalloc.start()
+    try:
+        assert indent_canonical(text) == text
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    assert peak < 8 * len(text)

@@ -33,10 +33,11 @@ from pitloom.assemble.spdx3.document import build as assemble_spdx3
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.config import PitloomConfig, read_pitloom_config
 from pitloom.core.file_names import sbom_file_name, sbom_name_key
+from pitloom.core.given_file import json_values_cap
 from pitloom.core.inert_options import HOOK, settle_configured
 from pitloom.core.run_route import run_settings_of
+from pitloom.core.sbom_extension import SPDX3_JSONLD_EXTENSION
 from pitloom.core.temp_dirs import check_frame, remove_temp_dir
-from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
 from pitloom.id_registry import resolve_registry
 from pitloom.logging_config import configure_logging, error_frame, print_error
 from pitloom.messages import (
@@ -150,8 +151,10 @@ def _stage_sbom_file(sbom_json: str, sbom_filename: str) -> tuple[Path, Path]:
         with coded_write(sbom_filename):
             write_text_lf(staging_path, sbom_json)
             size = staging_path.stat().st_size
-        cap = embedded_sbom_cap()
-        if size > cap.limit:
+        size_cap = embedded_sbom_cap()
+        over = size > size_cap.limit
+        cap = size_cap if over else json_values_cap(sbom_json)
+        if cap is not None:
             raise CodedValueError(
                 OVER_CAP,
                 line=STAGED_SBOM_LINE,

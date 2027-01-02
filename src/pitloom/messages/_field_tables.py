@@ -98,6 +98,7 @@ CAP_UNITS: Final = frozenset(
         "part",
         "second",
         "unit",
+        "value",
         "word",
     }
 )

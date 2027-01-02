@@ -25,6 +25,7 @@ import zipfile
 from pathlib import Path
 from typing import Final
 
+from pitloom.core.given_file import json_values_cap
 from pitloom.core.wheel_dist_info import (
     open_wheel_zip,
     refuse_unreadable,
@@ -107,6 +108,22 @@ def check_embedded_sbom_size(size: int, archive: str, member: str) -> None:
     cap = embedded_sbom_cap()
     if size > cap.limit:
         raise refuse_archive_over_cap(archive, cap, member=member)
+
+
+def check_embedded_sbom(data: bytes, archive: str, member: str) -> None:
+    """:func:`check_embedded_sbom_size` of *data*, the SBOM itself; refused also
+    over :func:`~pitloom.core.given_file.json_values_cap`."""
+    check_embedded_sbom_size(len(data), archive, member)
+    if (cap := json_values_cap(data)) is not None:
+        raise refuse_archive_over_cap(archive, cap, member=member)
+
+
+def read_wheel_sbom(zf: zipfile.ZipFile, info: zipfile.ZipInfo) -> bytes:
+    """:func:`read_wheel_member` of an SBOM, checked by
+    :func:`check_embedded_sbom`."""
+    data = read_wheel_member(zf, info)
+    check_embedded_sbom(data, os.path.basename(zf.filename or ""), info.orig_filename)
+    return data
 
 
 def read_wheel_member(zf: zipfile.ZipFile, info: zipfile.ZipInfo) -> bytes:
@@ -248,7 +265,7 @@ def find_embedded_sbom(
             if arcname not in members:
                 return None
             return EmbeddedSbomLocation(
-                arcname=arcname, data=read_wheel_member(zf, members[arcname])
+                arcname=arcname, data=read_wheel_sbom(zf, members[arcname])
             )
 
         candidates = [
@@ -269,5 +286,5 @@ def find_embedded_sbom(
             raise wheel_sbom_ambiguous(wheel_path.name, names)
         arcname = candidates[0]
         return EmbeddedSbomLocation(
-            arcname=arcname, data=read_wheel_member(zf, members[arcname])
+            arcname=arcname, data=read_wheel_sbom(zf, members[arcname])
         )

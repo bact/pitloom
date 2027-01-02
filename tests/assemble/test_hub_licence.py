@@ -241,11 +241,13 @@ def test_the_files_have_one_time_limit_together(
     clock = [1000.0]
     monkeypatch.setattr(_hub_licence, "monotonic", lambda: clock[0])
     given: list[float] = []
+    why: list[tuple[str, str | None]] = []
     hub = fake_hub(tmp_path / "LICENSE")
 
     def serve(*_: Any, kind: FileKind, **__: Any) -> Path:
         assert kind.deadline is not None
         given.append(kind.deadline)
+        why.append((kind.over_time.reason, kind.over_time.note))
         clock[0] += each
         return tmp_path / "LICENSE"
 
@@ -257,6 +259,9 @@ def test_the_files_have_one_time_limit_together(
         assert given == [30.0] * 4 and not found.tried.is_open and not warned
         return
     assert given == [30.0, 30.0, 20.0]
+    own = (cm.REASON_OVER_HUB_FETCH_LIMIT, "Hub license file, second limit 30")
+    joint = (REASON_OVER_LICENSE_FILE_LIMIT, "license download, second limit 120")
+    assert why == [own, own, joint]
     assert (len(found.stated), found.tried.is_open) == (3, True)
     late = found.tried.outcomes
     assert [one.source.label for one in late] == names[3:]

@@ -25,7 +25,7 @@ from pitloom.cli.options_config import explicit_config_and_options
 from pitloom.core.current_dir import absolute_path, current_dir
 from pitloom.core.given_path import TypedPath
 from pitloom.core.inert_options import ENRICH, forward_options
-from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
+from pitloom.core.sbom_extension import SPDX3_JSONLD_EXTENSION
 from pitloom.extract.remote import refuse_hub_enrich_source
 from pitloom.messages import say_summary
 from pitloom.messages.fragments import ENRICH_REGISTER_HINT
