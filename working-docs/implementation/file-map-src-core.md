@@ -20,7 +20,7 @@ change, not every one: `git ls-files src/pitloom/core` does.
 src/pitloom/core/
 ├── _ai_model_format.py  # AiModelFormat and the model file suffixes
 ├── _licence_list_*.py  # Rows of the table of licence lists (licence_list.py reads it)
-├── _discovery_child.py, _discovery_run.py, own_process.py, _own_process_*.py  # File discovery, or any Pitloom function, in a process of its own
+├── _discovery_child.py, _discovery_run.py, own_process.py, _own_process_*.py, _package_on_first_use.py  # File discovery, or any Pitloom function, in a process of its own
 ├── _project_code.py  # Whether a file discovery may run the project's own code
 ├── _config_keys.py  # Keys of [tool.pitloom] and the warning for any other key
 ├── _config_legacy.py  # Migration error checks and constants
