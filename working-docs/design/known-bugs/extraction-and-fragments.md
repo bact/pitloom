@@ -190,10 +190,6 @@ the one list.
   in the recent merges, not written there; watch it.
   *Found 2026-11-02, cold review of the merges since 0.22.0 (read from the
   code, not measured).*
-- [x] **Usage scan: a long template used many times is slow (S, 0.26.2).** Fixed
-  by #1106: each template is read once, 2,500 uses (`A % 1`) of one of 4,000
-  characters take 0.1 s, before up to 5 s. Each use still costs time in the
-  arguments it fills in. *Found 2026-12-28, review of #974.*
 - [ ] **On Python 3.10, a flat `setup.py` or Flit module of over 2 MB may be
   refused (S).** Its size alone cannot tell a flat text from one that would
   overflow the stack. Long words do not count, so an embedded base64 file is
@@ -346,6 +342,11 @@ the one list.
 
 None for the release in progress. Those of a release that is out are in
 [roadmap-completed-bugs.md](../../implementation/roadmap-completed-bugs.md).
+
+- [x] **Usage scan: a long template used many times is slow (S, 0.26.2).** Fixed
+  by #1106: each template is read once, 2,500 uses (`A % 1`) of one of 4,000
+  characters take 0.1 s, before up to 5 s. Each use still costs time in the
+  arguments it fills in. *Found 2026-12-28, review of #974.*
 
 ### Fixed, P0: in 0.21.0
 
