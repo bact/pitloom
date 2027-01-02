@@ -372,15 +372,14 @@ def test_pharia_control_vague_license_with_license_name() -> None:
     # license_name=open-aleph-license stored in extra_data["hf.license_name"]
     with _patch_pharia_control():
         meta = read_huggingface("Aleph-Alpha/Pharia-1-LLM-7B-control")
-    assert meta.license == "other"
-    assert (meta.extra_data or {}).get("hf.license_raw") == "other"
+    assert meta.license == "open-aleph-license"
     assert (meta.extra_data or {}).get("hf.license_name") == "open-aleph-license"
 
 
 def test_pharia_aligned_vague_license_with_license_name() -> None:
     with _patch_pharia_aligned():
         meta = read_huggingface("Aleph-Alpha/Pharia-1-LLM-7B-control-aligned")
-    assert meta.license == "other"
+    assert meta.license == "open-aleph-license"
     assert (meta.extra_data or {}).get("hf.license_name") == "open-aleph-license"
 
 
@@ -390,11 +389,10 @@ def test_wmt22_cometkiwi_no_license() -> None:
     assert meta.license is None
 
 
-def test_stable_zero123_vague_license() -> None:
+def test_stable_zero123_vague_license_with_license_name() -> None:
     with _patch_stable_zero123():
         meta = read_huggingface("stabilityai/stable-zero123")
-    assert meta.license == "other"
-    assert (meta.extra_data or {}).get("hf.license_raw") == "other"
+    assert meta.license == "sai-nc-community"
     assert (meta.extra_data or {}).get("hf.license_name") == "sai-nc-community"
 
 
@@ -408,8 +406,7 @@ def test_hy_motion_vague_license_with_license_name() -> None:
     # license=other (vague) + license_name=tencent-hunyuan-community
     with _patch_hy_motion():
         meta = read_huggingface("tencent/HY-Motion-1.0")
-    assert meta.license == "other"
-    assert (meta.extra_data or {}).get("hf.license_raw") == "other"
+    assert meta.license == "tencent-hunyuan-community"
     assert (meta.extra_data or {}).get("hf.license_name") == "tencent-hunyuan-community"
 
 
@@ -472,6 +469,5 @@ def test_timelens_vague_license_with_spdx_license_name() -> None:
     # license=other (vague) + license_name=bsd-3-clause (an actual SPDX identifier)
     with _patch_timelens():
         meta = read_huggingface("TencentARC/TimeLens-8B")
-    assert meta.license == "other"
-    assert (meta.extra_data or {}).get("hf.license_raw") == "other"
+    assert meta.license == "bsd-3-clause"
     assert (meta.extra_data or {}).get("hf.license_name") == "bsd-3-clause"

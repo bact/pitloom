@@ -136,7 +136,8 @@ def test_a_hub_licence_file_is_a_match_of_its_text(
 
 def test_what_a_hub_card_says_beside_its_licence_is_the_cards(tmp_path: Path) -> None:
     """``license_name`` and a vague ``license``, kept as properties."""
-    with _hub({"license": "other", "license_name": "Foo"}, {}, tmp_path):
+    card = {"license": "other", "license_name": "tbd"}
+    with _hub(card, {}, tmp_path):
         sbom = generate_model_sbom(
             "acme/model",
             creation_metadata=CREATED,

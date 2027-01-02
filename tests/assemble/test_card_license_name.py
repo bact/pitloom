@@ -148,6 +148,7 @@ def test_a_name_that_says_nothing(tmp_path: Path, name: str, route: Any) -> None
     ],
     ids=["text", "spdx-name", "text-and-mit"],
 )
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
 def test_beside_a_text_in_words_of_its_own(
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
@@ -165,3 +166,24 @@ def test_beside_a_text_in_words_of_its_own(
     assert not license_targets(graph, ("hasConcludedLicense",))
     told = [code for code, _ in coded(caplog)]
     assert sorted(c for c in told if c in (_CONFLICT, _CUSTOM)) == sorted(said)
+
+
+@pytest.mark.parametrize("route", [_of_a_folder, _hub_graph, _of_a_merge])
+@pytest.mark.parametrize("text", [None, MIT_TEXT], ids=["alone", "beside-mit"])
+def test_a_secret_in_the_link_is_told_and_not_shown(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    capsys: pytest.CaptureFixture[str],
+    route: Any,
+    text: bytes | None,
+) -> None:
+    """As one in any other licence: a line of its own, and masked in each line."""
+    link = "https://ann:hunter2SECRET@acme.example/L"
+    card = {"license": "other", "license_name": "acme-1", "license_link": link}
+    files = {} if text is None else {"LICENSE": text}
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        graph = route(tmp_path, card, files)
+    declared = license_targets(graph, ("hasDeclaredLicense",))
+    assert any("@acme.example/L" in one for one in declared)
+    assert "credentials-unsafe/written" in [code for code, _ in coded(caplog)]
+    assert "hunter2SECRET" not in caplog.text + capsys.readouterr().err

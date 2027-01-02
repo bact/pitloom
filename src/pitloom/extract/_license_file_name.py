@@ -165,7 +165,9 @@ def pick_license_names(names: Iterable[str], listed: Collection[str] = ()) -> li
     picked: list[str] = []
     for candidate in _PLAIN:
         alike = by_key.pop(candidate.lower(), ())
-        picked += sorted(alike, key=lambda n: (n not in listed, n != candidate, n))
+        # the sort is stable: the last key first
+        alike = sorted(sorted(alike), key=candidate.__ne__)
+        picked += sorted(alike, key=lambda name: name not in listed)
     for key in sorted(by_key):
         ours = [name for name in by_key[key] if _is_picked(name, listed)]
         picked += sorted(ours, key=lambda name: (name not in listed, name))

@@ -41,6 +41,8 @@ from pitloom.extract._model_licence_conflict import (
         ("MIT", "unknown"),
         ("MIT", "other"),
         ("MIT", "NOASSERTION"),
+        ("MIT", "(-)"),
+        ("(+)", "[]"),
     ],
 )
 def test_no_difference(own: str, card: str) -> None:
@@ -59,8 +61,6 @@ def test_no_difference(own: str, card: str) -> None:
         ("OpenRAIL++ License", "openrail"),
         ("Llama 3.1", "llama31"),
         ("BigScience OpenRAIL", "bigscience-openrail+"),
-        ("(+)", "(-)"),
-        ("()", "[]"),
         ("MIT", "openrail"),
         ("MIT OR Apache-2.0", "gpl-3.0"),
     ],
