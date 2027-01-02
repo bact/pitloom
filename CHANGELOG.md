@@ -58,6 +58,8 @@ and this project adheres to
 - The values `PSFL` and `GPL, v. 3 or later` are read ([#000])
 - One line counts the dependencies that state a licence and have none concluded, and
   those in conflict; `-v` names each ([#000])
+- LicenseID 0.11.4 is required (`licenseid>=0.11.4,<0.12`); a database built by 0.11.3
+  stays good, one built before it must be built again ([#000])
 
 ### Fixed
 

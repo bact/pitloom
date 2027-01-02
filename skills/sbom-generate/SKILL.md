@@ -76,7 +76,7 @@ recipes, read `references/examples.md`.
 - **Prepare the licence database before the first `loom` run** of a session
   that reads licences (project, wheel, sdist, model, URL): run
   `licenseid update --source packaged` (ephemeral: `uvx --from
-  "licenseid>=0.11.3,<0.12" licenseid update --source packaged`). No network,
+  "licenseid>=0.11.4,<0.12" licenseid update --source packaged`). No network,
   skips when current. Do not generate first and fix after: without the
   database no `LICENSE` text is matched to an id (a declared value such as `Apache2` is
   read without it).
