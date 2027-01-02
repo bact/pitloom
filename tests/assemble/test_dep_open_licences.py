@@ -53,7 +53,10 @@ _DEPENDENCIES: dict[str, tuple[str, _Files, bool, bool]] = {
     "agrees": ("License: MIT\n", {"LICENSE": MIT_TEXT}, False, False),
     "silent": ("", {}, False, False),
     "placeholder": ("License: UNKNOWN\n", {}, False, False),
-    "proprietary": ("License: Proprietary\n", {}, True, False),
+    "proprietary": ("License: Proprietary\n", {}, False, False),
+    "its-terms": ("License: Proprietary\n", {"LICENSE": _OWN}, True, False),
+    "unread": ("License: Proprietary\n", {"LICENSE": _POINTER}, True, False),
+    "family": ("License: BSD\n", {}, True, False),
     "classifiers": (_TWO, {}, True, False),
     "the-same": (_TWO, {"LICENSE": MIT_TEXT}, True, False),
     "its-own": ("", {"LICENSE": _OWN}, True, False),
@@ -119,11 +122,11 @@ def _counts(lines: list[str]) -> list[str]:
 @pytest.mark.parametrize(
     ("names", "want"),
     [
-        (list(_DEPENDENCIES), "for 9 dependencies, 2 of them in conflict"),
+        (list(_DEPENDENCIES), "for 11 dependencies, 2 of them in conflict"),
         (["own-words", "pointer", "agrees"], "for 2 dependencies"),
         (["differs", "silent"], "for 1 dependency, in conflict"),
         (["changed"], "for 1 dependency"),
-        (["agrees", "silent", "placeholder"], None),
+        (["agrees", "silent", "placeholder", "proprietary"], None),
     ],
     ids="all none-in-conflict one-in-conflict one none".split(),
 )
@@ -156,7 +159,7 @@ def test_the_command_line_names_each_one_counted(
     assert _loom(monkeypatch, *command, *["-v"] * is_verbose) == 0
     lines = capsys.readouterr().err.splitlines()
     hint = "" if is_verbose else "; -v names each"
-    counted = "INFO: licence left open for 9 dependencies, 2 of them in conflict"
+    counted = "INFO: licence left open for 11 dependencies, 2 of them in conflict"
     assert _counts(lines) == [counted + hint]
 
     want = sorted(name for name, one in _DEPENDENCIES.items() if one[2])
@@ -191,11 +194,11 @@ def test_a_later_source_settles_an_earlier_one(
     concluded = _OPEN._replace(concluded=RootLicence("MIT", ""))
     with caplog.at_level(logging.INFO, logger="pitloom"):
         with one_run():
-            note_open_licence("A.b", "1", _OPEN)
-            note_open_licence("a-b", "1", concluded)
-            note_open_licence("c", None, _OPEN)
-            note_open_licence("C", None, _OPEN)
-        note_open_licence("outside", "1", _OPEN)
+            note_open_licence("A.b", "1", _OPEN, has_file=True)
+            note_open_licence("a-b", "1", concluded, has_file=True)
+            note_open_licence("c", None, _OPEN, has_file=True)
+            note_open_licence("C", None, _OPEN, has_file=True)
+        note_open_licence("outside", "1", _OPEN, has_file=True)
     assert caplog.messages == ["licence left open for 1 dependency"]
 
 
@@ -205,7 +208,7 @@ def test_a_run_that_fails_counts_nothing(caplog: pytest.LogCaptureFixture) -> No
         pytest.raises(KeyError),
         one_run(),
     ):
-        note_open_licence("a", "1", _OPEN)
+        note_open_licence("a", "1", _OPEN, has_file=True)
         raise KeyError
     assert not caplog.messages
 

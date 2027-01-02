@@ -26,7 +26,8 @@ OPEN_LICENCES_COUNTED: Final = Summary(
     meaning="How many dependencies have a licence that the SBOM declares and none "
     "that it concludes, whatever the reason, and for how many of them that is because "
     "two of their sources differ (in conflict). Said once a run, after the "
-    "dependencies; not of a dependency for which no licence is stated.",
+    "dependencies; not of a dependency for which no licence is stated, "
+    "or only Proprietary with no licence file.",
     topic=_TOPIC,
 )
 OPEN_LICENCES_HINTED: Final = Summary(
@@ -38,8 +39,8 @@ OPEN_LICENCES_HINTED: Final = Summary(
 OPEN_LICENCE_OF: Final = Summary(
     template="PACKAGE=%(package)s: licence left open",
     meaning="With -v: a dependency that the count after these lines counts. Where a "
-    "line says why, it stands before these; a value that names no SPDX licence (BSD, "
-    "Proprietary), with no licence file, has none.",
+    "line says why, it stands before these; a value that names no SPDX licence (BSD), "
+    "with no licence file, has none.",
     topic=_TOPIC,
 )
 OPEN_LICENCES: Final = Twins(

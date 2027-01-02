@@ -22,6 +22,7 @@ from packaging.utils import canonicalize_name
 
 from pitloom.assemble.spdx3._deps_authors_file import one_authors_run
 from pitloom.core import claim as cm
+from pitloom.extract._license_classify import is_proprietary
 from pitloom.extract._license_root import RootLicences
 from pitloom.logging_config import details_wanted
 from pitloom.messages import say_summary
@@ -86,14 +87,19 @@ def _is_conflict(licences: RootLicences) -> bool:
     return record is not None and record.no_conclusion in _IN_CONFLICT
 
 
-def note_open_licence(name: str, version: str | None, licences: RootLicences) -> None:
+def note_open_licence(
+    name: str, version: str | None, licences: RootLicences, *, has_file: bool
+) -> None:
     """Count the package *name* *version* when *licences*, what its last source asked
     gives, declare one and conclude none; a later source's answer stands for an earlier
-    one's."""
+    one's. Not one that only states ``Proprietary`` and, unless it *has_file*, holds
+    no licence file: there is nothing to look up."""
     counted = _open.get()
     if counted is None:
         return
     key = (canonicalize_name(name), version or "")
     counted.pop(key, None)
-    if licences.declared and licences.concluded is None:
+    if not licences.declared or licences.concluded is not None:
+        return
+    if has_file or not all(is_proprietary(one.value) for one in licences.declared):
         counted[key] = _Open(name, _is_conflict(licences))
