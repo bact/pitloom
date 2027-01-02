@@ -24,6 +24,7 @@ from pitloom.messages.config import Parameter, invalid_type, invalid_value
 __all__ = [
     "DEFAULT_LICENCE_SETTINGS",
     "DEFAULT_LICENSE_VARIANT",
+    "DEFAULT_READ_DEPENDENCY_FILES",
     "LICENSE_VARIANTS",
     "LicenceSettings",
     "LicenseVariant",
@@ -56,6 +57,10 @@ def require_license_variant(value: object) -> LicenseVariant:
     return value
 
 
+#: ``read-dependency-license-files`` where nothing sets it.
+DEFAULT_READ_DEPENDENCY_FILES: Final = True
+
+
 @dataclass(frozen=True)
 class LicenceSettings:
     """How the licences of one SBOM are read.
@@ -67,7 +72,7 @@ class LicenceSettings:
     """
 
     variant: LicenseVariant = DEFAULT_LICENSE_VARIANT
-    read_dependency_files: bool = False
+    read_dependency_files: bool = DEFAULT_READ_DEPENDENCY_FILES
 
 
 DEFAULT_LICENCE_SETTINGS: Final = LicenceSettings()

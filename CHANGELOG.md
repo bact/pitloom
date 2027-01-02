@@ -56,6 +56,9 @@ and this project adheres to
 - A value with more than a licence's name (`MIT non-commercial`), or several lines that
   may be further terms, is its own licence, and none is concluded ([#000])
 - The values `PSFL` and `GPL, v. 3 or later` are read ([#000])
+- An installed dependency's licence files are read and compared by default; one that
+  differs, or holds several, leaves none concluded (`--no-read-dependency-license-files`:
+  as before) ([#000])
 - One line counts the dependencies that state a licence and have none concluded, and
   those in conflict; `-v` names each ([#000])
 - LicenseID 0.11.4 is required (`licenseid>=0.11.4,<0.12`); a database built by 0.11.3

@@ -225,22 +225,20 @@ from what its installed copy states:
 - Its `METADATA` headers (`License-Expression`, `License`, the `License ::`
   classifiers) are one statement, compared by [the rule
   above](#a-licence-field-and-classifiers).
-- Its installed licence files are each another, but are read only when the
+- Its installed licence files are each another, and each is compared with the
+  headers: `MIT` and an MIT file conclude `MIT` by `statements-agree`; `MIT` and an
+  Apache 2.0 file are two declared licences, with a `conflict` and none concluded. A
+  package that lists the licence files of its bundled libraries at the top loses its
+  conclusion so, in `loom env` as in `loom wheel` on its own wheel. The build hook sees what
+  is installed where the build runs: in an isolated build, the build requirements alone.
+- With `read-dependency-license-files` off (`--no-read-dependency-license-files`),
+  which saves about 0.05 s of CPU time for each, the files are read only when the
   first of those headers names no SPDX licence. Several classifiers count
   before the text of a `License` header: the files are read when one of them
   names only a family (`BSD License`) that the header does not name, and not
   when each names an SPDX licence
-  ([Sources per subject](licence-decision-examples.md#sources-per-subject)). So most conclusions rest on
-  the headers alone (`sole-statement`).
-- With `read-dependency-license-files` on
-  (`--read-dependency-license-files`), the files are read whatever the headers
-  name, and each is compared with them: `MIT` and an MIT file conclude `MIT`
-  by `statements-agree`; `MIT` and an Apache 2.0 file are two declared
-  licences, with a `conflict` and none concluded. A package that lists the
-  licence files of its bundled libraries at the top loses its conclusion so.
-  They are not read by default, as an environment has many packages: `loom env`
-  can so conclude a licence that `loom wheel` on the package's own wheel, whose
-  files are always read, leaves open.
+  ([Sources per subject](licence-decision-examples.md#sources-per-subject)). So most
+  conclusions rest on the headers alone then (`sole-statement`).
 - Of the files it lists, those at the top count. With none there, or when each
   of them only points elsewhere (a line or two that name no other licence),
   those in a `LICENSES` folder count. Files in any other folder are taken for

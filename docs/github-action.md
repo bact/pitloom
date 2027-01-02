@@ -138,7 +138,7 @@ or set their [`[tool.pitloom]` keys](configuration.md#toolpitloom):
 ```yaml
 - uses: bact/pitloom@v0.26.1
   with:
-    args: "--license-variant or-later --read-dependency-license-files"
+    args: "--license-variant or-later --no-read-dependency-license-files"
 ```
 
 A URL field of the SBOM that holds a credential is a `WARNING:` annotation

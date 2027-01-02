@@ -349,7 +349,7 @@ def test_which_files_leave_a_licence_open(
             listed = {f"licenses/{name}": text for name, text in files.items()}
             site = install(tmp_path / "site", headers, listed)
             monkeypatch.syspath_prepend(str(site))
-            graph = library_graph(tmp_path, read_files=True)
+            graph = library_graph(tmp_path)
             subject = package_id(graph)
         elif route == "model":
             graph = _model_graph(tmp_path / "m", stated, files)

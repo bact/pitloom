@@ -228,7 +228,7 @@ Never add these unless the request or the user calls for it:
   files are trusted (a hostile one can crash or hang what reads it).
 - `--scan-model-usage`: only when asked which code loads a model.
 - `--content-type` (MIME data), `--license-variant`,
-  `--read-dependency-license-files`: only when asked.
+  `--no-read-dependency-license-files`: only when asked.
 - `--enrich`: only for a project directory, model file or Git URL (below).
 
 Everything else is on request (`--config FILE`, `--pretty`, `--offline`,

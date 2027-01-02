@@ -83,13 +83,12 @@ _FOLDED = _LONG_LINE.replace(" which", "\nwhich")
 _CASES: dict[str, tuple[str, Mapping[str, bytes], Said]] = {
     "expression": (
         "License-Expression: Apache-2.0 OR BSD-2-Clause\n",
-        # beside a stated SPDX licence no file is read
         {LICENSE: MIT_TEXT},
         Said(
-            ["Apache-2.0 OR BSD-2-Clause"],
-            ["Apache-2.0 OR BSD-2-Clause"],
-            "sole-statement",
+            ["Apache-2.0 OR BSD-2-Clause", "MIT"],
             [],
+            None,
+            [["Apache-2.0 OR BSD-2-Clause", "MIT"]],
         ),
     ),
     "file-only": (
@@ -140,7 +139,7 @@ _CASES: dict[str, tuple[str, Mapping[str, bytes], Said]] = {
     "none-and-file": (
         "License: NONE\n",
         {LICENSE: MIT_TEXT},
-        Said([_NONE], [_NONE], "sole-statement", []),
+        Said(["MIT", _NONE], [], None, [["MIT", "NONE"]]),
     ),
     "text-of-no-variant": (  # fickling: the classifier states the variant
         "License: GNU LGPL\n" + _LGPL3_PLUS,

@@ -224,9 +224,9 @@ These leave the conclusion as it is:
 - a licence that a library caller concludes (`license_concluded=`): it stands, for
   the warning tells what Pitloom itself concludes.
 
-For a dependency the rule holds where its licence files are read: when its headers
-name no SPDX licence, or with
-[`--read-dependency-license-files`](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency).
+For a dependency the rule holds where its licence files are read: always, unless
+[`--no-read-dependency-license-files`](licence-decision-rules.md#what-pitloom-concludes-for-a-dependency)
+is given and its headers name an SPDX licence.
 A licence its PyPI record states is then declared and not concluded. Its lines are
 as for any other file of a dependency. Of an installed package whose metadata names an
 SPDX licence, in `loom env` too, the files are not read without that option, so changed

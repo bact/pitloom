@@ -20,7 +20,6 @@ from pitloom.assemble.spdx3._dep_open_licences import note_open_licence, one_run
 from pitloom.core.creation import CreationMetadata
 from pitloom.core.document import DocumentModel
 from pitloom.core.internal_error import InternalError
-from pitloom.core.licence_settings import LicenceSettings
 from pitloom.core.project import ProjectMetadata
 from pitloom.extract._license_root import RootLicence, RootLicences
 from pitloom.messages import FIELDS
@@ -37,7 +36,6 @@ _POINTER = (
     + b"0" * 64
     + b"\nsize 12\n"
 )
-_READ = LicenceSettings(read_dependency_files=True)
 _Files = dict[str, bytes]
 #: Each dependency, whether it is counted, and whether it is in conflict.
 _DEPENDENCIES: dict[str, tuple[str, _Files, bool, bool]] = {
@@ -86,14 +84,14 @@ def _installed(tmp: Path, names: list[str]) -> Path:
 
 
 def _library(root: Path, _names: list[str]) -> None:
-    generate_project_sbom(root, offline=True, read_dependency_license_files=True)
+    generate_project_sbom(root, offline=True)
 
 
 def _hook(root: Path, _names: list[str]) -> None:
     doc = DocumentModel(
         project=hook_metadata(root), creation_metadata=CreationMetadata()
     )
-    build(doc, offline=True, licence_settings=_READ)
+    build(doc, offline=True)
 
 
 def _env(_root: Path, names: list[str]) -> None:
@@ -103,12 +101,11 @@ def _env(_root: Path, names: list[str]) -> None:
     )
     each = [{"key": n, "package_name": n, "installed_version": "1.0"} for n in names]
     tree = [{"package": one} for one in each]
-    build_deployed(doc, tree, offline=True, licence_settings=_READ)
+    build_deployed(doc, tree, offline=True)
 
 
 def _loom(monkeypatch: pytest.MonkeyPatch, *args: str) -> int:
-    options = ["--offline", "--read-dependency-license-files"]
-    monkeypatch.setattr("sys.argv", ["loom", *args, *options])
+    monkeypatch.setattr("sys.argv", ["loom", *args, "--offline"])
     return main()
 
 
