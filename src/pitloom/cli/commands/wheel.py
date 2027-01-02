@@ -48,9 +48,9 @@ from pitloom.core.inert_options import (
     settle_inert,
 )
 from pitloom.core.no_effect import warn_no_effect
+from pitloom.core.sbom_extension import SPDX3_JSONLD_EXTENSION
 from pitloom.core.url_masking import sanitize_url
 from pitloom.embed import embed_filename, refuse_unembeddable_wheel
-from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
 from pitloom.extract.remote.pypi import WHEEL as WHEEL_FILE
 from pitloom.extract.remote.pypi_url import is_pypi_url
 from pitloom.extract.wheel import wheel_identity

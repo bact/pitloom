@@ -18,9 +18,9 @@ import unicodedata
 
 from packaging.utils import InvalidName, canonicalize_name
 
+from pitloom.core.sbom_extension import SPDX3_JSONLD_EXTENSION
 from pitloom.core.untrusted_text import DISPLAY_CONTROLS
 from pitloom.core.url_masking import holds_url_credentials, sanitize_url
-from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
 from pitloom.messages import emit
 from pitloom.messages.config import ConfigPlace, Parameter, invalid_value
 from pitloom.messages.options import SBOM_NAME_INVALID

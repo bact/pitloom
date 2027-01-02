@@ -371,6 +371,23 @@ def test_a_list_and_a_string_of_an_element_are_masked_in_memory() -> None:
     assert list(reference.locator) == ["https://h.example/x?code=***", "x"]
 
 
+def test_each_object_is_masked_in_the_fields_of_its_class() -> None:
+    """Two of a class, with one of another between them."""
+    objects = spdx3.SHACLObjectSet()
+    made: list[spdx3.Element] = [
+        spdx3.software_Package(software_homePage=_URL),
+        spdx3.SpdxDocument(name=_URL),
+        spdx3.software_Package(software_homePage=_URL),
+    ]
+    for number, element in enumerate(made):
+        element.spdxId = f"https://x/{number}"
+        objects.add(element)
+    mask_object_values(objects)
+    texts = [str(getattr(e, "software_homePage", None) or e.name) for e in made]
+    assert len(set(texts)) == 1
+    assert "***" in texts[0]
+
+
 @pytest.mark.platform
 @pytest.mark.parametrize("head", ["", "x" * 40], ids=["short", "long"])
 def test_the_search_for_a_value_that_stands_is_linear(head: str) -> None:

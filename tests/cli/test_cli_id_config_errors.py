@@ -447,3 +447,37 @@ def test_resolve_id_refuse_on_an_unreadable_config(
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         assert not resolve_id_refuse(None, tmp_path, read_config=True, best_effort=True)
     assert "url-credentials not read: " in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("config", "table", "mode", "refuse", "warned"),
+    [
+        ("pyproject.toml", "tool.pitloom", "refuse", True, False),
+        ("pyproject.toml", "tool.pitloom", "warn", False, False),
+        ("pyproject.toml", "tool.other", "refuse", False, False),
+        ("setup.cfg", "tool:pitloom", "refuse", False, True),
+        ("setup.cfg", "tool:other", "refuse", False, False),
+    ],
+)
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_resolve_id_refuse_of_a_project_with_no_name(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    config: str,
+    table: str,
+    mode: str,
+    refuse: bool,
+    warned: bool,
+) -> None:
+    """Its ``pyproject.toml`` is used; said only where settings are lost."""
+    value = f"'{mode}'" if config == "pyproject.toml" else mode
+    (tmp_path / config).write_text(
+        f"[{table}]\nurl-credentials = {value}\n", encoding="utf-8"
+    )
+    (tmp_path / "setup.py").write_text(
+        "import setuptools\nsetuptools.setup()\n", encoding="utf-8"
+    )
+    with caplog.at_level(logging.WARNING, logger="pitloom"):
+        got = resolve_id_refuse(None, tmp_path, read_config=True, best_effort=True)
+    assert got is refuse
+    assert ("url-credentials not read: " in caplog.text) is warned

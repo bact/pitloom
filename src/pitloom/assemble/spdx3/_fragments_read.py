@@ -34,7 +34,7 @@ from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._display_text_elements import escape_fragment_display_text
 from pitloom.core.claim import SCHEMA_BASE
-from pitloom.core.given_file import document_cap
+from pitloom.core.given_file import document_cap, exceeded_cap
 from pitloom.core.internal_error import InternalError, reraise_internal
 from pitloom.core.json_encoding import (
     encoded_as_utf8,
@@ -117,17 +117,16 @@ def read_fragment_bytes(fragment_path: Path) -> bytes:
     Raises:
         pitloom.messages.fragments.FragmentReadError: Stage ``read``: the
             file could not be read (an :class:`OSError`, a path no file can
-            have), or is over :func:`~pitloom.core.given_file.document_cap`.
+            have), or is over a cap (:func:`~pitloom.core.given_file.exceeded_cap`).
     """
-    cap = document_cap()
     try:
         with open_regular_file(fragment_path) as handle:
-            raw = handle.read(cap.limit + 1)
+            raw = handle.read(document_cap().limit + 1)
     except (InternalError, MemoryError):
         raise
     except Exception as exc:
         raise FragmentReadError("read", exc) from exc
-    if len(raw) > cap.limit:
+    if (cap := exceeded_cap(raw)) is not None:
         raise FragmentReadError("read", ValueError(cap.reason))
     return raw
 

@@ -334,7 +334,7 @@ and no SBOM is written. The lines, by cause:
   a configured path that does not exist.
 - `WARNING: FILE=<file>: SBOM fragment could not be read (<failure>); not merged [fragment-unreadable]`:
   the operating system refused it (permission), it is no regular file, or it is
-  over 50 MiB.
+  over 50 MiB or 20 million JSON values.
 - `WARNING: FILE=<file>: SBOM fragment not parsed as JSON (<failure>); not merged [fragment-invalid]`:
   nested too deeply, or an integer of too many digits, for the JSON parser.
 - `WARNING: FILE=<file>: SBOM fragment is not valid JSON (<failure>); not merged [fragment-invalid]`

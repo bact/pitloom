@@ -10,10 +10,8 @@ A source that the repository does not hold is silent (``unavailable``). A
 request or a download that was tried and failed is ``failed``; one a rule
 of this route stopped is ``refused``. Each has a reason of the claim
 model's list; a failure whose reason that list does not hold yet leaves no
-record (``None``), and its ``WARNING:`` is all that says it: a file
-past a time limit (one socket operation's or the whole download's: the error
-does not tell which), a file over the cap of ``max-download-bytes``, too
-many redirects, a copy that could not be saved.
+record (``None``), and its ``WARNING:`` is all that says it: a file over the cap
+of ``max-download-bytes``, too many redirects, a copy that could not be saved.
 
 See also: :mod:`pitloom.extract.remote._hub_api` (the API request's
 failure), :mod:`pitloom.extract.remote._hub_files` (a file's) and
@@ -30,6 +28,7 @@ from pitloom.core import claim as cm
 from pitloom.core.claim.outcome_names import REASON_SOURCE_MALFORMED
 from pitloom.extract._license_outcomes import Unread
 from pitloom.extract.remote._hub_claims import HUB_API
+from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.messages.files import Cap
 
 __all__ = [
@@ -38,6 +37,7 @@ __all__ = [
     "api_outcome",
     "file_outcome",
     "limit_outcome",
+    "over_limit",
 ]
 
 #: The key of an API answer's record that holds the outcome of a request
@@ -48,6 +48,7 @@ FAILURE_KEY: Final = "failure"
 #: code (``huggingface.<part>``).
 _FILE_FAILURES: Final[Mapping[str, tuple[cm.Outcome, str]]] = {
     "access-denied": (cm.OUTCOME_FAILED, cm.REASON_ACCESS_DENIED),
+    "download-timeout": (cm.OUTCOME_FAILED, cm.REASON_OVER_HUB_TIMEOUT),
     "download-failed": (cm.OUTCOME_FAILED, cm.REASON_DOWNLOAD_NETWORK_FAILED),
     "url-refused": (cm.OUTCOME_REFUSED, cm.REASON_ADDRESS_REFUSED),
 }
@@ -66,30 +67,31 @@ def limit_outcome(cap: Cap) -> cm.SourceOutcome:
     """The outcome of a request to the Hub's API that a fixed limit of the
     route, *cap*, stopped before it was made (the dataset lookups), the
     cap named by its :attr:`~pitloom.messages.files.Cap.note`."""
-    return cm.SourceOutcome(
-        source=_API_SOURCE,
-        outcome=cm.OUTCOME_REFUSED,
-        reason=cm.REASON_OVER_HUB_FETCH_LIMIT,
-        note=cap.note,
-    )
+    return cm.SourceOutcome(source=_API_SOURCE, **over_limit(cap)._asdict())
+
+
+def over_limit(cap: Cap) -> Unread:
+    """The refusal of a file past *cap*, a fixed limit of the route."""
+    return Unread(cm.OUTCOME_REFUSED, cm.REASON_OVER_HUB_FETCH_LIMIT, cap.note)
 
 
 def file_outcome(
-    code: str, source: cm.SourceRef, fixed_cap: Cap | None
+    error: RemoteSourceError,
+    source: cm.SourceRef,
+    fixed_cap: Cap | None,
+    over_time: Unread,
 ) -> cm.SourceOutcome | None:
     """The outcome of the download of *source* (a file of a repository)
-    that failed with the error *code* (``huggingface.<part>``); ``None``
+    that failed with *error* (code ``huggingface.<part>``); ``None``
     when no reason of the list fits (the module's docstring). *fixed_cap*:
     the cap of the file's kind when that was the cap in force, ``None``
-    when ``max-download-bytes`` was."""
-    part = code.rpartition(".")[2]
+    when ``max-download-bytes`` was. *over_time*: why, when the time for the
+    whole download had passed."""
+    part = error.code.rpartition(".")[2]
+    if error.past_deadline:
+        return cm.SourceOutcome(source=source, **over_time._asdict())
     if part == _TOO_LARGE and fixed_cap is not None:
-        return cm.SourceOutcome(
-            source=source,
-            outcome=cm.OUTCOME_REFUSED,
-            reason=cm.REASON_OVER_HUB_FETCH_LIMIT,
-            note=fixed_cap.note,
-        )
+        return cm.SourceOutcome(source=source, **over_limit(fixed_cap)._asdict())
     found = _FILE_FAILURES.get(part)
     if found is None:
         return None

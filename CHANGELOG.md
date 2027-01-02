@@ -37,6 +37,8 @@ and this project adheres to
   of 400 MB, before 505 MB ([#1081])
 - SBOMs are written sooner: 3 to 11 % less CPU time for the large projects, environments
   and merges measured ([#1086])
+- An SBOM, a fragment or an ID registry of more than 20 million JSON values is not
+  read, and no such SBOM is embedded (`[over-cap]`) ([#1096])
 - A licence file of unknown words, or one word, that may be further terms leaves a
   project, wheel or dependency none concluded ([#000])
 - A licence file with the Commons Clause, the whole text of a licence beside it or not,
@@ -55,15 +57,22 @@ and this project adheres to
   configuration that could not be read: a `WARNING:` says so ([#1080], [#1082],
   [#1084])
 - Lines about a credential in the SBOM, the ID registry or an address: one check for
-  access tokens in place of three ([#1085])
+  access tokens in place of three; the line of a parameter that may be a credential
+  and that of a conflict record ask it too ([#1085], [#1098])
 - A merged `ai_informationAboutApplication` of `NaN` stays as it is, with no
   false warning about invisible characters ([#1087])
+- A masked text of several lines in a conflict record: a line no longer takes the
+  place of another ([#1088])
 - Library: threads that generate the SBOM of one project, environment, wheel or
   model at the same time no longer get shifted or duplicate ids ([#1090])
 - Library: generating SBOMs of several projects in threads no longer fails now
   and then with `KeyError` or `RuntimeError` on their lock files ([#1090])
 - `loom.run()`: threads that add datasets to one run no longer make it fail with
   `Duplicate spdxId` ([#1090])
+- `loom id generate` and `id import` with `--project-dir` and `-o` read
+  `url-credentials` from the `pyproject.toml` of a project with no name ([#1092])
+- A Hugging Face Hub file that does not arrive in time has a source outcome in the
+  SBOM, which names the limit ([#1102])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1235,7 +1244,12 @@ and this project adheres to
 [#1083]: https://github.com/bact/pitloom/pull/1083
 [#1086]: https://github.com/bact/pitloom/pull/1086
 [#1087]: https://github.com/bact/pitloom/pull/1087
+[#1088]: https://github.com/bact/pitloom/pull/1088
+[#1098]: https://github.com/bact/pitloom/pull/1098
 [#1090]: https://github.com/bact/pitloom/pull/1090
+[#1092]: https://github.com/bact/pitloom/pull/1092
+[#1096]: https://github.com/bact/pitloom/pull/1096
+[#1102]: https://github.com/bact/pitloom/pull/1102
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063

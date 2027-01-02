@@ -7,7 +7,8 @@
 of them stands in another string: :class:`Pieces`.
 
 A piece is the user information of a URL or an scp-style address, the value
-of a secret parameter, an access token, or the credential of an HTTP header.
+of a secret parameter, an access token (one that a tab or line break splits is
+held joined), or the credential of an HTTP header.
 A string is read with its escapes undone and its invisible characters
 dropped, then after each round of percent-decoding, and pieces are compared
 decoded, so a normalised, escaped or encoded copy is found; the piece is
@@ -43,6 +44,7 @@ from pitloom.core.url_masking import (
     is_credential_word,
     masked_given_path,
 )
+from pitloom.core.url_masking._split_tokens import SplitToken, split_tokens
 
 __all__ = ["Pieces", "is_one_url"]
 
@@ -255,6 +257,16 @@ def _written(text: str, spans: Callable[[str], Iterator[_Span]]) -> str:
     return "".join(parts)
 
 
+def _learnt_split_tokens(view: str) -> Iterator[SplitToken]:
+    """The split tokens of *view* (:func:`split_tokens`) but one that is whole
+    before a tab or line break in it: what follows is text of its own, unless it
+    looks random, as the rest of a longer token does."""
+    for split in split_tokens(view):
+        whole = TOKEN_RE.match(view, split.start)
+        if whole is None or is_credential_word(split.token[len(whole[0]) :]):
+            yield split
+
+
 class Pieces:
     """The credentials learnt from the strings of the conflict records."""
 
@@ -275,6 +287,7 @@ class Pieces:
             whole = is_one_url(view)
             self._learn_userinfo(view, whole, prose)
             self.tokens.update(found[0] for found in TOKEN_RE.finditer(view))
+            self.tokens.update(found.token for found in _learnt_split_tokens(view))
             if whole:
                 self._learn_params(view, True)
             self._learn_params(view, False)
@@ -358,6 +371,9 @@ class Pieces:
             if found[0] in self.tokens:
                 mask = masked_given_path(found[0])
                 yield found.start(), found.end(), mask, found[0]
+        for split in split_tokens(view) if self.tokens else ():
+            if split.token in self.tokens:
+                yield split.start, split.end, f"{split.prefix}***", split.token
         if self.headers:
             for start, end in header_secret_spans(view):
                 if _key(view[start:end]) in self.headers:

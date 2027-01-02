@@ -14,11 +14,14 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+from typing import Any
+from unittest import mock
 
 import pytest
 
 from pitloom import __main__
 from pitloom.assemble.spdx3._fragments_read import read_fragment_bytes
+from pitloom.cli.commands import utils
 from pitloom.core import given_file
 from pitloom.messages.fragments import FragmentReadError
 from tests._fifo import CAN_FIFO, call_beside_fifo
@@ -131,6 +134,25 @@ def test_validate_refuses_it_and_checks_no_file(
         f"ERROR: loom fragment validate: FILE=parts/over.json: {_WHY} "
     )
     assert lines[0].endswith("; not read [over-cap]")
+
+
+def test_validate_reads_a_file_once(
+    here: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """What is checked is what was read under the cap."""
+    pytest.importorskip("spdx3_validate")
+    given: list[bytes] = []
+
+    def validate(_core: object, paths: list[str], **kwargs: Any) -> list[object]:
+        given.extend(kwargs["contents"][path] for path in paths)
+        return []
+
+    monkeypatch.setattr(utils, "validate_documents", validate)
+    with mock.patch.object(Path, "read_bytes", autospec=True) as again:
+        status = _loom(monkeypatch, *["fragment", "validate"], *["parts/at.json"] * 2)
+    capsys.readouterr()
+    assert status == 0 and not again.called
+    assert given == [(here / "parts" / "at.json").read_bytes()] * 2
 
 
 @pytest.mark.skipif(not CAN_FIFO, reason="no FIFO on this system")

@@ -39,8 +39,8 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+from pitloom.core.sbom_extension import SPDX3_JSONLD_EXTENSION
 from pitloom.embed import find_embedded_sbom
-from pitloom.export.spdx3_json import SPDX3_JSONLD_EXTENSION
 
 # How a content type was told: the ``Technique`` of a claim.
 _BY_MAGIKA = frozenset({"content-type"})

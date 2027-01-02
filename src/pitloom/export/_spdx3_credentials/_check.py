@@ -29,7 +29,7 @@ from pitloom.core.unkept_params import (
     strip_unkept,
     without_mint,
 )
-from pitloom.core.unshown import raw_start
+from pitloom.core.unshown import address_shown, raw_start
 from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import (
     URL_AS_PATH_RE,
@@ -235,15 +235,18 @@ def _say_records(graph: list[dict[str, Any]], stated: Stated, said: set[str]) ->
     own = records.own
     written = records.own_written(graph_strings(graph)) if own else set()
     masks = [*records.masks.items(), *records.whole.items()]
-    told = dict.fromkeys(mask for raw, mask in masks if raw not in said)
-    told = {one: None for one in told if one not in records.unmet}
+    told: dict[str, list[str]] = {}  # the texts of each mask
+    for raw, mask in masks:
+        if raw not in said and mask not in records.unmet:
+            told.setdefault(mask, []).append(raw)
     # a text and the same with its last line break are one value
-    told = {k: None for k in told if k == k.strip() or k.strip() not in told}
-    for shown in told:
-        say_conflict_masked(shown)
-    for shown in dict.fromkeys(own[raw] for raw in own if raw not in said):
-        if shown in written or shown not in told:
-            say_conflict_masked(shown, written=shown in written)
+    told = {k: v for k, v in told.items() if k == k.strip() or k.strip() not in told}
+    lines = {(address_shown(mask, *raws), False): None for mask, raws in told.items()}
+    for raw, mask in own.items():
+        if raw not in said:
+            lines[address_shown(mask, raw), mask in written] = None
+    for shown, as_written in lines:
+        say_conflict_masked(shown, written=as_written)
 
 
 def _masked(item: GraphFinding) -> bool:
@@ -275,7 +278,7 @@ def _say_weak(
     long one is cut."""
     address = _address(text)
     say = say_weak if address in as_written else say_weak_masked
-    line = f"{say.__name__} {shown_address(text)}"  # two may be shown alike
+    line = f"{say.__name__} {address_shown(text)}"  # two may be shown alike
     if said.isdisjoint((address, line)):
         say(text, cut=cut)
     said |= {address, line}
