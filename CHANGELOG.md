@@ -78,6 +78,12 @@ and this project adheres to
   SBOM in memory: 112 MiB after one of 30 MiB, before 316 MiB ([#1111])
 - The metadata of an installed package is read up to the end of its headers, not
   its description; headers over the cap are said ([#1112])
+- `loom embed-wheel` writes the version in the default name of an SBOM as `loom project`
+  and the build hook do: `1.0rc1` for `1.0-RC1` ([#0000])
+- A `.zip` or `.tgz` sdist is named with its own suffix in the SBOM, no longer
+  `.tar.gz` ([#0000])
+- Python 3.10: the `installed-files.txt` of an installed package is read, as later
+  versions do ([#0000])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1261,6 +1267,7 @@ and this project adheres to
 [#1110]: https://github.com/bact/pitloom/pull/1110
 [#1111]: https://github.com/bact/pitloom/pull/1111
 [#1112]: https://github.com/bact/pitloom/pull/1112
+[#0000]: https://github.com/bact/pitloom/pull/0000
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063
