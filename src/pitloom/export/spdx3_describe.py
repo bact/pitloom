@@ -23,9 +23,18 @@ from pitloom.core.url_masking import masked_given_path
 _UNDESCRIBED = frozenset({"_id", "creationInfo"})
 
 
-def property_names(obj: spdx3.SHACLObject) -> list[str]:
-    """The declared Python property names of *obj*'s class."""
-    return [k[0] for k in obj.property_keys() if k[0] is not None]
+#: The names :func:`property_names` gives for each class met: a class of the
+#: bindings declares its properties once, before its first object.
+_NAMES_OF_CLASS: dict[type[spdx3.SHACLObject], tuple[str, ...]] = {}
+
+
+def property_names(obj: spdx3.SHACLObject) -> tuple[str, ...]:
+    """The declared Python property names of *obj*'s class, in its order."""
+    names = _NAMES_OF_CLASS.get(type(obj))
+    if names is None:
+        names = tuple(k[0] for k in obj.property_keys() if k[0] is not None)
+        _NAMES_OF_CLASS[type(obj)] = names
+    return names
 
 
 def _is_blank(value: Any) -> bool:
