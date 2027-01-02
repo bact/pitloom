@@ -125,7 +125,7 @@ Released 2027-01-01. Kept as the record; what a user sees of it: `CHANGELOG.md`.
   [ai-models-readers-and-metadata.md](known-bugs/ai-models-readers-and-metadata.md).
 - [x] `group_dependencies` is quadratic. *Done 2027-01-02 (#1110):* see
   [extraction-and-fragments-fixed.md](known-bugs/extraction-and-fragments-fixed.md).
-- [ ] The last SBOM parsed stays in memory:
+- [x] The last SBOM parsed stays in memory. *Done 2027-01-02 (#1111):* see
   [surfaces-hook-and-wheel.md](known-bugs/surfaces-hook-and-wheel.md).
 - [x] Identical licence files are each matched again: 32 copies of a 260 KB
   file take about 44 s. Match each text once by its digest.

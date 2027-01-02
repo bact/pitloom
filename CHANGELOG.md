@@ -74,6 +74,8 @@ and this project adheres to
   SBOM, which names the limit ([#1102])
 - Lines that name an element, an ID registry key or an id show it by one shared rule,
   the line of `loom id import` about a name held by several included ([#1103])
+- Library: `embed_wheel_sbom()` and `embed_sbom_in_wheel()` no longer keep the last
+  SBOM in memory: 112 MiB after one of 30 MiB, before 316 MiB ([#1111])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1255,6 +1257,7 @@ and this project adheres to
 [#1106]: https://github.com/bact/pitloom/pull/1106
 [#1107]: https://github.com/bact/pitloom/pull/1107
 [#1110]: https://github.com/bact/pitloom/pull/1110
+[#1111]: https://github.com/bact/pitloom/pull/1111
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063
