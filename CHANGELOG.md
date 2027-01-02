@@ -61,6 +61,8 @@ and this project adheres to
   `Duplicate spdxId` ([#1090])
 - `loom id generate` and `id import` with `--project-dir` and `-o` read
   `url-credentials` from the `pyproject.toml` of a project with no name ([#1092])
+- A Hugging Face Hub file that does not arrive in time has a source outcome in the
+  SBOM, which names the limit ([#1102])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1235,6 +1237,7 @@ and this project adheres to
 [#1090]: https://github.com/bact/pitloom/pull/1090
 [#1092]: https://github.com/bact/pitloom/pull/1092
 [#1096]: https://github.com/bact/pitloom/pull/1096
+[#1102]: https://github.com/bact/pitloom/pull/1102
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063

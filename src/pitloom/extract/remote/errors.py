@@ -64,6 +64,9 @@ class RemoteSourceError(Exception):
         #: when the error is one: a caller that goes on without the input
         #: says it again as that entry's ``WARNING:`` line.
         self.said: tuple[object, dict[str, object]] | None = None
+        #: Of a download that timed out: whether the time for all of it had
+        #: passed, not the time for one socket operation.
+        self.past_deadline = False
 
     def __reduce__(
         self,

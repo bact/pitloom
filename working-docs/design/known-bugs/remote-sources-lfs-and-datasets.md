@@ -1,6 +1,6 @@
 ---
 Created: 2026-11-02
-Last-Modified: 2027-01-01
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -161,9 +161,6 @@ Bitbucket and SourceHut findings of 2026-10-23.
   (`parse_hf_model_id("huggingface.co/gpt2")` returns it as the model id;
   `is_huggingface_source` is true for both inputs); the fetch itself needs
   the network and was not run.*
-- [ ] **A Hub file that times out has no source outcome (low).** Its `WARNING:` is
-  said; the SBOM does not record why the file was not read. For 0.26.2.
-  *Found 2026-12-31, read of the Hub reads.*
 
 ## Fixed
 
@@ -174,3 +171,7 @@ in [roadmap-completed-bugs.md](../../implementation/roadmap-completed-bugs.md).
   `dist-info/licenses/LICENSE` (S).** Fixed in 0.26.1 (#1042): the licence files
   of a wheel are read, and a pointer has its `WARNING:` (`license-lfs-pointer`).
   *Found 2026-11-03, review of the merges #426 to #429; seen fixed 2027-01-01.*
+- [x] **A Hub file that times out has no source outcome (low).** Its `WARNING:` was
+  said; the SBOM did not record why the file was not read. Fixed by #1102: one network
+  step past its time is `over-hub-timeout`, the whole file past its own
+  `over-hub-fetch-limit`. *Found 2026-12-31, read of the Hub reads.*

@@ -32,6 +32,7 @@ from pitloom.extract.remote._hub_outcomes import (
     api_outcome,
     file_outcome,
     limit_outcome,
+    over_limit,
 )
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.extract.remote.huggingface import read_huggingface
@@ -52,6 +53,7 @@ _API = cm.SourceRef(label="Hugging Face Hub API", kind="registry")
 _CARD = cm.SourceRef(label="README.md", kind="card")
 _CAP = Cap(5, "byte", "model-card")
 _URL = "https://huggingface.co/o/m"
+_OVER_TIME = over_limit(Cap(7, "second", "Hub-file"))
 
 
 def _error(part: str) -> RemoteSourceError:
@@ -78,7 +80,7 @@ def _error(part: str) -> RemoteSourceError:
             ("refused", "over-hub-fetch-limit", "model card, byte limit 5"),
         ),
         ("too-large", None, None),
-        ("download-timeout", _CAP, None),
+        ("download-timeout", _CAP, ("failed", "over-hub-timeout", None)),
         ("too-many-redirects", _CAP, None),
         ("save-failed", _CAP, None),
         ("offline", _CAP, None),
@@ -88,10 +90,10 @@ def _error(part: str) -> RemoteSourceError:
 def test_a_files_outcome_by_its_error(
     part: str, cap: Cap | None, wanted: tuple[Any, str, str | None] | None
 ) -> None:
-    """A reason only where the list holds one: a network failure, an
-    address refused, the fixed cap of the file's kind (never the cap of
-    ``max-download-bytes``, which is another setting's)."""
-    found = file_outcome(f"huggingface.{part}", _CARD, cap)
+    """A reason only where the list holds one: a network failure, one socket
+    operation past its time, an address refused, the fixed cap of the file's kind
+    (never the cap of ``max-download-bytes``, which is another setting's)."""
+    found = file_outcome(_error(part), _CARD, cap, _OVER_TIME)
     if wanted is None:
         assert found is None
         return

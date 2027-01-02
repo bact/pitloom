@@ -54,6 +54,7 @@ from pitloom.core.model_extract_limit import MAX_DOWNLOAD_BYTES_KEY
 from pitloom.core.quote_source import quote_source
 from pitloom.core.temp_dirs import temp_dir
 from pitloom.core.url_masking import HUB_DIR_PREFIX
+from pitloom.extract._license_outcomes import Unread
 from pitloom.extract.remote._http_credential import (
     DEFAULT_PORTS,
     Credential,
@@ -73,7 +74,7 @@ from pitloom.extract.remote._http_fetch import (
     url_refusal,
 )
 from pitloom.extract.remote._hub_local_name import local_name
-from pitloom.extract.remote._hub_outcomes import FileOutcomes, file_outcome
+from pitloom.extract.remote._hub_outcomes import FileOutcomes, file_outcome, over_limit
 from pitloom.extract.remote.errors import RemoteSourceError
 from pitloom.messages import HF_FRAME, emit
 from pitloom.messages.files import Cap
@@ -137,6 +138,7 @@ HUB_JSON_CAP: Final = Cap(HUB_JSON_MAX_BYTES, "byte", "Hub-JSON")
 
 #: Seconds for one metadata file, redirects included: a JSON API request's.
 METADATA_DEADLINE_SECONDS: float = JSON_DEADLINE_SECONDS
+_FILE_TIME_CAP: Final = Cap(int(JSON_DEADLINE_SECONDS), "second", "Hub-file")
 
 
 def file_url(
@@ -165,12 +167,14 @@ class FileKind:
     when it cannot be fetched (*outcome*, ending its ``WARNING:``) and the
     kind of source it is (*source_kind*: a failed download is then kept as
     a source outcome, :meth:`HubFiles.outcomes_of`; ``None``: not kept);
-    *deadline*: its seconds, when not :data:`METADATA_DEADLINE_SECONDS`."""
+    *deadline*: its seconds, when not :data:`METADATA_DEADLINE_SECONDS`;
+    *over_time*: why it is not read once they have passed."""
 
     cap: Cap
     outcome: str
     source_kind: cm.SourceKind | None = None
     deadline: float | None = None
+    over_time: Unread = over_limit(_FILE_TIME_CAP)
 
 
 def file_cap(kind_cap: Cap, policy: RemoteFetchPolicy) -> Cap:
@@ -366,9 +370,13 @@ class HubFiles:
         return self.outcomes.of((repo_type, repo_id), container)
 
     def _keep(
-        self, repo: tuple[str, str], filename: str, kind: FileKind, code: str
+        self,
+        repo: tuple[str, str],
+        filename: str,
+        kind: FileKind,
+        error: RemoteSourceError,
     ) -> None:
-        """Keep the outcome of the failed download (*code*) of *filename*
+        """Keep the outcome of the failed download (*error*) of *filename*
         of *repo* (its type and id), when *kind* keeps one."""
         if kind.source_kind is None:
             return
@@ -377,7 +385,7 @@ class HubFiles:
         if file_cap(kind.cap, self.policy) is kind.cap:
             fixed = kind.cap
         source = cm.SourceRef(label=filename, kind=kind.source_kind)
-        outcome = file_outcome(code, source, fixed)
+        outcome = file_outcome(error, source, fixed, kind.over_time)
         if outcome is not None:
             self.outcomes.keep(repo, outcome)
 
@@ -474,7 +482,7 @@ class HubFiles:
                 raise
             warn_instead(log, exc, kind.outcome)
             self.outcomes.mark_unread((repo_type, repo_id), filename)
-            self._keep((repo_type, repo_id), filename, kind, exc.code)
+            self._keep((repo_type, repo_id), filename, kind, exc)
             return None
 
 

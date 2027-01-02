@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-30
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -266,10 +266,12 @@ A file of the repository (a card, `config.json`) whose download failed
 is `failed` with `access-denied` or `download-network-failed`; one whose address was
 refused, `refused` with `address-refused`; one over the fixed cap of its
 kind, `refused` with `over-hub-fetch-limit` and a note naming the limit
-(the run record's `hub_fetch_limit`). A card whose frontmatter is not valid
-YAML, or a config or tokenizer file that is no JSON object, is `failed` with
-`source-malformed`; so is the card beside a local model that `--enrich` reads. A file past a time limit, or over
-`max-download-bytes`, records none.
+(the run record's `hub_fetch_limit`), as is one that did not arrive whole in its
+time (`Note: Hub file, second limit 120`; 30 s for a licence file); one whose
+download stood still past `hub_timeout` is `failed` with `over-hub-timeout`.
+A card whose frontmatter is not valid YAML, or a config or tokenizer file that is
+no JSON object, is `failed` with `source-malformed`; so is the card beside a local model that `--enrich` reads.
+A file over `max-download-bytes` records none.
 
 A dependency's authors file fetched for its attribution text (see
 [dependencies](metadata-provenance-dependencies.md)) whose fetch failed is
