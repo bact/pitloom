@@ -340,7 +340,7 @@ the one list.
 
 ## Fixed
 
-None for the release in progress. Those of a release that is out are in
+Those of a release that is out are in
 [roadmap-completed-bugs.md](../../implementation/roadmap-completed-bugs.md).
 
 - [x] **A merge is quadratic in the elements that take a later id (S-M,
