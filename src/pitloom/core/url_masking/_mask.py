@@ -33,8 +33,13 @@ from pitloom.core.url_masking._hits import (
 )
 from pitloom.core.url_masking._loose import mask_loose
 from pitloom.core.url_masking._netloc import mask_netlocs
-from pitloom.core.url_masking._params import mask_free_params
-from pitloom.core.url_masking._scan import masked_once
+from pitloom.core.url_masking._params import (
+    WHOLE_PARAM_RE,
+    is_secret_param,
+    iter_params,
+    mask_free_params,
+)
+from pitloom.core.url_masking._scan import PURL_VALUE_END, Scan, masked_once
 from pitloom.core.url_masking._spaces import (
     without_separator_spaces,
     without_url_spaces,
@@ -87,16 +92,45 @@ def _masked_purl_text(purl: str) -> str:
     head, qualifiers = purl_qualifiers(purl)
     if not qualifiers:
         return purl
-    kept = [
-        item.partition("=")[0] + "=***" if _holds_hit(item) else item
-        for item in qualifiers
-    ]
+    kept: list[str] = []
+    scan, start, done = Scan(purl, line=False), len(head) + 1, 0
+    for item in qualifiers:
+        end = start + len(item)
+        if start >= done:  # else in the value before, which ran on
+            hit = _holds_hit(item)
+            kept.append(item.partition("=")[0] + "=***" if hit else item)
+            done = scan.value_end_over(start, end) if hit else end
+        start = end + 1
     return f"{head}?{'&'.join(kept)}"
 
 
-def _masked_purls(text: str) -> str:
-    """*text* with each PURL in it masked (:func:`_masked_purl`)."""
-    return _PURL_WORD.sub(_masked_purl, text)
+def _ends_in_secret(word: str) -> bool:
+    """Whether the PURL *word*, at a decode depth, ends in the value of a secret
+    parameter."""
+    return any(
+        param.end() == len(level) and is_secret_param(param)
+        for level in qualifier_levels(word)[0]
+        for param in iter_params(WHOLE_PARAM_RE, level, 0, len(level))
+    )
+
+
+def _masked_purls(text: str, *, line: bool) -> str:
+    """*text* with each PURL in it masked (:func:`_masked_purl`). But for a
+    *line*, a secret value that ends one runs over the white space after it, as
+    that of a URL does."""
+    parts: list[str] = []
+    done = 0
+    scan = Scan(text, line=False)
+    while (found := _PURL_WORD.search(text, done)) is not None:
+        word, end = found.group(), found.end()
+        masked = _masked_purl(found)
+        runs_on = not line and end < len(text) and masked != word
+        if runs_on and _ends_in_secret(word):
+            masked = _masked_purl_text(word)  # its last marks are of the value
+            end = scan.value_end_over(found.start(), scan.next(PURL_VALUE_END, end))
+        parts += (text[done : found.start()], masked)
+        done = end
+    return "".join(parts) + text[done:]
 
 
 #: How many times :func:`masked_given_path` masks a text at most. A ``/`` or
@@ -312,7 +346,7 @@ def _masked_unformatted(text: str, *, line: bool, free_params: bool) -> str:
 
 def _masked(text: str, *, line: bool, free_params: bool) -> str:
     """:func:`masked_given_path` of *text* as it is."""
-    text = mask_loose(_masked_purls(text))
+    text = mask_loose(_masked_purls(text, line=line))
     text = mask_netlocs(mask_scp(mask_split_tokens(mask_tokens(text))))
     text = mask_secret_headers(mask_auth_schemes(text))
     masked = masked_once(text, line=line)

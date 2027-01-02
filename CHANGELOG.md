@@ -70,6 +70,8 @@ and this project adheres to
   SBOM, which names the limit ([#1102])
 - Lines that name an element, an ID registry key or an id show it by one shared rule,
   the line of `loom id import` about a name held by several included ([#1103])
+- A masked value of a Package URL, or one that holds another URL, is masked to its
+  end in every message ([#0000])
 
 ## [0.26.1] - 2027-01-01
 
