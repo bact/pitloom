@@ -65,6 +65,12 @@ What `loom merge` and a build with fragments do with elements of one id.
   determine type for object". Name the shape, as `_shape_fault`
   (`assemble/spdx3/_fragments_read.py`) does one level up.
   *Found 2026-12-28, review.*
+- [ ] **A stale fragment that restates a model passes silently (low).** With the
+  weights unchanged it keeps the model's digest and id, so it adds the licence
+  and datasets of an older card; stated under another id with no digest, it is a
+  second model of that name. Nothing in the documents proves which is newer, or
+  that two models of one name are one, so no line is said: it would also warn of
+  honest merges. *Found 2027-01-02.*
 - [ ] **A record that names every declared licence is not extended (low).** A
   later merge that adds another source for one of them (a second card that
   agrees) leaves the record as it is, so its `agrees` depends on how the merges
