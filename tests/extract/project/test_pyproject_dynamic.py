@@ -21,6 +21,7 @@ from unittest.mock import patch
 import pytest
 
 from pitloom.extract.project import read_project
+from pitloom.extract.project._hatch_toml import HatchVersionPlace
 from pitloom.extract.project.pyproject_dynamic import (
     _extract_dynamic_version,
     _extract_setuptools_dynamic_version,
@@ -28,6 +29,14 @@ from pitloom.extract.project.pyproject_dynamic import (
 )
 from pitloom.extract.project.setuptools import read_pyproject_toml
 from tests._symlink import CAN_SYMLINK
+
+
+def _extract(
+    project_dir: Path, data: dict[str, Any], backend: str | None = None
+) -> tuple[str | None, str | None]:
+    place = HatchVersionPlace(project_dir / "pyproject.toml")
+    return _extract_dynamic_version(project_dir, data, backend, place)
+
 
 # ---------------------------------------------------------------------------
 # _extract_dynamic_version -- [tool.setuptools.dynamic], Hatchling
@@ -49,7 +58,7 @@ def test_extract_dynamic_version_setuptools_dynamic_attr(tmp_path: Path) -> None
         '__version__ = "1.4.0"\n', encoding="utf-8"
     )
 
-    version, source = _extract_dynamic_version(tmp_path, pyproject_data)
+    version, source = _extract(tmp_path, pyproject_data)
 
     assert version == "1.4.0"
     assert source == (
@@ -68,7 +77,7 @@ def test_extract_dynamic_version_setuptools_dynamic_file(tmp_path: Path) -> None
     }
     (tmp_path / "VERSION").write_text("2.0.0", encoding="utf-8")
 
-    version, source = _extract_dynamic_version(tmp_path, pyproject_data)
+    version, source = _extract(tmp_path, pyproject_data)
 
     assert version == "2.0.0"
     assert source == (
@@ -129,7 +138,7 @@ _COMPUTED = {"pkg/__init__.py": "v = str(1)\n"}
             "9.9.9",
             None,
         ),
-        ("hatchling", _ATTR_TABLE, {}, "9.9.9", None),
+        ("pdm.backend", _ATTR_TABLE, {}, "9.9.9", None),
     ],
     ids="attr no-version file cfg-attr cfg-file-invalid pkg-info none no-key "
     "attr-number literal unknown other-backend".split(),
@@ -167,7 +176,7 @@ def test_extract_dynamic_version_hatch_path_missing_file() -> None:
         "tool": {"hatch": {"version": {"path": "src/pkg/__about__.py"}}},
     }
     with tempfile.TemporaryDirectory() as d:
-        version, source = _extract_dynamic_version(Path(d), pyproject_data)
+        version, source = _extract(Path(d), pyproject_data)
     assert version is None
     assert source is None
 
@@ -187,7 +196,7 @@ def test_extract_dynamic_version_hatch_path_exists_no_version_line(
     with tempfile.TemporaryDirectory() as d:
         tmp_path = Path(d)
         (tmp_path / "VERSION.py").write_text(content, encoding="utf-8")
-        version, source = _extract_dynamic_version(tmp_path, pyproject_data)
+        version, source = _extract(tmp_path, pyproject_data)
     assert version is None
     assert source is None
 
@@ -200,7 +209,7 @@ def test_extract_dynamic_version_candidate_exists_without_version() -> None:
     with tempfile.TemporaryDirectory() as d:
         tmp_path = Path(d)
         (tmp_path / "__about__.py").write_text("# empty\n", encoding="utf-8")
-        version, source = _extract_dynamic_version(tmp_path, pyproject_data)
+        version, source = _extract(tmp_path, pyproject_data)
     assert version is None
     assert source is None
 
@@ -209,7 +218,7 @@ def test_extract_dynamic_version_no_hatch_no_candidates() -> None:
     """Nothing declared and nothing found on disk: plain ``(None, None)``
     (line 366)."""
     with tempfile.TemporaryDirectory() as d:
-        version, source = _extract_dynamic_version(Path(d), {"project": {}})
+        version, source = _extract(Path(d), {"project": {}})
     assert version is None
     assert source is None
 
@@ -224,7 +233,7 @@ def test_extract_dynamic_version_finds_about_file() -> None:
         (tmp_path / "pkg" / "__about__.py").write_text(
             '__version__ = "4.5.6"\n', encoding="utf-8"
         )
-        version, source = _extract_dynamic_version(tmp_path, pyproject_data)
+        version, source = _extract(tmp_path, pyproject_data)
     assert version == "4.5.6"
     assert source == (
         "Source: pkg/__about__.py | Kind: package-file | Location: __version__ | "
@@ -331,7 +340,7 @@ def test_dynamic_version_hatch_path_inside_project(
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text('__version__ = "1.2.3"\n', encoding="utf-8")
     data = {"tool": {"hatch": {"version": {"path": path or str(file)}}}}
-    assert _extract_dynamic_version(tmp_path, data) == (
+    assert _extract(tmp_path, data) == (
         "1.2.3",
         f"Source: {source} | Kind: package-file | Location: __version__ | "
         "Asserter: originator | Method: parsed | Technique: module-attribute | "

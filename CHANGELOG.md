@@ -95,6 +95,9 @@ and this project adheres to
   its description; headers over the cap are said ([#1112])
 - A merge keeps the line of a source outcome whole when its note holds a semicolon
   ([#1124])
+- Hatchling projects: the `[version]` table of `hatch.toml` counts. With no `path`, a
+  `source` such as `env` or `vcs`, or a `pattern` that is no string there is no version,
+  and a `WARNING:`: none is guessed from `__about__.py` ([#1130])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1303,6 +1306,7 @@ and this project adheres to
 [#1119]: https://github.com/bact/pitloom/pull/1119
 [#1124]: https://github.com/bact/pitloom/pull/1124
 [#1125]: https://github.com/bact/pitloom/pull/1125
+[#1130]: https://github.com/bact/pitloom/pull/1130
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
