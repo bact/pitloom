@@ -242,10 +242,6 @@ the one list.
 - [ ] **A digest gained late unifies in some orders only (S, on `main`).**
   `s#P` (SHA-1), `b#P` (SHA-256), then `s#P` (both): `s#P` gains the digest
   `b#P` has, and both stay. *Found 2026-12-24, review of #876.*
-- [x] **A merge is quadratic in the elements that take a later id (S-M,
-  0.26.2).** Fixed by #1105: only what names the element is rewritten
-  ([performance-optimizations.md](../performance-optimizations.md)).
-  *Found 2026-12-24, review of #876.*
 - [ ] **The merged model SBOM may be rooted at a base-model stub (S, on
   `main`).** `_add_model_sbom` (`assemble/spdx3/fragments.py`) roots the
   second `software_Sbom` at the `ai_AIPackage` with the smallest spdxId,
@@ -346,6 +342,11 @@ the one list.
 
 None for the release in progress. Those of a release that is out are in
 [roadmap-completed-bugs.md](../../implementation/roadmap-completed-bugs.md).
+
+- [x] **A merge is quadratic in the elements that take a later id (S-M,
+  0.26.2).** Fixed by #1105: only what names the element is rewritten
+  ([performance-optimizations.md](../performance-optimizations.md)).
+  *Found 2026-12-24, review of #876.*
 
 ### Fixed, P0: in 0.21.0
 
