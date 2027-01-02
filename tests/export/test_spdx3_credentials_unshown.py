@@ -20,6 +20,7 @@ from urllib.parse import quote
 
 import pytest
 
+from pitloom.core import unshown
 from pitloom.core.claim import SCHEMA_BASE
 from pitloom.core.credential_policy import CredentialPolicy, fingerprint
 from pitloom.core.shown_address import shown_address
@@ -214,6 +215,24 @@ def test_no_line_of_any_kind_shows_a_part_of_a_token(
     assert not [part for part in _PARTS if part in said]
 
 
+#: What stands in a token that starts in a URL of a text and ends past it.
+_GOES_ON = {
+    "escaped-control": r"\u0001",
+    "escaped-format": r"\u200b",
+    "printed-control": r"\x01",
+    "line-break": "\n",
+    "two": r"\u0001" + "\n",
+}
+
+
+def _after(between: str) -> str:
+    return f"p{_WEAK}&x=glpat-{_BODY[:9]}{between}{_BODY[9:]}"
+
+
+def _text(value: str) -> list[dict[str, Any]]:
+    return [{"type": "P", "description": f"see https://h.example/{value}"}]
+
+
 def _comment(value: str) -> list[dict[str, Any]]:
     return [{"type": "P", "comment": f"see https://h.example/{value}"}]
 
@@ -221,8 +240,14 @@ def _comment(value: str) -> list[dict[str, Any]]:
 @pytest.mark.parametrize(
     ("made", "value"),
     [(_graph, value) for value in _WEAKLY.values()]
-    + [(_comment, value) for value in list(_WEAKLY.values())[:2]],
-    ids=[*_WEAKLY, "comment-control-in-it", "comment-weak-beside-it"],
+    + [(_graph, _after(r"\x01"))]
+    + [(_comment, value) for value in list(_WEAKLY.values())[:2]]
+    + [(_comment, _after(between)) for between in _GOES_ON.values()]
+    + [(_text, _after(between)) for between in _GOES_ON.values()],
+    ids=[*_WEAKLY, "printed-control-in-it"]
+    + ["comment-control-in-it", "comment-weak-beside-it"]
+    + [f"comment-{name}" for name in _GOES_ON]
+    + [f"text-{name}" for name in _GOES_ON],
 )
 def test_no_line_of_a_weak_value_shows_a_part_of_a_token(
     caplog: pytest.LogCaptureFixture,
@@ -238,6 +263,36 @@ def test_no_line_of_a_weak_value_shows_a_part_of_a_token(
     assert said and len(said) == len(set(said))
     assert any(line.startswith(f"URL={UNSHOWN}: ") for line in said)
     assert not [part for part in _PARTS if part in bare(" ".join(said))]
+
+
+def test_the_text_after_a_url_is_read_only_where_needed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Else a text of many URLs takes many times as long."""
+    read: list[str] = []
+
+    def spy(shown: str, _value: str) -> bool:
+        read.append(shown)
+        return False
+
+    monkeypatch.setattr(unshown, "shows_token", spy)
+    urls = [f"https://h.example/{at}{_WEAK}" for at in range(9)]
+    urls.append("https://h.example/p?code=***&x=glpat-Ab3")
+    graph = [{"type": "P", "description": " ".join(urls).replace("***", "made-up")}]
+    assert len(mask_graph_values(graph).as_written) == len(urls)
+    assert read == urls[-1:]
+
+
+def test_a_line_shows_a_url_when_the_text_after_it_adds_nothing(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    graph = _comment(f"p{_WEAK}&x=Ab3cDe5fG\nh7jKl9mNp2q and glpat-{_BODY}")
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        stated = mask_graph_values(graph)
+        check_graph_credentials(graph, CredentialPolicy(), stated=stated)
+    said = [record.getMessage() for record in caplog.records]
+    shown = "URL=https://h.example/p?code=***&x=Ab3cDe5fG: "
+    assert [line for line in said if line.startswith(shown)]
 
 
 @pytest.mark.parametrize(

@@ -29,7 +29,12 @@ from pitloom.core.unkept_params import (
     strip_unkept,
     without_mint,
 )
-from pitloom.core.unshown import address_shown, holds_masks_alone, raw_start
+from pitloom.core.unshown import (
+    UNSHOWN,
+    address_shown,
+    holds_masks_alone,
+    raw_start,
+)
 from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import (
     URL_AS_PATH_RE,
@@ -160,7 +165,8 @@ def _check(
         elif policy.accepts_value(item.value):
             say_accepted(_named(item)[0], item.fingerprint)
     for text in (*stated.masked, *stated.as_written):
-        _say_weak(text, as_written, weak_said, cut=True)
+        part = text in stated.part
+        _say_weak(text, as_written, weak_said, cut=True, hidden=part)
     own_line = {i.value for i in (*findings, *unaccepted)} - counted
     _say_records(graph, stated, own_line)
     _warn_stale(policy, [*findings, *hidden], _document_name(graph))
@@ -270,17 +276,23 @@ def _is_minted(item: GraphFinding) -> bool:
 
 
 def _say_weak(
-    text: str, as_written: set[str], said: set[str], *, cut: bool = False
+    text: str,
+    as_written: set[str],
+    said: set[str],
+    *,
+    cut: bool = False,
+    hidden: bool = False,
 ) -> None:
     """The line of the weak value *text*, unless its address is in *said*:
     that it is stated as written when its address is in *as_written*, else
     masked. It names no element: one address says it once; with *cut*, a
-    long one is cut."""
+    long one is cut, and *hidden*, it is not shown."""
     address = _address(text)
     say = say_weak if address in as_written else say_weak_masked
-    line = f"{say.__name__} {address_shown(text)}"  # two may be shown alike
+    shown = UNSHOWN if hidden else address_shown(text)
+    line = f"{say.__name__} {shown}"  # two may be shown alike
     if said.isdisjoint((address, line)):
-        say(text, cut=cut)
+        say(UNSHOWN if hidden else text, cut=cut)
     said |= {address, line}
 
 

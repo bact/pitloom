@@ -11,7 +11,8 @@ The PEP 625 file name its own metadata gives
 (:func:`~pitloom.core.wheel_canonical_name.canonical_sdist_name`: the name
 and version its ``PKG-INFO`` states, each it lacks from the ``[project]``
 table of its root ``pyproject.toml``, the order its reader reads them),
-never the file name it was given, so a renamed sdist gives the same SBOM;
+never the file name it was given but for its suffix (``.zip``), so an sdist
+renamed before that gives the same SBOM;
 :data:`~pitloom.core.wheel_canonical_name.SDIST_KIND` when its metadata
 gives none, or a name longer than
 :data:`~pitloom.core.wheel_canonical_name.MAX_WHEEL_NAME_CHARS` (one
@@ -76,7 +77,7 @@ def sdist_container(raw_pkg_info: object, pyproject: Any, archive: str) -> str:
     """The name in its SBOM of the sdist whose ``PKG-INFO`` is
     *raw_pkg_info* and parsed root ``pyproject.toml`` *pyproject*, its file
     name *archive*, said as the module says."""
-    canonical = canonical_sdist_name(*_stated(raw_pkg_info, pyproject))
+    canonical = canonical_sdist_name(*_stated(raw_pkg_info, pyproject), archive)
     if canonical is None:
         return SDIST_KIND
     if len(canonical) > _NAME_CAP.limit:

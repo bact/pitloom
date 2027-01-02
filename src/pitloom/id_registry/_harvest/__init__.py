@@ -37,6 +37,7 @@ from pitloom.id_registry._ambiguous import (
     harvest_sha256,
     pointer_twins,
     say_ambiguous_keys,
+    shown_id,
     shown_name,
     unique_file_keys,
 )
@@ -52,7 +53,6 @@ from pitloom.id_registry._types import (
     RegistryEntry,
     stated_key,
 )
-from pitloom.logging_config import loggable
 from pitloom.messages import emit
 from pitloom.messages.id_registry_ids import (
     GATE_DROPPED_LINE,
@@ -69,6 +69,8 @@ if TYPE_CHECKING:
     from pitloom.id_registry._registry import IdRegistry
 
 log = logging.getLogger("pitloom.id_registry")
+
+_NO_TYPE_DEBUG = "Import: skipping %s (no SPDX 3 compact type)"
 
 #: The types whose recorded SHA-256 an unhashed element of the same id
 #: keeps: the gated ones, and a dataset package (its hash is recorded by
@@ -335,8 +337,8 @@ def _harvest_elements(
                     TWIN_DEBUG,
                     key[0],
                     shown_name(*key),
-                    loggable(spdx_id),
-                    loggable(current),
+                    shown_id(spdx_id),
+                    shown_id(current),
                 )
             continue
         _import_sbom_element(
@@ -459,7 +461,7 @@ def _import_sbom_element(
     written = _written_key(obj, keys)
     if written is None:
         if getattr(obj, "name", None) and getattr(obj, "spdxId", None):
-            log.debug("Import: skipping %r (no SPDX 3 compact type)", obj.name)
+            log.debug(_NO_TYPE_DEBUG, shown_name("", str(obj.name)))
         return
     key = written.key
     spdx_id = str(obj.spdxId)

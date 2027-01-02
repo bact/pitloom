@@ -17,6 +17,7 @@ import errno
 import json
 import os
 import subprocess
+import sys
 import threading
 from collections.abc import Iterator
 from contextlib import AbstractContextManager, nullcontext
@@ -218,6 +219,43 @@ def test_a_fifo_beside_a_record_with_text_is_not_said(
     os.mkfifo(site / INFO / "SOURCES.txt")  # pylint: disable=no-member
     monkeypatch.syspath_prepend(str(site))
     assert refused_record(DEP) is None
+
+
+class _WithoutFiles(PathDistribution):
+    """As Python 3.10 has it beside a ``SOURCES.txt`` it cannot open: it does not
+    look at ``installed-files.txt``."""
+
+    @property
+    def files(self) -> None:
+        """None."""
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("METADATA\n../loomdep/a,b.py\ngone.txt\n", ["METADATA", "loomdep/a,b.py"]),
+        ("gone.txt\n", []),
+        ("", []),
+    ],
+    ids=["listed", "none-there", "empty"],
+)
+def test_an_installed_files_list_is_read_on_every_python(
+    tmp_path: Path, text: str, expected: list[str]
+) -> None:
+    """With the files it names from its own folder, as later ones read it."""
+    site = install(tmp_path / "site", "", {})
+    (site / INFO / "RECORD").unlink()
+    (site / "loomdep").mkdir(exist_ok=True)
+    (site / "loomdep" / "a,b.py").write_bytes(b"")
+    (site / INFO / "installed-files.txt").write_text(text, encoding="utf-8")
+    found, partial = installed_files(_WithoutFiles(site / INFO))
+    paths = [f"{INFO}/{one}" if one == "METADATA" else one for one in expected]
+    assert [str(one) for one in found] == paths
+    assert all(one.locate() == site / str(one) for one in found)
+    assert not partial
+    if sys.version_info >= (3, 12):
+        listed = PathDistribution(site / INFO).files or []
+        assert [str(one) for one in listed] == paths
 
 
 def test_a_list_of_files_that_ends_in_an_error_is_partial(

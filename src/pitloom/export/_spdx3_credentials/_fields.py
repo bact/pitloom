@@ -101,7 +101,10 @@ STATEMENT_TEXT_READING: Final = Reading(embedded=True, hit_only=True)
 URL_READING: Final = Reading(words=True, every=True)
 #: By key, how a string of an SBOM that is read in every string is read, when not
 #: as a URL field: the line of an access token in a name shows the name.
-EVERY_READING: Final = {"name": replace(URL_READING, name=True)}
+EVERY_READING: Final = {
+    "name": replace(URL_READING, name=True),
+    "software_copyrightText": Reading(words=True),  # many a mail address
+}
 #: A name or a version, which a source may make a URL: as one value and by
 #: its words. No scp-style address: ``meet-10:30@ab:c.json`` names a file.
 NAME_READING: Final = Reading(scp=False, words=True, urls_only=True, name=True)
@@ -216,8 +219,11 @@ FREE_TEXT_FIELDS: Final = frozenset(
 #: a build. Every other
 #: string of an element is read (a test puts a credential in each string
 #: property the SPDX bindings have). Those of :data:`FREE_TEXT_FIELDS` but
-#: ``comment`` and ``statement``, which Pitloom writes too.
-PROSE_FIELDS: Final = FREE_TEXT_FIELDS - {"comment", "statement"}
+#: ``comment`` and ``statement``, which Pitloom writes too, and the copyright
+#: notices, which are lines and no prose.
+PROSE_FIELDS: Final = FREE_TEXT_FIELDS - {
+    *("comment", "statement", "software_copyrightText"),
+}
 #: How the ``schema`` of the statement starts that holds a model's own metadata
 #: and nothing of Pitloom's.
 COPIED_SCHEMA_PREFIXES: Final = (f"{SCHEMA_BASE}artifact-metadata/",)
@@ -244,7 +250,10 @@ LONGEST_LICENCE_LINE: Final = 500
 def claim_text_reading(field: str, value: str) -> Reading:
     """How *value*, claimed of the free-text *field*, is read: a licence of one
     line (:data:`LONGEST_LICENCE_LINE`) or an expression by its words too
-    (``Acme (https://u:p@h)``), any other as prose."""
+    (``Acme (https://u:p@h)``), copyright notices as the field of an element
+    that holds them, any other as prose."""
+    if field == "copyright_text":
+        return TEXT_READING
     if field != "license":
         return PROSE_READING
     line = value.strip()

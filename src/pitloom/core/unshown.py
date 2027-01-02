@@ -44,6 +44,7 @@ __all__ = [
     "raw_start",
     "readings",
     "shows_token",
+    "token_goes_on",
 ]
 
 #: What a line says in place of a text it cannot show.
@@ -74,6 +75,9 @@ _USER_RE: Final = re.compile(
     r"[\w.+%-]+\s*:[^@/:]*(?<!\*)@"
     rf"(?!{_VERSION_RE.pattern}|{_DIGEST_RE.pattern})"
 )
+#: A user information with a ``/`` in its password: after ``//`` and a name, a colon
+#: that starts no port.
+_SLASHED_RE: Final = re.compile(r"//[^\s/]*:(?!\d*/)")
 #: A mask as Pitloom writes it: a whole user information, where one starts (its
 #: ``@`` may be percent-encoded, as in a PURL, once or more, with no ``@`` after it),
 #: or the whole value of a parameter (its delimiters may be percent-encoded),
@@ -134,6 +138,7 @@ _CONTROLS: Final = str.maketrans(
 #: The start of an access token, and where one follows a ``-`` or a character that
 #: is dropped.
 _PREFIXES: Final = f"(?:{'|'.join(map(re.escape, TOKEN_PREFIXES))})"
+_PREFIX_RE: Final = re.compile(_PREFIXES)
 _GLUED_RE: Final = re.compile(rf"(?<=[^ -,.-~])(?={_PREFIXES})")
 
 
@@ -157,7 +162,8 @@ def _token_ends(text: str) -> Iterator[str]:
             yield found[0].removeprefix(token_prefix(found))[:_TOKEN_END]
             yield found[0][-_TOKEN_END:]
     spaced = without_format(_GLUED_RE.sub(" ", text))
-    for read in (spaced, spaced.translate(_CONTROLS)):
+    joined = spaced.translate(_CONTROLS)
+    for read in (spaced, joined, _UNPRINTABLE_RE.sub("", joined)):
         for found in TOKEN_RE.finditer(_GLUED_RE.sub(" ", read)):
             yield found[0].removeprefix(token_prefix(found))[:_TOKEN_END]
 
@@ -169,6 +175,15 @@ def shows_token(shown: str, value: str) -> bool:
     ends = {end for text in _decoded(value) for end in _token_ends(text)}
     left = bare(shown) if ends else ""
     return any(left[at : at + _TOKEN_END] in ends for at in range(len(left)))
+
+
+def token_goes_on(start: str, after: str) -> bool:
+    """Whether a line that names *start*, a URL cut out of a text in which
+    *after* follows it, shows a start of an access token that goes on there.
+    Most hold no prefix of one, which a look at *start* tells."""
+    if not _PREFIX_RE.search(bare(start)):
+        return False
+    return shows_token(shown_address(start), start + after)
 
 
 def raw_start(value: str, masked: str) -> str:
@@ -212,16 +227,17 @@ def holds_masks_alone(value: str) -> bool:
 def _is_masked_name(key: str) -> bool:
     """Whether *key* :func:`holds_masks_alone`, and no ``@`` beside them that may
     end a user information the detector does not know: only one before a digest, or
-    before a version after a name with no colon (``/p@1.0``)."""
+    before a version after a name with no colon (``/p@1.0``), in no password."""
     if not holds_masks_alone(key):
         return False
     rest = unquote(_without_masks(key))
     start = 0
     for at in re.finditer("@", rest):
-        name = re.split(r"[\s/]", rest[start : at.start()])[-1]
-        start = at.end()
-        if not _DIGEST_RE.match(rest, start) and (
-            ":" in name or not _VERSION_RE.match(rest, start)
+        before, start = rest[start : at.start()], at.end()
+        name = re.split(r"[\s/]", before)[-1]
+        if _SLASHED_RE.search(before) or not (
+            _DIGEST_RE.match(rest, start)
+            or (":" not in name and _VERSION_RE.match(rest, start))
         ):
             return False
     return True
