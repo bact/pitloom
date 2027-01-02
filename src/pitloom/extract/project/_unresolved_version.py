@@ -21,6 +21,7 @@ from typing import Any, Final
 from pitloom.core.internal_error import reraise_internal
 from pitloom.core.pep440 import parse_version
 from pitloom.core.project_file import read_project_file, say_over_cap
+from pitloom.extract.project._hatch_toml import with_hatch_toml
 from pitloom.extract.project.setup_calls import setup_calls
 from pitloom.extract.python_parse import parse_source
 from pitloom.messages.targets import is_input_file
@@ -40,6 +41,7 @@ __all__ = [
 _POETRY_PLUGIN = "poetry-dynamic-versioning"
 _SCM_KEYWORD = "setup(use_scm_version=...)"
 _POETRY_BACKEND = "poetry_dynamic_versioning.backend"
+_HATCH_TABLE = "[tool.hatch.version]"
 #: The tables that turn setuptools-scm on.
 _SCM_TABLES = ("setuptools_scm", "setuptools-scm")
 
@@ -71,12 +73,11 @@ HATCH_DEFAULT_PATTERN: Final = (
 
 def hatch_own_pattern(data: dict[str, object]) -> bool:
     """Whether the ``[tool.hatch.version]`` of *data* has a ``pattern`` other
-    than Hatchling's: a regular expression the project wrote, not run."""
+    than Hatchling's: a regular expression the project wrote, not run, or no
+    text, which Hatchling refuses (``true`` and ``[]`` too)."""
     table = table_at(data, "tool", "hatch", "version")
-    pattern = table.get("pattern")
-    own = bool(pattern) and pattern is not True
     regex = table.get("source", "regex") == "regex"
-    return regex and own and pattern != HATCH_DEFAULT_PATTERN
+    return regex and table.get("pattern", "") not in ("", HATCH_DEFAULT_PATTERN)
 
 
 def poetry_plugin_enabled(data: dict[str, object]) -> bool:
@@ -112,7 +113,7 @@ def pyproject_version_setting(data: dict[str, object], backend: str | None) -> s
         given = f" source {source}" if isinstance(source, str) and source else ""
         if table:
             own = " pattern" if hatch_own_pattern(data) else given
-            return f"[tool.hatch.version]{own}"
+            return f"{_HATCH_TABLE}{own}"
     if backend == "setuptools":
         if "version" in table_at(data, "tool", "setuptools", "dynamic"):
             return "tool.setuptools.dynamic.version"
@@ -149,7 +150,7 @@ def dynamic_version_source(
 ) -> tuple[str, str]:
     """The file and the setting that give the dynamic ``version`` of *data*,
     the parsed *pyproject_path*, as :func:`pyproject_version_setting`, or
-    ``setup.py`` when setuptools takes it from an SCM there."""
+    ``setup.py`` when setuptools takes it from an SCM there, or ``hatch.toml``."""
     if (
         backend == "setuptools"
         and "version" not in table_at(data, "tool", "setuptools", "dynamic")
@@ -157,7 +158,13 @@ def dynamic_version_source(
         and _uses_scm_keyword(setup_py := pyproject_path.parent / "setup.py")
     ):
         return str(setup_py), _SCM_KEYWORD
-    return str(pyproject_path), pyproject_version_setting(data, backend)
+    data, place = with_hatch_toml(pyproject_path, data, backend)
+    setting = pyproject_version_setting(data, backend)
+    if place.file != pyproject_path:
+        table = f"[{place.name}]"
+        named = setting.startswith(_HATCH_TABLE)
+        setting = setting.replace(_HATCH_TABLE, table) if named else table
+    return str(place.file), setting
 
 
 def setuptools_version_setting(

@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-30
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -97,7 +97,9 @@ unpacked sdist's `PKG-INFO` beside a `[project]` table, still give the version
 
 ### A Hatchling version file
 
-`[tool.hatch.version]` `path` is read as Hatchling reads it: the first line
+`[tool.hatch.version]`, or the `[version]` table of a `hatch.toml`, which Hatchling
+takes whole in its place, says where the version is. Its `path` is read as
+Hatchling reads it: the first line
 that Hatchling's own pattern matches (`__version__ = "1.2"` or `VERSION =
 "1.2"`, at the start of the line). With `source = "code"`, Hatchling runs the
 file; Pitloom takes the name in `expression` (`__version__` with none) only
@@ -105,7 +107,10 @@ where the file binds it once, outside any block, to a string that is a PEP 440
 version, with no `import *` after it: else there is no version. A
 `pattern` of the project's own is applied, as Hatchling applies it, only with
 [`--allow-build`](allow-build.md): without it the SBOM states no version, and
-the `WARNING:` names the flag. No version is guessed from another file.
+the `WARNING:` names the flag; one that is not a string gives none, as Hatchling
+refuses it. Nor is there a version, and a `WARNING:` says so, with no `path`, or
+with another `source`: an environment variable (`env`) or a plugin (`vcs`) gives
+it only to the build. No version is guessed from another file.
 
 ### Setup files
 

@@ -179,7 +179,7 @@ DYNAMIC_FIELD_UNUSABLE: Final = Message(
     "reading the version from a file or SCM tag, flit-core reading the "
     "version and description from the module without importing it, or "
     "Hatchling's version pattern of the project's own, applied as Hatchling "
-    "does, which finds no version in its file. The "
+    "does, which finds no version in its file or is not a string. The "
     "failure is the resolver's.",
     did="Read the project without the value: the SBOM records no version "
     "(Flit: no version and no description) from the resolver.",
