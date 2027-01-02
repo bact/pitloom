@@ -191,7 +191,7 @@ the one list.
   *Found 2026-11-02, cold review of the merges since 0.22.0 (read from the
   code, not measured).*
 - [x] **Usage scan: a long template used many times is slow (S, 0.26.2).** Fixed
-  by #000: each template is read once, 2,500 uses (`A % 1`) of one of 4,000
+  by #1106: each template is read once, 2,500 uses (`A % 1`) of one of 4,000
   characters take 0.1 s, before up to 5 s. Each use still costs time in the
   arguments it fills in. *Found 2026-12-28, review of #974.*
 - [ ] **On Python 3.10, a flat `setup.py` or Flit module of over 2 MB may be
