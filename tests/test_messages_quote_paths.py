@@ -98,7 +98,7 @@ _QUOTING_CALLS = frozenset(
         "name_key_reason",
         "detail",
         "detect_ai_model_format_from_name",
-        "_once_key",
+        "once_key",
         "len",
         # pitloom.messages.config: the refused value goes through the value
         # field writer (``got a string '...'``, ``a value of type bytes``).

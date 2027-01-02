@@ -5,7 +5,8 @@
 
 """``setup.cfg`` value directives: ``file:`` and ``attr:``.
 
-See also: :mod:`pitloom.extract.project.setuptools_cfg` (the reader).
+See also: :mod:`pitloom.extract.project.setuptools_cfg` (the reader),
+:mod:`pitloom.extract.project._listed_file` (how a file they name is read).
 """
 
 from __future__ import annotations
@@ -22,13 +23,17 @@ from pitloom.core import claim as cm
 from pitloom.core.claim_entry import claims_entry
 from pitloom.core.field_origin import FieldOrigin, origin_source, stated_claim_entry
 from pitloom.core.internal_error import reraise_internal
-from pitloom.core.path_confine import NotRegularFileError, open_inside
-from pitloom.core.path_probe import is_missing_errno
 from pitloom.core.pep440 import parse_version
 from pitloom.core.placeholder_words import is_placeholder_word
 from pitloom.core.project import project_relative_or_fallback
 from pitloom.core.source_path import SourceNames, label_names
 from pitloom.extract._license_detect import decode_text
+from pitloom.extract.project import _listed_file
+from pitloom.extract.project._listed_file import (
+    once_key,
+    read_listed_bytes,
+    warn_unread,
+)
 from pitloom.extract.project._package_dir import (
     PackageDirs,
     setup_files_package_dirs,
@@ -44,7 +49,6 @@ from pitloom.logging_config import once_path
 from pitloom.messages import CodedValueError, emit
 from pitloom.messages.files import (
     Cap,
-    warn_file_unreadable,
     warn_over_cap,
 )
 from pitloom.messages.metadata import (
@@ -60,83 +64,22 @@ log = logging.getLogger(__name__)
 # Matches "file: some/path" or "attr: module.attribute"; a "file:" list may
 # be wrapped across lines, as setuptools reads it.
 _DIRECTIVE_RE = re.compile(r"^(file|attr):\s*(.+)$", re.DOTALL)
-#: Largest file a ``file:`` directive, or an ``attr:`` one's module, is read
-#: from (``setup.cfg``, and the ``pyproject.toml`` dynamic version); a larger
-#: one is skipped, warned.
-MAX_LISTED_FILE_BYTES = 1024 * 1024
-
-
-def _read_listed_bytes(
-    project_dir: Path, name: str, what: str, *, regular_only: bool = False
-) -> tuple[bool, bytes | None]:
-    """``(found, content)`` for the file *name* a directive lists, opened as
-    written and only inside *project_dir*
-    (:func:`~pitloom.core.path_confine.open_inside`). A missing one (a
-    dangling symlink too) is ``(False, None)``, silently, as setuptools
-    skips it; so is one that is no regular file, with *regular_only*. One
-    that is not read (outside the project, not a regular
-    file, no permission, over :data:`MAX_LISTED_FILE_BYTES`) is ``(True,
-    None)`` with one ``WARNING:`` per file and *what* (e.g. ``"setup.cfg
-    metadata.version"``) per process, since one run reads a project more
-    than once, naming the file as written."""
-    path = project_dir / name
-    try:
-        with open_inside(path, project_dir) as handle:
-            raw = handle.read(MAX_LISTED_FILE_BYTES + 1)
-    except OSError as exc:
-        not_here = regular_only and isinstance(exc, NotRegularFileError)
-        if not_here or is_missing_errno(exc):
-            return False, None
-        _warn_unread(path, name, what, exc)
-        return True, None
-    except ValueError as error:
-        reraise_internal(error)
-        # An embedded NUL names no file; os.path.isfile is False too.
-        return False, None
-    if len(raw) > MAX_LISTED_FILE_BYTES:
-        cap = Cap(MAX_LISTED_FILE_BYTES, "byte", "file-directive")
-        once = _once_key(path, what)
-        outcome = f"skipped for {what}"
-        warn_over_cap(log, cap, name, outcome, once=True, key=once)
-        return True, None
-    return True, raw
-
-
-def _once_key(path: Path, what: str) -> str:
-    return f"setup-cfg-file:{once_path(path)}\x00{what}"
-
-
-def _warn_unread(path: Path, name: str, what: str, exc: Exception) -> None:
-    """One ``file-unreadable`` ``WARNING:`` per *path* and *what*, per
-    process, that the listed file *name* was not read for *what* (*exc*:
-    outside the project, not UTF-8, or the file's own failure)."""
-    warn_file_unreadable(log, exc, file=name, field=what, once=_once_key(path, what))
 
 
 def read_listed_file(
     project_dir: Path, name: str, what: str
 ) -> tuple[bool, str | None]:
     """``(found, text)`` for the file *name* a directive lists, as
-    :func:`_read_listed_bytes` reads it, its newlines read as setuptools
+    :func:`read_listed_bytes` reads it, its newlines read as setuptools
     reads them; one that is not UTF-8 is ``(True, None)``, warned alike."""
-    found, raw = _read_listed_bytes(project_dir, name, what)
+    found, raw = read_listed_bytes(project_dir, name, what)
     if raw is None:
         return found, None
     try:
         return True, decode_text(raw)
     except UnicodeDecodeError as exc:
-        _warn_unread(project_dir / name, name, what, exc)
+        warn_unread(project_dir / name, name, what, exc)
         return True, None
-
-
-def listed_file_readable(project_dir: Path, name: str, what: str) -> bool:
-    """Whether a build backend may read the file *name* (a dynamic
-    version's source) for *what*: missing (the backend reports that), or
-    inside *project_dir*, a regular file and within
-    :data:`MAX_LISTED_FILE_BYTES` (:func:`_read_listed_bytes`, which warns
-    otherwise). Its encoding is the backend's to read (PEP 263)."""
-    found, raw = _read_listed_bytes(project_dir, name, what)
-    return not found or raw is not None
 
 
 def _listed_names(listed: str) -> list[str]:
@@ -158,16 +101,20 @@ def resolve_version_files(
     it. A missing file is left out, silently, one not read warned of.
 
     A file listed again is read once. Joined texts longer than
-    :data:`MAX_LISTED_FILE_BYTES` characters are not built and are no version,
+    :data:`~pitloom.extract.project._listed_file.MAX_LISTED_FILE_BYTES`
+    characters are not built and are no version,
     with one ``WARNING:``."""
     texts = {
         name: read_listed_file(project_dir, name, what)[1] or ""
         for name in dict.fromkeys(names)
     }
-    if sum(len(texts[name]) + 1 for name in names) > MAX_LISTED_FILE_BYTES + 1:
-        cap = Cap(MAX_LISTED_FILE_BYTES, "character", "file-directive")
+    if (
+        sum(len(texts[name]) + 1 for name in names)
+        > _listed_file.MAX_LISTED_FILE_BYTES + 1
+    ):
+        cap = Cap(_listed_file.MAX_LISTED_FILE_BYTES, "character", "file-directive")
         first = names[0]
-        once = _once_key(project_dir / first, what)
+        once = once_key(project_dir / first, what)
         outcome = f"skipped for {what}"
         warn_over_cap(log, cap, first, outcome, once=True, key=once)
         return None, None
@@ -204,7 +151,7 @@ def resolve_attr_directive(
     if package_dirs.imported:
         names += reversed(list(module_files(module, {})))
     for name in names:
-        found, raw = _read_listed_bytes(project_dir, name, what, regular_only=True)
+        found, raw = read_listed_bytes(project_dir, name, what, regular_only=True)
         if not found:
             continue
         if raw is None:
@@ -234,7 +181,7 @@ def _module_version(
     except VersionTooLongError:
         cap = Cap(MAX_ATTR_VERSION_CHARS, "character", "attr-version")
         outcome = f"{attr_name} skipped for {what}"
-        warn_over_cap(log, cap, name, outcome, once=True, key=_once_key(path, what))
+        warn_over_cap(log, cap, name, outcome, once=True, key=once_key(path, what))
         return None
     except (SyntaxError, ValueError, RecursionError, MemoryError) as exc:
         reraise_internal(exc)
@@ -261,7 +208,7 @@ def read_static_version(
     """``(version, provenance)`` that the module file *name* assigns to
     *attr_name*, read for *what* by *read*, as :func:`resolve_attr_directive`
     reads one by default; ``(None, None)`` for none, or no such file."""
-    _, raw = _read_listed_bytes(project_dir, name, what, regular_only=True)
+    _, raw = read_listed_bytes(project_dir, name, what, regular_only=True)
     if raw is None:
         return None, None
     found = partial(read, raw, name, attr_name)
@@ -425,7 +372,7 @@ def cfg_description(raw: str, project_dir: Path) -> str | None:
                 METADATA_INVALID,
                 logging.WARNING,
                 line=LISTED_NOT_FOUND_LINE,
-                once=_once_key(project_dir / name, what),
+                once=once_key(project_dir / name, what),
                 file=name,
                 field=what,
             )
