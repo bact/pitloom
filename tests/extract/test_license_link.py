@@ -249,9 +249,9 @@ def test_a_link_that_a_distribution_lists_is_not_a_file_of_it(
         locate_file=lambda entry: site / entry,
         # No RECORD: asked for its files.
         read_text=lambda name: (
-            (site / INFO / name).read_text(encoding="utf-8")
-            if (site / INFO / name).is_file()
-            else None
+            None
+            if name == "RECORD" or not (site / INFO / name).is_file()
+            else (site / INFO / name).read_text(encoding="utf-8")
         ),
     )
     found = dist_license_files(dist, names)
