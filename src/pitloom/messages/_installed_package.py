@@ -26,6 +26,7 @@ METADATA_NOT_UTF8: Final = "not UTF-8"
 METADATA_REFUSED: Final = "could not be opened"
 METADATA_ABSENT: Final = "no such file"
 METADATA_NO_NAME: Final = "names no package"
+METADATA_HEADERS_OVER_CAP: Final = "headers over the cap"
 METADATA_OVER_CAP: Final = "cause not known, headers read up to the cap only"
 PACKAGE_PROBLEMS: Final = (
     METADATA_NOT_UTF8,
@@ -63,7 +64,12 @@ DEPENDENCY_RECORD_LINE: Final = Line(
 )
 #: What :data:`DEPENDENCY_NO_VERSION_LINE` and
 #: :data:`DEPENDENCY_VERSION_ONLY_LINE` say of a file.
-UNREAD_PROBLEMS: Final = (METADATA_REFUSED, METADATA_ABSENT, METADATA_NO_NAME)
+UNREAD_PROBLEMS: Final = (
+    METADATA_REFUSED,
+    METADATA_ABSENT,
+    METADATA_NO_NAME,
+    METADATA_HEADERS_OVER_CAP,
+)
 
 INSTALLED_METADATA_UNUSABLE_PACKAGE: Final = Message(
     code="installed-metadata-unusable/package",
@@ -80,8 +86,8 @@ INSTALLED_METADATA_UNUSABLE_PACKAGE: Final = Message(
     "UTF-8 or name no package; pipdeptree omits it silently. One with "
     "headers over Pitloom's cap is named too, its cause not always known. Or "
     "the file of a "
-    "dependency installed where Pitloom runs could not be opened, is not there "
-    "or is empty, or its RECORD could not be opened.",
+    "dependency installed where Pitloom runs could not be opened, is not there, "
+    "is empty or has headers over the cap, or its RECORD could not be opened.",
     did="Left the package and its dependency relationships out of the SBOM, and "
     "went on: a package that only it requires is listed under the root. The "
     "root's provenance has a source outcome (failed) for each such file. A "
