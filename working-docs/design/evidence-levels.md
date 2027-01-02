@@ -159,7 +159,8 @@ so the SBOM does not fill with "this source had nothing".
   Annotation, no new ids). Where there is no element (an unreadable project file
   is skipped whole), the entry rides on the main package with `Count:`, and its
   `contains` relationship may say `completeness=incomplete`. A per-file family
-  is one entry with a count and the first sorted name, never one per file.
+  is one entry with a count and the first sorted name, never one per file (the
+  scripts of the usage scan: the first 10, the last with the count of the others).
 - A repeated key keeps only the last value, so the order of sources considered
   cannot be recorded in the current grammar. Dropped for now; a `Considered:`
   segment could carry it later.

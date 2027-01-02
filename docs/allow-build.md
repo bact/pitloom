@@ -1,6 +1,6 @@
 ---
 Created: 2026-09-19
-Last-Modified: 2026-12-26
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -129,8 +129,8 @@ WARNING: FILE=pyproject.toml: the project's own build code is not run without --
 - A Hatchling version too: one that `[tool.hatch.version]` finds with a
   `pattern` other than Hatchling's own is read with `--allow-build` only, as
   Hatchling reads it, with the same line without it. A pattern that finds no
-  version gives none, and one line says why (`[dynamic-field-unusable]`). It is
-  not read where a `hatch.toml` states the version's table instead.
+  version gives none, and one line says why (`[dynamic-field-unusable]`). The
+  `[version]` table of a `hatch.toml` counts in its place, as for Hatchling.
 - The name and other metadata do not: Pitloom reads them without running
   code, with `--allow-build` too. A version that other code gives is then not
   recorded either: an `attr` that is no literal, Hatchling's `source = "code"`

@@ -11,9 +11,9 @@ See also: :mod:`pitloom.extract.project.pyproject_dynamic` (the caller),
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any, Final
 
+from pitloom.extract.project._hatch_toml import HatchVersionPlace
 from pitloom.extract.project._poetry_fields import warn_wrong_type
 
 __all__ = ["drop_wrong_tables"]
@@ -53,13 +53,14 @@ def _first_wrong(
 
 
 def drop_wrong_tables(
-    data: dict[str, Any], backend: str | None, pyproject_path: Path, *, quiet: bool
+    data: dict[str, Any], backend: str | None, place: HatchVersionPlace, *, quiet: bool
 ) -> tuple[dict[str, Any], bool]:
-    """``(data, dropped)``: *data*, a parsed *pyproject_path*, without the
+    """``(data, dropped)``: *data*, a parsed ``pyproject.toml``, without the
     first table or key of *backend* that has another type (``[tool.pdm]
-    version = "file"``), with a ``WARNING:`` that names it, unless *quiet*. A
-    ``[tool]`` that is no table is left, for the ``[tool.poetry]`` reader to
-    report."""
+    version = "file"``), with a ``WARNING:`` that names it, unless *quiet*. Of
+    Hatchling, which refuses such a key, the version's whole table goes; *place*
+    says where that is. A ``[tool]`` that is no table is left, for the
+    ``[tool.poetry]`` reader to report."""
     tool = data.get("tool")
     wrong = None
     if isinstance(tool, dict):
@@ -67,7 +68,10 @@ def drop_wrong_tables(
     if wrong is None or not isinstance(tool, dict):
         return data, False
     keys, where, got, expected = wrong
-    warn_wrong_type(pyproject_path, where, got, expected, quiet=quiet)
+    if backend == "hatchling":
+        keys = keys[:2]
+        where = where.replace("tool.hatch.version", place.name)
+    warn_wrong_type(place.file, where, got, expected, quiet=quiet)
     return {**data, "tool": _without(tool, keys)}, True
 
 

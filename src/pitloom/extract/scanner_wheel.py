@@ -42,6 +42,7 @@ from pitloom.core.model_extract_limit import (
     require_max_model_extract_bytes,
 )
 from pitloom.core.run_settings import SETTING_MODEL_EXTRACT_SIZE
+from pitloom.core.source_path import SourceNames
 from pitloom.core.temp_dirs import registered_temp_dir
 from pitloom.core.wheel_dist_info import (
     MEMBER_READ_ERRORS,
@@ -392,14 +393,18 @@ def _own_dist_info(archive: str, members: list[_Member]) -> tuple[str, ...]:
 
 
 def _wheel_sources(
-    zf: zipfile.ZipFile, members: Iterable[_Member]
+    zf: zipfile.ZipFile, members: Iterable[_Member], container: WheelContainer
 ) -> Iterator[UsageSource]:
-    """One :class:`UsageSource` per member; no member is read here."""
+    """One :class:`UsageSource` per member; no member is read here. A source
+    outcome names it as :func:`_wheel_candidates` names a model."""
     for name, info in members:
         yield UsageSource(
             distribution_path=name,
             physical_path=info.orig_filename,
             open=_opener(zf, info),
+            names=functools.partial(SourceNames, name),
+            container=container.name,
+            container_note=container.note,
         )
 
 
@@ -466,7 +471,7 @@ def scan_wheel_for_ai_models(
         try:
             models = scan_ai_models(
                 _wheel_candidates(zf, members, scratch, gate, container),
-                _wheel_sources(zf, members),
+                _wheel_sources(zf, members, container),
                 scan_usage=scan_usage,
                 usage_hint=usage_hint,
                 usage_target=USAGE_TARGET_WHEEL,
