@@ -17,7 +17,6 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from packaging.utils import canonicalize_name
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom.assemble.spdx3._dep_claims import (
@@ -58,6 +57,7 @@ from pitloom.assemble.spdx3.deps_pypi import (
     _extract_pypi_originator,
     _extract_release_hash,
     _prefetch_pypi_release_infos,
+    release_info_of,
 )
 from pitloom.assemble.spdx3.provenance import (
     INSTALLED_DEPENDENCY_SOURCE,
@@ -115,20 +115,17 @@ def _enrich_from_pypi(
     weak: WeakLicense | None = None,
     entries: dict[str, str] | None = None,
 ) -> set[str]:
-    """Best-effort PyPI JSON API fallback for originator, license, and hash.
-
-    *weak* holds an ``UNKNOWN``/``NOASSERTION`` licence for the caller to emit
-    last (see :class:`~pitloom.assemble.spdx3.deps_license.WeakLicense`;
-    ``None``: it is left out);
-    *entries*, the package's own provenance entries, takes those of its
+    """Best-effort PyPI JSON API fallback for originator, license, and hash. A
+    package *release_info_cache* lacks, as local sources seemed to fill it, is
+    looked up. *weak* holds an ``UNKNOWN``/``NOASSERTION`` licence to emit last
+    (:class:`~pitloom.assemble.spdx3.deps_license.WeakLicense`; ``None``: it is
+    left out); *entries*, the package's own provenance entries, takes those of its
     licences and of the hash."""
     if {"originator", "license", "hash"}.issubset(already_filled):
         return set()
 
     version = dep_version if dep_version != UNKNOWN_VERSION else None
-    if release_info_cache is None:
-        release_info_cache = _prefetch_pypi_release_infos([(dep_name, dep_version)])
-    release_info = release_info_cache.get((canonicalize_name(dep_name), version))
+    release_info = release_info_of(dep_name, dep_version, release_info_cache)
     if release_info is None:
         return set()
 

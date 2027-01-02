@@ -449,6 +449,10 @@ online.
 
 ### Limits of PyPI lookups
 
+A package is not looked up when its lock file gives its SHA-256 digest and its
+installed copy, of the same version, states an author and a licence: PyPI would add
+nothing to the SBOM.
+
 A lookup takes 20 seconds at most, and 8 run at once. When 8 in a row, or 40
 in one run, get no answer (a timeout, a refused or dropped connection, a host
 name that does not resolve, a proxy or certificate that fails), Pitloom stops

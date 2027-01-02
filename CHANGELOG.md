@@ -57,6 +57,8 @@ and this project adheres to
   `WARNING:` ([#1119])
 - A Python script the model-usage scan did not read, or not in full, is a source
   outcome of the models it may use ([#1124])
+- PyPI is not asked about a dependency that the lock file and the installed copy
+  describe in full: 2 requests for 100 such packages, before 100 ([#1125])
 
 ### Fixed
 
@@ -1300,6 +1302,7 @@ and this project adheres to
 [#1118]: https://github.com/bact/pitloom/pull/1118
 [#1119]: https://github.com/bact/pitloom/pull/1119
 [#1124]: https://github.com/bact/pitloom/pull/1124
+[#1125]: https://github.com/bact/pitloom/pull/1125
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03
