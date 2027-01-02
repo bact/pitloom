@@ -21,6 +21,8 @@ from pitloom.__main__ import main
 from pitloom.core import _models_wheel_dispatch
 from pitloom.core._discovery_run import list_files
 from pitloom.core._models_wheel import get_wheel_files
+from pitloom.core._models_wheel_dispatch import _discover_included_files
+from pitloom.core._models_wheel_types import BuildSettings
 from pitloom.core.clone_mark import reading_remote_clone
 from pitloom.core.discovery_limit import FileListNotReadError
 from pitloom.core.unseen_payload import UnseenPayload
@@ -190,3 +192,45 @@ def test_a_project_that_ships_nothing_on_purpose_has_one_info_line(
         f"INFO: DIR={root}: {_LINE} [file-discovery-unusable]"
     ]
     assert not [line for line in err if line.startswith("WARNING:")]
+
+
+@pytest.mark.parametrize("built", [True, False])
+def test_a_build_that_lists_the_files_is_said_after_a_list_not_read(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+    built: bool,
+) -> None:
+    """Else only the line says that there is no list, where the SBOM has one."""
+    root = _project(tmp_path, "setuptools.build_meta", package=True)
+
+    def stopped(*_args: object) -> None:
+        raise FileListNotReadError("made-up", pitloom_code="over-cap")
+
+    given: tuple[list[object], object] | None = ([], print) if built else None
+    monkeypatch.setattr(_models_wheel_dispatch, "list_files", stopped)
+    monkeypatch.setattr(
+        _models_wheel_dispatch, "_try_build_and_read", lambda *_a, **_k: given
+    )
+    settings = BuildSettings(True, 60)
+    if built:
+        assert _discover_included_files(root, build=settings) == given
+    else:
+        with pytest.raises(FileListNotReadError):
+            _discover_included_files(root, build=settings)
+    said = [r.getMessage() for r in caplog.records if "read from the build" in r.msg]
+    assert len(said) == built
+
+
+def test_a_list_that_was_read_is_not_said_to_be_the_build_s(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A discoverer that gave up has its own line, and the build's says why."""
+    root = _project(tmp_path, "setuptools.build_meta", package=True)
+    monkeypatch.setattr(_models_wheel_dispatch, "list_files", lambda *_a: None)
+    given: tuple[list[object], object] = ([], print)
+    monkeypatch.setattr(
+        _models_wheel_dispatch, "_try_build_and_read", lambda *_a, **_k: given
+    )
+    found = _discover_included_files(root, build=BuildSettings(True, 60))
+    assert found == given and "read from the build" not in caplog.text

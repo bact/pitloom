@@ -78,6 +78,8 @@ and this project adheres to
   SBOM in memory: 112 MiB after one of 30 MiB, before 316 MiB ([#1111])
 - The metadata of an installed package is read up to the end of its headers, not
   its description; headers over the cap are said ([#1112])
+- `--allow-build`: after `file list not read`, a line says so when the build lists the
+  files ([#0000])
 
 ## [0.26.1] - 2027-01-01
 
