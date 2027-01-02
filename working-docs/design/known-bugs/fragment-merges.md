@@ -90,12 +90,6 @@ What `loom merge` and a build with fragments do with elements of one id.
   declares `ISC`, that record stays, as a new one would lose `MIT`, and no record
   names `ISC`; where the `ISC` SBOM is first merged with one that declares `NONE`
   alone, a second record does. *Found 2027-01-02, review of #1126.*
-- [ ] **A stale fragment that restates a model passes silently (low).** With the
-  weights unchanged it keeps the model's digest and id, so it adds the licence
-  and datasets of an older card; stated under another id with no digest, it is a
-  second model of that name. Nothing in the documents proves which is newer, or
-  that two models of one name are one, so no line is said: it would also warn of
-  honest merges. *Found 2027-01-02.*
 
 ## Fixed
 
