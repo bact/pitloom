@@ -41,7 +41,7 @@ and this project adheres to
 - Lines about a credential in the SBOM, the ID registry or an address: one check for
   access tokens in place of three ([#1085])
 - A masked text of several lines in a conflict record: a line no longer takes the
-  place of another ([#0000])
+  place of another ([#1088])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1207,6 +1207,7 @@ and this project adheres to
 [#1082]: https://github.com/bact/pitloom/pull/1082
 [#1083]: https://github.com/bact/pitloom/pull/1083
 [#1085]: https://github.com/bact/pitloom/pull/1085
+[#1088]: https://github.com/bact/pitloom/pull/1088
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063
