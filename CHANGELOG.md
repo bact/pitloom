@@ -43,6 +43,8 @@ and this project adheres to
   4,000 files in each of three, before 96 s ([#1105])
 - `loom env` looks for fewer installed files on the disk: 3.2 s for 165 packages,
   before 3.7 s ([#1107])
+- The files setuptools' `file` directives name are not read when they are over 16 MiB
+  together: a `WARNING:` says so, and the SBOM has no file list ([#0000])
 
 ### Fixed
 
