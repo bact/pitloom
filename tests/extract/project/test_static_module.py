@@ -25,7 +25,7 @@ from setuptools.config import expand
 from setuptools.discovery import find_package_path
 from setuptools.dist import Distribution
 
-from pitloom.extract.project import _setup_cfg_directives
+from pitloom.extract.project import _listed_file
 from pitloom.extract.project._package_dir import PackageDirs
 from pitloom.extract.project._setup_cfg_directives import resolve_attr_directive
 from pitloom.extract.project._static_module import module_files, static_version
@@ -214,7 +214,7 @@ def test_a_module_over_the_cap_is_not_parsed(
     over: int,
 ) -> None:
     cap = len(_REAL)
-    monkeypatch.setattr(_setup_cfg_directives, "MAX_LISTED_FILE_BYTES", cap)
+    monkeypatch.setattr(_listed_file, "MAX_LISTED_FILE_BYTES", cap)
     (tmp_path / "m.py").write_bytes((_REAL + "#" * over).encode())
     with caplog.at_level(logging.WARNING, logger="pitloom"):
         found = resolve_attr_directive("m.__version__", tmp_path, "t", _FLAT)
@@ -268,7 +268,7 @@ def test_a_deep_or_large_module_never_ends_the_run(
     crash fails the test and not the session. What a parser of one Python can
     hold and another cannot is a version or none, never another version."""
     text = f"{'__version__' if assigned else 'x'} = {deep}\n__version__ = '7'\n"
-    assert len(text) < _setup_cfg_directives.MAX_LISTED_FILE_BYTES
+    assert len(text) < _listed_file.MAX_LISTED_FILE_BYTES
     (tmp_path / "m.py").write_text(text, encoding="utf-8")
     target = f"{resolve_attr_directive.__module__}:{resolve_attr_directive.__name__}"
     version, _ = run_bounded_in_child(target, "m.__version__", tmp_path, "t", _FLAT)

@@ -27,13 +27,16 @@ and this project adheres to
 - A `pyproject.toml`, `setup.cfg` or `setup.py` over 1 MiB is not read (`[over-cap]`): an
   error where the metadata comes from it, else a `WARNING:`, as now for a `setup.cfg`
   over its white-space cap. So for an SBOM fragment over 50 MiB and a `PKG-INFO` or
-  `METADATA` over 16 MiB in a project's folder ([#1074], [#1080], [#1082])
+  `METADATA` over 16 MiB in a project's folder; an embedded SBOM over 256 MiB is not
+  read: an error ([#1074], [#1080], [#1082], [#1083])
 - A word of limit added in an optional part of a licence's text (the `how to apply`), or
   another licence's text there, leaves none concluded ([#1077])
 - `loom project` starts up to 0.6 s sooner: the process that lists the files imports
   only what it needs ([#1079])
 - A large packaged file is read in pieces, not held whole: 124 MB of memory for one
   of 400 MB, before 505 MB ([#1081])
+- SBOMs are written sooner: 3 to 11 % less CPU time for the large projects, environments
+  and merges measured ([#1086])
 
 ### Fixed
 
@@ -42,8 +45,10 @@ and this project adheres to
 - `loom id generate -o` and `id import -o` no longer advise adding `id-registry` to a
   configuration that could not be read: a `WARNING:` says so ([#1080], [#1082],
   [#1084])
+- A merged `ai_informationAboutApplication` of `NaN` stays as it is, with no
+  false warning about invisible characters ([#1087])
 - `loom id generate` and `id import` with `--project-dir` and `-o` read
-  `url-credentials` from the `pyproject.toml` of a project with no name ([#0000])
+  `url-credentials` from the `pyproject.toml` of a project with no name ([#1092])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1210,6 +1215,10 @@ and this project adheres to
 [#1081]: https://github.com/bact/pitloom/pull/1081
 [#1080]: https://github.com/bact/pitloom/pull/1080
 [#1082]: https://github.com/bact/pitloom/pull/1082
+[#1083]: https://github.com/bact/pitloom/pull/1083
+[#1086]: https://github.com/bact/pitloom/pull/1086
+[#1087]: https://github.com/bact/pitloom/pull/1087
+[#1092]: https://github.com/bact/pitloom/pull/1092
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063
