@@ -117,15 +117,18 @@ def _split_token(text: str, start: int, body: int) -> tuple[str, int] | None:
     return None
 
 
-def _next_token(text: str, start: int, end: int) -> tuple[int, str, int] | None:
-    """The first token of *text* that starts from *start*, before *end*, and is
-    split: where it starts, its prefix and where it ends; ``None`` for none."""
+def _next_token(
+    text: str, start: int, end: int, past: int = 0
+) -> tuple[int, str, int] | None:
+    """The first token of *text* that starts from *start*, before *end*, is
+    split and ends after *past*: where it starts, its prefix and where it ends;
+    ``None`` for none."""
     while (found := _PREFIX_RE.search(text, start)) is not None:
         start = found.start()
         if start >= end:
             return None
         token = _split_token(text, start, found.end())
-        if token is not None:
+        if token is not None and token[1] > past:
             return start, *token
         start += 1
     return None
@@ -144,8 +147,8 @@ def mask_split_tokens(text: str) -> str:
     while token is not None:
         start, prefix, end = token
         parts += (text[done:start], f"{prefix}***")
-        token = _next_token(text, start + 1, end)
-        if token is not None and token[2] > end:
+        token = _next_token(text, start + 1, end, past=end)
+        if token is not None:
             done = token[0]
             continue
         done = end

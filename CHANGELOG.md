@@ -45,6 +45,8 @@ and this project adheres to
 - `loom id generate -o` and `id import -o` no longer advise adding `id-registry` to a
   configuration that could not be read: a `WARNING:` says so ([#1080], [#1082],
   [#1084])
+- Lines about a credential in the SBOM, the ID registry or an address: one check for
+  access tokens in place of three ([#1085])
 - A merged `ai_informationAboutApplication` of `NaN` stays as it is, with no
   false warning about invisible characters ([#1087])
 
@@ -1208,6 +1210,7 @@ and this project adheres to
 [#1079]: https://github.com/bact/pitloom/pull/1079
 [#1077]: https://github.com/bact/pitloom/pull/1077
 [#1084]: https://github.com/bact/pitloom/pull/1084
+[#1085]: https://github.com/bact/pitloom/pull/1085
 [#1074]: https://github.com/bact/pitloom/pull/1074
 [#1073]: https://github.com/bact/pitloom/pull/1073
 [#1081]: https://github.com/bact/pitloom/pull/1081
