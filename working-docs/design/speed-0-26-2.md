@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-29
-Last-Modified: 2026-12-30
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -63,10 +63,19 @@ ratio to about 0.1: the machine's own speed moved by a quarter between runs.
 
 ## What 0.26.2 does
 
-The result, stated plainly: `loom env` goes from about 1.8 to about 1.6 times the
-time of 0.25.2, not back to it (a later count, 15 runs in turn: 1.65 to 1.5).
-[Where the rest goes](#where-the-rest-of-loom-env-goes) says what is left. Whole runs with all of it, the median
-of 9 and of 7: `env` 5.54 to 4.98 s, `merge` 7.06 to 6.18, the same bytes.
+The result of the steps marked "done", CPU seconds, the median of 6 runs in turn
+with the code before, Python 3.13; the same bytes:
+
+| Input | Before | After |
+| --- | -: | -: |
+| `loom project`, 1,000 files | 4.04 | 3.68 |
+| `loom project`, 500 dependencies | 2.67 | 2.60 |
+| `loom env`, 200 packages | 4.95 | 4.73 |
+| `loom env`, 800 packages | 8.57 | 7.76 |
+| `loom merge`, 400 fragments that disagree | 6.45 | 5.76 |
+
+`loom env` does not get back to the time of 0.25.2:
+[where the rest goes](#where-the-rest-of-loom-env-goes).
 
 Whole runs vary by a tenth here, more than any one change gives. So each figure is
 of one step: its real arguments recorded in one run, then the old and the new code
@@ -78,8 +87,8 @@ in all), `merge` 400 fragments with 2,793 conflicts (6.06 s).
 | The types of an SPDX object, asked once for each class | 0.17 | 0.40 | done |
 | RFC 8785 text, strings written by the standard library in C | 0.16 | 0.11 | done |
 | Indented output, by token and not by character | - | 0.12 | done |
-| A statement read for display escapes only when it can hold one | 0.05 | - | done |
-| An installed package looked for once | 0.05 | - | done |
+| A statement read for display escapes only when it can hold one | 0.05 | - | not yet |
+| An installed package looked for once | 0.05 | - | not yet |
 | Masking: a text found clean not searched again | 0.00 | 0.21 | not done |
 | Credential check: equal strings searched once | 0.08 | 0.02 | not done |
 | The graph handed over with no JSON written and read between | 0.05 | 0.07 | not done |
@@ -162,7 +171,9 @@ stderr were the same bytes each time.
 - Why all is loaded: `pitloom/__init__.py` imports `pitloom.assemble`;
   `pitloom/extract/__init__.py` imports every reader; each command imports what
   it runs at the top.
-- **Decided: no late loading in 0.26.2.** Tried in scratch: `pitloom`,
+- **Done for one process** (#1079): the one that lists a project's files imports
+  only what it needs, which takes up to 0.6 s off each `loom project`.
+- **Decided: no late loading for users in 0.26.2.** Tried in scratch: `pitloom`,
   `pitloom.assemble` and `pitloom.extract` give their names on first use, and each
   command imports what it needs as it starts. Least of 15 runs: `--version` 0.69 to
   0.28 s and a bare `import pitloom` 0.66 to 0.01, but a small project 0.73 to 0.78

@@ -33,6 +33,8 @@ and this project adheres to
   only what it needs ([#1079])
 - A large packaged file is read in pieces, not held whole: 124 MB of memory for one
   of 400 MB, before 505 MB ([#1081])
+- SBOMs are written sooner: 3 to 11 % less CPU time for the large projects, environments
+  and merges measured ([#000])
 
 ### Fixed
 
@@ -1198,6 +1200,7 @@ and this project adheres to
 [#1052]: https://github.com/bact/pitloom/pull/1052
 [#1064]: https://github.com/bact/pitloom/pull/1064
 [#1065]: https://github.com/bact/pitloom/pull/1065
+[#000]: https://github.com/bact/pitloom/pull/000
 [#1079]: https://github.com/bact/pitloom/pull/1079
 [#1077]: https://github.com/bact/pitloom/pull/1077
 [#1074]: https://github.com/bact/pitloom/pull/1074
