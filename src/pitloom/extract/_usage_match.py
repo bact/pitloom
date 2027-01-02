@@ -30,6 +30,7 @@ from pitloom.core.internal_error import reraise_internal
 __all__ = [
     "MAX_TEMPLATE_CHARS",
     "Templates",
+    "UsageOverCap",
     "UsageModel",
     "after_first_separator",
     "join_path",
@@ -52,9 +53,10 @@ _NUL: Final = "\x00"
 #: The templates of each kind kept read: as many of the longest kind
 #: (``_usage_paths._MAX_PATH_CHARS``) as a file under the scan's size cap holds.
 _KEPT_TEMPLATES: Final = 256
-#: The characters of the templates read of one file: as many as the largest file
-#: scanned has in all. One that joins texts to new templates, over and over, has
-#: more. A template read again, as others took its place, counts again.
+#: The characters of the templates read of one file, many times what a script
+#: holds. One that joins texts to new templates, over and over, can have more.
+#: Of a file with more templates than are kept, one may be read, and so count,
+#: more than once.
 MAX_TEMPLATE_CHARS: Final = 1024 * 1024
 _FORMATTER: Final = string.Formatter()
 #: The name of a ``str.format`` field ends where its attribute or index starts.
@@ -265,9 +267,16 @@ def _percent_tail(template: str) -> _Tail:
     return _tail(parts)
 
 
+class UsageOverCap(Exception):
+    """A path expression too deep or too long to follow, or one with a template
+    not read (:data:`MAX_TEMPLATE_CHARS`)."""
+
+
 class Templates:
     """The templates of one file, each read once however often it is used. None
-    is read from the one that passes :data:`MAX_TEMPLATE_CHARS` on."""
+    is read from the one that passes :data:`MAX_TEMPLATE_CHARS` on: an
+    expression that holds one is not followed (:class:`UsageOverCap`), as what
+    it joins to the template is not known to be the whole path."""
 
     def __init__(self) -> None:
         self._chars = 0
@@ -280,13 +289,23 @@ class Templates:
         """Whether a template was left unread."""
         return self._chars > MAX_TEMPLATE_CHARS
 
-    def _read_format(self, template: str) -> _Tail | None:
-        self._chars += len(template)
-        return None if self.over_cap else _format_tail(template)
+    def _count(self, template: str) -> None:
+        """Count *template*, about to be read.
 
-    def _read_percent(self, template: str) -> _Tail | None:
+        Raises:
+            UsageOverCap: It passes the cap, or one before it did.
+        """
         self._chars += len(template)
-        return None if self.over_cap else _percent_tail(template)
+        if self.over_cap:
+            raise UsageOverCap
+
+    def _read_format(self, template: str) -> _Tail | None:
+        self._count(template)
+        return _format_tail(template)
+
+    def _read_percent(self, template: str) -> _Tail:
+        self._count(template)
+        return _percent_tail(template)
 
     def format(
         self,
@@ -309,8 +328,6 @@ class Templates:
         a value; ``%%`` is a percent sign; a ``*`` width takes an argument and
         leaves the later ones not known."""
         tail = self._percent(template)
-        if tail is None:
-            return None
         if isinstance(values, Mapping):
             return _filled(tail, (), values)
         return _filled(tail, values, {})

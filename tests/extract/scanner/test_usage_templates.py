@@ -29,6 +29,7 @@ from pitloom.extract._usage_attach import usage_models
 from pitloom.extract._usage_match import (
     Templates,
     UsageModel,
+    UsageOverCap,
     after_first_separator,
     join_path,
     matches,
@@ -264,7 +265,10 @@ def test_a_percent_sign_that_starts_no_field_is_text(
 
 @pytest.mark.parametrize("unit", ["%(", "0"])
 @pytest.mark.parametrize("end", ["", ")", ")!"])
-def test_a_percent_template_is_read_in_linear_time(unit: str, end: str) -> None:
+def test_a_percent_template_is_read_in_linear_time(
+    monkeypatch: pytest.MonkeyPatch, unit: str, end: str
+) -> None:
+    monkeypatch.setattr(_usage_match, "MAX_TEMPLATE_CHARS", sys.maxsize)
     assert_linear_time(
         lambda text: Templates().percent(text, []),
         lambda size: f"%{unit * (size // len(unit))}{end}",
@@ -280,10 +284,38 @@ def test_no_template_is_read_past_the_cap(monkeypatch: pytest.MonkeyPatch) -> No
         assert templates.format("a/{}", ["m"], {}) == "a/m"
         assert templates.percent("b/%s", ["m"]) == "b/m"
     over = [templates.over_cap]
-    assert templates.percent("%s", ["m"]) is None
+    with pytest.raises(UsageOverCap):
+        templates.percent("%s", ["m"])
     assert [*over, templates.over_cap] == [False, True]
-    assert templates.format("{}", ["m"], {}) is None
+    with pytest.raises(UsageOverCap):
+        templates.format("{}", ["m"], {})
     assert templates.percent("b/%s", ["m"]) == "b/m"  # read before
+
+
+@pytest.mark.parametrize("cap", [4, 1024], ids=["over", "under"])
+@pytest.mark.parametrize(
+    "path",
+    [
+        "os.path.join('/elsewhere/{}'.format('x'), 'model.pkl')",
+        "Path('other/%s' % 'x') / 'model.pkl'",
+        "'other/%s' % 'x' + '/model.pkl'",
+        "f\"{'other/%s' % 'x'}/model.pkl\"",
+        "'{}/model.pkl'.format('other/%s' % 'x')",
+    ],
+    ids=["join", "path", "plus", "f-string", "format"],
+)
+def test_a_path_with_a_template_not_read_is_not_followed(
+    monkeypatch: pytest.MonkeyPatch, path: str, cap: int
+) -> None:
+    """Its start is not the unknown start of a path that may be the model's."""
+    script = f"import os\nfrom pathlib import Path\nopen({path}, 'wb')\n"
+    model = ("ep/models/model.pkl",)
+    monkeypatch.setattr(_usage_match, "MAX_TEMPLATE_CHARS", cap)
+    assert accesses(script, paths=model) == frozenset()
+    known = script.replace("/elsewhere", "ep").replace("other", "ep")
+    known = known.replace("'x'", "'models'")
+    wanted = {UsageAccess.WRITE} if cap == 1024 else set()
+    assert accesses(known, paths=model) == wanted
 
 
 @pytest.mark.parametrize("lines", [200, 270], ids=["under", "over"])
