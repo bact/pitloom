@@ -151,6 +151,19 @@ def test_words_that_restrict_nothing(words: str) -> None:
         "All rights not covered by this license are reserved.",
         "Making proprietary derivatives needs a fee.",
         "Modifications, private use",
+        # what allows, denied
+        "You are not free to use it for commercial and noncommercial application,"
+        " modify and redistribute.",
+        "No permission is hereby granted without written agreement and without license"
+        " or royalty fees, to use, copy, modify, and distribute this software.",
+        "No permission to use, copy, modify, and distribute this software for"
+        " non-commercial or commercial purposes and without fee is hereby granted",
+        "No one may distribute this software for non-commercial or commercial purposes"
+        " and without fee.",
+        "Nobody may use the code as they wish, including making proprietary"
+        " derivatives.",
+        "This is not allowing anyone to use the code as they wish, including making"
+        " proprietary derivatives.",
     ],
 )
 def test_like_words_that_do(words: str) -> None:

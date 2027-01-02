@@ -67,6 +67,26 @@ LIBRARY_WORDS: Final = (
     # XZ Utils, COPYING
     "acknowledging this somewhere in your software is polite especially if it is"
     " proprietary non free software",
+    # the header of Rust's files, which PCG and others took
+    "at your option this file may not be copied modified or distributed except"
+    " according to those terms",
+    "at your option all files in the project carrying such notice may not be copied"
+    " modified or distributed except according to those terms",
+)
+#: What allows use, whose words a limit holds too (``No permission to ...``): each
+#: starts with the words that allow, and none of them may be denied just before.
+_GRANTS: Final = (
+    r"(?<!\bno )(?<!\bnot )\b(?:"
+    r"permission to use copy modify and distribute this software for non commercial or"
+    r" commercial purposes and without fee is hereby granted"
+    r"|permission is hereby granted without written agreement and without licen[cs]e"
+    r" or royalty fees to use copy modify and distribute"
+    r"|allowing anyone to use the code as they wish including making proprietary"
+    r" derivatives"
+    r"|you re free to use it for commercial and noncommercial application modify and"
+    r" redistribute"
+    r"|it allows reuse within proprietary software provided all copies"
+    r")\b"
 )
 #: What restricts nothing: the notice of the Apache License on the licence itself, the
 #: LLVM exception to it, the end of the GPL on programs of others, what keeps the
@@ -85,23 +105,15 @@ _HARMLESS: Final = re.compile(
     r"|\b(?:may |must |shall )?not be used in advertising or publicity pertaining to"
     r" distribution of the (?:document or )?software without specific written prior"
     r" permission\b"
-    r"|\bdistribute this software for non commercial or commercial purposes and"
-    r" without fee\b"
     r"|\b(?:may|must|shall) not (?:be removed or altered|be used (?:for|in) advertising"
     r"|remove (?:any|the|this) (?:copyright )?notices?"
     r"|alter any of the copyright or licen[cs]e text in that file)\b"
     r"|\byou cannot use the name of the ijg or the libjpeg turbo project"
     r" or the contributors thereof in advertising\b"
-    r"|\bpermission is hereby granted without written agreement and without licen[cs]e"
-    r" or royalty fees to use copy modify and distribute\b"
-    r"|\bas they wish including making proprietary derivatives\b"
-    r"|\bfree to use it for commercial and noncommercial application modify and"
-    r" redistribute\b"
     r"|\ball rights not covered below are reserved\b"
-    r"|\bit allows reuse within proprietary software provided all copies\b"
     r"|\bpermissions commercial use modifications distribution private use\b"
     r"|\bin jurisdictions that may not recognize the public domain\b"
-    rf"|\b(?:{'|'.join(LIBRARY_WORDS)})\b"
+    rf"|\b(?:{'|'.join(LIBRARY_WORDS)})\b|{_GRANTS}"
 )
 #: How many words on each side of a phrase tell it from a like one.
 _AROUND: Final = 4
@@ -110,6 +122,10 @@ _WINDOW: Final = 200
 _WORDS: Final = re.compile(r"[^\W_]+")
 #: A letter of another script than the Latin one, whose words are not read.
 _OTHER_SCRIPT: Final = re.compile(r"[^\W\d_\u0000-\u024f\u1e00-\u1eff]")
+#: What a list of copyrights has before a notice (``Copyright: Copyright (c) ...``).
+_NOTICE_LABEL: Final = re.compile(
+    r"^[ \t]*copyright:[ \t]+(?=copyright\b)", re.IGNORECASE | re.MULTILINE
+)
 _MARKUP: Final = re.compile(r"</?[a-z]|&#?\w{2,6};", re.IGNORECASE)
 _SIGN: Final = re.compile(r"(?<![\u0370-\u03ff])[\u0370-\u03ff](?![\u0370-\u03ff])")
 
@@ -153,5 +169,5 @@ def restricts(text: str, texts: Collection[str] = ()) -> bool:
     return (
         any(_has_limit(one, said) for one in given)
         or names_commons_clause(text)
-        or is_unread_script(without_copyright_lines(text))
+        or is_unread_script(without_copyright_lines(_NOTICE_LABEL.sub("", text)))
     )
