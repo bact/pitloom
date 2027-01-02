@@ -14,7 +14,11 @@ from typing import Any
 import pytest
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
-from pitloom.export.spdx3_describe import describe_graph_element, describe_value
+from pitloom.export.spdx3_describe import (
+    describe_graph_element,
+    describe_value,
+    property_names,
+)
 
 _ID = "https://x/1#Package-1"
 
@@ -58,3 +62,23 @@ def test_describe_value(value: Any, expected: str) -> None:
 )
 def test_describe_graph_element(element: dict[str, Any], expected: str) -> None:
     assert describe_graph_element(element) == expected
+
+
+def test_property_names_are_those_of_the_objects_own_class() -> None:
+    """Asked again, and after a class it derives from."""
+    made = [spdx3.software_Package(), spdx3.ai_AIPackage(), spdx3.Hash()] * 2
+    for obj in made:
+        declared = [name for name, _, _ in obj.property_keys() if name]
+        assert property_names(obj) == tuple(declared)
+    assert len({property_names(obj) for obj in made}) == 3
+
+
+def test_a_property_of_one_object_is_no_name_of_its_class() -> None:
+    """An extension of a type the bindings do not know, as they read it."""
+    first = spdx3.extension_Extension("https://example.org/A")
+    first["https://example.org/own"] = "x"
+    assert [name for name, _, _ in first.property_keys()] == ["_id", None]
+    assert property_names(first) == ("_id",)
+    assert property_names(spdx3.extension_Extension("https://example.org/B")) == (
+        "_id",
+    )
