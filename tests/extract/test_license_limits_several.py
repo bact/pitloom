@@ -227,7 +227,7 @@ def test_a_limit_inside_a_text_where_each_looks_changed() -> None:
 def test_the_words_of_xz_in_each_release(end: str) -> None:
     """What the law does not require is no denial of what the sentence allows."""
     words = (
-        "acknowledging this somewhere in your software is polite (especially if it is"
-        f" proprietary, non-free software), {end}"
+        "acknowledging this somewhere in your software is polite (especially if it"
+        f" is proprietary, non-free software), {end}"
     )
     assert not restricts(words)
