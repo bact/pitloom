@@ -83,7 +83,7 @@ and this project adheres to
 - A `.zip` or `.tgz` sdist is named with its own suffix in the SBOM, no longer
   `.tar.gz` ([#0000])
 - Python 3.10: the `installed-files.txt` of an installed package is read, as later
-  versions do ([#0000])
+  versions do; the file list of such a package can change ([#0000])
 
 ## [0.26.1] - 2027-01-01
 
