@@ -63,6 +63,8 @@ and this project adheres to
   `url-credentials` from the `pyproject.toml` of a project with no name ([#1092])
 - A Hugging Face Hub file that does not arrive in time has a source outcome in the
   SBOM, which names the limit ([#1102])
+- The metadata of an installed package is read up to the end of its headers, not
+  its description; headers over the cap are said ([#0000])
 
 ## [0.26.1] - 2027-01-01
 
