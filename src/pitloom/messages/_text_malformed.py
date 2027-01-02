@@ -182,7 +182,7 @@ TEXT_MALFORMED_NO_HEADERS: Final = Message(
     "sdist's PKG-INFO (FILE=), or the installed metadata of a dependency "
     "(PACKAGE=). It is damaged, in another encoding (UTF-16), or not Core "
     "Metadata; that of a dependency in a ZIP archive on sys.path may also be "
-    "a damaged member, empty or not there. A UTF-8 "
+    "a damaged member, empty, not there, or have headers over the cap. A UTF-8 "
     "byte-order mark alone does not cause it.",
     did="Took no value from it and went on: a wheel is 'unknown' in the SBOM, "
     "without a version or package URL, and so is an sdist whose pyproject.toml "
