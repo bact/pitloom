@@ -187,6 +187,11 @@ def test_words_that_allow_in_a_sentence_that_denies(words: str) -> None:
     [
         "A licence is needed for commercial and noncommercial application.",
         "You must not alter any of the files.",
+        "If your products have more than 100 million monthly active users, ask us.",
+        "Above 20 million US dollars in monthly revenue, ask us.",
+        "With an annual revenue of 1 million, ask us.",
+        'You shall prominently display "Acme" on the user interface.',
+        "Any use of this model must continue to identify it by its original name.",
         "You shall not be paid for it.",
         "It may not be used to endorse or promote products.",
         "It may not be used in publicity without permission.",

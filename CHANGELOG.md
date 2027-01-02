@@ -137,6 +137,15 @@ and this project adheres to
   versions do; the file list of such a package can change ([#1132])
 - A URL with a credential in the copyright notices of a file or a package is told of,
   or refused with `--refuse-url-credentials`, as in any other field ([#1138])
+- A duty in an AI model's licence file from a number of users or an income on (Kimi K2), or
+  to name the model, leaves none concluded ([#000])
+- `gpl-3-plus`, `GPLv3plus` and `gplv2orlater` are read as "or later" ([#000])
+- A card that says nothing of a licence (`TBD`, `-`, `see LICENSE`) gives way to the text
+  of the licence file ([#000])
+- `LICENSE.html` is read on every route, and each of two licence files whose names differ
+  only in case ([#000])
+- The address after a licence's name is not read as its text: `apache-2.0-and-acme
+  (https://...)` is no longer taken for Apache-2.0 ([#000])
 - A model card that lists two licences beside a licence file of one has the conflict
   record and its `WARNING:` ([#000])
 

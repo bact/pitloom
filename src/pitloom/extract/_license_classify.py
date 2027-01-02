@@ -22,7 +22,7 @@ import dataclasses
 import logging
 import re
 from dataclasses import dataclass
-from typing import Literal
+from typing import Final, Literal
 
 from pitloom.core.license_text_ref import empty_blank_lines
 from pitloom.core.value_strength import (
@@ -322,6 +322,14 @@ def same_licence(first: str, second: str) -> bool:
     ``NOASSERTION`` and ``UNKNOWN`` read as one value; a value that states
     none compares as empty."""
     return licence_identity(first) == licence_identity(second)
+
+
+_ADDRESS: Final = re.compile(r"\b\w{1,20}://[^\s()<>\[\]\"']+")
+
+
+def without_addresses(value: str) -> str:
+    """*value* without its URLs, which are no text of a licence, however long."""
+    return _ADDRESS.sub("", value)
 
 
 def is_weak_licence(value: str | None) -> bool:

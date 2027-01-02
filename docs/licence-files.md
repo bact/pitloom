@@ -21,7 +21,8 @@ A licence file's name is `LICENSE`, `LICENCE`, `COPYING` or `COPYRIGHT` (or
 `LICENSES`, `LICENCES`), in any case, alone or set off by `-`, `_` or `.`:
 `LICENSE-MIT`, `LICENSE.APACHE`, `COPYING.LESSER`, `MIT-LICENSE.txt`. The bare
 names and those with `.txt`, `.rst` or `.md` come first, then the others in
-alphabetical order. No other suffix counts but a licence (`LICENSE.MIT`) or a
+alphabetical order; of names that differ only in case, each is read. No other suffix counts
+but `.html`, `.htm`, a licence (`LICENSE.MIT`) or a
 version (`LICENSE-2.0`): not code, data, a signature, a PDF or a copy
 (`license.py`, `LICENSE.asc`, `LICENSE.old`). These are none either:
 
@@ -120,7 +121,8 @@ The conclusion stands only when the file does all three:
    `restricted to` (not `not limited to`), `only for`, `only with`, `only if`, `not to
    be sold`, `commercial use requires`, `no sale`, `resale`, `rental`,
    `without the consent` (agreement, permission, ...), `additional terms` (but not `without any
-   additional terms`), `commercial license`, `Commons Clause`, `proprietary`, `confidential`. The
+   additional terms`), `commercial license`, `Commons Clause`, `proprietary`, `confidential`,
+   `monthly active users`, `annual revenue`, `shall prominently display`. The
    notice of the Apache License (`you may not use this file except in compliance
    with the License`) is none. The phrases are English: words in another script than
    the Latin one, but in copyright lines, are taken to restrict; those in another

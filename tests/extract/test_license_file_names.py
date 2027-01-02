@@ -24,6 +24,7 @@ LICENSE-MIT LICENSE-APACHE LICENSE-APACHE-2.0 LICENSE-2.0 LICENSE-LGPL-2.1.txt
 LICENSE.MIT LICENSE.MIT.txt LICENSE.APACHE LICENSE.APACHE2 LICENSE.Apache-2.0
 LICENSE.BSD LICENSE.BSD-3-Clause LICENSE.Python COPYING.LESSER COPYING.LIB
 COPYING.GPLv3 MIT-LICENSE.txt FONT-LICENSE.txt LICENSE-docs LICENSE-headerless
+LICENSE.html licence.HTM LICENSE-MIT.html
 RapidFuzz-3.14.5-LICENSE mit.LICENSE apache-2.0.LICENSE
 pkg-1.0.dist-info/licenses/vendor/LICENSE.APACHE vendor\\sub\\LICENSE
 """.split()
@@ -35,7 +36,7 @@ demo-1.2.licence LICENSE.license LICENSE.txt.license
 _OTHERS = """
 NOTICE NOTICE.txt AUTHORS CHANGELOG.md UNLICENSED LICENSE/README
 licenses.json license.py check-license.pl license.ipynb license.mako licenses.db
-license.mit.js license.mit-report.py LICENSE.html LICENSE.pdf LICENSE.dep5
+license.mit.js license.mit-report.py LICENSE.pdf license.xhtml LICENSE.dep5
 LICENSE.asc LICENSE.sig LICENSE.sha256
 LICENSE.orig LICENSE.txt.rej LICENSE.BAK LICENSE~ LICENSE.txt~ LICENSE.old
 LICENSE.MIT.old LICENSE.save LICENSE.swp LICENSE.new .LICENSE.swp .license

@@ -33,7 +33,7 @@ from typing import Final, Literal, NamedTuple
 from licenseid import Detection, LicenseDetector
 
 from pitloom.extract._license_changed_words import WordCheck
-from pitloom.extract._license_classify import classify_license
+from pitloom.extract._license_classify import classify_license, without_addresses
 from pitloom.extract._license_match_row import (
     declared_id,
     has_measured_words,
@@ -440,12 +440,11 @@ def read_statement(
     ``SPDX-License-Identifier`` tag are not read. A value LicenseID reads as an
     expression is that, canonical (``GPLv2`` is ``GPL-2.0``, with no variant);
     ``NONE`` is itself. A short value that names no licence (``BSD
-    License``) is a statement with no match, when it is no file's text; so
-    is a longer one of one line that matches none, and one too long to match.
+    License``) is a statement with no match, when it is no file's text (its URLs are
+    not counted); so is a longer one that matches none, and one too long to match.
     Any other text is matched (:func:`_from_results`) under *thresholds*.
 
-    *beside_stated* changes no reading: another statement names a licence,
-    so a missing database is an ``INFO:`` line."""
+    *beside_stated* changes no reading: a missing database is an ``INFO:`` line."""
     if text is None:
         return None
     classified = classify_license(text, warn=False)
@@ -466,7 +465,8 @@ def read_statement(
             resolution=classified.resolution,
         )
     too_long = matching_cap(stripped) is not None
-    is_short = len(stripped) < _MIN_LICENSE_TEXT_LENGTH
+    words = stripped if source.path else without_addresses(stripped)
+    is_short = len(words) < _MIN_LICENSE_TEXT_LENGTH
     if too_long or (is_short and not _TAG_RE.search(stripped)):
         outcome: Outcome = NO_MATCH if too_long != (source.path is None) else NOT_READ
         return LicenseStatement(

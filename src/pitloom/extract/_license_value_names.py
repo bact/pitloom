@@ -70,7 +70,7 @@ _NAMING_NONE: Final = frozenset(
     "code copying custom description details directory dual example file files folder "
     "follows for found free full given here in info information is it later licence "
     "licences license licensed licenses licensing link many model more multiple n/a "
-    "never newer no none not of on one open or osi other our page please provided "
+    "never newer no none not null of on one open or osi other our page please provided "
     "read readme refer released repo repository root see several site software source "
     "specified stated tba tbd terms text the this to todo undefined under unknown "
     "unspecified unstated use various version website with".split()
@@ -199,9 +199,39 @@ _URL: Final = re.compile(r"\w+://[^\s()<>\[\]\"']+")
 _LANGUAGE: Final = re.compile(r"\.[a-z]{2}(?=\.html$)")
 
 
+#: More characters than a value that says nothing of a licence has.
+_NOTHING_CHARACTERS: Final = 80
+#: Words of a value that says nothing of a licence: where one may be, or that none is
+#: told. None that tells something of it: ``free``, ``dual``, ``none``.
+_SAYS_NOTHING: Final = frozenset(
+    "a an as at available below card check custom description details directory "
+    "file files folder for found given here in info information is it licence "
+    "licences license licenses link model n/a null of on page please provided "
+    "readme refer repo repository root see specified stated tba tbd terms text the "
+    "this to todo undefined unknown unspecified unstated website".split()
+)
+_NOT_TOLD: Final = re.compile(
+    r"(?i)\bnot (?:available|found|given|known|provided|specified|stated|yet)\b"
+)
+
+
+def _says_nothing(text: str) -> bool:
+    """Whether *text* says nothing of a licence: ``TBD``, ``-``, ``see LICENSE``."""
+    if not text.strip() or len(text) > _NOTHING_CHARACTERS:
+        return False
+    text = _NOT_TOLD.sub("unknown", text)
+    words = (word.strip(".!?*-_#") for word in _WORD.findall(text))
+    return all(
+        not word or word.casefold() in _SAYS_NOTHING or _FILE_NAME.fullmatch(word)
+        for word in words
+    )
+
+
 def names_no_licence_value(text: str) -> bool:
-    """Whether *text* is a placeholder (``unknown``, ``other``): no claim."""
-    return is_vague_license_value(text) or is_weak_licence(text)
+    """Whether *text*, a value, is a placeholder (``unknown``, ``other``, ``TBD``,
+    ``see LICENSE``): no claim."""
+    is_word = is_vague_license_value(text) or is_weak_licence(text)
+    return is_word or _says_nothing(text)
 
 
 def read_value(text: str) -> LicenseStatement:

@@ -47,6 +47,9 @@ _RESTRICTING: Final = re.compile(
     r"|for (?:\w+ ){1,3}only"
     r"|resell|resale|rental|proprietary|confidential"
     r"|commercial licen[cs]e"
+    # of AI models: a duty from a number of users or an income on, and to name the model
+    r"|monthly active users|(?:annual|monthly|yearly) revenue"
+    r"|(?:must|shall) (?:continue to identify|prominently display)"
     r")\b"
 )
 #: Words of the licence files of libraries that many packages bundle, which restrict

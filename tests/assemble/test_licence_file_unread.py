@@ -341,7 +341,7 @@ def test_a_named_file_over_the_cap_shows_no_path_of_this_machine(
 def test_a_named_pointer_beside_a_file_of_the_same_name(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Of two names that differ in case one is read: the other has its line too,
+    """Of two names that differ in case each is read: the second has its line too,
     also where the current directory holds a ``LICENSE`` and ignores the case."""
     on_disk = Path("LICENSE")
     monkeypatch.setattr(_pyproject_license, "_on_disk", lambda *_args: on_disk)

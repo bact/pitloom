@@ -319,7 +319,7 @@ the model's own folder is another
 - a licence file, or a card, that is there and
   [was not read](licence-files.md#a-licence-file-that-is-not-read): what is stated is
   declared, and none is concluded; a licence file outside the folder has no effect;
-- a placeholder (`other`, `unknown`) gives way to the licence that the files
+- a placeholder (`other`, `TBD`, `see LICENSE`) gives way to the licence that the files
   declare, with one `INFO:`.
 
 A Hugging Face Hub model's card and the licence files at the top of its

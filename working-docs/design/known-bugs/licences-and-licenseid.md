@@ -239,15 +239,9 @@ ones in [licences-and-licenseid-fixed.md](licences-and-licenseid-fixed.md).
 - [ ] **The Commons Clause in the `license` text alone has no line (low).** With no file and
   no classifier the text is declared as a custom licence and none is concluded, on every
   route, unsaid; the same text in a `LICENSE` file has an `INFO:`. *Found 2027-01-01, review.*
-- [ ] **A listed `LICENSE.html` is read in a wheel only (low).** In a project, an sdist or a
-  model folder `.html` is no suffix of a licence file, and no line says that the file
-  that `license-files` names was passed over. *Found 2027-01-01, review.*
 - [ ] **A listed `COMMONS-CLAUSE.txt` beside an MIT `LICENSE` is not read in a project or
   an sdist (low).** `license-files` names it; only a wheel leaves the licence open, by its
   `License-File`. The name is not a licence file's. *Found 2027-01-01, review.*
-- [ ] **Of two licence files whose names differ only in case only the first is read,
-  and nothing says so (low).** `LICENSE` and `license` in an archive or on a
-  case-sensitive file system. *Found 2026-12-31, review.*
 - [ ] **A limit in another language than English is not seen in Latin letters (low).**
   `Licence MIT, usage commercial interdit.` as the `LICENSE` beside a stated `MIT` keeps
   the conclusion; one in Chinese does not. And `free for personal use and commercial

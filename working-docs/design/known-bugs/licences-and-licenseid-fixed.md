@@ -44,3 +44,15 @@ in [roadmap-completed-bugs.md](../../implementation/roadmap-completed-bugs.md).
   Hub: both are declared and none concluded, now with one `WARNING:` and the
   `conflict/1` record, as a merge of the two writes.
   *Found 2027-01-02, with the merge's record; fixed by #000.*
+- [x] **Small licence points of 0.26.2 (S).** Fixed by #000: `TBD`, `-`, `?`,
+  `undefined`, `Unspecified`, `see LICENSE` and `license` in a model card give way to the
+  text of the licence file, as `other` does; a `LICENSE.html` is read in a project, an
+  sdist and a model folder too; of two licence files whose names differ only in case
+  each is read. *Found 2026-12-31 and 2027-01-01, review.*
+- [x] **Two restrictions after a listed text were passed over (S).** The duty of Kimi
+  K2's `Modified MIT License` above 100 million users and the additional term of
+  Superwhisper's S1-mini, after the whole MIT and Apache 2.0 texts, which were concluded.
+  Of 316 distinct licence files of 3,000 models on the Hub no other was. And a value of
+  over 100 characters with an address was matched as a text:
+  `apache-2.0-and-cc-by-nc-4.0 (https://...)` was taken for Apache-2.0.
+  *Found and fixed 2027-01-02, by reading model cards on the Hub (#000).*

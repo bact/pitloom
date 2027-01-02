@@ -39,7 +39,7 @@ _LICENCE_NAME: Final = re.compile(
 )
 _WORDS: Final = re.compile(r"licen[sc]es?|copying|copyright", re.IGNORECASE)
 #: The suffixes of a text, which a licence file's name may end with.
-_TEXT_SUFFIXES: Final = tuple(filter(None, _LICENSE_SUFFIXES))
+_TEXT_SUFFIXES: Final = (*filter(None, _LICENSE_SUFFIXES), ".htm", ".html")
 #: What else may stand after the last ``.`` of a licence file's name: a
 #: licence (``LICENSE.MIT``, ``LICENSE.APACHE2``, ``LICENSE.BSD-3-Clause``),
 #: the GNU name of one (``COPYING.LESSER``), or a version (``LICENSE-2.0``).
@@ -108,8 +108,8 @@ def is_licence_file_name(path: str) -> bool:
     """Whether the last part of *path* is a licence file's name:
     ``LICENSE``, ``LICENCE``, ``COPYING`` or ``COPYRIGHT``, any case, alone
     or set off by ``-``, ``_`` or ``.`` (``LICENSE-MIT``, ``COPYING.txt``),
-    with no suffix but ``.txt``, ``.rst``, ``.md``, or a licence or version
-    (``LICENSE.MIT``, ``COPYING.LESSER``). So none of code, data, a signature
+    with no suffix but ``.txt``, ``.rst``, ``.md``, ``.html``, or a licence or
+    version (``LICENSE.MIT``, ``COPYING.LESSER``). So none of code, data, a signature
     or a copy an editor leaves (``LICENSE.old``) is one, nor a hidden file, nor
     the file that states the licence of one other file (``logo.png.license``),
     nor one about licences (``LICENSE-HEADER``, ``license_report.md``).
@@ -150,29 +150,25 @@ def _by_spelling(names: Iterable[str]) -> dict[str, list[str]]:
 
 
 def pick_license_names(names: Iterable[str], listed: Collection[str] = ()) -> list[str]:
-    """The licence-file names among the root-level *names*, one per name
-    whatever its case: ``LICENSE``, ``LICENSE.txt`` and their like in
-    priority order, then the other licence files' names
+    """The licence-file names among the root-level *names*: ``LICENSE``,
+    ``LICENSE.txt`` and their like in priority order, then those of the others
     (:func:`is_licence_file_name`: ``LICENSE-APACHE``, ``LICENSE-MIT``,
     ``COPYING.LESSER``), sorted, but for one that is not the package's own
     (:func:`is_of_the_package`). A nested name is none. One of *listed*, the
     names the metadata lists as its licence files, needs no licence file's name
     (``legal.txt``).
 
-    When several names differ only in case (a case-sensitive file system or
-    an archive), one *listed* wins, else the candidate's own spelling, else the
-    first in plain ``str`` order -- never the listing order."""
+    Of several names that differ only in case (a case-sensitive file system or
+    an archive), each is picked: one *listed* first, then the candidate's own
+    spelling, then in plain ``str`` order -- never the listing order."""
     by_key = _by_spelling(names)
     picked: list[str] = []
     for candidate in _PLAIN:
-        matches = by_key.pop(candidate.lower(), None)
-        if matches:
-            ours = [name for name in matches if name in listed] or matches
-            picked.append(candidate if candidate in ours else min(ours))
+        alike = by_key.pop(candidate.lower(), ())
+        picked += sorted(alike, key=lambda n: (n not in listed, n != candidate, n))
     for key in sorted(by_key):
         ours = [name for name in by_key[key] if _is_picked(name, listed)]
-        if ours:
-            picked.append(min(ours, key=lambda name: (name not in listed, name)))
+        picked += sorted(ours, key=lambda name: (name not in listed, name))
     return picked
 
 
