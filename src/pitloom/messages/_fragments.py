@@ -78,13 +78,15 @@ FRAGMENT_UNREADABLE: Final = Message(
     "[tool.pitloom.fragment], or a *.json file of the directory 'loom merge' "
     "reads) is there but could not be read: the operating system refused "
     "it (no read permission, a directory where a file was expected, an I/O "
-    "error). 'loom fragment list' says the same of a configured fragment.",
+    "error), or it is larger than the cap on a JSON document. "
+    "'loom fragment list' says the same of a configured fragment.",
     did=_LEFT_OUT,
     effect="thinner",
     actor="user",
     advice="Tell the user which fragment could not be read and why, as the "
-    "line says. They fix its permissions or its path and run again. Do not "
-    f"change permissions or the configuration for them; {ASK_FIRST}",
+    "line says. They fix its permissions or its path, or split one over the "
+    "cap, and run again. Do not change permissions or the configuration for "
+    f"them; {ASK_FIRST}",
     subject_key="FILE",
     since=_SINCE,
 )

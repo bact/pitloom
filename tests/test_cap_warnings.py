@@ -167,7 +167,6 @@ _ALLOWED = {
         "over it: the parser gives a problem"
     ),
     "core/rfc8785_text.py:MAX_SAFE_INTEGER": _NOT_INPUT,
-    "core/given_file.py:FETCH_MAX_BYTES": "over it: the reader's own warning",
     "extract/ai_model/coreml_package.py:_MAX_PARTS": (
         "over it: the path is refused, said by model-unreadable"
     ),
