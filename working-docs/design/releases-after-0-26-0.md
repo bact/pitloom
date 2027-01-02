@@ -230,3 +230,8 @@ Ruled by the owner on 2027-01-02: these four come together.
 - [ ] Core ML and OpenVINO, the next formats to support (owner, 2026-12-30):
   [next-formats-coreml-openvino.md](next-formats-coreml-openvino.md), with
   slices 2 to 4 of [coreml-mlpackage-reader.md](coreml-mlpackage-reader.md).
+
+For 0.27.0 or after (owner, 2027-01-02):
+
+- [ ] The network treated as a resource that cannot always be relied on: one place
+  that decides what is asked, and a cache: [network-access.md](network-access.md).
