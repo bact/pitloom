@@ -185,6 +185,11 @@ the one list.
   Exceeds the limit (4300 digits)` traceback before the hook runs. Not
   Pitloom's to catch; noted so the difference between the surfaces is known.
   *Found 2026-10-27, combined review of #352 to #357.*
+- [ ] **Many ranges and many pins of one package are compared pair by pair
+  (low).** `_pin_met` (`_dep_installed_version.py`) tries each pin for each range
+  that the installed version is outside of: 1,000 of each take 2 s, 2,000 take 7 s.
+  No real list has so many strings of one package. *Found 2027-01-02, measuring
+  `group_dependencies`.*
 - [ ] **Usage scan: a long template used many times is slow (S).** A script of
   14 KB that formats one template of 4,000 characters 2,500 times (`A % 1`)
   takes about 2.5 s: linear, about 4 minutes for a 1 MiB script (extrapolated).
