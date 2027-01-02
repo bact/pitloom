@@ -20,8 +20,10 @@ from pitloom.extract._license_commons_clause import names_commons_clause
 from pitloom.extract._license_creative_commons import with_creative_commons_ids
 from pitloom.extract._license_file_name import pick_license_names
 from pitloom.extract._license_notice import is_plain_notice
+from pitloom.extract._license_text_match import ask_detector
+from pitloom.extract._license_texts_held import beside_whole_texts
 from pitloom.extract._license_words_beside import tells_licence_beside
-from tests._root_licence import APACHE_TEXT, MIT_TEXT, ROUTES, Sources, said
+from tests._root_licence import APACHE_TEXT, LGPL3_TEXT, MIT_TEXT, ROUTES, Sources, said
 
 pytestmark = pytest.mark.platform
 
@@ -80,6 +82,16 @@ def test_words_beside_the_licence_in_its_file(
     assert licence in found.declared
 
 
+@pytest.mark.parametrize("licence", ["LGPL-3.0-only", "LGPL-3.0-or-later"])
+def test_the_text_of_either_variant_is_left_out(licence: str) -> None:
+    text = LGPL3_TEXT.decode("utf-8")
+    rest = ask_detector(
+        lambda d: beside_whole_texts(d, f"Ask.\n\n{text}", [licence]), declared=True
+    )
+    assert rest is not None
+    assert rest.startswith("Ask.") and len(rest) < len(text) / 2
+
+
 @pytest.mark.parametrize("route", ROUTES)
 def test_a_file_that_only_names_a_licence_and_restricts(
     tmp_path: Path, route: str
@@ -132,8 +144,16 @@ def test_a_pointer_in_a_sentence_that_denies(text: str, expected: bool) -> None:
             True,
         ),
         ("MIT", "MIT License. It may not be altered.", False),
+        (
+            "Apache-2.0",
+            "Apache-2.0. You may not use this file except in compliance with the"
+            " Apache license.",
+            True,
+        ),
     ],
-    ids="epl-10 epl-20 one-of-two llvm gpl-end proprietary origin altered".split(),
+    ids=(
+        "epl-10 epl-20 one-of-two llvm gpl-end proprietary origin altered apache"
+    ).split(),
 )
 def test_words_of_the_licence_itself(licence: str, text: str, expected: bool) -> None:
     assert tells_licence_beside(text, [licence], []) is expected

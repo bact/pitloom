@@ -41,12 +41,12 @@ and this project adheres to
   read, and no such SBOM is embedded (`[over-cap]`) ([#1096])
 - A licence file of unknown words, or one word, that may be further terms leaves a
   project, wheel or dependency none concluded ([#000])
-- A licence file with the Commons Clause, the whole text of a licence beside it or not,
-  is read as no listed licence; none is concluded beside one stated ([#000])
+- A licence file with the Commons Clause, beside the whole text of a licence or not, is
+  read as no listed licence, and none is concluded ([#000])
 - An AI model beside a file that names its licence or points to its text, and restricts
   nothing, keeps its conclusion ([#000])
-- A value with more than the licence's name (`MIT non-commercial`), or of several lines
-  that may be further terms, is a licence of its own, and none is concluded ([#000])
+- A value with more than a licence's name (`MIT non-commercial`), or several lines that
+  may be further terms, is its own licence, and none is concluded ([#000])
 - The values `PSFL` and `GPL, v. 3 or later` are read ([#000])
 
 ### Fixed

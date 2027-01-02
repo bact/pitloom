@@ -162,3 +162,11 @@ def test_two_other_statements_beside_the_text_of_the_file(tmp_path: Path) -> Non
     found = said(ROUTES["sdist"](tmp_path, sources))
     assert (found.declared, found.concluded) == (["MIT"], [])
     assert found.conflicts == [["Apache Software License", text, "MIT"]]
+
+
+def test_a_value_that_both_files_of_an_sdist_have_is_no_conflict(
+    tmp_path: Path,
+) -> None:
+    sources = _sources("MIT / Apache 2.0", [_MIT, _APACHE], {})
+    found = said(ROUTES["sdist"](tmp_path, sources))
+    assert found == Said(["MIT / Apache 2.0"], [], None, [])

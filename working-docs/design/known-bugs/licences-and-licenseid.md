@@ -323,6 +323,17 @@ entries are in
   with MIT License`, `Creative Commons License` alone beside `CC-BY-4.0`. `Free for
   non-commercial use` as a value beside an MIT file is passed over in a project, and
   differs for a model. *Found 2027-01-01, review.*
+- [ ] **Harmless words beside the licence stated that leave none concluded (low).** An
+  Apache notice for `these files` or `any part of this project`, or `in compliance with
+  the terms of the License`, `the Apache License, Version 2.0`; `the OSI-approved BSD 3-Clause License`; `No additional
+  restrictions.`; a `COPYING` that names the licence of test files (testresources). In
+  conflict: the values `MIT License (c) Ann Example`, `3-clause (aka 'new') BSD license`,
+  `MIT Public License`, `AWS Apache 2.0`, `BSD-derived (http://...)` (colander),
+  `OpenSource, BSD-style` (opentype-sanitizer). Three of 8,989 wheels.
+  *Found 2027-01-02, review.*
+- [ ] **A listed `LICENSE.docs` leaves the licence open in a wheel only (low).** It names
+  CC-BY-4.0 beside an MIT `LICENSE`; a project or an sdist does not read it, for its
+  suffix. *Found 2027-01-02, review.*
 - [ ] **Limits in other words than those of the list are not seen (low).** Beside `MIT`:
   `Commercial customers need a paid license`, `For commercial use, contact ...`, `trial
   version, 30 days`, `The weights are for research`. An `SPDX-License-Identifier: MIT` tag

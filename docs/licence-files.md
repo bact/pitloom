@@ -150,9 +150,9 @@ A file with the Commons Clause, or its name, is in words of its own even where i
 the whole text of a licence: the clause takes the right to sell away. An
 `SPDX-License-Identifier` tag that names the clause (`MIT AND
 LicenseRef-Commons-Clause`) is read; one that names `MIT` alone does not undo the clause.
-Any other file with the whole text of the licence stated is not: a bundled part's notice
-beside it changes nothing, a phrase that restricts leaves none concluded, as it does in a
-file that LicenseID reads by a licence's name or notice alone.
+So is a file read by a licence's name or notice alone, where a phrase restricts.
+One with the whole text of the licence stated is not, with a bundled part's notice or
+not; a phrase before or after the text is [often not found](#a-changed-licence-text).
 
 A file that is the name of another licence and no more (`GPL`, `Apache`, `Mozilla Public
 License`), with no version, is that licence, as `GPLv3` is: it is declared beside the one
