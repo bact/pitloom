@@ -231,11 +231,9 @@ ones in [licences-and-licenseid-fixed.md](licences-and-licenseid-fixed.md).
 - [ ] **`MIT License` and a copyright line, or `See the LICENSE file` over two lines, as the
   `license` text beside an MIT file differs in an sdist or a wheel (low).** None concluded there; a project directory
   concludes `MIT`. *Found 2027-01-01, review.*
-- [ ] **A file of just the texts that the metadata states can be a near miss (S).**
-  cchardet 2.5.0 (MPL-1.1, GPL, LGPL): a row of list numbers that the MPL text lacks
-  (`3 2 3 3 3 4 and`) counts as words. None concluded, in a wheel or as a dependency.
-  simplejson 4.3.0 (`MIT OR AFL-2.1`) was another until LicenseID 0.11.4. `0.26.2`
-  *Found 2027-01-01.*
+- [ ] **A term added after a whole licence text is found by phrases only (S).** The duties
+  that Kimi K2 and Superwhisper's S1-mini add to MIT and Apache 2.0 were passed over until
+  #000; such a term in words that no phrase has still is. *Found 2027-01-02, review.*
 - [ ] **The Commons Clause in the `license` text alone has no line (low).** With no file and
   no classifier the text is declared as a custom licence and none is concluded, on every
   route, unsaid; the same text in a `LICENSE` file has an `INFO:`. *Found 2027-01-01, review.*

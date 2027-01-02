@@ -144,6 +144,7 @@ and this project adheres to
   of the licence file ([#000])
 - A model card's `license: other` is declared by its `license_name`; a licence file of
   another licence then leaves none concluded ([#000])
+- Mozilla's own text of MPL 1.1 (`Section 3.1-3.5`) is read as MPL-1.1 ([#000])
 - `LICENSE.html` is read on every route, and each of two licence files whose names differ
   only in case ([#000])
 - The address after a licence's name is not read as its text: `apache-2.0-and-acme

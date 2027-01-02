@@ -124,6 +124,8 @@ _LINK: Final = re.compile(r"(?:https?://|www\.|[\w-]+(?:\.[\w-]+)+/)\S+", re.IGN
 _LINK_WORDS: Final = re.compile(
     r"https? (?:www )?(?:[\w-]+ ){1,2}(?:org|com|net)(?: [\w-]+)*"
 )
+#: The rest of a range of numbers after its first (``3.1`` in ``3.1-3.5``).
+_RANGE: Final = re.compile(r"(?<=[0-9])[ \t]?[-\u2013][ \t]?[0-9]")
 _LINK_MARKS: Final = "<>()[].,"
 _LAYOUT: Final = re.compile(r"\s{2,}")
 #: How many characters are shown on each side of a word of limit.
@@ -184,12 +186,15 @@ def _is_same_word(one: str, other: str) -> bool:
 
 def _is_harmless(licence: list[str], file: list[str]) -> bool:
     """Whether the words *file* for *licence* change no term: the same letters
-    parted otherwise, a phrase often added, an article or a plural; numbers
-    alone missing, for LicenseID takes one that starts a line for the mark of a
-    list (``section`` / ``2.``)."""
+    parted otherwise, a phrase often added, an article or a plural; ``NPL`` for
+    ``MPL``, which Mozilla's own MPL 1.1 has in one place; numbers alone missing, for
+    LicenseID takes one that starts a line for the mark of a list (``section`` /
+    ``2.``)."""
     if "".join(file) == "".join(licence):
         return True
     if not licence and " ".join(file) in _HARMLESS_ADDED:
+        return True
+    if (licence, file) == (["mpl"], ["npl"]):
         return True
     if not file and all(map(str.isdigit, licence)):
         return True
@@ -349,8 +354,20 @@ def _uncompared(problem: str, licence: str) -> WordCheck:
     return WordCheck(problem=problem)
 
 
+def _is_in_range(run: TextRun, text: str) -> bool:
+    """Whether what *text* lacks in *run* is the numbers between the two ends of a
+    range that it has there: ``3.1-3.5`` for ``3.1, 3.2, 3.3, 3.4 and 3.5``."""
+    return (
+        run["kind"] == "missing"
+        and run["start"] is not None
+        and all(word.isdigit() or word == "and" for word in _words(run["license_text"]))
+        and _RANGE.match(text, run["start"]) is not None
+    )
+
+
 def _counted(runs: list[TextRun], text: str) -> list[TextRun]:
     """Those of *runs*, the differences of *text*, that count."""
+    runs = [run for run in runs if not _is_in_range(run, text)]
     counted = list(filter(is_changed_run, runs))
     if any(run["place"] == "optional" for run in counted):
         counted = list(filter(is_changed_run, without_harmless(runs, text)))

@@ -18,6 +18,10 @@ Edit = tuple[str, str, str]
 
 #: A term is changed.
 CHANGED: Final[tuple[Edit, ...]] = (
+    # no range of numbers
+    ("MPL-1.1", "sections 3 1 3 2 3 3 3 4 and 3 5", "section 3.1, 3.5"),
+    ("MPL-1.1", "sections 3 1 3 2 3 3 3 4 and 3 5", "section 3.5"),
+    ("MPL-1.1", "choice of the mpl or", "choice of the gpl or"),
     ("MIT", "without restriction", "with restriction"),
     ("MIT", "sublicense and or sell", "sublicense"),
     ("MIT", "to any person obtaining", "to any natural person obtaining"),
@@ -241,6 +245,9 @@ CHANGED_UNSEEN: Final[tuple[Edit, ...]] = (
 
 #: No term is changed.
 SAME: Final[tuple[Edit, ...]] = (
+    ("MPL-1.1", "sections 3 1 3 2 3 3 3 4 and 3 5", "section 3.1-3.5"),
+    ("MPL-1.1", "sections 3 1 3 2 3 3 3 4 and 3 5", "sections 3.1 \u2013 3.5"),
+    ("MPL-1.1", "choice of the mpl or", "choice of the npl or"),
     (
         "MIT",
         "the authors or copyright holders",

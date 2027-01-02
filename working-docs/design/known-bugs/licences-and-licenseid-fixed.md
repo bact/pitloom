@@ -61,3 +61,7 @@ in [roadmap-completed-bugs.md](../../implementation/roadmap-completed-bugs.md).
   (`modified-mit`). Fixed by #000: the name is declared with its link, and a file of
   another licence differs from it. A text in words of its own is declared instead of the
   name. *Found 2026-12-31, review.*
+- [x] **A file of just the texts that the metadata states was a near miss (S).** cchardet
+  2.5.0 (MPL-1.1, GPL, LGPL): Mozilla's own text has `Section 3.1-3.5` for the five numbers
+  and one `NPL` for `MPL`. Fixed by #000. simplejson 4.3.0 (`MIT OR AFL-2.1`) was another
+  until LicenseID 0.11.4. *Found 2027-01-01.*
