@@ -22,6 +22,7 @@ from typing import Any
 import pytest
 import rdflib
 import spdx3_validate
+from pyshacl.rdfutil.stringify import stringify_blank_node
 
 from pitloom import __main__
 from pitloom.cli.commands import _spdx3_validation as checking
@@ -48,6 +49,13 @@ def _graphs(monkeypatch: pytest.MonkeyPatch) -> list[tuple[rdflib.Graph, bool]]:
     document's."""
     use_offline_model(monkeypatch)
     return []
+
+
+def _restart_runs(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Number the runs from 1, with none of the texts that pyshacl keeps by
+    ``(id(graph), label)``: a new graph at a freed id would be shown another's."""
+    monkeypatch.setattr(checking, "_RUNS", itertools.count(1))
+    monkeypatch.setattr(stringify_blank_node, "dict_cache", {}, raising=False)
 
 
 def _validate(
@@ -120,7 +128,7 @@ def test_a_label_with_such_an_ending_is_shown_as_stated(
 ) -> None:
     """The other document has the plain label, which the ending could make the
     same."""
-    monkeypatch.setattr(checking, "_RUNS", itertools.count(1))
+    _restart_runs(monkeypatch)
     paths = [_sbom(tmp_path, 0), _sbom(tmp_path, 1, label)]
     found = _validate(graphs, paths, _SHAPES)
     shown = [re.findall(r"Focus Node: (.*)", text) for _, _, text in found]
@@ -143,7 +151,7 @@ def test_a_text_with_such_an_ending_is_shown_as_stated(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, comment: str | dict[str, str]
 ) -> None:
     """A finding quotes a comment that is in no label."""
-    monkeypatch.setattr(checking, "_RUNS", itertools.count(1))
+    _restart_runs(monkeypatch)
     path = Path(_sbom(tmp_path, 0))
     sbom = json.loads(path.read_bytes())
     info = next(e for e in sbom["@graph"] if e["type"] == "CreationInfo")

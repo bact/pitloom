@@ -1,6 +1,6 @@
 ---
 Created: 2026-12-09
-Last-Modified: 2026-12-30
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -97,15 +97,19 @@ unpacked sdist's `PKG-INFO` beside a `[project]` table, still give the version
 
 ### A Hatchling version file
 
-`[tool.hatch.version]` `path` is read as Hatchling reads it: the first line
-that Hatchling's own pattern matches (`__version__ = "1.2"` or `VERSION =
-"1.2"`, at the start of the line). With `source = "code"`, Hatchling runs the
+`[tool.hatch.version]`, or the `[version]` table of a `hatch.toml`, which Hatchling
+takes whole in its place, says where the version is. Its `path` is read as
+Hatchling reads it: the first line that Hatchling's own pattern matches
+(`__version__ = "1.2"` or `VERSION = "1.2"`, at the start of the line). With `source = "code"`, Hatchling runs the
 file; Pitloom takes the name in `expression` (`__version__` with none) only
 where the file binds it once, outside any block, to a string that is a PEP 440
 version, with no `import *` after it: else there is no version. A
 `pattern` of the project's own is applied, as Hatchling applies it, only with
 [`--allow-build`](allow-build.md): without it the SBOM states no version, and
-the `WARNING:` names the flag. No version is guessed from another file.
+the `WARNING:` names the flag; one that is not a string gives none, as Hatchling
+refuses it. Nor is there a version, and a `WARNING:` says so, with no `path`, or
+with another `source`: an environment variable (`env`) or a plugin (`vcs`) gives
+it only to the build. No version is guessed from another file.
 
 ### Setup files
 
@@ -148,9 +152,10 @@ keywords and URLs. A `setup.cfg` value with a `%` is not read for them, with a
 A wheel or an sdist is named, as the `Container` of its claims and of its
 licence entries, by the file name its own metadata gives: PEP 427 for a
 wheel (`METADATA` and `WHEEL`), PEP 625 for an sdist
-(`{name}-{version}.tar.gz`, from `PKG-INFO`, else its `pyproject.toml`),
-never by the file name it was given, so a renamed archive gives the same
-SBOM; one `INFO:` line (`wheel-name-conflict`,
+(`{name}-{version}.tar.gz`, or with the suffix the file has, such as `.zip`; from
+`PKG-INFO`, else its `pyproject.toml`), never by the rest of the file name it was
+given, so an archive renamed before its suffix gives the same SBOM; one
+`INFO:` line (`wheel-name-conflict`,
 `wheel-name-conflict/sdist`) says so when the two differ. Where a wheel's
 file name names no `.dist-info` directory of the wheel, one `WARNING:` line
 (`dist-info-conflict`) says so instead. Metadata that

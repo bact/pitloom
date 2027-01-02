@@ -33,7 +33,6 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final, NamedTuple
 
-from pitloom._toml_io import load_toml_bytes
 from pitloom.core._models_wheel_guard import import_path_without
 from pitloom.core._project_code import ProjectCode, project_code
 from pitloom.core.clone_mark import in_remote_clone
@@ -44,7 +43,6 @@ from pitloom.core.discovery_limit import (
     say_over_limit,
     spending,
 )
-from pitloom.core.internal_error import reraise_internal
 from pitloom.core.own_process import (
     NotStartedError,
     ProcessEndedError,
@@ -53,6 +51,7 @@ from pitloom.core.own_process import (
 )
 from pitloom.core.pep440 import parse_version
 from pitloom.core.warning_capture import WARNINGS_LOCK
+from pitloom.extract.project._hatch_toml import HatchVersionPlace
 from pitloom.extract.project._setup_cfg_directives import (
     directive_source,
     read_listed_file,
@@ -84,7 +83,6 @@ __all__ = [
 
 log = logging.getLogger(__name__)
 
-_WHAT = "tool.hatch.version.path"
 #: What the line calls the source that is left to a build.
 _PATTERNED = "regex with a pattern of the project's own"
 _DEFAULT: Final = re.compile(HATCH_DEFAULT_PATTERN, re.MULTILINE)
@@ -105,26 +103,25 @@ def states_hatch_path(data: dict[str, Any]) -> bool:
 
 
 def hatch_version(
-    project_dir: Path, data: dict[str, Any]
+    project_dir: Path, data: dict[str, Any], place: HatchVersionPlace
 ) -> tuple[str | None, str | None]:
     """``(version, provenance)`` of the file that *data* names
-    (:func:`states_hatch_path`), read inside *project_dir* only
+    (:func:`states_hatch_path`) at *place*, read inside *project_dir* only
     (:func:`~pitloom.extract.project._setup_cfg_directives.read_listed_file`);
     ``(None, None)`` where a build would not find a version there, or this
     module cannot tell it."""
     if not states_hatch_path(data):
         return None, None
     table = table_at(data, "tool", "hatch", "version")
+    what = f"{place.setting}.path"
     if table.get("source") == "code":
         name = table.get("expression") or "__version__"
         if not isinstance(name, str) or not name.isidentifier():
             return None, None
-        return read_static_version(
-            project_dir, table["path"], name, _WHAT, sole_version
-        )
+        return read_static_version(project_dir, table["path"], name, what, sole_version)
     if hatch_own_pattern(data):  # :func:`own_pattern_version`
         return None, None
-    _, text = read_listed_file(project_dir, table["path"], _WHAT)
+    _, text = read_listed_file(project_dir, table["path"], what)
     found = _DEFAULT.search(text or "")
     if found is None or parse_version(found["version"]) is None:
         return None, None
@@ -132,17 +129,6 @@ def hatch_version(
         table["path"], "dynamic_extraction", found[1], project_dir
     )
     return found["version"], source
-
-
-def _set_elsewhere(project_dir: Path) -> bool:
-    """Whether ``hatch.toml``, whose tables Hatchling takes in place of those
-    of ``pyproject.toml``, states a ``version`` table, or cannot be read."""
-    found, text = read_listed_file(project_dir, "hatch.toml", "hatch.toml")
-    try:
-        return found and (text is None or "version" in load_toml_bytes(text.encode()))
-    except (ValueError, RecursionError) as exc:
-        reraise_internal(exc)
-        return True
 
 
 def _search(pattern: str, text: str, name: str) -> str | Exception:
@@ -239,6 +225,7 @@ def _searched(project_dir: Path, pattern: str, text: str, name: str) -> _Searche
 def own_pattern_version(
     project_dir: Path,
     data: dict[str, Any],
+    place: HatchVersionPlace,
     *,
     allow_build: bool | None = None,
     version_used: bool = True,
@@ -247,11 +234,10 @@ def own_pattern_version(
     later: UnreadVersions | None = None,
 ) -> tuple[str | None, str | None]:
     """``(version, provenance)`` of the file that *data* names
-    (:func:`states_hatch_path`), found with the ``pattern`` it states
+    (:func:`states_hatch_path`) at *place*, found with the ``pattern`` it states
     (:func:`hatch_own_pattern`), as Hatchling applies it, where *allow_build*
     lets the project's code run; ``(None, None)`` else, and where a build would
-    find none, ``hatch.toml`` states the version's table, or the search passed
-    the time limit.
+    find none or the search passed the time limit.
 
     Nothing is read or said where the version is not used (*version_used*).
     *later* gets the line for a caller that has an option to allow it. *said*
@@ -259,17 +245,18 @@ def own_pattern_version(
     *quiet*, which leaves the line out."""
     code = project_code(allowed=allow_build)
     offered = code is ProjectCode.LEFT_OUT and not in_remote_clone()
-    if not (version_used and (code.runs or offered)) or _set_elsewhere(project_dir):
+    table = table_at(data, "tool", "hatch", "version")
+    no_text = not isinstance(table["pattern"], str)  # refused with no code run
+    if not (version_used and (code.runs or offered or no_text)):
         return None, None
-    if not code.runs:
+    if not (code.runs or no_text):
         if later is not None:
             later.append((_PATTERNED, HATCH_PATTERN_BUILD_LINES))
         return None, None
-    table = table_at(data, "tool", "hatch", "version")
     if said is not None:
         said.add("version")
     path = posixpath.normpath(table["path"])  # as Hatchling does
-    found, text = read_listed_file(project_dir, path, _WHAT)
+    found, text = read_listed_file(project_dir, path, f"{place.setting}.path")
     if found and text is None:  # warned of
         return None, None
     version = _found_by(project_dir, table["pattern"], text, table["path"], quiet=quiet)
@@ -282,7 +269,7 @@ def own_pattern_version(
                 DYNAMIC_FIELD_UNUSABLE,
                 logging.WARNING,
                 line=HATCH_FAILED_LINE,
-                file=project_dir / "pyproject.toml",
+                file=place.file,
                 failure=version,
             )
         return None, None

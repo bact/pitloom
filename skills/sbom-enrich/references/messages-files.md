@@ -60,21 +60,21 @@ values pages.
   file-unreadable); a licence file of the project, sdist or wheel leaves no
   licence concluded, as the line then ends, for it may state another; a project
   setting's field is not set from the file; the usage scan records no model
-  reference from it; ID registry indexing leaves it out of the index; an ID
-  registry file read again to save the ids a run added is not saved; no
-  dependency pins are read from a lock file; a model whose header could not be
-  read is not listed as an AI model; a model or dataset card (the DIR= line too)
-  or a config or tokenizer file beside a model sets none of the fields it
-  states; installed project metadata is ignored, and a setup.cfg or setup.py
-  read beside a source that names the project leaves it read without it. As an
-  ERROR, the command writes nothing and exits 1, and the library raises the
-  error with its code: a Croissant document (the dataset declaration fails), an
-  SBOM to import or embed, an ID registry file, a 'loom id generate' PATH, a
-  configuration or project metadata file, a wheel, an sdist or a model file
-  named for its SBOM, the only possible model file, or model directory's marker,
-  of a directory named for a model SBOM, the input check, the current directory.
-  A wheel of verify-wheel, validate-wheel or embed-wheel fails alone; the others
-  go on.
+  reference from it, and says so in a source outcome of each model; ID registry
+  indexing leaves it out of the index; an ID registry file read again to save
+  the ids a run added is not saved; no dependency pins are read from a lock
+  file; a model whose header could not be read is not listed as an AI model; a
+  model or dataset card (the DIR= line too) or a config or tokenizer file beside
+  a model sets none of the fields it states; installed project metadata is
+  ignored, and a setup.cfg or setup.py read beside a source that names the
+  project leaves it read without it. As an ERROR, the command writes nothing and
+  exits 1, and the library raises the error with its code: a Croissant document
+  (the dataset declaration fails), an SBOM to import or embed, an ID registry
+  file, a 'loom id generate' PATH, a configuration or project metadata file, a
+  wheel, an sdist or a model file named for its SBOM, the only possible model
+  file, or model directory's marker, of a directory named for a model SBOM, the
+  input check, the current directory. A wheel of verify-wheel, validate-wheel or
+  embed-wheel fails alone; the others go on.
 - **Tell the user**: which file could not be read and what the system reported,
   as the line says. They give the account Pitloom runs as read access to it (or
   close the program that holds it), or restore a damaged copy, and generate

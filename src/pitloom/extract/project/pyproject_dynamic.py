@@ -32,6 +32,7 @@ from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from pitloom.extract.project._hatch_toml import HatchVersionPlace, with_hatch_toml
 from pitloom.extract.project._hatch_version import (
     hatch_version,
     own_pattern_version,
@@ -127,7 +128,8 @@ def prepare_dynamic_version(
         return data, dynamic_fields, version_source, description_source
 
     backend = detect_build_backend(pyproject_path.parent, pyproject_data=data)
-    data, dropped = drop_wrong_tables(data, backend, pyproject_path, quiet=quiet)
+    data, place = with_hatch_toml(pyproject_path, data, backend)
+    data, dropped = drop_wrong_tables(data, backend, place, quiet=quiet)
     if dropped and said is not None:
         said.add("version")
 
@@ -174,6 +176,7 @@ def prepare_dynamic_version(
             pyproject_path.parent,
             data,
             backend,
+            place,
             guess=backend != "pdm"
             or (
                 version_used
@@ -184,6 +187,7 @@ def prepare_dynamic_version(
                 own_pattern_version,
                 pyproject_path.parent,
                 data,
+                place,
                 allow_build=allow_build,
                 version_used=version_used,
                 quiet=quiet,
@@ -240,14 +244,16 @@ def _extract_setuptools_dynamic_version(
 def _extract_dynamic_version(
     project_dir: Path,
     pyproject_data: dict[str, Any],
-    backend: str | None = None,
+    backend: str | None,
+    place: HatchVersionPlace,
     *,
     guess: bool = True,
     own_pattern: Callable[[], tuple[str | None, str | None]] | None = None,
 ) -> tuple[str | None, str | None]:
     """Resolve a dynamic version from setuptools' own dynamic-version config,
     a file beside ``pyproject.toml`` that states it to *backend*, Hatchling's
-    config, or common file-path conventions.
+    config (*place* says where that is), or common file-path conventions; of a
+    Hatchling project, whose build reads no other file, none is guessed.
 
     ``guess=False``: stop after the setuptools directive and the file beside,
     with neither ``tool.hatch.version.path`` nor a conventional file.
@@ -266,12 +272,13 @@ def _extract_dynamic_version(
     if beside.version or beside.directed or not guess:
         return beside.version, beside.entry
 
-    directed = backend == "hatchling" and states_hatch_path(pyproject_data)
-    if own_pattern and directed and hatch_own_pattern(pyproject_data):
-        return own_pattern()
+    hatchling = backend == "hatchling"
+    own = own_pattern if hatchling and states_hatch_path(pyproject_data) else None
+    if own and hatch_own_pattern(pyproject_data):
+        return own()
 
-    version, source = hatch_version(project_dir, pyproject_data)
-    if version or directed:
+    version, source = hatch_version(project_dir, pyproject_data, place)
+    if version or hatchling:
         return version, source
 
     package_name = pyproject_data.get("project", {}).get("name", "").replace("-", "_")

@@ -221,6 +221,10 @@ _ALLOWED = {
     "extract/_usage_match.py:MAX_TEMPLATE_CHARS": (
         "warned by _usage_attach.py, which knows the script, with its own Cap of it"
     ),
+    "extract/_usage_outcomes.py:MAX_SCRIPTS": (
+        "a listing bound: the last outcome says how many more, and each script "
+        "has its own warning"
+    ),
     "extract/_usage_paths.py:_MAX_DEPTH": "over it: the expression gives no edge",
     "extract/_usage_paths.py:_MAX_PATH_CHARS": "over it: the expression gives no edge",
     "extract/_license_each.py:_MAX_KEPT": (

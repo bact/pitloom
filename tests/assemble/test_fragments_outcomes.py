@@ -23,7 +23,8 @@ import pytest
 
 from pitloom.assemble import generate_merged_sbom, generate_wheel_sbom
 from pitloom.assemble.spdx3._fragments_comment import said_once
-from pitloom.assemble.spdx3._fragments_props import _comment_separator
+from pitloom.assemble.spdx3._fragments_props import _comment_separator, _joined
+from pitloom.assemble.spdx3._provenance_comment import SOURCE_OUTCOME_COMMENT_PREFIX
 from pitloom.assemble.spdx3._run_record_write_out import _with_comment_claim
 from pitloom.core.creation import CreationMetadata
 from pitloom.logging_config import CODE_ATTR
@@ -241,3 +242,17 @@ def test_a_merged_comment_keeps_one_of_each_outcome_line() -> None:
     assert _comment_separator("prose", "more prose") == "; "
     joined = f"{one}\nprose\n{one}\n{two}"
     assert said_once(joined) == f"{one}\nprose\n{two}"
+
+
+def test_an_outcome_line_is_merged_whole() -> None:
+    """A ``"; "`` in its note parts nothing: two lines that differ after it
+    are both kept as written, the same one once."""
+    one, two = (
+        f"{SOURCE_OUTCOME_COMMENT_PREFIX}{_GATED} | Note: scan; {count} more files"
+        for count in (2, 15)
+    )
+    both = f"{one}\n{two}"
+    assert one != two and "; " in one
+    assert _joined(one, two) == both
+    assert _joined(both, two) == both
+    assert _joined("a; b", f"b; c\n{one}") == f"a; b; c\n{one}"

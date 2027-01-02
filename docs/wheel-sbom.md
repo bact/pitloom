@@ -1,6 +1,6 @@
 ---
 Created: 2026-10-07
-Last-Modified: 2027-01-01
+Last-Modified: 2027-01-02
 SPDX-FileCopyrightText: 2026-present Arthit Suriyawongkul
 SPDX-FileType: DOCUMENTATION
 SPDX-License-Identifier: CC0-1.0
@@ -138,13 +138,13 @@ Other flags:
   [`option-invalid`](message-codes-options.md#option-invalid) `ERROR:`, raised
   before the SBOM is generated (exit 1, nothing written); an empty name is
   refused by the option itself (exit 2), not read as the default. The default is
-  `<name>-<version>.spdx3.json` from the wheel's own name (`My-Package` is `my_package`) and version, with a
-  control character, whitespace, `/`, `\`, `:` or `"<>|?*` becoming `_`; with
-  no name or version in `METADATA` (a `Name` of `UNKNOWN`, the placeholder legacy
-  setuptools writes, is no name; a `Version` of `UNKNOWN` is no version), or
-  a name over 255 characters, the wheel's `.dist-info` directory name
-  (escaped the same way) is used: `p-1.0.0.dist-info` whose `METADATA`
-  states `UNKNOWN` gives `p-1.0.0.spdx3.json`.
+  `<name>-<version>.spdx3.json` from the wheel's own name (`My-Package` is
+  `my_package`) and version (`1.0-RC1` is `1.0rc1`), as for `loom project`; a control
+  character, whitespace, `/`, `\`, `:` or `"<>|?*` becomes `_`. With no
+  name or version in `METADATA` (`UNKNOWN`, the placeholder legacy setuptools writes,
+  is none), or a name over 255 characters, it is the wheel's `.dist-info` directory
+  name, escaped the same way: `p-1.0.0.dist-info` whose `METADATA` states `UNKNOWN`
+  gives `p-1.0.0.spdx3.json`.
 - `-o`/`--output FILE` also writes a copy of the embedded SBOM to *FILE* and
   prints `PITLOOM_SBOM_OUTPUT_PATH=<FILE>`; it is an `ERROR:` with more than one
   wheel (ambiguous). Each wheel is always modified in place.

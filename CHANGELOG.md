@@ -55,6 +55,10 @@ and this project adheres to
 - An ONNX model of over 1,000,000 messages (nodes, tensors, metadata entries) or
   10,000,000 strings (or one for each 12 bytes of it, if more) is not read, with a
   `WARNING:` ([#1119])
+- A Python script the model-usage scan did not read, or not in full, is a source
+  outcome of the models it may use ([#1124])
+- PyPI is not asked about a dependency that the lock file and the installed copy
+  describe in full: 2 requests for 100 such packages, before 100 ([#1125])
 - A wheel or a `.zip` sdist whose ZIP index is over 64 MiB is refused ([#1133])
 - A wheel or an sdist is refused when reading it takes over 120 seconds of processor
   time ([#0000])
@@ -90,6 +94,17 @@ and this project adheres to
 - The metadata of an installed package, also in a ZIP archive, and that of a project's
   own `.egg-info` or `.dist-info` is read up to the end of its headers, not its
   description; headers over the cap are said ([#1112], [#1116])
+- A merge keeps the line of a source outcome whole when its note holds a semicolon
+  ([#1124])
+- Hatchling projects: the `[version]` table of `hatch.toml` counts. With no `path`, a
+  `source` such as `env` or `vcs`, or a `pattern` that is no string there is no version,
+  and a `WARNING:`: none is guessed from `__about__.py` ([#1130])
+- `loom embed-wheel` writes the version in the default name of an SBOM as `loom project`
+  and the build hook do: `1.0rc1` for `1.0-RC1` ([#1132])
+- A `.zip` or `.tgz` sdist is named with its own suffix in the SBOM, no longer
+  `.tar.gz` ([#1132])
+- Python 3.10: the `installed-files.txt` of an installed package is read, as later
+  versions do; the file list of such a package can change ([#1132])
 
 ## [0.26.1] - 2027-01-01
 
@@ -1296,6 +1311,10 @@ and this project adheres to
 [#1117]: https://github.com/bact/pitloom/pull/1117
 [#1118]: https://github.com/bact/pitloom/pull/1118
 [#1119]: https://github.com/bact/pitloom/pull/1119
+[#1124]: https://github.com/bact/pitloom/pull/1124
+[#1125]: https://github.com/bact/pitloom/pull/1125
+[#1130]: https://github.com/bact/pitloom/pull/1130
+[#1132]: https://github.com/bact/pitloom/pull/1132
 [#1133]: https://github.com/bact/pitloom/pull/1133
 [#0000]: https://github.com/bact/pitloom/pull/0000
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
