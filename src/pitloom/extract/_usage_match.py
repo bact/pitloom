@@ -18,23 +18,24 @@ See also: :mod:`pitloom.extract._usage_paths` (which joins the paths) and
 
 from __future__ import annotations
 
+import functools
+import itertools
 import re
 import string
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Final
+from typing import Final, NamedTuple, TypeAlias
 
 from pitloom.core.internal_error import reraise_internal
 
 __all__ = [
+    "Templates",
     "UsageModel",
     "after_first_separator",
-    "format_template",
     "join_path",
     "join_paths",
     "literal_text",
     "matches",
-    "percent_template",
 ]
 
 #: A path that starts at a root: ``/x``, ``C:/x`` (separators are read as
@@ -46,8 +47,11 @@ _ROOT_START: Final = re.compile(r"^(?:[A-Za-z]:)?[/\\]")
 _START: Final = re.compile(r"^(?:~|[A-Za-z]:)$")
 #: A component with a format placeholder: not known.
 _UNKNOWN: Final = re.compile(r"[%{]")
-#: A part of a template that is not known, until the template is cut after it.
-_HOLE: Final = "\x00"
+#: No path can hold it.
+_NUL: Final = "\x00"
+#: The templates of each kind kept read: as many of the longest kind
+#: (``_usage_paths._MAX_PATH_CHARS``) as a file under the scan's size cap holds.
+_KEPT_TEMPLATES: Final = 256
 _FORMATTER: Final = string.Formatter()
 #: The name of a ``str.format`` field ends where its attribute or index starts.
 _FIELD_HEAD: Final = re.compile(r"[.\[]")
@@ -74,12 +78,12 @@ class UsageModel:
 def literal_text(value: object) -> str | None:
     """The text of a string or bytes literal (a bytes path, decoded as a
     POSIX file system name is; Windows reads one as strict UTF-8); ``None``
-    for any other value, and for one holding :data:`_HOLE` (a NUL, which no
-    path can hold). Where a bytes literal is a path at all is for the caller
+    for any other value, and for one holding a NUL, which no path can
+    hold. Where a bytes literal is a path at all is for the caller
     (:class:`pitloom.extract._usage_paths.PathReader`) to say."""
     if isinstance(value, bytes):
         value = value.decode("utf-8", "surrogateescape")
-    if isinstance(value, str) and _HOLE not in value:
+    if isinstance(value, str) and _NUL not in value:
         return value
     return None
 
@@ -121,93 +125,155 @@ def join_paths(parts: Sequence[str | None]) -> str | None:
     return "".join(pieces) if known else None
 
 
-def _filled(rendered: str) -> str | None:
-    """A rendered template as a path: after the last unknown part
-    (:data:`_HOLE`) only what follows its first separator is known."""
-    if _HOLE in rendered:
-        return after_first_separator(rendered.rsplit(_HOLE, 1)[-1])
-    return rendered or None
+class _Field(NamedTuple):
+    """A placeholder of a template that one argument may fill: that at
+    *position*, or the one of the *name*."""
+
+    position: int | None = None
+    name: str | None = None
 
 
-def _named_arg(
-    head: str, args: Sequence[str | None], kwargs: Mapping[str, str | None]
+#: The end of a template, read once: its texts and its fields, after the last
+#: placeholder that no argument makes known, and whether there was one.
+_Tail: TypeAlias = "tuple[bool, tuple[str | _Field, ...]]"
+_NO_FIELD: Final = _Field()
+
+
+def _tail(parts: Sequence[str | _Field]) -> _Tail:
+    """What can be known of a template of *parts*, each run of texts as one.
+    :data:`_NO_FIELD` is a placeholder that is never known."""
+    cut = False
+    kept: list[str | _Field] = []
+    for is_text, run in itertools.groupby(parts, lambda part: isinstance(part, str)):
+        if is_text:
+            kept.append("".join(str(part) for part in run))
+            continue
+        for part in run:
+            if part == _NO_FIELD:
+                cut = True
+                kept.clear()
+            else:
+                kept.append(part)
+    return cut, tuple(kept)
+
+
+def _filled(
+    tail: _Tail, args: Sequence[str | None], kwargs: Mapping[str, str | None]
 ) -> str | None:
+    """A template of *tail* as a path, its fields filled in: after the last
+    that is not known, only what follows its first separator is. Read from
+    the end, no further than that one."""
+    cut, parts = tail
+    found: list[str] = []
+    for part in reversed(parts):
+        text: str | None
+        if isinstance(part, str):
+            text = part
+        elif part.position is None:
+            text = kwargs.get(part.name or "")
+        else:
+            text = args[part.position] if part.position < len(args) else None
+        if text is None:
+            cut = True
+            break
+        found.append(text)
+    rendered = "".join(reversed(found))
+    return after_first_separator(rendered) if cut else rendered or None
+
+
+def _format_field(head: str) -> _Field:
     """The argument a ``str.format`` field names: by position (decimal
     digits, as in CPython: ``{\u0663}`` is position 3, ``{\u00b2}`` a keyword)
     or by keyword."""
-    if head.isdecimal():
-        try:
-            position = int(head)
-        # more digits than ``sys.set_int_max_str_digits`` allows
-        except ValueError as exc:
-            reraise_internal(exc)
-            return None
-        return args[position] if position < len(args) else None
-    return kwargs.get(head)
-
-
-def format_template(
-    template: str,
-    args: Sequence[str | None],
-    kwargs: Mapping[str, str | None],
-) -> str | None:
-    """``template.format(*args, **kwargs)`` with known arguments filled in.
-    A positional argument past the end of *args* (what follows a ``*args``
-    that is not known) is not known; neither is a field with an attribute,
-    an index, a conversion other than ``!s`` or a format spec."""
+    if not head.isdecimal():
+        return _Field(name=head)
     try:
-        fields = list(_FORMATTER.parse(template))
+        return _Field(int(head))
+    # more digits than ``sys.set_int_max_str_digits`` allows
+    except ValueError as exc:
+        reraise_internal(exc)
+        return _NO_FIELD
+
+
+def _format_tail(template: str) -> _Tail | None:
+    """*template* of ``str.format``, read; ``None`` when Python refuses it."""
+    parts: list[str | _Field] = []
+    index: int | None = 0
+    try:
+        for literal, name, spec, conversion in _FORMATTER.parse(template):
+            parts.append(literal)
+            if name is None:
+                continue
+            head = _FIELD_HEAD.split(name, 1)[0]
+            field = _format_field(head) if head else _Field(index)
+            if not head and index is not None:
+                index += 1
+            if "{" in (spec or ""):  # it takes arguments too
+                index = None
+            plain = head == name and conversion in (None, "s")
+            parts.append(field if plain and spec in (None, "", "s") else _NO_FIELD)
     except ValueError as exc:
         reraise_internal(exc)
         return None
-    out: list[str] = []
-    index = 0
-    for literal, name, spec, conversion in fields:
-        out.append(literal)
-        if name is None:
-            continue
-        head = _FIELD_HEAD.split(name, 1)[0]
-        if head == "":
-            value = args[index] if index < len(args) else None
-            index += 1
-        else:
-            value = _named_arg(head, args, kwargs)
-        if "{" in (spec or ""):
-            index = len(args)
-        plain = head == name and conversion in (None, "s") and spec in (None, "", "s")
-        out.append(value if plain and value is not None else _HOLE)
-    return _filled("".join(out))
+    return _tail(parts)
 
 
-def percent_template(
-    template: str, values: Sequence[str | None] | Mapping[str, str | None]
-) -> str | None:
-    """``template % values`` with known values filled in: positional ones
-    for a sequence, ``%(name)s`` ones for a mapping. Only a bare ``%s`` takes
-    a value; ``%%`` is a percent sign; a ``*`` width takes an argument and
-    leaves the later ones not known."""
-    index = 0
-
-    def _replace(match: re.Match[str]) -> str:
-        nonlocal index
+def _percent_tail(template: str) -> _Tail:
+    """*template* of ``%``, read."""
+    parts: list[str | _Field] = []
+    index: int | None = 0
+    end = 0
+    for match in _PERCENT_SPEC.finditer(template):
+        parts.append(template[end : match.start()])
+        end = match.end()
         conv, key = match.group("conv"), match.group("key")
         if conv == "%":
-            return "%"
-        value: str | None = None
-        if isinstance(values, Mapping):
-            value = values.get(key) if key is not None else None
-        elif key is None:
-            value = values[index] if index < len(values) else None
+            parts.append("%")
+            continue
+        field = _Field(index) if key is None else _Field(name=key)
+        if key is None and index is not None:
             index += 1
         if "*" in match.group(0):
-            index = len(values)
-            return _HOLE
+            index = None
         bare = conv == "s" and not any(
             match.group(group) for group in ("flags", "width", "prec")
         )
-        return value if bare and value is not None else _HOLE
+        parts.append(field if bare else _NO_FIELD)
+    return _tail([*parts, template[end:]])
 
-    return _filled(_PERCENT_SPEC.sub(_replace, template))
+
+class Templates:
+    """The templates of one file, each read once however often it is used."""
+
+    def __init__(self) -> None:
+        # Bounded: a file may make a template anew for each use.
+        self._format = functools.lru_cache(_KEPT_TEMPLATES)(_format_tail)
+        self._percent = functools.lru_cache(_KEPT_TEMPLATES)(_percent_tail)
+
+    def format(
+        self,
+        template: str,
+        args: Sequence[str | None],
+        kwargs: Mapping[str, str | None],
+    ) -> str | None:
+        """``template.format(*args, **kwargs)`` with known arguments filled in.
+        A positional argument past the end of *args* (what follows a ``*args``
+        that is not known) is not known; neither is a field with an attribute,
+        an index, a conversion other than ``!s`` or a format spec."""
+        tail = self._format(template)
+        return None if tail is None else _filled(tail, args, kwargs)
+
+    def percent(
+        self, template: str, values: Sequence[str | None] | Mapping[str, str | None]
+    ) -> str | None:
+        """``template % values`` with known values filled in: positional ones
+        for a sequence, ``%(name)s`` ones for a mapping. Only a bare ``%s`` takes
+        a value; ``%%`` is a percent sign; a ``*`` width takes an argument and
+        leaves the later ones not known."""
+        tail = self._percent(template)
+        if isinstance(values, Mapping):
+            return _filled(tail, (), values)
+        return _filled(tail, values, {})
 
 
 def _components(path: str) -> list[str]:

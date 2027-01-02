@@ -23,12 +23,11 @@ from collections.abc import Iterable, Sequence
 from typing import Any, Final
 
 from pitloom.extract._usage_match import (
+    Templates,
     after_first_separator,
-    format_template,
     join_path,
     join_paths,
     literal_text,
-    percent_template,
 )
 
 __all__ = ["PATH_NODES", "PathReader"]
@@ -131,6 +130,7 @@ class PathReader:
         # the node being read so far.
         self._heights: dict[ast.AST, int] = {}
         self._levels = 0
+        self._templates = Templates()
         # The names and expressions whose path is a bytes object: a path
         # where Python takes one, not where it would format or refuse it.
         self._bytes_consts: set[str] = set()
@@ -340,9 +340,9 @@ class PathReader:
                 elif isinstance(key.value, str):
                     named[key.value] = self._text(value)
                     told.add(key.value)
-            return percent_template(template, named)
+            return self._templates.percent(template, named)
         elts = operand.elts if isinstance(operand, ast.Tuple) else [operand]
-        return percent_template(template, self._values(elts))
+        return self._templates.percent(template, self._values(elts))
 
     def _binop(self, node: ast.BinOp) -> str | None:
         """``a + b``, ``a / b`` (``Path``) and ``a % b`` as a path."""
@@ -420,7 +420,7 @@ class PathReader:
                 for kw in call.keywords
                 if kw.arg is not None
             }
-            return format_template(receiver, self._values(call.args), kwargs)
+            return self._templates.format(receiver, self._values(call.args), kwargs)
         if func.value in self._bytes or any(arg in self._bytes for arg in call.args):
             return None
         if func.attr in _SAME_PATH_METHODS:

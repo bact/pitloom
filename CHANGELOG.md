@@ -37,6 +37,8 @@ and this project adheres to
   of 400 MB, before 505 MB ([#1081])
 - SBOMs are written sooner: 3 to 11 % less CPU time for the large projects, environments
   and merges measured ([#1086])
+- The model-usage scan reads a path template of a script once, not at each use: a
+  script that uses a long one 10,000 times takes 0.5 s, before 13 s ([#000])
 
 ### Fixed
 
@@ -1020,6 +1022,7 @@ and this project adheres to
 - `loom`, and `python -m pitloom`, take no module or program from the current
   directory through an empty `PATH` or `PYTHONPATH` entry ([#1006])
 
+[#000]: https://github.com/bact/pitloom/pull/000
 [#1028]: https://github.com/bact/pitloom/pull/1028
 [#683]: https://github.com/bact/pitloom/pull/683
 [#694]: https://github.com/bact/pitloom/pull/694

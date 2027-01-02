@@ -143,7 +143,7 @@ Released 2027-01-01. Kept as the record; what a user sees of it: `CHANGELOG.md`.
   (`_license_many.py`).*
 - [ ] Each licence of a project's classifiers is read several times: about 5 ms
   each, and more past the 4,096 answers of LicenseID that are kept.
-- [ ] The usage scan reads a long template again each time it is used:
+- [x] The usage scan reads a long template once (#000):
   [extraction-and-fragments.md](known-bugs/extraction-and-fragments.md).
 - [ ] LicenseID keeps no answer over 64 KB, so such a text held by several
   files is matched again for each.
