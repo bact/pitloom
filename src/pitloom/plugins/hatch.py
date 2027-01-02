@@ -28,6 +28,7 @@ from packaging.version import Version
 from spdx_python_model.bindings import v3_0_1 as spdx3
 
 from pitloom._sbom_io import coded_write, write_text_lf
+from pitloom._wheel_sbom_location import embedded_sbom_cap
 from pitloom.assemble.spdx3.document import build as assemble_spdx3
 from pitloom.assemble.spdx3.fragments import merge_fragments
 from pitloom.core.config import PitloomConfig, read_pitloom_config
@@ -55,6 +56,7 @@ from pitloom.messages.build import (
     HOOK_NO_EFFECT,
     HOOK_SBOM_STAGED,
 )
+from pitloom.messages.files import OVER_CAP, STAGED_SBOM_LINE
 from pitloom.messages.libraries import (
     HATCHLING_TOO_OLD_LINE,
     HATCHLING_VERSION_UNKNOWN_LINE,
@@ -135,6 +137,10 @@ def _stage_sbom_file(sbom_json: str, sbom_filename: str) -> tuple[Path, Path]:
     :func:`~pitloom.core.temp_dirs.remove_temp_dir`, which never raises
     (``TemporaryDirectory.cleanup()`` raises when a file is still held open
     on Windows, failing a build whose wheel is already written).
+
+    Raises:
+        CodedValueError: The SBOM is over the cap of an embedded one
+            (``over-cap``).
     """
     check_frame(HOOK_STEP_FRAME)
     staging_dir = Path(mkdtemp(prefix=_STAGING_PREFIX))
@@ -143,6 +149,15 @@ def _stage_sbom_file(sbom_json: str, sbom_filename: str) -> tuple[Path, Path]:
         # A refused write names the staged SBOM as the staged-SBOM line does.
         with coded_write(sbom_filename):
             write_text_lf(staging_path, sbom_json)
+            size = staging_path.stat().st_size
+        cap = embedded_sbom_cap()
+        if size > cap.limit:
+            raise CodedValueError(
+                OVER_CAP,
+                line=STAGED_SBOM_LINE,
+                file=sbom_filename,
+                **cap.reason_values(),
+            )
     except BaseException:
         remove_temp_dir(staging_dir, frame=HOOK_STEP_FRAME)
         raise

@@ -11,8 +11,7 @@ SPDX-License-Identifier: CC0-1.0
 See also: [Command line](cli.md) for every other subcommand and the common
 flags, [Hatchling build hook](hatchling-build-hook.md) and
 [GitHub Action](github-action.md) for embedding at build time or in CI, and
-[Wheel SBOMs from Python](wheel-sbom-from-python.md) for the same operations
-from code.
+[Wheel SBOMs from Python](wheel-sbom-from-python.md) for the same operations from code.
 
 Commands that read or rewrite built `.whl` files: `loom wheel`,
 `embed-wheel`, `verify-wheel` and `validate-wheel`.
@@ -248,19 +247,19 @@ member name, or no `RECORD`: one written by the embed would list the SBOM alone
 and no other file of the wheel
 ([`wheel-unusable`](message-codes-wheels.md#wheel-unusable)). They also refuse one
 whose `RECORD` is over 67108864 bytes (`over-cap`) or is not CSV that Python reads (`wheel-unreadable`).
+An SBOM over 256 MiB is not embedded (the build hook fails the build), and a wheel
+with one that the embed has to read is refused (`over-cap`).
 
 An archive (a wheel or an sdist) far beyond any real one is refused too, before
 its files are read (a tar sdist is unpacked up to the limit to be measured,
 which can take about 20 seconds): more than 200000 members (files, directories
 and links), more than 8 GiB unpacked, a file name of more than 4096 characters,
 more than 110000 directories, or directory names of more than 10000000
-characters in all
-([`over-cap`](message-codes-files.md#over-cap)). So is a tar sdist with a
+characters in all ([`over-cap`](message-codes-files.md#over-cap)). So is a tar sdist with a
 file in more than 1300 parts with holes between them (`over-cap`), and one
 whose headers state one path, link target or size for every file
 ([`sdist-unreadable`](message-codes-wheels.md#sdist-unreadable)). A tar sdist
-cut short between two files, or with a damaged header, is read up to there, with
-a warning
+cut short between two files, or with a damaged header, is read up to there, with a warning
 ([`sdist-unreadable/no-end`](message-codes-wheels.md#sdist-unreadableno-end)).
 
 `verify-wheel` reads only the member names, the own `.dist-info`'s `METADATA`
@@ -275,8 +274,7 @@ member name; wheel refused [wheel-invalid]`
 (a command's own prefix, such as `ERROR: loom wheel: ARCHIVE=...`, comes
 before the `ARCHIVE=`). Exit
 1, nothing written (not even the `-o` copy). With several wheels the others are
-still processed. The library raises `WheelRefused`, a `ValueError` that carries
-the code.
+still processed. The library raises `WheelRefused`, a `ValueError` that carries the code.
 
 A wheel's name and version come from its own top-level `.dist-info`. Where
 there is none, or several and the file name picks none, `loom wheel` and
@@ -332,6 +330,8 @@ loom verify-wheel dist/*.whl --fail-on-mismatch
   UTF-32, Latin-1), in the words `embed-wheel --sbom` uses
   ([`file-unreadable/not-utf8`](message-codes-files.md#file-unreadablenot-utf8)).
   An XML or tag-value entry is not held to JSON's rule.
+- An SBOM over 256 MiB is not read, here and in `validate-wheel`: an `ERROR:` and
+  `STATUS=failed` (exit 1, [`over-cap`](message-codes-files.md#over-cap)).
 - A non-conventional extension is a `WARNING:` only (exit 0,
   [`wheel-sbom-wrong-format`](message-codes-wheel-sboms.md#wheel-sbom-wrong-format)).
 - Several `sboms/` entries need `--sbom-filename` to pick one, else an `ERROR:`
