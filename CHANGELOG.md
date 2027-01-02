@@ -48,14 +48,14 @@ and this project adheres to
 - A project of thousands of dependencies is described sooner: 7.8 s for 5,000, before
   13.1 s ([#1110])
 - A licence file of unknown words, or one word, that may be further terms leaves a
-  project, wheel or dependency none concluded ([#000])
+  project, wheel or dependency none concluded ([#1127])
 - A licence file with the Commons Clause, beside the whole text of a licence or not, is
-  read as no listed licence, and none is concluded ([#000])
+  read as no listed licence, and none is concluded ([#1127])
 - An AI model beside a file that names its licence or points to its text, and restricts
-  nothing, keeps its conclusion ([#000])
+  nothing, keeps its conclusion ([#1127])
 - A value with more than a licence's name (`MIT non-commercial`), or several lines that
-  may be further terms, is its own licence, and none is concluded ([#000])
-- The values `PSFL` and `GPL, v. 3 or later` are read ([#000])
+  may be further terms, is its own licence, and none is concluded ([#1127])
+- The values `PSFL` and `GPL, v. 3 or later` are read ([#1127])
 - An installed dependency's licence files are read and compared by default; one that
   differs, or holds several, leaves none concluded (`--no-read-dependency-license-files`:
   as before) ([#000])
@@ -1253,7 +1253,6 @@ and this project adheres to
 [#1064]: https://github.com/bact/pitloom/pull/1064
 [#1065]: https://github.com/bact/pitloom/pull/1065
 [#1079]: https://github.com/bact/pitloom/pull/1079
-[#000]: https://github.com/bact/pitloom/pull/000
 [#1077]: https://github.com/bact/pitloom/pull/1077
 [#1084]: https://github.com/bact/pitloom/pull/1084
 [#1085]: https://github.com/bact/pitloom/pull/1085
@@ -1278,6 +1277,7 @@ and this project adheres to
 [#1110]: https://github.com/bact/pitloom/pull/1110
 [#1111]: https://github.com/bact/pitloom/pull/1111
 [#1112]: https://github.com/bact/pitloom/pull/1112
+[#1127]: https://github.com/bact/pitloom/pull/1127
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063
