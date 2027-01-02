@@ -31,7 +31,7 @@ import os
 from pitloom.core.internal_error import InternalError
 from pitloom.core.shown_address import shown_address
 from pitloom.core.unkept_params import shown_masked
-from pitloom.core.unshown import key_shown
+from pitloom.core.unshown import address_shown, key_shown
 from pitloom.messages._emit import CodedValueError, emit
 from pitloom.messages._field_writers import NAME_CHARACTERS, cut_masked, cut_name
 from pitloom.messages._options import (
@@ -349,7 +349,7 @@ def say_weak(url: str, *, cut: bool = False) -> None:
         CREDENTIALS_UNSAFE,
         logging.WARNING,
         line=WEAK_LINE,
-        url=cut_name(shown_address(url)) if cut else shown_address(url),
+        url=cut_name(address_shown(url)) if cut else address_shown(url),
     )
 
 
@@ -364,7 +364,7 @@ def say_weak_masked(url: str, *, cut: bool = False) -> None:
         CREDENTIALS_UNSAFE_MASKED,
         logging.INFO,
         line=MASKED_LINE,
-        url=cut_name(shown_address(url)) if cut else shown_address(url),
+        url=cut_name(address_shown(url)) if cut else address_shown(url),
     )
 
 

@@ -128,7 +128,9 @@ def plain_name(name: str) -> str:
         if "%" not in plain:
             break
         plain = unquote(plain)
-    plain = _BRACKET.sub(_bracket_word, plain.rstrip("="))
+    plain = plain.rstrip("=")
+    if "[" in plain:
+        plain = _BRACKET.sub(_bracket_word, plain)
     if not plain.islower():
         plain = _CAMEL_BOUNDARY.sub("_", plain).lower()
     plain = plain.replace("-", "_").replace(".", "_").rstrip(_NOISE_TAIL)
@@ -145,7 +147,11 @@ def _plain_names(name: str) -> tuple[str, ...]:
     ``token``, though its camelCase reading is ``to_ke_n``). A name matches
     when either reading does; no other case is folded (``sortkey`` is
     neither ``sort_key`` reading)."""
-    return tuple(dict.fromkeys((plain_name(name), plain_name(name.lower()))))
+    lower = name.lower()
+    plain = plain_name(name)
+    if lower == name or (folded := plain_name(lower)) == plain:
+        return (plain,)
+    return plain, folded
 
 
 def is_named(name: str, plain: frozenset[str]) -> bool:

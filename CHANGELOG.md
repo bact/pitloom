@@ -50,7 +50,8 @@ and this project adheres to
   configuration that could not be read: a `WARNING:` says so ([#1080], [#1082],
   [#1084])
 - Lines about a credential in the SBOM, the ID registry or an address: one check for
-  access tokens in place of three ([#1085])
+  access tokens in place of three; the line of a parameter that may be a credential
+  and that of a conflict record ask it too ([#1085], [#1098])
 - A merged `ai_informationAboutApplication` of `NaN` stays as it is, with no
   false warning about invisible characters ([#1087])
 - A masked text of several lines in a conflict record: a line no longer takes the
@@ -1237,6 +1238,7 @@ and this project adheres to
 [#1086]: https://github.com/bact/pitloom/pull/1086
 [#1087]: https://github.com/bact/pitloom/pull/1087
 [#1088]: https://github.com/bact/pitloom/pull/1088
+[#1098]: https://github.com/bact/pitloom/pull/1098
 [#1090]: https://github.com/bact/pitloom/pull/1090
 [#1092]: https://github.com/bact/pitloom/pull/1092
 [#1096]: https://github.com/bact/pitloom/pull/1096

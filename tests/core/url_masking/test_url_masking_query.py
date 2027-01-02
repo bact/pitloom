@@ -100,6 +100,11 @@ def test_every_secret_name_and_ending_is_redacted(name: str) -> None:
     ]
 
 
+def test_an_encoded_equals_sign_that_ends_a_name_is_not_of_it() -> None:
+    """In a URL that is not decoded first."""
+    assert sanitize_url("https://h/r?token%3D=S") == "https://h/r?token%3D=***"
+
+
 @pytest.mark.parametrize(
     ("name", "weak"),
     [
@@ -289,7 +294,7 @@ print("ok")
 def test_either_module_can_be_imported_first(modules: list[str]) -> None:
     """:mod:`pitloom.logging_config` uses the masking module, which must not
     import it back, whichever is imported first."""
-    root = Path(pitloom.core.url_masking.__file__).parents[2]
+    root = Path(pitloom.core.url_masking.__file__).parents[3]
     result = subprocess.run(  # nosec B603
         [sys.executable, "-I", "-c", _FIRST_IMPORT, str(root), *modules],
         capture_output=True,
