@@ -43,6 +43,7 @@ from pitloom.extract._license_entries import (
     with_match,
 )
 from pitloom.extract._license_family_name import is_family_name
+from pitloom.extract._license_gnu_names import respelled
 from pitloom.extract._license_reading import (
     is_classifier_list,
     is_of_file_table,
@@ -344,9 +345,13 @@ def _is_file_text(read: RootRead, metadata: ProjectMetadata) -> bool:
     ]
     if any(is_of_file_table(one.source) for one in same):
         return True
-    # a line that tells of no licence (``Dual``) is a value, which gives way
-    return any(map(is_project_file, same)) and (
-        "\n" in read.text.strip() or tells_a_licence(read.statement)
+    if not any(map(is_project_file, same)):
+        return False
+    # a line that tells of no licence (``Dual``) or is the name of one (``GNU AGPLv3``)
+    # is a value
+    is_name = respelled(read.statement) is not None
+    return "\n" in read.text.strip() or (
+        not is_name and tells_a_licence(read.statement)
     )
 
 

@@ -127,6 +127,18 @@ def test_a_line_in_the_file_that_the_metadata_names(
 
 
 @pytest.mark.parametrize("route", ROUTES)
+def test_a_name_that_is_the_value_and_the_file(tmp_path: Path, route: str) -> None:
+    name = "GNU AGPLv3"
+    sources = Sources(
+        f'license = {{text = "{name}"}}\n',
+        f"License: {name}\n",
+        {"LICENSE": f"{name}\n".encode()},
+    )
+    found = said(ROUTES[route](tmp_path, sources))
+    assert (found.concluded, found.conflicts) == (["AGPL-3.0-only"], [])
+
+
+@pytest.mark.parametrize("route", ROUTES)
 def test_a_name_in_the_file_that_the_metadata_names(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, route: str
 ) -> None:
