@@ -131,13 +131,18 @@ def test_every_kind_of_field_counts_as_it_is_parsed() -> None:
         (_field(2, b"ab") * 2_500 + _field(7, b""), (2, 2_500)),
         (b"".join(_field(2, b"\n" * (n % 20)) for n in range(2_500)), (1, 2_500)),
         (_field(2, b"") * 5 + _field(7, _field(1, b"") * 1_500), (1_502, 5)),
-        (b"\x3b" + _field(2, b"") * 1_500 + b"\x3c", (1, 1_500)),
+        (b"\x3b" + _field(2, b"") * 1_500 + b"\x3c", (2, 1_500)),
         (b"\x08\x96\x01" + b"\x09" + b"\x0a" * 8 + b"\x0d" + b"\x0a" * 4, (1, 0)),
         (b"\x08\x01" * 2_500, (1, 0)),
         # the same three kinds under a key of two bytes
         (b"\x80\x02\x01" + b"\x81\x02" + b"x" * 8 + b"\x85\x02" + b"x" * 4, (1, 0)),
-        # a group: what it holds is no message of ours
-        (b"\x3b" + _field(7, b"") + b"\x3c" + _field(7, b""), (2, 1)),
+        # a key written in more bytes than it needs
+        (b"\x88\x80\x00\x01" + b"\x89\x00" + b"\x0a" * 8, (1, 0)),
+        (b"\x8d\x00" + b"\x0a" * 4 + b"\xba\x00\x00", (2, 0)),
+        ((b"\x08\x01\x0d" + b"\x0a" * 4 + b"\x09" + b"\x0a" * 8) * 1_500, (1, 0)),
+        # a group counts itself: what it holds is no message of ours
+        (b"\x3b" + _field(7, b"") + b"\x3c" + _field(7, b""), (3, 1)),
+        (b"\x3b\x08\x01\x3b\x3c\x3c\x3b\x3c", (4, 0)),
     ],
     ids=[
         "empty",
@@ -153,7 +158,11 @@ def test_every_kind_of_field_counts_as_it_is_parsed() -> None:
         "numbers",
         "many-numbers",
         "long-keys",
+        "padded-keys",
+        "padded-key-of-a-message",
+        "numbers-in-turn",
         "group",
+        "groups",
     ],
 )
 def test_what_is_counted(data: bytes, count: tuple[int, int]) -> None:
@@ -191,7 +200,9 @@ def test_what_is_not_the_wire_format_is_refused(data: bytes) -> None:
     [
         ("max_onnx_messages", _field(1, b""), 2),
         ("max_onnx_strings", _field(2, b"x"), 0),
+        ("max_onnx_messages", b"\x3b\x3c", 2),
     ],
+    ids=["messages", "strings", "groups"],
 )
 def test_a_count_over_its_bound_is_refused(bound: str, held: bytes, base: int) -> None:
     most = 10

@@ -101,22 +101,34 @@ MESSAGE_FIELDS: Final[dict[str, dict[int, str]]] = {
     },
 }
 
-_VARINTS: Final = (
-    rb"[\x08\x10\x18\x20\x28\x30\x38\x40\x48\x50\x58\x60\x68\x70\x78]"
-    rb"[\x80-\xff]{0,9}[\x00-\x7f]"
-)
-_EIGHTS: Final = rb"[\x09\x11\x19\x21\x29\x31\x39\x41\x49\x51\x59\x61\x69\x71\x79]"
-_FOURS: Final = rb"[\x0d\x15\x1d\x25\x2d\x35\x3d\x45\x4d\x55\x5d\x65\x6d\x75\x7d]"
-#: A run of fields of a one-byte key that hold a number, by the kind of the
-#: first: a varint, 8 bytes, 4 bytes. Eight at a time is the faster way, and the
-#: count is bound because a match keeps a record of each turn.
+_MORE: Final = rb"[\x80-\xff]{0,9}[\x00-\x7f]"  # the rest of a varint
+
+
+def _keys(kind: int) -> bytes:
+    """The key of a field of *kind*: one byte, or the first of several (a field
+    number over 15, or a key written longer than it is) and the rest."""
+    firsts = [bytes([first]) for first in range(kind, 0x100, 8)]
+    short, long = map(b"".join, (firsts[1:16], firsts[16:]))
+    return rb"(?:[%b]|[%b]%b)" % (re.escape(short), re.escape(long), _MORE)
+
+
+_VARINTS: Final = _keys(0) + _MORE
+_EIGHTS: Final = _keys(1) + b"." * 8
+_FOURS: Final = _keys(5) + b"." * 4
+#: A run of fields that hold a number, by the kind of the first: a varint, 8
+#: bytes, 4 bytes; the others may follow. Eight varints at a time is the faster
+#: way, and the count is bound because a match keeps a record of each turn.
 _NUMBERS: Final = {
-    0: re.compile(
-        rb"(?:%b){1,200}|(?:%b){1,8}" % (_VARINTS * 8, _VARINTS),
-    ),
-    1: re.compile(rb"(?:%b........){1,1000}" % _EIGHTS, re.DOTALL),
-    5: re.compile(rb"(?:%b....){1,1000}" % _FOURS, re.DOTALL),
+    kind: re.compile(pattern, re.DOTALL)
+    for kind, pattern in {
+        0: rb"(?:%b){1,200}|(?:%b|%b|%b){1,100}"
+        % (_VARINTS * 8, _VARINTS, _EIGHTS, _FOURS),
+        1: rb"(?:%b|%b|%b){1,1000}" % (_EIGHTS, _FOURS, _VARINTS),
+        5: rb"(?:%b|%b|%b){1,1000}" % (_FOURS, _EIGHTS, _VARINTS),
+    }.items()
 }
+#: What stands for the start of a group in place of a field's key or number.
+_GROUP: Final = -1
 #: The strings passed over in one step, and the longest of them.
 _MANY: Final = 1000
 _SHORT: Final = 16
@@ -124,7 +136,8 @@ _VARINT: Final = re.compile(rb"[\x80-\xff]{0,9}[\x00-\x7f]")
 
 
 class OnnxCount(NamedTuple):
-    """What a parse of the file makes: *messages*, the whole included, and
+    """What a parse of the file makes: *messages*, the whole included, and each
+    group, which a parser keeps as bytes and no ONNX message has; and
     *strings*, each field of a length that holds no message."""
 
     messages: int
@@ -169,7 +182,8 @@ def _past_number_or_group(
     data: bytes | mmap.mmap, pos: int, end: int, groups: int
 ) -> tuple[int, int, int]:
     """``(key, position, groups)`` past the numbers, or the start or end of a
-    group, at *pos*; the key is 0 unless it is that of a field with a length."""
+    group, at *pos*; the key is 0 unless it is that of a field with a length, or
+    :data:`_GROUP`."""
     numbers = _NUMBERS.get(data[pos] & 7)
     run = numbers.match(data, pos, end) if numbers else None
     if run is not None:
@@ -182,7 +196,8 @@ def _past_number_or_group(
         groups += 1 if kind == 3 else -1
         if groups < 0:
             raise Malformed(f"a group ends that none began, at offset {pos}")
-    elif kind == 0:
+        return _GROUP if kind == 3 else 0, pos, groups
+    if kind == 0:
         pos = _long_varint(data, pos, end)[1]
     else:
         pos += {1: 8, 5: 4}.get(kind, end + 1)
@@ -195,7 +210,8 @@ def _next_field(
     data: bytes | mmap.mmap, pos: int, end: int, groups: int
 ) -> tuple[int, int, int, int]:
     """``(number, start, end, groups)`` of the next field with a length in the
-    message that *end* ends, *groups* of its groups open; number 0 for none."""
+    message that *end* ends, *groups* of its groups open; number 0 for none, and
+    :data:`_GROUP` for the start of a group."""
     while pos < end:
         key = data[pos]
         if key & 7 == 2 and key < 0x80:
@@ -204,6 +220,8 @@ def _next_field(
             key, pos, groups = _past_number_or_group(data, pos, end, groups)
             if not key:
                 continue
+            if key == _GROUP:
+                return key, pos, pos, groups
         length, pos = _length(data, pos, end)
         return key >> 3, pos, pos + length, groups
     if groups:
@@ -218,6 +236,13 @@ def _past_strings(
     many more to walk before the next look; *pos* and 0 for fewer."""
     run = _many_strings(tuple(within)).match(data, pos, end)
     return (pos, 0, _MANY) if run is None else (run.end(), _MANY, 0)
+
+
+def _one_more(messages: int, limits: Limits) -> int:
+    """One more than *messages*, when *limits* allows it."""
+    if messages >= limits.max_onnx_messages:
+        raise LimitExceeded("too many messages", "max_onnx_messages")
+    return messages + 1
 
 
 def count_onnx(data: bytes | mmap.mmap, limits: Limits) -> OnnxCount:
@@ -236,23 +261,23 @@ def count_onnx(data: bytes | mmap.mmap, limits: Limits) -> OnnxCount:
     groups = 0  # open ones, in this message: a parser keeps them as bytes
     while True:
         number, start, pos, groups = _next_field(data, pos, end, groups)
+        if number == 0 and not outer:
+            return OnnxCount(messages, strings)
+        if number == 0:
+            end, within = outer.pop()
+            continue
         held = None if groups else within.get(number)
-        if held is not None:
-            messages += 1
-            if messages > limits.max_onnx_messages:
-                raise LimitExceeded("too many messages", "max_onnx_messages")
-            outer.append((end, within))
-            pos, end, within = start, pos, MESSAGE_FIELDS.get(held, none)
-        elif number:
+        if held is None and number != _GROUP:
             strings += 1
-            if strings >= next_look and not groups:
+            if strings >= next_look:
                 # Not at each: a look that finds too few costs as much as they do.
                 pos, found, wait = _past_strings(data, pos, end, within)
                 strings += found
                 next_look = strings + wait
             if strings > limits.max_onnx_strings:
                 raise LimitExceeded("too many strings", "max_onnx_strings")
-        elif outer:
-            end, within = outer.pop()
-        else:
-            return OnnxCount(messages, strings)
+            continue
+        messages = _one_more(messages, limits)
+        if held is not None:
+            outer.append((end, within))
+            pos, end, within = start, pos, MESSAGE_FIELDS.get(held, none)
