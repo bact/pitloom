@@ -31,10 +31,15 @@ from pitloom.extract._license_words import named_firmly
 __all__ = ["names_another_than", "names_one_of_licences"]
 
 #: Where a part of a sentence ends, and what stands before the name of a licence in it.
-_PART: Final = re.compile(r"[\n,;:()]|\.(?=\s|$)")
+_PART: Final = re.compile(r"[\n,;:()]|\s(?:that|which)\s|\.(?=\s|$)")
 _BEFORE_NAME: Final = re.compile(
     r"^.*\b(?:is|are|under)\b(?: the terms of)?|^\W+", re.IGNORECASE
 )
+#: The same, which a name may hold too (``CC BY``).
+_ALSO_BEFORE: Final = re.compile(
+    r"^.*\b(?:by|in|of|to|uses?|using|with)\b", re.IGNORECASE
+)
+_LINK: Final = re.compile(r"\bhttps?://[^\s()<>\[\]\"']+", re.IGNORECASE)
 #: More characters than the part of a sentence that only names a licence has.
 _PART_CHARACTERS: Final = 100
 #: How many parts are asked, for their time (each asks LicenseID).
@@ -86,6 +91,7 @@ _APART: Final = re.compile(r"(?<=\d)(?:\s{0,9}[,;:(]\s{0,9}|\s{1,9})(?=\d)")
 _WORD: Final = re.compile(r"[a-z]+?(?=v?\d)|[a-z]+|\d+")
 #: Spellings in the licence list, of words in small letters.
 _LISTED: Final = {
+    "library": "lesser",
     "licence": "license",
     "three": "3",
     "two": "2",
@@ -124,10 +130,11 @@ def _named_in_use(text: str, licences: Sequence[str], ids: Collection[str]) -> b
     the first word of one of the *ids*, or ``GNU``, are asked."""
     first = {one.partition("-")[0].casefold() for one in ids} | {"gnu"}
     parts = dict.fromkeys(
-        _BEFORE_NAME.sub("", part).strip()
+        before.sub("", part).strip()
         for part in _PART.split(without_copyright_lines(text))
         if len(part) <= _PART_CHARACTERS
         and any(word in part.casefold() for word in first)
+        for before in (_BEFORE_NAME, _ALSO_BEFORE)
     )
     asked = itertools.islice(filter(None, parts), _MOST_PARTS)
     return any(names_one_of(part, licences) for part in asked)
@@ -239,7 +246,11 @@ def names_one_of_licences(text: str, licences: Sequence[str]) -> bool:
         lambda detector: {one: listed_name(detector, one) for one in ids_of(licences)},
         declared=True,
     )
-    listed = listed or dict.fromkeys(ids_of(licences))
+    listed = {
+        # the name of the LGPL was changed with version 2.1
+        one: name and name._replace(stem=name.stem.replace(" library ", " lesser "))
+        for one, name in (listed or dict.fromkeys(ids_of(licences))).items()
+    }
     said = _said_in(text, licences)
     text = with_creative_commons_ids(with_own_names(text, licences))
     words = list(dict.fromkeys(map(_words_of, said)))
@@ -251,6 +262,7 @@ def names_one_of_licences(text: str, licences: Sequence[str]) -> bool:
     if not names:
         return False
     beside = "\n".join(said)
+    links = dict.fromkeys(one.rstrip(".,;") for one in _LINK.findall(beside))
     stems = [name.stem for name in names.values() if name is not None]
     return (
         names_one_of(text, licences)
@@ -258,4 +270,8 @@ def names_one_of_licences(text: str, licences: Sequence[str]) -> bool:
         or any(f" {stem} " in sentence for stem in stems for sentence in words)
         or any(_has_short_name(one, sentence) for one in names for sentence in words)
         or _named_in_use(beside, sorted(names), names)
+        or any(
+            names_one_of(link, sorted(names))
+            for link in itertools.islice(links, _MOST_PARTS)
+        )
     )

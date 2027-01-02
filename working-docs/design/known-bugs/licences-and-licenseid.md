@@ -273,7 +273,7 @@ entries are in
   concludes `MIT`. *Found 2027-01-01, review.*
 - [ ] **A file of just the texts that the metadata states can be a near miss (S).**
   simplejson 4.3.0 (`MIT OR AFL-2.1`): both texts are whole, but the file is called
-  closest to AFL-2.0. cchardet 2.5.0 (MPL-1.1, GPL, LGPL): a row of list numbers that the
+  closest to AFL-2.0 (repaired in LicenseID, not yet released). cchardet 2.5.0 (MPL-1.1, GPL, LGPL): a row of list numbers that the
   MPL text lacks (`3 2 3 3 3 4 and`) counts as words. None concluded, in a wheel or with
   `--read-dependency-license-files`. Repair before that option is on by default.
   *Found 2027-01-01.*
@@ -296,8 +296,9 @@ entries are in
 - [ ] **A few harmless files and values leave no conclusion (low).** A file of one
   copyright line whose holder is in small letters or that has a URL with a path; the
   values `Copyright 2020 Acme, MIT`, `Unlicense (Public Domain)`, `BSD-style`, `MIT (2020)`,
-  `MIT, Ann Example`, `MIT, free for commercial use` and `Apache Public License 2.0`; a file
-  `Zero-Clause BSD` beside `0BSD`. None in 2,844 values stated on PyPI.
+  `MIT, Ann Example`, `MIT, free for commercial use`, `Permissive (MIT)`, `BSD-like`, `MIT License v1` and
+  `Apache Public License 2.0`; a file `The BSD License applies.`; an LGPL 2.1 notice beside
+  the classifier `LGPLv2`, as there is none for 2.1. None in 2,844 values stated on PyPI.
   *Found 2026-12-31, review.*
 - [ ] **A file that names the licence stated, of a part or a time, keeps the conclusion
   (S).** `Most is GPL, parts are Apache` beside a GPL (one word, not in capitals, with no
@@ -364,7 +365,8 @@ entries are in
   there, not a phrase. In the line that says what the program does a phrase does
   (`only for Linux`, `for non-commercial organisations`), and a
   limit in other words is not seen (`commercial use requires a paid licence`, `do not
-  resell`, `version 2 only if you are a student`). A holder whose name starts with such
+  resell`, `version 2 only if you are a student`, `No redistribution.`, `Solely for
+  research.`, `Purchase required.`, `Subject to the Acme EULA.`). A holder whose name starts with such
   a word (`Cost Plus Inc`) is a near miss, and so is `There is NO WARRANTY, to the
   extent permitted by law.` None in 9,443 real texts. *Found 2026-12-31, review.*
 - [ ] **In an HTML licence file, a holder's name with a word of limit or use is a near

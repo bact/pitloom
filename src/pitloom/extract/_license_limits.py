@@ -47,7 +47,10 @@ _RESTRICTING: Final = re.compile(
     r")\b"
 )
 #: What the notice of the Apache License says of the licence itself.
-_APACHE_NOTICE: Final = "you may not use this file except in compliance with"
+_APACHE_NOTICE: Final = re.compile(
+    r"\byou may not use (?:this|the) (?:\w+ ){1,2}except in compliance with"
+    r" (?:the|this) (?:\w+ ){0,2}licen[cs]e\b"
+)
 _WORDS: Final = re.compile(r"[^\W_]+")
 #: A letter of another script than the Latin one, whose words are not read.
 _OTHER_SCRIPT: Final = re.compile(r"[^\W\d_\u0000-\u024f\u1e00-\u1eff]")
@@ -64,7 +67,7 @@ def is_unread_script(text: str) -> bool:
 
 
 def _has_limit(text: str) -> bool:
-    words = " ".join(_WORDS.findall(text.casefold())).replace(_APACHE_NOTICE, "")
+    words = _APACHE_NOTICE.sub("", " ".join(_WORDS.findall(text.casefold())))
     return _RESTRICTING.search(words) is not None
 
 

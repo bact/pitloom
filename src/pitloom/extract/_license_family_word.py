@@ -16,11 +16,11 @@ and :mod:`pitloom.extract._license_value_beside` (values).
 
 from __future__ import annotations
 
-import re
 from collections.abc import Sequence
 from dataclasses import replace
-from typing import Final
 
+from pitloom.extract._license_family_name import FAMILIES, family_in, is_family_name
+from pitloom.extract._license_own_name import ids_of
 from pitloom.extract._license_relation import (
     DIFFERS,
     relate,
@@ -30,38 +30,8 @@ from pitloom.extract._license_relation import (
 from pitloom.extract._license_root_read import RootRead
 from pitloom.extract._license_statement import NO_MATCH, NOT_READ, LicenseStatement
 from pitloom.extract._license_value_beside import names_another_licence
-from pitloom.extract._license_words import named_firmly
 
-__all__ = ["as_named", "is_family_name", "is_named_alone"]
-
-#: The names of licences that are in use without a version, each the first part of its
-#: ids. Not one that is also the name of a holder or a program (``Intel``, ``Python``).
-_FAMILIES: Final = frozenset(
-    "afl agpl apache artistic bsd cddl cecill epl eupl gfdl gpl lgpl lppl mpl ofl osl"
-    " psf".split()
-)
-#: The longest name, in characters.
-_LONGEST: Final = 100
-
-
-def _family_in(text: str) -> set[str]:
-    """Those of :data:`_FAMILIES` that *text* is the name of: one line, and no more than
-    its short name, with ``GNU`` or ``License`` or not, or the whole name that the SPDX
-    licence list has, without the version. Empty when it is none."""
-    line = text.strip().rstrip(".")
-    if len(line) > _LONGEST or not re.fullmatch(r"[A-Za-z]+(?: [A-Za-z]+)*", line):
-        return set()
-    words = re.sub("licences?$", "license", line.casefold()).removeprefix("the ")
-    short = words.removeprefix("gnu ").removesuffix(" license")
-    if short in _FAMILIES:
-        return {short}
-    parts = named_firmly(line).get(words, set())
-    return parts if parts <= _FAMILIES else set()
-
-
-def is_family_name(text: str) -> bool:
-    """Whether *text*, all that a file holds, is the name of a licence and no more."""
-    return bool(_family_in(text))
+__all__ = ["as_named", "is_named_alone"]
 
 
 def as_named(
@@ -80,11 +50,18 @@ def as_named(
     ]
     if not declared:
         return list(reads)
-    names = [_family_in(one.written or "") for one in beside]
+    names = [family_in(one.written or "") for one in beside]
+    names += [{one} for one in _families_of(declared)]
     return [
-        read if _family_in(read.text) in names else _as_value(read, declared)
+        read if family_in(read.text) in names else _as_value(read, declared)
         for read in reads
     ]
+
+
+def _families_of(declared: Sequence[LicenseStatement]) -> set[str]:
+    """The families that the licences *declared* are of, by their ids."""
+    ids = ids_of([one.expression or "" for one in declared])
+    return {one.partition("-")[0].casefold() for one in ids} & FAMILIES
 
 
 def is_named_alone(read: RootRead) -> bool:

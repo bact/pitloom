@@ -42,6 +42,7 @@ from pitloom.extract._license_entries import (
     stated_licence_entry,
     with_match,
 )
+from pitloom.extract._license_family_name import is_family_name
 from pitloom.extract._license_reading import (
     is_classifier_list,
     is_of_file_table,
@@ -62,6 +63,7 @@ from pitloom.extract._license_statement import (
     read_statement,
 )
 from pitloom.extract._license_text_length import matching_cap
+from pitloom.extract._license_words import tells_a_licence
 from pitloom.extract._license_written_id import looks_like_license_id
 from pitloom.messages.files import Cap
 
@@ -328,14 +330,19 @@ def _is_of_header(read: RootRead) -> bool:
 
 def _is_file_text(read: RootRead, metadata: ProjectMetadata) -> bool:
     """Whether *read*, the settled licence of *metadata*, holds a file's text:
-    a ``license.file`` table's, or that of a file of the package."""
-    words, lines = same_words(read.text), "\n" in read.text.strip()
+    a ``license.file`` table's, or that of a file of the package. The name of a
+    licence alone (``GPL``) is read as a value."""
+    if is_family_name(read.text):
+        return False
+    words = same_words(read.text)
+    # a line that tells of no licence (``Dual``) is a value, which gives way
+    tells = "\n" in read.text.strip() or tells_a_licence(read.statement)
     if is_of_file_table(read.source):
         return True
     return any(
         same_words(licence_text(one) or "") == words
         for one in metadata.stated_licences
-        if (lines and is_project_file(one)) or is_of_file_table(one.source)
+        if (tells and is_project_file(one)) or is_of_file_table(one.source)
     )
 
 

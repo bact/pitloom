@@ -64,9 +64,7 @@ def says_more(
     classifier is a category of a fixed list and has none of its own; a GNU name is
     compared by its own rules (:func:`~pitloom.extract._license_gnu_names.respelled`).
     A value of several lines is read as a licence file in words of its own is
-    (:func:`~pitloom.extract._license_words_beside.tells_licence_beside`); the text of a
-    file that the metadata names is no value.
-    """
+    (:func:`~pitloom.extract._license_words_beside.tells_licence_beside`)."""
     text = (statement.written or "").strip()
     if _CLASSIFIER.search(statement.label):
         return False
@@ -75,9 +73,7 @@ def says_more(
     if not found or len(found) > FEW:
         return False
     if is_of_lines(text):
-        return not statement.is_file_text and not tells_licence_beside(
-            text, sorted(found), names_of_files(text)
-        )
+        return not tells_licence_beside(text, sorted(found), names_of_files(text))
     is_name = is_whole_name(text) or with_creative_commons_ids(text) != text
     if not (is_name or any(names_licence_of(text, one) for one in named)):
         return False
@@ -90,8 +86,11 @@ def says_more(
 
 def is_none_of(statement: LicenseStatement, declared: DeclaredLicences) -> bool:
     """Whether *statement*, a value read as no licence, names another than those
-    *declared*, or says more than the name of one of them."""
-    if not declared.statements or not names_no_licence(statement):
+    *declared*, or says more than the name of one of them. The text of a file that the
+    metadata names is no value."""
+    if statement.is_file_text or not declared.statements:
+        return False
+    if not names_no_licence(statement):
         return False
     return declared.has_not(statement) or says_more(statement, declared.statements)
 

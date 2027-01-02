@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 from pitloom.assemble import generate_model_sbom
-from pitloom.extract._license_family_word import is_family_name
+from pitloom.extract._license_family_name import is_family_name
 from pitloom.logging_config import CODE_ATTR
 from tests._installed_dependency import install, library_graph, package_id
 from tests._license_graph import license_targets

@@ -130,8 +130,9 @@ _MORE_TERMS: Final = re.compile(
 )
 #: The date that the Apache licence's own heading ends with.
 _DATE: Final = re.compile(r",?\s*\bjanuary\s+2004\b", re.IGNORECASE)
-#: Names in use that the SPDX licence list does not give.
-_OTHER_NAMES: Final = {"asl": "apache", "expat": "mit"}
+#: Names in use that the SPDX licence list does not give; ``library`` was the word of
+#: the LGPL to version 2.0.
+_OTHER_NAMES: Final = {"asl": "apache", "expat": "mit", "library": "lesser"}
 #: The same, whole names only, each with the ids that it is of.
 _WHOLE_NAMES: Final = {
     "freebsd": ("BSD-2-Clause", "BSD-2-Clause-Views", "BSD-2-Clause-FreeBSD"),
@@ -142,10 +143,14 @@ _WHOLE_NAMES: Final = {
 #: Pages of a licence that the list does not give, by the start of its id.
 _OTHER_PAGES: Final = {
     "https://www.apache.org/licenses/": "Apache-",
+    "https://docs.python.org/3/license.html": "PSF-2.0",
+    "https://eupl.eu/1.2/en/": "EUPL-1.2",
     "https://mit-license.org": "MIT",
     "https://opensource.org/licenses/apache2.0.php": "Apache-2.0",
     "https://opensource.org/licenses/bsd-license.php": "BSD-",
     "https://opensource.org/licenses/mit-license.php": "MIT",
+    "https://www.gnu.org/licenses/agpl-3.0.html": "AGPL-3.0",
+    "http://www.wtfpl.net/": "WTFPL",
 }
 _CREATIVE_COMMONS: Final = "creative commons "
 #: Words of a listed name that a value leaves out, those of the version aside.

@@ -27,8 +27,14 @@ _OPERATORS: Final = frozenset("and or with".split())
 #: A word of a name in the licence list, and what may stand between two of them.
 _NAME_WORD: Final = re.compile(r"[^\W_]+")
 _BETWEEN: Final = r"[\W_]{1,40}"
-#: The name of a licence that the list does not spell out.
-_SPELLED_OUT: Final = {"WTFPL": "Do What The Fuck You Want To Public License"}
+#: What names a licence too, and no other.
+_ALSO: Final = {
+    "0BSD": ("Zero-Clause BSD",),
+    "Unlicense": (
+        "This is free and unencumbered software released into the public domain",
+    ),
+    "WTFPL": ("Do What The Fuck You Want To Public License",),
+}
 #: The ends of a name that is no part of a link, a path or a longer version.
 _START: Final = r"(?<![\w./-])"
 _END: Final = r"(?![\w/-]|\.\w)"
@@ -44,9 +50,11 @@ def with_own_names(text: str, licences: Sequence[str]) -> str:
     """*text* with the name that the SPDX licence list gives each of *licences* as its
     id: no word of a licence's own name (``No Attribution``) then denies or limits."""
     for one in sorted(ids_of(licences)):
-        words = _NAME_WORD.findall(_SPELLED_OUT.get(one) or listed_name(one) or "")
-        if len(words) > 1:
+        for name in (listed_name(one) or "", *_ALSO.get(one, ())):
+            words = _NAME_WORD.findall(name)
+            if len(words) < 2:
+                continue
             each = (re.sub("licen[cs]e", "licen[cs]e", word.lower()) for word in words)
-            name = rf"{_START}{_BETWEEN.join(each)}{_END}"
-            text = re.sub(name, one, text, flags=re.IGNORECASE)
+            whole = rf"{_START}{_BETWEEN.join(each)}{_END}"
+            text = re.sub(whole, one, text, flags=re.IGNORECASE)
     return text

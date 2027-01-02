@@ -450,6 +450,8 @@ def test_a_listed_licence_file_needs_no_licence_file_s_name(tmp_path: Path) -> N
         "! ",
         "- \n",
         "3, ",
+        "licen",
+        "http",
     ],
 )
 def test_a_long_run_takes_no_longer(unit: str) -> None:
