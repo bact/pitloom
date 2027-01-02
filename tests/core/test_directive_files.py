@@ -94,6 +94,39 @@ def test_the_texts_of_a_setup_cfg_value_are_joined_up_to_the_cap(
     assert said == ([] if times == 2 else [line])
 
 
+def test_texts_of_exactly_the_cap_are_joined(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(_setup_cfg_directives, "DIRECTIVE_FILES_BYTES", 800)
+    _project(tmp_path, 2, toml=False)
+    assert read_setuptools(tmp_path)[0].readme == "\n".join(["x" * 400] * 2)
+    assert not coded(caplog)
+
+
+@pytest.mark.parametrize(
+    ("named", "opened"),
+    [("TEXT, TEXT, B", ["TEXT", "B"]), ("TEXT, TEXT, TEXT, B", ["TEXT"])],
+    ids=["once", "none-past-the-cap"],
+)
+def test_a_file_named_again_is_read_once_and_none_past_the_cap(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, named: str, opened: list[str]
+) -> None:
+    _project(tmp_path, 1, toml=False)
+    (tmp_path / "B").write_bytes(b"b")
+    (tmp_path / "setup.cfg").write_text(_CFG.format(named), encoding="utf-8")
+    read: list[str] = []
+    real = _setup_cfg_directives.read_listed_file
+
+    def spy(folder: Path, name: str, what: str) -> tuple[bool, str | None]:
+        if what.endswith("long_description"):
+            read.append(name)
+        return real(folder, name, what)
+
+    monkeypatch.setattr(_setup_cfg_directives, "read_listed_file", spy)
+    read_setuptools(tmp_path)
+    assert read == opened
+
+
 @pytest.mark.parametrize(
     ("value", "files"),
     [
@@ -115,6 +148,8 @@ def test_the_files_of_a_setup_cfg_value(value: str, files: list[str]) -> None:
         ({"project": {"readme": {"file": "R"}, "license": {"file": "L"}}}, ["R", "L"]),
         ({"project": {"readme": {"text": "x"}, "license": "MIT"}}, []),
         ({"project": [], "tool": {"setuptools": 1}}, []),
+        ({"project": {"readme": {"file": True}}}, []),
+        ({"project": {"readme": {"file": 7}}}, []),
         (
             {
                 "tool": {
@@ -130,7 +165,7 @@ def test_the_files_of_a_setup_cfg_value(value: str, files: list[str]) -> None:
             ["a", "a", "b"],
         ),
     ],
-    ids=["none", "readme", "tables", "text", "malformed", "dynamic"],
+    ids=["none", "readme", "tables", "text", "malformed", "true", "number", "dynamic"],
 )
 def test_the_files_of_a_pyproject(data: dict[str, Any], files: list[str]) -> None:
     assert list(pyproject_files(data)) == files

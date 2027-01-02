@@ -116,13 +116,14 @@ names the project.
 The Hatchling build hook reads `pyproject.toml` whatever its size, as Hatchling
 has read it by then.
 
-The files that a setuptools configuration names, with `file:` in `setup.cfg` or
-`file` in `pyproject.toml` (a readme, a version, a list of requirements), may
-have 16 MiB (16,777,216 bytes) together. A file named twice counts twice. Over
-that, Pitloom does not list the project's files: the SBOM is written without the
-file list, and an `over-cap` `WARNING:` names the configuration file. The texts
-that one `setup.cfg` value joins have the same limit, in characters; the value is
-then left out, with a `WARNING:`. No setting changes this limit.
+The files that one setuptools configuration file names, with `file:` in
+`setup.cfg` or `file` in `pyproject.toml` (a readme, a version, a list of
+requirements), may have 16 MiB (16,777,216 bytes) together. A file named twice
+counts twice. Over that, Pitloom does not list the project's files: an `over-cap`
+`WARNING:` names the configuration file, and the SBOM is written without the file
+list, unless `--allow-build` lists the files from a build. The texts that one
+`setup.cfg` value joins have the same limit, in characters; the value is then
+left out, with a `WARNING:`. No setting changes this limit.
 
 ## `[tool.pitloom]`
 

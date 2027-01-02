@@ -60,7 +60,7 @@ def pyproject_files(data: dict[str, Any]) -> Iterator[str]:
     ]
     for place in places:
         files = _table(place).get("file")
-        for name in [files] if isinstance(files, str) else files or ():
+        for name in files if isinstance(files, list) else [files]:
             if isinstance(name, str):
                 yield name
 

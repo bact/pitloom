@@ -337,7 +337,7 @@ def _resolve_cfg_file_directive(raw: str, project_dir: Path, field: str) -> str 
     (:func:`read_listed_file`); ``None`` when nothing was read. A file listed
     again is read once; joined texts longer than
     :data:`~pitloom.core.directive_files.DIRECTIVE_FILES_BYTES` characters are not
-    built, with one ``WARNING:``."""
+    built, with one ``WARNING:``, and the files left are not read."""
     if not raw:
         return None
     m = _DIRECTIVE_RE.match(raw)
@@ -345,15 +345,23 @@ def _resolve_cfg_file_directive(raw: str, project_dir: Path, field: str) -> str 
         return raw
     names = _listed_names(m.group(2))
     what = f"setup.cfg {field}"
-    read = {
-        name: read_listed_file(project_dir, name, what) for name in dict.fromkeys(names)
-    }
-    texts = [text for name in names if (text := read[name][1]) is not None]
-    if sum(map(len, texts)) > DIRECTIVE_FILES_BYTES:
-        cap = Cap(DIRECTIVE_FILES_BYTES, "character", "file-directive-total")
-        once = once_key(project_dir / names[0], what)
-        warn_over_cap(log, cap, names[0], f"skipped for {what}", once=True, key=once)
-        return None
+    read: dict[str, tuple[bool, str | None]] = {}
+    texts: list[str] = []
+    length = 0
+    for name in names:
+        if name not in read:
+            read[name] = read_listed_file(project_dir, name, what)
+        text = read[name][1]
+        if text is None:
+            continue
+        length += len(text)
+        if length > DIRECTIVE_FILES_BYTES:
+            cap = Cap(DIRECTIVE_FILES_BYTES, "character", "file-directive-total")
+            once = once_key(project_dir / names[0], what)
+            outcome = f"skipped for {what}"
+            warn_over_cap(log, cap, names[0], outcome, once=True, key=once)
+            return None
+        texts.append(text)
     if texts:
         return "\n".join(texts)
     found = any(exists for exists, _ in read.values())

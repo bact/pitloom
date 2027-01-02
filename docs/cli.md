@@ -239,8 +239,8 @@ from setuptools:
   ([which call and key](metadata-provenance-project.md#setup-files)).
 - A `setup.cfg` `file:` directive, and `[tool.setuptools.dynamic]`
   `version = {file = ...}`, read a file only inside the project directory, up to
-  1 MiB ([16 MiB in all](configuration.md#large-project-files)); another is skipped
-  with a `WARNING:`. Requirements files: [Dependency sources](dependency-sources.md#extras-and-the-optional-edge).
+  1 MiB (a version: all its files; [other limits](configuration.md#large-project-files));
+  another is skipped with a `WARNING:`. Requirements files: [Dependency sources](dependency-sources.md#extras-and-the-optional-edge).
 - A placeholder licence (`UNKNOWN`, `NOASSERTION`) in `setup()` gives way to
   the licence classifier kept, else to the `license` of `setup.cfg` it
   overrode, else to a licence file at the project root; setuptools keeps
