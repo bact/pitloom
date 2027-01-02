@@ -46,7 +46,8 @@ and this project adheres to
   configuration that could not be read: a `WARNING:` says so ([#1080], [#1082],
   [#1084])
 - Lines about a credential in the SBOM, the ID registry or an address: one check for
-  access tokens in place of three ([#1085])
+  access tokens in place of three; the line of a parameter that may be a credential
+  and that of a conflict record ask it too ([#1085], [#0000])
 - A merged `ai_informationAboutApplication` of `NaN` stays as it is, with no
   false warning about invisible characters ([#1087])
 - A masked text of several lines in a conflict record: a line no longer takes the

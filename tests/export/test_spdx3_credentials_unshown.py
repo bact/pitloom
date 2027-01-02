@@ -23,7 +23,7 @@ import pytest
 from pitloom.core.claim import SCHEMA_BASE
 from pitloom.core.credential_policy import CredentialPolicy, fingerprint
 from pitloom.core.shown_address import shown_address
-from pitloom.core.unshown import UNSHOWN, bare, raw_start, shows_token
+from pitloom.core.unshown import UNSHOWN, address_shown, bare, raw_start, shows_token
 from pitloom.export._spdx3_credentials import (
     check_graph_credentials,
     mask_graph_values,
@@ -48,6 +48,7 @@ _POLICIES: dict[str, Callable[[str], CredentialPolicy]] = {
 #: a masked value beside it.
 _BODY = "Ab3cDe5fGh7jKl9mNp2q"
 _MORE = "?token=made-up"
+_WEAK = "?code=made-up"
 _BROKEN = {
     "escape-in-it": f"glpat-{_BODY[:9]}\\u200b{_BODY[9:]}{_MORE}",
     "escape-in-its-prefix": f"gl\\u200bpat-{_BODY} {_MORE}",
@@ -57,6 +58,14 @@ _BROKEN = {
     "line-break-in-it": f"glpat-{_BODY[:9]}\n{_BODY[9:]}{_MORE}",
     "return-in-it": f"glpat-{_BODY[:9]}\r{_BODY[9:]}{_MORE}",
     "backslash-before-it": f"\\npm_{_BODY}\\u200b{_BODY[:16]}{_MORE}",
+    "control-in-it": f"glpat-{_BODY[:9]}\x01{_BODY[9:]}{_MORE}",
+}
+#: The same beside what may be a credential only.
+_WEAKLY = {
+    "later-control-in-it": f"glpat-{_BODY[:9]}\x9f{_BODY[9:]}{_WEAK}",
+    "weak-beside-it": f"x-glpat-{_BODY}{_WEAK}",
+    "weak-beside-a-broken-one": f"glpat-{_BODY[:9]}\n{_BODY[9:]}{_WEAK}",
+    "masked-weak-beside-it": f"x-glpat-{_BODY}-&code=***",
 }
 _PARTS = (_BODY[:8], _BODY[-8:])
 
@@ -197,3 +206,46 @@ def test_no_line_of_any_kind_shows_a_part_of_a_token(
     said = bare(" ".join(record.getMessage() for record in caplog.records))
     assert "credential" in said
     assert not [part for part in _PARTS if part in said]
+
+
+def _comment(value: str) -> list[dict[str, Any]]:
+    return [{"type": "P", "comment": f"see https://h.example/{value}"}]
+
+
+@pytest.mark.parametrize(
+    ("made", "value"),
+    [(_graph, value) for value in _WEAKLY.values()]
+    + [(_comment, value) for value in list(_WEAKLY.values())[:2]],
+    ids=[*_WEAKLY, "comment-control-in-it", "comment-weak-beside-it"],
+)
+def test_no_line_of_a_weak_value_shows_a_part_of_a_token(
+    caplog: pytest.LogCaptureFixture,
+    made: Callable[[str], list[dict[str, Any]]],
+    value: str,
+) -> None:
+    graph = made(value)
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        check_graph_credentials(
+            graph, CredentialPolicy(), stated=mask_graph_values(graph)
+        )
+    said = [record.getMessage() for record in caplog.records]
+    assert said and len(said) == len(set(said))
+    assert any(line.startswith(f"URL={UNSHOWN}: ") for line in said)
+    assert not [part for part in _PARTS if part in bare(" ".join(said))]
+
+
+def test_two_records_not_shown_are_said_once(caplog: pytest.LogCaptureFixture) -> None:
+    texts = [f"x-glpat-{_BODY[:9]}\x01{_BODY[9:]}{_MORE}{end}" for end in ("", "&a=1")]
+    graph = [*_candidate(texts[0]), *_candidate(texts[1])]
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        check_graph_credentials(
+            graph, CredentialPolicy(), stated=mask_graph_values(graph)
+        )
+    said = [record.getMessage() for record in caplog.records]
+    assert len(said) == 1 and said[0].startswith(f"URL={UNSHOWN}: ")
+
+
+def test_an_address_is_shown_unless_a_text_it_was_made_of_is_in_it() -> None:
+    shown = f"https://h.example/{_BODY}?code=***"
+    assert address_shown(shown) == shown
+    assert address_shown(shown, "other", f"glpat-{_BODY}") == UNSHOWN

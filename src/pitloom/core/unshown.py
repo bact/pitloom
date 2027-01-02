@@ -23,6 +23,7 @@ from os.path import commonprefix
 from typing import Final
 from urllib.parse import unquote
 
+from pitloom.core.shown_address import shown_address
 from pitloom.core.unkept_params import shown_masked, undo_escapes
 from pitloom.core.untrusted_text import unescape_display_controls_any
 from pitloom.core.url_masking import (
@@ -34,6 +35,7 @@ from pitloom.core.url_masking import (
 
 __all__ = [
     "UNSHOWN",
+    "address_shown",
     "bare",
     "bare_token",
     "key_shown",
@@ -92,8 +94,11 @@ def bare_token(text: str) -> str:
 
 #: How many characters show a token: the first after its prefix, or the last.
 _TOKEN_END: Final = 8
-#: What a reader of a URL drops from it.
-_BREAKS: Final = str.maketrans("", "", "\t\r\n")
+#: The control characters, which :func:`bare` drops (a reader of a URL, a tab and
+#: the line breaks).
+_CONTROLS: Final = str.maketrans(
+    "", "", bytes((*range(32), *range(127, 160))).decode("latin-1")
+)
 #: The start of an access token, and where one follows a ``-`` or a character that
 #: is dropped.
 _PREFIXES: Final = f"(?:{'|'.join(map(re.escape, TOKEN_PREFIXES))})"
@@ -112,14 +117,14 @@ def _decoded(value: str) -> Iterator[str]:
 
 def _token_ends(text: str) -> Iterator[str]:
     """The first characters after the prefix of each access token of *text*, and
-    its last ones; of one that a tab or line break is in, or that stands after
+    its last ones; of one that a control character is in, or that stands after
     a dropped character or the ``-`` an id puts before a name, the first ones."""
     plain = without_format(text)
     for read in (text, plain):
         for found in TOKEN_RE.finditer(read):
             yield found[0].removeprefix(token_prefix(found))[:_TOKEN_END]
             yield found[0][-_TOKEN_END:]
-    joined = without_format(_GLUED_RE.sub(" ", text)).translate(_BREAKS)
+    joined = without_format(_GLUED_RE.sub(" ", text)).translate(_CONTROLS)
     for found in TOKEN_RE.finditer(_GLUED_RE.sub(" ", joined)):
         yield found[0].removeprefix(token_prefix(found))[:_TOKEN_END]
 
@@ -129,7 +134,7 @@ def shows_token(shown: str, value: str) -> bool:
     an access token of it, encoded or not: with a break or a format character
     before it dropped, it is none to the masker. The time is linear."""
     ends = {end for text in _decoded(value) for end in _token_ends(text)}
-    left = bare(shown)
+    left = bare(shown) if ends else ""
     return any(left[at : at + _TOKEN_END] in ends for at in range(len(left)))
 
 
@@ -156,4 +161,13 @@ def key_shown(key: str) -> str:
     an access token of it (:func:`shows_token`)."""
     shown = shown_masked(key)
     left = raw_start(key, shown) in bare(shown) or shows_token(shown, key)
+    return UNSHOWN if left else shown
+
+
+def address_shown(text: str, *values: str) -> str:
+    """:func:`~pitloom.core.shown_address.shown_address` of *text*, as a line
+    shows it, or :data:`UNSHOWN` when that leaves a part of an access token of it
+    or of *values*, the texts it was made of (:func:`shows_token`)."""
+    shown = shown_address(text)
+    left = any(shows_token(shown, value) for value in (text, *values))
     return UNSHOWN if left else shown
