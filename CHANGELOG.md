@@ -69,6 +69,8 @@ and this project adheres to
 - A value with more than a licence's name (`MIT non-commercial`), or several lines that
   may be further terms, is its own licence, and none is concluded ([#1127])
 - The values `PSFL` and `GPL, v. 3 or later` are read ([#1127])
+- A wheel or an sdist is refused when reading it takes over 120 seconds of processor
+  time ([#1137])
 
 ### Fixed
 
@@ -1328,6 +1330,7 @@ and this project adheres to
 [#1132]: https://github.com/bact/pitloom/pull/1132
 [#1133]: https://github.com/bact/pitloom/pull/1133
 [#1136]: https://github.com/bact/pitloom/pull/1136
+[#1137]: https://github.com/bact/pitloom/pull/1137
 [changes since 0.25.2]: https://bact.github.io/pitloom/metadata-provenance-changes/
 
 ## [0.25.2] - 2026-12-03

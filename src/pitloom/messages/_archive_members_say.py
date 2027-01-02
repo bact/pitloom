@@ -58,6 +58,7 @@ from pitloom.messages._frames import BUILD_FRAME, Frame
 from pitloom.messages._over_cap import (
     ARCHIVE_ENTRY_LINE,
     ARCHIVE_LINE,
+    ARCHIVE_TIME_LINE,
     OVER_CAP,
     Cap,
 )
@@ -197,14 +198,26 @@ def warn_more_members(
     )
 
 
+def _refusal_of(archive: Archive) -> type[CodedValueError]:
+    """The error that refuses *archive*: a wheel's own, which its name tells."""
+    wheel = os.fspath(archive).lower().endswith(".whl")
+    return WheelRefused if wheel else CodedValueError
+
+
+def refuse_archive_over_time(archive: Archive, seconds: int) -> CodedValueError:
+    """Reading *archive* took over *seconds* of processor time (``over-cap``);
+    as :func:`refuse_archive_over_cap`."""
+    refused = _refusal_of(archive)
+    return refused(OVER_CAP, line=ARCHIVE_TIME_LINE, archive=archive, limit=seconds)
+
+
 def refuse_archive_over_cap(
     archive: Archive, cap: Cap, *, member: str | None = None
 ) -> CodedValueError:
     """The names or headers of *archive*, or its *member*, are over *cap*
     (``over-cap``): a :class:`~pitloom.messages.wheels.WheelRefused` for a wheel,
     which its name tells."""
-    wheel = os.fspath(archive).lower().endswith(".whl")
-    refused = WheelRefused if wheel else CodedValueError
+    refused = _refusal_of(archive)
     values: dict[str, Any] = {"archive": archive, **cap.reason_values()}
     if member is None:
         return refused(OVER_CAP, line=ARCHIVE_LINE, **values)
