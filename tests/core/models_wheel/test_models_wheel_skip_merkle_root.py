@@ -122,13 +122,16 @@ def test_skip_merkle_root_genuinely_empty_file_set_still_returns_none(
 # ---------------------------------------------------------------------------
 
 
-def test_skip_merkle_root_unreadable_file_is_still_detected(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+@pytest.mark.parametrize("skip_merkle_root", [True, False])
+def test_an_unreadable_file_is_detected_hashed_or_not(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    skip_merkle_root: bool,
 ) -> None:
     """A file that is a regular file but errors on open (permission
-    error, TOCTOU race, ...) must still be warned about and skipped --
-    the access probe (open+close, no read) taken on the skip_merkle_root
-    path must surface the same failure a full read would have."""
+    error, TOCTOU race, ...) must be warned about and skipped -- the open
+    without a read on the skip_merkle_root path surfaces it too."""
     tagged_file, plain_file = _make_header_project(tmp_path)
     _patch_recurse(monkeypatch, tagged_file, plain_file)
 
@@ -141,32 +144,9 @@ def test_skip_merkle_root_unreadable_file_is_still_detected(
 
     monkeypatch.setattr(Path, "open", _failing_open)
 
-    root, files, _ = get_wheel_files(tmp_path, skip_merkle_root=True)
+    root, files, _ = get_wheel_files(tmp_path, skip_merkle_root=skip_merkle_root)
 
-    assert root is None
-    assert [f.distribution_path for f in files] == ["pkg/tagged.py"]
-    assert "FILE=pkg/plain.py: could not read" in caplog.text
-
-
-def test_skip_merkle_root_false_unreadable_file_is_also_detected(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-) -> None:
-    """Same scenario with skip_merkle_root=False (the existing, already
-    -tested contract via read_bytes()) -- included here so the two are
-    directly comparable side by side and drift between them is caught."""
-    tagged_file, plain_file = _make_header_project(tmp_path)
-    _patch_recurse(monkeypatch, tagged_file, plain_file)
-
-    def _failing_read_bytes(self: Path) -> bytes:
-        if self == plain_file:
-            raise PermissionError(f"Simulated permission error: {self}")
-        return b"value = 1\n"
-
-    monkeypatch.setattr(Path, "read_bytes", _failing_read_bytes)
-
-    root, files, _ = get_wheel_files(tmp_path)
-
-    assert root is not None
+    assert (root is None) is skip_merkle_root
     assert [f.distribution_path for f in files] == ["pkg/tagged.py"]
     assert "FILE=pkg/plain.py: could not read" in caplog.text
 

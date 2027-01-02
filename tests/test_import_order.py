@@ -17,10 +17,11 @@ Two modes:
   ``pitloom/__init__.py`` first, so a module that ``import pitloom``
   already loads can only be imported in that one order; one ``import
   pitloom`` covers all of those, and only the rest are imported singly.
-- ``bare``: ``pitloom`` is an empty package, so each module is reached
-  through its own imports only. This finds a cycle that works today
-  only because ``pitloom/__init__.py`` happens to import one side first,
-  and would break the day that import order changes.
+- ``light``: no ``__init__`` of
+  :data:`pitloom.core._package_on_first_use.PACKAGES` has run, as in a
+  process that Pitloom starts for one function, so each module is reached
+  through its own imports only. This finds a cycle that works elsewhere
+  only because such an ``__init__`` happens to import one side first.
 """
 
 from __future__ import annotations
@@ -35,19 +36,10 @@ from pathlib import Path
 
 import pitloom
 
-#: Modules on the ``pitloom.assemble`` facade <-> ``pitloom.embed`` cycle:
-#: ``assemble/__init__.py`` re-exports ``embed``'s API, and ``embed``
-#: needs ``assemble.spdx3``. Only the ``bare`` mode sees it. Remove an
-#: entry once the cycle is gone -- the exact match below insists on it.
-_BARE_ROOT_KNOWN_FAILURES = frozenset(
-    {"pitloom._embed_build_sbom", "pitloom._embed_generate", "pitloom.embed"}
-)
-
 _CHILD = """
-import importlib, json, os, sys, traceback, types
+import importlib.util, json, sys, traceback
 mode, src_root, names_file = sys.argv[1:4]
 sys.path.insert(0, src_root)
-root_path = [os.path.join(src_root, "pitloom")]
 failures, tried, by_root = {}, [], set()
 with open(names_file, encoding="utf-8") as f:
     names = json.load(f)
@@ -58,10 +50,11 @@ for name in names:
         continue
     for loaded in [m for m in sys.modules if m.split(".")[0] == "pitloom"]:
         del sys.modules[loaded]
-    if mode == "bare":
-        bare = types.ModuleType("pitloom")
-        bare.__path__ = root_path
-        sys.modules["pitloom"] = bare
+    if mode == "light":
+        spec = importlib.util.find_spec("pitloom")
+        sys.modules["pitloom"] = importlib.util.module_from_spec(spec)
+        first_use = importlib.import_module("pitloom.core._package_on_first_use")
+        first_use.run_packages_on_first_use()
     tried.append(name)
     try:
         importlib.import_module(name)
@@ -118,20 +111,14 @@ def test_every_module_imports_first(tmp_path: Path) -> None:
     """Each module, imported first, succeeds (no import cycle)."""
     names = _all_module_names()
     workers = max(1, min(4, (os.cpu_count() or 1) - 1))
-    jobs = [("root", names)] + [("bare", names[i::workers]) for i in range(workers)]
-    (root_tried, root_failures), *bare = _run_children(jobs, tmp_path)
+    jobs = [("root", names)] + [("light", names[i::workers]) for i in range(workers)]
+    (root_tried, root_failures), *light = _run_children(jobs, tmp_path)
 
     # Guard against a vacuous pass: the module whose cycle this test was
-    # written for is imported on its own, and bare mode tries every module.
+    # written for is imported on its own, and light mode tries every module.
     assert "pitloom._loom_active_run" in root_tried
-    assert sorted(name for tried, _ in bare for name in tried) == names
+    assert sorted(name for tried, _ in light for name in tried) == names
 
     assert not root_failures, _describe(root_failures)
-    bare_failures = {name: tb for _, failures in bare for name, tb in failures.items()}
-    unexpected = {
-        name: tb
-        for name, tb in bare_failures.items()
-        if name not in _BARE_ROOT_KNOWN_FAILURES
-    }
-    assert not unexpected, _describe(unexpected)
-    assert set(bare_failures) == _BARE_ROOT_KNOWN_FAILURES
+    light_failures = {n: tb for _, failures in light for n, tb in failures.items()}
+    assert not light_failures, _describe(light_failures)

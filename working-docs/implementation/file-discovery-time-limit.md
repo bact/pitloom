@@ -40,6 +40,13 @@ earlier, cooperative limit), [evidence-levels.md](../design/evidence-levels.md),
 - `core/own_process.py` calls one function in a new interpreter
   (`core/bounded_run.py` starts and kills the process group or the Windows
   job): JSON in, JSON out, log records said by the asking process.
+- That process imports only what its function needs, unless the project's code
+  runs there: the `__init__` of `pitloom`, `pitloom.extract` and
+  `pitloom.extract.project` runs on the first use of a name of it
+  (`core/_package_on_first_use.py`). It took 0.7 s of each `loom project`. What
+  a listing needs of Pitloom is imported before it starts
+  (`_IMPORTED_FIRST`): on Python 3.10 an import under setuptools' replaced
+  `entry_points()` ended the listing.
 - `core/_discovery_run.py` lists the files that way;
   `extract/project/_license_files_check.py` matches only patterns that can be
   slow (`**`, several wildcards, very long or many), so an ordinary project
