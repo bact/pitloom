@@ -40,6 +40,8 @@ and this project adheres to
   configuration that could not be read: a `WARNING:` says so ([#1080], [#1082])
 - Lines about a credential in the SBOM, the ID registry or an address: one check for
   access tokens in place of three ([#1085])
+- A masked text of several lines in a conflict record: a line no longer takes the
+  place of another ([#0000])
 
 ## [0.26.1] - 2027-01-01
 
