@@ -37,6 +37,8 @@ and this project adheres to
   of 400 MB, before 505 MB ([#1081])
 - SBOMs are written sooner: 3 to 11 % less CPU time for the large projects, environments
   and merges measured ([#1086])
+- An SBOM, a fragment or an ID registry of more than 20 million JSON values is not
+  read, and no such SBOM is embedded (`[over-cap]`) ([#1096])
 
 ### Fixed
 
@@ -1232,6 +1234,7 @@ and this project adheres to
 [#1088]: https://github.com/bact/pitloom/pull/1088
 [#1090]: https://github.com/bact/pitloom/pull/1090
 [#1092]: https://github.com/bact/pitloom/pull/1092
+[#1096]: https://github.com/bact/pitloom/pull/1096
 [#1067]: https://github.com/bact/pitloom/pull/1067
 [#1058]: https://github.com/bact/pitloom/pull/1058
 [#1063]: https://github.com/bact/pitloom/pull/1063

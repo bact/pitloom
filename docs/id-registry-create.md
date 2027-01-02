@@ -120,9 +120,9 @@ traceback, and takes precedence over that error.
   file's directory; <reason> [registry-unusable]` (`ERROR:` for `loom id`,
   `WARNING:` where the SBOM is already built; the library raises it
   coded). A registry file inside the project always works.
-- A registry file is read whole, up to the fixed 50 MiB cap for a JSON
-  document: a larger one is not read (`FILE=<path>: larger than the
-  <limit>-byte JSON-document cap for the ID registry; not read [over-cap]`,
+- A registry file is read whole, up to the fixed caps for a JSON
+  document, 50 MiB and 20 million values: a larger one is not read (`FILE=<path>: larger than the
+  <limit>-<unit> JSON-document cap for the ID registry; not read [over-cap]`,
   exit 1). Only a regular file is read: a
   FIFO or a device there is `input-not-found` (`is not a file`), opened
   without waiting for a writer.
