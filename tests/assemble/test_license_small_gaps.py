@@ -179,21 +179,6 @@ For more information, please refer to <https://unlicense.org>
         (_UNLICENSE_OFFER + _LONG + MIT_TEXT, ["MIT OR Unlicense"]),
         (_UNLICENSE_OFFER + _UNLICENSE, ["MIT OR Unlicense"]),
         (_OFFER + _LONG + MIT_TEXT + b"\n\n" + _CHANGED_ISC, []),
-        # the changed text is of a bundled licence, much like the one offered
-        (
-            _OFFER.replace(b"ISC", b"BSD-3-Clause")
-            + MIT_TEXT
-            + b"\n\n"
-            + BSD2.replace(b"must retain", b"must not retain"),
-            ["BSD-3-Clause OR MIT"],
-        ),
-        (
-            _OFFER.replace(b"ISC", b"BSD-2-Clause")
-            + MIT_TEXT
-            + b"\n\n"
-            + BSD3.replace(b"are permitted", b"are not permitted"),
-            ["BSD-2-Clause OR MIT"],
-        ),
         # a bare id has the text of its variants
         (_OFFER.replace(b"ISC", b"GPL-3.0") + MIT_TEXT, ["GPL-3.0-only OR MIT"]),
     ],
@@ -205,8 +190,6 @@ For more information, please refer to <https://unlicense.org>
         "long",
         "as-text",
         "long-changed",
-        "bundled",
-        "bundled-near",
         "bare-id",
     ],
 )
@@ -223,6 +206,44 @@ def test_a_changed_text_after_an_offer_is_a_near_miss(
     assert said(graph).concluded == concluded
     near = ("WARNING", "license-ambiguous/near-miss")
     assert _codes(caplog).count(near) == (not concluded)
+
+
+@pytest.mark.parametrize("route", ROUTES)
+@pytest.mark.parametrize("is_stated", [False, True], ids=["found", "stated"])
+@pytest.mark.parametrize(
+    ("offered", "bundled"),
+    [
+        ("BSD-3-Clause", BSD2.replace(b"must retain", b"must not retain")),
+        ("BSD-2-Clause", BSD3.replace(b"are permitted", b"are not permitted")),
+    ],
+    ids=["must-not", "not-permitted"],
+)
+# pylint: disable-next=too-many-arguments,too-many-positional-arguments
+def test_a_bundled_text_with_a_limit_leaves_an_offer_open(
+    tmp_path: Path,
+    route: str,
+    is_stated: bool,
+    offered: str,
+    bundled: bytes,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Whose licence the words of limit change is not told."""
+    text = _OFFER.replace(b"ISC", offered.encode()) + MIT_TEXT + b"\n\n" + bundled
+    choice = f"{offered} OR MIT"
+    sources = Sources(files={"LICENSE": text})
+    if is_stated:
+        sources = Sources(
+            f'license = "{choice}"\n',
+            f"License-Expression: {choice}\n",
+            {"LICENSE": text},
+        )
+    with caplog.at_level(logging.INFO, logger="pitloom"):
+        found = said(ROUTES[route](tmp_path, sources))
+    assert found.concluded == []
+    assert (choice in found.declared) == is_stated
+    level = "WARNING" if is_stated else "INFO"
+    codes = [one for one in _codes(caplog) if one[1].startswith("license-")]
+    assert [one[0] for one in codes] == [level], codes
 
 
 _LATER = _OFFER.replace(b"ISC", b"LGPL-2.1-or-later")

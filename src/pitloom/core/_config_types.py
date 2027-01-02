@@ -30,6 +30,7 @@ from pitloom.core.file_names import (
 )
 from pitloom.core.licence_settings import (
     DEFAULT_LICENSE_VARIANT,
+    DEFAULT_READ_DEPENDENCY_FILES,
     LicenceSettings,
     require_license_variant,
 )
@@ -275,7 +276,7 @@ class PitloomConfig:
     content_type_overrides: tuple[ContentTypeOverride, ...] = ()
     #: ``license-variant``: what is concluded where no variant is stated.
     license_variant: str = DEFAULT_LICENSE_VARIANT
-    read_dependency_license_files: bool = False
+    read_dependency_license_files: bool = DEFAULT_READ_DEPENDENCY_FILES
     offline: bool = False
     use_lockfile: bool = True
     #: ``accept-url-credentials``: fingerprints of URL field values let into

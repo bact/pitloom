@@ -272,6 +272,19 @@ SEVERAL_TEXTS_BLOCKS_LINE: Final = Line(
     level="INFO", template=SEVERAL_TEXTS_BLOCKS_OPEN_LINE.template, since="0.26.0"
 )
 
+#: The same where the file holds every licence stated, and words that restrict outside
+#: the texts.
+SEVERAL_TEXTS_LIMITED_OPEN_LINE: Final = Line(
+    level="WARNING",
+    template="FILE=%(file)s: holds several licences (%(licences)s), and words beside "
+    "them that may restrict use; none concluded beside %(expression)s",
+    since="0.26.2",
+)
+#: The same of a dependency.
+SEVERAL_TEXTS_LIMITED_LINE: Final = Line(
+    level="INFO", template=SEVERAL_TEXTS_LIMITED_OPEN_LINE.template, since="0.26.2"
+)
+
 LICENSE_SEVERAL_TEXTS: Final = Message(
     code="license-ambiguous/several-texts",
     condition="ambiguous",
@@ -280,29 +293,28 @@ LICENSE_SEVERAL_TEXTS: Final = Message(
         SEVERAL_TEXTS_BLOCKS_OPEN_LINE,
         SEVERAL_TEXTS_LINE,
         SEVERAL_TEXTS_BLOCKS_LINE,
+        SEVERAL_TEXTS_LIMITED_OPEN_LINE,
+        SEVERAL_TEXTS_LIMITED_LINE,
         *SEVERAL_TEXTS_FIELD_LINES,
     ),
     summary="A licence file, or a text that the metadata holds, has the "
-    "whole texts of several licences (the project's own, then a bundled "
+    "whole texts of several licences (the project's, then a bundled "
     "library's), or a notice of the licence LicenseID ranks first beside the whole "
     "text of another (python-dateutil's Apache 2.0 notice, then the BSD-3-Clause text)."
-    " Its closest match is only one of them, "
-    "and the texts do not say whether they combine with AND or OR. A WARNING "
-    "when the package or model then has no concluded licence, an INFO when it "
-    "has one all the same or the file holds the text or notice of every licence "
-    "that the metadata states, and for a dependency (said with -v only).",
+    " The texts do not say whether they combine with AND or OR. A WARNING "
+    "when the package or model then has no concluded licence, else an INFO, and for a "
+    "dependency (said with -v only).",
     did="Read no licence from the file. When the file holds the text or notice of "
     "every licence that the metadata states, it agrees with the metadata, and its "
-    "other texts are taken for those of bundled code; else none is concluded. "
-    "A line that says so concluded none beside the stated licence either. "
+    "other texts are taken for those of bundled code; else, or with words outside the "
+    "texts that may restrict use (Not for commercial use), none is concluded. "
     "Declared a text of the metadata as a custom licence. "
-    "Said once per file, text and outcome per process.",
+    "Said once per file, text and outcome.",
     effect="weaker",
     actor="user",
-    advice="Tell the user, for a WARNING, which licences the file holds and that "
-    "none is concluded: if the package or model is under several, its author "
-    f"states them in {_STATED_IN}. Do not choose one for them. For an INFO there "
-    "is nothing to do.",
+    advice="Tell the user, for a WARNING, which licences the file holds: if "
+    "the package or model is under several, its author states them in "
+    f"{_STATED_IN}. Do not choose one. For an INFO, nothing to do.",
     subject_key="FILE",
     since="0.25.2",
 )

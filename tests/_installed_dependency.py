@@ -80,7 +80,7 @@ def demo_project(tmp: Path) -> Path:
     return tmp / "p"
 
 
-def library_graph(tmp: Path, *, read_files: bool = False) -> list[dict[str, Any]]:
+def library_graph(tmp: Path, *, read_files: bool = True) -> list[dict[str, Any]]:
     sbom = generate_project_sbom(
         demo_project(tmp), offline=True, read_dependency_license_files=read_files
     )

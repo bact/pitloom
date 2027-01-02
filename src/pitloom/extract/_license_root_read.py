@@ -43,7 +43,7 @@ from pitloom.extract._license_entries import (
     with_match,
 )
 from pitloom.extract._license_family_name import is_name_alone
-from pitloom.extract._license_further_terms import read_with_terms
+from pitloom.extract._license_further_terms import has_terms_outside, read_with_terms
 from pitloom.extract._license_gnu_names import respelled
 from pitloom.extract._license_reading import (
     is_classifier_list,
@@ -79,6 +79,7 @@ __all__ = [
     "is_project_file",
     "agrees_by_texts",
     "expression_of",
+    "holds_all_named",
     "leaving_open",
     "licence_of",
     "metadata_read",
@@ -417,6 +418,14 @@ def expression_of(read: RootRead) -> str | None:
 
 
 def agrees_by_texts(read: RootRead, named: Collection[str]) -> bool:
+    """Whether *read*, a file, holds all those *named* (:func:`holds_all_named`), and
+    outside its texts no words that restrict: whose licence they limit is not told."""
+    return holds_all_named(read, named) and not has_terms_outside(
+        read.text, read.statement.candidates
+    )
+
+
+def holds_all_named(read: RootRead, named: Collection[str]) -> bool:
     """Whether *read*, a file, holds several licences, among them the text or
     notice of every licence *named* by the metadata, all compared
     (:attr:`RootRead.over_cap`)."""

@@ -134,7 +134,8 @@ class LicenseStatement:
     no licence is declared). *words*: what comparing the text with the
     licence's, word by word, gave (``None`` when they were not compared).
     *is_file_text*: whether a value is the text of a file, by the project's metadata: a
-    ``license.file`` table's, or that of a file of the package."""
+    ``license.file`` table's, or that of a file of the package. *beside_terms*: the
+    licence a text that matches none names or holds, beside terms of its own."""
 
     label: str
     method: Method
@@ -153,6 +154,7 @@ class LicenseStatement:
     resolution: DeclaredResolution | None = None
     words: WordCheck | None = None
     is_file_text: bool = False
+    beside_terms: str | None = None
 
     @property
     def open_ids(self) -> tuple[str, ...]:

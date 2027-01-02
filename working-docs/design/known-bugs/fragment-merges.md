@@ -90,6 +90,8 @@ What `loom merge` and a build with fragments do with elements of one id.
   declares `ISC`, that record stays, as a new one would lose `MIT`, and no record
   names `ISC`; where the `ISC` SBOM is first merged with one that declares `NONE`
   alone, a second record does. *Found 2027-01-02, review of #1126.*
+- [ ] **A card's respelled Creative Commons name beside a CC licence file is one licence
+  in one run and two after `loom enrich` and a merge (low).** *Found 2027-01-02, review.*
 
 ## Fixed
 
